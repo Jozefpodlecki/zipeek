@@ -33,12 +33,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:bomb",
         icon: IconData::FONT_AWESOME_SOLID_BOMB,
-        words: &[MappedWord {
-            hanzi: "炸弹",
-            pinyin: "zhà dàn",
-            gloss: "bomb",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "炸弹",
+                pinyin: "zhà dàn",
+                gloss: "bomb",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "轰炸",
+                pinyin: "hōng zhà",
+                gloss: "bombardment",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:helmet-un",

@@ -1,99 +1,65 @@
-use std::{collections::BTreeMap, rc::Rc};
+use std::collections::BTreeMap;
 use zipeek_simulator::{Scenario, SimulatedActivity};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct SessionCounts {
-    pub practice: usize,
-    pub games: usize,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MonthlyActivity {
-    pub month: String,
-    pub counts: SessionCounts,
+pub struct ActivityOutcome {
+    pub label: String,
+    pub correct: usize,
     pub total: usize,
-    pub height_percent: u8,
-    pub game_share_percent: u8,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StageColumn {
-    pub stage: usize,
-    pub items: usize,
-    pub height_percent: u8,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StageSeries {
-    pub total: usize,
-    pub columns: [StageColumn; 7],
-}
-
-impl StageSeries {
-    pub fn prepare(counts: [usize; 7]) -> Self {
-        let maximum = counts.iter().copied().max().unwrap_or(1).max(1);
-        Self {
-            total: counts.iter().sum(),
-            columns: std::array::from_fn(|index| StageColumn {
-                stage: index + 1,
-                items: counts[index],
-                height_percent: (counts[index] as u128 * 100 / maximum as u128) as u8,
-            }),
-        }
+impl ActivityOutcome {
+    pub fn accuracy(&self) -> f64 {
+        self.correct as f64 / self.total.max(1) as f64
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScenarioReport {
     pub practice_sessions: usize,
-    pub monthly_activity: Rc<[MonthlyActivity]>,
-    pub hanzi_stages: StageSeries,
-    pub vocabulary_stages: StageSeries,
+    pub exercises: Vec<ActivityOutcome>,
+    pub games: Vec<ActivityOutcome>,
 }
 
 impl ScenarioReport {
     pub fn prepare(scenario: &Scenario) -> Self {
-        let mut months = BTreeMap::<String, SessionCounts>::new();
         let mut practice_sessions = 0;
+        let mut exercises = BTreeMap::<&str, (usize, usize)>::new();
+        let mut games = BTreeMap::<&str, (usize, usize)>::new();
         for session in &scenario.sessions {
-            let counts = months
-                .entry(session.completed_at.format("%Y-%m").to_string())
-                .or_default();
-            match session.activity {
-                SimulatedActivity::Practice(_) => {
-                    counts.practice += 1;
+            match &session.activity {
+                SimulatedActivity::Practice(attempts) => {
                     practice_sessions += 1;
+                    for attempt in attempts {
+                        let counts = exercises
+                            .entry(zipeek_exercises::definition::exercise_title(attempt.exercise_id))
+                            .or_default();
+                        counts.0 += usize::from(attempt.correct);
+                        counts.1 += 1;
+                    }
                 }
-                SimulatedActivity::Game(_) => counts.games += 1,
+                SimulatedActivity::Game(result) => {
+                    let counts = games.entry(result.game().title()).or_default();
+                    counts.0 += result.correct_rounds();
+                    counts.1 += result.round_count();
+                }
             }
         }
-        let maximum = months
-            .values()
-            .map(|counts| counts.practice + counts.games)
-            .max()
-            .unwrap_or(1)
-            .max(1);
-        let monthly_activity = months
-            .into_iter()
-            .map(|(month, counts)| {
-                let total = counts.practice + counts.games;
-                MonthlyActivity {
-                    month,
-                    counts,
-                    total,
-                    height_percent: (total as u128 * 100 / maximum as u128) as u8,
-                    game_share_percent: (counts.games as u128 * 100)
-                        .checked_div(total as u128)
-                        .unwrap_or_default() as u8,
-                }
-            })
-            .collect::<Vec<_>>()
-            .into();
         Self {
             practice_sessions,
-            monthly_activity,
-            hanzi_stages: StageSeries::prepare(scenario.stage_counts),
-            vocabulary_stages: StageSeries::prepare(scenario.word_stage_counts),
+            exercises: outcomes(exercises),
+            games: outcomes(games),
         }
     }
+}
+
+fn outcomes(counts: BTreeMap<&str, (usize, usize)>) -> Vec<ActivityOutcome> {
+    counts
+        .into_iter()
+        .map(|(label, (correct, total))| ActivityOutcome {
+            label: label.to_owned(),
+            correct,
+            total,
+        })
+        .collect()
 }

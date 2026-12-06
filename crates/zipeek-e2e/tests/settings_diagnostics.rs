@@ -100,6 +100,118 @@ async fn debug_reports_real_database_metadata(ctx: ScenarioContext) -> HarnessRe
     Ok(())
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CleanupProbeSession {
+    operations: Vec<String>,
+    terminated: bool,
+    detached_listeners: Vec<String>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CleanupProbeResult {
+    sessions: Vec<CleanupProbeSession>,
+    lock_released: bool,
+}
+
+async fn capture_cleanup_probe(
+    ctx: &ScenarioContext,
+    stall_flush: bool,
+    expected_sessions: usize,
+) -> HarnessResult<CleanupProbeResult> {
+    let driver = &ctx.driver;
+    driver
+        .execute(
+            include_str!("../fixtures/browser_probes/settings/duckdb_cleanup_install.js"),
+            vec![serde_json::json!(stall_flush)],
+        )
+        .await?;
+    driver.click("[data-debug-tab='DuckDB']").await?;
+    let result = driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/settings/duckdb_cleanup_collect.js"),
+            vec![serde_json::json!(expected_sessions)],
+        )
+        .await?
+        .convert::<CleanupProbeResult>()?;
+    zipeek_e2e::e2e_ensure!(
+        result.lock_released,
+        "Probe lock remained held after cleanup"
+    );
+    zipeek_e2e::e2e_ensure_eq!(result.sessions.len(), expected_sessions);
+    for session in &result.sessions {
+        zipeek_e2e::e2e_ensure!(session.terminated);
+        for listener in ["message", "error", "close"] {
+            zipeek_e2e::e2e_ensure!(
+                session
+                    .detached_listeners
+                    .iter()
+                    .any(|removed| removed == listener),
+                "DuckDB listener was not detached after termination: {listener}"
+            );
+        }
+        zipeek_e2e::e2e_ensure!(
+            !session.operations.iter().any(|operation| {
+                matches!(operation.as_str(), "DROP_FILE" | "DROP_FILES" | "RESET")
+            }),
+            "Active backing files must not be dropped or reset: {:?}",
+            session.operations
+        );
+    }
+    Ok(result)
+}
+
+async fn duckdb_graceful_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.open_route("/debug").await?;
+    let result = capture_cleanup_probe(&ctx, false, 2).await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        result.sessions[0].operations.as_slice(),
+        [
+            "CHECKPOINT",
+            "DISCONNECT",
+            "FLUSH_FILES",
+            "FLUSH_ACK",
+            "TERMINATE"
+        ]
+    );
+    zipeek_e2e::e2e_ensure_eq!(
+        result.sessions[1].operations.as_slice(),
+        ["DISCONNECT", "FLUSH_FILES", "FLUSH_ACK", "TERMINATE"]
+    );
+    ctx.driver
+        .query(By::XPath(
+            "//dt[normalize-space()='WASM supported storage version']/following-sibling::dd[1][starts-with(normalize-space(.), 'v')]",
+        ))
+        .single()
+        .await?;
+    ctx.checkpoint("duckdb-graceful-flush-and-reopen").await?;
+    Ok(())
+}
+
+async fn duckdb_stalled_flush_releases_worker_and_lock(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.open_route("/debug").await?;
+    let result = capture_cleanup_probe(&ctx, true, 1).await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        result.sessions[0].operations.as_slice(),
+        [
+            "CHECKPOINT",
+            "DISCONNECT",
+            "FLUSH_FILES",
+            "FLUSH_STALLED",
+            "TERMINATE"
+        ]
+    );
+    ctx.driver
+        .query_with_text(
+            "[data-duckdb-diagnostics] [role='alert']",
+            "Flushing DuckDB files exceeded 10000 ms",
+        )
+        .await?;
+    ctx.checkpoint("duckdb-stalled-flush-terminated").await?;
+    Ok(())
+}
+
 async fn runtime_identity_and_drawer(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/debug").await?;
@@ -157,14 +269,43 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
         .click("[data-debug-tab='Learning Simulator']")
         .await?;
     driver.element("[data-learning-simulator]").await?;
+    let workflow = driver.element("nav[aria-label='Simulation workflow']").await?;
+    zipeek_e2e::e2e_ensure!(!workflow.text().await?.contains("Recording"));
     zipeek_e2e::e2e_ensure!(
         !driver
             .is_present("[data-simulator-configuration-summary]")
             .await?
     );
     let run = "button[aria-label='Run learning simulator']";
+    for label in [
+        "Run learning simulator",
+        "Preview simulation",
+        "Open execution report",
+    ] {
+        let selector = format!("[data-simulator-toolbar] button[aria-label='{label}']");
+        let button = driver.element(&selector).await?;
+        zipeek_e2e::e2e_ensure!(button.text().await?.is_empty());
+        zipeek_e2e::e2e_ensure!(button.attr("title").await?.is_some());
+        driver.element(&format!("{selector} svg")).await?;
+    }
     driver.click(run).await?;
     driver.element("[role='alertdialog']").await?;
+    let summary = driver.element("[data-simulator-confirm-summary]").await?;
+    let summary_text = summary.text().await?;
+    for label in ["month", "vocabulary", "Hanzi", "radicals", "grammar"] {
+        zipeek_e2e::e2e_ensure!(summary_text.contains(label));
+    }
+    let cancel = driver
+        .element("[data-cancel-action='confirmation'][aria-label='Cancel']")
+        .await?;
+    let confirm = driver
+        .element("[data-confirm-action='simulator-run'][aria-label='Start simulation']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(cancel.text().await?.is_empty());
+    zipeek_e2e::e2e_ensure!(confirm.text().await?.is_empty());
+    driver
+        .element("[data-confirm-action='simulator-run'] svg")
+        .await?;
     driver.click("[data-cancel-action='confirmation']").await?;
     zipeek_e2e::e2e_ensure!(
         driver
@@ -174,13 +315,21 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     );
     zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-status]").await?);
 
-    driver.click_with_text("button", "One-month diagnostic preset").await?;
-    driver.click_with_text("nav[aria-label='Simulation workflow'] button", "Timing").await?;
-    let revisit = driver.element("[data-simulator-range='revisit-min'] input[type='number']").await?;
+    driver
+        .click_with_text("button", "Small scenario")
+        .await?;
+    driver
+        .click_with_text("nav[aria-label='Simulation workflow'] button", "Timing")
+        .await?;
+    let revisit = driver
+        .element("[data-simulator-range='revisit-min'] input[type='number']")
+        .await?;
     revisit.clear().await?;
     revisit.send_keys("14").await?;
     revisit.send_keys(Key::Tab).await?;
-    driver.click_with_text("nav[aria-label='Simulation workflow'] button", "Targets").await?;
+    driver
+        .click_with_text("nav[aria-label='Simulation workflow'] button", "Targets")
+        .await?;
     let count = driver
         .element("[data-simulator-range='vocabulary'] input[type='number']")
         .await?;
@@ -222,8 +371,8 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
             .contains("replacement has not started")
     );
     zipeek_e2e::e2e_ensure!(
-        !driver
-            .is_present("[data-simulator-execution] [role='progressbar']")
+        driver
+            .is_present("[data-simulator-combined-progress]")
             .await?
     );
     let elapsed_metric = "[data-simulator-metric='elapsed']";
@@ -231,15 +380,41 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     zipeek_e2e::e2e_ensure!(elapsed.contains("Elapsed"));
     zipeek_e2e::e2e_ensure!(!elapsed.contains("last update"));
     tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
-    zipeek_e2e::e2e_ensure_eq!(
-        driver.element(elapsed_metric).await?.text().await?,
-        elapsed
+    zipeek_e2e::e2e_ensure_eq!(driver.element(elapsed_metric).await?.text().await?, elapsed);
+    zipeek_e2e::e2e_ensure!(
+        !driver
+            .is_present(
+                "[data-simulator-combined-progress] [aria-label='Current batch work units']"
+            )
+            .await?
     );
     zipeek_e2e::e2e_ensure!(
-        !driver.is_present("[aria-label='Current batch SQL statements']").await?
+        driver.element("[data-simulator-combined-progress] [aria-label='Simulation progress']").await?.text().await?.contains("0%")
+    );
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .is_present("nav[aria-label='Report sections'] button[disabled]")
+            .await?
+    );
+    zipeek_e2e::e2e_ensure!(
+        !driver
+            .is_present("dialog[data-context-drawer] header button[aria-label='Stop simulation']")
+            .await?
+    );
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .is_present("dialog[data-context-drawer] header [aria-label='Failed']")
+            .await?
     );
     driver
-        .click_with_text("dialog[data-context-drawer] button", "Close")
+        .click_with_text("nav[aria-label='Report sections'] button", "Performance")
+        .await?;
+    zipeek_e2e::e2e_ensure!(!driver.is_present("nav[aria-label='Performance sections']").await?);
+    zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-responsiveness]").await?);
+    driver.click("[data-simulator-performance-toggle]").await?;
+    driver.element("[data-simulator-responsiveness]").await?;
+    driver
+        .click("dialog[data-context-drawer] button[aria-label='Close']")
         .await?;
     zipeek_e2e::e2e_ensure!(
         driver
@@ -247,13 +422,10 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
             .not_exists()
             .await?
     );
-    zipeek_e2e::e2e_ensure!(
-        driver
-            .element("[data-simulator-status]")
-            .await?
-            .text()
-            .await?
-            .contains("Run failed")
+    zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-status]").await?);
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.element("[data-simulator-toolbar] button[aria-label='Open execution report']").await?.attr("title").await?.as_deref(),
+        Some("Execution report · Failed")
     );
     ctx.checkpoint("simulator-preflight-failure-before-replacement")
         .await?;
@@ -284,6 +456,49 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     Ok(())
 }
 
+async fn simulator_small_run_completes_without_audit(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/debug").await?;
+    driver.click("[data-debug-tab='Learning Simulator']").await?;
+    driver.click_with_text("button", "Small scenario").await?;
+    driver.click("button[aria-label='Run learning simulator']").await?;
+    driver.click("[data-confirm-action='simulator-run']").await?;
+    driver
+        .query_wait_single(
+            "[data-simulator-execution][data-simulator-stage='Complete']",
+            std::time::Duration::from_secs(180),
+            std::time::Duration::from_millis(250),
+        )
+        .await?;
+    let progress = driver.element("[data-simulator-combined-progress] [aria-label='Simulation progress']").await?;
+    zipeek_e2e::e2e_ensure_eq!(progress.attr("aria-valuenow").await?.as_deref(), Some("100"));
+    zipeek_e2e::e2e_ensure!(progress.text().await?.contains("100%"));
+    zipeek_e2e::e2e_ensure!(!driver.is_present("[aria-label='Current batch work units']").await?);
+    zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-error]").await?);
+    zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-verification-metrics]").await?);
+    driver.click_with_text("nav[aria-label='Report sections'] button", "Overview").await?;
+    let table = driver.element("[data-simulator-execution] table").await?;
+    let text = table.text().await?;
+    zipeek_e2e::e2e_ensure!(text.contains("Committed") && !text.contains("Verified"));
+    driver.click_with_text("nav[aria-label='Report sections'] button", "Diagnostics").await?;
+    let trace = driver.element("[data-simulator-run-log]").await?;
+    driver.click("[data-simulator-run-log] summary").await?;
+    let trace_text = trace.text().await?;
+    zipeek_e2e::e2e_ensure!(trace_text.contains("All recording batches committed"));
+    zipeek_e2e::e2e_ensure!(!trace_text.contains("Verifying"));
+    driver.click_with_text("nav[aria-label='Report sections'] button", "Exercises").await?;
+    driver.element("[data-simulator-outcomes]").await?;
+    driver.click_with_text("[data-simulator-outcomes] button", "Accuracy").await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.query_with_text("[data-simulator-outcomes] button", "Accuracy").await?.attr("aria-pressed").await?.as_deref(),
+        Some("true")
+    );
+    driver.click("dialog[data-context-drawer] button[aria-label='Close']").await?;
+    zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-status]").await?);
+    ctx.checkpoint("simulator-committed-without-post-recording-audit").await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn settings_and_diagnostics() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
@@ -297,12 +512,27 @@ async fn settings_and_diagnostics() -> HarnessResult<()> {
         )
         .await?;
     harness
+        .run("duckdb_graceful_cleanup", duckdb_graceful_cleanup)
+        .await?;
+    harness
+        .run(
+            "duckdb_stalled_flush",
+            duckdb_stalled_flush_releases_worker_and_lock,
+        )
+        .await?;
+    harness
         .run("runtime_identity_and_drawer", runtime_identity_and_drawer)
         .await?;
     harness
         .run(
             "simulator_preflight_preserves_history",
             simulator_preflight_preserves_history,
+        )
+        .await?;
+    harness
+        .run(
+            "simulator_small_run_completes_without_audit",
+            simulator_small_run_completes_without_audit,
         )
         .await?;
     harness.finish().await

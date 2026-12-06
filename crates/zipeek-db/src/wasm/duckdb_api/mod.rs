@@ -1,3 +1,4 @@
+mod arrow;
 mod prepared;
 mod raw;
 mod transaction;
@@ -5,11 +6,11 @@ mod transaction;
 use std::cell::Cell;
 
 use js_sys::Uint8Array;
-use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen::JsValue;
 
 use super::DbError;
 
-pub use prepared::PreparedError;
+pub use prepared::{ParameterJsonSize, PreparedError};
 pub use raw::{AccessMode, DuckDbModule, DuckDbPreparedStatement};
 pub use transaction::{DbTransaction, TransactionError};
 
@@ -25,11 +26,6 @@ pub struct DuckDb(raw::RawAsyncDuckDb);
 impl DuckDb {
     pub(super) fn from_raw(raw: raw::RawAsyncDuckDb) -> Self {
         Self(raw)
-    }
-
-    pub(super) fn duplicate_for_cleanup(&self) -> Self {
-        let value: &JsValue = self.0.as_ref();
-        Self(value.clone().unchecked_into())
     }
 
     pub async fn instantiate(&self, module_url: &str) -> Result<(), JsValue> {
@@ -52,8 +48,20 @@ impl DuckDb {
         self.0.connect().await.map(DbConnection::new)
     }
 
-    pub async fn terminate(&self) -> Result<(), JsValue> {
-        self.0.terminate().await
+    pub async fn flush_files(&self) -> Result<(), JsValue> {
+        self.0.flush_files().await
+    }
+
+    pub async fn drop_file(&self, filename: &str) -> Result<(), JsValue> {
+        self.0.drop_file(filename).await
+    }
+}
+
+impl Drop for DuckDb {
+    fn drop(&mut self) {
+        if let Err(error) = self.0.detach() {
+            log::warn!("Detaching DuckDB worker listeners failed: {error:?}");
+        }
     }
 }
 
@@ -68,11 +76,6 @@ impl DbConnection {
             raw,
             state: Cell::new(ConnectionState::Ready),
         }
-    }
-
-    pub(super) fn duplicate_for_cleanup(&self) -> Self {
-        let value: &JsValue = self.raw.as_ref();
-        Self::new(value.clone().unchecked_into())
     }
 
     pub(super) fn is_unusable(&self) -> bool {

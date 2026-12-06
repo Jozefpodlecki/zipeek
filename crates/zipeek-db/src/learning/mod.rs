@@ -1,6 +1,8 @@
 pub mod analysis;
+pub mod arrow;
 mod history_query;
 pub mod history_summary;
+pub mod payload;
 pub mod projection;
 pub mod queries;
 pub mod schema;
@@ -24,8 +26,17 @@ pub fn normalized_rows(
     id: &str,
     evidence: &str,
 ) -> Result<Vec<(queries::AuditEntity, Value)>, RecordingError> {
+    let event = LearningEvent::decode(evidence)?;
+    normalized_rows_decoded(id, evidence, &event)
+}
+
+pub fn normalized_rows_decoded(
+    id: &str,
+    evidence: &str,
+    event: &LearningEvent,
+) -> Result<Vec<(queries::AuditEntity, Value)>, RecordingError> {
     use queries::AuditEntity;
-    recording_plan(id, evidence)?
+    recording_plan_decoded(id, evidence, event)?
         .into_iter()
         .map(|statement| {
             let (entity, fields): (_, &[&str]) = match statement.sql {
@@ -117,6 +128,14 @@ pub fn normalized_rows(
 
 pub fn recording_plan(id: &str, evidence: &str) -> Result<Vec<RecordingStatement>, RecordingError> {
     let event = LearningEvent::decode(evidence)?;
+    recording_plan_decoded(id, evidence, &event)
+}
+
+fn recording_plan_decoded(
+    id: &str,
+    evidence: &str,
+    event: &LearningEvent,
+) -> Result<Vec<RecordingStatement>, RecordingError> {
     if event.id.0 != id {
         return Err(RecordingError::InvalidIdentity);
     }
@@ -136,7 +155,7 @@ pub fn recording_plan(id: &str, evidence: &str) -> Result<Vec<RecordingStatement
             json!(event.source),
             json!(event.context),
             json!(evidence),
-            json!(HistorySummary::from_event(&event).encode()?),
+            json!(HistorySummary::from_event(event).encode()?),
         ],
     }];
     match &event.activity {

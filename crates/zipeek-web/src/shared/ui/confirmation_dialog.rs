@@ -19,6 +19,7 @@ pub enum ConfirmationActionPresentation {
     #[default]
     Labelled,
     Icons,
+    Simulation,
 }
 
 #[derive(Properties, PartialEq)]
@@ -26,6 +27,8 @@ pub struct ConfirmationDialogProps {
     pub title: AttrValue,
     pub description: AttrValue,
     pub confirm_label: AttrValue,
+    #[prop_or_default]
+    pub children: Children,
     #[prop_or_default]
     pub action_presentation: ConfirmationActionPresentation,
     pub on_cancel: Callback<()>,
@@ -162,29 +165,57 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
     };
     let on_cancel = request.reform(|_: MouseEvent| Decision::Cancel);
     let on_confirm = request.reform(|_: MouseEvent| Decision::Confirm);
-    let icon_actions = props.action_presentation == ConfirmationActionPresentation::Icons;
+    let simulation = props.action_presentation == ConfirmationActionPresentation::Simulation;
+    let icon_actions = props.action_presentation != ConfirmationActionPresentation::Labelled;
+    let panel_width = if simulation {
+        "w-full max-w-xl"
+    } else {
+        "w-full max-w-md"
+    };
+    let panel_class = if simulation {
+        "space-y-4 rounded-2xl border border-line bg-canvas p-5 text-ink shadow-2xl focus:outline-none sm:p-6"
+    } else {
+        "space-y-4 rounded-2xl border border-line bg-surface p-5 text-ink shadow-2xl focus:outline-none"
+    };
+    let confirm_icon = if simulation {
+        IconData::LUCIDE_GAMEPAD_2
+    } else {
+        IconData::LUCIDE_TRASH_2
+    };
     let cancel_class = if icon_actions {
         MODAL_ICON_SECONDARY_CLASS
     } else {
         "min-h-9 rounded-lg border border-line px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
     };
-    let confirm_class = if icon_actions {
+    let confirm_class = if simulation {
+        "inline-flex size-10 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+    } else if icon_actions {
         MODAL_ICON_DESTRUCTIVE_CLASS
     } else {
         "inline-flex min-h-9 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
     };
     let surface = html! {
         <div class="fixed inset-0 z-[200] grid place-items-center overflow-y-auto bg-black/65 p-4" role="presentation">
-            <div ref={motion} data-stage-motion="" class="w-full max-w-md">
-                    <section ref={panel} tabindex="-1" role="alertdialog" aria-modal="true" aria-label={props.title.clone()} aria-describedby="confirmation-dialog-description" aria-busy={(props.busy || closing).to_string()} {onkeydown} class="space-y-4 rounded-2xl border border-line bg-surface p-5 text-ink shadow-2xl focus:outline-none">
-                        <div class="flex items-center gap-3"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="22px" height="22px"/><h2 class="text-lg font-semibold">{props.title.clone()}</h2></div>
-                        <p id="confirmation-dialog-description" class="text-sm leading-relaxed text-muted">{props.description.clone()}</p>
+            <div ref={motion} data-stage-motion="" class={panel_width}>
+                    <section ref={panel} tabindex="-1" role="alertdialog" aria-modal="true" aria-label={props.title.clone()} aria-describedby="confirmation-dialog-description" aria-busy={(props.busy || closing).to_string()} {onkeydown} class={panel_class}>
+                        <div class="flex items-center gap-3">
+                            if simulation {
+                                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"><Icon data={IconData::LUCIDE_GAMEPAD_2} width="24px" height="24px" /></span>
+                            } else {
+                                <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="22px" height="22px"/>
+                            }
+                            <h2 class="text-lg font-semibold">{props.title.clone()}</h2>
+                        </div>
+                        <div id="confirmation-dialog-description" class="space-y-4 text-sm leading-relaxed text-muted">
+                            <p>{props.description.clone()}</p>
+                            {props.children.clone()}
+                        </div>
                         <div class="flex justify-end gap-2 border-t border-line pt-4">
                             <button ref={cancel} type="button" data-cancel-action={props.cancel_test_id.clone().unwrap_or_else(|| AttrValue::from("confirmation"))} onclick={on_cancel} disabled={props.busy || closing} class={cancel_class} title="Cancel" aria-label="Cancel">
                                 if icon_actions { <Icon data={IconData::LUCIDE_X} width="19px" height="19px"/> } else { {"Cancel"} }
                             </button>
                             <button ref={confirm} type="button" onclick={on_confirm} disabled={props.busy || closing} data-confirm-action={props.confirm_test_id.clone()} class={confirm_class} title={props.confirm_label.clone()} aria-label={props.confirm_label.clone()}>
-                                <Icon data={IconData::LUCIDE_TRASH_2} width="19px" height="19px"/>
+                                <Icon data={confirm_icon} width="19px" height="19px"/>
                                 if !icon_actions { {if props.busy { AttrValue::from("Working...") } else { props.confirm_label.clone() }} }
                             </button>
                         </div>

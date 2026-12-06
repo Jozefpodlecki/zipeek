@@ -1,3 +1,5 @@
+#[path = "browse_interactions/detail.rs"]
+mod detail;
 #[path = "browse_interactions/metadata.rs"]
 mod metadata;
 
@@ -439,6 +441,12 @@ async fn browse_interactions() -> HarnessResult<()> {
 async fn run_metadata_cases(harness: &mut Harness) -> HarnessResult<()> {
     harness
         .run(
+            "detail_readonly_previews_and_sentences",
+            detail::previews_and_sentence_navigation,
+        )
+        .await?;
+    harness
+        .run(
             "detail_grammar_and_sense_relationships",
             metadata::detail_grammar_and_sense_relationship_navigation,
         )
@@ -461,5 +469,41 @@ async fn run_metadata_cases(harness: &mut Harness) -> HarnessResult<()> {
 async fn browse_metadata_pages() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Pages).await?;
     run_metadata_cases(&mut harness).await?;
+    harness.finish().await
+}
+
+#[tokio::test]
+async fn browse_detail_root() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Root).await?;
+    harness
+        .run(
+            "detail_readonly_previews_and_sentences",
+            detail::previews_and_sentence_navigation,
+        )
+        .await?;
+    harness
+        .run(
+            "stored_examples_without_inference",
+            detail::stored_examples_without_inference,
+        )
+        .await?;
+    harness.finish().await
+}
+
+#[tokio::test]
+async fn browse_detail_pages() -> HarnessResult<()> {
+    let mut harness = Harness::start(SuiteKind::Pages).await?;
+    harness
+        .run(
+            "detail_readonly_previews_and_sentences",
+            detail::previews_and_sentence_navigation,
+        )
+        .await?;
+    harness
+        .run(
+            "stored_examples_without_inference",
+            detail::stored_examples_without_inference,
+        )
+        .await?;
     harness.finish().await
 }

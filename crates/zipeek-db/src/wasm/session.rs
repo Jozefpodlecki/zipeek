@@ -1,16 +1,63 @@
-use wasm_bindgen_futures::spawn_local;
+use std::future::Future;
 
 use js_sys::Uint8Array;
-
-use web_sys::Worker;
+use wasm_bindgen::JsValue;
+use web_sys::{Window, Worker};
 
 use super::DbError;
+use super::deadline::with_deadline;
 use super::duckdb_api::{AccessMode, DbConnection, DuckDb, DuckDbModule};
 use super::error::js_error;
 
+const CLEANUP_STEP_TIMEOUT_MS: i32 = 10_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BackingFile {
+    RegisteredDatabaseBuffer,
+    PersistentReadWrite,
+    Other,
+}
+
+impl BackingFile {
+    fn classify(path: &str, access_mode: AccessMode, has_buffer: bool) -> Self {
+        if has_buffer {
+            Self::RegisteredDatabaseBuffer
+        } else if path.starts_with("opfs://") && access_mode == AccessMode::ReadWrite {
+            Self::PersistentReadWrite
+        } else {
+            Self::Other
+        }
+    }
+
+    const fn requires_flush(self) -> bool {
+        matches!(self, Self::PersistentReadWrite)
+    }
+}
+
+async fn cleanup_step(
+    window: &Window,
+    operation: &'static str,
+    task: impl Future<Output = Result<(), JsValue>>,
+) -> Result<(), DbError> {
+    let clock = window.performance();
+    let started = clock.as_ref().map(|clock| clock.now());
+    let result = with_deadline(window, CLEANUP_STEP_TIMEOUT_MS, operation, async {
+        task.await.map_err(|error| js_error(operation, error))
+    })
+    .await;
+    let elapsed = clock
+        .as_ref()
+        .zip(started)
+        .map(|(clock, started)| clock.now() - started);
+    match &result {
+        Ok(()) => log::trace!("DuckDB cleanup: {operation}; elapsed_ms={elapsed:?}"),
+        Err(error) => log::warn!("DuckDB cleanup: {operation}; elapsed_ms={elapsed:?}; {error}"),
+    }
+    result
+}
+
 struct WorkerGuard {
     worker: Option<Worker>,
-    database: Option<DuckDb>,
 }
 
 impl WorkerGuard {
@@ -18,7 +65,6 @@ impl WorkerGuard {
         Worker::new(url)
             .map(|worker| Self {
                 worker: Some(worker),
-                database: None,
             })
             .map_err(|error| js_error("Creating DuckDB worker", error))
     }
@@ -29,19 +75,10 @@ impl WorkerGuard {
             .expect("Worker guard must own its worker")
     }
 
-    fn track(&mut self, database: &DuckDb) {
-        self.database = Some(database.duplicate_for_cleanup());
-    }
-
     fn release(mut self) -> Worker {
-        self.database.take();
         self.worker
             .take()
             .expect("Worker guard must own its worker")
-    }
-
-    fn untrack(&mut self) {
-        self.database.take();
     }
 }
 
@@ -49,13 +86,6 @@ impl Drop for WorkerGuard {
     fn drop(&mut self) {
         if let Some(worker) = self.worker.take() {
             worker.terminate();
-        }
-        if let Some(db) = self.database.take() {
-            spawn_local(async move {
-                if let Err(error) = db.terminate().await {
-                    log::warn!("Cancelled database initialization cleanup failed: {error:?}");
-                }
-            });
         }
     }
 }
@@ -65,6 +95,7 @@ pub struct DbSession {
     pub connection: DbConnection,
     worker: Worker,
     closed: bool,
+    backing_file: BackingFile,
 }
 
 impl DbSession {
@@ -76,7 +107,7 @@ impl DbSession {
         access_mode: AccessMode,
         file_bytes: Option<&Uint8Array>,
     ) -> Result<Self, DbError> {
-        let mut worker = WorkerGuard::new(main_worker)?;
+        let worker = WorkerGuard::new(main_worker)?;
         let db = match module
             .void_logger()
             .and_then(|logger| module.async_duck_db(&logger, worker.worker().as_ref()))
@@ -87,7 +118,6 @@ impl DbSession {
                 return Err(js_error("Constructing DuckDB instance", error));
             }
         };
-        worker.track(&db);
         let initialized = async {
             db.instantiate(main_module)
                 .await
@@ -114,72 +144,77 @@ impl DbSession {
                 connection,
                 worker: worker.release(),
                 closed: false,
+                backing_file: BackingFile::classify(path, access_mode, file_bytes.is_some()),
             }),
-            Err(error) => {
-                if let Err(cleanup_error) = db.terminate().await {
-                    log::warn!("DuckDB initialization cleanup failed: {cleanup_error:?}");
-                }
-                worker.untrack();
-                Err(error)
-            }
+            Err(error) => Err(error),
         }
     }
 
+    async fn graceful_close(&self, window: &Window) -> Result<(), DbError> {
+        cleanup_step(
+            window,
+            "Closing DuckDB connection",
+            self.connection.close_connection(),
+        )
+        .await?;
+        if self.backing_file.requires_flush() {
+            cleanup_step(window, "Flushing DuckDB files", self.db.flush_files()).await?;
+        }
+        Ok(())
+    }
+
     pub async fn close(mut self) -> Result<(), DbError> {
-        if self.connection.is_unusable() {
-            self.worker.terminate();
-            self.closed = true;
-            return Err(DbError::Operation {
+        let result = if self.connection.is_unusable() {
+            Err(DbError::Operation {
                 operation: "Closing DuckDB session",
                 message: "Unusable connection; worker terminated without further SQL".into(),
-            });
-        }
-        let connection_result = self
-            .connection
-            .close_connection()
-            .await
-            .map_err(|error| js_error("Closing DuckDB connection", error));
-        let termination_result = self
-            .db
-            .terminate()
-            .await
-            .map_err(|error| js_error("Terminating DuckDB", error));
+            })
+        } else if let Some(window) = web_sys::window() {
+            self.graceful_close(&window).await
+        } else {
+            Err(DbError::Operation {
+                operation: "Closing DuckDB session",
+                message: "Browser window unavailable for bounded cleanup".into(),
+            })
+        };
         self.worker.terminate();
         self.closed = true;
-        match (connection_result, termination_result) {
-            (Ok(()), Ok(())) => Ok(()),
-            (Err(connection), Ok(())) => Err(connection),
-            (Ok(()), Err(termination)) => Err(termination),
-            (Err(connection), Err(termination)) => Err(DbError::Operation {
-                operation: "Closing DuckDB session",
-                message: format!(
-                    "Connection close failed: {connection}; termination also failed: {termination}"
-                ),
-            }),
+        log::trace!("DuckDB worker termination requested");
+        if let Err(error) = &result {
+            log::warn!("DuckDB worker terminated after cleanup failure: {error}");
         }
+        result
     }
 }
 
 impl Drop for DbSession {
     fn drop(&mut self) {
-        if self.closed {
-            return;
-        }
-        if self.connection.is_unusable() {
+        // An abandoned future cannot await a graceful close. Terminate before
+        // returning from Drop; never schedule SQL work beyond the storage lock.
+        if !self.closed {
             self.worker.terminate();
-            return;
         }
-        let connection = self.connection.duplicate_for_cleanup();
-        let db = self.db.duplicate_for_cleanup();
-        let worker = self.worker.clone();
-        spawn_local(async move {
-            if let Err(error) = connection.close_connection().await {
-                log::warn!("DuckDB connection cleanup failed: {error:?}");
-            }
-            if let Err(error) = db.terminate().await {
-                log::warn!("DuckDB termination failed: {error:?}");
-            }
-            worker.terminate();
-        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AccessMode, BackingFile};
+
+    #[test]
+    fn flush_only_persistent_writable_backing_files() {
+        assert!(
+            BackingFile::classify("opfs://personal.duckdb", AccessMode::ReadWrite, false)
+                .requires_flush()
+        );
+        assert!(
+            !BackingFile::classify("opfs://personal.duckdb", AccessMode::ReadOnly, false)
+                .requires_flush()
+        );
+        assert!(
+            !BackingFile::classify("dictionary.duckdb", AccessMode::ReadOnly, true)
+                .requires_flush()
+        );
+        assert!(!BackingFile::classify(":memory:", AccessMode::ReadWrite, false).requires_flush());
     }
 }

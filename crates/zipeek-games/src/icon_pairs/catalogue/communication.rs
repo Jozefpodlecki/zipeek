@@ -585,12 +585,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:microphone-slash",
         icon: IconData::FONT_AWESOME_SOLID_MICROPHONE_SLASH,
-        words: &[MappedWord {
-            hanzi: "静音",
-            pinyin: "jìng yīn",
-            gloss: "mute microphone",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "静音",
+                pinyin: "jìng yīn",
+                gloss: "mute microphone",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "消音",
+                pinyin: "xiāo yīn",
+                gloss: "silence a sound",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:braille",
@@ -635,12 +643,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:phone-slash",
         icon: IconData::FONT_AWESOME_SOLID_PHONE_SLASH,
-        words: &[MappedWord {
-            hanzi: "拒接",
-            pinyin: "jù jiē",
-            gloss: "reject a call",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "拒接",
+                pinyin: "jù jiē",
+                gloss: "reject a call",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "挂断",
+                pinyin: "guà duàn",
+                gloss: "hang up a phone call",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:ear-deaf",
@@ -885,12 +901,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:phone-outgoing",
         icon: IconData::LUCIDE_PHONE_OUTGOING,
-        words: &[MappedWord {
-            hanzi: "拨号",
-            pinyin: "bō hào",
-            gloss: "dial a number",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "拨号",
+                pinyin: "bō hào",
+                gloss: "dial a number",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "呼出",
+                pinyin: "hū chū",
+                gloss: "make an outgoing call",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:voicemail",
@@ -931,5 +955,17 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             gloss: "quote",
             kind: AssociationKind::Conceptual,
         }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:tty",
+        icon: IconData::FONT_AWESOME_SOLID_TTY,
+        words: &[
+            MappedWord {
+                hanzi: "电传",
+                pinyin: "diàn chuán",
+                gloss: "teleprinter; telex",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
 ];

@@ -100,12 +100,22 @@ pub fn use_speech_settings_controller() -> SpeechSettingsController {
                 return;
             };
             dispatch.dispatch(SpeechSettingsAction::PlaybackRequested(ticket));
-            let completion = speech.speak_mandarin_tracked(VOICE_SAMPLE);
+            let completion = speech.speak_mandarin_tracked_with_reading(
+                VOICE_SAMPLE,
+                "jin1 tian1 tian1 qi4 qing2 lang3",
+            );
+            let speech = speech.clone();
             let dispatch = dispatch.clone();
             let gate = gate.clone();
             spawn_local(async move {
                 let result = match completion {
-                    Ok(receiver) => receiver.await.unwrap_or(Err(SpeechError::Cancelled)),
+                    Ok(playback) => {
+                        let playback_ticket = playback.ticket;
+                        playback
+                            .completed()
+                            .await
+                            .map(|()| speech.pronunciation_source(playback_ticket))
+                    }
                     Err(error) => Err(error),
                 };
                 if gate.borrow_mut().finish(ticket) {

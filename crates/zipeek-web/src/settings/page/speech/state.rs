@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::speech::{MicrophoneStatus, SpeechError, SpeechProvider};
+use crate::speech::{MicrophoneStatus, PronunciationSource, SpeechError, SpeechProvider};
 use yew::prelude::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -74,7 +74,7 @@ impl SpeechTestPhase {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SpeechSettingsState {
     pub phase: SpeechTestPhase,
-    pub tts_feedback: Option<Result<(), SpeechError>>,
+    pub tts_feedback: Option<Result<Option<PronunciationSource>, SpeechError>>,
     pub stt_feedback: Option<Result<String, SpeechError>>,
 }
 
@@ -84,7 +84,7 @@ pub enum SpeechSettingsAction {
     RecognitionProviderSelected(u64, SpeechProvider),
     MicrophoneObserved(u64, MicrophoneStatus),
     RecordingStopped(u64),
-    PlaybackCompleted(u64, Result<(), SpeechError>),
+    PlaybackCompleted(u64, Result<Option<PronunciationSource>, SpeechError>),
     RecognitionCompleted(u64, Result<String, SpeechError>),
     Cancelled(u64),
 }

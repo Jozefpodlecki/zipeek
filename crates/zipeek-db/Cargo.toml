@@ -15,6 +15,9 @@ native = [
 ]
 
 wasm = [
+    "dep:arrow-array",
+    "dep:arrow-schema",
+    "dep:arrow-ipc",
     "dep:wasm-bindgen",
     "dep:wasm-bindgen-futures",
     "dep:js-sys",
@@ -23,6 +26,9 @@ wasm = [
 ]
 
 [dependencies]
+arrow-array = { version = "=56.2.0", default-features = false, optional = true }
+arrow-schema = { version = "=56.2.0", default-features = false, optional = true }
+arrow-ipc = { version = "=56.2.0", default-features = false, optional = true }
 zipeek-core = { path = "../zipeek-core" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 serde = { workspace = true, features = ["derive"] }
@@ -52,6 +58,7 @@ workspace = true
 optional = true
 features = [
     "Window",
+    "Performance",
     "EventTarget",
     "Document",
     "Node",
@@ -80,3 +87,7 @@ features = [
     "DomException",
     "File",
 ]
+
+[[example]]
+name = "learning_arrow_probe"
+required-features = ["wasm"]

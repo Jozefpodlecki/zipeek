@@ -20,15 +20,16 @@ Use typed pinned `web-sys` APIs for `Blob`, `MediaRecorder`, `AudioContext`, `Au
 
 ## Provider preference and operational capability
 
-Settings exposes independent pronunciation and speech-recognition choices through the existing button and feedback primitives. The application reads preferences through PreferencesService. Trust/origin admission, service capability results and the provider selected for an operation are separate from persistence. A trusted local provider can be used as a silent fallback when the preferred provider is unavailable or lacks the required capability. Successful fallback never publishes a notification. No suitable provider returns a typed NoSpeechProvider identifying the operation; transport and recognition errors retain their own categories.
+Settings exposes independent pronunciation and speech-recognition choices through icon cards with one descriptive label each. Pronunciation offers Browser synthesis, Local speech engine and Recorded Mandarin audio. Recognition offers Browser speech recognition and Local transcription engine. The application reads preferences through PreferencesService. Trust/origin admission, service capability results and the provider selected for an operation are separate from persistence. A trusted local provider can be used as a silent fallback when the preferred provider is unavailable or lacks the required capability. Successful fallback never publishes a notification. No suitable provider returns a typed NoSpeechProvider identifying the operation; transport and recognition errors retain their own categories.
 
-| Operation | Browser | Local |
-| --- | --- | --- |
-| Pronunciation playback | Speech synthesis | Local synthesis |
-| Prepared waveform/audio prompts | Unavailable | Generated audio buffer |
-| Microphone recognition | Web Speech recognition | Local microphone transcription |
-| Recorded-audio transcription | Unavailable | Local recorded-audio endpoint |
-| Live waveform transcription | Unavailable in the current adapter | Local live protocol |
+| Operation | Browser | Local | Recorded |
+| --- | --- | --- | --- |
+| Pronunciation playback | Speech synthesis | Local synthesis | Indexed MP3 recordings |
+| Prepared pronunciation waveform | Unavailable | Generated audio buffer | Decoded recording clips |
+| Matching audio and recording references | Unavailable | Specialized local audio | Unavailable in the specialized workflows |
+| Microphone recognition | Web Speech recognition | Local microphone transcription | Not a recognition provider |
+| Recorded-audio transcription | Unavailable | Local recorded-audio endpoint | Not a recognition provider |
+| Live waveform transcription | Unavailable in the current adapter | Local live protocol | Not a recognition provider |
 
 Record references and Practice audio prompts select for waveform capability. Record capture, pronunciation recordings and live transcription select for their own audio capability. These consumers never change preferences. Playback of already prepared audio is independent of provider preference. Permission refusal and cancellation do not cause a second microphone attempt. Browser recognition owns separate typed result, error and end closures, resolves its oneshot at most once and detaches handlers before abort on drop. Service generation tickets keep an obsolete completion from clearing a replacement recognizer or starting fallback capture.
 
@@ -50,7 +51,7 @@ Do not combine old one-byte tagged frames with the new Postcard frames. The brow
 
 ## Recorded audio precedence
 
-`SpeechService` respects the selected pronunciation provider. When Local is preferred, or browser synthesis is unavailable, it retains the optional local static recording archive before synthesis fallback. A usable preferred browser synthesizer runs first. The dictionary Listen controls pass the canonical Pinyin where available; the Pinyin course examples and Tone Detective pass their authored reading. `zipeek-browser::audio::AudioPlayer` owns the media element, cancellation and object-URL lifetime. Index and full-archive fetches are shared within the application speech service and failed fetches retry after a cooldown. Silent E2E speech mode continues to record the same events without contacting audio assets. See [recorded audio assets](web-assets.md#recorded-mandarin-audio) for the acquisition and playback format. The recorded-audio implementation is a WIP source candidate until native and browser checks pass.
+`SpeechService` respects the selected pronunciation provider and filters its explicit priority order by language and availability: Browser → Recorded → Local; Local → Recorded → Browser; Recorded → Local → Browser. Recorded and local candidates are Mandarin-only. Missing recordings, unavailable sources and startup failures may fall back without changing the saved preference; after audio starts, failures do not replay the request through another provider. Settings Playback reports the actual source after successful sample completion, using an explicit authored sample reading to allow recorded syllable lookup. Silent mode does not report a fabricated source. Specialized Matching and recording-reference preflight remains local-only. The dictionary Listen controls pass the canonical Pinyin where available; the Pinyin course examples and Tone Detective pass their authored reading. `zipeek-browser::audio::AudioPlayer` owns the media element, cancellation and object-URL lifetime. Index and full-archive fetches are shared within the application speech service and failed fetches retry after a cooldown. Silent E2E speech mode continues to record the same events without contacting audio assets. See [recorded audio assets](web-assets.md#recorded-mandarin-audio) for the acquisition and playback format. The recorded-audio implementation is a WIP source candidate until native and browser checks pass.
 
 ## Prepared pronunciation
 

@@ -66,6 +66,22 @@ async fn independent_preferences_persist(ctx: ScenarioContext) -> HarnessResult<
             "[data-speech-preference=stt][data-speech-provider=browser][aria-pressed=true]",
         )
         .await?;
+    driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=recorded]")
+        .await?
+        .click()
+        .await?;
+    driver.refresh().await?;
+    driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=recorded][aria-pressed=true]")
+        .await?;
+    driver.query_single("[data-recorded-audio-check]").await?;
+    driver.query_single("[data-speech-preference=tts][data-speech-provider=recorded] svg").await?;
+    driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=local]")
+        .await?
+        .click()
+        .await?;
     driver.refresh().await?;
     driver
         .query_single("[data-speech-preference=tts][data-speech-provider=local][aria-pressed=true]")
@@ -112,6 +128,14 @@ async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
     driver.refresh().await?;
     ctx.open_route("/settings?section=speech").await?;
     driver
+        .query_single("[data-speech-preference=tts][data-speech-provider=recorded]")
+        .await?
+        .click()
+        .await?;
+    driver.query_with_text("[data-recorded-audio-status]", "Not checked").await?;
+    driver.query_single("[data-recorded-audio-check]").await?.click().await?;
+    driver.query_with_text("[data-recorded-audio-status]", "Audio assets unavailable").await?;
+    driver
         .query_single("[data-speech-preference=tts][data-speech-provider=local]")
         .await?
         .click()
@@ -134,6 +158,7 @@ async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
     driver
         .query_single("[data-speech-test-tts][aria-label='Play sample']")
         .await?;
+    driver.query_single("[data-speech-actual-source=browser]").await?;
     let spoken = driver
         .execute("return speechFixture.spoken.length;", vec![])
         .await?

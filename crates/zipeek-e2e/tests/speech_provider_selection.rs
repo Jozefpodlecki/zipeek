@@ -14,7 +14,7 @@ fn independent_provider_preferences_round_trip() {
         serde_json::from_str::<(TtsProvider, SttProvider)>(&saved).unwrap(),
         (tts, stt)
     );
-    assert_eq!(SpeechProvider::from(tts), SpeechProvider::Local);
+    assert_eq!(tts.fallback_order()[0], TtsProvider::Local);
     assert_eq!(SpeechProvider::from(stt), SpeechProvider::Browser);
 }
 
@@ -62,7 +62,7 @@ fn capability_fallback_does_not_change_preferences_and_errors_name_the_operation
         local: true,
     };
     assert_eq!(
-        SpeechOperation::Waveform.select(preferred.into(), available),
+        SpeechOperation::Waveform.select(SpeechProvider::Browser, available),
         Ok(SpeechProvider::Local)
     );
     assert_eq!(preferred, TtsProvider::Browser);
@@ -72,4 +72,14 @@ fn capability_fallback_does_not_change_preferences_and_errors_name_the_operation
     assert!(error.to_string().contains("recorded-audio transcription"));
     assert_eq!(TtsProvider::default(), TtsProvider::Browser);
     assert_eq!(SttProvider::default(), SttProvider::Browser);
+}
+
+#[test]
+fn pronunciation_preferences_have_explicit_fallback_order() {
+    use TtsProvider::{Browser, Local, Recorded};
+    assert_eq!(Browser.fallback_order(), [Browser, Recorded, Local]);
+    assert_eq!(Local.fallback_order(), [Local, Recorded, Browser]);
+    assert_eq!(Recorded.fallback_order(), [Recorded, Local, Browser]);
+    assert_eq!(serde_json::to_string(&Recorded).unwrap(), "\"recorded\"");
+    assert_eq!(serde_json::from_str::<TtsProvider>("\"recorded\"").unwrap(), Recorded);
 }

@@ -90,6 +90,24 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "novel",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "书本",
+                pinyin: "shū běn",
+                gloss: "book",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "阅览",
+                pinyin: "yuè lǎn",
+                gloss: "read or peruse",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "读书人",
+                pinyin: "dú shū rén",
+                gloss: "scholar",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -174,6 +192,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "alumnus or alumna",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "学业",
+                pinyin: "xué yè",
+                gloss: "academic studies",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -202,6 +226,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "学习",
                 pinyin: "xué xí",
                 gloss: "study; learn",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "书写",
+                pinyin: "shū xiě",
+                gloss: "write",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -327,6 +357,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "cháng dù",
                 gloss: "length",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "刻度",
+                pinyin: "kè dù",
+                gloss: "graduated scale",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -545,12 +581,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:file-signature",
         icon: IconData::FONT_AWESOME_SOLID_FILE_SIGNATURE,
-        words: &[MappedWord {
-            hanzi: "签字",
-            pinyin: "qiān zì",
-            gloss: "sign a document",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "签字",
+                pinyin: "qiān zì",
+                gloss: "sign a document",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "签署",
+                pinyin: "qiān shǔ",
+                gloss: "sign an agreement",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:book-open-reader",
@@ -595,12 +639,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:font",
         icon: IconData::FONT_AWESOME_SOLID_FONT,
-        words: &[MappedWord {
-            hanzi: "字体",
-            pinyin: "zì tǐ",
-            gloss: "typeface",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "字体",
+                pinyin: "zì tǐ",
+                gloss: "typeface",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "文字",
+                pinyin: "wén zì",
+                gloss: "written characters",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:italic",

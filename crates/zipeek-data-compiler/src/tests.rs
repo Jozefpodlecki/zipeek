@@ -8,13 +8,76 @@ use std::{
 
 use sha2::{Digest, Sha256};
 use zipeek_data_protocol::{
-    CategoryId, Dictionary, LexicalEntry, ReviewStatus, SourceKind, ValidationError,
-    validate_dictionary,
+    CategoryId, Dictionary, EntryExampleSentence, ExampleSentence, ExampleSentenceId, LexicalEntry,
+    LexicalEntryId, ReviewStatus, SenseId, SentenceSourceKind, SourceKind, UsageExample,
+    ValidationError, validate_dictionary,
 };
 
 use crate::{editorial, error::CompilerError, jsonl, sources};
 
 const ENTRY: &str = r#"{"id":1,"simplified":"测试","traditional":"測試","pinyin":"ce4 shi4","kind":"word","hsk":{"hsk2":1,"hsk3":7},"senses":[{"id":1,"glosses":["synthetic fixture"],"parts_of_speech":["noun"],"grammar":[{"pattern_id":0,"role":"fixed_component"}]}],"sources":[{"snapshot_id":1,"record_id":1}],"review_status":"pending"}"#;
+
+#[test]
+fn sentence_sidecars_compile_export_and_recompile_without_duplication_or_input_rewrites() {
+    let directory = TestDirectory::new();
+    let mut dictionary = metadata();
+    dictionary.entry_id_high_water = 1;
+    dictionary.sense_id_high_water = 1;
+    dictionary.sentence_id_high_water = 1;
+    jsonl::write_json(&directory.0.join("metadata.json"), &dictionary).unwrap();
+    let original = format!("{ENTRY}\r\n").into_bytes();
+    fs::write(directory.0.join("001.jsonl"), &original).unwrap();
+    let sentence = ExampleSentence {
+        id: ExampleSentenceId::new(1).unwrap(),
+        content: UsageExample {
+            chinese: "这是测试。".into(),
+            english: Some("This is a test.".into()),
+            pinyin: Some("zhe4 shi4 ce4 shi4".into()),
+            sources: vec![
+                serde_json::from_str(
+                    r#"{"snapshot_id":1,"record_id":1,"original_text":"Synthetic fixture only"}"#,
+                )
+                .unwrap(),
+            ],
+        },
+        traditional: Some("這是測試。".into()),
+        source_kind: SentenceSourceKind::SourceAttested,
+        model_provenance: None,
+        review_status: ReviewStatus::Pending,
+    };
+    let link = EntryExampleSentence {
+        entry_id: LexicalEntryId::new(1).unwrap(),
+        sentence_id: sentence.id,
+        sense_id: Some(SenseId::new(1).unwrap()),
+        display_order: 1,
+    };
+    jsonl::write_records(
+        &directory.0.join("example_sentences.jsonl"),
+        &[sentence.clone()],
+    )
+    .unwrap();
+    jsonl::write_records(
+        &directory.0.join("entry_example_sentences.jsonl"),
+        &[link.clone()],
+    )
+    .unwrap();
+    let loaded = editorial::load(&directory.0, None).unwrap();
+    assert_eq!(loaded.example_sentences, [sentence]);
+    assert_eq!(loaded.entry_example_sentences, [link]);
+    let binary = directory.0.join("dictionary.pb");
+    editorial::compile(loaded.clone(), &binary, true).unwrap();
+    assert_eq!(fs::read(directory.0.join("001.jsonl")).unwrap(), original);
+    let exported = directory.0.join("export");
+    editorial::export(editorial::read_binary(&binary).unwrap(), &exported).unwrap();
+    let reloaded = editorial::load(&exported, None).unwrap();
+    assert_eq!(
+        zipeek_data_protocol::encode_dictionary(reloaded).unwrap(),
+        fs::read(&binary).unwrap()
+    );
+    assert_eq!(editorial::load(&directory.0, None).unwrap(), loaded);
+    assert!(exported.join("example_sentences.jsonl").is_file());
+    assert!(exported.join("entry_example_sentences.jsonl").is_file());
+}
 
 struct TestDirectory(PathBuf);
 

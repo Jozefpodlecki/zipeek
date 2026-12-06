@@ -42,17 +42,31 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "type in",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "按键",
+                pinyin: "àn jiàn",
+                gloss: "key or button",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
         key: "lucide:headphones",
         icon: IconData::LUCIDE_HEADPHONES,
-        words: &[MappedWord {
-            hanzi: "耳机",
-            pinyin: "ěr jī",
-            gloss: "earphones; headphones",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "耳机",
+                pinyin: "ěr jī",
+                gloss: "earphones; headphones",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "头戴式耳机",
+                pinyin: "tóu dài shì ěr jī",
+                gloss: "over-ear or on-ear headphones",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:plug",
@@ -105,6 +119,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             MappedWord {
                 hanzi: "编程",
                 pinyin: "biān chéng",
+                gloss: "programming",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "程序设计",
+                pinyin: "chéng xù shè jì",
                 gloss: "programming",
                 kind: AssociationKind::Conceptual,
             },
@@ -174,6 +194,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "上报",
                 pinyin: "shàng bào",
                 gloss: "report to superiors",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "文本",
+                pinyin: "wén běn",
+                gloss: "text document",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -398,6 +424,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "印刷",
                 pinyin: "yìn shuā",
                 gloss: "printing",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "印制",
+                pinyin: "yìn zhì",
+                gloss: "print",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -730,6 +762,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "cut out; tailor",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "裁切",
+                pinyin: "cái qiē",
+                gloss: "crop or trim",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -842,6 +880,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "循环利用",
                 pinyin: "xún huán lì yòng",
                 gloss: "recycle; reuse",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "循环使用",
+                pinyin: "xún huán shǐ yòng",
+                gloss: "reuse cyclically",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -1013,12 +1057,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:file-audio",
         icon: IconData::FONT_AWESOME_SOLID_FILE_AUDIO,
-        words: &[MappedWord {
-            hanzi: "音频文件",
-            pinyin: "yīn pín wén jiàn",
-            gloss: "audio file",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "音频文件",
+                pinyin: "yīn pín wén jiàn",
+                gloss: "audio file",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "音频",
+                pinyin: "yīn pín",
+                gloss: "audio",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:file-code",
@@ -1563,12 +1615,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:smartphone",
         icon: IconData::LUCIDE_SMARTPHONE,
-        words: &[MappedWord {
-            hanzi: "智能手机",
-            pinyin: "zhì néng shǒu jī",
-            gloss: "smartphone",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "智能手机",
+                pinyin: "zhì néng shǒu jī",
+                gloss: "smartphone",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "手机",
+                pinyin: "shǒu jī",
+                gloss: "mobile phone",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:speaker",
@@ -1761,12 +1821,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:folder-lock",
         icon: IconData::LUCIDE_FOLDER_LOCK,
-        words: &[MappedWord {
-            hanzi: "加密",
-            pinyin: "jiā mì",
-            gloss: "encrypt",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "加密",
+                pinyin: "jiā mì",
+                gloss: "encrypt",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "保密",
+                pinyin: "bǎo mì",
+                gloss: "keep confidential",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:list-music",
@@ -2005,5 +2073,75 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             gloss: "movie projection screen",
             kind: AssociationKind::Direct,
         }],
+    },
+    IconAssociation {
+        key: "lucide:zap-off",
+        icon: IconData::LUCIDE_ZAP_OFF,
+        words: &[MappedWord {
+            hanzi: "断电",
+            pinyin: "duàn diàn",
+            gloss: "power cut",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:border-outer",
+        icon: IconData::BOOTSTRAP_BORDER_OUTER,
+        words: &[
+            MappedWord {
+                hanzi: "边框",
+                pinyin: "biān kuàng",
+                gloss: "border or frame",
+                kind: AssociationKind::Direct,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "bootstrap:usb-c",
+        icon: IconData::BOOTSTRAP_USB_C,
+        words: &[
+            MappedWord {
+                hanzi: "接口",
+                pinyin: "jiē kǒu",
+                gloss: "connector port",
+                kind: AssociationKind::Direct,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "lucide:monitor-speaker",
+        icon: IconData::LUCIDE_MONITOR_SPEAKER,
+        words: &[
+            MappedWord {
+                hanzi: "音响设备",
+                pinyin: "yīn xiǎng shè bèi",
+                gloss: "audio equipment",
+                kind: AssociationKind::Direct,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "octicons:browser-24",
+        icon: IconData::OCTICONS_BROWSER_24,
+        words: &[
+            MappedWord {
+                hanzi: "浏览器",
+                pinyin: "liú lǎn qì",
+                gloss: "web browser",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "octicons:mirror-24",
+        icon: IconData::OCTICONS_MIRROR_24,
+        words: &[
+            MappedWord {
+                hanzi: "镜像",
+                pinyin: "jìng xiàng",
+                gloss: "mirror image",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
 ];

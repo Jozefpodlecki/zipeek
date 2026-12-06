@@ -18,6 +18,8 @@ mod word;
 pub use hsk::{Hsk2Level, Hsk3Level, HskLevel, HskLevelError, HskSystem};
 pub use part_of_speech::{PartOfSpeech, PartOfSpeechError};
 pub use personal_name_kind::PersonalNameKind;
-pub use pinyin::{PinyinTone, format_pinyin_syllable, normalize_for_comparison, pinyin_candidates};
+pub use pinyin::{
+    PinyinTone, display_pinyin, format_pinyin_syllable, normalize_for_comparison, pinyin_candidates,
+};
 pub use practice::ExerciseVariant;
 pub use word::{Word, WordId, WordIdError};

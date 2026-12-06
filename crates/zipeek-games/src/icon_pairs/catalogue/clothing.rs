@@ -60,6 +60,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "uniform",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "衬衣",
+                pinyin: "chèn yī",
+                gloss: "shirt",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -192,6 +198,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "backpack",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "背囊",
+                pinyin: "bèi náng",
+                gloss: "backpack",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -269,12 +281,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:ring",
         icon: IconData::FONT_AWESOME_SOLID_RING,
-        words: &[MappedWord {
-            hanzi: "戒指",
-            pinyin: "jiè zhi",
-            gloss: "ring",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "戒指",
+                pinyin: "jiè zhi",
+                gloss: "ring",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "指环",
+                pinyin: "zhǐ huán",
+                gloss: "finger ring",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:gem",

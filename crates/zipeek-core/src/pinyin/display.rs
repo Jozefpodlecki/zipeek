@@ -1,4 +1,4 @@
-pub(super) fn display_pinyin(value: &str) -> String {
+pub fn display_pinyin(value: &str) -> String {
     value
         .split_whitespace()
         .map(display_syllable)

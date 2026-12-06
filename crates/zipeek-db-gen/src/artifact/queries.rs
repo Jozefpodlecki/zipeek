@@ -195,7 +195,9 @@ pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
     "lexical_classifiers",
     "lexical_grammar_links",
     "lexical_relations",
-    "lexical_examples",
+    "example_sentences",
+    "entry_example_sentences",
+    "example_sentence_sources",
     "lexical_source_references"
 );
 

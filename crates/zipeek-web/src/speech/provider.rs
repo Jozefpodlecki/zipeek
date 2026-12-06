@@ -10,6 +10,7 @@ pub enum TtsProvider {
     #[default]
     Browser,
     Local,
+    Recorded,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -65,11 +66,12 @@ impl SpeechOperation {
     }
 }
 
-impl From<TtsProvider> for SpeechProvider {
-    fn from(value: TtsProvider) -> Self {
-        match value {
-            TtsProvider::Browser => Self::Browser,
-            TtsProvider::Local => Self::Local,
+impl TtsProvider {
+    pub const fn fallback_order(self) -> [Self; 3] {
+        match self {
+            Self::Browser => [Self::Browser, Self::Recorded, Self::Local],
+            Self::Local => [Self::Local, Self::Recorded, Self::Browser],
+            Self::Recorded => [Self::Recorded, Self::Local, Self::Browser],
         }
     }
 }

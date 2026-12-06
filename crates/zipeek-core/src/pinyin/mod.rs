@@ -1,4 +1,6 @@
+mod display;
 mod formatting;
+pub use display::display_pinyin;
 pub use formatting::{PinyinTone, format_pinyin_syllable, pinyin_candidates};
 mod syllables;
 

@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 
 use futures::{channel::oneshot, future::AbortHandle};
 
-use super::SpeechError;
+use super::{SpeechError, pronunciation::PronunciationSource};
 use crate::shared::notifications::SpeechNotification;
 use crate::shared::notifications::SpeechNotifications;
 
@@ -19,6 +19,7 @@ impl PlaybackTicket {
 pub struct SpeechState {
     pub(super) retry_after_ms: Cell<f64>,
     pub(super) recorded_retry_after_ms: Cell<f64>,
+    pub(super) source: Cell<Option<PronunciationSource>>,
     request_id: Cell<PlaybackTicket>,
     preparation: RefCell<Option<AbortHandle>>,
     completion: RefCell<Option<oneshot::Sender<Result<(), SpeechError>>>>,
@@ -33,6 +34,7 @@ impl SpeechState {
         if let Some(sender) = self.completion.borrow_mut().take() {
             let _ = sender.send(Err(SpeechError::Cancelled));
         }
+        self.source.set(None);
         let next = self.request_id.get().next();
         self.request_id.set(next);
         next
@@ -64,6 +66,10 @@ impl SpeechState {
                 let _ = sender.send(result);
             }
         }
+    }
+
+    pub(super) fn current_ticket(&self) -> PlaybackTicket {
+        self.request_id.get()
     }
 
     pub fn is_current(&self, request_id: PlaybackTicket) -> bool {

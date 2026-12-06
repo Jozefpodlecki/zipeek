@@ -93,3 +93,43 @@ fn typed_columns_bind_values_and_keep_empty_exclusion_neutral() {
     assert!(empty.select("*").sql.ends_with("WHERE TRUE"));
     assert!(empty.select("*").parameters.is_empty());
 }
+
+#[test]
+fn verification_queries_use_bounded_parent_groups_and_keyset_pages() {
+    use zipeek_db::learning::queries::{AuditEntity, LearningQuery, PAGE_SIZE};
+
+    for (entity, limit) in [
+        (AuditEntity::Events, 4),
+        (AuditEntity::Attempts, PAGE_SIZE),
+        (AuditEntity::Observations, PAGE_SIZE),
+        (AuditEntity::Games, PAGE_SIZE),
+        (AuditEntity::StudySets, PAGE_SIZE),
+    ] {
+        let plan = LearningQuery::VerificationRows {
+            entity,
+            event_ids: vec!["parent-a".into(), "parent-b".into()],
+            after: Some("previous-key".into()),
+        }
+        .plan()
+        .expect("valid bounded verification query");
+        assert_eq!(plan.parameters, vec![json!("parent-a"), json!("parent-b"), json!("previous-key")]);
+        assert_eq!(plan.sql.matches('?').count(), plan.parameters.len());
+        assert!(plan.sql.contains("WHERE event_id IN (?,?)"));
+        assert!(plan.sql.contains(&format!("AND {} > ? ORDER BY {} LIMIT {limit}", entity.key(), entity.key())));
+        assert!(!plan.sql.contains("reporting_period"));
+    }
+    for (entity, event_ids) in [
+        (AuditEntity::Recognition, vec!["parent".into()]),
+        (AuditEntity::Events, vec![]),
+        (AuditEntity::Events, vec!["parent".into(); 17]),
+        (AuditEntity::Events, vec![String::new()]),
+        (AuditEntity::Events, vec!["a".repeat(161)]),
+    ] {
+        assert!(LearningQuery::VerificationRows { entity, event_ids, after: None }.plan().is_err());
+    }
+    let counts = LearningQuery::VerificationCounts.plan().expect("global counts query");
+    assert!(counts.parameters.is_empty());
+    for table in ["learning_events", "learning_attempts", "learning_observations", "learning_games", "learning_study_sets"] {
+        assert!(counts.sql.contains(table));
+    }
+}

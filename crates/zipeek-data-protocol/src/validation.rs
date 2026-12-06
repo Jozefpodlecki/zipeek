@@ -6,8 +6,9 @@ use std::{
 };
 
 use crate::{
-    CategoryId, Dictionary, EntryKind, GrammarPatternId, LexicalEntryId, LexicalReference,
-    SCHEMA_VERSION, SenseId, SourceRecordId, SourceReference, SourceSnapshotId, audit_coverage,
+    CategoryId, Dictionary, EntryKind, ExampleSentenceId, GrammarPatternId, LexicalEntryId,
+    LexicalReference, ReviewStatus, SCHEMA_VERSION, SenseId, SentenceSourceKind, SourceRecordId,
+    SourceReference, SourceSnapshotId, audit_coverage,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +53,12 @@ pub enum ValidationError {
     MissingMeaning(SenseId),
     DuplicateValue(&'static str),
     InvalidExpressionSubtype(LexicalEntryId),
+    UnknownExample(ExampleSentenceId),
+    InvalidExample {
+        id: ExampleSentenceId,
+        reason: &'static str,
+    },
+    InvalidExampleAssociation(&'static str),
 }
 
 impl fmt::Display for ValidationError {
@@ -345,16 +352,131 @@ pub fn validate_dictionary(dictionary: &Dictionary) -> Result<(), ValidationErro
             for reference in &sense.sources {
                 source(reference, &snapshots)?;
             }
-            for example in &sense.examples {
-                text(&example.chinese, "example.chinese")?;
-                optional_text(example.english.as_deref(), "example.english")?;
-                optional_text(example.pinyin.as_deref(), "example.pinyin")?;
-                for reference in &example.sources {
-                    source(reference, &snapshots)?;
-                }
-            }
         }
     }
+    validate_examples(dictionary, &entries, &snapshots)?;
     audit_coverage(dictionary)?;
+    Ok(())
+}
+
+fn validate_examples(
+    dictionary: &Dictionary,
+    entries: &HashMap<LexicalEntryId, HashSet<SenseId>>,
+    snapshots: &HashMap<SourceSnapshotId, u32>,
+) -> Result<(), ValidationError> {
+    let mut allocated = HashSet::new();
+    for id in &dictionary.retired_sentence_ids {
+        if !allocated.insert(*id) {
+            return Err(ValidationError::DuplicateId("sentence", id.get()));
+        }
+    }
+    let mut active = HashSet::new();
+    for sentence in &dictionary.example_sentences {
+        let id = sentence.id;
+        if !allocated.insert(id) {
+            return Err(ValidationError::DuplicateId("sentence", id.get()));
+        }
+        active.insert(id);
+        let invalid = |reason| ValidationError::InvalidExample { id, reason };
+        let content = &sentence.content;
+        text(&content.chinese, "example.chinese")?;
+        optional_text(content.english.as_deref(), "example.english")?;
+        optional_text(content.pinyin.as_deref(), "example.pinyin")?;
+        optional_text(sentence.traditional.as_deref(), "example.traditional")?;
+        if [
+            content.chinese.as_str(),
+            content.english.as_deref().unwrap_or(""),
+            content.pinyin.as_deref().unwrap_or(""),
+            sentence.traditional.as_deref().unwrap_or(""),
+        ]
+        .iter()
+        .any(|text| text.len() > 16_384)
+        {
+            return Err(invalid("sentence text exceeds limit"));
+        }
+        if content.pinyin.as_deref().is_some_and(|value| {
+            value
+                .chars()
+                .any(|c| "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛ".contains(c))
+        }) {
+            return Err(invalid("Pinyin must use the canonical numeric convention"));
+        }
+        if sentence.review_status == ReviewStatus::Reviewed
+            && (content.english.is_none() || content.pinyin.is_none())
+        {
+            return Err(invalid(
+                "reviewed sentence requires translation and reading",
+            ));
+        }
+        match sentence.source_kind {
+            SentenceSourceKind::SourceAttested
+                if content.sources.is_empty() || sentence.model_provenance.is_some() =>
+            {
+                return Err(invalid(
+                    "source-attested sentence requires lexical evidence and no model provenance",
+                ));
+            }
+            SentenceSourceKind::AiGenerated
+                if !content.sources.is_empty() || sentence.model_provenance.is_none() =>
+            {
+                return Err(invalid(
+                    "AI sentence requires model provenance and cannot claim lexical source evidence",
+                ));
+            }
+            _ => {}
+        }
+        if let Some(model) = &sentence.model_provenance {
+            text(&model.provider, "example.model.provider")?;
+            text(&model.model, "example.model.model")?;
+            if model.provider.len() > 256 || model.model.len() > 256 {
+                return Err(invalid("model provenance exceeds limit"));
+            }
+        }
+        for reference in &content.sources {
+            source(reference, snapshots)?;
+        }
+    }
+    if allocated.len() != dictionary.sentence_id_high_water as usize
+        || allocated
+            .iter()
+            .any(|id| id.get() > dictionary.sentence_id_high_water)
+    {
+        return Err(ValidationError::IdentityLedger {
+            kind: "sentence",
+            high_water: dictionary.sentence_id_high_water,
+            allocated: allocated.len(),
+        });
+    }
+    let mut linked = HashSet::new();
+    let mut identities = HashSet::new();
+    let mut orders = HashSet::new();
+    for link in &dictionary.entry_example_sentences {
+        if !active.contains(&link.sentence_id) {
+            return Err(ValidationError::UnknownExample(link.sentence_id));
+        }
+        validate_reference(
+            &LexicalReference {
+                entry_id: link.entry_id,
+                sense_id: link.sense_id,
+            },
+            entries,
+        )?;
+        if link.display_order == 0 || !orders.insert((link.entry_id, link.display_order)) {
+            return Err(ValidationError::InvalidExampleAssociation(
+                "display order must be positive and unique within the entry",
+            ));
+        }
+        if !identities.insert((link.entry_id, link.sentence_id, link.sense_id)) {
+            return Err(ValidationError::InvalidExampleAssociation(
+                "duplicate sentence association",
+            ));
+        }
+        linked.insert(link.sentence_id);
+    }
+    if linked != active {
+        return Err(ValidationError::InvalidExampleAssociation(
+            "every canonical sentence must have an explicit entry association",
+        ));
+    }
     Ok(())
 }

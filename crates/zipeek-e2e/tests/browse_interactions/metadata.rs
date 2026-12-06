@@ -125,7 +125,7 @@ pub async fn detail_grammar_and_sense_relationship_navigation(
     let driver = &ctx.driver;
     ctx.open_route("/browse/24").await?;
     let grammar = driver
-        .query_single("[data-dictionary-sense] [data-dictionary-grammar] a")
+        .query_single("#sense-4 [data-dictionary-grammar] a")
         .await?;
     zipeek_e2e::e2e_ensure!(
         grammar

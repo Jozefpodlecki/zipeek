@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 pub const SCHEMA_SQL: &str = include_str!("schema.sql");
-pub const DICTIONARY_SCHEMA_VERSION: u32 = 2;
+pub const DICTIONARY_SCHEMA_VERSION: u32 = 3;
 
 const REQUIRED_TABLES: &[&str] = &[
     "categories",
@@ -27,7 +27,9 @@ const REQUIRED_TABLES: &[&str] = &[
     "hanzi_build_layouts",
     "lexical_classifiers",
     "lexical_entries",
-    "lexical_examples",
+    "example_sentences",
+    "entry_example_sentences",
+    "example_sentence_sources",
     "lexical_form_senses",
     "lexical_forms",
     "lexical_glosses",
@@ -55,6 +57,25 @@ const REQUIRED_TABLES: &[&str] = &[
 // Contract for the columns used by the shared lexical and search projections.
 // Other domain columns are guarded by the physical schema version and query tests.
 const REQUIRED_COLUMNS: &str = r#"
+    ('example_sentences', 'id', 'UINTEGER', 'NO'),
+    ('example_sentences', 'chinese', 'VARCHAR', 'NO'),
+    ('example_sentences', 'traditional', 'VARCHAR', 'YES'),
+    ('example_sentences', 'english', 'VARCHAR', 'YES'),
+    ('example_sentences', 'pinyin', 'VARCHAR', 'YES'),
+    ('example_sentences', 'source_kind', 'VARCHAR', 'NO'),
+    ('example_sentences', 'model_provider', 'VARCHAR', 'YES'),
+    ('example_sentences', 'model_name', 'VARCHAR', 'YES'),
+    ('example_sentences', 'review_status', 'VARCHAR', 'NO'),
+    ('entry_example_sentences', 'entry_id', 'UINTEGER', 'NO'),
+    ('entry_example_sentences', 'sentence_id', 'UINTEGER', 'NO'),
+    ('entry_example_sentences', 'sense_id', 'UINTEGER', 'YES'),
+    ('entry_example_sentences', 'sense_key', 'UINTEGER', 'NO'),
+    ('entry_example_sentences', 'display_order', 'UINTEGER', 'NO'),
+    ('example_sentence_sources', 'sentence_id', 'UINTEGER', 'NO'),
+    ('example_sentence_sources', 'reference_order', 'UINTEGER', 'NO'),
+    ('example_sentence_sources', 'snapshot_id', 'UINTEGER', 'NO'),
+    ('example_sentence_sources', 'record_id', 'UINTEGER', 'NO'),
+    ('example_sentence_sources', 'original_text', 'VARCHAR', 'YES'),
     ('lexical_entries', 'id', 'UINTEGER', 'NO'),
     ('lexical_entries', 'simplified', 'VARCHAR', 'NO'),
     ('lexical_entries', 'traditional', 'VARCHAR', 'NO'),

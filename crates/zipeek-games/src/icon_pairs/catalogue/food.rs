@@ -186,6 +186,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "vegetables",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "红萝卜",
+                pinyin: "hóng luó bo",
+                gloss: "carrot",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -226,6 +232,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "煎蛋",
                 pinyin: "jiān dàn",
                 gloss: "fried egg",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "埙",
+                pinyin: "xūn",
+                gloss: "egg-shaped Chinese clay wind instrument",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -360,6 +372,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "ice cream cone",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "冰糕",
+                pinyin: "bīng gāo",
+                gloss: "ice cream",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -375,6 +393,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             MappedWord {
                 hanzi: "比萨饼",
                 pinyin: "bǐ sà bǐng",
+                gloss: "pizza",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "比萨",
+                pinyin: "bǐ sà",
                 gloss: "pizza",
                 kind: AssociationKind::Direct,
             },
@@ -462,6 +486,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "cooking skill",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "厨子",
+                pinyin: "chú zi",
+                gloss: "cook",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -491,6 +521,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "yǎo",
                 gloss: "scoop; ladle",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "匙",
+                pinyin: "chí",
+                gloss: "spoon",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -625,12 +661,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:bowl-rice",
         icon: IconData::FONT_AWESOME_SOLID_BOWL_RICE,
-        words: &[MappedWord {
-            hanzi: "米饭",
-            pinyin: "mǐ fàn",
-            gloss: "cooked rice",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "米饭",
+                pinyin: "mǐ fàn",
+                gloss: "cooked rice",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "白米饭",
+                pinyin: "bái mǐ fàn",
+                gloss: "cooked white rice",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:jar",
@@ -675,12 +719,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:burger",
         icon: IconData::FONT_AWESOME_SOLID_BURGER,
-        words: &[MappedWord {
-            hanzi: "汉堡包",
-            pinyin: "hàn bǎo bāo",
-            gloss: "hamburger",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "汉堡包",
+                pinyin: "hàn bǎo bāo",
+                gloss: "hamburger",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "汉堡",
+                pinyin: "hàn bǎo",
+                gloss: "hamburger",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:bottle-water",

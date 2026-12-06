@@ -165,23 +165,16 @@ impl SpeechService {
         let now = self.clock.now_ms();
         let local = mandarin && self.local.available() && now >= self.state.retry_after_ms.get();
         let recorded = mandarin && now >= self.state.recorded_retry_after_ms.get();
-        let mut plan = Vec::new();
-        if preferred == TtsProvider::Browser && browser {
-            plan.push(PronunciationSource::Browser);
-            if local {
-                plan.push(PronunciationSource::Local);
-            }
-        } else {
-            if recorded {
-                plan.push(PronunciationSource::Recorded);
-            }
-            if local {
-                plan.push(PronunciationSource::Local);
-            }
-            if browser {
-                plan.push(PronunciationSource::Browser);
-            }
-        }
+        let plan = preferred
+            .fallback_order()
+            .into_iter()
+            .filter_map(|provider| match provider {
+                TtsProvider::Browser if browser => Some(PronunciationSource::Browser),
+                TtsProvider::Local if local => Some(PronunciationSource::Local),
+                TtsProvider::Recorded if recorded => Some(PronunciationSource::Recorded),
+                _ => None,
+            })
+            .collect();
         Ok(PronunciationPlan(plan))
     }
 
@@ -300,6 +293,27 @@ impl SpeechService {
         let (sender, receiver) = oneshot::channel();
         self.start_pronunciation(text, "zh-CN", None, Some(sender))?;
         Ok(receiver)
+    }
+
+    pub fn speak_mandarin_tracked_with_reading(
+        &self,
+        text: &str,
+        reading: &str,
+    ) -> Result<PronunciationPlayback, SpeechError> {
+        let (sender, receiver) = oneshot::channel();
+        self.start_pronunciation(text, "zh-CN", Some(reading), Some(sender))?;
+        Ok(PronunciationPlayback {
+            ticket: self.state.current_ticket(),
+            completion: receiver,
+        })
+    }
+
+    pub fn pronunciation_source(&self, ticket: PlaybackTicket) -> Option<PronunciationSource> {
+        if self.state.is_current(ticket) {
+            self.state.source.get()
+        } else {
+            None
+        }
     }
 
     fn begin_pronunciation(
@@ -440,6 +454,7 @@ impl SpeechService {
         if !self.state.is_current(ticket) {
             return Err(SpeechError::Cancelled);
         }
+        self.state.source.set(prepared.source());
         let PreparedPronunciation { request, payload } = prepared;
         match payload {
             PronunciationPayload::Silent => {

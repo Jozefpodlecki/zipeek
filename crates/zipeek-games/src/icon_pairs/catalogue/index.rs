@@ -1,23 +1,26 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use super::{AssociationKind, CatalogueStats, DOMAINS, IconWord};
+use super::{AssociationKind, CatalogueStats, IconWord, domains};
 
 pub fn all_words() -> Vec<IconWord> {
-    DOMAINS
-        .iter()
-        .flat_map(|domain| domain.iter())
-        .flat_map(|association| {
-            association.words.iter().map(move |word| IconWord {
-                icon: association.icon,
-                icon_key: association.key,
-                hanzi: word.hanzi,
-                pinyin: word.pinyin,
-                gloss: word.gloss,
-                kind: word.kind,
+    static WORDS: OnceLock<Vec<IconWord>> = OnceLock::new();
+    WORDS.get_or_init(|| {
+        domains()
+            .flat_map(|domain| domain.iter())
+            .flat_map(|association| {
+                association.words.iter().map(move |word| IconWord {
+                    icon: association.icon,
+                    icon_key: association.key,
+                    hanzi: word.hanzi,
+                    pinyin: word.pinyin,
+                    gloss: word.gloss,
+                    kind: word.kind,
+                })
             })
-        })
-        .collect()
+            .collect()
+    })
+    .clone()
 }
 
 pub fn spellings() -> Vec<&'static str> {
@@ -35,7 +38,14 @@ pub fn stats() -> CatalogueStats {
         .iter()
         .filter(|word| word.kind == AssociationKind::Direct)
         .count();
+    let registered_icons = domains().map(|domain| domain.len()).sum::<usize>();
+    let unmapped_icons = domains()
+        .flat_map(|domain| domain.iter())
+        .filter(|entry| entry.words.is_empty())
+        .count();
     CatalogueStats {
+        registered_icons,
+        unmapped_icons,
         icons: words
             .iter()
             .map(|word| word.icon_key)
@@ -57,7 +67,10 @@ pub fn associated(icon: &str, hanzi: &str) -> bool {
     INDEX
         .get_or_init(|| {
             let mut index = BTreeMap::<&str, BTreeSet<&str>>::new();
-            for entry in DOMAINS.iter().flat_map(|domain| domain.iter()) {
+            for entry in domains()
+                .flat_map(|domain| domain.iter())
+                .filter(|entry| !entry.words.is_empty())
+            {
                 index
                     .entry(entry.key)
                     .or_default()
@@ -89,13 +102,262 @@ mod tests {
         assert_eq!(stats().direct + stats().conceptual, stats().associations);
         assert!(stats().words >= 1811);
         assert!(stats().icons >= 1009);
-        let unique_icons: BTreeSet<_> = DOMAINS
-            .iter()
+        let unique_icons: BTreeSet<_> = domains()
             .flat_map(|domain| domain.iter())
             .map(|entry| entry.icon)
             .collect();
-        assert_eq!(unique_icons.len(), stats().icons);
+        assert_eq!(unique_icons.len(), stats().registered_icons);
+        assert_eq!(
+            stats().icons + stats().unmapped_icons,
+            stats().registered_icons
+        );
     }
+    #[test]
+    fn complete_vendor_registry_keeps_unmapped_icons_out_of_words() {
+        let entries: Vec<_> = domains().flat_map(|domain| domain.iter()).collect();
+        let keys: BTreeSet<_> = entries.iter().map(|entry| entry.key).collect();
+        assert_eq!(entries.len(), 8970);
+        assert_eq!(keys.len(), entries.len());
+        let words = all_words();
+        let playable_keys: BTreeSet<_> = words.iter().map(|word| word.icon_key).collect();
+        for entry in entries {
+            if entry.words.is_empty() {
+                assert!(!playable_keys.contains(entry.key));
+                assert!(!associated(entry.key, "中国"));
+            } else {
+                assert!(playable_keys.contains(entry.key));
+            }
+        }
+        assert!(stats().icons >= 1194);
+        assert!(stats().words >= 2117);
+        assert!(stats().associations >= 2133);
+    }
+
+    #[test]
+    fn general_mapping_pass_04_associations_are_available() {
+        assert!(associated("font-awesome-solid:compass-drafting", "绘图"));
+        assert!(associated("font-awesome-solid:tty", "电传"));
+        assert!(associated("font-awesome-solid:vial-virus", "病毒学"));
+        assert!(associated("lucide:anchor", "下锚"));
+        assert!(associated("lucide:armchair", "座椅"));
+        assert!(associated("lucide:book-open", "读书人"));
+        assert!(associated("lucide:camera", "快照"));
+        assert!(associated("lucide:cloud-fog", "迷雾"));
+        assert!(associated("lucide:cloud-rain", "雨势"));
+        assert!(associated("lucide:crop", "裁切"));
+        assert!(associated("lucide:crown", "王权"));
+        assert!(associated("lucide:cup-soda", "软饮料"));
+        assert!(associated("lucide:dice-5", "色子"));
+        assert!(associated("lucide:gift", "赠礼"));
+        assert!(associated("lucide:infinity", "无穷大"));
+        assert!(associated("lucide:moon", "月色"));
+        assert!(associated("lucide:percent", "百分号"));
+        assert!(associated("lucide:ruler", "刻度"));
+        assert!(associated("lucide:sun", "阳光"));
+        assert!(associated("lucide:thermometer", "体温"));
+        assert!(associated("lucide:truck", "载货"));
+        assert!(associated("lucide:umbrella", "打伞"));
+        assert!(associated("lucide:wind", "劲风"));
+        assert!(associated("lucide:wrench", "扳钳"));
+        assert!(stats().words >= 2303);
+        assert_eq!(stats().registered_icons, 8970);
+    }
+
+    #[test]
+    fn general_mapping_pass_03_associations_are_available() {
+        assert!(associated("bootstrap:border-outer", "边框"));
+        assert!(associated("bootstrap:usb-c", "接口"));
+        assert!(associated("font-awesome-solid:bong", "水烟壶"));
+        assert!(associated("font-awesome-solid:dog", "犬只"));
+        assert!(associated("font-awesome-solid:drum", "鼓点"));
+        assert!(associated("font-awesome-solid:file-audio", "音频"));
+        assert!(associated("font-awesome-solid:file-signature", "签署"));
+        assert!(associated("font-awesome-solid:gavel", "裁决"));
+        assert!(associated("font-awesome-solid:head-side-cough-slash", "止咳"));
+        assert!(associated("font-awesome-solid:hospital-user", "病患"));
+        assert!(associated("font-awesome-solid:id-card", "证件"));
+        assert!(associated("font-awesome-solid:kit-medical", "救急"));
+        assert!(associated("font-awesome-solid:microphone-slash", "消音"));
+        assert!(associated("font-awesome-solid:school", "校舍"));
+        assert!(associated("font-awesome-solid:spoon", "匙"));
+        assert!(associated("font-awesome-solid:sun-plant-wilt", "凋谢"));
+        assert!(associated("font-awesome-solid:tooth", "牙"));
+        assert!(associated("font-awesome-solid:wand-magic", "魔术棒"));
+        assert!(associated("font-awesome-solid:warehouse", "货仓"));
+        assert!(associated("font-awesome-solid:yin-yang", "太极图"));
+        assert!(associated("heroicons-outline:building-office", "办公楼"));
+        assert!(associated("lucide:align-center", "对齐"));
+        assert!(associated("lucide:arrow-left-right", "双向"));
+        assert!(associated("lucide:bed", "床铺"));
+        assert!(associated("lucide:bed", "入睡"));
+        assert!(associated("lucide:book-open", "阅览"));
+        assert!(associated("lucide:building-2", "楼宇"));
+        assert!(associated("lucide:calendar", "年月"));
+        assert!(associated("lucide:car", "车子"));
+        assert!(associated("lucide:clock", "钟表"));
+        assert!(associated("lucide:cloud-rain", "淋雨"));
+        assert!(associated("lucide:cloud-snow", "飘雪"));
+        assert!(associated("lucide:ear", "听觉"));
+        assert!(associated("lucide:ear", "耳"));
+        assert!(associated("lucide:file-text", "文本"));
+        assert!(associated("lucide:folder-lock", "保密"));
+        assert!(associated("lucide:globe", "全世界"));
+        assert!(associated("lucide:hash", "井号"));
+        assert!(associated("lucide:heart", "爱心"));
+        assert!(associated("lucide:leaf", "叶"));
+        assert!(associated("lucide:meh", "无语"));
+        assert!(associated("lucide:minus", "减号"));
+        assert!(associated("lucide:monitor-speaker", "音响设备"));
+        assert!(associated("lucide:music-2", "乐音"));
+        assert!(associated("lucide:phone-outgoing", "呼出"));
+        assert!(associated("lucide:smartphone", "手机"));
+        assert!(associated("lucide:train", "铁路线"));
+        assert!(associated("lucide:wrench", "检修"));
+        assert!(associated("octicons:browser-24", "浏览器"));
+        assert!(associated("octicons:mirror-24", "镜像"));
+        assert!(stats().words >= 2279);
+        assert_eq!(stats().registered_icons, 8970);
+    }
+
+    #[test]
+    fn general_mapping_pass_02_associations_are_available() {
+        assert!(associated("font-awesome-solid:bowl-rice", "白米饭"));
+        assert!(associated("font-awesome-solid:broom", "扫地"));
+        assert!(associated("font-awesome-solid:bucket", "桶"));
+        assert!(associated("font-awesome-solid:burger", "汉堡"));
+        assert!(associated("font-awesome-solid:cat", "猫咪"));
+        assert!(associated("font-awesome-solid:church", "礼拜堂"));
+        assert!(associated("font-awesome-solid:dog", "犬"));
+        assert!(associated("font-awesome-solid:drum", "鼓声"));
+        assert!(associated("font-awesome-solid:elevator", "升降机"));
+        assert!(associated("font-awesome-solid:ferry", "轮渡"));
+        assert!(associated("font-awesome-solid:hands-clapping", "拍手"));
+        assert!(associated("font-awesome-solid:hotel", "旅店"));
+        assert!(associated("font-awesome-solid:hot-tub-person", "泡温泉"));
+        assert!(associated("font-awesome-solid:image-portrait", "肖像"));
+        assert!(associated("font-awesome-solid:locust", "蝗"));
+        assert!(associated("font-awesome-solid:mosquito", "蚊"));
+        assert!(associated("font-awesome-solid:mug-hot", "马克杯"));
+        assert!(associated("font-awesome-solid:person-praying", "祷告"));
+        assert!(associated("font-awesome-solid:pills", "药丸"));
+        assert!(associated("font-awesome-solid:ring", "指环"));
+        assert!(associated("font-awesome-solid:road", "道路"));
+        assert!(associated("font-awesome-solid:school", "学堂"));
+        assert!(associated("font-awesome-solid:ship", "船只"));
+        assert!(associated("font-awesome-solid:shrimp", "大虾"));
+        assert!(associated("font-awesome-solid:stairs", "台阶"));
+        assert!(associated("font-awesome-solid:taxi", "计程车"));
+        assert!(associated("font-awesome-solid:toilet", "坐便器"));
+        assert!(associated("font-awesome-solid:traffic-light", "交通灯"));
+        assert!(associated("font-awesome-solid:user-doctor", "大夫"));
+        assert!(associated("font-awesome-solid:user-nurse", "护理"));
+        assert!(associated("font-awesome-solid:vials", "试管"));
+        assert!(associated("font-awesome-solid:warehouse", "库房"));
+        assert!(associated("font-awesome-solid:wheat-awn", "小麦"));
+        assert!(associated("lucide:backpack", "背囊"));
+        assert!(associated("lucide:bath", "浴盆"));
+        assert!(associated("lucide:bath", "沐浴"));
+        assert!(associated("lucide:bed", "睡眠"));
+        assert!(associated("lucide:book-open", "书本"));
+        assert!(associated("lucide:box", "匣子"));
+        assert!(associated("lucide:camera", "照相"));
+        assert!(associated("lucide:chef-hat", "厨子"));
+        assert!(associated("lucide:code", "程序设计"));
+        assert!(associated("lucide:coffee", "咖啡厅"));
+        assert!(associated("lucide:droplet", "露珠"));
+        assert!(associated("lucide:flame", "烈火"));
+        assert!(associated("lucide:flashlight", "电筒"));
+        assert!(associated("lucide:gift", "赠送"));
+        assert!(associated("lucide:glass-water", "玻璃杯"));
+        assert!(associated("lucide:graduation-cap", "学业"));
+        assert!(associated("lucide:keyboard", "按键"));
+        assert!(associated("lucide:leaf", "叶片"));
+        assert!(associated("lucide:magnet", "磁石"));
+        assert!(associated("lucide:pencil", "书写"));
+        assert!(associated("lucide:pizza", "比萨"));
+        assert!(associated("lucide:plane", "客机"));
+        assert!(associated("lucide:printer", "印制"));
+        assert!(associated("lucide:rectangle-horizontal", "长方形"));
+        assert!(associated("lucide:shovel", "铲"));
+        assert!(associated("lucide:sprout", "嫩芽"));
+        assert!(associated("lucide:sun", "日光"));
+        assert!(associated("lucide:sunset", "落日"));
+        assert!(associated("lucide:syringe", "针剂"));
+        assert!(associated("lucide:tent", "宿营"));
+        assert!(associated("lucide:tree-pine", "松"));
+        assert!(associated("lucide:wind", "阵风"));
+        assert!(associated("lucide:wrench", "扳子"));
+        assert!(stats().words >= 2229);
+        assert_eq!(stats().registered_icons, 8970);
+    }
+
+    #[test]
+    fn general_mapping_pass_associations_are_available() {
+        assert!(associated("font-awesome-solid:umbrella-beach", "旅游业"));
+        assert!(associated("font-awesome-solid:umbrella-beach", "度假"));
+        assert!(associated("lucide:mountain-snow", "雪峰"));
+        assert!(associated("lucide:mountain-snow", "高山"));
+        assert!(associated("lucide:mountain", "登山"));
+        assert!(associated("lucide:mountain", "峰"));
+        assert!(associated("lucide:baggage-claim", "行囊"));
+        assert!(associated("lucide:shirt", "衬衣"));
+        assert!(associated("lucide:hammer", "榔头"));
+        assert!(associated("lucide:scissors", "剪子"));
+        assert!(associated("font-awesome-solid:screwdriver", "改锥"));
+        assert!(associated("lucide:credit-card", "贷记卡"));
+        assert!(associated("lucide:piggy-bank", "扑满"));
+        assert!(associated("font-awesome-solid:palette", "调色盘"));
+        assert!(associated("font-awesome-solid:ghost", "幽魂"));
+        assert!(associated("font-awesome-solid:bomb", "轰炸"));
+        assert!(associated("lucide:headphones", "头戴式耳机"));
+        assert!(associated("lucide:recycle", "循环使用"));
+        assert!(associated("lucide:carrot", "红萝卜"));
+        assert!(associated("lucide:ice-cream", "冰糕"));
+        assert!(associated("lucide:sunset", "夕阳"));
+        assert!(associated("lucide:moon", "月"));
+        assert!(associated("lucide:tree-deciduous", "树木"));
+        assert!(associated("lucide:cloud-snow", "白雪"));
+        assert!(associated("lucide:thermometer", "温度表"));
+        assert!(associated("lucide:syringe", "针管"));
+        assert!(associated("font-awesome-solid:lungs", "肺脏"));
+        assert!(associated("lucide:magnet", "磁体"));
+        assert!(associated("lucide:bus", "公车"));
+        assert!(associated("lucide:box", "箱"));
+        assert!(associated("lucide:bed", "卧床"));
+        assert!(associated("lucide:lamp-desk", "灯"));
+        assert!(associated("font-awesome-solid:lightbulb", "灯泡"));
+        assert!(associated("lucide:armchair", "椅"));
+        assert!(associated("lucide:ticket", "券"));
+        assert!(associated("font-awesome-solid:id-card", "身份证"));
+        assert!(associated("lucide:shopping-bag", "袋子"));
+        assert!(associated("font-awesome-solid:font", "文字"));
+        assert!(associated("font-awesome-solid:phone-slash", "挂断"));
+        assert!(associated("lucide:zap-off", "断电"));
+        assert!(associated("lucide:arrow-up-left", "左上"));
+        assert!(associated("lucide:arrow-down-right", "右下"));
+        assert!(associated("lucide:arrow-up-right", "右上"));
+        assert!(associated("bootstrap:arrow-down-left", "左下"));
+        assert!(associated("lucide:check", "打钩"));
+        assert!(associated("lucide:egg", "埙"));
+        assert!(all_words().iter().any(|word| {
+            word.icon_key == "font-awesome-solid:umbrella-beach"
+                && word.hanzi == "旅游业"
+                && word.kind == AssociationKind::Conceptual
+        }));
+    }
+
+    #[test]
+    fn egg_shape_represents_xun_conceptually() {
+        assert!(associated("lucide:egg", "埙"));
+        assert!(associated("lucide:egg", "鸡蛋"));
+        assert!(all_words().iter().any(|word| {
+            word.icon_key == "lucide:egg"
+                && word.hanzi == "埙"
+                && word.pinyin == "xūn"
+                && word.kind == AssociationKind::Conceptual
+        }));
+    }
+
     #[test]
     fn expansion_batch_associations_are_present() {
         assert!(associated("lucide:target", "瞄准"));

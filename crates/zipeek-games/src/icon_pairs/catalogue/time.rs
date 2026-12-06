@@ -78,6 +78,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "morning",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "钟表",
+                pinyin: "zhōng biǎo",
+                gloss: "clock or timepiece",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -208,6 +214,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "农历",
                 pinyin: "nóng lì",
                 gloss: "traditional Chinese calendar",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "年月",
+                pinyin: "nián yuè",
+                gloss: "year and month",
                 kind: AssociationKind::Conceptual,
             },
         ],

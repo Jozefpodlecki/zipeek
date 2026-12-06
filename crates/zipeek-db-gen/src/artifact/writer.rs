@@ -227,8 +227,15 @@ mod tests {
                 "INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (1,'水有源头','水有源頭','shuǐ yǒu yuán tóu','shui3 you3 yuan2 tou2','proverb','reviewed',4,4)",
             )?;
             session.execute("INSERT INTO lexical_senses (id,entry_id,sense_order,definition) VALUES (1,1,1,'Rivers have sources.')")?;
+            session.execute("INSERT INTO example_sentences VALUES (1,'水有源头。','水有源頭。','Synthetic fixture sentence.','shui3 you3 yuan2 tou2','source_attested',NULL,NULL,'reviewed')")?;
+            session.execute("INSERT INTO lexical_source_snapshots VALUES (1,'proverbs','fixture.csv',repeat('0',64),'Synthetic fixture','Fixture',NULL,1,'approved')")?;
+            session.execute("INSERT INTO example_sentence_sources VALUES (1,1,1,1,'Synthetic source fixture only')")?;
+            session.execute("INSERT INTO entry_example_sentences VALUES (1,1,1,1,1)")?;
             session.execute("INSERT INTO character_stroke_references VALUES ('⺀', 1, '[\"M 0 0\"]', '[[[0,0],[1,1]]]', 'test')")?;
             let expected = read_snapshot(connection)?;
+            assert_eq!(expected.lexical["example_sentences"].len(), 1);
+            assert_eq!(expected.lexical["example_sentence_sources"].len(), 1);
+            assert_eq!(expected.lexical["entry_example_sentences"].len(), 1);
             session.execute(&format!("ATTACH {} AS artifact", sql_path(&file)?))?;
             session.execute("USE artifact")?;
             create_schema(connection)?;

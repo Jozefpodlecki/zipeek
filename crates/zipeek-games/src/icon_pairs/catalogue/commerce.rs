@@ -30,6 +30,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "come onto the market; go public",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "袋子",
+                pinyin: "dài zi",
+                gloss: "bag",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -197,6 +203,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "piào jià",
                 gloss: "ticket price",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "券",
+                pinyin: "quàn",
+                gloss: "ticket or voucher",
+                kind: AssociationKind::Direct,
             },
         ],
     },

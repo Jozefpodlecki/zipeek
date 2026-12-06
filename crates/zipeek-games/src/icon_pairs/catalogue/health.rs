@@ -18,6 +18,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "listen; hear",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "听觉",
+                pinyin: "tīng jué",
+                gloss: "sense of hearing",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "耳",
+                pinyin: "ěr",
+                gloss: "ear",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -132,6 +144,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "vaccine",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "针管",
+                pinyin: "zhēn guǎn",
+                gloss: "syringe barrel",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "针剂",
+                pinyin: "zhēn jì",
+                gloss: "injectable medicine",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -154,6 +178,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "救护",
                 pinyin: "jiù hù",
                 gloss: "rescue and medical care",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "救急",
+                pinyin: "jiù jí",
+                gloss: "provide emergency help",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -222,6 +252,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "seek medical attention",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "病患",
+                pinyin: "bìng huàn",
+                gloss: "patient",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -261,12 +297,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:pills",
         icon: IconData::FONT_AWESOME_SOLID_PILLS,
-        words: &[MappedWord {
-            hanzi: "药片",
-            pinyin: "yào piàn",
-            gloss: "tablets",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "药片",
+                pinyin: "yào piàn",
+                gloss: "tablets",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "药丸",
+                pinyin: "yào wán",
+                gloss: "pill",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:bandage",
@@ -469,22 +513,38 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:user-nurse",
         icon: IconData::FONT_AWESOME_SOLID_USER_NURSE,
-        words: &[MappedWord {
-            hanzi: "护士",
-            pinyin: "hù shi",
-            gloss: "nurse",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "护士",
+                pinyin: "hù shi",
+                gloss: "nurse",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "护理",
+                pinyin: "hù lǐ",
+                gloss: "nursing care",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:user-doctor",
         icon: IconData::FONT_AWESOME_SOLID_USER_DOCTOR,
-        words: &[MappedWord {
-            hanzi: "医生",
-            pinyin: "yī shēng",
-            gloss: "doctor",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "医生",
+                pinyin: "yī shēng",
+                gloss: "doctor",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "大夫",
+                pinyin: "dài fu",
+                gloss: "physician",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:person-circle-plus",
@@ -585,5 +645,17 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             gloss: "book about medicine",
             kind: AssociationKind::Direct,
         }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:head-side-cough-slash",
+        icon: IconData::FONT_AWESOME_SOLID_HEAD_SIDE_COUGH_SLASH,
+        words: &[
+            MappedWord {
+                hanzi: "止咳",
+                pinyin: "zhǐ ké",
+                gloss: "suppress coughing",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
 ];

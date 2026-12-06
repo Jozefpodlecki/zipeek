@@ -34,6 +34,7 @@ macro_rules! positive_id {
 
 positive_id!(LexicalEntryId);
 positive_id!(SenseId);
+positive_id!(ExampleSentenceId);
 positive_id!(CategoryId);
 positive_id!(SourceSnapshotId);
 positive_id!(SourceRecordId);

@@ -19,6 +19,10 @@ pub struct AudioIndex {
 }
 
 impl AudioIndex {
+    pub(super) fn counts(&self) -> (usize, usize) {
+        (self.words.len(), self.syllables.len())
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if self.format != 1
             || self.mime != "audio/mpeg"

@@ -24,6 +24,22 @@ impl PersonalDatabaseSession {
         let closed = self.0.close().await;
         combine_session_result(result, closed)
     }
+
+    pub async fn finish_observed<T>(
+        self,
+        result: Result<T, DbError>,
+        observe: impl FnOnce(Option<u64>, bool),
+    ) -> Result<T, DbError> {
+        let clock = web_sys::window().and_then(|window| window.performance());
+        let started = clock.as_ref().map(|clock| clock.now());
+        let closed = self.0.close().await;
+        let elapsed = clock
+            .as_ref()
+            .zip(started)
+            .map(|(clock, started)| (clock.now() - started).round() as u64);
+        observe(elapsed, closed.is_err());
+        combine_session_result(result, closed)
+    }
 }
 
 fn combine_session_result<T>(

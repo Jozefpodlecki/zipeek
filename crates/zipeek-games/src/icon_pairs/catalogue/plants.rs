@@ -30,6 +30,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "root; base",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "松",
+                pinyin: "sōng",
+                gloss: "pine tree",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -138,6 +144,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "tree trunk",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "树木",
+                pinyin: "shù mù",
+                gloss: "trees",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -161,32 +173,62 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:leaf",
         icon: IconData::LUCIDE_LEAF,
-        words: &[MappedWord {
-            hanzi: "叶子",
-            pinyin: "yè zi",
-            gloss: "leaf",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "叶子",
+                pinyin: "yè zi",
+                gloss: "leaf",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "叶片",
+                pinyin: "yè piàn",
+                gloss: "leaf blade",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "叶",
+                pinyin: "yè",
+                gloss: "leaf",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:sprout",
         icon: IconData::LUCIDE_SPROUT,
-        words: &[MappedWord {
-            hanzi: "幼苗",
-            pinyin: "yòu miáo",
-            gloss: "seedling",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "幼苗",
+                pinyin: "yòu miáo",
+                gloss: "seedling",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "嫩芽",
+                pinyin: "nèn yá",
+                gloss: "young shoot",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:wheat-awn",
         icon: IconData::FONT_AWESOME_SOLID_WHEAT_AWN,
-        words: &[MappedWord {
-            hanzi: "麦穗",
-            pinyin: "mài suì",
-            gloss: "ear of wheat",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "麦穗",
+                pinyin: "mài suì",
+                gloss: "ear of wheat",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "小麦",
+                pinyin: "xiǎo mài",
+                gloss: "wheat",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:cannabis",
@@ -221,11 +263,19 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:sun-plant-wilt",
         icon: IconData::FONT_AWESOME_SOLID_SUN_PLANT_WILT,
-        words: &[MappedWord {
-            hanzi: "枯萎",
-            pinyin: "kū wěi",
-            gloss: "wither",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "枯萎",
+                pinyin: "kū wěi",
+                gloss: "wither",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "凋谢",
+                pinyin: "diāo xiè",
+                gloss: "wither",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
 ];

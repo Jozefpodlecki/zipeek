@@ -19,3 +19,11 @@ Default browsing ranks numeric-leading and all-numeric headwords after Chinese h
 ## Discovery filters
 
 Discover uses the shared lexical criteria and session catalogue; random selection applies database predicates before selecting an entry. Discovery history is session-local. The `/discover` route is the entry point.
+
+## Entry presentation and stroke previews
+
+The detail card contains its Back action and a responsive large headword. Simplified is the initial script; entries with a different traditional form expose a local script switch. There is currently no application-wide script preference. The switch changes the headword, pronunciation text, alternative forms and preview characters while preserving the entry's numeric pronunciation identity. Alternative-form and example Pinyin use the shared numeric-to-tone-mark display conversion.
+
+The Hanzi domain owns read-only miniature previews for the first twelve Hanzi, skipping other characters. Previews load packaged geometry sequentially, reuse repeated-character results within the mounted preview, and indicate missing geometry without substituting strokes. Each available character can replay; Play all waits for loading and plays available characters in order once. Timers and pending presentation updates are disposed on unmount. A changed script remounts the preview; speed or reduced-motion changes stop playback. Reduced motion immediately reveals strokes. The same SVG median-mask renderer serves handwriting demonstration and previews; previews do not create handwriting sessions, attempts or history.
+
+Stored examples appear together in one section, with at most three examples, audio and meaning numbers where relevant. The current nested example storage remains in use; a shared canonical sentence store and example backfill are still outstanding. No stored examples produces an explicit empty state. One More sentences action opens the existing Generate workspace using a stable `entry_id`; optional `sense_id` links validate ownership against stable sense identities. Invalid or missing entries produce an error and retry control. Long targets outside the existing generation limits are rejected without truncating the word. Lookup results cannot update an abandoned page. Navigation does not start generation. Existing text-based sentence links retain their current behavior.

@@ -477,6 +477,97 @@ mod tests {
     }
 
     #[test]
+    fn general_mapping_pass_02_supports_compatible_rounds() {
+        let spellings = [
+            "泡温泉", "肖像", "试管", "长方形", "浴盆", "身份证", "药瓶", "正方形",
+            "拍手", "坐便器", "小麦", "轮渡", "大虾", "台阶", "玻璃杯", "露珠",
+            "药丸", "猫咪", "磁石", "电筒", "客机", "书本", "落日", "犬",
+        ];
+        let restricted: Vec<_> = pool()
+            .into_iter()
+            .filter(|candidate| spellings.contains(&candidate.association.hanzi))
+            .collect();
+        for count in [4, 6, 8, 12] {
+            for seed in 1..20 {
+                let selected = choose_words(&restricted, count, seed).unwrap();
+                assert_eq!(selected.len(), count);
+                for (index, candidate) in selected.iter().enumerate() {
+                    assert!(super::super::catalogue::associated(
+                        candidate.association.icon_key,
+                        candidate.association.hanzi,
+                    ));
+                    assert!(selected.iter().enumerate().all(|(other, word)| {
+                        index == other || compatible(candidate, word)
+                    }));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn general_mapping_pass_03_supports_compatible_rounds() {
+        let spellings = [
+            "边框", "接口", "水烟壶", "止咳", "办公楼", "音响设备",
+            "浏览器", "镜像", "犬只", "鼓点", "音频", "签署",
+            "裁决", "病患", "证件", "救急", "消音", "校舍",
+            "匙", "凋谢", "牙", "魔术棒", "货仓", "太极图",
+            "对齐", "双向", "床铺", "入睡", "阅览", "楼宇",
+            "年月", "车子", "钟表", "淋雨", "飘雪", "听觉",
+            "耳", "文本", "保密", "全世界", "井号", "爱心",
+            "叶", "无语", "减号", "乐音", "呼出", "手机",
+            "铁路线", "检修",
+        ];
+        let restricted: Vec<_> = pool()
+            .into_iter()
+            .filter(|candidate| spellings.contains(&candidate.association.hanzi))
+            .collect();
+        for count in [4, 6, 8, 12] {
+            for seed in 1..20 {
+                let selected = choose_words(&restricted, count, seed).unwrap();
+                assert_eq!(selected.len(), count);
+                for (index, candidate) in selected.iter().enumerate() {
+                    assert!(super::super::catalogue::associated(
+                        candidate.association.icon_key,
+                        candidate.association.hanzi,
+                    ));
+                    assert!(selected.iter().enumerate().all(|(other, word)| {
+                        index == other || compatible(candidate, word)
+                    }));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn general_mapping_pass_04_supports_compatible_rounds() {
+        let spellings = [
+            "电传", "病毒学", "绘图", "下锚", "座椅", "读书人",
+            "快照", "迷雾", "雨势", "裁切", "王权", "软饮料",
+            "色子", "赠礼", "无穷大", "月色", "百分号", "刻度",
+            "阳光", "体温", "载货", "打伞", "劲风", "扳钳",
+        ];
+        let restricted: Vec<_> = pool()
+            .into_iter()
+            .filter(|candidate| spellings.contains(&candidate.association.hanzi))
+            .collect();
+        for count in [4, 6, 8, 12] {
+            for seed in 1..20 {
+                let selected = choose_words(&restricted, count, seed).unwrap();
+                assert_eq!(selected.len(), count);
+                for (index, candidate) in selected.iter().enumerate() {
+                    assert!(super::super::catalogue::associated(
+                        candidate.association.icon_key,
+                        candidate.association.hanzi,
+                    ));
+                    assert!(selected.iter().enumerate().all(|(other, word)| {
+                        index == other || compatible(candidate, word)
+                    }));
+                }
+            }
+        }
+    }
+
+    #[test]
     fn boards_have_no_catalogued_cross_matches() {
         for seed in 1..20 {
             let board = Round::new(
@@ -605,6 +696,11 @@ mod tests {
     fn reviewed_pictograms_cannot_share_a_board_with_visual_alternatives() {
         let pool = pool();
         for (left, right) in [
+            ("lucide:mountain", "lucide:mountain-snow"),
+            ("font-awesome-solid:umbrella-beach", "lucide:umbrella"),
+            ("font-awesome-solid:id-card", "bootstrap:person-vcard"),
+            ("lucide:zap-off", "lucide:zap"),
+            ("lucide:arrow-up-left", "lucide:arrow-up-right"),
             ("octicons:apps-16", "lucide:grid"),
             ("octicons:apps-16", "bootstrap:grid-3x3"),
             ("lucide:baseline", "font-awesome-solid:underline"),

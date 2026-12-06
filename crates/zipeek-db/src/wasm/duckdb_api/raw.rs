@@ -43,8 +43,14 @@ extern "C" {
     #[wasm_bindgen(method, catch, js_name = connect)]
     pub async fn connect(this: &RawAsyncDuckDb) -> Result<RawDuckDbConnection, JsValue>;
 
-    #[wasm_bindgen(method, catch, js_name = terminate)]
-    pub async fn terminate(this: &RawAsyncDuckDb) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = flushFiles)]
+    pub async fn flush_files(this: &RawAsyncDuckDb) -> Result<(), JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = dropFile)]
+    pub async fn drop_file(this: &RawAsyncDuckDb, filename: &str) -> Result<(), JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = detach)]
+    pub fn detach(this: &RawAsyncDuckDb) -> Result<(), JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = prepare)]
     pub async fn prepare(
@@ -54,6 +60,13 @@ extern "C" {
 
     #[wasm_bindgen(method, catch, js_name = query)]
     pub async fn query(this: &RawDuckDbConnection, sql: &str) -> Result<JsValue, JsValue>;
+
+    #[wasm_bindgen(method, catch, js_name = insertArrowFromIPCStream)]
+    pub async fn insert_arrow_ipc(
+        this: &RawDuckDbConnection,
+        bytes: &Uint8Array,
+        options: &JsValue,
+    ) -> Result<(), JsValue>;
 
     #[wasm_bindgen(method, catch, js_name = close)]
     pub async fn close_connection(this: &RawDuckDbConnection) -> Result<(), JsValue>;

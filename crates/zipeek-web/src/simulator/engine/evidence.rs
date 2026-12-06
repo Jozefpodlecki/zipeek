@@ -12,7 +12,7 @@ use zipeek_simulator::{
     Exercise, LearningSubject, SimulatedAttempt, SimulationEvent, SimulationEventKind,
 };
 
-pub fn session_id(seed: u64, ordinal: usize) -> String {
+fn session_id(seed: u64, ordinal: usize) -> String {
     format!("sim-{seed:016x}-{ordinal:016x}")
 }
 

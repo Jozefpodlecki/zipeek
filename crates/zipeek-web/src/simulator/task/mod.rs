@@ -1,12 +1,14 @@
 mod error;
 mod run;
-mod verification;
 
+use crate::platform::browser::use_browser_document;
 use crate::platform::performance_clock::{PerformanceClock, use_performance_clock};
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_storage_generation;
 use crate::shared::notifications::use_notification_bus;
-use std::rc::Rc;
+use gloo::{events::EventListener, timers::callback::Interval};
+use std::{cell::Cell, rc::Rc};
+use zipeek_db::learning::simulation::SimulationWorkerEvent;
 
 use error::{SimulatorFailure, SimulatorTaskError};
 
@@ -16,7 +18,7 @@ use yew_icons::{Icon, IconData};
 
 use crate::courses::use_course_repository;
 use crate::simulator::engine::CancellationToken;
-use crate::simulator::engine::RecordingAudit;
+use crate::simulator::engine::RecordingSummary;
 use crate::simulator::engine::Scenario;
 use crate::simulator::engine::ScenarioConfiguration;
 use crate::simulator::use_simulator_repository;
@@ -24,7 +26,7 @@ use crate::simulator::use_simulator_repository;
 mod report;
 mod state;
 use chrono::{DateTime, Utc};
-use state::TaskAction;
+use state::{RecordingBatchKind, ResponsivenessOperation, TaskAction};
 pub use state::{
     RunMilestone, RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase,
 };
@@ -72,6 +74,7 @@ impl SimulatorTaskController {
             now_ms: self.1.now_ms() as u64,
         });
     }
+
     fn batch_progress(&self) -> impl FnMut(usize, usize) + 'static + use<> {
         let controller = self.clone();
         let mut last_ms = 0.0;
@@ -83,22 +86,99 @@ impl SimulatorTaskController {
             }
         }
     }
-    fn recorded(&self, audit: RecordingAudit) {
-        self.dispatch(TaskAction::Recorded(audit));
+    fn worker_diagnostics(&self) -> impl FnMut(SimulationWorkerEvent) + 'static + use<> {
+        let controller = self.clone();
+        move |event| match event {
+            SimulationWorkerEvent::HostWork {
+                operation,
+                elapsed_ms,
+            } => {
+                controller
+                    .report_host_work(ResponsivenessOperation::Database(operation), elapsed_ms);
+            }
+            event => controller.dispatch(TaskAction::WorkerEvent(event)),
+        }
+    }
+    fn batch_started(&self, kind: RecordingBatchKind) {
+        self.dispatch(TaskAction::BatchStarted(kind));
+    }
+    fn report_host_work(&self, operation: ResponsivenessOperation, elapsed_ms: u64) {
+        self.dispatch(TaskAction::HostWork(
+            operation,
+            elapsed_ms,
+            self.1.now_ms() as u64,
+        ));
+    }
+    fn recorded(&self, summary: RecordingSummary) {
+        self.dispatch(TaskAction::Recorded(summary));
     }
     fn storage(&self, phase: StoragePhase) {
         self.dispatch(TaskAction::Storage(phase));
     }
+    fn measure<T>(&self, operation: ResponsivenessOperation, work: impl FnOnce() -> T) -> T {
+        let start = self.1.now_ms();
+        let result = work();
+        let elapsed_ms = (self.1.now_ms() - start).max(0.0) as u64;
+        if elapsed_ms >= 50 {
+            self.report_host_work(operation, elapsed_ms);
+        }
+        result
+    }
     fn generated(&self, scenario: Rc<Scenario>) {
-        let report = Rc::new(report::ScenarioReport::prepare(&scenario));
+        let report = self.measure(ResponsivenessOperation::ReportPreparation, || {
+            Rc::new(report::ScenarioReport::prepare(&scenario))
+        });
         self.dispatch(TaskAction::Generated { scenario, report });
     }
-    fn finish(&self, result: Result<Option<RecordingAudit>, SimulatorTaskError>, cancelled: bool) {
+    fn finish(&self, result: Result<Option<RecordingSummary>, SimulatorTaskError>, cancelled: bool) {
         self.dispatch(TaskAction::Finish {
             result: result.map_err(SimulatorFailure::new),
             cancelled,
             now_ms: self.1.now_ms() as u64,
         });
+    }
+}
+
+const HEARTBEAT_INTERVAL_MS: u32 = 100;
+
+struct Heartbeat {
+    sample: Rc<dyn Fn()>,
+    _interval: Interval,
+    _visibility: EventListener,
+}
+
+impl Heartbeat {
+    fn sample(&self) {
+        (self.sample)();
+    }
+}
+
+fn start_heartbeat(controller: SimulatorTaskController, document: web_sys::Document) -> Heartbeat {
+    let clock = controller.1.clone();
+    let previous = Rc::new(Cell::new(clock.now_ms()));
+    let visibility = EventListener::new(&document, "visibilitychange", {
+        let previous = previous.clone();
+        let clock = clock.clone();
+        move |_| previous.set(clock.now_ms())
+    });
+    let sample: Rc<dyn Fn()> = Rc::new(move || {
+        let now = clock.now_ms();
+        let elapsed = now - previous.replace(now);
+        if !document.hidden() {
+            let delay = (elapsed - f64::from(HEARTBEAT_INTERVAL_MS)).max(0.0) as u64;
+            if delay >= 50 {
+                controller.report_host_work(ResponsivenessOperation::Heartbeat, delay);
+            }
+        }
+    });
+    let interval = Interval::new(HEARTBEAT_INTERVAL_MS, {
+        let sample = sample.clone();
+        move || sample()
+    });
+    Heartbeat {
+        sample,
+        _interval: interval,
+        _visibility: visibility,
     }
 }
 
@@ -109,6 +189,7 @@ pub struct SimulatorTaskProviderProps {
 
 #[function_component(SimulatorTaskProvider)]
 pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
+    let document = use_browser_document();
     let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let queries = use_simulator_repository();
@@ -133,6 +214,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let dismissed = use_state_eq(|| false);
 
     let start = {
+        let document = document.clone();
         let controller = controller.clone();
         let dismissed = dismissed.clone();
         let sequence = sequence.clone();
@@ -173,7 +255,9 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                 let courses = courses.clone();
                 let notifications = notifications.clone();
                 let generation = generation.clone();
+                let document = document.clone();
                 spawn_local(async move {
+                    let heartbeat = start_heartbeat(controller.clone(), document);
                     let result = run::execute(
                         configuration,
                         end_at,
@@ -186,6 +270,8 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                         generation.as_ref(),
                     )
                     .await;
+                    heartbeat.sample();
+                    drop(heartbeat);
                     controller.finish(result, token.is_cancelled());
                     if mode == RunMode::Replace {
                         notifications.publish();
@@ -249,7 +335,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-sm font-semibold text-ink">
-                                    {match state.phase { TaskPhase::Stopping => "Stopping", TaskPhase::Complete if state.mode == RunMode::Preview => "Preview ready", TaskPhase::Complete => "Simulation verified", TaskPhase::Stopped => "Simulation stopped", TaskPhase::Failed => "Simulation failed", _ => "Simulating" }}
+                                    {match state.phase { TaskPhase::Stopping => "Stopping", TaskPhase::Complete if state.mode == RunMode::Preview => "Preview ready", TaskPhase::Complete => "Simulation complete", TaskPhase::Stopped => "Simulation stopped", TaskPhase::Failed => "Simulation failed", _ => "Simulating" }}
                                 </p>
                                 <output class="text-sm font-semibold tabular-nums text-ink">{format!("{}%", state.progress)}</output>
                             </div>
@@ -266,21 +352,19 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                             <button type="button" onclick={dismiss} aria-label="Dismiss simulation" title="Dismiss" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised"><Icon data={IconData::LUCIDE_X} width="17px" height="17px" /></button>
                         }
                     </div>
-                    <div class="mt-3 h-2 overflow-hidden rounded-full bg-raised" role="progressbar"
+                    <div key={state.run_id().to_string()} class="mt-3 h-2 overflow-hidden rounded-full bg-raised" role="progressbar"
                         aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100"
                         aria-valuenow={state.progress.to_string()}>
-                        <div class="h-full rounded-full bg-accent transition-[width] duration-200"
-                            style={format!("width: {}%", state.progress)} />
+                        <div class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none"
+                            style={format!("transform: scaleX({:.6})", state.progress as f64 / 100.0)} />
                     </div>
                 </aside>
             }
             if *report_open {
                 if let Some(configuration) = state.configuration {
-                    <crate::shared::ui::Drawer wide={true} title="Execution report" on_close={close_report}>
+                    <crate::shared::ui::Drawer wide={true} title="Execution report" on_close={close_report} independent_content_scroll={true}
+                        title_suffix={super::page::report_state_icon(&state)} header_actions={super::page::report_stop_action(&state, onstop.clone())}>
                         <super::page::ExecutionReport task={(*state).clone()} {configuration} />
-                        if state.running() {
-                            <button type="button" onclick={onstop} disabled={state.phase == TaskPhase::Stopping} class="mt-3 rounded-lg border border-line px-3 py-2 text-sm">{"Stop simulation"}</button>
-                        }
                     </crate::shared::ui::Drawer>
                 }
             }

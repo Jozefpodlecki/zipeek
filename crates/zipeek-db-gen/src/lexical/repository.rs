@@ -21,8 +21,10 @@ pub(crate) const TABLES: &[&str] = &[
     "lexical_classifiers",
     "lexical_grammar_links",
     "lexical_relations",
-    "lexical_examples",
     "lexical_source_references",
+    "example_sentences",
+    "entry_example_sentences",
+    "example_sentence_sources",
 ];
 const BATCH_ROWS: usize = 256;
 
@@ -118,7 +120,8 @@ enum_cells!(
     RelationKind,
     SourceKind,
     ReviewStatus,
-    SourceLicenseStatus
+    SourceLicenseStatus,
+    SentenceSourceKind
 );
 
 impl SqlCell for zipeek_data_protocol::Hsk2Band {
@@ -163,7 +166,6 @@ fn source_row(
     entry: u32,
     sense: Option<u32>,
     form: Option<usize>,
-    example: Option<usize>,
     order: usize,
     source: &SourceReference,
 ) -> Result<Row, LexicalImportError> {
@@ -171,7 +173,6 @@ fn source_row(
         entry,
         sense,
         form,
-        example,
         order,
         source.snapshot_id.get(),
         source.record_id.get(),
@@ -358,29 +359,13 @@ fn relations_rows(entry: &LexicalEntry, rows: &mut Vec<Row>) -> Result<(), Lexic
     Ok(())
 }
 
-fn examples_rows(entry: &LexicalEntry, rows: &mut Vec<Row>) -> Result<(), LexicalImportError> {
-    for sense in &entry.senses {
-        let sid = sense.id.get();
-        for (index, example) in sense.examples.iter().enumerate() {
-            rows.push(row![
-                sid,
-                index + 1,
-                &example.chinese,
-                &example.english,
-                &example.pinyin
-            ]);
-        }
-    }
-    Ok(())
-}
-
 fn source_references_rows(
     entry: &LexicalEntry,
     rows: &mut Vec<Row>,
 ) -> Result<(), LexicalImportError> {
     let id = entry.id.get();
     for (index, source) in entry.sources.iter().enumerate() {
-        rows.push(source_row(id, None, None, None, index + 1, source)?);
+        rows.push(source_row(id, None, None, index + 1, source)?);
     }
     for (form_index, form) in entry.forms.iter().enumerate() {
         for (index, source) in form.sources.iter().enumerate() {
@@ -388,7 +373,6 @@ fn source_references_rows(
                 id,
                 None,
                 Some(form_index + 1),
-                None,
                 index + 1,
                 source,
             )?);
@@ -397,19 +381,7 @@ fn source_references_rows(
     for sense in &entry.senses {
         let sid = sense.id.get();
         for (index, source) in sense.sources.iter().enumerate() {
-            rows.push(source_row(id, Some(sid), None, None, index + 1, source)?);
-        }
-        for (example_index, example) in sense.examples.iter().enumerate() {
-            for (index, source) in example.sources.iter().enumerate() {
-                rows.push(source_row(
-                    id,
-                    Some(sid),
-                    None,
-                    Some(example_index + 1),
-                    index + 1,
-                    source,
-                )?);
-            }
+            rows.push(source_row(id, Some(sid), None, index + 1, source)?);
         }
     }
     Ok(())
@@ -429,7 +401,6 @@ const ENTRY_TABLES: &[(&str, RowMapper)] = &[
     ("lexical_classifiers", classifiers_rows),
     ("lexical_grammar_links", grammar_links_rows),
     ("lexical_relations", relations_rows),
-    ("lexical_examples", examples_rows),
     ("lexical_source_references", source_references_rows),
 ];
 
@@ -458,6 +429,7 @@ impl<'a> LexicalRepository<'a> {
                 &dictionary.grammar_catalogue_sha256,
                 dictionary.entry_id_high_water,
                 dictionary.sense_id_high_water,
+                dictionary.sentence_id_high_water,
                 digest
             ]],
         )?;
@@ -486,6 +458,9 @@ impl<'a> LexicalRepository<'a> {
         for id in &dictionary.retired_sense_ids {
             retired.push(row!["sense", id.get()]);
         }
+        for id in &dictionary.retired_sentence_ids {
+            retired.push(row!["sentence", id.get()]);
+        }
         insert_rows(connection, "lexical_retired_ids", &retired)?;
         for omissions in dictionary.omissions.chunks(BATCH_ROWS) {
             let rows = omissions
@@ -505,6 +480,63 @@ impl<'a> LexicalRepository<'a> {
             }
             insert_rows(connection, table, &rows)?;
         }
+        for chunk in dictionary.example_sentences.chunks(BATCH_ROWS) {
+            let rows = chunk
+                .iter()
+                .map(|sentence| {
+                    Ok(row![
+                        sentence.id.get(),
+                        &sentence.content.chinese,
+                        &sentence.traditional,
+                        &sentence.content.english,
+                        &sentence.content.pinyin,
+                        sentence.source_kind,
+                        sentence
+                            .model_provenance
+                            .as_ref()
+                            .map(|model| model.provider.as_str()),
+                        sentence
+                            .model_provenance
+                            .as_ref()
+                            .map(|model| model.model.as_str()),
+                        sentence.review_status
+                    ])
+                })
+                .collect::<Result<Vec<_>, LexicalImportError>>()?;
+            insert_rows(connection, "example_sentences", &rows)?;
+        }
+        for chunk in dictionary.entry_example_sentences.chunks(BATCH_ROWS) {
+            let rows = chunk
+                .iter()
+                .map(|link| {
+                    Ok(row![
+                        link.entry_id.get(),
+                        link.sentence_id.get(),
+                        link.sense_id.map(|id| id.get()),
+                        link.sense_id.map_or(0, |id| id.get()),
+                        link.display_order
+                    ])
+                })
+                .collect::<Result<Vec<_>, LexicalImportError>>()?;
+            insert_rows(connection, "entry_example_sentences", &rows)?;
+        }
+        let mut rows = Vec::new();
+        for sentence in &dictionary.example_sentences {
+            for (index, source) in sentence.content.sources.iter().enumerate() {
+                rows.push(row![
+                    sentence.id.get(),
+                    index + 1,
+                    source.snapshot_id.get(),
+                    source.record_id.get(),
+                    &source.original_text
+                ]);
+                if rows.len() >= BATCH_ROWS {
+                    insert_rows(connection, "example_sentence_sources", &rows)?;
+                    rows.clear();
+                }
+            }
+        }
+        insert_rows(connection, "example_sentence_sources", &rows)?;
         for sql in include_str!("projections.sql")
             .split(';')
             .map(str::trim)

@@ -11,6 +11,14 @@ use super::audio_index::AudioIndex;
 
 type Cached<T> = Rc<RefCell<Option<Shared<LocalBoxFuture<'static, Result<Rc<T>, String>>>>>>;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordedAudioStatus {
+    pub revision: String,
+    pub byte_length: usize,
+    pub words: usize,
+    pub syllables: usize,
+}
+
 #[derive(Clone)]
 pub struct RecordedSpeechService {
     window: Window,
@@ -87,6 +95,19 @@ impl RecordedSpeechService {
             Ok(Rc::new(blob))
         })
         .await
+    }
+
+    pub async fn status(&self) -> Result<RecordedAudioStatus, String> {
+        self.clear_failed_loads();
+        let index = self.load_index().await?;
+        self.load_archive(&index).await?;
+        let (words, syllables) = index.counts();
+        Ok(RecordedAudioStatus {
+            revision: index.revision.clone(),
+            byte_length: index.byte_length,
+            words,
+            syllables,
+        })
     }
 
     pub async fn prepare(

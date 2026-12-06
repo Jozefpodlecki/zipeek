@@ -26,6 +26,8 @@ The runtime queries the packaged read-only dictionary rather than a third-party 
 
 ## Verification
 
+`hanzi/replay.rs` owns the shared read-only SVG stroke-mask renderer and median coordinate conversion. Handwriting demonstrations retain their reducer and completion lifecycle. `hanzi/stroke_preview/` owns bounded dictionary-detail loading and a separate visual playback reducer. It uses the existing Hanzi character predicate, repository and animation-speed contract, with no writing-session construction or personal-data access. Each preview instance supplies an SVG namespace; character position and playback epoch distinguish masks. Repeated characters reuse one lookup within the current load. Loading and playback stop publishing after unmount; motion preference changes stop playback and reduced-motion CSS reveals the sourced geometry immediately.
+
 Run `cargo test -p zipeek-hanzi-writing`, `cargo check -p zipeek-web --target wasm32-unknown-unknown`, and `cargo test -p zipeek-e2e --test writing_interactions -- --nocapture` on Windows, after preparing the relevant assets. Inspect stroke orientation and pointer behavior in Chrome. The new E2E scenario also verifies the unavailable-data state if no assets were packaged.
 
 Pure Rust regression tests cover near-correct curves, reverse direction, translated strokes, truncated strokes, unrelated curvature, stroke order, undo, and reset. Browser and real-device calibration is outstanding.

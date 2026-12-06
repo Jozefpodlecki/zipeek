@@ -22,11 +22,16 @@ pub struct SourceCoverage {
 pub struct CoverageAudit {
     pub sources: Vec<SourceCoverage>,
     pub pending_entries: usize,
+    pub pending_sentences: usize,
+    pub sentences: usize,
+    pub example_associations: usize,
+    pub entries_without_examples: usize,
 }
 
 impl CoverageAudit {
     pub fn is_complete(&self) -> bool {
         self.pending_entries == 0
+            && self.pending_sentences == 0
             && self
                 .sources
                 .iter()
@@ -46,14 +51,7 @@ fn entry_sources(entry: &LexicalEntry) -> impl Iterator<Item = &SourceReference>
         .sources
         .iter()
         .chain(entry.forms.iter().flat_map(|form| form.sources.iter()))
-        .chain(entry.senses.iter().flat_map(|sense| {
-            sense.sources.iter().chain(
-                sense
-                    .examples
-                    .iter()
-                    .flat_map(|example| example.sources.iter()),
-            )
-        }))
+        .chain(entry.senses.iter().flat_map(|sense| sense.sources.iter()))
 }
 
 type SourceKey = (SourceSnapshotId, SourceRecordId);
@@ -115,6 +113,48 @@ pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, Validati
         }
     }
 
+    let entries_reviewed: HashMap<_, _> = dictionary
+        .entries
+        .iter()
+        .map(|entry| (entry.id, entry.review_status == ReviewStatus::Reviewed))
+        .collect();
+    let mut linked_reviewed = HashMap::new();
+    for link in &dictionary.entry_example_sentences {
+        let reviewed = entries_reviewed
+            .get(&link.entry_id)
+            .copied()
+            .unwrap_or(false);
+        linked_reviewed
+            .entry(link.sentence_id)
+            .and_modify(|value| *value &= reviewed)
+            .or_insert(reviewed);
+    }
+    let mut reviewed_sentences = HashSet::new();
+    let mut pending_sentences = 0;
+    for sentence in &dictionary.example_sentences {
+        let sentence_reviewed = sentence.review_status == ReviewStatus::Reviewed;
+        if sentence_reviewed {
+            reviewed_sentences.insert(sentence.id);
+        } else {
+            pending_sentences += 1;
+        }
+        let reviewed =
+            sentence_reviewed && linked_reviewed.get(&sentence.id).copied().unwrap_or(false);
+        for reference in &sentence.content.sources {
+            let key = (reference.snapshot_id, reference.record_id);
+            check_record(&sources, key)?;
+            referenced
+                .entry(key)
+                .and_modify(|value| *value &= reviewed)
+                .or_insert(reviewed);
+        }
+    }
+    let entries_with_examples: HashSet<_> = dictionary
+        .entry_example_sentences
+        .iter()
+        .filter(|link| reviewed_sentences.contains(&link.sentence_id))
+        .map(|link| link.entry_id)
+        .collect();
     let mut omitted = HashSet::new();
     for omission in &dictionary.omissions {
         let key = (omission.snapshot_id, omission.record_id);
@@ -168,5 +208,13 @@ pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, Validati
     Ok(CoverageAudit {
         sources,
         pending_entries,
+        pending_sentences,
+        sentences: dictionary.example_sentences.len(),
+        example_associations: dictionary.entry_example_sentences.len(),
+        entries_without_examples: dictionary
+            .entries
+            .iter()
+            .filter(|entry| !entries_with_examples.contains(&entry.id))
+            .count(),
     })
 }

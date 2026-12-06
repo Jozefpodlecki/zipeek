@@ -85,7 +85,10 @@ pub(crate) fn numbered_batches(directory: &Path) -> Result<Vec<PathBuf>> {
         if !file_type.is_file() {
             return Err(CompilerError::BatchName { path });
         }
-        if name == Some("omissions.jsonl") {
+        if matches!(
+            name,
+            Some("omissions.jsonl" | "example_sentences.jsonl" | "entry_example_sentences.jsonl")
+        ) {
             continue;
         }
         let number = name

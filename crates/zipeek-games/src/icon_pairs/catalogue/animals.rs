@@ -42,6 +42,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "sheepdog",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "犬",
+                pinyin: "quǎn",
+                gloss: "dog",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "犬只",
+                pinyin: "quǎn zhī",
+                gloss: "dog",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -76,6 +88,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "家猫",
                 pinyin: "jiā māo",
                 gloss: "domestic cat",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "猫咪",
+                pinyin: "māo mī",
+                gloss: "kitty",
                 kind: AssociationKind::Direct,
             },
         ],
@@ -338,6 +356,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "shelled shrimp",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "大虾",
+                pinyin: "dà xiā",
+                gloss: "prawn",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -427,22 +451,38 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:locust",
         icon: IconData::FONT_AWESOME_SOLID_LOCUST,
-        words: &[MappedWord {
-            hanzi: "蝗虫",
-            pinyin: "huáng chóng",
-            gloss: "locust",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "蝗虫",
+                pinyin: "huáng chóng",
+                gloss: "locust",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "蝗",
+                pinyin: "huáng",
+                gloss: "locust",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:mosquito",
         icon: IconData::FONT_AWESOME_SOLID_MOSQUITO,
-        words: &[MappedWord {
-            hanzi: "蚊子",
-            pinyin: "wén zi",
-            gloss: "mosquito",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "蚊子",
+                pinyin: "wén zi",
+                gloss: "mosquito",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "蚊",
+                pinyin: "wén",
+                gloss: "mosquito",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:paw",

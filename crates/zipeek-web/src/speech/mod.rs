@@ -15,4 +15,7 @@ pub use components::listen_button::ListenButton;
 pub use components::speaking_recorder::SpeakingRecorder;
 pub use record::RecordPage;
 pub use service::{E2E_SETTINGS_KEY, SpeechMode, SpeechService, speech_mode};
-pub use service::{MicrophoneStatus, PlaybackTicket, PreparedPronunciation, SpeechError};
+pub use service::{
+    MicrophoneStatus, PlaybackTicket, PreparedPronunciation, PronunciationSource,
+    RecordedAudioStatus, SpeechError,
+};

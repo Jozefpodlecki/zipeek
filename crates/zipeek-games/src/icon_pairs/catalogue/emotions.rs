@@ -42,6 +42,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "heart symbol; hearts suit",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "爱心",
+                pinyin: "ài xīn",
+                gloss: "loving heart",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -244,6 +250,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "漠然",
                 pinyin: "mò rán",
                 gloss: "indifferent",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "无语",
+                pinyin: "wú yǔ",
+                gloss: "speechless",
                 kind: AssociationKind::Conceptual,
             },
         ],

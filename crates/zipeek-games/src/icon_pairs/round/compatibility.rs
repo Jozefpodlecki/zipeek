@@ -3,6 +3,167 @@ use super::Candidate;
 
 pub fn similar_icons(a: &str, b: &str) -> bool {
     const GROUPS: &[&[&str]] = &[
+        &[
+            "font-awesome-solid:tty",
+            "lucide:phone",
+            "lucide:keyboard",
+        ],
+        &[
+            "font-awesome-solid:vial-virus",
+            "font-awesome-solid:virus",
+            "font-awesome-solid:viruses",
+            "font-awesome-solid:lungs-virus",
+            "font-awesome-solid:head-side-virus",
+            "lucide:flask-conical",
+        ],
+        &[
+            "font-awesome-solid:bong",
+            "lucide:flask-conical",
+            "lucide:flask-round",
+            "font-awesome-solid:flask",
+        ],
+        &[
+            "font-awesome-solid:head-side-cough-slash",
+            "font-awesome-solid:head-side-cough",
+            "font-awesome-solid:head-side-virus",
+            "font-awesome-solid:mask-face",
+        ],
+        &[
+            "bootstrap:usb-c",
+            "lucide:usb",
+            "bootstrap:usb-drive",
+        ],
+        &[
+            "lucide:monitor-speaker",
+            "lucide:monitor",
+            "lucide:speaker",
+            "lucide:headphones",
+            "lucide:radio",
+        ],
+        &[
+            "octicons:mirror-24",
+            "bootstrap:symmetry-horizontal",
+        ],
+        &[
+            "heroicons-outline:building-office",
+            "lucide:building",
+            "lucide:building-2",
+            "font-awesome-solid:building-user",
+            "font-awesome-solid:building-ngo",
+        ],
+        &[
+            "octicons:browser-24",
+            "bootstrap:window",
+            "bootstrap:shop-window",
+        ],
+        &[
+            "bootstrap:border-outer",
+            "lucide:square",
+            "lucide:rectangle-horizontal",
+        ],
+        &[
+            "lucide:arrow-left-right",
+            "font-awesome-solid:arrows-left-right-to-line",
+        ],
+        &[
+            "font-awesome-solid:file-signature",
+            "font-awesome-solid:signature",
+            "font-awesome-solid:file-contract",
+        ],
+        &[
+            "font-awesome-solid:microphone-slash",
+            "lucide:speaker",
+        ],
+        &[
+            "lucide:clock",
+            "lucide:watch",
+            "lucide:alarm-clock",
+        ],
+        &[
+            "font-awesome-solid:hot-tub-person",
+            "lucide:bath",
+            "lucide:shower-head",
+        ],
+        &[
+            "font-awesome-solid:image-portrait",
+            "font-awesome-solid:id-card",
+            "bootstrap:person-vcard",
+            "lucide:image",
+            "lucide:camera",
+        ],
+        &[
+            "font-awesome-solid:vials",
+            "font-awesome-solid:vial",
+            "lucide:pipette",
+        ],
+        &["lucide:rectangle-horizontal", "lucide:square"],
+        &["font-awesome-solid:ship", "font-awesome-solid:ferry"],
+        &["font-awesome-solid:mug-hot", "lucide:coffee"],
+        &["lucide:glass-water", "font-awesome-solid:whiskey-glass"],
+        &["font-awesome-solid:warehouse", "font-awesome-solid:building-wheat"],
+        &["lucide:leaf", "lucide:tree-deciduous"],
+        &[
+            "font-awesome-solid:wheat-awn",
+            "font-awesome-solid:plate-wheat",
+            "font-awesome-solid:jar-wheat",
+        ],
+        &[
+            "lucide:graduation-cap",
+            "font-awesome-solid:user-graduate",
+            "font-awesome-solid:school",
+            "lucide:book-open",
+        ],
+        &[
+            "lucide:book-open",
+            "lucide:book",
+            "font-awesome-solid:book-open-reader",
+        ],
+        &[
+            "font-awesome-solid:user-nurse",
+            "font-awesome-solid:user-doctor",
+            "font-awesome-solid:hand-holding-medical",
+        ],
+        &[
+            "lucide:code",
+            "font-awesome-solid:file-code",
+            "lucide:file-terminal",
+        ],
+        &["lucide:mountain", "lucide:mountain-snow"],
+        &["font-awesome-solid:umbrella-beach", "lucide:umbrella"],
+        &["font-awesome-solid:umbrella-beach", "font-awesome-solid:person-walking-luggage"],
+        &["font-awesome-solid:umbrella-beach", "lucide:map"],
+        &["lucide:shopping-bag", "bootstrap:handbag"],
+        &[
+            "font-awesome-solid:id-card",
+            "bootstrap:person-vcard",
+            "font-awesome-solid:passport",
+        ],
+        &["lucide:zap-off", "lucide:zap"],
+        &["lucide:zap-off", "lucide:power"],
+        &[
+            "font-awesome-solid:phone-slash",
+            "lucide:phone",
+            "lucide:phone-outgoing",
+        ],
+        &[
+            "lucide:lamp-desk",
+            "lucide:lamp-ceiling",
+            "lucide:lamp-floor",
+            "lucide:lamp-wall-up",
+            "font-awesome-solid:lightbulb",
+        ],
+        &[
+            "lucide:arrow-up-left",
+            "lucide:arrow-up-right",
+            "lucide:arrow-down-right",
+            "bootstrap:arrow-down-left",
+        ],
+        &[
+            "lucide:baggage-claim",
+            "font-awesome-solid:suitcase-rolling",
+            "font-awesome-solid:suitcase",
+            "lucide:backpack",
+        ],
         &["lucide:cog", "lucide:settings", "font-awesome-solid:gears"],
         &[
             "font-awesome-solid:door-open",
@@ -756,4 +917,149 @@ pub fn compatible(a: &Candidate, b: &Candidate) -> bool {
         && !similar_icons(a.icon_key, b.icon_key)
         && !associated(a.icon_key, b.hanzi)
         && !associated(b.icon_key, a.hanzi)
+}
+
+#[cfg(test)]
+mod mapping_pass_02_tests {
+    use super::similar_icons;
+
+    #[test]
+    fn new_mapping_confusions_are_excluded_in_both_directions() {
+        assert!(similar_icons("font-awesome-solid:hot-tub-person", "lucide:bath"));
+        assert!(similar_icons("lucide:bath", "font-awesome-solid:hot-tub-person"));
+        assert!(similar_icons("font-awesome-solid:hot-tub-person", "lucide:shower-head"));
+        assert!(similar_icons("lucide:shower-head", "font-awesome-solid:hot-tub-person"));
+        assert!(similar_icons("font-awesome-solid:image-portrait", "font-awesome-solid:id-card"));
+        assert!(similar_icons("font-awesome-solid:id-card", "font-awesome-solid:image-portrait"));
+        assert!(similar_icons("font-awesome-solid:image-portrait", "bootstrap:person-vcard"));
+        assert!(similar_icons("bootstrap:person-vcard", "font-awesome-solid:image-portrait"));
+        assert!(similar_icons("font-awesome-solid:image-portrait", "lucide:image"));
+        assert!(similar_icons("lucide:image", "font-awesome-solid:image-portrait"));
+        assert!(similar_icons("font-awesome-solid:image-portrait", "lucide:camera"));
+        assert!(similar_icons("lucide:camera", "font-awesome-solid:image-portrait"));
+        assert!(similar_icons("font-awesome-solid:vials", "font-awesome-solid:vial"));
+        assert!(similar_icons("font-awesome-solid:vial", "font-awesome-solid:vials"));
+        assert!(similar_icons("font-awesome-solid:vials", "lucide:pipette"));
+        assert!(similar_icons("lucide:pipette", "font-awesome-solid:vials"));
+        assert!(similar_icons("lucide:rectangle-horizontal", "lucide:square"));
+        assert!(similar_icons("lucide:square", "lucide:rectangle-horizontal"));
+        assert!(similar_icons("font-awesome-solid:ship", "font-awesome-solid:ferry"));
+        assert!(similar_icons("font-awesome-solid:ferry", "font-awesome-solid:ship"));
+        assert!(similar_icons("font-awesome-solid:mug-hot", "lucide:coffee"));
+        assert!(similar_icons("lucide:coffee", "font-awesome-solid:mug-hot"));
+        assert!(similar_icons("lucide:glass-water", "font-awesome-solid:whiskey-glass"));
+        assert!(similar_icons("font-awesome-solid:whiskey-glass", "lucide:glass-water"));
+        assert!(similar_icons("font-awesome-solid:warehouse", "font-awesome-solid:building-wheat"));
+        assert!(similar_icons("font-awesome-solid:building-wheat", "font-awesome-solid:warehouse"));
+        assert!(similar_icons("lucide:leaf", "lucide:tree-deciduous"));
+        assert!(similar_icons("lucide:tree-deciduous", "lucide:leaf"));
+        assert!(similar_icons("font-awesome-solid:wheat-awn", "font-awesome-solid:plate-wheat"));
+        assert!(similar_icons("font-awesome-solid:plate-wheat", "font-awesome-solid:wheat-awn"));
+        assert!(similar_icons("font-awesome-solid:wheat-awn", "font-awesome-solid:jar-wheat"));
+        assert!(similar_icons("font-awesome-solid:jar-wheat", "font-awesome-solid:wheat-awn"));
+        assert!(similar_icons("lucide:graduation-cap", "font-awesome-solid:user-graduate"));
+        assert!(similar_icons("font-awesome-solid:user-graduate", "lucide:graduation-cap"));
+        assert!(similar_icons("lucide:graduation-cap", "font-awesome-solid:school"));
+        assert!(similar_icons("font-awesome-solid:school", "lucide:graduation-cap"));
+        assert!(similar_icons("lucide:graduation-cap", "lucide:book-open"));
+        assert!(similar_icons("lucide:book-open", "lucide:graduation-cap"));
+        assert!(similar_icons("lucide:book-open", "lucide:book"));
+        assert!(similar_icons("lucide:book", "lucide:book-open"));
+        assert!(similar_icons("lucide:book-open", "font-awesome-solid:book-open-reader"));
+        assert!(similar_icons("font-awesome-solid:book-open-reader", "lucide:book-open"));
+        assert!(similar_icons("font-awesome-solid:user-nurse", "font-awesome-solid:user-doctor"));
+        assert!(similar_icons("font-awesome-solid:user-doctor", "font-awesome-solid:user-nurse"));
+        assert!(similar_icons("font-awesome-solid:user-nurse", "font-awesome-solid:hand-holding-medical"));
+        assert!(similar_icons("font-awesome-solid:hand-holding-medical", "font-awesome-solid:user-nurse"));
+        assert!(similar_icons("lucide:code", "font-awesome-solid:file-code"));
+        assert!(similar_icons("font-awesome-solid:file-code", "lucide:code"));
+        assert!(similar_icons("lucide:code", "lucide:file-terminal"));
+        assert!(similar_icons("lucide:file-terminal", "lucide:code"));
+    }
+}
+
+#[cfg(test)]
+mod mapping_pass_03_tests {
+    use super::similar_icons;
+
+    #[test]
+    fn new_mapping_confusions_are_excluded_in_both_directions() {
+        assert!(similar_icons("font-awesome-solid:bong", "lucide:flask-conical"));
+        assert!(similar_icons("lucide:flask-conical", "font-awesome-solid:bong"));
+        assert!(similar_icons("font-awesome-solid:bong", "lucide:flask-round"));
+        assert!(similar_icons("lucide:flask-round", "font-awesome-solid:bong"));
+        assert!(similar_icons("font-awesome-solid:bong", "font-awesome-solid:flask"));
+        assert!(similar_icons("font-awesome-solid:flask", "font-awesome-solid:bong"));
+        assert!(similar_icons("font-awesome-solid:head-side-cough-slash", "font-awesome-solid:head-side-cough"));
+        assert!(similar_icons("font-awesome-solid:head-side-cough", "font-awesome-solid:head-side-cough-slash"));
+        assert!(similar_icons("font-awesome-solid:head-side-cough-slash", "font-awesome-solid:head-side-virus"));
+        assert!(similar_icons("font-awesome-solid:head-side-virus", "font-awesome-solid:head-side-cough-slash"));
+        assert!(similar_icons("font-awesome-solid:head-side-cough-slash", "font-awesome-solid:mask-face"));
+        assert!(similar_icons("font-awesome-solid:mask-face", "font-awesome-solid:head-side-cough-slash"));
+        assert!(similar_icons("bootstrap:usb-c", "lucide:usb"));
+        assert!(similar_icons("lucide:usb", "bootstrap:usb-c"));
+        assert!(similar_icons("bootstrap:usb-c", "bootstrap:usb-drive"));
+        assert!(similar_icons("bootstrap:usb-drive", "bootstrap:usb-c"));
+        assert!(similar_icons("lucide:monitor-speaker", "lucide:monitor"));
+        assert!(similar_icons("lucide:monitor", "lucide:monitor-speaker"));
+        assert!(similar_icons("lucide:monitor-speaker", "lucide:speaker"));
+        assert!(similar_icons("lucide:speaker", "lucide:monitor-speaker"));
+        assert!(similar_icons("lucide:monitor-speaker", "lucide:headphones"));
+        assert!(similar_icons("lucide:headphones", "lucide:monitor-speaker"));
+        assert!(similar_icons("lucide:monitor-speaker", "lucide:radio"));
+        assert!(similar_icons("lucide:radio", "lucide:monitor-speaker"));
+        assert!(similar_icons("octicons:mirror-24", "bootstrap:symmetry-horizontal"));
+        assert!(similar_icons("bootstrap:symmetry-horizontal", "octicons:mirror-24"));
+        assert!(similar_icons("heroicons-outline:building-office", "lucide:building"));
+        assert!(similar_icons("lucide:building", "heroicons-outline:building-office"));
+        assert!(similar_icons("heroicons-outline:building-office", "lucide:building-2"));
+        assert!(similar_icons("lucide:building-2", "heroicons-outline:building-office"));
+        assert!(similar_icons("heroicons-outline:building-office", "font-awesome-solid:building-user"));
+        assert!(similar_icons("font-awesome-solid:building-user", "heroicons-outline:building-office"));
+        assert!(similar_icons("heroicons-outline:building-office", "font-awesome-solid:building-ngo"));
+        assert!(similar_icons("font-awesome-solid:building-ngo", "heroicons-outline:building-office"));
+        assert!(similar_icons("octicons:browser-24", "bootstrap:window"));
+        assert!(similar_icons("bootstrap:window", "octicons:browser-24"));
+        assert!(similar_icons("octicons:browser-24", "bootstrap:shop-window"));
+        assert!(similar_icons("bootstrap:shop-window", "octicons:browser-24"));
+        assert!(similar_icons("bootstrap:border-outer", "lucide:square"));
+        assert!(similar_icons("lucide:square", "bootstrap:border-outer"));
+        assert!(similar_icons("bootstrap:border-outer", "lucide:rectangle-horizontal"));
+        assert!(similar_icons("lucide:rectangle-horizontal", "bootstrap:border-outer"));
+        assert!(similar_icons("lucide:arrow-left-right", "font-awesome-solid:arrows-left-right-to-line"));
+        assert!(similar_icons("font-awesome-solid:arrows-left-right-to-line", "lucide:arrow-left-right"));
+        assert!(similar_icons("font-awesome-solid:file-signature", "font-awesome-solid:signature"));
+        assert!(similar_icons("font-awesome-solid:signature", "font-awesome-solid:file-signature"));
+        assert!(similar_icons("font-awesome-solid:file-signature", "font-awesome-solid:file-contract"));
+        assert!(similar_icons("font-awesome-solid:file-contract", "font-awesome-solid:file-signature"));
+        assert!(similar_icons("font-awesome-solid:microphone-slash", "lucide:speaker"));
+        assert!(similar_icons("lucide:speaker", "font-awesome-solid:microphone-slash"));
+        assert!(similar_icons("lucide:clock", "lucide:watch"));
+        assert!(similar_icons("lucide:watch", "lucide:clock"));
+        assert!(similar_icons("lucide:clock", "lucide:alarm-clock"));
+        assert!(similar_icons("lucide:alarm-clock", "lucide:clock"));
+    }
+}
+
+#[cfg(test)]
+mod mapping_pass_04_tests {
+    use super::similar_icons;
+
+    #[test]
+    fn new_mapping_confusions_are_excluded_in_both_directions() {
+        assert!(similar_icons("font-awesome-solid:tty", "lucide:phone"));
+        assert!(similar_icons("lucide:phone", "font-awesome-solid:tty"));
+        assert!(similar_icons("font-awesome-solid:tty", "lucide:keyboard"));
+        assert!(similar_icons("lucide:keyboard", "font-awesome-solid:tty"));
+        assert!(similar_icons("font-awesome-solid:vial-virus", "font-awesome-solid:virus"));
+        assert!(similar_icons("font-awesome-solid:virus", "font-awesome-solid:vial-virus"));
+        assert!(similar_icons("font-awesome-solid:vial-virus", "font-awesome-solid:viruses"));
+        assert!(similar_icons("font-awesome-solid:viruses", "font-awesome-solid:vial-virus"));
+        assert!(similar_icons("font-awesome-solid:vial-virus", "font-awesome-solid:lungs-virus"));
+        assert!(similar_icons("font-awesome-solid:lungs-virus", "font-awesome-solid:vial-virus"));
+        assert!(similar_icons("font-awesome-solid:vial-virus", "font-awesome-solid:head-side-virus"));
+        assert!(similar_icons("font-awesome-solid:head-side-virus", "font-awesome-solid:vial-virus"));
+        assert!(similar_icons("font-awesome-solid:vial-virus", "lucide:flask-conical"));
+        assert!(similar_icons("lucide:flask-conical", "font-awesome-solid:vial-virus"));
+    }
 }

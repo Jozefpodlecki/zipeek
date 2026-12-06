@@ -3,7 +3,9 @@ use crate::platform::browser::use_browser_navigator;
 use crate::platform::performance_clock::use_performance_clock;
 use crate::shared::notifications::use_notification_service;
 use crate::simulator::engine::ScenarioConfiguration;
-use crate::simulator::task::{RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase};
+use crate::simulator::task::{
+    RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase,
+};
 use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -12,6 +14,7 @@ use yew_router::prelude::Link;
 use zipeek_browser::clipboard::copy_hanzi;
 
 use super::super::run_log::RunLog;
+use super::{ReportTaskProps, outcomes::ActivityBreakdown, performance::Performance};
 
 #[derive(Properties, PartialEq)]
 pub struct ExecutionReportProps {
@@ -19,29 +22,151 @@ pub struct ExecutionReportProps {
     pub configuration: ScenarioConfiguration,
 }
 
+pub fn report_state_icon(task: &SimulatorTaskState) -> Html {
+    let (icon, color, label) = match task.phase {
+        TaskPhase::Complete => (IconData::LUCIDE_CHECK_CIRCLE, "text-accent", "Completed"),
+        TaskPhase::Failed => (IconData::LUCIDE_ALERT_TRIANGLE, "text-danger", "Failed"),
+        TaskPhase::Stopped => (IconData::LUCIDE_SQUARE, "text-muted", "Stopped"),
+        TaskPhase::Stopping => (IconData::LUCIDE_SQUARE, "text-muted", "Stopping"),
+        TaskPhase::Running => (IconData::LUCIDE_ACTIVITY, "text-accent", "Running"),
+        TaskPhase::Idle => (IconData::LUCIDE_FILE_TEXT, "text-muted", "Ready"),
+    };
+    html! {<span class={color} title={label} role="img" aria-label={label}><Icon data={icon} width="17px" height="17px" /></span>}
+}
+
+pub fn report_stop_action(task: &SimulatorTaskState, onclick: Callback<MouseEvent>) -> Html {
+    if !task.running() {
+        return Html::default();
+    }
+    html! {
+        <button type="button" {onclick} disabled={task.phase == TaskPhase::Stopping}
+            title="Stop simulation" aria-label="Stop simulation"
+            class="grid size-10 place-items-center rounded-md text-danger cursor-theme-pointer hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent">
+            <Icon data={IconData::LUCIDE_SQUARE} width="17px" height="17px" />
+        </button>
+    }
+}
+
 #[function_component(ExecutionReport)]
 pub fn execution_report(props: &ExecutionReportProps) -> Html {
-    let history = use_state(|| false);
-    let on_execution = {
-        let history = history.clone();
-        Callback::from(move |_: MouseEvent| history.set(false))
-    };
-    let on_history = {
-        let history = history.clone();
-        Callback::from(move |_: MouseEvent| history.set(true))
-    };
+    let selected = use_state_eq(|| None::<ReportTab>);
+    let task = &props.task;
+    let tab = (*selected)
+        .filter(|tab| tab.available(task))
+        .unwrap_or(if task.error.is_some() {
+            ReportTab::Diagnostics
+        } else {
+            ReportTab::Overview
+        });
     html! {
-        <div class="space-y-3">
-            <nav aria-label="Report sections" class="flex gap-2 border-b border-line pb-2">
-                <button type="button" onclick={on_execution} aria-pressed={(!*history).to_string()} class="rounded-lg border border-line px-3 py-2 text-sm">{"Execution"}</button>
-                <button type="button" onclick={on_history} disabled={props.task.scenario.is_none() || props.task.running()} aria-pressed={(*history).to_string()} class="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-40">{"Generated learning"}</button>
-            </nav>
-            if *history && !props.task.running() {
-                <super::history::HistoryReport scenario={props.task.scenario.clone()} />
-            } else {
-                <ExecutionDetails task={props.task.clone()} configuration={props.configuration} />
-            }
+        <div class="flex min-h-0 flex-1 flex-col" data-simulator-execution="" data-simulator-stage={task.stage.label()}>
+            <div class="shrink-0 space-y-2 bg-canvas px-4 pt-3">
+                <ExecutionProgress task={task.clone()} />
+                <nav aria-label="Report sections" class="flex flex-wrap gap-1 border-b border-line">
+                    {for ReportTab::ALL.into_iter().map(|item| {
+                        let selected = selected.clone();
+                        let onclick = Callback::from(move |_: MouseEvent| selected.set(Some(item)));
+                        let available = item.available(task);
+                        html! {
+                            <span title={if available { item.label() } else { "Available when scenario report is ready and execution has ended" }}>
+                            <button type="button" {onclick} disabled={!available} aria-pressed={(tab == item).to_string()}
+                                class={classes!("inline-flex", "items-center", "gap-2", "border-b-2", "px-3", "py-2", "text-sm", "cursor-theme-pointer", "disabled:opacity-40", "focus-visible:outline-2", "focus-visible:outline-accent", if tab == item { classes!("border-accent", "text-accent") } else { classes!("border-transparent", "text-muted") })}>
+                                <Icon data={item.icon()} width="16px" height="16px" />{item.label()}
+                            </button>
+                            </span>
+                        }
+                    })}
+                </nav>
+            </div>
+            <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" key={tab.label()}>
+            {match tab {
+                ReportTab::Overview => html! {<Overview task={task.clone()} />},
+                ReportTab::Learning => html! {<super::history::HistoryReport scenario={task.scenario.clone()} />},
+                ReportTab::Exercises | ReportTab::Games => html! {<ActivityBreakdown task={task.clone()} games={tab == ReportTab::Games} />},
+                ReportTab::Performance => html! {<Performance task={task.clone()} />},
+                ReportTab::Diagnostics => html! {<ExecutionDetails task={task.clone()} configuration={props.configuration} />},
+            }}
+            </div>
         </div>
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ReportTab {
+    Overview,
+    Learning,
+    Exercises,
+    Games,
+    Performance,
+    Diagnostics,
+}
+
+impl ReportTab {
+    const ALL: [Self; 6] = [
+        Self::Overview,
+        Self::Learning,
+        Self::Exercises,
+        Self::Games,
+        Self::Performance,
+        Self::Diagnostics,
+    ];
+
+    fn available(self, task: &SimulatorTaskState) -> bool {
+        match self {
+            Self::Learning | Self::Exercises | Self::Games => {
+                !task.running() && task.scenario.is_some() && task.report.is_some()
+            }
+            _ => true,
+        }
+    }
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Overview => "Overview",
+            Self::Learning => "Learning",
+            Self::Exercises => "Exercises",
+            Self::Games => "Games",
+            Self::Performance => "Performance",
+            Self::Diagnostics => "Diagnostics",
+        }
+    }
+
+    const fn icon(self) -> IconData {
+        match self {
+            Self::Overview => IconData::LUCIDE_LIST,
+            Self::Learning => IconData::LUCIDE_GRADUATION_CAP,
+            Self::Exercises => IconData::LUCIDE_BOOK_OPEN,
+            Self::Games => IconData::LUCIDE_GAMEPAD_2,
+            Self::Performance => IconData::LUCIDE_ACTIVITY,
+            Self::Diagnostics => IconData::LUCIDE_TERMINAL,
+        }
+    }
+}
+
+#[function_component(Overview)]
+fn overview(props: &ReportTaskProps) -> Html {
+    let task = &props.task;
+    let summary = task.recording_summary.unwrap_or_default();
+    let generated = task.report.as_ref().map(|report| report.practice_sessions);
+    let games = task.scenario.as_ref().map(|scenario| scenario.game_visits);
+    html! {
+        <>
+            if task.phase == TaskPhase::Complete && task.mode == RunMode::Preview {
+                <p class="text-sm text-muted">{"Preview only. Saved learning history is unchanged."}</p>
+            } else if task.storage_phase == StoragePhase::Interrupted {
+                <p class="text-sm text-muted">{task.storage_message()}</p>
+            }
+            <table class="w-full text-left text-sm">
+                <caption class="sr-only">{"Generated and committed parent records"}</caption>
+                <thead class="text-muted"><tr><th scope="col">{"Record"}</th><th scope="col" class="text-right">{"Generated"}</th><th scope="col" class="text-right">{"Committed"}</th></tr></thead>
+                <tbody>{for [("Practice sessions", generated, summary.practice_records), ("Game completions", games, summary.game_records), ("Study sets", None, summary.study_set_records)].into_iter().map(|(label, generated, committed)| html! {
+                    <tr class="border-t border-line"><th scope="row" class="py-2 font-normal">{label}</th><td class="text-right tabular-nums">{generated.map_or_else(|| "—".into(), |count| count.to_string())}</td><td class="text-right tabular-nums">{committed}</td></tr>
+                })}</tbody>
+            </table>
+            if task.storage_phase == StoragePhase::Committed {
+                <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-2 text-sm underline focus-visible:outline-2 focus-visible:outline-accent">{"Open statistics"}</Link<Route>>
+            }
+        </>
     }
 }
 
@@ -70,8 +195,7 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
         .map(|date| date.format("%Y-%m-%d %H:%M UTC").to_string())
         .unwrap_or_else(|| "Unavailable".into());
     html! {
-        <div class="space-y-3" data-simulator-execution="" data-simulator-stage={task.stage.label()}>
-            <ExecutionProgress task={props.task.clone()} />
+        <div class="space-y-3">
             if let Some(error) = &task.error {
                 <section data-simulator-error="" class="space-y-2 rounded-lg border border-line bg-raised p-3" role="alert">
                     <div class="flex items-center gap-2 text-sm font-semibold">
@@ -84,14 +208,13 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
                         <summary class="cursor-theme-pointer text-sm font-medium">{"Technical details"}</summary>
                         <p class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-xs">{error.to_string()}</p>
                     </details>
-                    <button type="button" onclick={on_copy} class="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+                    <button type="button" onclick={on_copy} aria-label="Copy report" title="Copy report" class="grid size-9 place-items-center rounded-md border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
                         <Icon data={IconData::LUCIDE_COPY} width="16px" height="16px" />
-                        {"Copy report"}
                     </button>
                 </section>
             }
             if task.phase != TaskPhase::Idle {
-                if task.error.is_none() {
+                if task.error.is_none() && task.storage_phase == StoragePhase::Interrupted {
                     <p class="border-t border-line pt-3 text-sm" data-simulator-storage-status="">{task.storage_message()}</p>
                 }
                 <details data-simulator-run-identity="" class="border-t border-line pt-2 text-sm">
@@ -110,34 +233,6 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
                         <dt class="text-muted">{"Repeated practice"}</dt><dd>{if props.configuration.repeated_practice { "Enabled" } else { "Disabled" }}</dd>
                     </dl>
                 </details>
-                if task.storage_phase == StoragePhase::Verified {
-                    <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-2 text-sm underline focus-visible:outline-2 focus-visible:outline-accent">{"Open statistics"}</Link<Route>>
-                }
-            }
-            if let Some(audit) = task.recording_audit {
-                <section data-simulator-recording-audit="" class="border-t border-line pt-3">
-                    <h4 class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
-                        <Icon data={IconData::LUCIDE_ACTIVITY} width="16px" height="16px" />
-                        {"Recording audit"}
-                    </h4>
-                    <div class="mt-3 overflow-x-auto"><table class="w-full text-left text-sm"><caption class="sr-only">{"Written and verified simulation records"}</caption><thead class="text-xs text-muted"><tr><th scope="col" class="py-2">{"Record type"}</th><th scope="col" title="Counts reflect completed batches">{"Written"}</th><th scope="col">{"Verified"}</th></tr></thead><tbody>{for [
-                        ("Practice", audit.practice_records, audit.verified_practice_records),
-                        ("Games", audit.game_records, audit.verified_game_records),
-                        ("Study sets", audit.study_set_records, audit.verified_study_set_records),
-                        ("Observations", audit.observation_records, audit.verified_observation_records),
-                    ].map(|(label,written,verified)| html!{<tr class="border-t border-line"><th scope="row" class="py-2 font-normal">{label}</th><td class="tabular-nums">{written}</td><td class="tabular-nums">{if task.phase == TaskPhase::Complete { verified.to_string() } else { "Pending".into() }}</td></tr>})}</tbody></table></div>
-                    <p class="mt-3 text-xs text-muted">{format!("{} recognition projection records verified", audit.projection_records)}</p>
-                    if task.phase == TaskPhase::Complete && audit.has_discrepancies() {
-                        <div class="mt-3 flex gap-2 rounded-lg border border-line bg-raised p-3" data-simulator-discrepancy="missing-game-journal">
-                            <Icon data={IconData::LUCIDE_INFO} width="17px" height="17px" />
-                            <div class="min-w-0 space-y-1 text-xs">
-                                <p class="font-semibold text-ink">{"Game recording pathway missing"}</p>
-                                <p class="text-muted">{format!("{} simulated game completions cannot be verified. Inspect the run error and saved evidence for the mismatch.", audit.missing_game_events)}</p>
-                            </div>
-                        </div>
-                    }
-
-                </section>
             }
             if !task.milestones.is_empty() {
                 <RunLog milestones={task.milestones.clone()} />
@@ -146,13 +241,8 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
     }
 }
 
-#[derive(Properties, PartialEq)]
-struct ExecutionProgressProps {
-    task: SimulatorTaskState,
-}
-
 #[function_component(ExecutionProgress)]
-fn execution_progress(props: &ExecutionProgressProps) -> Html {
+fn execution_progress(props: &ReportTaskProps) -> Html {
     let task = &props.task;
     let clock = use_performance_clock();
     let tick = use_state_eq(|| 0_u64);
@@ -160,8 +250,8 @@ fn execution_progress(props: &ExecutionProgressProps) -> Html {
         let clock = clock.clone();
         let tick = tick.clone();
         use_effect_with(task.running(), move |running| {
-            let interval = (*running)
-                .then(|| Interval::new(1000, move || tick.set(clock.now_ms() as u64)));
+            let interval =
+                (*running).then(|| Interval::new(1000, move || tick.set(clock.now_ms() as u64)));
             move || drop(interval)
         });
     }
@@ -174,9 +264,7 @@ fn execution_progress(props: &ExecutionProgressProps) -> Html {
             .map_or(0, |timing| timing.elapsed_ms)
             .saturating_add(if task.stage == stage { delta } else { 0 })
     };
-    let committed = task.recording_audit.map_or(0, |audit| {
-        audit.practice_records + audit.game_records + audit.study_set_records
-    });
+    let committed = task.recording_summary.map_or(0, |summary| summary.total());
     let recording_ms = stage_elapsed(SimulatorStage::Recording);
     let throughput = if recording_ms > 0 {
         format!("{:.1}", committed as f64 * 1000.0 / recording_ms as f64)
@@ -187,56 +275,63 @@ fn execution_progress(props: &ExecutionProgressProps) -> Html {
         TaskPhase::Idle => "Ready",
         TaskPhase::Running => task.stage.label(),
         TaskPhase::Stopping => "Stopping",
-        TaskPhase::Complete if task.mode == RunMode::Preview => "Generated scenario · history unchanged",
-        TaskPhase::Complete => "Simulation verified",
+        TaskPhase::Complete if task.mode == RunMode::Preview => {
+            "Generated scenario · history unchanged"
+        }
+        TaskPhase::Complete => "Simulation complete",
         TaskPhase::Failed => "Simulation failed",
         TaskPhase::Stopped => "Simulation stopped",
     };
-    let show_progress = task.running() || task.progress > 0;
+    let show_progress = task.phase != TaskPhase::Idle;
+    let (completed, total) = task.batch_statements.unwrap_or((0, 0));
+    let work_label = task.batch_work_label(completed, total);
+    let batch_fraction = completed as f64 / total.max(1) as f64;
+    let activity = if task.phase == TaskPhase::Stopping {
+        "Stopping after current operation".to_owned()
+    } else if task.detail.is_empty() {
+        task.stage.label().to_owned()
+    } else {
+        format!("{} · {}", task.stage.label(), task.detail)
+    };
+    let fill = classes!(
+        "h-full", "w-full", "origin-left", "transition-transform", "duration-300",
+        "ease-linear", "motion-reduce:transition-none",
+        if task.phase == TaskPhase::Failed { classes!("bg-current", "text-danger") } else { classes!("bg-accent") }
+    );
     html! {
-        <>
-            <div class="sticky top-0 z-10 space-y-3 rounded-lg bg-surface p-2 backdrop-blur-md" data-simulator-live-progress="">
-                <div class="flex items-center justify-between gap-3">
-                    <h4 class="font-semibold" role="status">{label}</h4>
-                    if show_progress {
-                        <span class="text-xl font-semibold tabular-nums">{format!("{}%", task.progress)}</span>
+        <div class="space-y-2 bg-canvas" data-simulator-live-progress="">
+            <span class="sr-only" role="status">{label}</span>
+            if show_progress {
+                <div class="space-y-1.5" data-simulator-combined-progress="">
+                    <div key={task.run_id().to_string()} class="relative h-7 overflow-hidden rounded-md border border-line bg-raised" role="progressbar" aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={task.progress.to_string()} aria-valuetext={format!("{label} · {}%", task.progress)} title={format!("{label} · {}%", task.progress)}>
+                        <div class={fill} style={format!("transform: scaleX({:.6})", task.progress as f64 / 100.0)} />
+                        <div class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+                            <span class="rounded-sm bg-canvas px-2 text-xs font-semibold tabular-nums text-ink">{format!("{}%", task.progress)}</span>
+                        </div>
+                    </div>
+                    if task.running() {
+                        <div class="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted">
+                            <span>{activity}</span>
+                            if total > 0 { <span class="tabular-nums">{work_label.clone()}</span> }
+                        </div>
+                        if total > 0 {
+                            <div key={task.batch_work_label(0, 1)} class="h-1.5 overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Current batch work units" aria-valuemin="0" aria-valuemax={total.to_string()} aria-valuenow={completed.to_string()} aria-valuetext={work_label.clone()} title={work_label}>
+                                <div class="h-full w-full origin-left bg-accent/70 transition-transform duration-300 ease-linear motion-reduce:transition-none" style={format!("transform: scaleX({batch_fraction:.6})")} />
+                            </div>
+                        }
                     }
                 </div>
-                if show_progress {
-                    <div class="h-6 overflow-hidden rounded-md bg-raised" role="progressbar" aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={task.progress.to_string()}>
-                        <div class="h-full rounded-md bg-accent transition-[width] duration-200 motion-reduce:transition-none" style={format!("width: {}%", task.progress)} />
-                    </div>
-                }
-                if let Some((completed, total)) = task.batch_statements {
-                    <div class="space-y-1" title="Completed SQL statements in the current transaction; records are not yet committed.">
-                        <div class="flex items-center justify-between gap-2 text-xs text-muted">
-                            <span>{"Batch SQL statements"}</span><span class="tabular-nums">{format!("{completed}/{total}")}</span>
-                        </div>
-                        <div class="h-2 overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Current batch SQL statements" aria-valuemin="0" aria-valuemax={total.to_string()} aria-valuenow={completed.to_string()}>
-                            <div class="h-full rounded-full bg-accent/60 transition-[width] duration-200 motion-reduce:transition-none" style={format!("width: {:.2}%", completed as f64 * 100.0 / total as f64)} />
-                        </div>
-                    </div>
-                }
-                if task.phase != TaskPhase::Idle {
-                    <div class="grid grid-cols-3 gap-2">
-                        {for [("Elapsed", format!("{:02}:{:02}", elapsed / 60_000, elapsed / 1000 % 60), "elapsed"), ("Committed", committed.to_string(), "committed"), ("Records/s", throughput, "throughput")].into_iter().map(|(label, value, metric)| html! {
-                            <div class="min-w-0 rounded-lg border border-line bg-raised p-3" data-simulator-metric={metric}>
-                                <p class="text-xs text-muted">{label}</p><p class="text-lg font-semibold tabular-nums md:text-xl">{value}</p>
-                            </div>
-                        })}
-                    </div>
-                }
-            </div>
-            if task.phase != TaskPhase::Idle {
-                <section class="space-y-2 rounded-lg border border-line p-3" aria-label="Execution timings">
-                    {for task.timings.iter().map(|timing| timing.stage).filter(|stage| *stage != SimulatorStage::Complete && *stage != task.stage).map(|stage| html! {
-                        <div class="flex items-center justify-between gap-2 text-sm"><span>{stage.label()}</span><span class="tabular-nums text-muted">{format!("{:.1}s", stage_elapsed(stage) as f64 / 1000.0)}</span></div>
-                    })}
-                    if task.stage != SimulatorStage::Complete {
-                        <div class="flex items-center justify-between gap-2 text-sm"><span>{task.stage.label()}</span><span class="tabular-nums text-muted">{format!("{:.1}s", stage_elapsed(task.stage) as f64 / 1000.0)}</span></div>
-                    }
-                </section>
             }
-        </>
+            if task.phase != TaskPhase::Idle {
+                <div class="grid grid-cols-3 gap-2">
+                    {for [("Elapsed", format!("{:02}:{:02}", elapsed / 60_000, elapsed / 1000 % 60), "elapsed"), ("Committed records", committed.to_string(), "committed"), ("Recording rate/s", throughput, "throughput")].into_iter().map(|(label, value, metric)| html! {
+                        <div class="min-w-0 rounded-lg border border-line bg-raised p-3" data-simulator-metric={metric}>
+                            <p class="text-xs text-muted">{label}</p><p class="text-lg font-semibold tabular-nums md:text-xl">{value}</p>
+                        </div>
+                    })}
+                </div>
+            }
+        </div>
     }
 }
+

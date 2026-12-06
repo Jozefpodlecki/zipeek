@@ -120,6 +120,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "magnetic force",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "磁体",
+                pinyin: "cí tǐ",
+                gloss: "magnet",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "磁石",
+                pinyin: "cí shí",
+                gloss: "magnet",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -856,6 +868,42 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "以上",
                 pinyin: "yǐ shàng",
                 gloss: "that amount or more",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:vials",
+        icon: IconData::FONT_AWESOME_SOLID_VIALS,
+        words: &[
+            MappedWord {
+                hanzi: "试管",
+                pinyin: "shì guǎn",
+                gloss: "test tube",
+                kind: AssociationKind::Direct,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "lucide:rectangle-horizontal",
+        icon: IconData::LUCIDE_RECTANGLE_HORIZONTAL,
+        words: &[
+            MappedWord {
+                hanzi: "长方形",
+                pinyin: "cháng fāng xíng",
+                gloss: "rectangle",
+                kind: AssociationKind::Direct,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:vial-virus",
+        icon: IconData::FONT_AWESOME_SOLID_VIAL_VIRUS,
+        words: &[
+            MappedWord {
+                hanzi: "病毒学",
+                pinyin: "bìng dú xué",
+                gloss: "virology",
                 kind: AssociationKind::Conceptual,
             },
         ],

@@ -179,22 +179,38 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:tooth",
         icon: IconData::FONT_AWESOME_SOLID_TOOTH,
-        words: &[MappedWord {
-            hanzi: "牙齿",
-            pinyin: "yá chǐ",
-            gloss: "tooth",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "牙齿",
+                pinyin: "yá chǐ",
+                gloss: "tooth",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "牙",
+                pinyin: "yá",
+                gloss: "tooth",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:lungs",
         icon: IconData::FONT_AWESOME_SOLID_LUNGS,
-        words: &[MappedWord {
-            hanzi: "肺",
-            pinyin: "fèi",
-            gloss: "lungs",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "肺",
+                pinyin: "fèi",
+                gloss: "lungs",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "肺脏",
+                pinyin: "fèi zàng",
+                gloss: "lungs",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:brain",

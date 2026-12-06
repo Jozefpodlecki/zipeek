@@ -24,6 +24,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "hammer",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "榔头",
+                pinyin: "láng tou",
+                gloss: "hammer",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -47,6 +53,24 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "xiū lǐ",
                 gloss: "repair",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "扳子",
+                pinyin: "bān zi",
+                gloss: "spanner",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "检修",
+                pinyin: "jiǎn xiū",
+                gloss: "inspect and repair",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "扳钳",
+                pinyin: "bān qián",
+                gloss: "wrench",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -102,6 +126,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "tailor",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "剪子",
+                pinyin: "jiǎn zi",
+                gloss: "scissors",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -131,6 +161,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "wā jué",
                 gloss: "excavate; dig",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "铲",
+                pinyin: "chǎn",
+                gloss: "shovel",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -276,6 +312,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "technical drawing; draft",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "绘图",
+                pinyin: "huì tú",
+                gloss: "draft a drawing",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -299,12 +341,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:screwdriver",
         icon: IconData::FONT_AWESOME_SOLID_SCREWDRIVER,
-        words: &[MappedWord {
-            hanzi: "螺丝刀",
-            pinyin: "luó sī dāo",
-            gloss: "screwdriver",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "螺丝刀",
+                pinyin: "luó sī dāo",
+                gloss: "screwdriver",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "改锥",
+                pinyin: "gǎi zhuī",
+                gloss: "screwdriver",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:toolbox",

@@ -1,13 +1,13 @@
 use super::controller::VOICE_SAMPLE;
 use super::feedback::{speech_activity, speech_error};
-use crate::speech::SpeechError;
+use crate::speech::{PronunciationSource, SpeechError};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
 pub struct SpeechPlaybackProps {
     pub playing: bool,
-    pub tts_feedback: Option<Result<(), SpeechError>>,
+    pub tts_feedback: Option<Result<Option<PronunciationSource>, SpeechError>>,
     pub on_cancel: Callback<MouseEvent>,
     pub on_tts_test: Callback<MouseEvent>,
 }
@@ -29,6 +29,14 @@ pub fn speech_playback(props: &SpeechPlaybackProps) -> Html {
             <div data-speech-tts-status="" class="min-h-5" aria-live="polite">
                 if let Some(Err(error)) = &props.tts_feedback {
                     {speech_error(error)}
+                } else if let Some(Ok(Some(source))) = &props.tts_feedback {
+                    <p data-speech-actual-source={source.as_str()} class="text-sm text-muted">
+                        {match source {
+                            PronunciationSource::Browser => "Played using browser synthesis.",
+                            PronunciationSource::Local => "Played using the local speech engine.",
+                            PronunciationSource::Recorded => "Played using recorded Mandarin audio.",
+                        }}
+                    </p>
                 }
             </div>
         </div>

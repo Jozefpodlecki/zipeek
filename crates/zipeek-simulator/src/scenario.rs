@@ -130,7 +130,10 @@ impl ScenarioConfiguration {
                             + self.hanzi_items
                             + self.radical_items
                             + self.grammar_items)
-                            .checked_mul(rehearsal::MAX_ATTEMPTS_PER_ITEM.min(qualifying_days.div_ceil(usize::from(self.revisit_min_days)) * rehearsal::MAX_CONTEXTS_PER_DAY))?,
+                            .checked_mul(rehearsal::MAX_ATTEMPTS_PER_ITEM.min(
+                                qualifying_days.div_ceil(usize::from(self.revisit_min_days))
+                                    * rehearsal::MAX_CONTEXTS_PER_DAY,
+                            ))?,
                     )
                 })
                 .ok_or(ScenarioConfigError::EventLimitExceeded)?
@@ -853,7 +856,14 @@ mod tests {
 
     #[test]
     fn one_month_is_supported() {
-        assert!(ScenarioConfiguration { months: 1, ..ScenarioConfiguration::default() }.validate().is_ok());
+        assert!(
+            ScenarioConfiguration {
+                months: 1,
+                ..ScenarioConfiguration::default()
+            }
+            .validate()
+            .is_ok()
+        );
     }
 
     #[test]

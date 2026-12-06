@@ -102,6 +102,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "mountain slope",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "登山",
+                pinyin: "dēng shān",
+                gloss: "mountaineering",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "峰",
+                pinyin: "fēng",
+                gloss: "mountain peak",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -148,6 +160,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "环球",
                 pinyin: "huán qiú",
                 gloss: "around the world",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "全世界",
+                pinyin: "quán shì jiè",
+                gloss: "the whole world",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -203,6 +221,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "bīng chuān",
                 gloss: "glacier",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "雪峰",
+                pinyin: "xuě fēng",
+                gloss: "snowy peak",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "高山",
+                pinyin: "gāo shān",
+                gloss: "high mountain",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -273,12 +303,26 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:umbrella-beach",
         icon: IconData::FONT_AWESOME_SOLID_UMBRELLA_BEACH,
-        words: &[MappedWord {
-            hanzi: "海滩",
-            pinyin: "hǎi tān",
-            gloss: "beach",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "海滩",
+                pinyin: "hǎi tān",
+                gloss: "beach",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "旅游业",
+                pinyin: "lǚ yóu yè",
+                gloss: "tourism industry",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "度假",
+                pinyin: "dù jià",
+                gloss: "spend a holiday",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:trees",

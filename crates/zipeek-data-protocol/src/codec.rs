@@ -1,7 +1,10 @@
 use prost::Message;
 use thiserror::Error;
 
-use crate::{identity, model, wire};
+use crate::{
+    EntryExampleSentence, ExampleSentence, ModelProvenance, SentenceSourceKind, identity, model,
+    wire,
+};
 
 #[derive(Debug, Error)]
 pub enum CodecError {
@@ -447,7 +450,6 @@ impl From<model::LexicalSense> for wire::LexicalSense {
             classifiers: value.classifiers.into_iter().map(Into::into).collect(),
             grammar: value.grammar.into_iter().map(Into::into).collect(),
             relations: value.relations.into_iter().map(Into::into).collect(),
-            examples: value.examples.into_iter().map(Into::into).collect(),
             sources: value.sources.into_iter().map(Into::into).collect(),
             usage_note: value.usage_note,
         }
@@ -491,11 +493,6 @@ impl TryFrom<wire::LexicalSense> for model::LexicalSense {
                 .collect::<Result<_, _>>()?,
             relations: value
                 .relations
-                .into_iter()
-                .map(TryInto::try_into)
-                .collect::<Result<_, _>>()?,
-            examples: value
-                .examples
                 .into_iter()
                 .map(TryInto::try_into)
                 .collect::<Result<_, _>>()?,
@@ -632,6 +629,22 @@ impl From<model::Dictionary> for wire::Dictionary {
             entry_id_high_water: value.entry_id_high_water,
             sense_id_high_water: value.sense_id_high_water,
             omissions: value.omissions.into_iter().map(Into::into).collect(),
+            sentence_id_high_water: value.sentence_id_high_water,
+            retired_sentence_ids: value
+                .retired_sentence_ids
+                .into_iter()
+                .map(identity::ExampleSentenceId::get)
+                .collect(),
+            example_sentences: value
+                .example_sentences
+                .into_iter()
+                .map(Into::into)
+                .collect(),
+            entry_example_sentences: value
+                .entry_example_sentences
+                .into_iter()
+                .map(Into::into)
+                .collect(),
         }
     }
 }
@@ -682,6 +695,92 @@ impl TryFrom<wire::Dictionary> for model::Dictionary {
                 .into_iter()
                 .map(TryInto::try_into)
                 .collect::<Result<_, _>>()?,
+            sentence_id_high_water: value.sentence_id_high_water,
+            retired_sentence_ids: value
+                .retired_sentence_ids
+                .into_iter()
+                .map(identity::ExampleSentenceId::new)
+                .collect::<Result<_, _>>()?,
+            example_sentences: value
+                .example_sentences
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            entry_example_sentences: value
+                .entry_example_sentences
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+        })
+    }
+}
+
+impl From<ExampleSentence> for wire::ExampleSentence {
+    fn from(value: ExampleSentence) -> Self {
+        Self {
+            id: value.id.get(),
+            content: Some(value.content.into()),
+            traditional: value.traditional,
+            source_kind: value.source_kind as i32,
+            model_provenance: value.model_provenance.map(|model| wire::ModelProvenance {
+                provider: model.provider,
+                model: model.model,
+            }),
+            review_status: value.review_status.into(),
+        }
+    }
+}
+
+impl TryFrom<wire::ExampleSentence> for ExampleSentence {
+    type Error = CodecError;
+
+    fn try_from(value: wire::ExampleSentence) -> Result<Self, Self::Error> {
+        Ok(Self {
+            id: identity::ExampleSentenceId::new(value.id)?,
+            content: value
+                .content
+                .ok_or(CodecError::MissingField("ExampleSentence.content"))?
+                .try_into()?,
+            traditional: value.traditional,
+            source_kind: match value.source_kind {
+                1 => SentenceSourceKind::SourceAttested,
+                2 => SentenceSourceKind::AiGenerated,
+                value => {
+                    return Err(CodecError::EnumValue {
+                        kind: "SentenceSourceKind",
+                        value,
+                    });
+                }
+            },
+            model_provenance: value.model_provenance.map(|model| ModelProvenance {
+                provider: model.provider,
+                model: model.model,
+            }),
+            review_status: value.review_status.try_into()?,
+        })
+    }
+}
+
+impl From<EntryExampleSentence> for wire::EntryExampleSentence {
+    fn from(value: EntryExampleSentence) -> Self {
+        Self {
+            entry_id: value.entry_id.get(),
+            sentence_id: value.sentence_id.get(),
+            sense_id: value.sense_id.map(identity::SenseId::get),
+            display_order: value.display_order,
+        }
+    }
+}
+
+impl TryFrom<wire::EntryExampleSentence> for EntryExampleSentence {
+    type Error = CodecError;
+
+    fn try_from(value: wire::EntryExampleSentence) -> Result<Self, Self::Error> {
+        Ok(Self {
+            entry_id: identity::LexicalEntryId::new(value.entry_id)?,
+            sentence_id: identity::ExampleSentenceId::new(value.sentence_id)?,
+            sense_id: value.sense_id.map(identity::SenseId::new).transpose()?,
+            display_order: value.display_order,
         })
     }
 }

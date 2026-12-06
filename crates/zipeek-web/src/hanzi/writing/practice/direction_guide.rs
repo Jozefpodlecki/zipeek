@@ -24,24 +24,6 @@ pub fn median_path(stroke: &Stroke) -> Option<String> {
     Some(path)
 }
 
-pub fn replay_median_path(stroke: &Stroke) -> Option<String> {
-    let mut points = stroke.points.iter();
-    let first = points.next()?;
-    let mut path = format!(
-        "M {:.2} {:.2}",
-        first.x * VIEWBOX_SIDE,
-        900.0 - first.y * VIEWBOX_SIDE
-    );
-    for point in points {
-        path.push_str(&format!(
-            " L {:.2} {:.2}",
-            point.x * VIEWBOX_SIDE,
-            900.0 - point.y * VIEWBOX_SIDE
-        ));
-    }
-    Some(path)
-}
-
 fn preview_endpoint(stroke: &Stroke, fraction: f64) -> Option<Point> {
     let first = stroke.points.first()?;
     let total = stroke

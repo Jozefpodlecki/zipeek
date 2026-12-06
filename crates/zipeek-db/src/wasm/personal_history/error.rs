@@ -8,6 +8,18 @@ pub enum PersonalHistoryError {
     Recording(#[from] RecordingError),
     #[error("Invalid learning data: {0}")]
     Validation(String),
+    #[error("Simulation batch recovery failed after {original}; recovery: {recovery}")]
+    SimulationRecovery {
+        original: Box<super::super::DbError>,
+        recovery: Box<super::super::DbError>,
+    },
+    #[error("Learning event recovery failed after {original}; recovery: {recovery}")]
+    LearningRecovery {
+        original: Box<super::super::DbError>,
+        recovery: Box<super::super::DbError>,
+    },
+    #[error("Recovered simulation batch has partial or conflicting event markers; refusing retry")]
+    InconsistentSimulationBatch,
     #[error("Invalid session count")]
     InvalidSessionCount,
     #[error("Word Set {0} read-back mismatch")]

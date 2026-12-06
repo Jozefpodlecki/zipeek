@@ -76,6 +76,7 @@ pub(super) fn inputs(web: &Path, asset: Asset) -> Result<Vec<PathBuf>> {
         Asset::Duckdb => {
             check_version(&duckdb, DUCKDB_VERSION)?;
             paths.extend([
+                web.join("vendor-src/duckdb.mjs"),
                 duckdb.join("package.json"),
                 duckdb.join("dist/duckdb-browser.mjs"),
                 duckdb.join("dist/duckdb-base.wasm"),
@@ -125,7 +126,7 @@ fn bundle_inputs(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
     let mut paths = Vec::new();
     for name in inputs.keys() {
         let path = Path::new(name);
-        if !path.starts_with("node_modules")
+        if !(path.starts_with("node_modules") || path == Path::new("vendor-src/duckdb.mjs"))
             || path
                 .components()
                 .any(|part| !matches!(part, std::path::Component::Normal(_)))
@@ -140,6 +141,9 @@ fn bundle_inputs(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
 fn dependency_notice_paths(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
     let mut packages = std::collections::BTreeSet::new();
     for input in bundle_inputs(web, output)? {
+        if input == web.join("vendor-src/duckdb.mjs") {
+            continue;
+        }
         let package = input
             .ancestors()
             .find(|path| {

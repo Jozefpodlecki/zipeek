@@ -24,8 +24,9 @@ use crate::platform::performance_clock::PerformanceClock;
 use crate::shared::notifications::SpeechNotifications;
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
-pub use pronunciation::PreparedPronunciation;
+pub use pronunciation::{PreparedPronunciation, PronunciationSource};
 use recorded::RecordedSpeechService;
+pub use recorded::RecordedAudioStatus;
 pub use state::PlaybackTicket;
 use state::SpeechState;
 
@@ -184,9 +185,12 @@ impl SpeechService {
         }
     }
 
+    pub async fn recorded_audio_status(&self) -> Result<RecordedAudioStatus, String> {
+        self.recorded.status().await
+    }
+
     pub async fn require_waveform(&self) -> Result<(), SpeechError> {
-        let preferences = self
-            .preferences
+        self.preferences
             .read_checked()
             .map_err(SpeechError::Preferences)?;
         let local = if local_speech::allowed() {
@@ -202,7 +206,7 @@ impl SpeechService {
         };
         SpeechOperation::Waveform
             .select(
-                preferences.tts_provider.into(),
+                SpeechProvider::Local,
                 SpeechAvailability {
                     browser: self.browser.available("zh-CN"),
                     local,

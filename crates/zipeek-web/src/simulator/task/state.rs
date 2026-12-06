@@ -1,11 +1,14 @@
 use super::{
-    RecordingAudit,
+    RecordingSummary,
     error::{SimulatorFailure, SimulatorTaskError},
     report::ScenarioReport,
 };
 use chrono::{DateTime, Utc};
 use std::rc::Rc;
 use yew::Reducible;
+use zipeek_db::learning::simulation::{
+    SimulationHostOperation, SimulationWorkerEvent, SimulationWorkerMetrics,
+};
 use zipeek_simulator::{Scenario, ScenarioConfiguration};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -33,7 +36,6 @@ pub enum SimulatorStage {
     Generating,
     Replacing,
     Recording,
-    Verifying,
     Complete,
 }
 
@@ -45,8 +47,7 @@ impl SimulatorStage {
             Self::Generating => 2,
             Self::Replacing => 3,
             Self::Recording => 4,
-            Self::Verifying => 5,
-            Self::Complete => 6,
+            Self::Complete => 5,
         }
     }
 
@@ -57,7 +58,6 @@ impl SimulatorStage {
             Self::Generating => "Generating",
             Self::Replacing => "Replacing history",
             Self::Recording => "Recording",
-            Self::Verifying => "Verifying",
             Self::Complete => "Complete",
         }
     }
@@ -69,9 +69,23 @@ pub enum StoragePhase {
     Untouched,
     Replacing,
     Recording,
-    Verifying,
-    Verified,
+    Committed,
     Interrupted,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordingBatchKind {
+    StudySets,
+    LearningEvents,
+}
+
+impl RecordingBatchKind {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::StudySets => "Importing study sets",
+            Self::LearningEvents => "Importing learning events",
+        }
+    }
 }
 
 #[derive(Clone, PartialEq)]
@@ -87,24 +101,98 @@ pub struct StageTiming {
     pub elapsed_ms: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResponsivenessOperation {
+    Heartbeat,
+    ScenarioSetup,
+    GenerationStep,
+    ScenarioFinalization,
+    ReportPreparation,
+    StudySetEncoding,
+    EventPreparation,
+    Database(SimulationHostOperation),
+}
+
+impl ResponsivenessOperation {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Heartbeat => "Unattributed heartbeat delay",
+            Self::ScenarioSetup => "Scenario setup",
+            Self::GenerationStep => "Scenario generation step",
+            Self::ScenarioFinalization => "Scenario finalization",
+            Self::ReportPreparation => "Report preparation",
+            Self::StudySetEncoding => "Study set encoding",
+            Self::EventPreparation => "Event preparation / evidence serialization",
+            Self::Database(operation) => operation.label(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResponsivenessSample {
+    pub operation: ResponsivenessOperation,
+    pub stage: SimulatorStage,
+    pub progress: usize,
+    pub elapsed_ms: u64,
+    pub run_elapsed_ms: u64,
+    pub batch: usize,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ResponsivenessMetrics {
+    pub heartbeat_delays: usize,
+    pub longest_delay_ms: u64,
+    pub slow_operations: usize,
+    pub longest_operation_ms: u64,
+    pub measured_excess_ms: u64,
+    pub recent: Vec<ResponsivenessSample>,
+    pub progress_updates: usize,
+}
+
+impl ResponsivenessMetrics {
+    fn observe(&mut self, sample: ResponsivenessSample) {
+        if sample.elapsed_ms < 50 {
+            return;
+        }
+        if sample.operation == ResponsivenessOperation::Heartbeat {
+            self.heartbeat_delays += 1;
+            self.longest_delay_ms = self.longest_delay_ms.max(sample.elapsed_ms);
+        } else {
+            self.slow_operations += 1;
+            self.longest_operation_ms = self.longest_operation_ms.max(sample.elapsed_ms);
+            self.measured_excess_ms = self
+                .measured_excess_ms
+                .saturating_add(sample.elapsed_ms.saturating_sub(50));
+        }
+        if self.recent.len() == 32 {
+            self.recent.remove(0);
+        }
+        self.recent.push(sample);
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct SimulatorTaskState {
     pub phase: TaskPhase,
     pub mode: RunMode,
     run_id: u64,
     pub progress: usize,
+    pub detail: String,
     pub scenario: Option<Rc<Scenario>>,
     pub report: Option<Rc<ScenarioReport>>,
     pub configuration: Option<ScenarioConfiguration>,
     pub end_at: Option<DateTime<Utc>>,
     pub error: Option<SimulatorFailure>,
-    pub recording_audit: Option<RecordingAudit>,
+    pub recording_summary: Option<RecordingSummary>,
     pub storage_phase: StoragePhase,
     pub stage: SimulatorStage,
     pub milestones: Vec<RunMilestone>,
     pub timings: Vec<StageTiming>,
     pub elapsed_ms: u64,
     pub batch_statements: Option<(usize, usize)>,
+    pub worker_metrics: Option<SimulationWorkerMetrics>,
+    pub responsiveness: ResponsivenessMetrics,
+    batch_number: usize,
     last_sample_ms: u64,
 }
 
@@ -115,18 +203,22 @@ impl Default for SimulatorTaskState {
             mode: RunMode::default(),
             run_id: 0,
             progress: 0,
+            detail: String::new(),
             scenario: None,
             report: None,
             configuration: None,
             end_at: None,
             error: None,
-            recording_audit: None,
+            recording_summary: None,
             storage_phase: StoragePhase::Untouched,
             stage: SimulatorStage::Ready,
             milestones: Vec::new(),
             timings: Vec::new(),
             elapsed_ms: 0,
             batch_statements: None,
+            worker_metrics: None,
+            responsiveness: ResponsivenessMetrics::default(),
+            batch_number: 0,
             last_sample_ms: 0,
         }
     }
@@ -162,6 +254,20 @@ impl SimulatorTaskState {
     pub const fn running(&self) -> bool {
         matches!(self.phase, TaskPhase::Running | TaskPhase::Stopping)
     }
+    pub const fn run_id(&self) -> u64 {
+        self.run_id
+    }
+
+    pub fn batch_work_label(&self, completed: usize, total: usize) -> String {
+        if self.batch_number == 0 || total == 0 {
+            return "No current import work units".into();
+        }
+        format!(
+            "Batch {} · {completed}/{total} work units",
+            self.batch_number
+        )
+    }
+
     pub fn failure_report(&self) -> Option<String> {
         let error = self.error.as_ref()?;
         let end_at = self
@@ -182,7 +288,7 @@ impl SimulatorTaskState {
             .collect::<Vec<_>>()
             .join("\n");
         Some(format!(
-            "{}\nStage: {}\nProgress: {}%\nError: {}\nEnd: {}\nConfiguration: {:#?}\nStorage: {}\nAudit: {:#?}\nCheckpoints:\n{}",
+            "{}\nStage: {}\nProgress: {}%\nError: {}\nEnd: {}\nConfiguration: {:#?}\nStorage: {}\nRecording summary: {:#?}\nBrowser worker metrics: {:#?}\nResponsiveness: {:#?}\nCheckpoints:\n{}",
             error.code(),
             self.stage.label(),
             self.progress,
@@ -190,7 +296,9 @@ impl SimulatorTaskState {
             end_at,
             self.configuration,
             self.storage_message(),
-            self.recording_audit,
+            self.recording_summary,
+            self.worker_metrics,
+            self.responsiveness,
             trace,
         ))
     }
@@ -204,12 +312,11 @@ impl SimulatorTaskState {
             StoragePhase::Recording => {
                 "Previous history was cleared. Partial replacement records remain if this run stops or fails."
             }
-            StoragePhase::Verifying => "Batches committed; verifying replacement evidence.",
             StoragePhase::Interrupted => {
                 "Replacement interrupted. Partial records may remain. A confirmed rerun can replace them; previous history is not automatically restored."
             }
-            StoragePhase::Verified => {
-                "Replacement records and recognition projections were verified."
+            StoragePhase::Committed => {
+                "All intended parent records were committed."
             }
         }
     }
@@ -228,11 +335,14 @@ pub enum TaskAction {
         report: Rc<ScenarioReport>,
     },
     Storage(StoragePhase),
-    Recorded(RecordingAudit),
+    Recorded(RecordingSummary),
     BatchStatements(usize, usize),
+    WorkerEvent(SimulationWorkerEvent),
+    HostWork(ResponsivenessOperation, u64, u64),
+    BatchStarted(RecordingBatchKind),
     Stop,
     Finish {
-        result: Result<Option<RecordingAudit>, SimulatorFailure>,
+        result: Result<Option<RecordingSummary>, SimulatorFailure>,
         cancelled: bool,
         now_ms: u64,
     },
@@ -283,7 +393,9 @@ impl Reducible for SimulatorTaskState {
                     return self;
                 }
                 next.sample(now_ms);
-                next.progress = progress.clamp(self.progress, 100);
+                next.responsiveness.progress_updates += 1;
+                next.progress = progress.clamp(self.progress, 99);
+                next.detail = detail.clone();
                 if next.milestones.last().is_none_or(|last| {
                     last.stage != stage || last.progress / 10 != next.progress / 10
                 }) {
@@ -295,6 +407,9 @@ impl Reducible for SimulatorTaskState {
                     if next.milestones.len() > 24 {
                         next.milestones.remove(0);
                     }
+                }
+                if stage != self.stage && stage != SimulatorStage::Recording {
+                    next.batch_statements = None;
                 }
                 next.stage = stage;
             }
@@ -314,33 +429,54 @@ impl Reducible for SimulatorTaskState {
                         (self.storage_phase, phase),
                         (StoragePhase::Untouched, StoragePhase::Replacing)
                             | (StoragePhase::Replacing, StoragePhase::Recording)
-                            | (StoragePhase::Recording, StoragePhase::Verifying)
                     )
                 {
                     return self;
                 }
                 next.storage_phase = phase;
             }
-            TaskAction::Recorded(audit) => {
+            TaskAction::Recorded(summary) => {
                 if !self.running() {
                     return self;
                 }
                 if self.mode != RunMode::Replace
-                    || !matches!(
-                        self.storage_phase,
-                        StoragePhase::Recording | StoragePhase::Verifying
-                    )
+                    || self.storage_phase != StoragePhase::Recording
                 {
                     return self;
                 }
-                next.recording_audit = Some(audit);
+                next.recording_summary = Some(summary);
                 next.batch_statements = None;
+                next.detail = "Preparing next batch".to_owned();
+            }
+            TaskAction::BatchStarted(kind) => {
+                next.batch_number += 1;
+                next.batch_statements = None;
+                next.detail = kind.label().to_owned();
             }
             TaskAction::BatchStatements(completed, total) => {
                 if self.stage != SimulatorStage::Recording || completed > total || total == 0 {
                     return self;
                 }
                 next.batch_statements = Some((completed, total));
+                next.responsiveness.progress_updates += 1;
+            }
+            TaskAction::HostWork(operation, elapsed_ms, now_ms) => {
+                next.responsiveness.observe(ResponsivenessSample {
+                    operation,
+                    stage: self.stage,
+                    progress: self.progress,
+                    elapsed_ms,
+                    run_elapsed_ms: self.elapsed_ms.saturating_add(self.live_delta_ms(now_ms)),
+                    batch: self.batch_number,
+                });
+            }
+            TaskAction::WorkerEvent(event) => {
+                if self.stage != SimulatorStage::Recording {
+                    return self;
+                }
+                next.worker_metrics
+                    .get_or_insert_with(SimulationWorkerMetrics::default)
+                    .observe(event);
             }
             TaskAction::Stop => {
                 if self.phase != TaskPhase::Running {
@@ -367,20 +503,20 @@ impl Reducible for SimulatorTaskState {
                         {
                             next.phase = TaskPhase::Complete;
                         }
-                        Ok(Some(audit))
+                        Ok(Some(summary))
                             if self.mode == RunMode::Replace
-                                && self.storage_phase == StoragePhase::Verifying
+                                && self.storage_phase == StoragePhase::Recording
                                 && self.scenario.is_some()
                                 && self.report.is_some()
-                                && !audit.has_discrepancies() =>
+                                && self.recording_summary == Some(summary) =>
                         {
-                            next.recording_audit = Some(audit);
-                            next.storage_phase = StoragePhase::Verified;
+                            next.recording_summary = Some(summary);
+                            next.storage_phase = StoragePhase::Committed;
                             next.phase = TaskPhase::Complete;
                         }
-                        Ok(audit) => {
-                            if audit.is_some() {
-                                next.recording_audit = audit;
+                        Ok(summary) => {
+                            if summary.is_some() {
+                                next.recording_summary = summary;
                             }
                             next.phase = TaskPhase::Failed;
                             next.error =
@@ -395,6 +531,19 @@ impl Reducible for SimulatorTaskState {
                 if next.phase == TaskPhase::Complete {
                     next.stage = SimulatorStage::Complete;
                     next.progress = 100;
+                    next.detail = if self.mode == RunMode::Preview {
+                        "Preview ready; history unchanged".to_owned()
+                    } else {
+                        "All recording batches committed".to_owned()
+                    };
+                    next.milestones.push(RunMilestone {
+                        progress: 100,
+                        stage: SimulatorStage::Complete,
+                        detail: next.detail.clone(),
+                    });
+                    if next.milestones.len() > 24 {
+                        next.milestones.remove(0);
+                    }
                 } else if self.storage_phase != StoragePhase::Untouched {
                     next.storage_phase = StoragePhase::Interrupted;
                 }

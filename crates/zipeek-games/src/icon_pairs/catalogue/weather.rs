@@ -36,6 +36,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "warm",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "日光",
+                pinyin: "rì guāng",
+                gloss: "sunlight",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "阳光",
+                pinyin: "yáng guāng",
+                gloss: "sunlight",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -52,6 +64,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "晚上",
                 pinyin: "wǎn shang",
                 gloss: "evening; night",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "月",
+                pinyin: "yuè",
+                gloss: "moon",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "月色",
+                pinyin: "yuè sè",
+                gloss: "moonlight",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -162,6 +186,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "drops of rain",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "淋雨",
+                pinyin: "lín yǔ",
+                gloss: "get caught in the rain",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "雨势",
+                pinyin: "yǔ shì",
+                gloss: "intensity of rainfall",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -198,6 +234,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "snowstorm",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "白雪",
+                pinyin: "bái xuě",
+                gloss: "white snow",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "飘雪",
+                pinyin: "piāo xuě",
+                gloss: "falling snow",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -226,6 +274,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "浓雾",
                 pinyin: "nóng wù",
                 gloss: "dense fog",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "迷雾",
+                pinyin: "mí wù",
+                gloss: "dense mist",
                 kind: AssociationKind::Direct,
             },
         ],
@@ -324,6 +378,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "air",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "阵风",
+                pinyin: "zhèn fēng",
+                gloss: "gust of wind",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "劲风",
+                pinyin: "jìng fēng",
+                gloss: "strong wind",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -382,6 +448,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "低温",
                 pinyin: "dī wēn",
                 gloss: "low temperature",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "温度表",
+                pinyin: "wēn dù biǎo",
+                gloss: "thermometer",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "体温",
+                pinyin: "tǐ wēn",
+                gloss: "body temperature",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -450,6 +528,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "droplet of water",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "露珠",
+                pinyin: "lù zhū",
+                gloss: "dewdrop",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -486,6 +570,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "fire disaster",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "烈火",
+                pinyin: "liè huǒ",
+                gloss: "blazing fire",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -501,12 +591,26 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:sunset",
         icon: IconData::LUCIDE_SUNSET,
-        words: &[MappedWord {
-            hanzi: "日落",
-            pinyin: "rì luò",
-            gloss: "sunset",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "日落",
+                pinyin: "rì luò",
+                gloss: "sunset",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "夕阳",
+                pinyin: "xī yáng",
+                gloss: "setting sun",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "落日",
+                pinyin: "luò rì",
+                gloss: "setting sun",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:meteor",

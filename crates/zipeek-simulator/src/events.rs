@@ -53,7 +53,11 @@ impl Scenario {
                 sequence: EventSequence(index),
                 occurred_at: session.completed_at,
                 started_at: if matches!(kind, SimulationEventKind::PracticeCompleted(_)) {
-                    (session.completed_at - chrono::Duration::minutes(i64::from(self.configuration.practice_duration_minutes))).max(self.earliest)
+                    (session.completed_at
+                        - chrono::Duration::minutes(i64::from(
+                            self.configuration.practice_duration_minutes,
+                        )))
+                    .max(self.earliest)
                 } else {
                     session.completed_at
                 },
@@ -72,16 +76,33 @@ mod tests {
 
     #[test]
     fn virtual_practice_duration_does_not_change_completion_order() {
-        let end = Utc.with_ymd_and_hms(2026, 11, 30, 23, 59, 0).single().unwrap();
-        let config = ScenarioConfiguration { months: 1, practice_duration_minutes: 15, ..ScenarioConfiguration::default() };
+        let end = Utc
+            .with_ymd_and_hms(2026, 11, 30, 23, 59, 0)
+            .single()
+            .unwrap();
+        let config = ScenarioConfiguration {
+            months: 1,
+            practice_duration_minutes: 15,
+            ..ScenarioConfiguration::default()
+        };
         let scenario = generate(config, end).unwrap();
-        let baseline = generate(ScenarioConfiguration { practice_duration_minutes: 0, ..config }, end).unwrap();
+        let baseline = generate(
+            ScenarioConfiguration {
+                practice_duration_minutes: 0,
+                ..config
+            },
+            end,
+        )
+        .unwrap();
         assert_eq!(scenario.sessions, baseline.sessions);
         for event in scenario.events() {
             assert!(event.started_at >= scenario.earliest);
             assert!(event.started_at <= event.occurred_at);
             if matches!(event.kind, SimulationEventKind::PracticeCompleted(_)) {
-                assert_eq!(event.started_at, (event.occurred_at - chrono::Duration::minutes(15)).max(scenario.earliest));
+                assert_eq!(
+                    event.started_at,
+                    (event.occurred_at - chrono::Duration::minutes(15)).max(scenario.earliest)
+                );
             } else {
                 assert_eq!(event.started_at, event.occurred_at);
             }

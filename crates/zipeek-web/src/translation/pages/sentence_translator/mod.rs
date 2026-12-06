@@ -5,6 +5,7 @@ use yew::prelude::*;
 const SOURCE_LIMIT: usize = 4000;
 
 mod controls;
+mod dictionary_target;
 mod generation;
 mod insights;
 mod requests;
@@ -12,6 +13,7 @@ mod results;
 mod state;
 mod workspace;
 
+use dictionary_target::DictionarySentenceTarget;
 use generation::TargetWord;
 use workspace::SentenceWorkspace;
 
@@ -71,6 +73,16 @@ pub fn sentences_page() -> Html {
             .unwrap_or_default(),
         source
     );
+    if params.contains_key("entry_id") || params.contains_key("sense_id") {
+        return html! {
+            <main data-component="sentences-page" class="w-full min-w-0">
+                <DictionarySentenceTarget
+                    key={format!("{:?}|{:?}", params.get("entry_id"), params.get("sense_id"))}
+                    entry_id={params.get("entry_id").cloned().unwrap_or_default()}
+                    sense_id={params.get("sense_id").cloned()} />
+            </main>
+        };
+    }
     html! {
         <main data-component="sentences-page" class="w-full min-w-0">
             <SentenceWorkspace

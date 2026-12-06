@@ -10,7 +10,9 @@ pub enum ScenarioConfigError {
     RecognitionDisabled,
     #[error("History months {months} must be between 1 and 6")]
     InvalidMonths { months: u8 },
-    #[error("Session spacing must be 2–6 hours, Practice duration 0–60 minutes and revision intervals ordered within 1–14 days")]
+    #[error(
+        "Session spacing must be 2–6 hours, Practice duration 0–60 minutes and revision intervals ordered within 1–14 days"
+    )]
     InvalidTiming,
     #[error("Recognition stages total {total}%, expected 100%")]
     InvalidStageTotal { total: u16 },

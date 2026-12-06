@@ -134,6 +134,30 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "quilt",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "卧床",
+                pinyin: "wò chuáng",
+                gloss: "stay in bed",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "睡眠",
+                pinyin: "shuì mián",
+                gloss: "sleep",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "床铺",
+                pinyin: "chuáng pù",
+                gloss: "bed or bunk",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "入睡",
+                pinyin: "rù shuì",
+                gloss: "fall asleep",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -157,6 +181,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "zuò xià",
                 gloss: "sit down",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "椅",
+                pinyin: "yǐ",
+                gloss: "chair",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "座椅",
+                pinyin: "zuò yǐ",
+                gloss: "seat",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -236,6 +272,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "bathing",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "浴盆",
+                pinyin: "yù pén",
+                gloss: "bathtub",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "沐浴",
+                pinyin: "mù yù",
+                gloss: "bathe",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -313,6 +361,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "zhào míng",
                 gloss: "illumination; light up",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "灯",
+                pinyin: "dēng",
+                gloss: "lamp",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -416,6 +470,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "shelter from rain",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "打伞",
+                pinyin: "dǎ sǎn",
+                gloss: "use an umbrella",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -464,6 +524,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "flashlight",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "电筒",
+                pinyin: "diàn tǒng",
+                gloss: "flashlight",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -492,6 +558,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "纸箱",
                 pinyin: "zhǐ xiāng",
                 gloss: "cardboard box",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "箱",
+                pinyin: "xiāng",
+                gloss: "box",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "匣子",
+                pinyin: "xiá zi",
+                gloss: "box",
                 kind: AssociationKind::Direct,
             },
         ],
@@ -537,12 +615,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:toilet",
         icon: IconData::FONT_AWESOME_SOLID_TOILET,
-        words: &[MappedWord {
-            hanzi: "马桶",
-            pinyin: "mǎ tǒng",
-            gloss: "toilet",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "马桶",
+                pinyin: "mǎ tǒng",
+                gloss: "toilet",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "坐便器",
+                pinyin: "zuò biàn qì",
+                gloss: "seated toilet",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:toilet-paper",
@@ -557,22 +643,38 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:broom",
         icon: IconData::FONT_AWESOME_SOLID_BROOM,
-        words: &[MappedWord {
-            hanzi: "扫帚",
-            pinyin: "sào zhou",
-            gloss: "broom",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "扫帚",
+                pinyin: "sào zhou",
+                gloss: "broom",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "扫地",
+                pinyin: "sǎo dì",
+                gloss: "sweep the floor",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:bucket",
         icon: IconData::FONT_AWESOME_SOLID_BUCKET,
-        words: &[MappedWord {
-            hanzi: "水桶",
-            pinyin: "shuǐ tǒng",
-            gloss: "bucket",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "水桶",
+                pinyin: "shuǐ tǒng",
+                gloss: "bucket",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "桶",
+                pinyin: "tǒng",
+                gloss: "bucket",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:rug",
@@ -597,12 +699,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:lightbulb",
         icon: IconData::FONT_AWESOME_SOLID_LIGHTBULB,
-        words: &[MappedWord {
-            hanzi: "电灯泡",
-            pinyin: "diàn dēng pào",
-            gloss: "light bulb",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "电灯泡",
+                pinyin: "diàn dēng pào",
+                gloss: "light bulb",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "灯泡",
+                pinyin: "dēng pào",
+                gloss: "light bulb",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:jug-detergent",
@@ -914,6 +1024,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "抽纸",
                 pinyin: "chōu zhǐ",
                 gloss: "tissues pulled from a box",
+                kind: AssociationKind::Direct,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bong",
+        icon: IconData::FONT_AWESOME_SOLID_BONG,
+        words: &[
+            MappedWord {
+                hanzi: "水烟壶",
+                pinyin: "shuǐ yān hú",
+                gloss: "water pipe",
                 kind: AssociationKind::Direct,
             },
         ],

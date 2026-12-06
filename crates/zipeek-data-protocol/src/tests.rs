@@ -47,7 +47,6 @@ fn fixture() -> Dictionary {
                     note: None,
                 }],
                 relations: vec![],
-                examples: vec![],
                 sources: vec![],
                 usage_note: None,
             }],
@@ -66,6 +65,10 @@ fn fixture() -> Dictionary {
         category_catalogue_sha256: "c".repeat(64),
         entry_id_high_water: 1,
         sense_id_high_water: 1,
+        sentence_id_high_water: 0,
+        retired_sentence_ids: vec![],
+        example_sentences: vec![],
+        entry_example_sentences: vec![],
         omissions: vec![],
         source_snapshots: vec![SourceSnapshot {
             id: SourceSnapshotId::new(1).unwrap(),
@@ -79,6 +82,224 @@ fn fixture() -> Dictionary {
             license_status: SourceLicenseStatus::Approved,
         }],
     }
+}
+
+fn shared_sentence_fixture() -> Dictionary {
+    let mut dictionary = fixture();
+    let mut second = dictionary.entries[0].clone();
+    second.id = LexicalEntryId::new(2).unwrap();
+    second.senses[0].id = SenseId::new(2).unwrap();
+    let mut extra = dictionary.entries[0].senses[0].clone();
+    extra.id = SenseId::new(3).unwrap();
+    dictionary.entries[0].senses.push(extra);
+    dictionary.entries.push(second);
+    for entry in &mut dictionary.entries {
+        entry.review_status = ReviewStatus::Reviewed;
+    }
+    dictionary.entry_id_high_water = 2;
+    dictionary.sense_id_high_water = 3;
+    dictionary.sentence_id_high_water = 1;
+    let sentence_id = ExampleSentenceId::new(1).unwrap();
+    let mut evidence = dictionary.entries[0].sources[0].clone();
+    evidence.original_text = Some("Synthetic source fixture, not corpus evidence".into());
+    dictionary.example_sentences.push(ExampleSentence {
+        id: sentence_id,
+        content: UsageExample {
+            chinese: "他在这里。".into(),
+            english: Some("He is here.".into()),
+            pinyin: Some("ta1 zai4 zhe4 li3".into()),
+            sources: vec![evidence],
+        },
+        traditional: Some("他在這裡。".into()),
+        source_kind: SentenceSourceKind::SourceAttested,
+        model_provenance: None,
+        review_status: ReviewStatus::Reviewed,
+    });
+    dictionary.entry_example_sentences = vec![
+        EntryExampleSentence {
+            entry_id: LexicalEntryId::new(1).unwrap(),
+            sentence_id,
+            sense_id: Some(SenseId::new(1).unwrap()),
+            display_order: 2,
+        },
+        EntryExampleSentence {
+            entry_id: LexicalEntryId::new(1).unwrap(),
+            sentence_id,
+            sense_id: Some(SenseId::new(3).unwrap()),
+            display_order: 1,
+        },
+        EntryExampleSentence {
+            entry_id: LexicalEntryId::new(2).unwrap(),
+            sentence_id,
+            sense_id: None,
+            display_order: 1,
+        },
+    ];
+    dictionary.omissions.push(SourceOmission {
+        snapshot_id: SourceSnapshotId::new(1).unwrap(),
+        record_id: SourceRecordId::new(2).unwrap(),
+        reason: "Synthetic omission".into(),
+    });
+    dictionary
+}
+
+#[test]
+fn shared_sentence_roundtrip_keeps_one_content_and_all_explicit_links() {
+    let mut dictionary = shared_sentence_fixture();
+    let first = encode_dictionary(dictionary.clone()).unwrap();
+    dictionary.entries.reverse();
+    dictionary.entry_example_sentences.reverse();
+    assert_eq!(encode_dictionary(dictionary).unwrap(), first);
+    let decoded = decode_dictionary(&first).unwrap();
+    assert_eq!(decoded.example_sentences.len(), 1);
+    assert_eq!(decoded.entry_example_sentences.len(), 3);
+    assert_eq!(decoded.entry_example_sentences[0].display_order, 1);
+    assert_eq!(
+        decoded.example_sentences[0].content.sources[0]
+            .original_text
+            .as_deref(),
+        Some("Synthetic source fixture, not corpus evidence")
+    );
+    assert_eq!(encode_dictionary(decoded).unwrap(), first);
+}
+
+#[test]
+fn sentence_associations_validate_null_identity_order_ownership_and_orphans() {
+    let valid = shared_sentence_fixture();
+    for index in [0, 2] {
+        let mut duplicate = valid.clone();
+        let mut link = duplicate.entry_example_sentences[index].clone();
+        link.display_order = 3;
+        duplicate.entry_example_sentences.push(link);
+        assert!(matches!(
+            validate_dictionary(&duplicate),
+            Err(ValidationError::InvalidExampleAssociation(
+                "duplicate sentence association"
+            ))
+        ));
+    }
+    let mut invalid = valid.clone();
+    invalid.entry_example_sentences[0].sense_id = Some(SenseId::new(2).unwrap());
+    assert!(matches!(
+        validate_dictionary(&invalid),
+        Err(ValidationError::UnknownSense { .. })
+    ));
+    invalid = valid.clone();
+    invalid.entry_example_sentences[0].display_order = 0;
+    assert!(validate_dictionary(&invalid).is_err());
+    invalid = valid.clone();
+    invalid.entry_example_sentences[0].display_order = 1;
+    assert!(validate_dictionary(&invalid).is_err());
+    invalid = valid.clone();
+    invalid.entry_example_sentences.clear();
+    assert!(validate_dictionary(&invalid).is_err());
+    invalid = valid;
+    invalid.entry_example_sentences[0].sentence_id = ExampleSentenceId::new(2).unwrap();
+    assert!(matches!(
+        validate_dictionary(&invalid),
+        Err(ValidationError::UnknownExample(_))
+    ));
+}
+
+#[test]
+fn sentence_identity_ledger_prevents_reuse_gaps_and_unknown_wire_values() {
+    let mut dictionary = shared_sentence_fixture();
+    dictionary.sentence_id_high_water = 2;
+    assert!(matches!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::IdentityLedger {
+            kind: "sentence",
+            ..
+        })
+    ));
+    dictionary
+        .retired_sentence_ids
+        .push(ExampleSentenceId::new(2).unwrap());
+    assert!(validate_dictionary(&dictionary).is_ok());
+    dictionary
+        .retired_sentence_ids
+        .push(ExampleSentenceId::new(1).unwrap());
+    assert!(matches!(
+        validate_dictionary(&dictionary),
+        Err(ValidationError::DuplicateId("sentence", 1))
+    ));
+    let bytes = encode_dictionary(shared_sentence_fixture()).unwrap();
+    let mut wire = crate::wire::Dictionary::decode(bytes.as_slice()).unwrap();
+    wire.example_sentences[0].source_kind = 99;
+    assert!(matches!(
+        decode_dictionary(&wire.encode_to_vec()),
+        Err(CodecError::EnumValue {
+            kind: "SentenceSourceKind",
+            ..
+        })
+    ));
+    wire.example_sentences[0].source_kind = 1;
+    wire.example_sentences[0].content = None;
+    assert!(matches!(
+        decode_dictionary(&wire.encode_to_vec()),
+        Err(CodecError::MissingField("ExampleSentence.content"))
+    ));
+    assert!(ExampleSentenceId::new(0).is_err());
+}
+
+#[test]
+fn sentence_provenance_and_pending_examples_do_not_masquerade_as_reviewed_evidence() {
+    let mut dictionary = shared_sentence_fixture();
+    assert!(audit_coverage(&dictionary).unwrap().is_publishable());
+    dictionary.example_sentences[0].review_status = ReviewStatus::Pending;
+    let audit = audit_coverage(&dictionary).unwrap();
+    assert_eq!(audit.pending_sentences, 1);
+    assert_eq!(audit.entries_without_examples, 2);
+    assert_eq!(audit.sources[0].pending, 1);
+    assert!(!audit.is_publishable());
+    let sentence = &mut dictionary.example_sentences[0];
+    sentence.source_kind = SentenceSourceKind::AiGenerated;
+    sentence.model_provenance = Some(ModelProvenance {
+        provider: "Fixture".into(),
+        model: "deterministic-test".into(),
+    });
+    assert!(validate_dictionary(&dictionary).is_err());
+    dictionary.example_sentences[0].content.sources.clear();
+    assert!(validate_dictionary(&dictionary).is_ok());
+    dictionary.example_sentences[0].content.pinyin = Some("tā zài zhè lǐ".into());
+    assert!(validate_dictionary(&dictionary).is_err());
+}
+
+#[test]
+fn identical_written_sentences_with_distinct_interpretations_are_not_collapsed() {
+    let mut dictionary = shared_sentence_fixture();
+    let mut sentence = dictionary.example_sentences[0].clone();
+    sentence.id = ExampleSentenceId::new(2).unwrap();
+    sentence.content.english = Some("He is located here.".into());
+    dictionary.example_sentences.push(sentence);
+    dictionary
+        .entry_example_sentences
+        .push(EntryExampleSentence {
+            entry_id: LexicalEntryId::new(1).unwrap(),
+            sentence_id: ExampleSentenceId::new(2).unwrap(),
+            sense_id: None,
+            display_order: 3,
+        });
+    dictionary.sentence_id_high_water = 2;
+    let decoded = decode_dictionary(&encode_dictionary(dictionary).unwrap()).unwrap();
+    assert_eq!(decoded.example_sentences.len(), 2);
+    assert_eq!(
+        decoded.example_sentences[0].content.chinese,
+        decoded.example_sentences[1].content.chinese
+    );
+}
+
+#[test]
+fn example_coverage_is_optional_and_reviewed_sentence_content_is_required() {
+    let mut empty = fixture();
+    empty.entries[0].review_status = ReviewStatus::Reviewed;
+    assert!(validate_dictionary(&empty).is_ok());
+    assert_eq!(audit_coverage(&empty).unwrap().entries_without_examples, 1);
+    let mut dictionary = shared_sentence_fixture();
+    dictionary.example_sentences[0].content.pinyin = None;
+    assert!(validate_dictionary(&dictionary).is_err());
+    dictionary.example_sentences[0].review_status = ReviewStatus::Pending;
+    assert!(validate_dictionary(&dictionary).is_ok());
 }
 
 #[test]
@@ -204,18 +425,34 @@ fn canonical_wire_round_trip_preserves_optional_and_repeated_fields() {
     });
     sense.grammar[0].pattern_id = GrammarPatternId::new(0);
     sense.grammar[0].note = Some("Synthetic note".into());
-    sense.examples.push(UsageExample {
-        chinese: "测试".into(),
-        english: Some("test".into()),
-        pinyin: Some("ce4 shi4".into()),
-        sources: entry.sources.clone(),
-    });
     sense.sources.push(SourceReference {
         snapshot_id: SourceSnapshotId::new(1).unwrap(),
         record_id: SourceRecordId::new(1).unwrap(),
         original_text: Some("Synthetic original text".into()),
     });
     sense.usage_note = Some("Synthetic usage note".into());
+    dictionary.example_sentences.push(ExampleSentence {
+        id: ExampleSentenceId::new(1).unwrap(),
+        content: UsageExample {
+            chinese: "测试".into(),
+            english: Some("test".into()),
+            pinyin: Some("ce4 shi4".into()),
+            sources: entry.sources.clone(),
+        },
+        traditional: Some("測試".into()),
+        source_kind: SentenceSourceKind::SourceAttested,
+        model_provenance: None,
+        review_status: ReviewStatus::Pending,
+    });
+    dictionary
+        .entry_example_sentences
+        .push(EntryExampleSentence {
+            entry_id: entry.id,
+            sentence_id: ExampleSentenceId::new(1).unwrap(),
+            sense_id: Some(entry.senses[0].id),
+            display_order: 1,
+        });
+    dictionary.sentence_id_high_water = 1;
     dictionary.omissions.push(SourceOmission {
         snapshot_id: SourceSnapshotId::new(1).unwrap(),
         record_id: SourceRecordId::new(2).unwrap(),

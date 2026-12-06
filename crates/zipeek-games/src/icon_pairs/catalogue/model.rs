@@ -31,6 +31,8 @@ pub struct IconWord {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CatalogueStats {
+    pub registered_icons: usize,
+    pub unmapped_icons: usize,
     pub icons: usize,
     pub words: usize,
     pub associations: usize,

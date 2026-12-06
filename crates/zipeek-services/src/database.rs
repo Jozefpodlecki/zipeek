@@ -2,7 +2,9 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
-use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
+use zipeek_db::learning::{
+    analysis::AnalysisCheckpoint, queries::LearningQuery, simulation::SimulationWorkerEvent,
+};
 use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 #[cfg(target_arch = "wasm32")]
 use zipeek_db::wasm::{
@@ -114,15 +116,17 @@ impl DatabaseService {
         &self,
         rows: Vec<HistoryRow>,
         progress: impl FnMut(usize, usize) + 'static,
+        diagnostic: impl FnMut(SimulationWorkerEvent) + 'static,
     ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
             return Ok(self
                 .personal_history()?
-                .import_simulation_batch(rows, progress)
+                .import_simulation_batch(rows, progress, diagnostic)
                 .await?);
         }
         drop(progress);
+        drop(diagnostic);
         self.0
             .native()?
             .execute::<commands::ImportSimulationBatchCommand>(&commands::ImportSimulationBatch {

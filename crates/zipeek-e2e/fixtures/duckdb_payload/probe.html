@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Isolated DuckDB payload probe</title>
+<pre id="results">Running disposable in-memory database tests…</pre>
+<script type="module">
+import { runPayloadProbe } from './probe.mjs';
+const vendor = new URL(new URLSearchParams(location.search).get('vendor') || './vendor/', location.href);
+try {
+    const mode = new URLSearchParams(location.search).get('mode');
+    const results = mode === 'production-arrow'
+        ? await (await import('./production-arrow.mjs')).runProductionArrowProbe(vendor)
+        : await runPayloadProbe(vendor);
+    document.querySelector('#results').textContent = JSON.stringify(results, null, 2);
+    window.payloadProbeResult = results;
+} catch (error) {
+    document.querySelector('#results').textContent = String(error);
+    window.payloadProbeResult = { error: String(error) };
+}
+</script>

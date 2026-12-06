@@ -42,6 +42,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "without cease",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "无穷大",
+                pinyin: "wú qióng dà",
+                gloss: "mathematical infinity",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -126,6 +132,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "decrease; reduce",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "减号",
+                pinyin: "jiǎn hào",
+                gloss: "minus sign",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -143,6 +155,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "shù zì",
                 gloss: "number; numeral",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "井号",
+                pinyin: "jǐng hào",
+                gloss: "hash sign",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -386,6 +404,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "correct; affirmative",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "打钩",
+                pinyin: "dǎ gōu",
+                gloss: "mark with a tick",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -575,12 +599,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:arrow-left-right",
         icon: IconData::LUCIDE_ARROW_LEFT_RIGHT,
-        words: &[MappedWord {
-            hanzi: "交叉",
-            pinyin: "jiāo chā",
-            gloss: "cross; intersect",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "交叉",
+                pinyin: "jiāo chā",
+                gloss: "cross; intersect",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "双向",
+                pinyin: "shuāng xiàng",
+                gloss: "two-way",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:maximize",
@@ -635,12 +667,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:align-center",
         icon: IconData::LUCIDE_ALIGN_CENTER,
-        words: &[MappedWord {
-            hanzi: "居中",
-            pinyin: "jū zhōng",
-            gloss: "centre",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "居中",
+                pinyin: "jū zhōng",
+                gloss: "centre",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "对齐",
+                pinyin: "duì qí",
+                gloss: "align text",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "lucide:align-right",
@@ -803,12 +843,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:yin-yang",
         icon: IconData::FONT_AWESOME_SOLID_YIN_YANG,
-        words: &[MappedWord {
-            hanzi: "阴阳",
-            pinyin: "yīn yáng",
-            gloss: "yin and yang",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "阴阳",
+                pinyin: "yīn yáng",
+                gloss: "yin and yang",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "太极图",
+                pinyin: "tài jí tú",
+                gloss: "yin-yang symbol",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:star-of-david",
@@ -1093,5 +1141,45 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 kind: AssociationKind::Conceptual,
             },
         ],
+    },
+    IconAssociation {
+        key: "lucide:arrow-up-left",
+        icon: IconData::LUCIDE_ARROW_UP_LEFT,
+        words: &[MappedWord {
+            hanzi: "左上",
+            pinyin: "zuǒ shàng",
+            gloss: "upper left",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:arrow-down-right",
+        icon: IconData::LUCIDE_ARROW_DOWN_RIGHT,
+        words: &[MappedWord {
+            hanzi: "右下",
+            pinyin: "yòu xià",
+            gloss: "lower right",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:arrow-up-right",
+        icon: IconData::LUCIDE_ARROW_UP_RIGHT,
+        words: &[MappedWord {
+            hanzi: "右上",
+            pinyin: "yòu shàng",
+            gloss: "upper right",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:arrow-down-left",
+        icon: IconData::BOOTSTRAP_ARROW_DOWN_LEFT,
+        words: &[MappedWord {
+            hanzi: "左下",
+            pinyin: "zuǒ xià",
+            gloss: "lower left",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

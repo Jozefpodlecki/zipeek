@@ -42,7 +42,7 @@ pub(super) fn prepare_duckdb(root: &Path, output: &Path) -> Result<()> {
     }
     bundle(
         &web,
-        &duckdb.join("dist/duckdb-browser.mjs"),
+        &web.join("vendor-src/duckdb.mjs"),
         output,
         "duckdb-browser.mjs",
     )?;

@@ -208,6 +208,7 @@ CREATE TABLE lexical_metadata (
     grammar_sha256 VARCHAR NOT NULL,
     entry_id_high_water UINTEGER NOT NULL,
     sense_id_high_water UINTEGER NOT NULL,
+    sentence_id_high_water UINTEGER NOT NULL,
     dictionary_sha256 VARCHAR PRIMARY KEY
 );
 
@@ -327,29 +328,53 @@ CREATE TABLE lexical_relations (
     FOREIGN KEY (target_entry_id, target_sense_id) REFERENCES lexical_senses(entry_id, id)
 );
 
-CREATE TABLE lexical_examples (
-    sense_id UINTEGER REFERENCES lexical_senses(id),
-    example_order INTEGER NOT NULL,
-    chinese VARCHAR NOT NULL,
-    english VARCHAR,
-    pinyin VARCHAR,
-    PRIMARY KEY (sense_id, example_order)
+CREATE TABLE example_sentences (
+    id UINTEGER PRIMARY KEY CHECK (id > 0),
+    chinese VARCHAR NOT NULL CHECK (length(trim(chinese)) BETWEEN 1 AND 16384),
+    traditional VARCHAR CHECK (length(trim(traditional)) BETWEEN 1 AND 16384),
+    english VARCHAR CHECK (length(trim(english)) BETWEEN 1 AND 16384),
+    pinyin VARCHAR CHECK (length(trim(pinyin)) BETWEEN 1 AND 16384),
+    source_kind VARCHAR NOT NULL CHECK (source_kind IN ('source_attested', 'ai_generated')),
+    model_provider VARCHAR,
+    model_name VARCHAR,
+    review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
+    CHECK ((source_kind = 'source_attested' AND model_provider IS NULL AND model_name IS NULL) OR
+           (source_kind = 'ai_generated' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND
+            length(trim(model_provider)) BETWEEN 1 AND 256 AND length(trim(model_name)) BETWEEN 1 AND 256)),
+    CHECK (review_status <> 'reviewed' OR (english IS NOT NULL AND pinyin IS NOT NULL))
+);
+
+CREATE TABLE entry_example_sentences (
+    entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    sentence_id UINTEGER NOT NULL REFERENCES example_sentences(id),
+    sense_id UINTEGER,
+    sense_key UINTEGER NOT NULL CHECK (sense_key = coalesce(sense_id, 0)),
+    display_order UINTEGER NOT NULL CHECK (display_order > 0),
+    PRIMARY KEY (entry_id, sentence_id, sense_key),
+    UNIQUE (entry_id, display_order),
+    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id)
+);
+
+CREATE TABLE example_sentence_sources (
+    sentence_id UINTEGER NOT NULL REFERENCES example_sentences(id),
+    reference_order UINTEGER NOT NULL CHECK (reference_order > 0),
+    snapshot_id UINTEGER NOT NULL REFERENCES lexical_source_snapshots(id),
+    record_id UINTEGER NOT NULL CHECK (record_id > 0),
+    original_text VARCHAR,
+    PRIMARY KEY (sentence_id, reference_order)
 );
 
 CREATE TABLE lexical_source_references (
     entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
     sense_id UINTEGER,
     form_order INTEGER,
-    example_order INTEGER,
     reference_order INTEGER NOT NULL,
     snapshot_id UINTEGER NOT NULL REFERENCES lexical_source_snapshots(id),
     record_id UINTEGER NOT NULL,
     original_text VARCHAR,
     FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
     FOREIGN KEY (entry_id, form_order) REFERENCES lexical_forms(entry_id, form_order),
-    FOREIGN KEY (sense_id, example_order) REFERENCES lexical_examples(sense_id, example_order),
-    CHECK (form_order IS NULL OR sense_id IS NULL),
-    CHECK (example_order IS NULL OR sense_id IS NOT NULL)
+    CHECK (form_order IS NULL OR sense_id IS NULL)
 );
 
 CREATE TABLE character_gloss_candidates (

@@ -25,6 +25,7 @@ mod technology;
 mod time;
 mod tools;
 mod transport;
+mod unmapped;
 mod weather;
 
 pub(super) use index::associated;
@@ -60,3 +61,7 @@ const DOMAINS: &[&[IconAssociation]] = &[
     transport::ASSOCIATIONS,
     weather::ASSOCIATIONS,
 ];
+
+pub(super) fn domains() -> impl Iterator<Item = &'static [IconAssociation]> {
+    DOMAINS.iter().chain(unmapped::ASSOCIATIONS).copied()
+}

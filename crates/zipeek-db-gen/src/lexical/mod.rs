@@ -1,14 +1,13 @@
 mod error;
 mod importer;
-mod pinyin;
 mod repository;
 mod source;
 
 pub use error::LexicalImportError;
 pub use importer::import;
-use pinyin::display_pinyin;
 pub(crate) use repository::TABLES;
 pub use source::CompiledDictionary;
+use zipeek_core::display_pinyin;
 
 #[cfg(test)]
 mod tests;

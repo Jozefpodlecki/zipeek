@@ -1,5 +1,6 @@
 mod codec;
 mod coverage;
+mod examples;
 mod identity;
 mod model;
 mod validation;
@@ -7,9 +8,10 @@ mod wire;
 
 pub use codec::{CodecError, decode_dictionary, encode_dictionary};
 pub use coverage::{CoverageAudit, SourceCoverage, audit_coverage};
+pub use examples::{EntryExampleSentence, ExampleSentence, ModelProvenance, SentenceSourceKind};
 pub use identity::{
-    CategoryId, GrammarPatternId, IdentityError, LexicalEntryId, SenseId, SourceRecordId,
-    SourceSnapshotId,
+    CategoryId, ExampleSentenceId, GrammarPatternId, IdentityError, LexicalEntryId, SenseId,
+    SourceRecordId, SourceSnapshotId,
 };
 pub use model::{
     CategoryDefinition, Dictionary, EntryKind, ExpressionSubtype, FormKind, GrammarLink,
@@ -20,7 +22,7 @@ pub use model::{
 };
 pub use validation::{ValidationError, validate_dictionary};
 
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 #[cfg(test)]
 mod tests;

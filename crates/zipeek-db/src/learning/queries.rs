@@ -56,6 +56,12 @@ pub enum LearningQuery {
         entity: AuditEntity,
         after: Option<String>,
     },
+    VerificationRows {
+        entity: AuditEntity,
+        event_ids: Vec<String>,
+        after: Option<String>,
+    },
+    VerificationCounts,
     Event {
         id: String,
     },
@@ -127,6 +133,27 @@ pub struct QueryPlan {
 impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
         match self {
+            Self::VerificationRows { entity, event_ids, after } => {
+                if *entity == AuditEntity::Recognition
+                    || event_ids.is_empty()
+                    || event_ids.len() > 16
+                    || event_ids.iter().any(|id| id.is_empty() || id.len() > 160)
+                {
+                    return Err("Invalid verification group".into());
+                }
+                let placeholders = vec!["?"; event_ids.len()].join(",");
+                let mut parameters = event_ids.iter().map(|id| json!(id)).collect::<Vec<_>>();
+                parameters.push(json!(after.as_deref().unwrap_or_default()));
+                let limit = if *entity == AuditEntity::Events { 4 } else { PAGE_SIZE };
+                return Ok(QueryPlan {
+                    sql: format!("SELECT {key} AS record_id, to_json(r)::VARCHAR AS record FROM {table} r WHERE event_id IN ({placeholders}) AND {key} > ? ORDER BY {key} LIMIT {limit}", key=entity.key(), table=entity.table()),
+                    parameters,
+                });
+            }
+            Self::VerificationCounts => return Ok(QueryPlan {
+                sql: "SELECT (SELECT count(*)::INTEGER FROM learning_events) AS events, (SELECT count(*)::INTEGER FROM learning_attempts) AS attempts, (SELECT count(*)::INTEGER FROM learning_observations) AS observations, (SELECT count(*)::INTEGER FROM learning_games) AS games, (SELECT count(*)::INTEGER FROM learning_study_sets) AS study_sets".into(),
+                parameters: Vec::new(),
+            }),
             Self::RecognitionManifest => return Ok(manifest_plan()),
             Self::RecognitionEvidence { revisions } => return evidence_plan(revisions),
             _ => {}
@@ -188,6 +215,7 @@ WITH reporting_period AS (
                 parameters.push(json!(after.clone().unwrap_or_default()));
                 format!("SELECT {} AS record_id, to_json(r)::VARCHAR AS record FROM {} r WHERE {} > ? ORDER BY {} LIMIT {PAGE_SIZE}",entity.key(),entity.table(),entity.key(),entity.key())
             }
+            Self::VerificationRows { .. } | Self::VerificationCounts => unreachable!("Verification queries handled before reporting scope"),
             Self::Event { id } => {
                 if id.is_empty() || id.len()>160 {return Err("Invalid event identity".into());}
                 parameters.push(json!(id));

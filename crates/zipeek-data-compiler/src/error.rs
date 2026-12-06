@@ -52,7 +52,9 @@ pub(crate) enum CompilerError {
     SourceInventory,
     #[error("{path:?}: catalogue does not match the pinned editorial metadata")]
     CatalogueMismatch { path: PathBuf },
-    #[error("metadata.json must not contain entries or omissions; use the JSONL files")]
+    #[error(
+        "metadata.json must not contain entries, omissions, sentences or associations; use the JSONL files"
+    )]
     MetadataContainsRecords,
     #[error("cannot compile an empty dictionary")]
     EmptyDictionary,

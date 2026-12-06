@@ -78,10 +78,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
             if let Some(preview) = &value.knowledge_preview {
                 <section class="space-y-2 border-t border-line pt-3" data-simulator-knowledge-preview="">
                     <h4 class="text-sm font-semibold text-ink">{"Synthetic Knowledge Points preview"}</h4>
-                    <p class="text-xs text-muted">{"Repeated-practice evidence only. Hanzi and vocabulary cover recognition; grammar covers application. These points are not saved as learner mastery. Radicals are not scored."}</p>
+                    <p class="text-xs text-muted">{"Synthetic rehearsal only, not saved learner mastery. Vocabulary and Hanzi: recognition; grammar: application. Radicals are unscored."}</p>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
-                            <thead class="text-xs text-muted"><tr><th scope="col">{"Subject"}</th><th scope="col">{"Successes / attempts"}</th><th scope="col">{"Points"}</th><th scope="col">{"7/7"}</th><th scope="col">{"Debt"}</th></tr></thead>
+                            <thead class="text-xs text-muted"><tr><th scope="col">{"Subject"}</th><th scope="col">{"Successes / attempts"}</th><th scope="col">{"Points"}</th><th scope="col" title="Items with all required chunks in the simulated competency">{"Full chunks"}</th><th scope="col">{"Debt"}</th></tr></thead>
                             <tbody>{for preview.rows.iter().map(|row| {
                                 use zipeek_simulator::LearningSubject;
                                 let label = match row.subject {
@@ -96,15 +96,16 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         </table>
                     </div>
                     {for preview.rows.iter().map(|row| {
-                        let total = row.items_by_chunks.iter().sum::<usize>().max(1);
+                        let maximum = row.items_by_chunks.iter().copied().max().unwrap_or(1).max(1);
                         html! {
                             <div class="space-y-1 text-xs text-muted">
-                                <p>{format!("{} — items by currently earned chunks", row.subject.label())}</p>
+                                <p class="font-medium text-ink">{format!("{} · earned chunks", row.subject.label())}</p>
                                 <div class="grid gap-1" style={format!("grid-template-columns: repeat({}, minmax(0, 1fr))", row.items_by_chunks.len())}>
                                     {for row.items_by_chunks.iter().enumerate().map(|(chunks, count)| html! {
                                         <div class="min-w-0 text-center" title={format!("{chunks} chunks: {count} items")}>
-                                            <div class="flex h-10 items-end overflow-hidden rounded bg-raised"><div class="w-full bg-accent/80" style={format!("height: {}%", 100 * count / total)} /></div>
-                                            <span class="block tabular-nums">{format!("{chunks}: {count}")}</span>
+                                            <span class="block tabular-nums text-ink">{count}</span>
+                                            <div class="mt-1 flex h-20 items-end overflow-hidden rounded-sm bg-raised"><div class="w-full rounded-t-sm bg-accent/80" style={format!("height: {:.2}%", 100.0 * *count as f64 / maximum as f64)} /></div>
+                                            <span class="mt-1 block tabular-nums">{chunks}</span>
                                         </div>
                                     })}
                                 </div>

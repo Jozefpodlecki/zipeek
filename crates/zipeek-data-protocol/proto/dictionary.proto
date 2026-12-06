@@ -216,7 +216,7 @@ message LexicalSense {
   repeated LexicalReference classifiers = 9;
   repeated GrammarLink grammar = 10;
   repeated LexicalRelation relations = 11;
-  repeated UsageExample examples = 12;
+  reserved 12;
   repeated SourceReference sources = 13;
   optional string usage_note = 14;
 }
@@ -263,4 +263,35 @@ message Dictionary {
   uint32 entry_id_high_water = 11;
   uint32 sense_id_high_water = 12;
   repeated SourceOmission omissions = 13;
+  uint32 sentence_id_high_water = 14;
+  repeated uint32 retired_sentence_ids = 15;
+  repeated ExampleSentence example_sentences = 16;
+  repeated EntryExampleSentence entry_example_sentences = 17;
+}
+
+enum SentenceSourceKind {
+  SENTENCE_SOURCE_KIND_UNSPECIFIED = 0;
+  SOURCE_ATTESTED = 1;
+  AI_GENERATED = 2;
+}
+
+message ModelProvenance {
+  string provider = 1;
+  string model = 2;
+}
+
+message ExampleSentence {
+  uint32 id = 1;
+  UsageExample content = 2;
+  optional string traditional = 3;
+  SentenceSourceKind source_kind = 4;
+  ModelProvenance model_provenance = 5;
+  ReviewStatus review_status = 6;
+}
+
+message EntryExampleSentence {
+  uint32 entry_id = 1;
+  uint32 sentence_id = 2;
+  optional uint32 sense_id = 3;
+  uint32 display_order = 4;
 }

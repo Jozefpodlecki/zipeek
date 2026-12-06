@@ -1,8 +1,9 @@
 use std::{collections::BTreeMap, fs, io::ErrorKind, path::Path};
 
 use zipeek_data_protocol::{
-    CategoryId, Dictionary, LexicalEntry, ReviewStatus, SourceOmission, ValidationError,
-    audit_coverage, decode_dictionary, encode_dictionary, validate_dictionary,
+    CategoryId, Dictionary, EntryExampleSentence, ExampleSentence, LexicalEntry, ReviewStatus,
+    SourceOmission, ValidationError, audit_coverage, decode_dictionary, encode_dictionary,
+    validate_dictionary,
 };
 
 use crate::{
@@ -57,7 +58,11 @@ fn coverage_percentage(classified: usize, total: usize) -> f64 {
 
 pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dictionary> {
     let mut dictionary: Dictionary = read_json(&directory.join("metadata.json"))?;
-    if !dictionary.entries.is_empty() || !dictionary.omissions.is_empty() {
+    if !dictionary.entries.is_empty()
+        || !dictionary.omissions.is_empty()
+        || !dictionary.example_sentences.is_empty()
+        || !dictionary.entry_example_sentences.is_empty()
+    {
         return Err(CompilerError::MetadataContainsRecords);
     }
     for path in numbered_batches(directory)? {
@@ -82,6 +87,20 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(io_error(&omissions, error)),
     }
+    let sentences = directory.join("example_sentences.jsonl");
+    if sentences
+        .try_exists()
+        .map_err(|error| io_error(&sentences, error))?
+    {
+        dictionary.example_sentences = read_records::<ExampleSentence>(&sentences)?;
+    }
+    let associations = directory.join("entry_example_sentences.jsonl");
+    if associations
+        .try_exists()
+        .map_err(|error| io_error(&associations, error))?
+    {
+        dictionary.entry_example_sentences = read_records::<EntryExampleSentence>(&associations)?;
+    }
     check_inventory(&dictionary)?;
     validate_dictionary(&dictionary)?;
     dictionary.canonicalize();
@@ -93,6 +112,18 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
 
 pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
     let audit = audit_coverage(dictionary)?;
+    println!(
+        "Example sentences: {}; associations: {}; pending sentences: {}; entries without reviewed examples: {}",
+        audit.sentences,
+        audit.example_associations,
+        audit.pending_sentences,
+        audit.entries_without_examples
+    );
+    println!(
+        "Sentence high-water: {}; next ID: {:?}",
+        dictionary.sentence_id_high_water,
+        dictionary.sentence_id_high_water.checked_add(1)
+    );
     println!(
         "Entries: {} ({} pending)",
         dictionary.entries.len(),
@@ -222,6 +253,8 @@ pub(crate) fn export(mut dictionary: Dictionary, directory: &Path) -> Result<()>
     dictionary.canonicalize();
     let entries = std::mem::take(&mut dictionary.entries);
     let omissions = std::mem::take(&mut dictionary.omissions);
+    let sentences = std::mem::take(&mut dictionary.example_sentences);
+    let associations = std::mem::take(&mut dictionary.entry_example_sentences);
     write_json(&directory.join("metadata.json"), &dictionary)?;
     for (index, batch) in entries.chunks(BATCH_SIZE).enumerate() {
         let path = directory.join(format!("{:03}.jsonl", index + 1));
@@ -229,6 +262,15 @@ pub(crate) fn export(mut dictionary: Dictionary, directory: &Path) -> Result<()>
     }
     if !omissions.is_empty() {
         write_records(&directory.join("omissions.jsonl"), &omissions)?;
+    }
+    if !sentences.is_empty() {
+        write_records(&directory.join("example_sentences.jsonl"), &sentences)?;
+    }
+    if !associations.is_empty() {
+        write_records(
+            &directory.join("entry_example_sentences.jsonl"),
+            &associations,
+        )?;
     }
     println!(
         "Exported {} entries to {}",

@@ -128,8 +128,6 @@ pub(super) struct LexicalSense {
     pub(super) grammar: Vec<GrammarLink>,
     #[prost(message, repeated, tag = "11")]
     pub(super) relations: Vec<LexicalRelation>,
-    #[prost(message, repeated, tag = "12")]
-    pub(super) examples: Vec<UsageExample>,
     #[prost(message, repeated, tag = "13")]
     pub(super) sources: Vec<SourceReference>,
     #[prost(string, optional, tag = "14")]
@@ -216,4 +214,48 @@ pub(super) struct Dictionary {
     pub(super) sense_id_high_water: u32,
     #[prost(message, repeated, tag = "13")]
     pub(super) omissions: Vec<SourceOmission>,
+    #[prost(uint32, tag = "14")]
+    pub(super) sentence_id_high_water: u32,
+    #[prost(uint32, repeated, tag = "15")]
+    pub(super) retired_sentence_ids: Vec<u32>,
+    #[prost(message, repeated, tag = "16")]
+    pub(super) example_sentences: Vec<ExampleSentence>,
+    #[prost(message, repeated, tag = "17")]
+    pub(super) entry_example_sentences: Vec<EntryExampleSentence>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct ModelProvenance {
+    #[prost(string, tag = "1")]
+    pub(super) provider: String,
+    #[prost(string, tag = "2")]
+    pub(super) model: String,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct ExampleSentence {
+    #[prost(uint32, tag = "1")]
+    pub(super) id: u32,
+    #[prost(message, optional, tag = "2")]
+    pub(super) content: Option<UsageExample>,
+    #[prost(string, optional, tag = "3")]
+    pub(super) traditional: Option<String>,
+    #[prost(int32, tag = "4")]
+    pub(super) source_kind: i32,
+    #[prost(message, optional, tag = "5")]
+    pub(super) model_provenance: Option<ModelProvenance>,
+    #[prost(int32, tag = "6")]
+    pub(super) review_status: i32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct EntryExampleSentence {
+    #[prost(uint32, tag = "1")]
+    pub(super) entry_id: u32,
+    #[prost(uint32, tag = "2")]
+    pub(super) sentence_id: u32,
+    #[prost(uint32, optional, tag = "3")]
+    pub(super) sense_id: Option<u32>,
+    #[prost(uint32, tag = "4")]
+    pub(super) display_order: u32,
 }

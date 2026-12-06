@@ -1,6 +1,7 @@
 use serde::Deserialize;
 use serde_json::json;
 use zipeek_core::WordId;
+use zipeek_db::dictionary::ENTRY_EXAMPLES;
 
 use crate::platform::database::queries::DbError;
 
@@ -22,6 +23,7 @@ pub struct DictionaryEntryHeader {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct DictionarySense {
+    pub id: u32,
     pub sense_order: i32,
     pub definition: Option<String>,
     pub definition_zh: Option<String>,
@@ -48,8 +50,10 @@ pub enum SenseItemKind {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct DictionaryExample {
-    pub sense_order: i32,
+    pub sentence_id: u32,
     pub chinese: String,
+    pub traditional: Option<String>,
+    pub sense_context: Option<String>,
     pub english: Option<String>,
     pub pinyin: Option<String>,
 }
@@ -119,21 +123,11 @@ impl DictionaryRepository<'_> {
             }
         };
         let senses = self.0.query(
-            "SELECT sense_order, definition, definition_zh, usage_note FROM lexical_senses WHERE entry_id = ? ORDER BY sense_order",
+            "SELECT id, sense_order, definition, definition_zh, usage_note FROM lexical_senses WHERE entry_id = ? ORDER BY sense_order",
             params.clone(),
         ).await?;
         let items = self.0.query(SENSE_ITEMS, params.clone()).await?;
-        let examples = self
-            .0
-            .query(
-                r#"SELECT s.sense_order, e.chinese, e.english, e.pinyin
-FROM lexical_senses AS s
-JOIN lexical_examples AS e ON e.sense_id = s.id
-WHERE s.entry_id = ?
-ORDER BY s.sense_order, e.example_order"#,
-                params.clone(),
-            )
-            .await?;
+        let examples = self.0.query(ENTRY_EXAMPLES, params.clone()).await?;
         let forms = self.0.query(
             "SELECT kind, simplified, traditional, pinyin FROM lexical_forms WHERE entry_id = ? ORDER BY form_order",
             params.clone(),

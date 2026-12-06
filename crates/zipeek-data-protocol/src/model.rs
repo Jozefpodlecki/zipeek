@@ -1,5 +1,6 @@
 use crate::{
-    CategoryId, GrammarPatternId, LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId,
+    CategoryId, EntryExampleSentence, ExampleSentence, ExampleSentenceId, GrammarPatternId,
+    LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -284,8 +285,6 @@ pub struct LexicalSense {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub relations: Vec<LexicalRelation>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub examples: Vec<UsageExample>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<SourceReference>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage_note: Option<String>,
@@ -355,6 +354,13 @@ pub struct Dictionary {
     pub category_catalogue_sha256: String,
     pub entry_id_high_water: u32,
     pub sense_id_high_water: u32,
+    pub sentence_id_high_water: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub retired_sentence_ids: Vec<ExampleSentenceId>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub example_sentences: Vec<ExampleSentence>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entry_example_sentences: Vec<EntryExampleSentence>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub omissions: Vec<SourceOmission>,
 }
@@ -365,6 +371,17 @@ impl Dictionary {
         self.entries.sort_unstable_by_key(|entry| entry.id);
         self.retired_entry_ids.sort_unstable();
         self.retired_sense_ids.sort_unstable();
+        self.retired_sentence_ids.sort_unstable();
+        self.example_sentences
+            .sort_unstable_by_key(|sentence| sentence.id);
+        self.entry_example_sentences.sort_unstable_by_key(|link| {
+            (
+                link.entry_id,
+                link.display_order,
+                link.sentence_id,
+                link.sense_id,
+            )
+        });
         self.grammar_pattern_ids.sort_unstable();
         self.source_snapshots
             .sort_unstable_by_key(|snapshot| snapshot.id);
@@ -377,6 +394,18 @@ impl Dictionary {
             && self.entries.is_sorted_by_key(|entry| entry.id)
             && self.retired_entry_ids.is_sorted()
             && self.retired_sense_ids.is_sorted()
+            && self.retired_sentence_ids.is_sorted()
+            && self
+                .example_sentences
+                .is_sorted_by_key(|sentence| sentence.id)
+            && self.entry_example_sentences.is_sorted_by_key(|link| {
+                (
+                    link.entry_id,
+                    link.display_order,
+                    link.sentence_id,
+                    link.sense_id,
+                )
+            })
             && self.grammar_pattern_ids.is_sorted()
             && self
                 .source_snapshots

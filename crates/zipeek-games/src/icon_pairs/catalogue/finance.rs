@@ -138,6 +138,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "pay; payment",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "贷记卡",
+                pinyin: "dài jì kǎ",
+                gloss: "credit card",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -185,6 +191,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "cún qián",
                 gloss: "save money; deposit money",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "扑满",
+                pinyin: "pū mǎn",
+                gloss: "coin bank",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -338,6 +350,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "ratio; rate",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "百分号",
+                pinyin: "bǎi fēn hào",
+                gloss: "percent sign",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -396,6 +414,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "判决",
                 pinyin: "pàn jué",
                 gloss: "judgment; verdict",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "裁决",
+                pinyin: "cái jué",
+                gloss: "judicial ruling",
                 kind: AssociationKind::Conceptual,
             },
         ],

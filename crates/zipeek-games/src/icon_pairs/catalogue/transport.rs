@@ -54,6 +54,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "drive a car",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "车子",
+                pinyin: "chē zi",
+                gloss: "car",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -112,6 +118,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "火车票",
                 pinyin: "huǒ chē piào",
                 gloss: "train ticket",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "铁路线",
+                pinyin: "tiě lù xiàn",
+                gloss: "railway line",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -185,6 +197,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "fēi xíng yuán",
                 gloss: "pilot",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "客机",
+                pinyin: "kè jī",
+                gloss: "passenger aircraft",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -270,6 +288,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "passenger bus",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "公车",
+                pinyin: "gōng chē",
+                gloss: "public bus",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -298,6 +322,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "运输",
                 pinyin: "yùn shū",
                 gloss: "transport goods",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "载货",
+                pinyin: "zài huò",
+                gloss: "freight; load",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -335,6 +365,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "kè lún",
                 gloss: "passenger ship",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "船只",
+                pinyin: "chuán zhī",
+                gloss: "vessel",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -384,6 +420,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "drop anchor; break down",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "下锚",
+                pinyin: "xià máo",
+                gloss: "drop anchor",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -407,6 +449,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "xíng li xiāng",
                 gloss: "suitcase",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "行囊",
+                pinyin: "xíng náng",
+                gloss: "travel baggage",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -527,12 +575,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:taxi",
         icon: IconData::FONT_AWESOME_SOLID_TAXI,
-        words: &[MappedWord {
-            hanzi: "出租车",
-            pinyin: "chū zū chē",
-            gloss: "taxi",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "出租车",
+                pinyin: "chū zū chē",
+                gloss: "taxi",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "计程车",
+                pinyin: "jì chéng chē",
+                gloss: "taxi",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:trailer",
@@ -547,22 +603,38 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:traffic-light",
         icon: IconData::FONT_AWESOME_SOLID_TRAFFIC_LIGHT,
-        words: &[MappedWord {
-            hanzi: "红绿灯",
-            pinyin: "hóng lǜ dēng",
-            gloss: "traffic lights",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "红绿灯",
+                pinyin: "hóng lǜ dēng",
+                gloss: "traffic lights",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "交通灯",
+                pinyin: "jiāo tōng dēng",
+                gloss: "traffic signal",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:road",
         icon: IconData::FONT_AWESOME_SOLID_ROAD,
-        words: &[MappedWord {
-            hanzi: "公路",
-            pinyin: "gōng lù",
-            gloss: "road",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "公路",
+                pinyin: "gōng lù",
+                gloss: "road",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "道路",
+                pinyin: "dào lù",
+                gloss: "road",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:bridge",
@@ -605,12 +677,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:ferry",
         icon: IconData::FONT_AWESOME_SOLID_FERRY,
-        words: &[MappedWord {
-            hanzi: "渡船",
-            pinyin: "dù chuán",
-            gloss: "ferry",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "渡船",
+                pinyin: "dù chuán",
+                gloss: "ferry",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "轮渡",
+                pinyin: "lún dù",
+                gloss: "ferry",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:truck-pickup",

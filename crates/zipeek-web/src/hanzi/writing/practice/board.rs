@@ -1,9 +1,10 @@
 use super::animation::{ACCEPT_MS, DEMO_FADE_MS, WritingAnimation};
+use crate::hanzi::replay::{StrokeReplay, replay_median_path};
 use crate::practice::WritingGuidance;
 use crate::settings::HanziAnimationSpeed;
 
 use super::{
-    direction_guide::{DirectionGuide, median_path, replay_median_path},
+    direction_guide::{DirectionGuide, median_path},
     stroke_loading::StrokeStudy,
 };
 use web_sys::PointerEvent;
@@ -60,24 +61,10 @@ fn canonical_stroke_overlay(props: &CanonicalStrokeOverlayProps) -> Html {
         >
             if let Some((epoch, _, fading)) = replay {
                 <g key={format!("replay-{epoch}")} data-hanzi-replay="" data-replay-fading={fading.to_string()} data-replay-start={replay_start.to_string()} class={if fading { "hanzi-demo-fade" } else { "" }} style={format!("--hanzi-demo-fade-duration: {DEMO_FADE_MS}ms")} transform="scale(1 -1) translate(0 -900)">
-                    {for props.study.paths.iter().enumerate().skip(replay_start).map(|(index, outline)| {
-                        let id = format!("hanzi-replay-{epoch}-{index}");
-                        let path = props.study.session.reference_strokes().get(index).and_then(replay_median_path);
-                        let delay = (index - replay_start) * props.animation_speed.stroke_interval_ms();
-                        html! {
-                            <g key={index}>
-                                if let Some(path) = path {
-                                    <mask id={id.clone()} maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" style="mask-type: alpha" x="0" y="-124" width="1024" height="1024">
-                                        <path d={path} stroke="white" stroke-width="200" fill="none"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" opacity="0"
-                                            class="hanzi-replay-mask motion-reduce:[animation-duration:1ms]" style={format!("animation-delay: {delay}ms")}/>
-                                    </mask>
-                                    <path d={outline.clone()} fill="var(--hanzi-board-cue)" mask={format!("url(#{id})")} data-replay-outline={index.to_string()}/>
-                                }
-                            </g>
-                        }
-                    })}
+                    <StrokeReplay paths={props.study.paths.clone()}
+                        strokes={props.study.session.reference_strokes().to_vec()}
+                        namespace={format!("hanzi-replay-{epoch}")} start={replay_start}
+                        speed={props.animation_speed} />
                 </g>
             }
             if let Some((epoch, index)) = assist {

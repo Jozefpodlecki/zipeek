@@ -36,6 +36,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "coffee shop",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "咖啡厅",
+                pinyin: "kā fēi tīng",
+                gloss: "coffee shop",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -72,6 +78,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "drinking water",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "玻璃杯",
+                pinyin: "bō li bēi",
+                gloss: "drinking glass",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -106,6 +118,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "饮品",
                 pinyin: "yǐn pǐn",
                 gloss: "beverage",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "软饮料",
+                pinyin: "ruǎn yǐn liào",
+                gloss: "soft drink",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -193,12 +211,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:mug-hot",
         icon: IconData::FONT_AWESOME_SOLID_MUG_HOT,
-        words: &[MappedWord {
-            hanzi: "热饮",
-            pinyin: "rè yǐn",
-            gloss: "hot drink",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "热饮",
+                pinyin: "rè yǐn",
+                gloss: "hot drink",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "马克杯",
+                pinyin: "mǎ kè bēi",
+                gloss: "mug",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:whiskey-glass",

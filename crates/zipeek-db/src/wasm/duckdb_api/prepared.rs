@@ -1,4 +1,6 @@
-use js_sys::Array;
+use std::fmt;
+
+use js_sys::{Array, JSON};
 use thiserror::Error;
 use wasm_bindgen::JsValue;
 
@@ -10,8 +12,13 @@ use crate::wasm::rows::table_rows;
 pub enum PreparedError {
     #[error("DuckDB statement preparation failed: {0}")]
     Prepare(JsInteropError),
-    #[error("DuckDB statement execution failed: {0}")]
-    Execute(JsInteropError),
+    #[error(
+        "DuckDB statement execution failed: {source}; parameter JSON UTF-8 bytes: {parameter_json_bytes}"
+    )]
+    Execute {
+        source: JsInteropError,
+        parameter_json_bytes: ParameterJsonSize,
+    },
     #[error("DuckDB result conversion failed: {0}")]
     Decode(JsInteropError),
     #[error("DuckDB statement cleanup failed: {0}")]
@@ -24,11 +31,39 @@ pub enum PreparedError {
 }
 
 impl PreparedError {
-    fn is_memory_trap(&self) -> bool {
+    pub fn is_memory_trap(&self) -> bool {
         match self {
-            Self::Prepare(error) | Self::Execute(error) | Self::Cleanup(error) => error.is_memory_trap(),
+            Self::Prepare(error) | Self::Cleanup(error) => error.is_memory_trap(),
+            Self::Execute { source, .. } => source.is_memory_trap(),
             Self::Decode(_) => false,
-            Self::ExecuteAndCleanup { execution, cleanup } => execution.is_memory_trap() || cleanup.is_memory_trap(),
+            Self::ExecuteAndCleanup { execution, cleanup } => {
+                execution.is_memory_trap() || cleanup.is_memory_trap()
+            }
+        }
+    }
+}
+
+fn serialized_parameter_bytes(parameters: &Array) -> Result<usize, JsValue> {
+    JSON::stringify(parameters.as_ref())?
+        .as_string()
+        .map(|serialized| serialized.len())
+        .ok_or_else(|| JsValue::from_str("Prepared parameter JSON is not a string"))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ParameterJsonSize(Option<usize>);
+
+impl ParameterJsonSize {
+    fn measure(parameters: &Array) -> Self {
+        Self(serialized_parameter_bytes(parameters).ok())
+    }
+}
+
+impl fmt::Display for ParameterJsonSize {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            Some(bytes) => write!(formatter, "{bytes}"),
+            None => formatter.write_str("unavailable"),
         }
     }
 }
@@ -41,16 +76,27 @@ impl DbConnection {
         operation: &'static str,
     ) -> Result<JsValue, PreparedError> {
         let statement = self.prepare(sql).await.map_err(|error| {
-            let error = PreparedError::Prepare(JsInteropError::new("Preparing DuckDB statement", error));
+            let error =
+                PreparedError::Prepare(JsInteropError::new("Preparing DuckDB statement", error));
             if error.is_memory_trap() {
                 self.state.set(super::ConnectionState::Unusable);
             }
             error
         })?;
+        if log::log_enabled!(log::Level::Trace) {
+            log::trace!(
+                "DuckDB prepared execution: {operation}; parameter_count={}; serialized_parameter_json_utf8_bytes={}",
+                parameters.length(),
+                ParameterJsonSize::measure(parameters),
+            );
+        }
         let queried = statement
             .query_parameters(parameters)
             .await
-            .map_err(|error| PreparedError::Execute(JsInteropError::new(operation, error)))
+            .map_err(|error| PreparedError::Execute {
+                source: JsInteropError::new(operation, error),
+                parameter_json_bytes: ParameterJsonSize::measure(parameters),
+            })
             .and_then(|table| {
                 table_rows(&table).map_err(|error| {
                     PreparedError::Decode(JsInteropError::new(
@@ -93,7 +139,18 @@ mod tests {
     use super::*;
 
     fn error(message: &'static str) -> PreparedError {
-        PreparedError::Execute(JsInteropError::new("statement", JsValue::from_str(message)))
+        PreparedError::Execute {
+            source: JsInteropError::new("statement", JsValue::from_str(message)),
+            parameter_json_bytes: ParameterJsonSize(Some(16)),
+        }
+    }
+
+    #[test]
+    fn parameter_size_counts_utf8_and_json_escaping() {
+        let parameters = Array::new();
+        parameters.push(&JsValue::from_str("猫\n\""));
+        parameters.push(&JsValue::NULL);
+        assert_eq!(serialized_parameter_bytes(&parameters).unwrap(), 16);
     }
 
     #[test]
@@ -103,6 +160,7 @@ mod tests {
                 .unwrap_err();
         assert!(matches!(error, PreparedError::ExecuteAndCleanup { .. }));
         assert!(error.to_string().contains("query failed"));
+        assert!(error.to_string().contains("parameter JSON UTF-8 bytes: 16"));
         assert!(error.to_string().contains("close failed"));
     }
 }

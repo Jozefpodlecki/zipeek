@@ -84,6 +84,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "building; architecture",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "楼宇",
+                pinyin: "lóu yǔ",
+                gloss: "building",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -186,6 +192,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "check in; move in",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "旅店",
+                pinyin: "lǚ diàn",
+                gloss: "inn",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -208,6 +220,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "营地",
                 pinyin: "yíng dì",
                 gloss: "campsite",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "宿营",
+                pinyin: "sù yíng",
+                gloss: "camp overnight",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -239,12 +257,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:church",
         icon: IconData::FONT_AWESOME_SOLID_CHURCH,
-        words: &[MappedWord {
-            hanzi: "教堂",
-            pinyin: "jiào táng",
-            gloss: "church",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "教堂",
+                pinyin: "jiào táng",
+                gloss: "church",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "礼拜堂",
+                pinyin: "lǐ bài táng",
+                gloss: "church",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:mosque",
@@ -289,22 +315,50 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:warehouse",
         icon: IconData::FONT_AWESOME_SOLID_WAREHOUSE,
-        words: &[MappedWord {
-            hanzi: "仓库",
-            pinyin: "cāng kù",
-            gloss: "warehouse",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "仓库",
+                pinyin: "cāng kù",
+                gloss: "warehouse",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "库房",
+                pinyin: "kù fáng",
+                gloss: "storehouse",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "货仓",
+                pinyin: "huò cāng",
+                gloss: "warehouse",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:school",
         icon: IconData::FONT_AWESOME_SOLID_SCHOOL,
-        words: &[MappedWord {
-            hanzi: "学校",
-            pinyin: "xué xiào",
-            gloss: "school",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "学校",
+                pinyin: "xué xiào",
+                gloss: "school",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "学堂",
+                pinyin: "xué táng",
+                gloss: "school",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "校舍",
+                pinyin: "xiào shè",
+                gloss: "school building",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:dungeon",
@@ -389,22 +443,38 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:elevator",
         icon: IconData::FONT_AWESOME_SOLID_ELEVATOR,
-        words: &[MappedWord {
-            hanzi: "电梯",
-            pinyin: "diàn tī",
-            gloss: "elevator",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "电梯",
+                pinyin: "diàn tī",
+                gloss: "elevator",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "升降机",
+                pinyin: "shēng jiàng jī",
+                gloss: "lift",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:stairs",
         icon: IconData::FONT_AWESOME_SOLID_STAIRS,
-        words: &[MappedWord {
-            hanzi: "楼梯",
-            pinyin: "lóu tī",
-            gloss: "stairs",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "楼梯",
+                pinyin: "lóu tī",
+                gloss: "stairs",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "台阶",
+                pinyin: "tái jiē",
+                gloss: "steps",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:vihara",
@@ -590,6 +660,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "塔楼",
                 pinyin: "tǎ lóu",
                 gloss: "tower of a building",
+                kind: AssociationKind::Direct,
+            },
+        ],
+    },
+    IconAssociation {
+        key: "heroicons-outline:building-office",
+        icon: IconData::HEROICONS_OUTLINE_BUILDING_OFFICE,
+        words: &[
+            MappedWord {
+                hanzi: "办公楼",
+                pinyin: "bàn gōng lóu",
+                gloss: "office building",
                 kind: AssociationKind::Direct,
             },
         ],
