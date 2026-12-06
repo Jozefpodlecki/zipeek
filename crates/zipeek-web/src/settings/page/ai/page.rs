@@ -111,7 +111,7 @@ pub fn ai_translation_settings() -> Html {
                                 {for state.models.iter().map(|name| html! {<option value={name.clone()}>{name}</option>})}
                             </select>
                             <details class="text-sm">
-                                <summary class="cursor-pointer text-xs text-muted hover:text-ink">{"Enter a model ID manually"}</summary>
+                                <summary class="cursor-theme-pointer text-xs text-muted hover:text-ink">{"Enter a model ID manually"}</summary>
                                 <input data-ai-model-setting="" value={state.model.clone()}
                                     oninput={controller.on_model.clone()} aria-label="Manual model ID"
                                     placeholder="Model ID" class={classes!(field, "mt-2")} />
@@ -129,7 +129,7 @@ pub fn ai_translation_settings() -> Html {
                         }
                     </div>
                     <details class="rounded-lg border border-line px-3 py-2">
-                        <summary class="cursor-pointer text-sm font-medium">{"Authentication (optional)"}</summary>
+                        <summary class="cursor-theme-pointer text-sm font-medium">{"Authentication (optional)"}</summary>
                         <div class="mt-3 space-y-2">
                             <label class="flex flex-col gap-2 text-xs font-semibold">
                                 {"API key"}

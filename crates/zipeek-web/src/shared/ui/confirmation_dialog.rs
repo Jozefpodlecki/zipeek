@@ -6,6 +6,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::icon_control::{MODAL_ICON_DESTRUCTIVE_CLASS, MODAL_ICON_SECONDARY_CLASS};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Decision {
@@ -163,12 +164,12 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
     let on_confirm = request.reform(|_: MouseEvent| Decision::Confirm);
     let icon_actions = props.action_presentation == ConfirmationActionPresentation::Icons;
     let cancel_class = if icon_actions {
-        "inline-flex size-10 items-center justify-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+        MODAL_ICON_SECONDARY_CLASS
     } else {
         "min-h-9 rounded-lg border border-line px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
     };
     let confirm_class = if icon_actions {
-        "inline-flex size-10 items-center justify-center rounded-lg bg-red-700 text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+        MODAL_ICON_DESTRUCTIVE_CLASS
     } else {
         "inline-flex min-h-9 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
     };

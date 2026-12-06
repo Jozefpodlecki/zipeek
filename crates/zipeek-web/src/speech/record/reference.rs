@@ -9,7 +9,7 @@ use zipeek_browser::local_speech;
 
 use super::audio::AudioResources;
 use super::controller::ReferenceStatus;
-use super::readings::{self, ReadingGlyph};
+use crate::dictionary::{ReadingGlyph, aligned_syllables, resolve_text_readings};
 use super::state::{RecordState, TargetMode};
 use crate::dictionary::use_word_query_service;
 
@@ -82,10 +82,10 @@ pub fn use_record_reference(
                                     let candidates =
                                         words.text_reading_candidates(&reading_text).await.ok()?;
                                     let mut resolved =
-                                        readings::resolve(&reading_text, &candidates);
+                                        resolve_text_readings(&reading_text, &candidates);
                                     if let Some(numeric) = word_numeric.as_deref() {
                                         if let Some(syllables) =
-                                            readings::aligned_syllables(&reading_text, numeric)
+                                            aligned_syllables(&reading_text, numeric)
                                         {
                                             for (glyph, pinyin) in
                                                 resolved.iter_mut().zip(syllables)

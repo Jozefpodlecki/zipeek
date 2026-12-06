@@ -14,7 +14,10 @@ use zipeek_services::ServiceFactory;
 use std::str::FromStr;
 
 use crate::platform::performance_clock::PerformanceClock;
-use crate::platform::storage::{AppStorageSession, personal_data::OpfsStore};
+use crate::platform::storage::{
+    AppStorageSession, StorageGeneration, StorageGenerationError, personal_data::OpfsStore,
+    reset_onboarding_pending,
+};
 use log::Level;
 use thiserror::Error;
 use wasm_bindgen::JsCast;
@@ -38,6 +41,8 @@ pub struct AppEnvironment {
     pub browser_document: BrowserDocument,
     pub document_service: DocumentService,
     pub storage_session: Option<AppStorageSession>,
+    pub storage_generation: Option<StorageGeneration>,
+    pub reset_onboarding: bool,
     pub theme_manager: ThemeManager,
     pub(super) appearance_manager: AppearanceManager,
     pub local_storage: Storage,
@@ -51,6 +56,9 @@ pub struct AppEnvironment {
 
 #[derive(Debug, Error)]
 pub enum AppEnvironmentError {
+    #[error(transparent)]
+    StorageGeneration(#[from] StorageGenerationError),
+
     #[error("Database backend setup failed: {0}")]
     DatabaseBackend(String),
 
@@ -126,10 +134,6 @@ impl AppEnvironment {
                 AppEnvironmentError::NoStorage("Storage API not available".to_owned())
             })?;
 
-        let preferences = PreferencesService::new(PreferencesStore::new(&local_storage));
-        let theme_manager = ThemeManager::new(browser_document.clone(), preferences.clone());
-        let appearance_manager = AppearanceManager::new(browser_document.clone());
-
         let notifications = AppNotifications::default();
         let services = ServiceFactory::create(&window)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
@@ -144,6 +148,19 @@ impl AppEnvironment {
                 "Desktop assets require native Tauri IPC".into(),
             ));
         }
+
+        let storage_generation = if is_desktop {
+            None
+        } else {
+            Some(StorageGeneration::initialize(&local_storage)?)
+        };
+        let reset_onboarding = !is_desktop && reset_onboarding_pending(&window)?;
+        let preferences = PreferencesService::new(PreferencesStore::new(
+            &local_storage,
+            storage_generation.clone(),
+        ));
+        let theme_manager = ThemeManager::new(browser_document.clone(), preferences.clone());
+        let appearance_manager = AppearanceManager::new(browser_document.clone());
 
         let word_set_locks = if window.is_secure_context() {
             LockManager::from_navigator(&navigator).map(BrowserLockService::new)
@@ -165,6 +182,8 @@ impl AppEnvironment {
             browser_document,
             document_service,
             storage_session,
+            storage_generation,
+            reset_onboarding,
             theme_manager,
             appearance_manager,
             local_storage,
@@ -251,6 +270,7 @@ impl OperationalCapabilities {
             PracticeSessionStore::new(
                 local_storage.clone(),
                 notifications.sessions.clone(),
+                environment.storage_generation.clone(),
                 LockManager::from_navigator(&window.navigator()).map(BrowserLockService::new),
             );
 

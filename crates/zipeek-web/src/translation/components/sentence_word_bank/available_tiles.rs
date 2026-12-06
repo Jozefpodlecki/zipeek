@@ -13,6 +13,8 @@ pub struct AvailableTilesProps {
     pub order: Vec<usize>,
     pub selected: Vec<usize>,
     pub disabled: bool,
+    #[prop_or_default]
+    pub at_capacity: bool,
     pub presentation: WordBankPresentation,
     pub boundary_hints: BoundaryWordHints,
     pub on_add: Callback<usize>,
@@ -74,9 +76,9 @@ pub fn available_tiles(props: &AvailableTilesProps) -> Html {
                             <button
                                 key={index}
                                 type="button"
-                                draggable={(!props.disabled && !used).to_string()}
+                                draggable={(!props.disabled && !props.at_capacity && !used).to_string()}
                                 data-bank-tile={index.to_string()} data-transformation-bank-tile={props.transformation.then(|| index.to_string())} aria-hidden={used.then_some("true")}
-                                disabled={props.disabled || used}
+                                disabled={props.disabled || props.at_capacity || used}
                                 class={classes!("min-h-11", "rounded-lg", "border", "px-3", "py-2", "font-medium", "shadow-sm", "transition-all", "duration-200", "ease-out", "hover:-translate-y-0.5", "hover:border-brand-action", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent", if used { "opacity-25" } else { "" }, if is_first {classes!("border-brand-action", "bg-accent-soft", "text-ink")} else if is_last {classes!("border-brand-action/70", "border-dashed", "bg-brand-action/10", "text-ink")} else {classes!("border-line", "bg-surface")})}
                                 aria-label={format!("{}{}{}", if props.presentation == WordBankPresentation::Builder || props.transformation { "Add " } else { "" }, props.words[index], if is_first && is_last {", correct first and last word"} else if is_first {", correct first word"} else if is_last {", correct last word"} else {""})}
                                 onclick={on_add_tile}

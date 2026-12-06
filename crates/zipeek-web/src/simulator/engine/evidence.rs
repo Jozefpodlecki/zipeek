@@ -97,7 +97,9 @@ pub fn encode_practice_event(
                 .collect::<Result<Vec<_>, String>>()?;
             LearningEventKind::Practice { attempts }
         }
-        SimulationEventKind::GameCompleted(game) => LearningEventKind::Game(game.result.clone()),
+        SimulationEventKind::GameCompleted(game) => LearningEventKind::Game(
+            catalogue.game_result(seed, event.sequence.index(), &game.result)?,
+        ),
     };
     let learning = LearningEvent {
         version: EVIDENCE_VERSION,

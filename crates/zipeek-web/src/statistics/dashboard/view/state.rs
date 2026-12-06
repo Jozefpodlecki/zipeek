@@ -1,5 +1,7 @@
+use chrono::{Datelike, Duration, NaiveDate, Utc};
 use std::rc::Rc;
 use yew::Reducible;
+use zipeek_db::learning::queries::{HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek, PAGE_SIZE};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DashboardTab {
@@ -142,11 +144,60 @@ pub struct DashboardState {
     pub page: usize,
     pub cursors: Vec<Option<HistoryCursor>>,
     pub revision: u64,
+    pub history_filter: HistoryFilter,
+    pub history_week: Option<NaiveDate>,
+    pub history_page_size: HistoryPageSize,
+    pub history_anchor: Option<HistoryCursor>,
 }
 
 impl DashboardState {
+    pub fn initial() -> Self {
+        let now = Utc::now();
+        let today = crate::statistics::LearningClock::capture(now.timestamp_millis())
+            .ok()
+            .and_then(|time| NaiveDate::parse_from_str(&time.local_date, "%Y-%m-%d").ok())
+            .unwrap_or_else(|| now.date_naive());
+        Self {
+            history_week: Some(today - Duration::days(i64::from(today.weekday().num_days_from_monday()))),
+            ..Self::default()
+        }
+    }
+
+    pub fn week(&self) -> Option<HistoryWeek> {
+        let start = self.history_week?;
+        let end = start.checked_add_signed(Duration::days(6))?;
+        Some(HistoryWeek {
+            start: start.format("%Y-%m-%d").to_string(),
+            end: end.format("%Y-%m-%d").to_string(),
+        })
+    }
+
     pub fn cursor(&self) -> Option<HistoryCursor> {
         self.cursors.last().cloned().flatten()
+    }
+
+    pub const fn page_size(&self) -> usize {
+        if matches!(self.tab, DashboardTab::History) {
+            self.history_page_size.limit()
+        } else {
+            PAGE_SIZE
+        }
+    }
+
+    pub fn page_request(&self) -> Self {
+        let mut request = self.clone();
+        if request.tab == DashboardTab::History {
+            request.history_week = None;
+        }
+        request
+    }
+
+    pub fn same_history_scope(&self, other: &Self) -> bool {
+        self.tab == DashboardTab::History
+            && other.tab == DashboardTab::History
+            && self.days == other.days
+            && self.history_filter == other.history_filter
+            && self.history_page_size == other.history_page_size
     }
 
     pub const fn domain(&self) -> Option<&'static str> {
@@ -177,6 +228,11 @@ impl DashboardState {
         self.page = 0;
         self.cursors.clear();
     }
+
+    fn reset_pages(&mut self) {
+        self.first_page();
+        self.history_anchor = None;
+    }
 }
 
 pub enum DashboardAction {
@@ -185,7 +241,14 @@ pub enum DashboardAction {
     View(EvidenceView),
     Characters(CharacterKind),
     ReviewSubject(ReviewSubject),
-    Next(Option<HistoryCursor>),
+    HistoryCategory(HistoryCategory),
+    HistoryOrigin(HistoryOrigin),
+    HistoryWeekShift(i64),
+    HistoryDay(Option<NaiveDate>),
+    HistorySearch(String),
+    HistoryPageSize(HistoryPageSize),
+    Next { cursor: Option<HistoryCursor>, newest: Option<HistoryCursor> },
+    HistoryChanged,
     Previous,
     First,
     Refresh,
@@ -200,37 +263,102 @@ impl Reducible for DashboardState {
             DashboardAction::Section(tab) => {
                 next.tab = tab;
                 next.view = EvidenceView::Observations;
-                next.first_page();
+                next.reset_pages();
             }
             DashboardAction::Period(days) => {
                 if !matches!(days, 0 | 30 | 90) {
                     return self;
                 }
                 next.days = days;
-                next.first_page();
+                next.reset_pages();
             }
             DashboardAction::View(view) => {
                 if view == EvidenceView::Recognition && !next.supports_recognition() {
                     return self;
                 }
                 next.view = view;
-                next.first_page();
+                next.reset_pages();
             }
             DashboardAction::ReviewSubject(subject) => {
                 next.review_subject = subject;
-                next.first_page();
+                next.reset_pages();
             }
             DashboardAction::Characters(kind) => {
                 next.character_kind = kind;
                 next.view = EvidenceView::Observations;
-                next.first_page();
+                next.reset_pages();
             }
-            DashboardAction::Next(cursor) => {
+            DashboardAction::HistoryCategory(category) => {
+                if next.tab != DashboardTab::History || next.history_filter.category == category {
+                    return self;
+                }
+                next.history_filter.category = category;
+                next.reset_pages();
+            }
+            DashboardAction::HistoryOrigin(origin) => {
+                if next.tab != DashboardTab::History || next.history_filter.origin == origin {
+                    return self;
+                }
+                next.history_filter.origin = origin;
+                next.reset_pages();
+            }
+            DashboardAction::HistoryWeekShift(direction) => {
+                if next.tab != DashboardTab::History || !matches!(direction, -1 | 1) {
+                    return self;
+                }
+                let Some(week) = next.history_week.and_then(|start| start.checked_add_signed(Duration::weeks(direction))) else {
+                    return self;
+                };
+                if !(1..=9998).contains(&week.year()) {
+                    return self;
+                }
+                next.history_week = Some(week);
+                if next.history_filter.day.take().is_some() {
+                    next.reset_pages();
+                }
+            }
+            DashboardAction::HistoryDay(day) => {
+                if next.tab != DashboardTab::History {
+                    return self;
+                }
+                if let Some(date) = day {
+                    if !next.history_week.is_some_and(|start| (0..7).contains(&(date - start).num_days())) {
+                        return self;
+                    }
+                }
+                let day = day.map(|date| date.format("%Y-%m-%d").to_string());
+                if next.history_filter.day == day {
+                    return self;
+                }
+                next.history_filter.day = day;
+                next.reset_pages();
+            }
+            DashboardAction::HistorySearch(search) => {
+                let search = search.trim();
+                if next.tab != DashboardTab::History || search.chars().count() > 256 || search.chars().any(char::is_control) || next.history_filter.search == search {
+                    return self;
+                }
+                next.history_filter.search = search.to_owned();
+                next.reset_pages();
+            }
+            DashboardAction::HistoryPageSize(size) => {
+                if next.tab != DashboardTab::History || next.history_page_size == size {
+                    return self;
+                }
+                next.history_page_size = size;
+                next.reset_pages();
+            }
+            DashboardAction::Next { cursor, newest } => {
                 if !next.tab.explorer() || next.page >= 100_000 {
                     return self;
                 }
-                if next.tab == DashboardTab::History && cursor.is_none() {
-                    return self;
+                if next.tab == DashboardTab::History {
+                    if cursor.is_none() || newest.is_none() {
+                        return self;
+                    }
+                    if next.history_anchor.is_none() {
+                        next.history_anchor = newest;
+                    }
                 }
                 next.page += 1;
                 next.cursors.push(cursor);
@@ -240,8 +368,14 @@ impl Reducible for DashboardState {
                 next.cursors.pop();
             }
             DashboardAction::First => next.first_page(),
+            DashboardAction::HistoryChanged => {
+                if next.tab != DashboardTab::History || next.history_anchor.is_none() {
+                    return self;
+                }
+                next.reset_pages();
+            }
             DashboardAction::Refresh => {
-                next.first_page();
+                next.reset_pages();
                 next.revision = next.revision.wrapping_add(1);
             }
         }

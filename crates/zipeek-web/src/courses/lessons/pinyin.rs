@@ -95,7 +95,7 @@ fn pinyin_course_content(props: &PinyinCourseContentProps) -> Html {
                                         fill-opacity={if active {"0.35"} else {"0.52"}}
                                         stroke={if active {"var(--mosaic-selected)"} else {"var(--mosaic-edge)"}}
                                         stroke-width={if active {"2.75"} else {"1.25"}}
-                                        class="cursor-pointer focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)]"
+                                        class="cursor-theme-pointer focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)]"
                                         onclick={onclick}
                                         onkeydown={onkeydown}
                                     >

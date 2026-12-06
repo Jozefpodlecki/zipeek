@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@1.97.1
+      - uses: dtolnay/rust-toolchain@1.100.1
         with:
           targets: wasm32-unknown-unknown
       - uses: actions/cache@v4
@@ -25,12 +25,12 @@ jobs:
             ~/.cargo/git
             ~/.cargo/registry
             target
-          key: ${{ runner.os }}-rust-1.97.1-pages-${{ hashFiles('Cargo.lock', 'Cargo.toml', '**/Cargo.toml', 'rust-toolchain.toml', 'crates/zipeek-web/Trunk.toml', 'crates/zipeek-web/package-lock.json') }}
+          key: ${{ runner.os }}-rust-1.100.1-pages-${{ hashFiles('Cargo.lock', 'Cargo.toml', '**/Cargo.toml', 'rust-toolchain.toml', 'crates/zipeek-web/Trunk.toml', 'crates/zipeek-web/package-lock.json') }}
       - name: Install matching wasm-bindgen CLI
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - uses: jetli/trunk-action@v0.5.0
         with:
-          version: latest
+          version: 0.22.0
       - name: Node
         uses: actions/setup-node@v4
         with:

@@ -96,9 +96,9 @@ pub fn map_region(props: &MapRegionProps) -> Html {
         })
     };
     let interaction_class = if props.disabled {
-        "cursor-grab"
+        "cursor-theme-grab"
     } else {
-        "cursor-pointer hover:brightness-125 focus:stroke-[var(--province-map-focus)] focus:stroke-[3px]"
+        "cursor-theme-pointer hover:brightness-125 focus:stroke-[var(--province-map-focus)] focus:stroke-[3px]"
     };
     let class = format!("transition-colors focus:outline-none {interaction_class}");
     html! {

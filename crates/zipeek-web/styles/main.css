@@ -1,6 +1,7 @@
 
 @import "tailwindcss" source(none);
 @import "./tokens.css";
+@import "./cursor_tokens.css";
 @import "./palette_preview.css";
 @import "./base.css";
 @import "./accessibility.css";
@@ -120,7 +121,7 @@
 
 @keyframes welcome-breathe {
   0%, 100% { opacity: 0; transform: translate(-50%, -45%); }
-  45%, 55% { opacity: .36; transform: translate(-50%, -55%); }
+  45%, 55% { opacity: var(--glyph-opacity, .36); transform: translate(-50%, -55%); }
 }
 
 @keyframes hanzi-demo-fade { from { opacity: 1; } to { opacity: 0; } }

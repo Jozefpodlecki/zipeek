@@ -235,7 +235,7 @@
 }
 
 .matching-tile--matched {
-    cursor: default;
+    cursor: var(--theme-cursor-default, auto);
     border-color: color-mix(in srgb, var(--matching-reward) 22%, var(--border));
     background-color: color-mix(in srgb, var(--matching-reward) 5%, var(--surface));
     color: var(--muted);
@@ -248,7 +248,7 @@
 }
 
 .matching-tile--matched:not(:disabled) {
-    cursor: pointer;
+    cursor: var(--theme-cursor-pointer, pointer);
 }
 
 .matching-tile--matched:not(:disabled):hover {

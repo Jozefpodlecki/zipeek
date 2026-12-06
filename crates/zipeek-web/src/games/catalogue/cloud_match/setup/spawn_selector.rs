@@ -42,7 +42,7 @@ pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
                 </p>
             </div>
             <div class="space-y-2" data-cloud-match-hint-option="">
-                <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-raised px-4 py-3">
+                <label class="flex cursor-theme-pointer items-start gap-3 rounded-lg border border-line bg-raised px-4 py-3">
                     <input type="checkbox" class="mt-1 size-4 accent-blue-500" checked={setup.highlight_partner} onchange={on_hint}/>
                     <span class="space-y-1">
                         <span class="block font-semibold">{"Highlight matching cloud"}</span>

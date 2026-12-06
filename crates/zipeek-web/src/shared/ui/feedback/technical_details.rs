@@ -32,7 +32,7 @@ pub fn technical_details(props: &TechnicalDetailsProps) -> Html {
     };
     html! {
         <details class="w-full min-w-0 border-t border-line pt-3 text-left text-sm text-muted" data-component="technical-details">
-            <summary class="cursor-pointer">{"Technical details"}</summary>
+            <summary class="cursor-theme-pointer">{"Technical details"}</summary>
             <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <code class="text-xs">{props.code}</code>
                 <button

@@ -42,7 +42,7 @@ pub fn vocabulary_mosaic(props: &MosaicProps) -> Html {
                                     fill="var(--mosaic-cover)" fill-opacity={if active {"0.28"} else {"0.57"}}
                                     stroke={if active {"var(--mosaic-selected)"} else {"var(--mosaic-edge)"}}
                                     stroke-width={if active {"2.8"} else {"1.05"}}
-                                    class="cursor-pointer transition-[fill-opacity,stroke] duration-200 focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)] hover:fill-opacity-40"
+                                    class="cursor-theme-pointer transition-[fill-opacity,stroke] duration-200 focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)] hover:fill-opacity-40"
                                     {onclick} {onkeydown}>
                                     <title>{label}</title>
                                 </path>

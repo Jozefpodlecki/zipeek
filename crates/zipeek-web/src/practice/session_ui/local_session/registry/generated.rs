@@ -17,6 +17,8 @@ pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
                 show_pinyin={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.show_pinyin)}
                 highlight_boundary_words={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.highlight_boundary_words)}
                 play_source_audio={matches!(context.saved.exercise_configurations.get("sentence-translation"), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.play_source_audio)}
+                show_slots={matches!(context.saved.exercise_configurations.get(&step.configuration_id), Some(ExerciseConfiguration::SentenceTranslation(options)) if options.show_slots)}
+                on_assessed={context.assessment_callback()}
                 on_scored={on_scored.clone()}
                 on_regenerate={context.on_retry.clone()}
             /> }

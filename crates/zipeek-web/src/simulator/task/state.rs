@@ -1,8 +1,19 @@
-use super::{RecordingAudit, error::SimulatorFailure, report::ScenarioReport};
+use super::{
+    RecordingAudit,
+    error::{SimulatorFailure, SimulatorTaskError},
+    report::ScenarioReport,
+};
 use chrono::{DateTime, Utc};
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_simulator::{Scenario, ScenarioConfiguration};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RunMode {
+    Preview,
+    #[default]
+    Replace,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TaskPhase {
@@ -27,6 +38,18 @@ pub enum SimulatorStage {
 }
 
 impl SimulatorStage {
+    const fn rank(self) -> u8 {
+        match self {
+            Self::Ready => 0,
+            Self::Preflight => 1,
+            Self::Generating => 2,
+            Self::Replacing => 3,
+            Self::Recording => 4,
+            Self::Verifying => 5,
+            Self::Complete => 6,
+        }
+    }
+
     pub const fn label(self) -> &'static str {
         match self {
             Self::Ready => "Ready",
@@ -46,7 +69,9 @@ pub enum StoragePhase {
     Untouched,
     Replacing,
     Recording,
+    Verifying,
     Verified,
+    Interrupted,
 }
 
 #[derive(Clone, PartialEq)]
@@ -65,6 +90,8 @@ pub struct StageTiming {
 #[derive(Clone, PartialEq)]
 pub struct SimulatorTaskState {
     pub phase: TaskPhase,
+    pub mode: RunMode,
+    run_id: u64,
     pub progress: usize,
     pub scenario: Option<Rc<Scenario>>,
     pub report: Option<Rc<ScenarioReport>>,
@@ -84,6 +111,8 @@ impl Default for SimulatorTaskState {
     fn default() -> Self {
         Self {
             phase: TaskPhase::Idle,
+            mode: RunMode::default(),
+            run_id: 0,
             progress: 0,
             scenario: None,
             report: None,
@@ -165,6 +194,8 @@ impl SimulatorTaskState {
             StoragePhase::Recording => {
                 "Previous history was cleared. Partial replacement records remain if this run stops or fails."
             }
+            StoragePhase::Verifying => "Batches committed; verifying replacement evidence.",
+            StoragePhase::Interrupted => "Replacement interrupted. Partial records may remain. A confirmed rerun can replace them; previous history is not automatically restored.",
             StoragePhase::Verified => {
                 "Replacement records and recognition projections were verified."
             }
@@ -173,7 +204,7 @@ impl SimulatorTaskState {
 }
 
 pub enum TaskAction {
-    Begin(ScenarioConfiguration, DateTime<Utc>, u64),
+    Begin(ScenarioConfiguration, DateTime<Utc>, u64, RunMode),
     Progress {
         progress: usize,
         stage: SimulatorStage,
@@ -188,23 +219,40 @@ pub enum TaskAction {
     Recorded(RecordingAudit),
     Stop,
     Finish {
-        error: Option<SimulatorFailure>,
+        result: Result<Option<RecordingAudit>, SimulatorFailure>,
         cancelled: bool,
         now_ms: u64,
     },
 }
 
 impl Reducible for SimulatorTaskState {
-    type Action = TaskAction;
+    type Action = (u64, TaskAction);
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let (run_id, action) = action;
+        if matches!(&action, TaskAction::Begin(..)) {
+            if self.running() || run_id <= self.run_id {
+                return self;
+            }
+        } else if run_id != self.run_id || !self.running() {
+            return self;
+        }
+        // Reject stale stage updates and duplicate payloads before copying the run.
+        match &action {
+            TaskAction::Progress { stage, .. } if stage.rank() < self.stage.rank() => return self,
+            TaskAction::Generated { .. } if self.scenario.is_some() => return self,
+            TaskAction::Stop if self.phase != TaskPhase::Running => return self,
+            _ => {}
+        }
         let mut next = (*self).clone();
         match action {
-            TaskAction::Begin(configuration, end_at, now_ms) => {
+            TaskAction::Begin(configuration, end_at, now_ms, mode) => {
                 if self.running() {
                     return self;
                 }
                 next = Self {
                     phase: TaskPhase::Running,
+                    mode,
+                    run_id,
                     stage: SimulatorStage::Preflight,
                     configuration: Some(configuration),
                     end_at: Some(end_at),
@@ -248,10 +296,21 @@ impl Reducible for SimulatorTaskState {
                 if !self.running() {
                     return self;
                 }
+                if self.mode != RunMode::Replace || !matches!(
+                    (self.storage_phase, phase),
+                    (StoragePhase::Untouched, StoragePhase::Replacing)
+                        | (StoragePhase::Replacing, StoragePhase::Recording)
+                        | (StoragePhase::Recording, StoragePhase::Verifying)
+                ) {
+                    return self;
+                }
                 next.storage_phase = phase;
             }
             TaskAction::Recorded(audit) => {
                 if !self.running() {
+                    return self;
+                }
+                if self.mode != RunMode::Replace || !matches!(self.storage_phase, StoragePhase::Recording | StoragePhase::Verifying) {
                     return self;
                 }
                 next.recording_audit = Some(audit);
@@ -263,29 +322,49 @@ impl Reducible for SimulatorTaskState {
                 next.phase = TaskPhase::Stopping;
             }
             TaskAction::Finish {
-                error,
+                result,
                 cancelled,
                 now_ms,
             } => {
-                if !self.running() {
-                    return self;
-                }
                 next.sample(now_ms);
                 if cancelled || self.phase == TaskPhase::Stopping {
                     next.phase = TaskPhase::Stopped;
-                } else if error.is_some() {
-                    next.phase = TaskPhase::Failed;
                 } else {
-                    next.phase = TaskPhase::Complete;
+                    match result {
+                        Ok(None) if self.mode == RunMode::Preview
+                            && self.storage_phase == StoragePhase::Untouched
+                            && self.scenario.is_some() && self.report.is_some() => {
+                            next.phase = TaskPhase::Complete;
+                        }
+                        Ok(Some(audit)) if self.mode == RunMode::Replace
+                            && self.storage_phase == StoragePhase::Verifying
+                            && self.scenario.is_some() && self.report.is_some()
+                            && !audit.has_discrepancies() => {
+                            next.recording_audit = Some(audit);
+                            next.storage_phase = StoragePhase::Verified;
+                            next.phase = TaskPhase::Complete;
+                        }
+                        Ok(audit) => {
+                            if audit.is_some() {
+                                next.recording_audit = audit;
+                            }
+                            next.phase = TaskPhase::Failed;
+                            next.error = Some(SimulatorFailure::new(
+                                SimulatorTaskError::InvalidCompletion,
+                            ));
+                        }
+                        Err(error) => {
+                            next.phase = TaskPhase::Failed;
+                            next.error = Some(error);
+                        }
+                    }
+                }
+                if next.phase == TaskPhase::Complete {
                     next.stage = SimulatorStage::Complete;
                     next.progress = 100;
-                    next.storage_phase = StoragePhase::Verified;
+                } else if self.storage_phase != StoragePhase::Untouched {
+                    next.storage_phase = StoragePhase::Interrupted;
                 }
-                next.error = if next.phase == TaskPhase::Stopped {
-                    None
-                } else {
-                    error
-                };
             }
         }
         Rc::new(next)

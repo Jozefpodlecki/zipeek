@@ -11,7 +11,7 @@ pub struct RunLogProps {
 pub fn run_log(props: &RunLogProps) -> Html {
     html! {
         <details data-simulator-run-log="" aria-label="Simulation execution log" class="border-t border-line pt-3">
-            <summary class="cursor-pointer text-sm font-medium">{format!("Execution trace ({} checkpoints)", props.milestones.len())}</summary>
+            <summary class="cursor-theme-pointer text-sm font-medium">{format!("Execution trace ({} checkpoints)", props.milestones.len())}</summary>
             <ol class="mt-2 space-y-1 font-mono text-xs text-muted">
                 {for props.milestones.iter().map(|milestone| html! {
                     <li class="flex items-start gap-3 border-b border-line/50 py-1">

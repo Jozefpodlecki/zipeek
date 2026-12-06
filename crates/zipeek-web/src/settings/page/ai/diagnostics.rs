@@ -23,7 +23,7 @@ pub fn trace(state: &AiSettingsState) -> Html {
                 class="rounded-xl border border-line bg-raised p-4 text-sm"
             >
                 <summary
-                    class="cursor-pointer font-semibold"
+                    class="cursor-theme-pointer font-semibold"
                 >
                     {"Inspect diagnostic request and response"}
                 </summary>

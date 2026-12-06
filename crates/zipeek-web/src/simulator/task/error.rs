@@ -11,6 +11,8 @@ use super::verification::RecordingVerificationError;
 #[derive(Debug, Error)]
 pub enum SimulatorTaskError {
     #[error(transparent)]
+    StorageGeneration(#[from] crate::platform::storage::StorageGenerationError),
+    #[error(transparent)]
     Simulation(#[from] ScenarioBuildError),
     #[error(transparent)]
     Catalogue(#[from] CatalogueError),
@@ -32,6 +34,8 @@ pub enum SimulatorTaskError {
     Verification(#[from] RecordingVerificationError),
     #[error("Generated scenario contains no Practice evidence")]
     NoPracticeRecords,
+    #[error("Simulation finished without a valid preview or verified recording audit")]
+    InvalidCompletion,
     #[error("Game event count does not match recorded discrepancies")]
     GameCountMismatch,
 }
@@ -46,6 +50,7 @@ impl SimulatorFailure {
 
     pub fn code(&self) -> &'static str {
         match self.0.as_ref() {
+            SimulatorTaskError::StorageGeneration(_) => "SIMULATOR_STORAGE_GENERATION",
             SimulatorTaskError::Simulation(_) => "SIMULATOR_GENERATION",
             SimulatorTaskError::Catalogue(_) => "SIMULATOR_CATALOGUE",
             SimulatorTaskError::Persistence(_) => "SIMULATOR_PERSISTENCE",
@@ -54,6 +59,7 @@ impl SimulatorFailure {
             SimulatorTaskError::EncodeStudySets(_) => "SIMULATOR_ENCODE_STUDY_SETS",
             SimulatorTaskError::SaveStudySet { .. } => "SIMULATOR_SAVE_STUDY_SET",
             SimulatorTaskError::Verification(_) => "SIMULATOR_VERIFICATION",
+            SimulatorTaskError::InvalidCompletion => "SIMULATOR_INVALID_COMPLETION",
             SimulatorTaskError::NoPracticeRecords => "SIMULATOR_NO_PRACTICE",
             SimulatorTaskError::GameCountMismatch => "SIMULATOR_GAME_COUNT",
         }

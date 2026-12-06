@@ -8,6 +8,9 @@ license.workspace = true
 keywords = ["wasm", "web", "yew"]
 categories = ["wasm", "web-programming"]
 
+[features]
+release-e2e = ["zipeek-browser/release-e2e"]
+
 [dependencies]
 yew = { workspace = true, features = ["csr"] }
 yew-router = "0.20.0"

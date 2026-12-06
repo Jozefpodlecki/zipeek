@@ -18,7 +18,7 @@ pub enum RecordingPreference {
 }
 
 pub fn recording_preference(storage: &Storage) -> Result<RecordingPreference, String> {
-    let preferences = PreferencesStore::new(storage).read_checked()?;
+    let preferences = PreferencesStore::new(storage, None).read_checked()?;
     Ok(if preferences.learning_history_enabled {
         RecordingPreference::Enabled
     } else {

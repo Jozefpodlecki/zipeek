@@ -1,6 +1,7 @@
 mod audit;
 mod evidence;
 pub use audit::RecordingAudit;
+mod icon_pairs;
 mod identity;
 mod persistence;
 

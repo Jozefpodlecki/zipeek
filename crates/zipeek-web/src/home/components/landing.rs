@@ -7,11 +7,13 @@ use crate::app::{AppStageTransition, StageEntrance};
 #[derive(Properties, PartialEq)]
 pub struct LandingProps {
     pub on_enter: Callback<MouseEvent>,
+    #[prop_or_default]
+    pub start_configuring: bool,
 }
 
 #[function_component(LandingPage)]
 pub fn landing_page(props: &LandingProps) -> Html {
-    let configuring = use_state_eq(|| false);
+    let configuring = use_state_eq(|| props.start_configuring);
     let on_begin = {
         let configuring = configuring.clone();
         Callback::from(move |_: MouseEvent| configuring.set(true))

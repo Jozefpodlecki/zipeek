@@ -40,6 +40,10 @@ pub struct SentenceWordBankProps {
     pub target_language: String,
     pub order: Vec<usize>,
     pub selected: Vec<usize>,
+    #[prop_or_default]
+    pub answer_slots: Option<usize>,
+    #[prop_or_default]
+    pub group_starts: Vec<usize>,
     pub disabled: bool,
     #[prop_or_default]
     pub presentation: WordBankPresentation,
@@ -65,6 +69,8 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
                 pinyin={props.pinyin.clone()} transformation={props.transformation} exercise_sizing={props.exercise_sizing}
                 target_language={props.target_language.clone()}
                 selected={props.selected.clone()}
+                answer_slots={props.answer_slots}
+                group_starts={props.group_starts.clone()}
                 disabled={props.disabled}
                 presentation={props.presentation}
                 boundary_hints={props.boundary_hints}
@@ -80,6 +86,7 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
                 order={props.order.clone()}
                 selected={props.selected.clone()}
                 disabled={props.disabled}
+                at_capacity={props.answer_slots.is_some_and(|count| props.selected.len() >= count)}
                 on_add={props.on_add.clone()}
                 on_remove={props.on_remove.clone()}
                 dragging={dragging}

@@ -16,3 +16,9 @@ pub fn use_app_storage_session() -> Option<super::AppStorageSession> {
     use_context::<Option<super::AppStorageSession>>()
         .expect("Application storage session provider is required")
 }
+
+#[hook]
+pub fn use_storage_generation() -> Option<super::StorageGeneration> {
+    use_context::<Option<super::StorageGeneration>>()
+        .expect("Application storage generation provider is required")
+}

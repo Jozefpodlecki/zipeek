@@ -113,6 +113,9 @@ pub enum PracticeSetupAction {
     SetLength(SessionLength),
     SetTranslationDirection(TranslationDirection),
     SetTranslationShowPinyin(bool),
+    SetTranslationShowSlots(bool),
+    SetSentenceBuilderShowSlots(bool),
+    SetPhraseOptions(zipeek_exercises::phrase_builder::PhraseOptions),
     SetTranslationHighlightBoundaryWords(bool),
     SetTranslationPlaySourceAudio(bool),
     SetHuntDifficulty(HuntDifficulty),
@@ -460,6 +463,18 @@ impl Reducible for PracticeSetupFlow {
             }
             PracticeSetupAction::SetTranslationDirection(direction) => {
                 next.draft.translation.direction = direction;
+            }
+            PracticeSetupAction::SetPhraseOptions(options) => {
+                if !options.valid() {
+                    return self;
+                }
+                next.exercise_options.phrase_builder = options;
+            }
+            PracticeSetupAction::SetTranslationShowSlots(enabled) => {
+                next.exercise_options.translation_show_slots = enabled;
+            }
+            PracticeSetupAction::SetSentenceBuilderShowSlots(enabled) => {
+                next.exercise_options.sentence_builder.show_slots = enabled;
             }
             PracticeSetupAction::SetTranslationShowPinyin(enabled) => {
                 next.exercise_options.translation_show_pinyin = enabled;

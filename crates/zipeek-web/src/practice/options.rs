@@ -1,4 +1,5 @@
 use zipeek_exercises::ai_narrative::NarrativeSettings;
+use zipeek_exercises::phrase_builder::PhraseOptions;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 
 use serde::{Deserialize, Serialize};
@@ -34,6 +35,8 @@ pub struct CharacterBuilderOptions {
 pub struct SentenceBuilderOptions {
     pub automatic_check: bool,
     pub retry_incorrect: bool,
+    #[serde(default)]
+    pub show_slots: bool,
 }
 
 impl Default for SentenceBuilderOptions {
@@ -41,6 +44,7 @@ impl Default for SentenceBuilderOptions {
         Self {
             automatic_check: false,
             retry_incorrect: true,
+            show_slots: false,
         }
     }
 }
@@ -299,6 +303,8 @@ pub struct PracticeExerciseOptions {
     #[serde(default = "default_matching_pinyin")]
     pub translation_show_pinyin: bool,
     #[serde(default)]
+    pub translation_show_slots: bool,
+    #[serde(default)]
     pub translation_highlight_boundary_words: bool,
     #[serde(default)]
     pub translation_play_source_audio: bool,
@@ -316,6 +322,8 @@ pub struct PracticeExerciseOptions {
     pub character_builder: CharacterBuilderOptions,
     #[serde(default)]
     pub sentence_builder: SentenceBuilderOptions,
+    #[serde(default)]
+    pub phrase_builder: PhraseOptions,
     pub type_exercise: TypeExerciseOptions,
     pub write_hanzi: WriteHanziOptions,
     pub listening_choice: ListeningChoiceOptions,
@@ -337,6 +345,7 @@ impl Default for PracticeExerciseOptions {
             narrative_patterns: Default::default(),
             matching_pairs: 4,
             translation_show_pinyin: true,
+            translation_show_slots: false,
             translation_highlight_boundary_words: false,
             translation_play_source_audio: false,
             image_vocabulary: ImageVocabularyOptions::default(),
@@ -347,6 +356,7 @@ impl Default for PracticeExerciseOptions {
             sentence_transformation: SentenceTransformationOptions::default(),
             character_builder: CharacterBuilderOptions::default(),
             sentence_builder: SentenceBuilderOptions::default(),
+            phrase_builder: PhraseOptions::default(),
             type_exercise: TypeExerciseOptions::default(),
             write_hanzi: WriteHanziOptions::default(),
             listening_choice: ListeningChoiceOptions::default(),

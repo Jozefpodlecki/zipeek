@@ -57,3 +57,23 @@ These examples establish the intended boundary. R541 and earlier WIP migrations 
 The recognition canvas communicates changes to Yew using an injected Rust `RecognitionWorkspaceCallback` and `RecognitionWorkspaceEvent`. The browser crate emits `RecognitionInputState` and typed `RecognitionWorkspaceError` values. The web crate translates them into reducer actions. DOM attributes and synthetic custom events must not be used to round-trip internal recognition state. Browser events themselves remain checked at the runtime boundary.
 
 The `zipeek-browser` runtime targets WASM; its module exports are unconditional rather than individually guarded by `target_arch = "wasm32"`. Native workspace membership does not imply native browser execution support.
+
+## Release browser debugger deterrent
+
+The approved browser-only release deterrent uses one application-root-owned
+Rust task, with a five-second `gloo::timers::future::TimeoutFuture` between
+checkpoints. The browser crate exposes only the synchronous `debugger` statement
+through a thin inline-JavaScript bridge. The application task is abortable and
+its owner aborts it on drop. The root effect is keyed by browser runtime and
+storage readiness; rerenders do not create additional tasks, and reset/recovery
+teardown cancels the task. Hidden documents skip checkpoints. Desktop runtime
+is excluded.
+
+Both modules are compiled only when debug assertions are disabled and the
+`release-e2e` Cargo feature is absent. The web feature forwards the exclusion
+to the browser crate; the E2E harness passes it explicitly. Do not enable the
+feature in ordinary hosted release builds. The mechanism does not detect an
+open DevTools window, prevent inspection, or protect secrets. It can pause the
+main thread during legitimate debugging, including when asynchronous operations
+hold locks; it must not be used as an authorization or storage-safety boundary.
+No persistence, storage reset, network, or worker behavior is added by this task.

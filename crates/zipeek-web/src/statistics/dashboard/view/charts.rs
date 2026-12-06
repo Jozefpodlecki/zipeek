@@ -47,7 +47,7 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
         }
         <div class="mt-2 flex justify-between gap-2 text-xs text-muted"><span>{series.points.first().map(|point| point.label.as_str()).unwrap_or_default()}</span><span>{series.points.last().map(|point| point.label.as_str()).unwrap_or_default()}</span></div>
         <div class="mt-3 flex flex-wrap gap-4 text-xs text-muted"><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent"/>{"Practice"}</span><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent/35"/>{"Games"}</span></div>
-        <details class="mt-3 text-sm"><summary class="cursor-pointer text-muted">{"View activity values"}</summary><div class="mt-3 overflow-x-auto"><table class="w-full text-left text-xs"><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{<tr key={point.label.clone()} class="border-t border-line"><th scope="row" class="py-2 font-normal">{&point.label}</th><td>{point.totals.practice_sessions}</td><td>{point.totals.game_sessions}</td><td>{if point.totals.assessed_attempts == 0 { "Unassessed".into() } else { format!("{} / {}",point.totals.correct_attempts,point.totals.assessed_attempts) }}</td></tr>})}</tbody></table></div></details>
+        <details class="mt-3 text-sm"><summary class="cursor-theme-pointer text-muted">{"View activity values"}</summary><div class="mt-3 overflow-x-auto"><table class="w-full text-left text-xs"><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{<tr key={point.label.clone()} class="border-t border-line"><th scope="row" class="py-2 font-normal">{&point.label}</th><td>{point.totals.practice_sessions}</td><td>{point.totals.game_sessions}</td><td>{if point.totals.assessed_attempts == 0 { "Unassessed".into() } else { format!("{} / {}",point.totals.correct_attempts,point.totals.assessed_attempts) }}</td></tr>})}</tbody></table></div></details>
     </section> }
 }
 
@@ -68,6 +68,6 @@ pub fn recognition_summary(props: &RecognitionSummaryProps) -> Html {
                 })}</div>
             </div>
         })}</div>
-        <details class="mt-4 text-xs text-muted"><summary class="cursor-pointer">{"How recognition is earned"}</summary><p class="mt-2">{"Ten independent successes across at least three sessions per qualifying day, capped at four credits per session. Stage zero has no active streak; stage seven is recognized."}</p></details>
+        <details class="mt-4 text-xs text-muted"><summary class="cursor-theme-pointer">{"How recognition is earned"}</summary><p class="mt-2">{"Ten independent successes across at least three sessions per qualifying day, capped at four credits per session. Stage zero has no active streak; stage seven is recognized."}</p></details>
     </section> }
 }

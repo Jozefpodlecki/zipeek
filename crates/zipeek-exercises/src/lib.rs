@@ -57,3 +57,5 @@ pub mod time_weaver;
 pub mod grammar_learning;
 
 pub mod ai_narrative;
+
+pub mod phrase_builder;

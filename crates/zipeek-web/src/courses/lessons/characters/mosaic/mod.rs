@@ -71,7 +71,7 @@ pub fn characters_mosaic(props: &CharactersMosaicProps) -> Html {
                             fill-opacity={if active {"0.22"} else {"0.58"}}
                             stroke={if active {"var(--mosaic-selected)"} else {"var(--mosaic-edge)"}}
                             stroke-width={if active {"2.8"} else {"1.1"}}
-                            class="cursor-pointer transition-[fill-opacity,stroke] duration-200 focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)] hover:fill-opacity-40"
+                            class="cursor-theme-pointer transition-[fill-opacity,stroke] duration-200 focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)] hover:fill-opacity-40"
                             {onclick}
                             {onkeydown}
                         >

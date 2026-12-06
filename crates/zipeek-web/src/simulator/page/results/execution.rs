@@ -2,7 +2,7 @@ use crate::app::Route;
 use crate::platform::browser::use_browser_navigator;
 use crate::shared::notifications::use_notification_service;
 use crate::simulator::engine::ScenarioConfiguration;
-use crate::simulator::task::{SimulatorTaskState, StoragePhase, TaskPhase};
+use crate::simulator::task::{RunMode, SimulatorTaskState, StoragePhase, TaskPhase};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -41,6 +41,7 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
         TaskPhase::Idle => "Ready",
         TaskPhase::Running => "Simulation running",
         TaskPhase::Stopping => "Stopping",
+        TaskPhase::Complete if task.mode == RunMode::Preview => "Preview ready",
         TaskPhase::Complete => "Simulation verified",
         TaskPhase::Failed => "Simulation failed",
         TaskPhase::Stopped => "Simulation stopped",
@@ -88,7 +89,7 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
             if task.phase != TaskPhase::Idle {
                 <p class="border-t border-line pt-3 text-sm" data-simulator-storage-status="">{task.storage_message()}</p>
                 <details data-simulator-run-identity="" class="border-t border-line pt-2 text-sm">
-                    <summary class="cursor-pointer font-medium">{"Run configuration"}</summary>
+                    <summary class="cursor-theme-pointer font-medium">{"Run configuration"}</summary>
                     <dl class="mt-2 grid grid-cols-2 gap-2 text-sm">
                         <dt class="text-muted">{"Seed"}</dt><dd class="break-all">{props.configuration.seed}</dd>
                         <dt class="text-muted">{"End"}</dt><dd>{end_at}</dd>

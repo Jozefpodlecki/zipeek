@@ -191,6 +191,26 @@ pub const SENTENCE_TRANSLATION: ExerciseDefinition = ExerciseDefinition {
     verdict_authority: VerdictAuthority::TranslationEvaluator,
 };
 
+pub const PHRASE_BUILDER: ExerciseDefinition = ExerciseDefinition {
+    id: "phrase-builder",
+    presentation: ExercisePresentation {
+        title: "Phrase Builder",
+        description: "Build natural Mandarin word combinations from shuffled tiles.",
+        icon: ExerciseIcon::Puzzle,
+        tab: "phrase-builder",
+        category: ExerciseCategory::Vocabulary,
+        quick: false,
+        configuration_order: 21,
+    },
+    material: MaterialCapability::Vocabulary,
+    external_services: &[ExternalService::AiText],
+    version: 1,
+    description: "Construct the Mandarin phrase matching the English lexical cue. Leave distractors unused.",
+    visible_input_contract: "An English phrase cue, optional target and reading hints, and shuffled Hanzi or word tiles with distinct occurrence IDs.",
+    learner_output_contract: "JSON object with selected_ids: an ordered array of distinct visible tile IDs. Leave irrelevant tiles unused.",
+    verdict_authority: VerdictAuthority::Deterministic,
+};
+
 pub const LISTENING_CHOICE: ExerciseDefinition = ExerciseDefinition {
     id: "listening-choice",
     presentation: ExercisePresentation {
@@ -557,6 +577,7 @@ pub const DEFINITIONS: &[ExerciseDefinition] = &[
     MATCHING,
     MULTIPLE_CHOICE,
     SENTENCE_TRANSLATION,
+    PHRASE_BUILDER,
     STORY_BUILDER,
     READING_COMPREHENSION,
     CONVERSATION_PRACTICE,
@@ -576,7 +597,7 @@ pub const DEFINITIONS: &[ExerciseDefinition] = &[
 ];
 
 #[cfg(not(debug_assertions))]
-pub const PRACTICE_PLAYLIST_ORDER: [&str; 20] = [
+pub const PRACTICE_PLAYLIST_ORDER: [&str; 21] = [
     "matching",
     "multiple-choice",
     "type",
@@ -585,6 +606,7 @@ pub const PRACTICE_PLAYLIST_ORDER: [&str; 20] = [
     "character-hunt",
     "listening-choice",
     "sentence-translation",
+    "phrase-builder",
     "story-builder",
     "reading-comprehension",
     "conversation-practice",
@@ -600,7 +622,7 @@ pub const PRACTICE_PLAYLIST_ORDER: [&str; 20] = [
 ];
 
 #[cfg(debug_assertions)]
-pub const PRACTICE_PLAYLIST_ORDER: [&str; 21] = [
+pub const PRACTICE_PLAYLIST_ORDER: [&str; 22] = [
     "matching",
     "multiple-choice",
     "type",
@@ -609,6 +631,7 @@ pub const PRACTICE_PLAYLIST_ORDER: [&str; 21] = [
     "character-hunt",
     "listening-choice",
     "sentence-translation",
+    "phrase-builder",
     "story-builder",
     "reading-comprehension",
     "conversation-practice",
@@ -660,6 +683,7 @@ pub fn supports_resumable_session_host(id: &str) -> bool {
                 | "multiple-choice"
                 | "character-hunt"
                 | "sentence-translation"
+                | "phrase-builder"
                 | "image-vocabulary"
                 | "story-builder"
                 | "reading-comprehension"
@@ -685,6 +709,7 @@ mod tests {
                 == matches!(
                     item.id,
                     "sentence-translation"
+                        | "phrase-builder"
                         | "sentence-transformation"
                         | "image-vocabulary"
                         | "story-builder"
@@ -764,6 +789,7 @@ mod playlist_tests {
                 matches!(
                     id,
                     "sentence-translation"
+                        | "phrase-builder"
                         | "sentence-transformation"
                         | "image-vocabulary"
                         | "story-builder"

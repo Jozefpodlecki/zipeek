@@ -1,9 +1,12 @@
 pub mod analysis;
+mod history_query;
+pub mod history_summary;
 pub mod projection;
 pub mod queries;
 pub mod schema;
 pub mod simulation;
 
+use history_summary::HistorySummary;
 use serde_json::{Value, json};
 use zipeek_pedagogy::learning::assessment::{ExerciseOutcome, ExerciseVerdict};
 use zipeek_pedagogy::learning::{LearningEvent, LearningEventKind, RecordingError, capability_key};
@@ -37,6 +40,7 @@ pub fn normalized_rows(
                         "source",
                         "context",
                         "evidence_json",
+                        "summary_json",
                     ],
                 ),
                 schema::INSERT_ATTEMPT => (
@@ -132,6 +136,7 @@ pub fn recording_plan(id: &str, evidence: &str) -> Result<Vec<RecordingStatement
             json!(event.source),
             json!(event.context),
             json!(evidence),
+            json!(HistorySummary::from_event(&event).encode()?),
         ],
     }];
     match &event.activity {

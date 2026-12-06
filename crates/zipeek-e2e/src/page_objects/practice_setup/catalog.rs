@@ -20,10 +20,11 @@ pub enum ExerciseId {
     SentenceTransformation,
     SpotMistake,
     PictureVocabulary,
+    PhraseBuilder,
 }
 
 impl ExerciseId {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::WriteHanzi,
         Self::BuildHanzi,
         Self::Matching,
@@ -44,6 +45,7 @@ impl ExerciseId {
         Self::SentenceTransformation,
         Self::SpotMistake,
         Self::PictureVocabulary,
+        Self::PhraseBuilder,
     ];
 
     pub const fn key(self) -> &'static str {
@@ -68,6 +70,7 @@ impl ExerciseId {
             Self::SentenceTransformation => "sentence-transformation",
             Self::SpotMistake => "spot-mistake",
             Self::PictureVocabulary => "image-vocabulary",
+            Self::PhraseBuilder => "phrase-builder",
         }
     }
 

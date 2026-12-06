@@ -2,6 +2,8 @@ use super::error::GenerationTrace;
 use zipeek_ai_protocol::{generation_messages_for_vocabulary, parse_sentence_for_vocabulary};
 use zipeek_exercises::translation::TranslationDirection;
 
+use crate::dictionary::complete_pinyin;
+use crate::practice::PracticeRepository;
 use crate::platform::ai::AiRuntime;
 use crate::platform::ai::TranslationTask;
 
@@ -25,6 +27,7 @@ pub async fn generate(
     ai: &AiRuntime,
     url: &str,
     model: &str,
+    repository: &PracticeRepository,
     words: &[Word],
     seed: u64,
     selected: &str,
@@ -43,6 +46,12 @@ pub async fn generate(
         )
         .await?;
     trace.received(&raw);
-    let sentence = parse_sentence_for_vocabulary(&raw, &vocabulary, direction)?;
+    let mut sentence = parse_sentence_for_vocabulary(&raw, &vocabulary, direction)?;
+    match repository.text_reading_candidates(&sentence.chinese).await {
+        Ok(candidates) => {
+            sentence.pinyin = complete_pinyin(&sentence.chinese, &candidates).unwrap_or_default();
+        }
+        Err(error) => log::warn!("Translation pronunciation unavailable: {error}"),
+    }
     Ok(GeneratedInstance::SentenceTranslation { sentence })
 }

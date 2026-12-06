@@ -1,5 +1,5 @@
 use crate::platform::service_hooks::use_database_service;
-use crate::platform::storage::use_local_storage;
+use crate::platform::storage::{use_local_storage, use_storage_generation};
 use crate::practice::RecordingPreference;
 use crate::practice::recording_preference;
 use crate::shared::notifications::{use_notification_bus, use_notification_service};
@@ -25,6 +25,7 @@ struct RecordingSession {
 #[hook]
 pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) -> Html {
     let cap_local_storage = use_local_storage();
+    let generation = use_storage_generation();
     let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let session = use_mut_ref(RecordingSession::default);
@@ -60,6 +61,9 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                 }
                 if let Some(details) = details {
                     let result: Result<Option<LearningEvent>, String> = (|| {
+                        if let Some(generation) = &generation {
+                            generation.ensure_current().map_err(|error| error.to_string())?;
+                        }
                         if recording_preference(&storage)? == RecordingPreference::Disabled {
                             return Ok(None);
                         }
@@ -105,7 +109,13 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                             saved.set(false);
                             let alive = alive.clone();
                             let notification_service = notification_service.clone();
+                            let generation = generation.clone();
                             spawn_local(async move {
+                                if let Some(generation) = &generation {
+                                    if generation.ensure_current().is_err() {
+                                        return;
+                                    }
+                                }
                                 let result = match event.encode() {
                                     Ok(json) => LearningHistoryRepository::new(database.clone())
                                         .commit(&event.id.0, &json)

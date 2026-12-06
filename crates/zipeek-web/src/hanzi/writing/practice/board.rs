@@ -175,7 +175,7 @@ pub fn writing_board(props: &WritingBoardProps) -> Html {
                 data-hanzi-canvas=""
                 data-hanzi-character={props.character.clone()}
                 data-hanzi-assessment={assessment}
-                class="block aspect-square w-full rounded-xl border border-line bg-canvas cursor-crosshair touch-none"
+                class="block aspect-square w-full rounded-xl border border-line bg-canvas cursor-theme-writing touch-none"
                 onpointerdown={props.pointer_down.clone()}
                 onpointermove={props.pointer_move.clone()}
                 onpointerup={props.pointer_up.clone()}

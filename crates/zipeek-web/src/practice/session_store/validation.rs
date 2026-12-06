@@ -87,6 +87,7 @@ impl PracticeSession {
                                 "conversation-practice",
                                 ExerciseConfiguration::ConversationPractice(options),
                             ) => options.0.validate().is_err() || !options.1.valid(),
+                            ("phrase-builder", ExerciseConfiguration::PhraseBuilder(options)) => !options.valid(),
                             (
                                 "sentence-translation",
                                 ExerciseConfiguration::SentenceTranslation(options),
@@ -184,6 +185,13 @@ impl PracticeSession {
                     use crate::practice::generated::GeneratedInstance;
                     match GeneratedInstance::decode(instance, &step.exercise_id) {
                         Err(_) => true,
+                        Ok(GeneratedInstance::PhraseBuilder { content }) => self
+                            .exercise_configurations
+                            .get(&step.configuration_id)
+                            .is_none_or(|config| match config {
+                                ExerciseConfiguration::PhraseBuilder(options) => *options != content.options,
+                                _ => true,
+                            }),
                         Ok(GeneratedInstance::SentenceTranslation { sentence }) => self
                             .sentences.as_ref().is_some_and(|snapshot| {
                                 !snapshot.records().iter().any(|record| {

@@ -38,6 +38,9 @@ pub enum GeneratedInstance {
     SentenceTranslation {
         sentence: Sentence,
     },
+    PhraseBuilder {
+        content: zipeek_exercises::phrase_builder::PhraseChallenge,
+    },
     ImageVocabulary {
         choices: Vec<GeneratedImageChoice>,
         correct_ids: BTreeSet<i32>,
@@ -102,6 +105,9 @@ impl GeneratedInstance {
                     .validate()
                     .map_err(GeneratedInstanceError::InvalidSentence)?;
             }
+            (Self::PhraseBuilder { content }, "phrase-builder") => {
+                content.validate().map_err(|error| GeneratedInstanceError::InvalidSentence(error.to_owned()))?;
+            }
             (Self::SentenceTranslation { sentence }, "sentence-translation") => {
                 let vocabulary = SentenceVocabulary::new(
                     "Saved exercise".to_owned(),
@@ -113,11 +119,17 @@ impl GeneratedInstance {
                 let pair = serde_json::json!({
                     "chinese": sentence.chinese.clone(),
                     "english": sentence.english.clone(),
-                    "pinyin": sentence.pinyin.clone(),
                 });
-                let expected =
+                let mut expected =
                     parse_sentence_for_vocabulary(&pair.to_string(), &vocabulary, direction)
                         .map_err(GeneratedInstanceError::InvalidSentence)?;
+                if sentence.pinyin.trim() != sentence.pinyin
+                    || sentence.pinyin.chars().count() > 840
+                    || sentence.pinyin.chars().any(char::is_control)
+                {
+                    return Err(GeneratedInstanceError::InvalidSentence("Invalid saved pronunciation".to_owned()));
+                }
+                expected.pinyin.clone_from(&sentence.pinyin);
                 if *sentence != expected {
                     return Err(GeneratedInstanceError::TranslationTilesMismatch);
                 }

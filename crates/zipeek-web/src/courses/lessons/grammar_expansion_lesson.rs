@@ -258,7 +258,7 @@ fn expanded_lesson_content(props: &ExpandedLessonContentProps) -> Html {
                                                 aria-pressed={picked.to_string()}
                                                 disabled={correct_locked}
                                                 onclick={choose}
-                                                class="min-h-12 min-w-0 flex-1 rounded-xl px-4 py-3 text-left text-lg font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
+                                                class="min-h-12 min-w-0 flex-1 rounded-xl px-4 py-3 text-left text-lg font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-default"
                                             >
                                                 <span class="block">
                                                     {course.points[choice].example}

@@ -21,7 +21,7 @@ pub fn word_set_manager(props: &WordSetManagerProps) -> Html {
         <div data-component="word-set-manager" data-manage-word-set="" class="border-t border-line pt-3">
             <div class="flex items-center justify-between gap-2">
                 <details class="min-w-0 flex-1" data-word-set-rename-tools="">
-                    <summary class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised" title="Rename selected set">
+                    <summary class="inline-flex min-h-10 cursor-theme-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised" title="Rename selected set">
                         <Icon data={IconData::LUCIDE_PENCIL} width="16px" height="16px" />
                         {"Rename"}
                     </summary>

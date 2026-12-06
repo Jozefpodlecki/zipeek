@@ -178,6 +178,7 @@ pub async fn background_presets_persist_without_changing_display_mode(
     let driver = &ctx.driver;
     ctx.open_route("/settings").await?;
     driver.query_single("[data-settings-appearance]").await?;
+    let mut cursor_art = std::collections::HashSet::new();
     for preset in ["jade", "sunset", "midnight", "ink", "maple", "lavender"] {
         driver
             .find_css(format!("[data-background-preset='{preset}']"))
@@ -194,6 +195,13 @@ pub async fn background_presets_persist_without_changing_display_mode(
             Some(serde_json::json!(preset)),
             "Saved wallpaper must match the visible selection"
         );
+        let artwork = driver.execute(
+            "return getComputedStyle(document.documentElement).getPropertyValue('--theme-cursor-art').trim();",
+            vec![],
+        ).await?.convert::<String>()?;
+        zipeek_e2e::e2e_ensure!(artwork.starts_with("url("));
+        zipeek_e2e::e2e_ensure!(cursor_art.insert(artwork));
+        driver.query_single(format!("[data-background-preset='{preset}'] [data-cursor-preview='{preset}']")).await?;
         let image = driver.find_css("#app-background").await?;
         zipeek_e2e::e2e_ensure!(
             image

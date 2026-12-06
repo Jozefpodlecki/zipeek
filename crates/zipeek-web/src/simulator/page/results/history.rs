@@ -32,6 +32,7 @@ pub struct HistoryReportProps {
 
 #[function_component(HistoryReport)]
 pub fn history_report(props: &HistoryReportProps) -> Html {
+    let page = use_state_eq(|| 0usize);
     let Some(value) = props.scenario.as_ref() else {
         return html! {
             <p data-simulator-history-preview="" class="text-sm text-muted">
@@ -40,11 +41,17 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
         };
     };
     let now = Utc::now();
-    let practice_sessions = value
-        .sessions
-        .iter()
-        .filter(|session| matches!(session.activity, SimulatedActivity::Practice(_)))
-        .count();
+    let practice_sessions = value.sessions.len().saturating_sub(value.game_visits);
+    let page_count = value.sessions.len().div_ceil(12).max(1);
+    let current = (*page).min(page_count - 1);
+    let previous = {
+        let page = page.clone();
+        Callback::from(move |_: MouseEvent| page.set(current.saturating_sub(1)))
+    };
+    let next = {
+        let page = page.clone();
+        Callback::from(move |_: MouseEvent| page.set((current + 1).min(page_count - 1)))
+    };
     html! {
         <div class="space-y-4" data-simulator-history="">
             <section class="border-t border-line pt-3">
@@ -76,10 +83,10 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
             <section class="border-t border-line pt-3">
                 <h4 class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
                     <Icon data={IconData::LUCIDE_HISTORY} width="16px" height="16px" />
-                    {"Recent sessions"}
+                    {"Generated sessions"}
                 </h4>
                 <ul class="mt-2 divide-y divide-line text-sm">
-                    {for value.sessions.iter().rev().take(12).map(|session| {
+                    {for value.sessions.iter().rev().skip(current * 12).take(12).map(|session| {
                         let (icon, label) = match &session.activity {
                             SimulatedActivity::Practice(attempts) => (
                                 IconData::LUCIDE_BOOK_OPEN,
@@ -105,6 +112,11 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         }
                     })}
                 </ul>
+                <div class="mt-3 flex items-center justify-end gap-2">
+                    <button type="button" aria-label="Previous generated page" title="Previous page" onclick={previous} disabled={current == 0} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40"><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" /></button>
+                    <span class="text-xs tabular-nums text-muted">{format!("{} / {}", current + 1, page_count)}</span>
+                    <button type="button" aria-label="Next generated page" title="Next page" onclick={next} disabled={current + 1 >= page_count} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40"><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" /></button>
+                </div>
             </section>
         </div>
     }

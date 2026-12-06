@@ -284,3 +284,10 @@ The current dashboard groups existing sections under Overview, Recognition, Skil
 ## Current dashboard refinement
 
 The implemented five primary destinations are Overview, Recognition, Skills, Review and History, with icon and text labels. Summary and Performance distinguish their secondary destinations from the parent tabs. Reporting period uses the native select control. Refresh retains existing data and indicates the request in progress. Overview metrics carry contextual icons. Activity defaults to daily, weekly or monthly grouping according to the number of daily points, fits the chart width, labels the endpoints, and retains exact values in an accessible table. Recognition retains all eight stages and omits redundant visible zero counts. The selected HSK vocabulary target reads existing evidence independently of recording consent.
+
+
+## R816 WIP production History
+
+Production History offers Timeline/Table, source and activity filters, saved-evidence search, week navigation, selectable day bars, cursor pages, and one expandable evidence inspector. Calendar totals are independent of the displayed page. Simulated records carry an explicit source label. Icon Pairs detail shows the actual stored vocabulary, outcomes and mistakes; older numerical synthetic evidence remains numerical. Technical JSON is hidden until requested. The demonstration-era preview described above is not restored by this change.
+
+History game inspectors now show saved completion and duration when available. Recorded game-specific details use only stored words, indices, positions or prompts; longer summary lists show the first 24 entries, with full evidence available through the technical inspector. Numerical synthetic rounds show correct/assisted/failed status, mistakes, hints and elapsed seconds in pages of 20, without assigning lexical identities. Empty results retain the selected Timeline/Table presentation.

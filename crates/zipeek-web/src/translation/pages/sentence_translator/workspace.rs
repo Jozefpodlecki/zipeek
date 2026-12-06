@@ -358,7 +358,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                 <h1 class="text-xl font-semibold">{"Sentences"}</h1>
                 if configured.model.trim().is_empty() {
                     <details class="relative" data-sentence-model-warning="">
-                        <summary aria-label="AI model not configured" title="AI model not configured" class="flex size-9 cursor-pointer list-none items-center justify-center rounded-lg text-amber-600 hover:bg-raised dark:text-amber-300 [&::-webkit-details-marker]:hidden">
+                        <summary aria-label="AI model not configured" title="AI model not configured" class="flex size-9 cursor-theme-pointer list-none items-center justify-center rounded-lg text-amber-600 hover:bg-raised dark:text-amber-300 [&::-webkit-details-marker]:hidden">
                             <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="20px" />
                         </summary>
                         <div class="absolute right-0 z-40 mt-1 w-64 max-w-[80vw] space-y-2 rounded-lg border border-line bg-canvas p-3 text-sm shadow-lg">

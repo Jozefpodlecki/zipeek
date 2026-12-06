@@ -223,6 +223,10 @@ pub fn use_exercise_generation(
                                         _ => Default::default(),
                                     },
                                     image_options,
+                                    phrase_options: match started.exercise_configurations.get(&exercise_id) {
+                                        Some(ExerciseConfiguration::PhraseBuilder(options)) => *options,
+                                        _ => Default::default(),
+                                    },
                                 },
                                 practice_generated::GenerationServices {
                                     practice: &word_queries,

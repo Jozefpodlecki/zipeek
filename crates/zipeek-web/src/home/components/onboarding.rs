@@ -104,21 +104,25 @@ pub fn onboarding_form(props: &Props) -> Html {
                                 aria-pressed={chosen.to_string()} disabled={*saving} {onclick} class={tile_classes}>
                                 <img src={format!("backgrounds/{}", preset.background())} alt="" loading="lazy" class="aspect-[2.4/1] w-full rounded-lg object-cover" />
                                 <span class="flex min-h-8 items-center justify-between gap-1 px-1 text-xs font-medium sm:text-sm">
-                                    {preset.name()}
+                                    <span class="flex min-w-0 items-center gap-1">
+                                        {preset.name()}
+                                        <span aria-hidden="true" data-cursor-preview={preset.key()}
+                                            class="theme-cursor-preview size-6 shrink-0 bg-contain bg-center bg-no-repeat" />
+                                    </span>
                                     if chosen { <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /> }
                                 </span>
                             </button>
                         }
                     })}
                 </div>
-                <label class="flex cursor-pointer items-center justify-between gap-4 border-t border-white/20 pt-4">
+                <label class="flex cursor-theme-pointer items-center justify-between gap-4 border-t border-white/20 pt-4">
                     <span class="flex min-w-0 flex-col gap-1">
                         <span class="font-semibold">{"Track my learning"}</span>
                         <span class="text-sm leading-relaxed text-white/85">{"Save your progress and get personalised review recommendations. You can pause recording in Settings."}</span>
                     </span>
                     <span class="relative block h-6 w-11 shrink-0">
                         <input type="checkbox" role="switch" data-onboarding-recording="" checked={*recording_enabled}
-                            disabled={*saving} onchange={on_recording_change} class="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0" />
+                            disabled={*saving} onchange={on_recording_change} class="peer absolute inset-0 z-10 size-full cursor-theme-pointer opacity-0" />
                         <span aria-hidden="true" class="block h-6 w-11 rounded-full border border-white/35 bg-black/40 transition-colors peer-checked:bg-emerald-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-white peer-disabled:opacity-50 motion-reduce:transition-none" />
                         <span aria-hidden="true" class="pointer-events-none absolute top-1 left-1 size-4 rounded-full bg-white transition-transform peer-checked:translate-x-5 motion-reduce:transition-none" />
                     </span>

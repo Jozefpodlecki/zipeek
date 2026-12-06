@@ -26,3 +26,6 @@ pub mod clipboard;
 pub mod recognition_workspace;
 
 pub mod recognition_state;
+
+#[cfg(all(not(debug_assertions), not(feature = "release-e2e")))]
+pub mod release_deterrent;

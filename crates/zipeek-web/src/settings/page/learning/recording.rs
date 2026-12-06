@@ -58,14 +58,14 @@ pub fn recording_control() -> Html {
     let enabled = matches!(&*recording, Ok(true));
     html! {
         <section class="space-y-3" data-learning-recording-summary="">
-            <label class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-raised px-3 py-2.5">
+            <label class="flex cursor-theme-pointer items-center justify-between gap-3 rounded-lg border border-line bg-raised px-3 py-2.5">
                 <span class="min-w-0">
                     <span class="block text-sm font-semibold">{"Enable learning"}</span>
                     <span class="block text-xs text-muted">{"Record Practice and game outcomes and show the learning animal."}</span>
                 </span>
                 <input type="checkbox" role="switch" aria-label="Enable learning" checked={enabled} disabled={*busy} onchange={on_change}
                     data-personal-learning-history-toggle=""
-                    class="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line bg-surface after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-muted after:transition-transform checked:border-accent checked:bg-accent-soft checked:after:translate-x-4 checked:after:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:after:transition-none" />
+                    class="relative h-6 w-10 shrink-0 cursor-theme-pointer appearance-none rounded-full border border-line bg-surface after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-muted after:transition-transform checked:border-accent checked:bg-accent-soft checked:after:translate-x-4 checked:after:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:after:transition-none" />
             </label>
             <p class="text-xs text-muted" data-learning-recording-status="">
                 {if enabled { "Learning is enabled. Saved data stays on this device." } else { "Learning is disabled. Enable it at any time; your saved data is retained." }}

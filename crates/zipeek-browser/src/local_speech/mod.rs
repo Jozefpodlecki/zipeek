@@ -1,5 +1,6 @@
 mod browser_api;
 mod error;
+mod lifecycle;
 pub mod live;
 mod media;
 mod vad;
@@ -16,6 +17,7 @@ use wasm_bindgen_futures::JsFuture;
 use crate::audio::{AudioDecoder, WaveformPeaks};
 use browser_api::{assign, decode_audio, invoke, property};
 use error::SpeechError;
+use lifecycle::{OperationGuard, PlaybackListeners, RecorderListeners};
 use media::{ObjectUrl, stop_tracks, wav_blob};
 use vad::{SpeechStopDetector, VadConfig};
 use web_sys::{
@@ -464,21 +466,15 @@ async fn playback_blob(
             }
         })
     };
-    let signal = abort.signal();
-    signal.add_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref())?;
-    audio.set_onended(Some(on_end.as_ref().unchecked_ref()));
-    audio.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-    let result = async {
-        JsFuture::from(audio.play()?).await?;
-        on_started();
-        JsFuture::from(finished).await?;
-        Ok::<_, JsValue>(())
+    let _listeners = PlaybackListeners::new(
+        &audio, abort.signal(), on_end, on_error, on_abort,
+    )?;
+    JsFuture::from(audio.play()?).await?;
+    if !active(generation) {
+        return Err(SpeechError::Cancelled.into());
     }
-    .await;
-    audio.set_onended(None);
-    audio.set_onerror(None);
-    let _ = signal.remove_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref());
-    result?;
+    on_started();
+    JsFuture::from(finished).await?;
     if !active(generation) {
         return Err(SpeechError::Cancelled.into());
     }
@@ -575,15 +571,12 @@ pub async fn play_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
     }
     cancel();
     let (generation, abort) = begin(OperationKind::Playback)?;
-    let result = async {
+    let _operation = OperationGuard::new(generation);
+    async {
         let blob = wav_blob(wav)?;
         playback_blob(blob, generation, &abort, || {}).await
     }
-    .await;
-    if active(generation) {
-        cancel();
-    }
-    result
+    .await
 }
 
 pub struct RecordedTranscription {
@@ -593,33 +586,27 @@ pub struct RecordedTranscription {
 
 pub async fn transcribe_microphone_with_audio() -> Result<RecordedTranscription, JsValue> {
     let (generation, abort) = begin(OperationKind::Recording)?;
-    let result = async {
+    let _operation = OperationGuard::new(generation);
+    async {
         let wav = capture(generation, 5_000, None).await?;
         let transcript = send_audio(&wav, generation, &abort).await;
         Ok(RecordedTranscription { wav, transcript })
     }
-    .await;
-    if active(generation) {
-        cancel();
-    }
-    result
+    .await
 }
 
 pub async fn transcribe_microphone_with_auto_stop(
     mode: AutoStopMode,
 ) -> Result<RecordedTranscription, JsValue> {
     let (generation, abort) = begin(OperationKind::Recording)?;
+    let _operation = OperationGuard::new(generation);
     let (maximum_ms, detector) = mode.settings();
-    let result = async {
+    async {
         let wav = capture(generation, maximum_ms, Some(detector)).await?;
         let transcript = send_audio(&wav, generation, &abort).await;
         Ok(RecordedTranscription { wav, transcript })
     }
-    .await;
-    if active(generation) {
-        cancel();
-    }
-    result
+    .await
 }
 
 async fn send_audio(
@@ -664,7 +651,8 @@ pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
         ));
     }
     let (generation, abort) = begin(OperationKind::Recording)?;
-    let result = async {
+    let _operation = OperationGuard::new(generation);
+    async {
         let response = speech_environment()?.http.object_url_response(url).await?;
         let data = JsFuture::from(response.array_buffer()?)
             .await?
@@ -675,11 +663,7 @@ pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
         let wav = decode_audio(data).await?;
         send_audio(&wav, generation, &abort).await
     }
-    .await;
-    if active(generation) {
-        cancel();
-    }
-    result
+    .await
 }
 
 pub async fn transcribe_microphone() -> Result<String, JsValue> {
@@ -750,7 +734,7 @@ async fn capture(
             }
         })
     };
-    recorder.set_ondataavailable(Some(on_data.as_ref().unchecked_ref()));
+    let mut listeners = RecorderListeners::new(&recorder, on_data);
     recorder.start()?;
     let window = environment.window;
     let mut deadline = None;
@@ -770,11 +754,7 @@ async fn capture(
     });
     let deadline_result = JsFuture::from(timer).await;
     drop(deadline);
-    if let Err(error) = deadline_result {
-        let _ = recorder.stop();
-        recorder.set_ondataavailable(None);
-        return Err(error);
-    }
+    deadline_result?;
     let no_speech = LOCAL.with(|cell| {
         let state = cell.borrow();
         state.generation == generation
@@ -786,8 +766,6 @@ async fn capture(
     });
     release_audio_meter(generation);
     if !active(generation) {
-        let _ = recorder.stop();
-        recorder.set_ondataavailable(None);
         return Err(SpeechError::Cancelled.into());
     }
     let resolver = Rc::new(RefCell::new(None::<Function>));
@@ -802,14 +780,10 @@ async fn capture(
             let _ = resolve.call0(&JsValue::NULL);
         }
     });
-    recorder.set_onstop(Some(on_stop.as_ref().unchecked_ref()));
-    let stop_result = recorder.stop();
-    if stop_result.is_ok() {
-        let _ = JsFuture::from(stopped).await;
-    }
-    recorder.set_onstop(None);
-    recorder.set_ondataavailable(None);
-    stop_result?;
+    listeners.on_stop(on_stop);
+    recorder.stop()?;
+    JsFuture::from(stopped).await?;
+    drop(listeners);
     stop_tracks(&stream);
     LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
@@ -955,7 +929,8 @@ pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValu
     require_available()?;
     cancel();
     let (generation, abort) = begin(OperationKind::Playback)?;
-    let result = async {
+    let _operation = OperationGuard::new(generation);
+    async {
         let response = speech_environment()?
             .http
             .object_url_response(&audio.url)
@@ -963,11 +938,7 @@ pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValu
         let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
         playback_blob(blob, generation, &abort, || {}).await
     }
-    .await;
-    if active(generation) {
-        cancel();
-    }
-    result
+    .await
 }
 
 pub fn dispose_matching_audio(audio: &MatchingAudio) {
@@ -977,9 +948,15 @@ pub fn dispose_matching_audio(audio: &MatchingAudio) {
 pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<(), JsValue> {
     require_available()?;
     cancel();
+    let (generation, _) = begin(OperationKind::Playback)?;
+    let operation = OperationGuard::new(generation);
     let element = HtmlAudioElement::new_with_src(&audio.url)?;
     LOCAL.with(|cell| cell.borrow_mut().playback.audio = Some(element.clone()));
     JsFuture::from(element.play()?).await?;
+    if !active(generation) {
+        return Err(SpeechError::Cancelled.into());
+    }
+    operation.retain_playback();
     Ok(())
 }
 

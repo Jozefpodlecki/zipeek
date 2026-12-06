@@ -20,9 +20,9 @@ pub fn theme_presets() -> Html {
             "focus-visible:outline-offset-2",
             "focus-visible:outline-accent",
             if active {
-                "border-accent bg-accent-soft ring-1 ring-accent/40"
+                classes!("border-accent", "bg-accent-soft", "ring-1", "ring-accent/40")
             } else {
-                "border-line hover:bg-raised"
+                classes!("border-line", "hover:bg-raised")
             },
         );
         html! {
@@ -42,9 +42,11 @@ pub fn theme_presets() -> Html {
                     class="mb-2 h-24 w-full rounded-lg object-cover"
                 />
                 <PalettePreview palette={preset} />
-                <strong>
-                    {preset.name()}
-                </strong>
+                <div class="flex items-center justify-between gap-2">
+                    <strong>{preset.name()}</strong>
+                    <span aria-hidden="true" data-cursor-preview={preset.key()}
+                        class="theme-cursor-preview size-8 shrink-0 bg-contain bg-center bg-no-repeat" />
+                </div>
             </button>
         }
     });

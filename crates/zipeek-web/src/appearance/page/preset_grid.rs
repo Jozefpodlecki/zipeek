@@ -22,7 +22,7 @@ pub fn preset_grid(props: &PresetGridProps) -> Html {
                     "group", "rounded-2xl", "border-2", "p-3", "text-left", "transition-all",
                     "hover:-translate-y-0.5", "hover:shadow-xl", "focus-visible:outline-2",
                     "focus-visible:outline-offset-2", "focus-visible:outline-accent",
-                    if selected { "border-accent bg-accent-soft" } else { "border-line bg-surface" },
+                    if selected { classes!("border-accent", "bg-accent-soft") } else { classes!("border-line", "bg-surface") },
                 );
                 html! {
                     <button key={preset.key()} type="button" data-theme-option={preset.key()}
@@ -30,7 +30,11 @@ pub fn preset_grid(props: &PresetGridProps) -> Html {
                         <PalettePreview palette={preset} detailed=true />
                         <div class="flex items-center justify-between gap-3 px-1 pt-3">
                             <div>
-                                <strong class="block text-base">{preset.name()}</strong>
+                                <div class="flex items-center gap-2">
+                                    <strong class="block text-base">{preset.name()}</strong>
+                                    <span aria-hidden="true" data-cursor-preview={preset.key()}
+                                        class="theme-cursor-preview size-8 shrink-0 bg-contain bg-center bg-no-repeat" />
+                                </div>
                                 <span class="text-sm text-muted">{preset.description()}</span>
                             </div>
                             {if selected {

@@ -87,6 +87,12 @@ impl PracticeSession {
         }
         let generated = GeneratedInstance::decode(&instance, &step.exercise_id)
             .map_err(|_| PracticeSessionError::InvalidResult)?;
+        if let GeneratedInstance::PhraseBuilder { content } = &generated {
+            match self.exercise_configurations.get(&step.configuration_id) {
+                Some(ExerciseConfiguration::PhraseBuilder(options)) if *options == content.options => {}
+                _ => return Err(PracticeSessionError::InvalidResult),
+            }
+        }
         if let GeneratedInstance::SentenceTransformation { content } = generated {
             match self.exercise_configurations.get(&step.configuration_id) {
                 Some(ExerciseConfiguration::SentenceTransformation(options)) => options

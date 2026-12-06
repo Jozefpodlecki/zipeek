@@ -41,6 +41,9 @@ pub struct ReportingPeriod {
     pub end_ms: Option<i64>,
 }
 
+pub use super::history_query::{HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek};
+use super::history_query::{history_calendar_sql, history_page_sql};
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "query", rename_all = "snake_case")]
 pub enum LearningQuery {
@@ -94,7 +97,15 @@ pub enum LearningQuery {
     },
     History {
         period: ReportingPeriod,
+        filter: HistoryFilter,
         before: Option<(i64, String)>,
+        at_or_before: Option<(i64, String)>,
+        page_size: HistoryPageSize,
+    },
+    HistoryCalendar {
+        period: ReportingPeriod,
+        filter: HistoryFilter,
+        week: HistoryWeek,
     },
     Evidence {
         before: Option<(i64, String)>,
@@ -127,7 +138,8 @@ impl LearningQuery {
             | Self::Skills { period }
             | Self::Games { period }
             | Self::StudySets { period }
-            | Self::History { period, .. } => period,
+            | Self::History { period, .. }
+            | Self::HistoryCalendar { period, .. } => period,
             _ => &all,
         };
         let start = period.start_ms.unwrap_or(1);
@@ -215,7 +227,19 @@ ORDER BY d.local_day
             }
             Self::Games { .. } => "SELECT g.game_type AS name, count(*)::INTEGER AS sessions, sum(g.rounds)::INTEGER AS rounds, sum(g.correct_rounds)::INTEGER AS correct FROM learning_games g JOIN events e ON e.event_id=g.event_id GROUP BY g.game_type ORDER BY sessions DESC,name".into(),
             Self::StudySets { .. } => format!("SELECT s.set_id, s.title, s.set_kind, s.item_count, e.completed_at_ms::DOUBLE AS completed_at_ms FROM learning_study_sets s JOIN events e ON e.event_id=s.event_id ORDER BY e.completed_at_ms DESC,e.event_id DESC LIMIT {PAGE_SIZE}"),
-            Self::History { before, .. } | Self::Evidence { before } | Self::Collections { before } => {
+            Self::History { before, at_or_before, page_size, filter, .. } => {
+                history_page_sql(
+                    filter,
+                    before.as_ref(),
+                    at_or_before.as_ref(),
+                    *page_size,
+                    &mut parameters,
+                )?
+            }
+            Self::HistoryCalendar { filter, week, .. } => {
+                history_calendar_sql(filter, week, &mut parameters)?
+            }
+            Self::Evidence { before } | Self::Collections { before } => {
                 let (time, id) = before.clone().unwrap_or((zipeek_pedagogy::learning::MAX_TIMESTAMP_MS, "~".into()));
                 parameters.extend([json!(time),json!(time),json!(id)]);
                 let filter=if matches!(self,Self::Collections {..}) {"kind='study_set' AND "}else{""};

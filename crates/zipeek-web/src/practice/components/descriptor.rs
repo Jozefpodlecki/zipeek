@@ -40,12 +40,13 @@ const fn from_definition(entry: ExerciseDefinition) -> ExerciseDescriptor {
         },
     }
 }
-pub(super) static EXERCISES: [ExerciseDescriptor; 20] = [
+pub(super) static EXERCISES: [ExerciseDescriptor; 21] = [
     from_definition(definition::BUILD_HANZI),
     from_definition(definition::WRITE_HANZI),
     from_definition(definition::MATCHING),
     from_definition(definition::MULTIPLE_CHOICE),
     from_definition(definition::SENTENCE_TRANSLATION),
+    from_definition(definition::PHRASE_BUILDER),
     from_definition(definition::STORY_BUILDER),
     from_definition(definition::READING_COMPREHENSION),
     from_definition(definition::CONVERSATION_PRACTICE),

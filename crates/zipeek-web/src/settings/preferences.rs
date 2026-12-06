@@ -1,3 +1,4 @@
+use crate::platform::storage::StorageGeneration;
 use crate::platform::image_generation::DEFAULT_URL;
 use crate::platform::image_generation::validate_api_url;
 use crate::speech::{SttProvider, TtsProvider};
@@ -295,7 +296,7 @@ impl Default for Preferences {
             character_size: "normal".to_owned(),
             exercise_hanzi_size: ExerciseHanziSize::default(),
             exercise_hanzi_spacing: ExerciseHanziSpacing::default(),
-            ambient_practice_vocabulary: false,
+            ambient_practice_vocabulary: true,
             matching_mistake_tolerance: 0,
             hanzi_animation_speed: HanziAnimationSpeed::Normal,
             learning_history_enabled: false,
@@ -329,12 +330,14 @@ impl Preferences {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreferencesStore {
     storage: Storage,
+    generation: Option<StorageGeneration>,
 }
 
 impl PreferencesStore {
-    pub fn new(storage: &Storage) -> Self {
+    pub fn new(storage: &Storage, generation: Option<StorageGeneration>) -> Self {
         Self {
             storage: storage.clone(),
+            generation,
         }
     }
 
@@ -356,6 +359,7 @@ impl PreferencesStore {
     }
 
     pub fn read_checked(&self) -> Result<Preferences, String> {
+        self.ensure_current()?;
         match self.storage.get_item(KEY) {
             Ok(Some(raw)) => {
                 Preferences::parse(&raw).map_err(|error| format!("Invalid preferences: {error}"))
@@ -366,6 +370,7 @@ impl PreferencesStore {
     }
 
     pub fn ensure_initialized(&self) -> Result<(), String> {
+        self.ensure_current()?;
         match self.storage.get_item(KEY) {
             Ok(Some(_)) => Ok(()),
             Ok(None) => self.write(&Preferences::default()),
@@ -379,7 +384,15 @@ impl PreferencesStore {
         self.write(&settings)
     }
 
+    fn ensure_current(&self) -> Result<(), String> {
+        if let Some(generation) = &self.generation {
+            generation.ensure_current().map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+
     fn write(&self, settings: &Preferences) -> Result<(), String> {
+        self.ensure_current()?;
         let json = serde_json::to_string(settings)
             .map_err(|error| format!("Cannot serialize preferences: {error}"))?;
         self.storage
@@ -392,6 +405,10 @@ impl PreferencesStore {
 pub struct PreferencesService(PreferencesStore);
 
 impl PreferencesService {
+    pub fn ensure_current(&self) -> Result<(), String> {
+        self.0.ensure_current()
+    }
+
     pub fn new(store: PreferencesStore) -> Self {
         Self(store)
     }

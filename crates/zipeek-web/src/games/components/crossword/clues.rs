@@ -39,7 +39,7 @@ pub fn crossword_clues(props: &CrosswordCluesProps) -> Html {
                                     "focus-visible:outline-offset-2",
                                     "focus-visible:outline-brand-action",
                                     if active { classes!("!border-accent", "!border-l-accent", "!bg-[color-mix(in_srgb,var(--accent)_16%,var(--surface))]") } else { Classes::new() },
-                                    if completed { classes!("disabled:cursor-default", "disabled:border-line", "disabled:bg-[color-mix(in_srgb,var(--surface)_90%,var(--raised))]", "disabled:text-muted", "disabled:opacity-55") } else { Classes::new() },
+                                    if completed { classes!("disabled:cursor-theme-default", "disabled:border-line", "disabled:bg-[color-mix(in_srgb,var(--surface)_90%,var(--raised))]", "disabled:text-muted", "disabled:opacity-55") } else { Classes::new() },
                                 );
                     html! {
                         <button

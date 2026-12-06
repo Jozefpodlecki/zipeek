@@ -23,6 +23,7 @@ pub struct GenerationRequest<'a> {
     pub narrative: NarrativeSettings,
     pub narrative_patterns: GrammarSelection,
     pub image_options: ImageVocabularyOptions,
+    pub phrase_options: zipeek_exercises::phrase_builder::PhraseOptions,
 }
 
 pub struct GenerationServices<'a> {
@@ -40,6 +41,7 @@ pub enum GenerationKind {
     ReadingComprehension,
     ConversationPractice,
     SentenceTranslation,
+    PhraseBuilder,
     SentenceTransformation,
     ImageVocabulary,
 }
@@ -55,6 +57,7 @@ impl TryFrom<&str> for GenerationKind {
             "conversation-practice" => Ok(Self::ConversationPractice),
             "sentence-transformation" => Ok(Self::SentenceTransformation),
             "sentence-translation" => Ok(Self::SentenceTranslation),
+            "phrase-builder" => Ok(Self::PhraseBuilder),
             "image-vocabulary" => Ok(Self::ImageVocabulary),
             _ => Err(GenerationError::UnsupportedExercise),
         }

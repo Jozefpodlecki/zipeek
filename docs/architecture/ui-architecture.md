@@ -11,6 +11,8 @@ The root application owns durable cross-route services and readiness boundaries.
 
 Read [state ownership](ui-state-ownership.md), [Browse state](ui-browse-state.md), [system architecture](architecture.md) and [shared Practice exercise foundation](../learning-practice/practice/shared-exercise-foundation.md) before changing providers.
 
+Shared icon-control utility groups in `zipeek-ui::icon_control` are reused by the Practice recovery and confirmation controls. The private `zipeek-games::presentation` module owns the segmented outcome display with typed, domain-neutral states; Icon Pairs maps its own outcomes to those states. No dependency direction changes. These are focused reuse steps, not a completed shared component consolidation.
+
 ## Web source layout
 
 The web crate is organized by domain. `app/` owns startup, routing, composition and the shell. The root library exposes only the `run` entry point. Module declarations and the binary entry point are unconditional; build this browser-only crate for `wasm32-unknown-unknown` and exclude it from native workspace checks. Feature roots include `dictionary/`, `practice/`, `courses/`, `games/`, `hanzi/`, `speech/`, `translation/`, `statistics/`, `simulator/`, `word_sets/`, `character_sets/`, `appearance/`, `settings/`, `profile/`, `home/` and `documents/`. `platform/` owns browser/desktop integration, database access, AI, image generation, storage and diagnostic tools. `shared/` owns reusable UI and notifications. State, persistence, hooks and presentation live with their domain rather than in crate-root technical layers. Keep local implementation modules private and expose only consumed interfaces. Do not recreate root-level `pages`, `components`, `services`, `reducers`, `hooks`, `models` or `contexts` aggregators.
@@ -128,3 +130,7 @@ Workspace route entrance uses opacity-only motion to avoid translated layout ove
 ## Shared presentation inventory
 
 Existing `zipeek-ui` owns configuration sections/fields/option groups, status notices and stroke progress. `zipeek-web/src/shared/ui` owns confirmation dialogs, drawers, input, loader, scroller and feedback (empty/error/inline error and technical details). Extend these owners before adding generic controls; game components cannot depend on the web crate. Candidate extraction of icon controls and segmented outcomes requires a separate adoption and accessibility check. No shared UI API changes in this checkpoint.
+
+### Theme cursor tokens
+
+`styles/cursor_tokens.css` belongs to the Appearance preset contract (`data-theme-preset`), not the category/topic resolver in `zipeek-themes`. It uses local embedded fixed-size SVG artwork and native cursor fallbacks. Tailwind `cursor-theme-default`, `cursor-theme-pointer`, `cursor-theme-grab`, `cursor-theme-grabbing` and `cursor-theme-writing` utilities preserve explicit interaction variants; preset previews reuse the same artwork token. Theme changes require no additional context, persisted preference, event listener or worker. Native cursor support and hotspot alignment require browser acceptance.

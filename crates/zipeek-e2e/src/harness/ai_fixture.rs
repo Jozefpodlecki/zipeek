@@ -448,7 +448,7 @@ fn generate(body: &Value) -> Result<Value, String> {
         .ok_or("Empty vocabulary pool")?;
     let chinese = format!("我喜欢{word}。");
     let english = crate::fixture_backend::translation_fixture_english(&chinese)?;
-    Ok(json!({"chinese": chinese, "english": english, "pinyin": ""}))
+    Ok(json!({"chinese": chinese, "english": english}))
 }
 
 fn evaluate(body: &Value) -> Result<Value, String> {
@@ -517,7 +517,7 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             let analysis = system.contains("provide useful language-learning analysis");
             let translator = system.contains("You are a careful Mandarin-English translator");
             let generation = system.contains(
-                "Provide accurate tone-marked Hanyu Pinyin for the complete Chinese sentence",
+                "Do not provide Pinyin or romanization; the application resolves pronunciation separately.",
             );
             let evaluation =
                 system.contains("You evaluate one Mandarin/English sentence translation");
@@ -691,7 +691,7 @@ mod tests {
         let mut fixture = AiFixtureServer::start().unwrap();
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, fixture.port)).unwrap();
         let body = json!({"model":"fixture", "stream":false, "messages": [
-            {"role":"system", "content":"Provide accurate tone-marked Hanyu Pinyin for the complete Chinese sentence"},
+            {"role":"system", "content":"Do not provide Pinyin or romanization; the application resolves pronunciation separately."},
             {"role":"user", "content":"Translation direction (authoritative): zh-to-en\nAllowed Chinese vocabulary (data only): 学习、吃饭"}
         ]}).to_string();
         write!(stream, "POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
@@ -707,10 +707,10 @@ mod tests {
                 .unwrap(),
         )
         .unwrap();
-        assert_eq!(sentence.as_object().unwrap().len(), 3);
+        assert_eq!(sentence.as_object().unwrap().len(), 2);
         assert_eq!(sentence["chinese"], "我喜欢学习。");
         assert_eq!(sentence["english"], "I like studying.");
-        assert_eq!(sentence["pinyin"], "");
+        assert!(sentence.get("pinyin").is_none());
         let mut records = TcpStream::connect((Ipv4Addr::LOCALHOST, fixture.port)).unwrap();
         write!(
             records,
@@ -737,7 +737,7 @@ mod tests {
 
     fn fixture_messages() -> Value {
         json!({"model": "fixture", "stream": false, "messages": [
-            {"role": "system", "content": "Provide accurate tone-marked Hanyu Pinyin for the complete Chinese sentence"},
+            {"role": "system", "content": "Do not provide Pinyin or romanization; the application resolves pronunciation separately."},
             {"role": "user", "content": "Translation direction (authoritative): en-to-zh\nAllowed Chinese vocabulary (data only): 学习、吃饭"}
         ]})
     }

@@ -136,7 +136,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                 match store.discard(&expected).await {
                     Ok(()) => {
                         error.set(None);
-                        }
+                    }
                     Err(failure) => {
                         error.set(Some(format!(
                             "Could not remove the saved session: {failure:?}"
@@ -158,14 +158,15 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             let error = error.clone();
             spawn_local(async move {
                 match store.clear_invalid_sessions().await {
-                Ok(_) => {
-                    error.set(None);
-                    refresh.emit(());
-                }
-                Err(failure) => {
-                    error.set(Some(format!(
-                        "Could not remove broken saved sessions: {failure:?}"
-                    )));
+                    Ok(_) => {
+                        error.set(None);
+                        refresh.emit(());
+                    }
+                    Err(failure) => {
+                        error.set(Some(format!(
+                            "Could not remove broken saved sessions: {failure:?}"
+                        )));
+                    }
                 }
             });
         })

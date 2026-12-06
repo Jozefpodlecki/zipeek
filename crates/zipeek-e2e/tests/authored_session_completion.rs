@@ -116,37 +116,42 @@ async fn add_tiles(driver: &WebDriver, root: &str, words: &[&str]) -> HarnessRes
     Ok(())
 }
 
+async fn grade_cloze(driver: &WebDriver) -> HarnessResult<()> {
+    let prompt = driver
+        .query_single("[data-practice-authored-exercise]")
+        .await?
+        .text()
+        .await?;
+    let word = if prompt.contains("I bought a book yesterday") {
+        "買"
+    } else if prompt.contains("I study Chinese every day") {
+        "學習"
+    } else if prompt.contains("This cup of tea is too hot") {
+        "熱"
+    } else {
+        return Err(format!("Unknown cloze prompt: {prompt}").into());
+    };
+    driver
+        .query_single("#authored-hanzi-response")
+        .await?
+        .send_keys(word)
+        .await?;
+    driver
+        .click("[data-practice-authored-exercise] button[type='submit']:not([disabled])")
+        .await?;
+    driver
+        .query_with_text(
+            "[data-practice-authored-exercise] [data-practice-feedback]",
+            "Correct",
+        )
+        .await?;
+    Ok(())
+}
+
 async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
     match exercise {
         Exercise::FillBlank => {
-            let prompt = driver
-                .query_single("[data-practice-authored-exercise]")
-                .await?
-                .text()
-                .await?;
-            let word = if prompt.contains("I bought a book yesterday") {
-                "買"
-            } else if prompt.contains("I study Chinese every day") {
-                "學習"
-            } else if prompt.contains("This cup of tea is too hot") {
-                "熱"
-            } else {
-                return Err(format!("Unknown cloze prompt: {prompt}").into());
-            };
-            driver
-                .query_single("#authored-hanzi-response")
-                .await?
-                .send_keys(word)
-                .await?;
-            driver
-                .click("[data-practice-authored-exercise] button[type='submit']:not([disabled])")
-                .await?;
-            driver
-                .query_with_text(
-                    "[data-practice-authored-exercise] [data-practice-feedback]",
-                    "Correct",
-                )
-                .await?;
+            grade_cloze(driver).await?;
             driver
                 .click("[data-practice-authored-exercise] [data-practice-feedback] button")
                 .await?;
@@ -376,6 +381,95 @@ async fn mistake_session(ctx: ScenarioContext) -> HarnessResult<()> {
     complete(ctx, Exercise::SpotMistake).await
 }
 
+#[derive(serde::Deserialize)]
+struct SessionProbe {
+    current: Option<usize>,
+    revision: Option<u64>,
+    observations: usize,
+}
+
+async fn session_probe(driver: &WebDriver) -> HarnessResult<SessionProbe> {
+    Ok(driver
+        .execute(
+            include_str!("../fixtures/browser_probes/practice/session_snapshot.js"),
+            vec![],
+        )
+        .await?
+        .convert::<SessionProbe>()?)
+}
+
+async fn concurrent_cloze_continue(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/settings?section=learning").await?;
+    driver.click("[data-personal-learning-history-toggle]").await?;
+    driver.query_with_text("[data-learning-recording-status]", "Learning is enabled").await?;
+    let total = launch(&ctx, Exercise::FillBlank).await?;
+    zipeek_e2e::e2e_ensure!(total >= 2);
+    grade_cloze(driver).await?;
+    let url = driver.current_url().await?;
+    let original = driver.window().await?;
+    let other = driver.new_tab().await?;
+    driver.switch_to_window(other.clone()).await?;
+    driver.goto(url.as_str()).await?;
+    driver.query_with_text("[data-practice-step-progress]", &format!("Exercise 1 of {total}")).await?;
+    grade_cloze(driver).await?;
+    let before = session_probe(driver).await?;
+    zipeek_e2e::e2e_ensure_eq!(before.current, Some(0));
+    driver.switch_to_window(original.clone()).await?;
+    let held = driver.execute_async(
+        include_str!("../fixtures/browser_probes/practice/hold_session_lock.js"), vec![],
+    ).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(held);
+    let continue_selector = "[data-practice-authored-exercise] [data-practice-feedback] button";
+    driver.click(continue_selector).await?;
+    driver.switch_to_window(other.clone()).await?;
+    driver.click(continue_selector).await?;
+    let queued = driver.execute_async(
+        include_str!("../fixtures/browser_probes/practice/await_session_lock_contenders.js"), vec![],
+    ).await?.convert::<bool>()?;
+    driver.switch_to_window(original.clone()).await?;
+    driver.execute("window.releasePracticeMutationLock();", vec![]).await?;
+    zipeek_e2e::e2e_ensure!(queued, "Both Continue actions must queue behind the same lock");
+    for window in [original.clone(), other.clone()] {
+        driver.switch_to_window(window).await?;
+        driver.query_with_text("[data-practice-step-progress]", &format!("Exercise 2 of {total}")).await?;
+        let saved = session_probe(driver).await?;
+        zipeek_e2e::e2e_ensure_eq!(saved.current, Some(1));
+        zipeek_e2e::e2e_ensure_eq!(saved.observations, 1);
+        zipeek_e2e::e2e_ensure_eq!(saved.revision, before.revision.map(|revision| revision + 1));
+    }
+    driver.close_window().await?;
+    driver.switch_to_window(original).await?;
+    // Simulate a missing journal write after durable exercise progress.
+    let removed = driver
+        .execute(
+            include_str!("../fixtures/browser_probes/practice/remove_observation.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(removed);
+    for index in 2..=total {
+        driver
+            .query_with_text(
+                "[data-practice-step-progress]",
+                &format!("Exercise {index} of {total}"),
+            )
+            .await?;
+        answer(driver, Exercise::FillBlank).await?;
+    }
+    driver.query_single("[data-practice-local-summary]").await?;
+    let reconciled = driver
+        .execute_async(
+            include_str!("../fixtures/browser_probes/practice/await_reconciled_completion.js"),
+            vec![serde_json::json!(total)],
+        )
+        .await?
+        .convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(reconciled, "Finalisation must repair missing evidence before removing the session");
+    Ok(())
+}
+
 #[tokio::test]
 async fn authored_session_completion() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
@@ -396,6 +490,9 @@ async fn authored_session_completion() -> HarnessResult<()> {
         .await?;
     harness
         .run("spot-mistake-all-rounds-cleanup", mistake_session)
+        .await?;
+    harness
+        .run("cloze-concurrent-continue", concurrent_cloze_continue)
         .await?;
     harness.finish().await
 }

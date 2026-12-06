@@ -11,6 +11,7 @@ use crate::practice::state::setup_flow::PracticeSetupAction;
 pub struct TranslationSettingsProps {
     pub direction: TranslationDirection,
     pub show_pinyin: bool,
+    pub show_slots: bool,
     pub highlight_boundary_words: bool,
     pub play_source_audio: bool,
     pub on_action: Callback<PracticeSetupAction>,
@@ -21,6 +22,7 @@ pub fn translation_settings(props: &TranslationSettingsProps) -> Html {
     let on_pinyin = props
         .on_action
         .reform(PracticeSetupAction::SetTranslationShowPinyin);
+    let on_slots = props.on_action.reform(PracticeSetupAction::SetTranslationShowSlots);
     let on_boundary = props
         .on_action
         .reform(PracticeSetupAction::SetTranslationHighlightBoundaryWords);
@@ -40,6 +42,7 @@ pub fn translation_settings(props: &TranslationSettingsProps) -> Html {
             </fieldset>
             <div class="space-y-2">
                 <ConfigSwitch label="Show pinyin beneath Chinese source sentences" checked={props.show_pinyin} on_change={on_pinyin} />
+                <ConfigSwitch label="Show answer slots" checked={props.show_slots} on_change={on_slots} />
                 <ConfigSwitch label="Highlight first and last words" checked={props.highlight_boundary_words} on_change={on_boundary} />
                 <ConfigSwitch label="Enable audio playback for Chinese source sentences" checked={props.play_source_audio} on_change={on_audio} />
             </div>

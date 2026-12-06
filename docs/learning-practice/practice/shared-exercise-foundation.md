@@ -114,7 +114,7 @@ Translate Sentence and Transform Sentence share SentencePrompt, SentenceWordBank
 
 ## Translation, Transformation and Sentence Builder share the sentence prompt, word bank/drop zone, movement controls and actions. Their reducers and grading remain independent. See [AI capability audit](ai-capability-audit.md).
 
-Global exercise typography uses the size and character spacing preferences in Settings > Exercises. The paused-session reminder uses a compact bottom-left layout and separates its progress counter from the fill. Dismissal distinguishes a saved session identity, invalid records and an inventory failure; a dismissed inventory failure does not suppress a subsequent invalid-record warning.
+Global exercise typography uses the size and character spacing preferences in Settings > Exercises. The paused-session reminder uses a compact bottom-left layout and separates its progress counter from the fill. Dismissal distinguishes a saved session identity, invalid records and an inventory failure; a dismissed inventory failure does not suppress a subsequent invalid-record warning. Both the shell reminder and setup recovery controller await the locked invalid-session cleanup, refresh inventory on success, and display the existing contextual error on failure.
 
 Listening uses one generic instruction, provider-resolved playback and an optional genuine waveform. Quiz and Listening answer tiles share semantic theme tokens for correct, incorrect and inactive choices. Completion actions are compact and accessible; replay uses the saved session configuration rather than returning to setup. The initial preparation surface uses the shared spinner and pending exchanges retain the outgoing exercise.
 

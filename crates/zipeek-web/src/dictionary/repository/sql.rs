@@ -184,12 +184,8 @@ pub fn word_at_offset(offset: u32, exclusions: &BTreeSet<WordId>) -> (String, Ve
 
 pub const AMBIENT_VOCABULARY: &str = r#"
 SELECT simplified
-FROM (
-    SELECT DISTINCT simplified
-    FROM lexical_entries
-    WHERE length(simplified) BETWEEN 1 AND 4
-        AND regexp_full_match(simplified, '[一-龯㐀-䶿]+')
-) AS candidates
-ORDER BY random()
-LIMIT 100
+FROM lexical_entries
+WHERE length(simplified) BETWEEN 1 AND 4
+    AND regexp_full_match(simplified, '[一-龯㐀-䶿]+')
+LIMIT 256
 "#;

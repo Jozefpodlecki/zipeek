@@ -12,7 +12,7 @@ The compact utility uses a language swap control, contextual model-configuration
 
 Under Practice -> Advanced, select **Sentence Translation** as the only exercise, select a vocabulary source, translation direction (Chinese to English, English to Chinese, or Mixed) and five, ten or Endless questions. The launch creates a UUID-backed record at `#/practice/session/<id>`; it does not require AI model or endpoint fields inside the exercise.
 
-Generated questions use a seeded sample of at most ten distinct eligible source words. The generation prompt requests a Chinese sentence, English translation and tone-marked pinyin. Zipeek validates the response, constructs the ordered answer and shuffled word bank, and persists the generated instance. Repeated words retain distinct occurrence identities. The UI exposes stable tile IDs for interaction, with optional boundary hints; it does not expose canonical answer positions. Deterministic browser tests use their own fixture answer and visible tile text. These checks do not certify linguistic quality.
+Generated questions use a seeded sample of at most ten distinct eligible source words. The generation prompt and structured schema request only a Chinese sentence and English translation. After validation, the web application resolves Pinyin from dictionary word and character candidates. If a reading cannot be established for every Hanzi, the complete sentence hint is omitted. Saved sentence readings remain unchanged. Zipeek validates the response, constructs the ordered answer and shuffled word bank, and persists the generated instance. Repeated words retain distinct occurrence identities. The UI exposes stable tile IDs for interaction, with optional boundary hints; it does not expose canonical answer positions. Deterministic browser tests use their own fixture answer and visible tile text. These checks do not certify linguistic quality.
 
 The learner assembles the translation, submits it for AI evaluation and sees feedback before advancing. Fixed runs stop at five or ten questions; Endless continues until explicitly finished. Reload and navigation can restore saved unfinished questions. Completion removes the temporary record and explains that results are not durably retained.
 
@@ -33,3 +33,7 @@ The inspected but browser-unverified source includes an unverified opt-in Practi
 - Deterministic HTTP and actual server-backed realtime Chrome tests: `crates/zipeek-e2e/tests/translation_fixture.rs` and `translation_realtime.rs`. `ai_learner.rs` is optional live-model acceptance.
 
 See [current validation](../../project-management/current.md) before claiming the latest Practice integration is browser-verified.
+
+## Optional answer slots (R816 WIP)
+
+Tile-mode Translate Sentence can optionally display the required tile count through shared answer slots. The existing translation directions, saved-sentence preparation and AI assessment remain unchanged. Phrase Builder uses the same interaction component with a separate deterministic assessor and dictionary-only reading enrichment.

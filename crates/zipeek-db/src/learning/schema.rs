@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS learning_events (
     local_day DATE NOT NULL,
     source VARCHAR NOT NULL,
     context VARCHAR,
-    evidence_json VARCHAR NOT NULL
+    evidence_json VARCHAR NOT NULL,
+    summary_json VARCHAR NOT NULL CHECK (length(summary_json) <= 4096)
 );
 
 CREATE TABLE IF NOT EXISTS learning_attempts (
@@ -135,9 +136,10 @@ INSERT INTO learning_events (
     local_day,
     source,
     context,
-    evidence_json
+    evidence_json,
+    summary_json
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 "#;
 
 pub const INSERT_ATTEMPT: &str = r#"

@@ -157,6 +157,7 @@ impl WordSetRepository {
     }
 
     pub fn set_active_dictionary_set(&self, id: Option<&WordSetId>) -> Result<(), String> {
+        self.preferences.ensure_current()?;
         word_sets::set_active_dictionary_set(&self.storage, id)
     }
 
@@ -170,9 +171,11 @@ impl WordSetRepository {
         F: FnOnce() -> Fut + 'static,
         Fut: Future<Output = Result<T, String>> + 'static,
     {
+        let preferences = self.preferences.clone();
         let locks = self.locks.as_ref().map_err(|error| WordSetError::Lock(error.clone()))?;
         locks
             .exclusive(LOCK_NAME, move || async move {
+                preferences.ensure_current().map_err(WordSetError::Storage)?;
                 task().await.map_err(WordSetError::Storage)
             })
             .await
@@ -190,6 +193,7 @@ impl WordSetRepository {
             return Ok(local.unwrap_or_default());
         }
         let database = self.read_database().await?;
+        self.preferences.ensure_current()?;
         let sets = choose_snapshot(local.as_ref(), database.as_ref())?;
         if enabled {
             if database.is_none() {
@@ -197,6 +201,7 @@ impl WordSetRepository {
                 self.replace_database(None, Some(sets.clone())).await?;
             }
             if local.is_some() {
+                self.preferences.ensure_current()?;
                 self.storage
                     .remove_item(word_sets::KEY)
                     .map_err(zipeek_services::message)?;
@@ -210,6 +215,7 @@ impl WordSetRepository {
             }
         }
         if pending || local.is_some() || database.is_none() {
+            self.preferences.ensure_current()?;
             self.storage
                 .remove_item(TRANSFER_KEY)
                 .map_err(zipeek_services::message)?;
@@ -226,6 +232,7 @@ impl WordSetRepository {
     }
 
     fn write_local(&self, sets: &[UserWordSet]) -> Result<(), String> {
+        self.preferences.ensure_current()?;
         word_sets::write(&self.storage, sets)?;
         if self.read_local()?.as_deref() != Some(sets) {
             return Err("Local Word Set read-back mismatch".into());
@@ -234,12 +241,17 @@ impl WordSetRepository {
     }
 
     fn mark_transfer(&self) -> Result<(), String> {
+        self.preferences.ensure_current()?;
         self.storage
             .set_item(TRANSFER_KEY, "pending")
             .map_err(zipeek_services::message)
     }
 
     fn publish_revision(&self) {
+        if let Err(error) = self.preferences.ensure_current() {
+            log::warn!("Skipping obsolete Word Set notification: {error}");
+            return;
+        }
         match word_sets::generate_id().and_then(|revision| {
             self.storage
                 .set_item(REVISION_KEY, revision.as_str())
@@ -262,6 +274,7 @@ impl WordSetRepository {
         expected: Option<Vec<UserWordSet>>,
         replacement: Option<Vec<UserWordSet>>,
     ) -> Result<(), String> {
+        self.preferences.ensure_current()?;
         let change = ReplaceWordSets {
             expected,
             replacement,
@@ -269,7 +282,8 @@ impl WordSetRepository {
         self.database
             .replace_word_sets(change)
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.to_string())?;
+        self.preferences.ensure_current()
     }
 }
 

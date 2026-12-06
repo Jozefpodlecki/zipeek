@@ -20,10 +20,10 @@ pub fn config_switch(props: &ConfigSwitchProps) -> Html {
     let onchange = props
         .on_change
         .reform(|event: Event| event.target_unchecked_into::<HtmlInputElement>().checked());
-    html! { <label class="flex min-h-9 cursor-pointer items-center justify-between gap-4 rounded-lg border border-line px-2.5 py-1.5">
+    html! { <label class="flex min-h-9 cursor-theme-pointer items-center justify-between gap-4 rounded-lg border border-line px-2.5 py-1.5">
         <span class="min-w-0"><span class="block font-medium">{&props.label}</span>
         if !props.description.is_empty() { <span class="block text-xs text-muted">{&props.description}</span> }</span>
-        <input type="checkbox" role="switch" checked={props.checked} {onchange} class="relative h-[1.375rem] w-10 shrink-0 cursor-pointer appearance-none rounded-full border border-line bg-raised after:absolute after:left-[.15rem] after:top-[.15rem] after:size-[.95rem] after:rounded-full after:bg-ink after:content-[''] checked:border-accent checked:bg-accent-soft checked:after:left-[1.2rem] checked:after:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        <input type="checkbox" role="switch" checked={props.checked} {onchange} class="relative h-[1.375rem] w-10 shrink-0 cursor-theme-pointer appearance-none rounded-full border border-line bg-raised after:absolute after:left-[.15rem] after:top-[.15rem] after:size-[.95rem] after:rounded-full after:bg-ink after:content-[''] checked:border-accent checked:bg-accent-soft checked:after:left-[1.2rem] checked:after:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             data-practice-option={props.marker.practice_id()}
             data-practice-retry-incorrect={(props.marker == SwitchMarker::Retry).then_some("")}
             data-practice-show-audio={(props.marker == SwitchMarker::Audio).then_some("")}
@@ -217,8 +217,8 @@ pub fn config_radio(props: &ConfigRadioProps) -> Html {
     let onchange = props.on_select.reform(|_: Event| ());
     let marker = |kind| (props.marker == kind).then(|| props.id.clone());
     html! {
-        <label class={classes!("relative", "flex", "min-h-9", "cursor-pointer", "gap-2.5", "rounded-lg", "border", "border-line", "bg-surface", "px-3", "py-1.5", "[overflow-wrap:anywhere]", "has-[:checked]:border-accent", "has-[:checked]:bg-accent-soft", "has-[:focus-visible]:outline-2", "has-[:focus-visible]:outline-offset-2", "has-[:focus-visible]:outline-accent", if props.compact { "min-w-11 flex-auto items-center justify-center text-center" } else { "items-start" })}>
-            <input type="radio" class="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0" name={props.name.clone()} value={props.id.clone()} checked={props.checked} {onchange}
+        <label class={classes!("relative", "flex", "min-h-9", "cursor-theme-pointer", "gap-2.5", "rounded-lg", "border", "border-line", "bg-surface", "px-3", "py-1.5", "[overflow-wrap:anywhere]", "has-[:checked]:border-accent", "has-[:checked]:bg-accent-soft", "has-[:focus-visible]:outline-2", "has-[:focus-visible]:outline-offset-2", "has-[:focus-visible]:outline-accent", if props.compact { "min-w-11 flex-auto items-center justify-center text-center" } else { "items-start" })}>
+            <input type="radio" class="absolute inset-0 m-0 h-full w-full cursor-theme-pointer opacity-0" name={props.name.clone()} value={props.id.clone()} checked={props.checked} {onchange}
                 data-listening-visibility={marker(RadioMarker::Listening)}
                 data-writing-guidance-option={marker(RadioMarker::WritingGuidance)}
                 data-writing-mode={marker(RadioMarker::WritingMode)}

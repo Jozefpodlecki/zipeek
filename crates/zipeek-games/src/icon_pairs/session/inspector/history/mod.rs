@@ -124,6 +124,7 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
     ];
     let on_previous = props.on_change.reform(move |_: MouseEvent| query.previous());
     let on_next = props.on_change.reform(move |_: MouseEvent| query.next());
+    let pagination_class = classes!(CONTROL_CLASS, "border-line", "hover:bg-raised");
     html! {
         <div class="space-y-2" data-icon-pairs-history-page={query.page.saturating_add(1).to_string()}>
             <div class="flex flex-wrap gap-1" role="group" aria-label="History outcome filter">
@@ -132,7 +133,11 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
                     let label = format!("{} history outcomes", filter.label());
                     let class = classes!(
                         CONTROL_CLASS,
-                        if selected { "border-accent bg-accent-soft" } else { "border-line hover:bg-raised" },
+                        if selected {
+                            classes!("border-accent", "bg-accent-soft")
+                        } else {
+                            classes!("border-line", "hover:bg-raised")
+                        },
                     );
                     let onclick = props.on_change.reform(move |_: MouseEvent| query.filtered(filter));
                     html! {
@@ -145,10 +150,10 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
             if has_previous || has_next {
                 <div class="flex justify-between gap-2 border-b border-line pb-2">
                     <span class="sr-only" role="status">{format!("History page {}", query.page.saturating_add(1))}</span>
-                    <button type="button" class={classes!(CONTROL_CLASS, "border-line hover:bg-raised")} aria-label="Previous history page" title="Previous history page" disabled={!has_previous} onclick={on_previous}>
+                    <button type="button" class={pagination_class.clone()} aria-label="Previous history page" title="Previous history page" disabled={!has_previous} onclick={on_previous}>
                         <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
                     </button>
-                    <button type="button" class={classes!(CONTROL_CLASS, "border-line hover:bg-raised")} aria-label="Next history page" title="Next history page" disabled={!has_next} onclick={on_next}>
+                    <button type="button" class={pagination_class} aria-label="Next history page" title="Next history page" disabled={!has_next} onclick={on_next}>
                         <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
                     </button>
                 </div>

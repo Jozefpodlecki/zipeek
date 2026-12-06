@@ -34,7 +34,7 @@ pub fn crossword_tile(props: &CrosswordTileProps) -> Html {
         "bg-surface",
         "text-ink",
         "border-line",
-        "cursor-grab",
+        "cursor-theme-grab",
         "hover:bg-[color-mix(in_srgb,var(--accent)_27%,var(--surface))]",
         "hover:border-accent",
         "flex",

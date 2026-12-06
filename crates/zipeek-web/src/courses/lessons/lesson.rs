@@ -173,7 +173,7 @@ fn pinyin_lesson_content(props: &PinyinLessonContentProps) -> Html {
                     <p class="leading-7">{lesson.explanation.clone()}</p>
                     {if groups_for(index).is_empty() { Html::default() } else { html! {
                         <details class="rounded-xl border border-line bg-raised p-3" aria-label="Pinyin sound reference">
-                            <summary class="cursor-pointer text-sm font-semibold">{"Sound reference"}</summary>
+                            <summary class="cursor-theme-pointer text-sm font-semibold">{"Sound reference"}</summary>
                             <div class="mt-3 grid gap-2 sm:grid-cols-2">
                             {for groups_for(index).iter().map(|group| html! {
                                 <div class="rounded-lg border border-line bg-raised p-3">

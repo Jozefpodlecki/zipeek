@@ -90,7 +90,7 @@ pub fn exercise_settings() -> Html {
                 <div class="flex flex-wrap justify-center gap-2">{for ["我", "正在", "学习", "中文"].into_iter().map(|word| html! { <span lang="zh-Hans" class={classes!(typography.tile(), "rounded-lg", "border", "border-line", "bg-raised", "px-3", "py-2")}>{word}</span> })}</div>
             </div>
             <label class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
-                <span>{"Ambient vocabulary during practice"}</span>
+                <span>{"Ambient Hanzi during Practice"}</span>
                 <input type="checkbox" checked={*ambient} onchange={toggle_ambient} class="size-4 accent-accent" />
             </label>
             if let Some(message) = error.as_ref() { <p role="alert">{message}</p> }

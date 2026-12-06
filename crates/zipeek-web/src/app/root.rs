@@ -3,7 +3,11 @@ use crate::home::LandingPage;
 use crate::platform::ai::AiRuntime;
 use crate::platform::performance_clock::PerformanceClock;
 use crate::platform::storage::use_local_storage;
-use crate::platform::storage::{AppStorageSession, personal_data::OpfsStore};
+use crate::platform::storage::{
+    AppStorageSession, StorageGeneration, finish_reset_onboarding, personal_data::OpfsStore,
+};
+use super::storage_lifecycle::{StorageLifecycle, use_storage_lifecycle};
+use super::error_page::ErrorPage;
 use crate::practice::PracticeProfilesStore;
 use crate::practice::PracticeSessionStore;
 use crate::settings::PREFERENCES_KEY;
@@ -33,6 +37,22 @@ use crate::word_sets::WordSetRepository;
 
 #[function_component(App)]
 pub fn app(props: &AppEnvironment) -> Html {
+    let lifecycle = use_storage_lifecycle(
+        props.window.clone(),
+        props.document.clone(),
+        props.storage_generation.clone(),
+    );
+    #[cfg(all(not(debug_assertions), not(feature = "release-e2e")))]
+    {
+        let document = props.document.clone();
+        let enabled = lifecycle == StorageLifecycle::Ready
+            && props.services.runtime() == zipeek_services::RuntimeKind::Browser;
+        use_effect_with(enabled, move |enabled| {
+            let deterrent = (*enabled)
+                .then(|| super::release_deterrent::ReleaseDeterrent::start(document));
+            move || drop(deterrent)
+        });
+    }
     {
         let window = props.window.clone();
         let storage = props.local_storage.clone();
@@ -51,6 +71,17 @@ pub fn app(props: &AppEnvironment) -> Html {
                 <EntryBoundary environment={props.clone()} />
             </DatabaseProvider>
         </HashRouter>
+    };
+    let application = match lifecycle {
+        StorageLifecycle::Ready => application,
+        StorageLifecycle::Reloading => html! {
+            <main role="status" class="flex min-h-dvh items-center justify-center text-ink">
+                {"Returning to onboarding…"}
+            </main>
+        },
+        StorageLifecycle::Unavailable(message) => html! {
+            <ErrorPage title={Some(AttrValue::from("Browser storage unavailable"))} message={Some(AttrValue::from(message))} />
+        },
     };
     let application = match props.services.runtime() {
         zipeek_services::RuntimeKind::Desktop => html! {
@@ -80,6 +111,7 @@ struct EntryProps {
 fn entry_boundary(props: &EntryProps) -> Html {
     let storage = use_local_storage();
     let route = use_route::<Route>();
+    let forced = use_state_eq(|| props.environment.reset_onboarding);
     let entered = use_state_eq(move || {
         [
             PREFERENCES_KEY,
@@ -93,18 +125,29 @@ fn entry_boundary(props: &EntryProps) -> Html {
     let home = matches!(route, Some(Route::Home));
     {
         let entered = entered.clone();
-        use_effect_with(home, move |home| {
-            if !home {
+        use_effect_with((home, *forced), move |(home, forced)| {
+            if !home && !forced {
                 entered.set(true);
             }
         });
     }
     let on_enter = {
         let entered = entered.clone();
-        Callback::from(move |_: MouseEvent| entered.set(true))
+        let forced = forced.clone();
+        let window = props.environment.window.clone();
+        Callback::from(move |_: MouseEvent| {
+            if *forced {
+                if let Err(error) = finish_reset_onboarding(&window) {
+                    log::error!("Could not complete reset onboarding: {error}");
+                    return;
+                }
+                forced.set(false);
+            }
+            entered.set(true);
+        })
     };
-    if home && !*entered {
-        html! { <LandingPage {on_enter} /> }
+    if *forced || (home && !*entered) {
+        html! { <LandingPage {on_enter} start_configuring={*forced} /> }
     } else {
         html! { <OperationalApplication environment={props.environment.clone()} /> }
     }
@@ -148,27 +191,29 @@ fn entry_providers(props: &CapabilityProvidersProps) -> Html {
     let environment = &props.environment;
     html! {
         <ContextProvider<Option<AppStorageSession>> context={environment.storage_session.clone()}>
-            <ContextProvider<web_sys::Window> context={environment.window.clone()}>
-                <ContextProvider<web_sys::Document> context={environment.document.clone()}>
-                    <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
-                        <ContextProvider<web_sys::Navigator> context={environment.navigator.clone()}>
-                            <ContextProvider<web_sys::Storage> context={environment.local_storage.clone()}>
-                                <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
-                                    <ContextProvider<WordSetRepository> context={environment.word_sets.clone()}>
-                                        <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
-                                            <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
-                                                <ContextProvider<zipeek_services::AppServices> context={environment.services.clone()}>
-                                                    {props.children.clone()}
-                                                </ContextProvider<zipeek_services::AppServices>>
-                                            </ContextProvider<AppNotifications>>
-                                        </ContextProvider<PerformanceClock>>
-                                    </ContextProvider<WordSetRepository>>
-                                </ContextProvider<PreferencesService>>
-                            </ContextProvider<web_sys::Storage>>
-                        </ContextProvider<web_sys::Navigator>>
-                    </ContextProvider<zipeek_browser::document::BrowserDocument>>
-                </ContextProvider<web_sys::Document>>
-            </ContextProvider<web_sys::Window>>
+            <ContextProvider<Option<StorageGeneration>> context={environment.storage_generation.clone()}>
+                <ContextProvider<web_sys::Window> context={environment.window.clone()}>
+                    <ContextProvider<web_sys::Document> context={environment.document.clone()}>
+                        <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
+                            <ContextProvider<web_sys::Navigator> context={environment.navigator.clone()}>
+                                <ContextProvider<web_sys::Storage> context={environment.local_storage.clone()}>
+                                    <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
+                                        <ContextProvider<WordSetRepository> context={environment.word_sets.clone()}>
+                                            <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
+                                                <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
+                                                    <ContextProvider<zipeek_services::AppServices> context={environment.services.clone()}>
+                                                        {props.children.clone()}
+                                                    </ContextProvider<zipeek_services::AppServices>>
+                                                </ContextProvider<AppNotifications>>
+                                            </ContextProvider<PerformanceClock>>
+                                        </ContextProvider<WordSetRepository>>
+                                    </ContextProvider<PreferencesService>>
+                                </ContextProvider<web_sys::Storage>>
+                            </ContextProvider<web_sys::Navigator>>
+                        </ContextProvider<zipeek_browser::document::BrowserDocument>>
+                    </ContextProvider<web_sys::Document>>
+                </ContextProvider<web_sys::Window>>
+            </ContextProvider<Option<StorageGeneration>>>
         </ContextProvider<Option<AppStorageSession>>>
     }
 }

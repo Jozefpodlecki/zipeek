@@ -109,7 +109,7 @@ pub fn export_buttons(props: &ExportButtonsProps) -> Html {
     html! {
         <details ref={menu.clone()} class="relative z-20 shrink-0">
             <summary data-debug-sql-export-menu="" aria-label="Export results" title="Export results"
-                class="grid size-8 cursor-pointer list-none place-items-center rounded-md border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                class="grid size-8 cursor-theme-pointer list-none place-items-center rounded-md border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
                 <Icon data={IconData::LUCIDE_DOWNLOAD} width="16" height="16" />
             </summary>
             <div class={classes!("absolute", "right-0", "min-w-28", "rounded-md", "border", "border-line", "bg-raised", "p-1", "shadow-lg", menu_position)}>

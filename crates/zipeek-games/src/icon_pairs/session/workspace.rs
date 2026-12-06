@@ -1,6 +1,8 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
+use crate::presentation::{OutcomeProgress, SegmentState};
+
 use super::super::contracts::AudioCommand;
 use super::super::round::{Outcome, Selection, Tile};
 use super::super::state::Session;
@@ -49,6 +51,14 @@ pub fn session_workspace(props: &SessionWorkspaceProps) -> Html {
         session.round.attempts()
     );
     let outcomes = session.round.outcomes();
+    let segments = (0..session.round.words().len())
+        .map(|slot| match outcomes.get(slot) {
+            Some(Outcome::Failed) => SegmentState::Failed,
+            Some(Outcome::Assisted) => SegmentState::Assisted,
+            Some(Outcome::Matched) => SegmentState::Matched,
+            None => SegmentState::Pending,
+        })
+        .collect::<Vec<_>>();
     let previous_history = session.previous_history();
     let key = format!("{:?}", session.board_identity());
     let next_label = if session.last_round() {
@@ -72,16 +82,8 @@ pub fn session_workspace(props: &SessionWorkspaceProps) -> Html {
             <span class="sr-only" role="status" aria-live="polite" data-icon-pairs-feedback="">{status}</span>
             <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 sm:px-5">
                 <div class="mx-auto my-auto flex w-full max-w-6xl flex-col gap-3">
-                    <div class="flex gap-1" role="group" aria-label="Round outcomes" data-icon-pairs-progress="">
-                        {for (0..session.round.words().len()).map(|slot| {
-                            let (label, color, mark) = match outcomes.get(slot).copied() {
-                                Some(Outcome::Failed) => ("Failed", "bg-raised text-danger border-danger", "×"),
-                                Some(Outcome::Assisted) => ("Assisted", "bg-accent-soft text-ink", "~"),
-                                Some(Outcome::Matched) => ("Matched", "bg-brand-action text-white", "✓"),
-                                None => ("Pending", "bg-raised text-muted", ""),
-                            };
-                            html! { <span class={format!("flex h-4 min-w-0 flex-1 items-center justify-center rounded-sm border border-line text-xs {color}")} title={label} aria-label={format!("Pair {}: {label}", slot + 1)} data-outcome={label}>{mark}</span> }
-                        })}
+                    <div data-icon-pairs-progress="">
+                        <OutcomeProgress {segments} label="Round outcomes" />
                     </div>
                     <div class="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,25%)]">
                         <Board {key} round={session.round.clone()} config={session.config} disabled={props.disabled} on_choose={props.on_choose.clone()} />

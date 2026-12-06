@@ -5,10 +5,18 @@ use super::config::{ConfigAction, GameConfig};
 use super::round::{Candidate, HistoryEntry, Outcome, Round, Selection, Tile};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PairResult {
+    pub hanzi: String,
+    pub pinyin: String,
+    pub icon_key: String,
+    pub dictionary_id: Option<i32>,
+    pub outcome: Outcome,
+    pub mistakes: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RoundResult {
-    pub words: Vec<String>,
-    pub matched_pairs: usize,
-    pub pair_attempts: usize,
+    pub pairs: Vec<PairResult>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -87,14 +95,14 @@ impl Session {
 
     pub fn result(&self) -> Option<RoundResult> {
         self.round.complete().then(|| RoundResult {
-            words: self
-                .round
-                .words()
-                .iter()
-                .map(|word| word.association.hanzi.to_owned())
-                .collect(),
-            matched_pairs: self.round.matched_count(),
-            pair_attempts: self.round.attempts(),
+            pairs: self.round.history().into_iter().map(|entry| PairResult {
+                hanzi: entry.candidate.association.hanzi.to_owned(),
+                pinyin: entry.candidate.reading,
+                icon_key: entry.candidate.association.icon_key.to_owned(),
+                dictionary_id: entry.candidate.dictionary.as_ref().map(|word| word.id.as_i32()),
+                outcome: entry.outcome,
+                mistakes: entry.mistakes,
+            }).collect(),
         })
     }
 
@@ -430,6 +438,11 @@ mod tests {
                 state = state.reduce(Action::Select(identity, Tile { word_index, icon }));
             }
         }
+        let recorded = state.recording().result.unwrap();
+        assert_eq!(recorded.pairs.len(), count);
+        assert_eq!(recorded.pairs[0].hanzi, failed.association.hanzi);
+        assert_eq!(recorded.pairs[0].outcome, Outcome::Failed);
+        assert_eq!(recorded.pairs[0].mistakes, 1);
         state = state.reduce(Action::Review(identity));
         let Phase::Playing(session) = &state.phase else {
             panic!("expected review board")
@@ -464,7 +477,11 @@ mod tests {
             }
         }
         let recorded = state.recording();
-        assert_eq!(recorded.result.as_ref().unwrap().matched_pairs, count);
+        let result = recorded.result.as_ref().unwrap();
+        assert_eq!(result.pairs.len(), count);
+        assert!(result.pairs.iter().all(|pair| {
+            pair.outcome == Outcome::Matched && pair.mistakes == 0
+        }));
         state = state.reduce(Action::Next(identity));
         assert!(matches!(
             state.phase,

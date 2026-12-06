@@ -26,10 +26,11 @@ pub fn prepare_translation(
     let pair = SentencePair {
         chinese: sentence.draft().hanzi().to_owned(),
         english: sentence.analysis().translation.clone(),
-        pinyin: sentence.pinyin().to_owned(),
     };
     let raw = serde_json::to_string(&pair)
         .map_err(|error| SavedTranslationError::Serialization(error.to_string()))?;
-    parse_sentence_for_vocabulary(&raw, &vocabulary, direction)
-        .map_err(SavedTranslationError::IncompatibleWithExercise)
+    let mut prepared = parse_sentence_for_vocabulary(&raw, &vocabulary, direction)
+        .map_err(SavedTranslationError::IncompatibleWithExercise)?;
+    prepared.pinyin = sentence.pinyin().to_owned();
+    Ok(prepared)
 }

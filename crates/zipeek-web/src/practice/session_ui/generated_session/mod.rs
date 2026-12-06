@@ -1,6 +1,7 @@
 mod image;
 mod narrative;
 mod order;
+mod phrase;
 mod translation;
 
 use crate::practice::generated::GeneratedInstance;
@@ -14,12 +15,15 @@ pub struct GeneratedPracticeProps {
     #[prop_or(false)]
     pub show_pinyin: bool,
     #[prop_or_default]
+    pub show_slots: bool,
+    #[prop_or_default]
     pub narrative_settings: zipeek_exercises::ai_narrative::NarrativeSettings,
     #[prop_or(false)]
     pub highlight_boundary_words: bool,
     #[prop_or(false)]
     pub play_source_audio: bool,
     pub on_scored: Callback<bool>,
+    pub on_assessed: Callback<crate::practice::session_store::ExerciseAssessment>,
     pub on_regenerate: Callback<MouseEvent>,
 }
 
@@ -67,12 +71,16 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Ok(GeneratedInstance::Matching { .. }) => {
             html! { <p role="alert">{"Matching content must be opened with the Matching exercise renderer."}</p> }
         }
+        Ok(GeneratedInstance::PhraseBuilder { content }) => html! {
+            <phrase::PhrasePractice key={format!("{}:{}", props.seed, props.raw)} content={content} seed={props.seed} on_assessed={props.on_assessed.clone()} />
+        },
         Ok(GeneratedInstance::SentenceTranslation { sentence }) => html! {
             <translation::TranslationPractice
                 key={format!("{}:{}", props.seed, props.raw)}
                 sentence={sentence}
                 seed={props.seed}
                 show_pinyin={props.show_pinyin}
+                show_slots={props.show_slots}
                 highlight_boundary_words={props.highlight_boundary_words}
                 play_source_audio={props.play_source_audio}
                 on_scored={props.on_scored.clone()}

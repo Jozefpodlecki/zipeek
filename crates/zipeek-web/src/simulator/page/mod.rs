@@ -19,7 +19,7 @@ use yew_icons::{Icon, IconData};
 use crate::simulator::engine::EXERCISES;
 use crate::simulator::engine::GAMES;
 use crate::simulator::engine::ScenarioConfiguration;
-use crate::simulator::task::SimulatorTaskContext;
+use crate::simulator::task::{RunMode, SimulatorTaskContext};
 use crate::simulator::task::TaskPhase;
 
 fn rebalance(weights: [u8; 7], selected: usize, value: u8) -> [u8; 7] {
@@ -107,10 +107,10 @@ pub fn learning_simulator() -> Html {
         .expect("Learning Simulator requires its app-level task provider");
     let running = matches!(task.state.phase, TaskPhase::Running | TaskPhase::Stopping);
     {
-        let set_visible = task.set_simulator_visible.clone();
+        let task = task.clone();
         use_effect_with((), move |_| {
-            set_visible.emit(true);
-            move || set_visible.emit(false)
+            task.set_simulator_visible(true);
+            move || task.set_simulator_visible(false)
         });
     }
 
@@ -217,11 +217,22 @@ pub fn learning_simulator() -> Html {
     };
     let on_generate = {
         let specification = specification.clone();
-        let start = task.start.clone();
+        let task = task.clone();
         let drawer = drawer.clone();
         Callback::from(move |_: ()| {
             if let Ok(specification) = &specification {
-                start.emit((specification.configuration, specification.end_at));
+                task.start(specification.configuration, specification.end_at, RunMode::Replace);
+                drawer.set(SimulatorDrawer::Execution);
+            }
+        })
+    };
+    let on_preview = {
+        let specification = specification.clone();
+        let task = task.clone();
+        let drawer = drawer.clone();
+        Callback::from(move |_: MouseEvent| {
+            if let Ok(specification) = &specification {
+                task.start(specification.configuration, specification.end_at, RunMode::Preview);
                 drawer.set(SimulatorDrawer::Execution);
             }
         })
@@ -249,8 +260,8 @@ pub fn learning_simulator() -> Html {
             .unwrap_or(*configuration)
     });
     let on_stop = {
-        let stop = task.stop.clone();
-        Callback::from(move |_: MouseEvent| stop.emit(()))
+        let task = task.clone();
+        Callback::from(move |_: MouseEvent| task.stop())
     };
 
     html! {
@@ -263,6 +274,11 @@ pub fn learning_simulator() -> Html {
                         <button type="button" onclick={on_stop.clone()} disabled={task.state.phase == TaskPhase::Stopping}
                             aria-label="Stop simulation" class="rounded-md border border-line px-3 py-2 text-sm disabled:opacity-50">{"Stop"}</button>
                     } else {
+                        <button type="button" onclick={on_preview} disabled={validation_error.is_some()}
+                            title="Preview simulation without writing history" aria-label="Preview simulation"
+                            class="grid size-10 place-items-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent">
+                            <Icon data={IconData::LUCIDE_EYE} width="20px" height="20px" />
+                        </button>
                         <button type="button" onclick={confirm_run} disabled={validation_error.is_some()} aria-label="Run learning simulator"
                             class="inline-flex items-center gap-2 rounded-md bg-brand-action px-3 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40">
                             <Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" />{"Run"}
@@ -361,6 +377,7 @@ pub fn learning_simulator() -> Html {
                             TaskPhase::Stopping => "Stopping simulation".into(),
                             TaskPhase::Failed => format!("Run failed · {}", task.state.stage.label()),
                             TaskPhase::Stopped => "Run stopped".into(),
+                            TaskPhase::Complete if task.state.mode == RunMode::Preview => "Preview ready".into(),
                             TaskPhase::Complete => "Last run verified".into(),
                             TaskPhase::Idle => String::new(),
                         }}

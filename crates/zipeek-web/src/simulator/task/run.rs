@@ -1,3 +1,4 @@
+use crate::platform::storage::StorageGeneration;
 use crate::simulator::engine::encode_study_sets;
 use std::rc::Rc;
 
@@ -20,7 +21,7 @@ use crate::statistics::LearningHistoryRepository;
 use zipeek_db::learning::simulation::IMPORT_BATCH_EVENTS;
 
 use super::{
-    SimulatorStage, SimulatorTaskController, StoragePhase, error::SimulatorTaskError, verification,
+    RunMode, SimulatorStage, SimulatorTaskController, StoragePhase, error::SimulatorTaskError, verification,
 };
 
 const GENERATION_PROGRESS: usize = 35;
@@ -29,13 +30,16 @@ const RECORDING_PROGRESS: usize = 60;
 pub async fn execute(
     configuration: ScenarioConfiguration,
     end_at: DateTime<Utc>,
+    mode: RunMode,
     cancellation: &CancellationToken,
     controller: &SimulatorTaskController,
     database: &DatabaseService,
     queries: &SimulatorRepository,
     courses: &CourseRepository,
-) -> Result<(Rc<Scenario>, RecordingAudit), SimulatorTaskError> {
+    generation: Option<&StorageGeneration>,
+) -> Result<Option<RecordingAudit>, SimulatorTaskError> {
     cancellation.ensure_not_cancelled()?;
+    ensure_generation(generation)?;
     controller.publish(
         0,
         SimulatorStage::Preflight,
@@ -48,11 +52,22 @@ pub async fn execute(
     let scenario = generate(configuration, end_at, cancellation, controller).await?;
     controller.generated(scenario.clone());
     cancellation.ensure_not_cancelled()?;
+    if mode == RunMode::Preview {
+        controller.publish(100, SimulatorStage::Complete, "Preview ready; history unchanged".to_owned());
+        return Ok(None);
+    }
+    if scenario.sessions.len() <= scenario.game_visits {
+        return Err(SimulatorTaskError::NoPracticeRecords);
+    }
+    let sets = encode_study_sets(configuration.seed, &scenario.earliest, &catalogue)
+        .map_err(SimulatorTaskError::EncodeStudySets)?;
+    cancellation.ensure_not_cancelled()?;
     controller.publish(
         GENERATION_PROGRESS,
         SimulatorStage::Replacing,
         "Clearing previous learning history".to_owned(),
     );
+    ensure_generation(generation)?;
     controller.storage(StoragePhase::Replacing);
     LearningHistoryRepository::new(database.clone())
         .erase()
@@ -63,10 +78,12 @@ pub async fn execute(
     let mut audit = record(
         &scenario,
         &catalogue,
+        &sets,
         configuration.seed,
         cancellation,
         controller,
         database,
+        generation,
     )
     .await?;
     cancellation.ensure_not_cancelled()?;
@@ -75,6 +92,8 @@ pub async fn execute(
         SimulatorStage::Verifying,
         "Reading saved Practice evidence".to_owned(),
     );
+    ensure_generation(generation)?;
+    controller.storage(StoragePhase::Verifying);
     let verified = verification::verify(
         &scenario,
         &catalogue,
@@ -104,7 +123,7 @@ pub async fn execute(
         SimulatorStage::Complete,
         "Stored Practice evidence verified".to_owned(),
     );
-    Ok((scenario, audit))
+    Ok(Some(audit))
 }
 
 async fn generate(
@@ -148,10 +167,12 @@ async fn generate(
 async fn record(
     scenario: &Scenario,
     catalogue: &SimulatorCatalogue,
+    sets: &[zipeek_db::contracts::HistoryRow],
     seed: u64,
     cancellation: &CancellationToken,
     controller: &SimulatorTaskController,
     database: &DatabaseService,
+    generation: Option<&StorageGeneration>,
 ) -> Result<RecordingAudit, SimulatorTaskError> {
     controller.publish(
         GENERATION_PROGRESS,
@@ -161,10 +182,9 @@ async fn record(
     let total_events = scenario.sessions.len().max(1);
     let mut reported = GENERATION_PROGRESS;
     let mut audit = RecordingAudit::default();
-    let sets = encode_study_sets(seed, &scenario.earliest, catalogue)
-        .map_err(SimulatorTaskError::EncodeStudySets)?;
     for batch in sets.chunks(IMPORT_BATCH_EVENTS) {
         cancellation.ensure_not_cancelled()?;
+        ensure_generation(generation)?;
         database
             .import_simulation_batch(batch.to_vec())
             .await
@@ -186,8 +206,9 @@ async fn record(
         rows.extend(event_rows);
         pending_audit.observe(outcome);
         if rows.len() >= IMPORT_BATCH_EVENTS || completed == total_events {
+            ensure_generation(generation)?;
             database
-                .import_simulation_batch(std::mem::take(&mut rows))
+                .import_simulation_batch(std::mem::replace(&mut rows, Vec::with_capacity(IMPORT_BATCH_EVENTS)))
                 .await
                 .map_err(|source| EventPersistenceError::Storage {
                     sequence: completed,
@@ -209,6 +230,7 @@ async fn record(
     }
     if !rows.is_empty() {
         cancellation.ensure_not_cancelled()?;
+        ensure_generation(generation)?;
         database
             .import_simulation_batch(rows)
             .await
@@ -235,4 +257,11 @@ pub async fn yield_to_browser() {
     });
     let _ = receiver.await;
     drop(timer);
+}
+
+fn ensure_generation(generation: Option<&StorageGeneration>) -> Result<(), SimulatorTaskError> {
+    if let Some(generation) = generation {
+        generation.ensure_current()?;
+    }
+    Ok(())
 }

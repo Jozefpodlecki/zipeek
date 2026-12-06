@@ -148,7 +148,16 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
                         },
                     )
                     .await?;
-                parse_sentence_for_vocabulary(&raw, &vocabulary, direction)
+                let mut sentence = parse_sentence_for_vocabulary(&raw, &vocabulary, direction)?;
+                if task.request_is_current(request_id) {
+                    match task.word_queries.text_reading_candidates(&sentence.chinese).await {
+                        Ok(candidates) => {
+                            sentence.pinyin = crate::dictionary::complete_pinyin(&sentence.chinese, &candidates).unwrap_or_default();
+                        }
+                        Err(error) => log::warn!("Translation pronunciation unavailable: {error}"),
+                    }
+                }
+                Ok(sentence)
             }
             .await;
 

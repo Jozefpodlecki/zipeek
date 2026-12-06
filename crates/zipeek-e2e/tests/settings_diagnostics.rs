@@ -238,6 +238,16 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     );
     ctx.checkpoint("simulator-preflight-failure-before-replacement")
         .await?;
+    driver.click("button[aria-label='Preview simulation']").await?;
+    let preview_error = driver.query_wait_single(
+        "[data-simulator-error]",
+        std::time::Duration::from_secs(90),
+        std::time::Duration::from_millis(250),
+    ).await?.text().await?;
+    zipeek_e2e::e2e_ensure!(preview_error.contains("eligible vocabulary items"));
+    zipeek_e2e::e2e_ensure!(driver.element("[data-simulator-storage-status]").await?.text().await?.contains("replacement has not started"));
+    ctx.checkpoint("simulator-preview-preflight-non-destructive").await?;
+
     Ok(())
 }
 

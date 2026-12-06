@@ -60,7 +60,7 @@ pub fn course_mosaic() -> Html {
                                     aria-label={label.clone()}
                                     aria-pressed={is_selected.to_string()}
                                     data-mosaic-region={id}
-                                    class="cursor-pointer focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)]"
+                                    class="cursor-theme-pointer focus:outline-none focus:stroke-[var(--mosaic-selected)] hover:stroke-[var(--mosaic-selected)]"
                                     onclick={onclick}
                                     onkeydown={onkeydown}
                                 >

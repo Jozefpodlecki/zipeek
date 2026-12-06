@@ -27,6 +27,7 @@ pub struct TranslationPracticeProps {
     pub sentence: Sentence,
     pub seed: u64,
     pub show_pinyin: bool,
+    pub show_slots: bool,
     pub highlight_boundary_words: bool,
     pub play_source_audio: bool,
     pub on_scored: Callback<bool>,
@@ -110,6 +111,7 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
                 target_language={if source_is_chinese {"en"} else {"zh"}}
                 order={tile_order}
                 selected={selected.clone()}
+                answer_slots={props.show_slots.then_some(sentence.word_bank.len())}
                 disabled={checked || evaluating}
                 exercise_sizing=true presentation={WordBankPresentation::Compact}
                 on_add={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |index| state.dispatch(TranslationAction::Move { movement: TileMove::Add(index), bank_size }))}}

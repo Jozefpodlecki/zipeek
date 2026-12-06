@@ -242,7 +242,8 @@ impl SessionController {
     ) -> Result<(), SessionLaunchError> {
         let draft = request.draft;
         let exercise_options = &request.exercise_options;
-        if !exercise_options.build_hanzi.valid()
+        if !exercise_options.phrase_builder.valid()
+            || !exercise_options.build_hanzi.valid()
             || !exercise_options.mosaic.valid()
             || !exercise_options.authored.valid()
             || !exercise_options.narrative_patterns.valid()
@@ -330,6 +331,9 @@ impl SessionController {
         let _ = request.debug_load_ms;
         for config in session.exercise_configurations.values_mut() {
             match config {
+                ExerciseConfiguration::PhraseBuilder(options) => {
+                    *options = exercise_options.phrase_builder;
+                }
                 ExerciseConfiguration::BuildHanzi(options) => {
                     *options = exercise_options.build_hanzi
                 }
@@ -436,6 +440,7 @@ impl SessionController {
         {
             options.direction = direction;
             options.show_pinyin = exercise_options.translation_show_pinyin;
+            options.show_slots = exercise_options.translation_show_slots;
             options.highlight_boundary_words =
                 exercise_options.translation_highlight_boundary_words;
             options.play_source_audio = exercise_options.translation_play_source_audio;

@@ -1,6 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_ui::icon_control::{RECOVERY_BACK_CLASS, RECOVERY_RETRY_CLASS};
 
 use crate::app::Route;
 use crate::practice::session_store::PracticeSessionError;
@@ -23,7 +24,13 @@ fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str
             "The link may be outdated or its browser data may have been cleared.",
             false,
         ),
-        PracticeSessionError::Storage(_)
+        PracticeSessionError::Observation(error) if error.is_conflict() => (
+            "Learning history conflict",
+            "A saved observation differs from this session. Your session has been preserved.",
+            true,
+        ),
+        PracticeSessionError::Observation(_)
+        | PracticeSessionError::Storage(_)
         | PracticeSessionError::Lock(_)
         | PracticeSessionError::BrowserStorage(_) => (
             "Storage unavailable",
@@ -46,16 +53,16 @@ fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str
 #[function_component(SessionUnavailable)]
 pub fn session_unavailable(props: &SessionUnavailableProps) -> Html {
     let (title, detail, retry_recommended) = recovery_message(&props.error);
-    let back_classes = "inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-    let retry_classes = "inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
     html! {
         <section data-component="practice-session-unavailable" data-session-error={match &props.error {
             PracticeSessionError::InvalidStoredSession => "invalid-stored-session",
             PracticeSessionError::NotFound => "not-found",
             PracticeSessionError::InvalidId => "invalid-id",
-            PracticeSessionError::Storage(_)
-        | PracticeSessionError::Lock(_)
-        | PracticeSessionError::BrowserStorage(_) => "storage",
+            PracticeSessionError::Observation(error) if error.is_conflict() => "observation-conflict",
+            PracticeSessionError::Observation(_)
+            | PracticeSessionError::Storage(_)
+            | PracticeSessionError::Lock(_)
+            | PracticeSessionError::BrowserStorage(_) => "storage",
             PracticeSessionError::OutOfDate => "out-of-date",
             _ => "other",
         }} class="mx-auto w-full max-w-md rounded-2xl border border-line bg-surface/95 p-6 shadow-lg sm:p-8">
@@ -66,7 +73,7 @@ pub fn session_unavailable(props: &SessionUnavailableProps) -> Html {
                 <h1 id="session-recovery-heading" class="text-xl font-semibold text-ink sm:text-2xl">{title}</h1>
                 <p class="text-sm leading-6 text-muted">{detail}</p>
                 <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
-                    <Link<Route> to={Route::PracticeSetup} classes={back_classes}>
+                    <Link<Route> to={Route::PracticeSetup} classes={RECOVERY_BACK_CLASS}>
                         <span title="Back to Practice setup" class="grid size-full place-items-center">
                             <span aria-hidden="true"><Icon data={IconData::LUCIDE_ARROW_LEFT} width="20" height="20" /></span>
                             <span class="sr-only">{"Back to Practice setup"}</span>
@@ -74,7 +81,7 @@ pub fn session_unavailable(props: &SessionUnavailableProps) -> Html {
                     </Link<Route>>
                     if retry_recommended {
                         <button type="button" onclick={props.on_retry.clone()} data-practice-session-restore-retry=""
-                            title="Retry session recovery" aria-label="Retry session recovery" class={retry_classes}>
+                            title="Retry session recovery" aria-label="Retry session recovery" class={RECOVERY_RETRY_CLASS}>
                             <span aria-hidden="true"><Icon data={IconData::LUCIDE_REFRESH_CW} width="20" height="20" /></span>
                         </button>
                     }

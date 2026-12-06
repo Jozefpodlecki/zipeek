@@ -74,7 +74,7 @@ pub fn waveform(props: &WaveformProps) -> Html {
                 })}
             </div>
             if let Some(on_activate) = props.on_activate.as_ref() {
-                <button type="button" onclick={on_activate.clone()} aria-label={format!("Play {}", props.label)} title="Play audio" class="absolute inset-0 flex h-full w-full cursor-pointer items-center justify-center rounded-lg text-sm font-medium text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">
+                <button type="button" onclick={on_activate.clone()} aria-label={format!("Play {}", props.label)} title="Play audio" class="absolute inset-0 flex h-full w-full cursor-theme-pointer items-center justify-center rounded-lg text-sm font-medium text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">
                     {if props.peaks.is_empty() {
                         html! { <span class="text-xs">{"Play reference"}</span> }
                     } else {
@@ -84,7 +84,7 @@ pub fn waveform(props: &WaveformProps) -> Html {
             }
             if let Some(on_seek) = on_seek {
                 if !props.peaks.is_empty() {
-                    <input type="range" min="0" max="1000" step="1" value={(progress * 1000.0).round().to_string()} oninput={on_seek} aria-label={format!("Seek {}", props.label)} class="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-30" />
+                    <input type="range" min="0" max="1000" step="1" value={(progress * 1000.0).round().to_string()} oninput={on_seek} aria-label={format!("Seek {}", props.label)} class="absolute inset-0 h-full w-full cursor-theme-pointer opacity-0 focus-visible:opacity-30" />
                 }
             }
         </div>

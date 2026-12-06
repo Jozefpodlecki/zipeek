@@ -18,6 +18,15 @@ impl PracticeRepository {
         Self(database.clone())
     }
 
+    pub async fn text_reading_candidates(
+        &self,
+        text: &str,
+    ) -> Result<crate::dictionary::TextReadingCandidates, DbError> {
+        crate::dictionary::DictionaryRepository::new(&self.0)
+            .text_reading_candidates(text)
+            .await
+    }
+
     pub async fn hsk_union(&self, exclusions: &BTreeSet<WordId>) -> Result<Vec<Word>, DbError> {
         let statement = PracticeVocabularyQuery::hsk_union(exclusions).select();
         self.practice_eligible_from_query(statement).await

@@ -12,7 +12,7 @@ use yew::prelude::*;
 use zipeek_browser::local_speech::{self, AutoStopMode};
 
 use super::audio::AudioResources;
-use super::readings::ReadingGlyph;
+use crate::dictionary::ReadingGlyph;
 use super::state::{
     Playback, RecordAction, RecordState, RecordingId, RecordingStage, TargetMode, VocabularyTarget,
 };

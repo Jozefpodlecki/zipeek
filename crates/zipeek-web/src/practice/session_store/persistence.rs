@@ -1,3 +1,4 @@
+use crate::platform::storage::StorageGeneration;
 use crate::practice::observations::reconcile;
 use crate::practice::observations::reconcile_progress;
 use js_sys::Object;
@@ -33,6 +34,7 @@ enum MutationKind {
 pub struct PracticeSessionStore {
     storage: Storage,
     notifications: Notifications,
+    generation: Option<StorageGeneration>,
     locks: Result<BrowserLockService, BrowserLockError>,
 }
 
@@ -40,6 +42,7 @@ impl PartialEq for PracticeSessionStore {
     fn eq(&self, other: &Self) -> bool {
         Object::is(self.storage.as_ref(), other.storage.as_ref())
             && self.notifications == other.notifications
+            && self.generation == other.generation
             && self.locks == other.locks
     }
 }
@@ -56,11 +59,13 @@ impl PracticeSessionStore {
     pub fn new(
         storage: Storage,
         notifications: Notifications,
+        generation: Option<StorageGeneration>,
         locks: Result<BrowserLockService, BrowserLockError>,
     ) -> Self {
         Self {
             storage,
             notifications,
+            generation,
             locks,
         }
     }
@@ -72,7 +77,18 @@ impl PracticeSessionStore {
         Fut: Future<Output = Result<T, PracticeSessionError>> + 'static,
     {
         let locks = self.lock_service()?;
-        locks.exclusive(LOCK_NAME, operation).await
+        let store = self.clone();
+        locks.exclusive(LOCK_NAME, move || async move {
+            store.ensure_current()?;
+            operation().await
+        }).await
+    }
+
+    fn ensure_current(&self) -> Result<(), PracticeSessionError> {
+        if let Some(generation) = &self.generation {
+            generation.ensure_current().map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
+        }
+        Ok(())
     }
 
     fn lock_service(&self) -> Result<&BrowserLockService, PracticeSessionError> {
@@ -85,7 +101,11 @@ impl PracticeSessionStore {
         F: FnOnce() -> Fut + 'static,
         Fut: Future<Output = Result<T, PracticeSessionError>> + 'static,
     {
-        self.lock_service()?.exclusive(GENERATION_LOCK_NAME, operation).await
+        let store = self.clone();
+        self.lock_service()?.exclusive(GENERATION_LOCK_NAME, move || async move {
+            store.ensure_current()?;
+            operation().await
+        }).await
     }
 
     pub async fn create(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
@@ -171,6 +191,8 @@ impl PracticeSessionStore {
                     MutationKind::Save => store.save_locked(&session)?,
                     MutationKind::Progress => store.record_progress_locked(&session)?,
                 }
+            } else if matches!(kind, MutationKind::Progress) {
+                store.reconcile_observations(&session)?;
             }
             Ok(session)
         }).await
@@ -187,7 +209,9 @@ impl PracticeSessionStore {
         self.locked(move || async move {
             let stored = store.load(&expected.id)?;
             completed_removal_allowed(&stored, &expected)?;
+            store.reconcile_observations(&stored)?;
             let result = commit().await?;
+            store.ensure_current()?;
             store.remove_completed_locked(&expected)?;
             Ok(result)
         }).await
@@ -286,7 +310,7 @@ impl PracticeSessionStore {
         &self,
         session: &PracticeSession,
     ) -> Result<(), PracticeSessionError> {
-        reconcile(&self.storage, session).map_err(PracticeSessionError::Storage)
+        reconcile(&self.storage, session)
     }
 
     fn record_progress_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
@@ -306,6 +330,7 @@ impl PracticeSessionStore {
     }
 
     fn write(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+        self.ensure_current()?;
         let json = serde_json::to_string(session)
             .map_err(|_| PracticeSessionError::InvalidStoredSession)?;
         let key = session_storage_key(&session.id)?;

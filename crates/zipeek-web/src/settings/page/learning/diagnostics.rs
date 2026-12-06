@@ -44,7 +44,7 @@ pub fn learning_diagnostics() -> Html {
     let on_check = Callback::from(move |_: MouseEvent| refresh.emit(()));
     html! {
         <details data-learning-technical="" class="rounded-xl border border-line bg-surface p-4">
-            <summary class="cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-accent">{"Technical diagnostics"}</summary>
+            <summary class="cursor-theme-pointer font-semibold focus-visible:outline-2 focus-visible:outline-accent">{"Technical diagnostics"}</summary>
             <div class="mt-3 flex flex-wrap items-center gap-3">
                 <button type="button" data-learning-worker-check="" onclick={on_check} disabled={busy} class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
                     <Icon data={IconData::LUCIDE_ACTIVITY} width="16px" />{if disabled { "Check worker" } else { "Refresh analysis" }}

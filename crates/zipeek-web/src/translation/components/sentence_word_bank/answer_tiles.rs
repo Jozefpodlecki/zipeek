@@ -12,6 +12,8 @@ pub struct AnswerTilesProps {
     pub exercise_sizing: bool,
     pub target_language: String,
     pub selected: Vec<usize>,
+    pub answer_slots: Option<usize>,
+    pub group_starts: Vec<usize>,
     pub disabled: bool,
     pub presentation: WordBankPresentation,
     pub boundary_hints: BoundaryWordHints,
@@ -144,7 +146,8 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                         html! {
                             <div
                                 key={index}
-                                class="flex items-center gap-1"
+                                class={classes!("flex", "items-center", "gap-1", props.group_starts.contains(&position).then_some("ml-3"))}
+                                data-assembly-group-start={props.group_starts.contains(&position).then_some("")}
                             >
                                 <button
                                     type="button"
@@ -189,6 +192,13 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                             </div>
                         }
                     })}
+                    if let Some(slots) = props.answer_slots {
+                        {for (selected_len..slots).map(|position| html! {
+                            <span key={format!("slot-{position}")} data-assembly-empty-slot="" aria-hidden="true"
+                                data-assembly-group-start={props.group_starts.contains(&position).then_some("")}
+                                class={classes!("size-11", "shrink-0", "rounded-lg", "border", "border-dashed", "border-line", "bg-raised/40", props.group_starts.contains(&position).then_some("ml-3"))} />
+                        })}
+                    }
                     {if props.presentation == WordBankPresentation::Guided { html! { <span class="rounded-md border border-emerald-600 bg-emerald-50 px-2 py-2 text-xs font-bold text-emerald-800" aria-label="End of sentence">{"END"}</span> } } else { Html::default() }}
                 </div>
                 {if props.presentation == WordBankPresentation::Guided { html! { <p class="text-xs text-muted">{"Select words in order. Drag tiles or use the arrow buttons to reorder; select an answer word to return it."}</p> } } else { Html::default() }}

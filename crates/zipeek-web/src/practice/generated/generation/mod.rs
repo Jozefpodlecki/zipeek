@@ -2,6 +2,7 @@ mod error;
 mod image;
 mod matching;
 mod narrative;
+mod phrase;
 mod request;
 mod saved;
 mod transformation;
@@ -118,6 +119,23 @@ async fn generate(
             .await
             .map_err(GenerationError::Workflow)?
         }
+        GenerationKind::PhraseBuilder => {
+            let words = load_words(services.practice, request.vocabulary, false)
+                .await
+                .map_err(GenerationError::Workflow)?;
+            phrase::generate(
+                ai,
+                &config.url,
+                &config.model,
+                services.practice,
+                &words,
+                request.seed,
+                request.phrase_options,
+                trace,
+            )
+            .await
+            .map_err(GenerationError::Workflow)?
+        }
         GenerationKind::SentenceTranslation if request.saved_sentences.is_some() => {
             saved::translation(
                 request.saved_sentences.unwrap_or_default(),
@@ -132,6 +150,7 @@ async fn generate(
                 ai,
                 &config.url,
                 &config.model,
+                services.practice,
                 &words,
                 request.seed,
                 request.translation_direction,

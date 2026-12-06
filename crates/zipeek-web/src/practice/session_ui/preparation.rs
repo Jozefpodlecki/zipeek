@@ -160,6 +160,7 @@ impl PreparationRequest {
                 Self::Direct(DirectExercise::SentenceBuilder)
             }
             ExerciseConfiguration::ImageVocabulary(_)
+            | ExerciseConfiguration::PhraseBuilder(_)
             | ExerciseConfiguration::SentenceTranslation(_)
             | ExerciseConfiguration::StoryBuilder(_)
             | ExerciseConfiguration::ReadingComprehension(_)

@@ -1,5 +1,9 @@
 # Personal learner data and storage
 
+## Icon Pairs game evidence (R816 WIP)
+
+New completed Icon Pairs rounds carry individual observations in the existing `learning_games.result_json` payload, with the same game ID and recording identity. Historical aggregate-only records remain readable as aggregate evidence, not inferred per-word results. The validated detailed payload records the pair identity, outcome and mistakes; optional recording consent remains in force. No SQL schema, knowledge-ledger projection or mastery scoring changes. Older application builds may not understand the new detailed payload. Native and browser acceptance remain outstanding.
+
 ## Sentence Bank persistence (R816 WIP)
 
 The shared additive schema lives in `zipeek-db/src/sentence_bank/schema.sql`. Personal database initialization now creates the six relational tables below without dropping or rewriting existing history or collections. Browser access also initializes these tables on demand. No dictionary database changes are required.
@@ -67,6 +71,14 @@ Browser/WebView cleanup removes `zipeek.*` local/session keys and the app's `RUS
 
 Cleanup across browser and native storage is not atomic. Errors remain visible in the isolated runner with an explicit partial-cleanup message and Retry. Success navigation occurs only after every required stage succeeds; retries are idempotent. Data reset cannot be undone. Exported backups can restore only the categories supported by the existing importer, not all removed history. Canceling the initial confirmation leaves data unchanged.
 
+### Externally cleared browser storage
+
+Browser documents capture the UUID installation marker `zipeek.installation.v1` when bootstrapping. The application root checks the captured identity on storage, focus, pageshow and visibility events and at one-second intervals while the document is visible. Hidden documents skip periodic storage reads. A missing or changed marker causes the operational UI to be withdrawn and a full reload at the same deployment base `#/`; a tab-local pending flag opens onboarding directly and is removed only after onboarding completes. The marker is not evidence of completed onboarding. Storage access/decoding errors are shown as failures, not treated as confirmed deletion. Chrome DevTools has no dedicated application-facing Clear selected event; event delivery and timer throttling mean detection is best-effort rather than instantaneous.
+
+This is not a destructive reset command. Clearing only cache/cookies or individual stores while preserving the installation marker does not trigger it; remaining personal data is not deliberately deleted. Desktop native storage is excluded. Preferences, Practice mutation/generation locks, Word Set mutation/reconciliation, game recording and Simulator replacement/batch submission check the captured generation before applicable operations. The Simulator cancels its token on provider teardown; bulk batch semantics are unchanged. Already-submitted worker writes and other unguarded persistence paths cannot be guaranteed to stop before an external clear completes. A cross-tab reset can race with an initial marker creation or a write already past its guard. No claim of atomic reset or complete write fencing is made. The explicitly confirmed Settings reset remains the authoritative destructive workflow.
+
+Browser regression scenarios cover same-document localStorage clearing, cache-only clearing and Chrome CDP origin clearing without an explicit page reload. Execution, cross-tab race and active-worker reset coverage remain outstanding.
+
 ### Shared personal storage infrastructure
 
 The browser learning, recognition and simulator services share an OPFS DuckDB bootstrap and reopen adapter (`wasm::personal_storage::PersonalDatabase`). Recognition and simulator writes use the same typed transaction runner with checked rollback. Domain SQL remains in local `queries.rs` modules. All operations remain serialized through `HistoryLock`; checkpoint and reopened-session verification are retained.
@@ -96,3 +108,16 @@ Ordinary personal-history operations queue on the exclusive Web Lock rather than
 The learning simulator (distinct from the isolated persistence diagnostic) imports normalized evidence in bounded batches of up to 128 events, grouping SQL inserts into up to 256 rows. Native and WASM use the same preparation plan. Each batch updates affected recognition projections and analysis revisions in a transaction; WASM retains a checkpoint per batch. Cancellation can leave earlier committed batches intact. The ordinary learner recording path and final simulation audit remain unchanged. Runtime performance and integrity are not yet verified.
 
 The generated-history drawer is opened by a labelled history icon beside Run. Its contents and simulation execution contracts are unchanged by the navigation refinement.
+
+
+## R816 WIP: preview and batched replacement
+
+Preview is a separate run mode and never enters the replacement, import or learning-notification boundary. Confirmed replacement preserves the existing 128-event batching and per-batch checkpoint semantics; no encompassing transaction or extra database copy. Catalogue and scenario preflight, Practice presence and Study Set encoding precede erasure. A stopped or failed run after replacement starts is explicitly Interrupted, not Verified. There is no durable resume or automatic rollback; previously committed batches remain, and the prior history may be gone. A new confirmed run can replace partial data. Existing seed and end date remain in the execution report.
+
+The stored simulation Icon Pairs detail variant contains catalogue-resolved synthetic associations and is accepted only for Simulator source. Stable mapping consumes no scenario draws; original round counts, correctness, elapsed time and session identity remain intact. Prior numerical synthetic records and learner observations retain their original interpretation. No recognition/mastery observations are derived from these game details.
+
+Simulator terminal success requires a generated scenario/report and, for replacement runs, a verification-phase audit without recorded discrepancies. Preview completion requires untouched storage and no recording audit. Stale stage regressions and duplicate generated payloads are ignored. This is reducer validation, not a new transaction or recovery mechanism; the bounded batch writer is unchanged.
+
+## History summary projection (R816 WIP)
+
+The shared personal `learning_events` schema adds a required `summary_json` column. The recording plan derives the compact typed summary from the same validated event as the authoritative `evidence_json`, including for Simulator grouped inserts and normalized recording verification. Existing personal database files lack this column; regenerate the writable personal database before using this checkpoint. There is no automatic migration. Back up any data you need before regeneration; the application reset flow is destructive and requires explicit confirmation. The packaged dictionary is unchanged. Simulator ingestion retains its existing bounded batch commits without a simulation-wide transaction.

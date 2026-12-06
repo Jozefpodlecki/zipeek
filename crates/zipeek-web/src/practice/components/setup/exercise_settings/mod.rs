@@ -6,6 +6,7 @@ mod image;
 mod listening;
 mod matching;
 mod narrative;
+mod phrase;
 mod transformation;
 mod translation;
 mod type_exercise;
@@ -86,12 +87,17 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
                 play_hanzi_audio={flow.exercise_options.matching_play_hanzi_audio}
                 on_action={on_action} />
         },
+        "phrase-builder" if flow.draft.has_exercise("phrase-builder") => html! {
+            <phrase::PhraseSettings options={flow.exercise_options.phrase_builder} on_action={on_action} />
+        },
         "sentence-builder" if flow.draft.has_exercise("sentence-builder") => {
             let options = flow.exercise_options.sentence_builder;
             let on_auto = on_action.reform(PracticeSetupAction::SetSentenceBuilderAutoCheck);
             let on_retry = on_action.reform(PracticeSetupAction::SetSentenceBuilderRetry);
+            let on_slots = on_action.reform(PracticeSetupAction::SetSentenceBuilderShowSlots);
             html! {
                 <ConfigPanel marker={PanelMarker::Builder}>
+                    <widgets::ConfigSwitch label="Show answer slots" checked={options.show_slots} on_change={on_slots} />
                     <widgets::ConfigSwitch label="Check automatically when the sentence is complete" checked={options.automatic_check} on_change={on_auto} />
                     <widgets::ConfigSwitch label="Allow retry after an incorrect arrangement" checked={options.retry_incorrect} on_change={on_retry} />
                 </ConfigPanel>
@@ -113,7 +119,7 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <NarrativeSettingsPanel exercise_id={flow.active_tab} settings={flow.exercise_options.narrative} patterns={flow.exercise_options.narrative_patterns} on_action={on_action} />
         },
         "translation" if flow.draft.has_exercise("sentence-translation") => html! {
-            <TranslationSettings direction={flow.draft.translation.direction} show_pinyin={flow.exercise_options.translation_show_pinyin} highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words} play_source_audio={flow.exercise_options.translation_play_source_audio} on_action={on_action} />
+            <TranslationSettings direction={flow.draft.translation.direction} show_pinyin={flow.exercise_options.translation_show_pinyin} show_slots={flow.exercise_options.translation_show_slots} highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words} play_source_audio={flow.exercise_options.translation_play_source_audio} on_action={on_action} />
         },
         "sentence-transformation" if flow.draft.has_exercise("sentence-transformation") => html! {
             <TransformationSettings options={flow.exercise_options.sentence_transformation} on_action={on_action} />

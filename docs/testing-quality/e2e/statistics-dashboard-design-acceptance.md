@@ -164,3 +164,12 @@ Skills must be inspected for distinct activity, review, missing-record and asses
 - Verify selected Vocabulary/Grammar records render actual preview names/meanings/examples, not raw IDs; removal and Clear all update reducer selection. Confirm no Practice navigation or Word Set write occurs from preview identities.
 - Exercise selection-dialog initial focus, Escape, Tab/Shift+Tab containment, close and return-to-trigger focus with keyboard and a screen reader. The R585 source does not yet claim that complete focus contract.
 - Current source-only delivery is **unverified** until the locked Rust/WASM tests and actual browser test matrix execute.
+
+
+## R816 WIP production acceptance
+
+Native query cases cover category/origin/day/search, literal SQL search and calendar aggregation independent of day selection. Production browser acceptance must verify Timeline/Table share query state, filters reset the cursor, week/day navigation uses persisted local dates, one selected inspector shows source and detailed Icon Pairs outcomes, and technical JSON is not mounted until requested. The existing demonstration-based `stats_dashboard` scenario still requires reconciliation; it has not been represented as passing. Simulator preflight now includes a non-writing Preview failure case; successful preview, confirmed replacement and cancellation at batch boundaries remain additional acceptance scenarios.
+
+## Production History regression checkpoint
+
+`stats_dashboard.rs` now exercises the production five-destination dashboard, Timeline/Table (including empty results), date selection and week navigation, category selection and a no-match search. It no longer assumes the removed demonstration toggle or fixed fixture dates. Populated multi-page evidence, provenance, detail inspectors and selection-review coverage still require a controlled production fixture. The earlier demonstration-specific acceptance cases above are not claimed to pass.

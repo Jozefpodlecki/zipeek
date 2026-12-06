@@ -4,9 +4,11 @@ use crate::practice::options::AuthoredOptions;
 use crate::practice::options::MosaicOptions;
 use crate::practice::options::SentenceTransformationOptions;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
+use zipeek_exercises::phrase_builder::PhraseOptions;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 
 use super::assessment::ExerciseOutcome;
+use crate::practice::observations::ObservationFailure;
 use crate::practice::options::CharacterBuilderOptions;
 use crate::practice::options::ListeningChoiceOptions;
 use crate::practice::options::SentenceBuilderOptions;
@@ -71,6 +73,8 @@ pub struct SentenceTranslationConfiguration {
     pub direction: String,
     pub show_pinyin: bool,
     #[serde(default)]
+    pub show_slots: bool,
+    #[serde(default)]
     pub highlight_boundary_words: bool,
     #[serde(default)]
     pub play_source_audio: bool,
@@ -81,6 +85,7 @@ impl Default for SentenceTranslationConfiguration {
         Self {
             direction: default_translation_direction(),
             show_pinyin: true,
+            show_slots: false,
             highlight_boundary_words: false,
             play_source_audio: false,
         }
@@ -142,6 +147,7 @@ pub enum ExerciseConfiguration {
     Matching(MatchingConfiguration),
     MultipleChoice(MultipleChoiceConfiguration),
     SentenceTranslation(SentenceTranslationConfiguration),
+    PhraseBuilder(PhraseOptions),
     StoryBuilder(StoryBuilderConfiguration),
     ReadingComprehension(ReadingComprehensionConfiguration),
     ConversationPractice(ConversationPracticeConfiguration),
@@ -192,6 +198,7 @@ impl ExerciseConfiguration {
             "conversation-practice" => Self::ConversationPractice(
                 ConversationPracticeConfiguration(NarrativeSettings::default(), Default::default()),
             ),
+            "phrase-builder" => Self::PhraseBuilder(PhraseOptions::default()),
             "sentence-translation" => {
                 Self::SentenceTranslation(SentenceTranslationConfiguration::default())
             }
@@ -300,6 +307,8 @@ pub enum PracticeSessionError {
     Lock(#[from] BrowserLockError),
     #[error(transparent)]
     BrowserStorage(#[from] JsInteropError),
+    #[error("Practice observation recording failed: {0}")]
+    Observation(#[from] ObservationFailure),
     #[error("Practice session storage failed: {0}")]
     Storage(String),
 }
@@ -316,6 +325,7 @@ pub(super) fn resumable_scores_supported(exercise_id: &str) -> bool {
     matches!(
         exercise_id,
         "sentence-translation"
+            | "phrase-builder"
             | "story-builder"
             | "reading-comprehension"
             | "conversation-practice"

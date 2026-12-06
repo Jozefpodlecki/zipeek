@@ -51,7 +51,7 @@ pub fn hanzi_choices(props: &HanziChoicesProps) -> Html {
                 type="button"
                 disabled={props.disabled}
                 data-province-choice={id.clone()}
-                class={format!("rounded-xl border px-3 py-2 text-lg font-semibold transition-colors disabled:cursor-default {status_class}")}
+                class={format!("rounded-xl border px-3 py-2 text-lg font-semibold transition-colors disabled:cursor-theme-default {status_class}")}
                 onclick={onclick}
             >
                 <span class="block">{&region.hanzi}</span>

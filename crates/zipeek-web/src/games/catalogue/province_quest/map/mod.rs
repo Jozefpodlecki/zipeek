@@ -389,7 +389,7 @@ pub fn region_map(props: &RegionMapProps) -> Html {
             </div>
             <svg ref={svg} viewBox={MapViewport::new(base).view_box()} role="group"
                 aria-label={if props.parent_picker { "Select a province to explore its divisions" } else if props.disabled { "Administrative region map" } else { "Select an administrative region on the map" }}
-                class="block h-full w-full touch-none select-none cursor-grab active:cursor-grabbing"
+                class="block h-full w-full touch-none select-none cursor-theme-grab active:cursor-theme-grabbing"
                 preserveAspectRatio="xMidYMid meet"
                 onpointerdown={on_pointer_down} onpointermove={on_pointer_move}
                 onpointerup={on_pointer_end} onpointercancel={on_pointer_cancel.clone()} onlostpointercapture={on_pointer_cancel}>

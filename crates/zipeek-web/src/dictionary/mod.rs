@@ -9,6 +9,8 @@ mod hooks;
 mod lexical_filter_picker;
 mod provider;
 mod repository;
+mod readings;
+pub use readings::{ReadingGlyph, aligned_syllables, complete_pinyin, resolve as resolve_text_readings, resolve_segment_readings};
 mod word_query_service;
 
 pub use criteria::{LexicalCriteria, PronunciationEligibility};

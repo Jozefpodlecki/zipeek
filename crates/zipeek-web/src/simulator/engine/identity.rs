@@ -2,6 +2,8 @@ use crate::courses::{CourseRadical, CourseRepository};
 use crate::platform::database::queries::DbError;
 use crate::simulator::{SimulatorCharacter, SimulatorRepository, SimulatorVocabulary};
 use thiserror::Error;
+use super::icon_pairs::IconPairCatalogue;
+use zipeek_pedagogy::learning::games::GameResult;
 
 use zipeek_simulator::{LearningSubject, ScenarioConfiguration, SimulatedAttempt};
 
@@ -36,6 +38,7 @@ pub struct SimulatorCatalogue {
     hanzi: Vec<String>,
     grammar: Vec<(String, String)>,
     radicals: Vec<CourseRadical>,
+    icon_pairs: IconPairCatalogue,
 }
 
 impl SimulatorCatalogue {
@@ -132,7 +135,15 @@ impl SimulatorCatalogue {
             hanzi,
             grammar,
             radicals,
+            icon_pairs: IconPairCatalogue::prepare()?,
         })
+    }
+
+    pub fn game_result(&self, seed: u64, sequence: usize, result: &GameResult) -> Result<GameResult, String> {
+        match result {
+            GameResult::IconPairs(round) => self.icon_pairs.resolve(seed, sequence, round),
+            _ => Ok(result.clone()),
+        }
     }
 
     fn validate_count(

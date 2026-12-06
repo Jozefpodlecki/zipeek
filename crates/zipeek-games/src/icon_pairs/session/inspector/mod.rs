@@ -208,8 +208,19 @@ pub fn inspector(props: &InspectorProps) -> Html {
                     let view = view.clone();
                     let selected = show_history == history;
                     let class = classes!(
-                        "grid size-11 shrink-0 place-items-center rounded-lg border focus-visible:outline-2 focus-visible:outline-accent",
-                        if selected { "border-accent bg-accent-soft" } else { "border-line hover:bg-raised" },
+                        "grid",
+                        "size-11",
+                        "shrink-0",
+                        "place-items-center",
+                        "rounded-lg",
+                        "border",
+                        "focus-visible:outline-2",
+                        "focus-visible:outline-accent",
+                        if selected {
+                            classes!("border-accent", "bg-accent-soft")
+                        } else {
+                            classes!("border-line", "hover:bg-raised")
+                        },
                     );
                     let onclick = Callback::from(move |_: MouseEvent| {
                         let action = if history {

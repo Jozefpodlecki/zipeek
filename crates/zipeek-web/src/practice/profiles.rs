@@ -203,6 +203,7 @@ impl PracticeProfile {
             || !self.options.authored.valid()
             || !self.options.image_vocabulary.valid()
             || !self.options.narrative_patterns.valid()
+            || !self.options.phrase_builder.valid()
         {
             return Err("Saved profile has invalid exercise settings".to_owned());
         }

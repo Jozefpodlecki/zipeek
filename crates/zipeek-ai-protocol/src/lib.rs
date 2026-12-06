@@ -120,7 +120,6 @@ pub struct Evaluation {
 pub struct SentencePair {
     pub chinese: String,
     pub english: String,
-    pub pinyin: String,
 }
 
 pub fn sentence_pair_json_schema() -> serde_json::Value {
@@ -255,23 +254,9 @@ pub fn parse_sentence_for_vocabulary(
     set: &SentenceVocabulary,
     direction: TranslationDirection,
 ) -> Result<Sentence, String> {
-    #[derive(Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct SentencePair {
-        chinese: String,
-        english: String,
-        #[serde(default)]
-        pinyin: String,
-    }
-
     let pair: SentencePair = decode_json(raw)?;
     let chinese = pair.chinese.trim();
     let english = pair.english.trim();
-    let pinyin = pair.pinyin.trim();
-    if pinyin != pair.pinyin || pinyin.chars().count() > 240 || pinyin.chars().any(char::is_control)
-    {
-        return Err("AI returned invalid pinyin".to_owned());
-    }
     if chinese != pair.chinese
         || english != pair.english
         || chinese.is_empty()
@@ -320,7 +305,7 @@ pub fn parse_sentence_for_vocabulary(
         direction: direction.code().to_owned(),
         chinese: pair.chinese,
         english: pair.english,
-        pinyin: pair.pinyin,
+        pinyin: String::new(),
         target_words,
         word_bank,
         solution,
@@ -416,14 +401,14 @@ mod tests {
     }
 
     #[test]
-    fn generated_pinyin_is_preserved_for_chinese_source_prompts() {
+    fn model_pinyin_is_not_accepted() {
         let set = starter_set("travel").unwrap();
-        let sentence = parse_sentence(
-            r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"Wǒ zuò dì tiě."}"#,
+        assert!(parse_sentence(
+            r#"{"chinese":"我坐地铁。","english":"I take the subway.","pinyin":"invented"}"#,
             set,
-        )
-        .unwrap();
-        assert_eq!(sentence.pinyin, "Wǒ zuò dì tiě.");
+        ).is_err());
+        assert!(parse_sentence(PAIR, set).unwrap().pinyin.is_empty());
+        assert!(sentence_pair_json_schema()["properties"].get("pinyin").is_none());
     }
 
     #[test]

@@ -2,6 +2,7 @@ mod error;
 mod run;
 mod verification;
 
+use crate::platform::storage::use_storage_generation;
 use crate::platform::performance_clock::{PerformanceClock, use_performance_clock};
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
@@ -24,22 +25,40 @@ mod report;
 mod state;
 use chrono::{DateTime, Utc};
 use state::TaskAction;
-pub use state::{RunMilestone, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase};
+pub use state::{RunMilestone, RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase};
 
 #[derive(Clone, PartialEq)]
 pub struct SimulatorTaskContext {
     pub state: SimulatorTaskState,
-    pub start: Callback<(ScenarioConfiguration, DateTime<Utc>)>,
-    pub stop: Callback<()>,
-    pub set_simulator_visible: Callback<bool>,
+    start: Callback<(ScenarioConfiguration, DateTime<Utc>, RunMode)>,
+    stop: Callback<()>,
+    set_simulator_visible: Callback<bool>,
+}
+
+impl SimulatorTaskContext {
+    pub fn start(&self, configuration: ScenarioConfiguration, end_at: DateTime<Utc>, mode: RunMode) {
+        self.start.emit((configuration, end_at, mode));
+    }
+
+    pub fn stop(&self) {
+        self.stop.emit(());
+    }
+
+    pub fn set_simulator_visible(&self, visible: bool) {
+        self.set_simulator_visible.emit(visible);
+    }
 }
 
 #[derive(Clone)]
-struct SimulatorTaskController(UseReducerHandle<SimulatorTaskState>, PerformanceClock);
+struct SimulatorTaskController(UseReducerHandle<SimulatorTaskState>, PerformanceClock, u64);
 
 impl SimulatorTaskController {
+    fn dispatch(&self, action: TaskAction) {
+        self.0.dispatch((self.2, action));
+    }
+
     fn publish(&self, progress: usize, stage: SimulatorStage, detail: String) {
-        self.0.dispatch(TaskAction::Progress {
+        self.dispatch(TaskAction::Progress {
             progress,
             stage,
             detail,
@@ -47,36 +66,25 @@ impl SimulatorTaskController {
         });
     }
     fn recorded(&self, audit: RecordingAudit) {
-        self.0.dispatch(TaskAction::Recorded(audit));
+        self.dispatch(TaskAction::Recorded(audit));
     }
     fn storage(&self, phase: StoragePhase) {
-        self.0.dispatch(TaskAction::Storage(phase));
+        self.dispatch(TaskAction::Storage(phase));
     }
     fn generated(&self, scenario: Rc<Scenario>) {
         let report = Rc::new(report::ScenarioReport::prepare(&scenario));
-        self.0.dispatch(TaskAction::Generated { scenario, report });
+        self.dispatch(TaskAction::Generated { scenario, report });
     }
     fn finish(
         &self,
-        result: Result<(Rc<Scenario>, RecordingAudit), SimulatorTaskError>,
+        result: Result<Option<RecordingAudit>, SimulatorTaskError>,
         cancelled: bool,
     ) {
-        match result {
-            Ok((scenario, audit)) => {
-                self.generated(scenario);
-                self.recorded(audit);
-                self.0.dispatch(TaskAction::Finish {
-                    error: None,
-                    cancelled,
-                    now_ms: self.1.now_ms() as u64,
-                });
-            }
-            Err(error) => self.0.dispatch(TaskAction::Finish {
-                error: Some(SimulatorFailure::new(error)),
-                cancelled,
-                now_ms: self.1.now_ms() as u64,
-            }),
-        }
+        self.dispatch(TaskAction::Finish {
+            result: result.map_err(SimulatorFailure::new),
+            cancelled,
+            now_ms: self.1.now_ms() as u64,
+        });
     }
 }
 
@@ -92,8 +100,20 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let queries = use_simulator_repository();
     let courses = use_course_repository();
     let state = use_reducer_eq(SimulatorTaskState::default);
-    let controller = SimulatorTaskController(state.clone(), use_performance_clock());
-    let active = use_mut_ref(|| None::<CancellationToken>);
+    let controller = SimulatorTaskController(state.clone(), use_performance_clock(), 0);
+    let active = use_mut_ref(|| None::<(u64, CancellationToken)>);
+    let generation = use_storage_generation();
+    {
+        let active = active.clone();
+        use_effect_with((), move |_| {
+            move || {
+                if let Some((_, token)) = active.borrow().as_ref() {
+                    token.cancel();
+                }
+            }
+        });
+    }
+    let sequence = use_mut_ref(|| 0_u64);
     let simulator_visible = use_state(|| false);
     let report_open = use_state_eq(|| false);
     let dismissed = use_state_eq(|| false);
@@ -101,23 +121,31 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let start = {
         let controller = controller.clone();
         let dismissed = dismissed.clone();
+        let sequence = sequence.clone();
         let active = active.clone();
         let queries = queries.clone();
         let courses = courses.clone();
         let database = cap_database_service.clone();
         let notifications = cap_notifications.learning.clone();
         Callback::from(
-            move |(configuration, end_at): (ScenarioConfiguration, DateTime<Utc>)| {
+            move |(configuration, end_at, mode): (ScenarioConfiguration, DateTime<Utc>, RunMode)| {
                 if active.borrow().is_some() {
                     return;
                 }
                 dismissed.set(false);
                 let token = CancellationToken::default();
-                *active.borrow_mut() = Some(token.clone());
-                controller.0.dispatch(TaskAction::Begin(
+                let run_id = {
+                    let mut sequence = sequence.borrow_mut();
+                    *sequence += 1;
+                    *sequence
+                };
+                *active.borrow_mut() = Some((run_id, token.clone()));
+                let controller = SimulatorTaskController(controller.0.clone(), controller.1.clone(), run_id);
+                controller.dispatch(TaskAction::Begin(
                     configuration,
                     end_at,
                     controller.1.now_ms() as u64,
+                    mode,
                 ));
                 let controller = controller.clone();
                 let active = active.clone();
@@ -125,19 +153,24 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                 let queries = queries.clone();
                 let courses = courses.clone();
                 let notifications = notifications.clone();
+                let generation = generation.clone();
                 spawn_local(async move {
                     let result = run::execute(
                         configuration,
                         end_at,
+                        mode,
                         &token,
                         &controller,
                         &database,
                         &queries,
                         &courses,
+                        generation.as_ref(),
                     )
                     .await;
                     controller.finish(result, token.is_cancelled());
-                    notifications.publish();
+                    if mode == RunMode::Replace {
+                        notifications.publish();
+                    }
                     active.borrow_mut().take();
                 });
             },
@@ -147,13 +180,13 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
         let active = active.clone();
         let controller = controller.clone();
         Callback::from(move |_: ()| {
-            if let Some(token) = active
+            if let Some((run_id, token)) = active
                 .borrow()
                 .as_ref()
-                .filter(|token| !token.is_cancelled())
+                .filter(|(_, token)| !token.is_cancelled())
             {
                 token.cancel();
-                controller.0.dispatch(TaskAction::Stop);
+                controller.0.dispatch((*run_id, TaskAction::Stop));
             }
         })
     };
@@ -197,7 +230,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-sm font-semibold text-ink">
-                                    {match state.phase { TaskPhase::Stopping => "Stopping", TaskPhase::Complete => "Simulation verified", TaskPhase::Stopped => "Simulation stopped", TaskPhase::Failed => "Simulation failed", _ => "Simulating" }}
+                                    {match state.phase { TaskPhase::Stopping => "Stopping", TaskPhase::Complete if state.mode == RunMode::Preview => "Preview ready", TaskPhase::Complete => "Simulation verified", TaskPhase::Stopped => "Simulation stopped", TaskPhase::Failed => "Simulation failed", _ => "Simulating" }}
                                 </p>
                                 <output class="text-sm font-semibold tabular-nums text-ink">{format!("{}%", state.progress)}</output>
                             </div>

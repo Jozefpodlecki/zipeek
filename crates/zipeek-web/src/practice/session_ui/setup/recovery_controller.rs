@@ -70,7 +70,7 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
                 match store.discard(&expected).await {
                     Ok(()) => {
                         blocked_feedback.set(None);
-                        }
+                    }
                     Err(error) => blocked_feedback.set(Some(format!(
                         "Could not remove the saved session: {error}"
                     ))),
@@ -89,12 +89,15 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
             let blocked_feedback = blocked_feedback.clone();
             spawn_local(async move {
                 match store.clear_invalid_sessions().await {
-                Ok(_) => {
-                    blocked_feedback.set(None);
-                    refresh.emit(());
-                }
-                Err(error) => {
-                    blocked_feedback.set(Some(format!("Could not discard saved sessions: {error:?}")))
+                    Ok(_) => {
+                        blocked_feedback.set(None);
+                        refresh.emit(());
+                    }
+                    Err(error) => {
+                        blocked_feedback.set(Some(format!(
+                            "Could not discard saved sessions: {error:?}"
+                        )));
+                    }
                 }
             });
         })

@@ -194,8 +194,8 @@ mod tests {
                 "sentence_pair",
                 json!({
                     "type":"object", "additionalProperties":false,
-                    "required":["chinese","english","pinyin"],
-                    "properties":{"chinese":{"type":"string"},"english":{"type":"string"},"pinyin":{"type":"string"}}
+                    "required":["chinese","english"],
+                    "properties":{"chinese":{"type":"string"},"english":{"type":"string"}}
                 }),
                 GenerationFormat::SentencePair,
             ),

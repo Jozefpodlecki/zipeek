@@ -11,3 +11,5 @@ pub mod reading_comprehension;
 pub mod conversation_practice;
 
 pub mod sentence_transformation;
+
+pub mod phrase_builder;

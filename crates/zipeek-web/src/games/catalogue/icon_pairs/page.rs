@@ -1,6 +1,8 @@
 use yew::prelude::*;
-use zipeek_games::icon_pairs::{IconPairs, LeavePrompt, RecordingSnapshot};
-use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_games::icon_pairs::{IconPairs, LeavePrompt, Outcome, RecordingSnapshot};
+use zipeek_pedagogy::learning::recorded_games::{
+    IconPairObservation, IconPairOutcome, RecordedGameDetails,
+};
 
 use crate::app::{Route, use_required_navigator};
 use crate::games::recording::use_game_recording;
@@ -20,10 +22,19 @@ fn icon_pairs_recording(props: &IconPairsRecordingProps) -> Html {
         .snapshot
         .result
         .as_ref()
-        .map(|result| RecordedGameDetails::IconPairs {
-            words: result.words.clone(),
-            matched_pairs: result.matched_pairs,
-            pair_attempts: result.pair_attempts,
+        .map(|result| RecordedGameDetails::IconPairsObservations {
+            pairs: result.pairs.iter().map(|pair| IconPairObservation {
+                hanzi: pair.hanzi.clone(),
+                pinyin: pair.pinyin.clone(),
+                icon_key: pair.icon_key.clone(),
+                dictionary_id: pair.dictionary_id,
+                outcome: match pair.outcome {
+                    Outcome::Matched => IconPairOutcome::Matched,
+                    Outcome::Assisted => IconPairOutcome::Assisted,
+                    Outcome::Failed => IconPairOutcome::Failed,
+                },
+                mistakes: pair.mistakes,
+            }).collect(),
         });
     use_game_recording(props.snapshot.active, details)
 }

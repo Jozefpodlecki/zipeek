@@ -142,3 +142,18 @@ uses `target/zipeek-source-<version>-<UTC-timestamp>.zip` for pack snapshots. Se
 
 
 The supported `unpack.ps1` mirrors `crates/*/src`, `docs`, and `scripts` as **managed directories**. Each old directory is moved into `.unpack-backups` before the new release copy is installed; this removes retired source, release-note, and script files. It preserves `.git`, target caches, and local configuration outside these managed directories. Installing this release using an older unpacker that only mirrors `src` will **leave old docs/scripts behind**. Replace your local unpacker with the version included in the historical source once. The installer itself is excluded from installation to avoid overwriting the running script.
+
+### Release-mode browser diagnostics and E2E
+
+Ordinary browser releases include the optional-to-build-out debugger deterrent
+specified in [Rust/WASM interop](../architecture/modules/rust-wasm-interop.md).
+Debug builds exclude it. The E2E harness explicitly passes
+`--features release-e2e` to Trunk, including if its build profile is changed to
+release. For a local release-mode diagnostic build, use the same feature:
+
+```sh
+trunk build index.web.html --html-output index.html --release --features release-e2e
+```
+
+Production Pages deployment does not set this feature. The exclusion is a
+build configuration, not a user setting or an application URL switch.

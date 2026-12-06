@@ -3,7 +3,8 @@ use super::{
     CARD,
     charts::{ActivityChart, RecognitionSummary},
     explorers::{EvidenceTable, RecognitionTable},
-    history::HistoryTimeline,
+    history::{HistoryExplorer, HistoryView},
+    loader::CalendarLoadState,
     state::{DashboardState, DashboardTab, EvidenceView},
 };
 use crate::settings::use_preferences_service;
@@ -16,6 +17,12 @@ pub struct SectionProps {
     pub query: DashboardState,
     pub data: Rc<SectionPayload>,
     pub on_section: Callback<DashboardTab>,
+    pub history_view: HistoryView,
+    pub on_history_view: Callback<HistoryView>,
+    pub on_history_day: Callback<Option<chrono::NaiveDate>>,
+    pub calendar: CalendarLoadState,
+    pub learning_revision: u64,
+    pub busy: bool,
 }
 
 #[function_component(StatisticsSection)]
@@ -77,10 +84,15 @@ pub fn statistics_section(props: &SectionProps) -> Html {
             html! { <>
                 if props.query.tab == DashboardTab::Grammar { <GrammarCatalogueExplorer /><p class="text-xs text-muted">{"Grammar observations are separate from verified grammar mastery."}</p> }
                 {table}
-                if !data.sets.is_empty() { <details class={CARD}><summary class="cursor-pointer text-sm font-semibold">{"Study-set acquisitions in this period"}</summary><ul class="mt-3 space-y-2 text-sm text-muted">{for data.sets.iter().map(|set| html!{<li key={set.set_id.clone()}>{format!("{} ? {} {} items",set.title,set.item_count,set.set_kind)}</li>})}</ul></details> }
+                if !data.sets.is_empty() { <details class={CARD}><summary class="cursor-theme-pointer text-sm font-semibold">{"Study-set acquisitions in this period"}</summary><ul class="mt-3 space-y-2 text-sm text-muted">{for data.sets.iter().map(|set| html!{<li key={set.set_id.clone()}>{format!("{} ? {} {} items",set.title,set.item_count,set.set_kind)}</li>})}</ul></details> }
             </> }
         }
-        DashboardTab::History => html! { <HistoryTimeline events={data.history.clone()} /> },
+        DashboardTab::History => html! {
+            <HistoryExplorer data={data.clone()} view={props.history_view} on_view={props.on_history_view.clone()}
+                week_start={props.query.history_week} selected_day={props.query.history_filter.day.clone()}
+                on_day={props.on_history_day.clone()} calendar={props.calendar.clone()}
+                revision={props.learning_revision} refresh={props.query.revision} busy={props.busy} />
+        },
         DashboardTab::Skills => {
             html! { <section class={CARD} data-stats-skills=""><h2 class="font-semibold">{"Recorded capabilities"}</h2><p class="mt-1 text-xs text-muted">{"Coverage and correctness describe saved observations. Missing evidence remains unassessed."}</p><div class="mt-4 grid gap-3 sm:grid-cols-2">{for data.skills.iter().map(|row| html! { <article key={row.name.clone()} class="rounded-xl border border-line bg-raised p-4"><h3 class="text-sm font-medium">{human_name(&row.name)}</h3><p class="mt-3 text-2xl font-semibold tabular-nums">{row.items}<span class="ml-2 text-xs font-normal text-muted">{"items with evidence"}</span></p><p class="mt-2 text-xs text-muted">{format!("{} observations ? {} correct",row.observations,row.correct)}</p></article> })}</div>if data.skills.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No item-specific capability evidence recorded."}</p> }</section> }
         }
@@ -92,7 +104,7 @@ pub fn statistics_section(props: &SectionProps) -> Html {
         }
     };
     html! { <div class="space-y-4">
-        if data.overview.sessions + data.overview.games + data.overview.study_sets == 0 && props.query.view == EvidenceView::Observations { <div class="rounded-xl border border-line bg-raised p-4 text-sm"><h2 class="font-medium">{"No recorded activity in this period"}</h2><p class="mt-1 text-muted">{"Learning history must be enabled in Settings to record activity. An empty history does not mean you have not practised."}</p></div> }
+        if props.query.tab != DashboardTab::History && data.overview.sessions + data.overview.games + data.overview.study_sets == 0 && props.query.view == EvidenceView::Observations { <div class="rounded-xl border border-line bg-raised p-4 text-sm"><h2 class="font-medium">{"No recorded activity in this period"}</h2><p class="mt-1 text-muted">{"Learning history must be enabled in Settings to record activity. An empty history does not mean you have not practised."}</p></div> }
         {section}
     </div> }
 }

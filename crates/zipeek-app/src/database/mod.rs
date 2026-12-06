@@ -1018,9 +1018,9 @@ mod tests {
         {
             let connection = open_personal_connection(&path).unwrap();
             for sql in [
-                "INSERT INTO learning_events VALUES ('collection', 'study_set', NULL, 1, DATE '2026-01-01', 'test', NULL, '{}')",
+                "INSERT INTO learning_events VALUES ('collection', 'study_set', NULL, 1, DATE '2026-01-01', 'test', NULL, '{}', '{}')",
                 "INSERT INTO learning_study_sets VALUES ('collection', 'set-1', 'Test', 'hanzi', 1, '[]')",
-                "INSERT INTO learning_events VALUES ('activity', 'practice', NULL, 2, DATE '2026-01-01', 'test', NULL, '{}')",
+                "INSERT INTO learning_events VALUES ('activity', 'practice', NULL, 2, DATE '2026-01-01', 'test', NULL, '{}', '{}')",
             ] {
                 connection.execute(sql, Parameters::None).unwrap();
             }

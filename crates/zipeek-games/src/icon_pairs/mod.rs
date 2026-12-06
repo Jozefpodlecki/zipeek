@@ -12,4 +12,5 @@ pub use catalogue::{AssociationKind, CatalogueStats, IconWord, all_words, spelli
 pub use contracts::{AudioCommand, LeavePrompt};
 pub use coverage::CatalogueStatus;
 pub use page::{IconPairs, IconPairsProps};
-pub use state::{RecordingSnapshot, RoundResult};
+pub use round::Outcome;
+pub use state::{PairResult, RecordingSnapshot, RoundResult};

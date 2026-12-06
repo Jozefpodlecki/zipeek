@@ -371,6 +371,8 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
             "index.web.html",
             "--html-output",
             "index.html",
+            "--features",
+            "release-e2e",
             "--dist",
         ])
         .arg(&dist);

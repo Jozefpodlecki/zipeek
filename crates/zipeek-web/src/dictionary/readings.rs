@@ -8,8 +8,9 @@ pub struct ReadingGlyph {
 }
 
 fn marked_syllable(numeric: &str) -> Option<String> {
-    let (base, suffix) = numeric.split_at(numeric.len().checked_sub(1)?);
-    let tone = suffix.chars().next()?.to_digit(10)? as usize;
+    let (end, suffix) = numeric.char_indices().last()?;
+    let base = &numeric[..end];
+    let tone = suffix.to_digit(10)? as usize;
     if tone > 5 || base.is_empty() {
         return None;
     }
@@ -22,7 +23,7 @@ fn marked_syllable(numeric: &str) -> Option<String> {
         .iter()
         .position(|c| *c == 'a')
         .or_else(|| letters.iter().position(|c| *c == 'e'))
-        .or_else(|| normalized.find("ou"))
+        .or_else(|| letters.windows(2).position(|pair| pair == &['o', 'u']))
         .or_else(|| {
             letters
                 .iter()
@@ -75,28 +76,26 @@ pub fn resolve(text: &str, candidates: &TextReadingCandidates) -> Vec<ReadingGly
     let mut result = Vec::with_capacity(source.len());
     let mut index = 0;
     while index < source.len() {
-        let mut found: Option<(usize, Vec<String>)> = None;
+        let mut found = None;
         for size in (2..=5).rev() {
-            if let Some(fragment) = source.get(index..index.saturating_add(size)) {
-                let key = fragment.iter().collect::<String>();
-                if let Some(readings) = word_readings.get(key.as_str()) {
-                    if readings.len() == 1 {
-                        if let Some(syllables) =
-                            aligned_syllables(&key, readings.iter().next().unwrap())
-                        {
-                            found = Some((size, syllables));
-                            break;
-                        }
-                    }
-                }
+            let Some(fragment) = source.get(index..index.saturating_add(size)) else {
+                continue;
+            };
+            let key = fragment.iter().collect::<String>();
+            if let Some(readings) = word_readings.get(key.as_str()) {
+                let aligned = if readings.len() == 1 {
+                    readings.first().and_then(|reading| aligned_syllables(&key, reading))
+                } else {
+                    None
+                };
+                found = Some((size, aligned));
+                break;
             }
         }
         if let Some((count, syllables)) = found {
-            for (character, pinyin) in source[index..index + count].iter().copied().zip(syllables) {
-                result.push(ReadingGlyph {
-                    character,
-                    pinyin: Some(pinyin),
-                });
+            for (offset, character) in source[index..index + count].iter().copied().enumerate() {
+                let pinyin = syllables.as_ref().and_then(|parts| parts.get(offset)).cloned();
+                result.push(ReadingGlyph { character, pinyin });
             }
             index += count;
         } else {
@@ -111,4 +110,45 @@ pub fn resolve(text: &str, candidates: &TextReadingCandidates) -> Vec<ReadingGly
         }
     }
     result
+}
+
+pub fn resolve_segment_readings(
+    text: &str,
+    candidates: &TextReadingCandidates,
+) -> Vec<Option<String>> {
+    let readings: BTreeSet<_> = candidates
+        .words
+        .iter()
+        .filter(|word| word.simplified == text)
+        .filter_map(|word| word.pinyin_numeric.as_deref())
+        .collect();
+    if !readings.is_empty() {
+        if readings.len() == 1
+            && let Some(reading) = readings.first()
+            && let Some(syllables) = aligned_syllables(text, reading)
+        {
+            return syllables.into_iter().map(Some).collect();
+        }
+        return vec![None; text.chars().count()];
+    }
+    resolve(text, candidates).into_iter().map(|glyph| glyph.pinyin).collect()
+}
+
+/// Resolve complete display Pinyin; an unknown or ambiguous Hanzi suppresses the hint.
+pub fn complete_pinyin(text: &str, candidates: &TextReadingCandidates) -> Option<String> {
+    let mut result = Vec::new();
+    for glyph in resolve(text, candidates) {
+        if matches!(glyph.character, '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}') {
+            result.push(glyph.pinyin?);
+        } else if glyph.character.is_whitespace() {
+            continue;
+        } else if matches!(glyph.character, '。' | '，' | '！' | '？' | '、' | '；' | '：' | '.' | ',' | '!' | '?' | ';' | ':') {
+            if let Some(previous) = result.last_mut() {
+                previous.push(glyph.character);
+            }
+        } else {
+            return None;
+        }
+    }
+    (!result.is_empty()).then(|| result.join(" "))
 }

@@ -245,7 +245,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let vocabulary = desired
         .as_ref()
         .as_deref()
-        .filter(|saved| !saved.is_completed() && !saved.vocabulary.is_empty())
+        .filter(|saved| !saved.is_completed())
         .map(|saved| {
             saved
                 .vocabulary

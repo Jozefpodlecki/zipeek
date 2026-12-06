@@ -7,6 +7,9 @@ rust-version.workspace = true
 repository.workspace = true
 license.workspace = true
 
+[features]
+release-e2e = []
+
 [dependencies]
 futures = { workspace = true }
 postcard = { workspace = true }

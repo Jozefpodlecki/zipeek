@@ -137,7 +137,7 @@ pub fn reset_runner(props: &Props) -> Html {
                         </div>
                         if let Some(details) = failure.details() {
                             <details class="text-sm text-muted">
-                                <summary class="cursor-pointer">{"Technical details"}</summary>
+                                <summary class="cursor-theme-pointer">{"Technical details"}</summary>
                                 <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-3 text-xs">{details}</pre>
                             </details>
                         }

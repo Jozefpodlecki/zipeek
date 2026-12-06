@@ -3,7 +3,7 @@ mod page;
 mod task;
 
 pub use page::LearningSimulator;
-pub use task::{SimulatorTaskContext, SimulatorTaskProvider, TaskPhase};
+pub use task::{RunMode, SimulatorTaskContext, SimulatorTaskProvider, TaskPhase};
 
 mod repository;
 

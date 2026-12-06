@@ -58,7 +58,7 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
             {if show_form {
                 html! {
                     <details class="group" open={props.profile_error.is_some()}>
-                        <summary class="flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent">
+                        <summary class="flex min-h-10 cursor-theme-pointer list-none items-center gap-2 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-accent">
                             <Icon data={IconData::LUCIDE_BOOKMARK} width="17px" height="17px" />
                             {heading}
                             <span class="ml-auto text-muted transition-transform group-open:rotate-180" aria-hidden="true">

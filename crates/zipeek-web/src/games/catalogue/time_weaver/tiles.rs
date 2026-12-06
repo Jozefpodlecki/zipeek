@@ -26,7 +26,7 @@ pub fn time_weaver_bank_tile(props: &TimeWeaverBankTileProps) -> Html {
             onclick={props.on_select.clone()}
             ondragstart={props.on_drag_start.clone()}
             ondragend={props.on_drag_end.clone()}
-            class="flex min-h-16 cursor-grab flex-col items-center justify-center gap-1 rounded-xl border border-line bg-raised px-2 py-2 font-semibold text-ink shadow-sm transition-all hover:border-accent hover:bg-surface active:cursor-grabbing disabled:cursor-default disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+            class="flex min-h-16 cursor-theme-grab flex-col items-center justify-center gap-1 rounded-xl border border-line bg-raised px-2 py-2 font-semibold text-ink shadow-sm transition-all hover:border-accent hover:bg-surface active:cursor-theme-grabbing disabled:cursor-theme-default disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
         >
             <span class={props.font_class.clone()}>{props.text.clone()}</span>
             {if props.show_pinyin {
@@ -70,7 +70,7 @@ pub fn time_weaver_answer_tile(props: &TimeWeaverAnswerTileProps) -> Html {
             ondragend={props.on_drag_end.clone()}
             ondragover={props.on_drag_over.clone()}
             ondrop={props.on_drop.clone()}
-            class="flex cursor-grab flex-col items-center gap-0.5 rounded-lg border border-accent/40 bg-surface px-2.5 py-1.5 font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action active:cursor-grabbing disabled:cursor-default"
+            class="flex cursor-theme-grab flex-col items-center gap-0.5 rounded-lg border border-accent/40 bg-surface px-2.5 py-1.5 font-semibold text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action active:cursor-theme-grabbing disabled:cursor-theme-default"
         >
             <span class={props.font_class.clone()}>{props.text.clone()}</span>
             {if props.show_pinyin {

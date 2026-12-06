@@ -150,7 +150,7 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
             </div>
             <SentenceWordBank words={prompt.tiles.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>()}
                 target_language="zh" exercise_sizing=true presentation={WordBankPresentation::Builder}
-                order={(*bank).clone()} selected={selected.clone()} disabled={locked}
+                order={(*bank).clone()} selected={selected.clone()} answer_slots={props.options.show_slots.then_some(prompt.tiles.len())} disabled={locked}
                 on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={Some(move_to_end)} />
             if !locked {
                 <SentenceActions kind={SentenceActionKind::Builder} undo={Some(undo)} reset={Some(clear)} check={(!props.options.automatic_check).then_some(check)}

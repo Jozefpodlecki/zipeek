@@ -4,6 +4,8 @@ mod error_page;
 mod not_found;
 mod query_params;
 mod reset;
+#[cfg(all(not(debug_assertions), not(feature = "release-e2e")))]
+mod release_deterrent;
 mod root;
 mod route_placeholder;
 mod routing;
@@ -11,6 +13,7 @@ mod search_context;
 mod shell;
 mod stage_transition;
 mod startup;
+mod storage_lifecycle;
 
 pub use startup::run;
 

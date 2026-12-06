@@ -14,6 +14,10 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
 ) -> HarnessResult<()> {
     let driver = &context.driver;
     let fixture = vocabulary::create_word_set(&context, "Familiar nouns", &FAMILIAR_NOUNS).await?;
+    zipeek_e2e::page_objects::browser::set_preference(
+        driver, "ambient_practice_vocabulary", serde_json::json!(true),
+    ).await?;
+    driver.refresh().await?;
     let setup = PracticeSetup::new(&context);
     setup.choose_only(ExerciseId::Matching).await?;
     setup.configure().await?;
@@ -37,6 +41,7 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
         .await?;
     let url = setup.launch_reviewed("[data-matching-board]").await?;
     assert_prompt_membership(driver, &fixture.headwords).await?;
+    assert_ambient_membership(driver, &fixture.headwords).await?;
     driver.refresh().await?;
     driver.query_single("[data-matching-board]").await?;
     zipeek_e2e::e2e_ensure_eq!(
@@ -45,9 +50,24 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
         "Reload must restore the same practice session"
     );
     assert_prompt_membership(driver, &fixture.headwords).await?;
+    assert_ambient_membership(driver, &fixture.headwords).await?;
     context
         .checkpoint("profile-word-set-launch-and-reload-membership")
         .await
+}
+
+async fn assert_ambient_membership(driver: &WebDriver, allowed: &[String]) -> HarnessResult<()> {
+    let selector = "[data-practice-ambient-vocabulary] [data-ambient-glyph]";
+    driver.query_first(selector).await?;
+    let glyphs = driver.find_all_css(selector).await?;
+    zipeek_e2e::e2e_ensure!(!glyphs.is_empty() && glyphs.len() <= 16);
+    for glyph in glyphs {
+        let text = glyph.prop("textContent").await?.ok_or("Missing ambient vocabulary")?;
+        zipeek_e2e::e2e_ensure!(allowed.contains(&text), "Unexpected ambient word: {text}");
+    }
+    let layer = driver.query_single("[data-practice-ambient-vocabulary]").await?;
+    zipeek_e2e::e2e_ensure_eq!(layer.attr("aria-hidden").await?.as_deref(), Some("true"));
+    Ok(())
 }
 
 async fn assert_prompt_membership(driver: &WebDriver, allowed: &[String]) -> HarnessResult<()> {

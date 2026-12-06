@@ -5,8 +5,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::dictionary::use_word_query_service;
-use crate::speech::record::readings;
-use crate::speech::record::readings::ReadingGlyph;
+use crate::dictionary::{ReadingGlyph, resolve_text_readings};
 use crate::speech::record::state::RecordState;
 use crate::speech::record::state::TargetMode;
 use crate::speech::record::state::comparable;
@@ -33,7 +32,7 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
                 spawn_local(async move {
                     let resolved = async {
                         let candidates = words.text_reading_candidates(&heard).await.ok()?;
-                        Some(readings::resolve(&heard, &candidates))
+                        Some(resolve_text_readings(&heard, &candidates))
                     }
                     .await;
                     if active_request.get() {

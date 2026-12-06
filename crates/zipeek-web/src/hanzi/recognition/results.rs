@@ -100,7 +100,7 @@ pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
                             <p class="font-semibold text-ink">{&error.title}</p>
                             <p class="text-sm text-muted">{if error.engine == Some(RecognitionEngine::Ai) { "AI recognition could not complete. Your input has been preserved; try Recognize strokes for a drawing." } else { "Try another drawing or recognition method." }}</p>
                             <details class="text-xs text-muted">
-                                <summary class="cursor-pointer">{"Technical details"}</summary>
+                                <summary class="cursor-theme-pointer">{"Technical details"}</summary>
                                 <p class="mt-2 break-words">{&error.detail}</p>
                             </details>
 

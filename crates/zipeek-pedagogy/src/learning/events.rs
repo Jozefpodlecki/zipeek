@@ -3,6 +3,7 @@ use thiserror::Error;
 
 use super::assessment::{AssessmentCapability, ExerciseOutcome};
 use super::games::GameResult;
+use super::recorded_games::RecordedGameDetails;
 use crate::local_day_number;
 
 pub const EVIDENCE_VERSION: u16 = 1;
@@ -230,8 +231,12 @@ impl LearningEvent {
                     }
                 }
             }
-            LearningEventKind::Game(result) if !result.is_valid() => {
-                return Err(RecordingError::InvalidGame);
+            LearningEventKind::Game(result) => {
+                let synthetic = matches!(result, GameResult::Recorded(recorded)
+                    if matches!(&recorded.details, RecordedGameDetails::SimulatedIconPairsObservations { .. }));
+                if !result.is_valid() || (synthetic && self.source != RecordingSource::Simulator) {
+                    return Err(RecordingError::InvalidGame);
+                }
             }
             LearningEventKind::StudySet(set) => {
                 super::study_sets::validate(std::slice::from_ref(set))
@@ -267,6 +272,7 @@ pub fn capability_key(capability: AssessmentCapability) -> &'static str {
     match capability {
         AssessmentCapability::HandwritingStrokeCompletion => "handwriting_stroke_completion",
         AssessmentCapability::CharacterSequenceConstruction => "character_sequence_construction",
+        AssessmentCapability::LexicalCombination => "lexical_combination",
         AssessmentCapability::PinyinReading => "pinyin_reading",
         AssessmentCapability::HanziTyping => "hanzi_typing",
         AssessmentCapability::HanziRecognition => "hanzi_recognition",
