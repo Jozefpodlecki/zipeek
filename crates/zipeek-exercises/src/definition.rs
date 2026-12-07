@@ -549,6 +549,26 @@ pub const CONVERSATION_PRACTICE: ExerciseDefinition = ExerciseDefinition {
     verdict_authority: VerdictAuthority::Deterministic,
 };
 
+pub const DIALOGUE_RESPONSE: ExerciseDefinition = ExerciseDefinition {
+    id: "dialogue-response",
+    presentation: ExercisePresentation {
+        title: "Complete the Chat",
+        description: "Choose the appropriate reply to an AI-generated conversational utterance.",
+        icon: ExerciseIcon::MessageCircle,
+        tab: "dialogue-response",
+        category: ExerciseCategory::Listening,
+        quick: false,
+        configuration_order: 22,
+    },
+    material: MaterialCapability::Vocabulary,
+    external_services: &[ExternalService::AiText],
+    version: 1,
+    description: "Complete one independent conversational exchange.",
+    visible_input_contract: "One Mandarin utterance and two or three candidate replies.",
+    learner_output_contract: "One reply index followed by contextual feedback.",
+    verdict_authority: VerdictAuthority::Deterministic,
+};
+
 #[cfg(debug_assertions)]
 pub const TEST_EXERCISE: ExerciseDefinition = ExerciseDefinition {
     id: "test-exercise",
@@ -581,6 +601,7 @@ pub const DEFINITIONS: &[ExerciseDefinition] = &[
     STORY_BUILDER,
     READING_COMPREHENSION,
     CONVERSATION_PRACTICE,
+    DIALOGUE_RESPONSE,
     LISTENING_CHOICE,
     IMAGE_VOCABULARY,
     SPEAKING,
@@ -597,31 +618,6 @@ pub const DEFINITIONS: &[ExerciseDefinition] = &[
 ];
 
 #[cfg(not(debug_assertions))]
-pub const PRACTICE_PLAYLIST_ORDER: [&str; 21] = [
-    "matching",
-    "multiple-choice",
-    "type",
-    "character-builder",
-    "word-mosaics",
-    "character-hunt",
-    "listening-choice",
-    "sentence-translation",
-    "phrase-builder",
-    "story-builder",
-    "reading-comprehension",
-    "conversation-practice",
-    "speaking",
-    "image-vocabulary",
-    "fill-blank",
-    "audio-dictation",
-    "sentence-builder",
-    "sentence-transformation",
-    "spot-mistake",
-    "write-hanzi",
-    "build-hanzi",
-];
-
-#[cfg(debug_assertions)]
 pub const PRACTICE_PLAYLIST_ORDER: [&str; 22] = [
     "matching",
     "multiple-choice",
@@ -635,6 +631,33 @@ pub const PRACTICE_PLAYLIST_ORDER: [&str; 22] = [
     "story-builder",
     "reading-comprehension",
     "conversation-practice",
+    "dialogue-response",
+    "speaking",
+    "image-vocabulary",
+    "fill-blank",
+    "audio-dictation",
+    "sentence-builder",
+    "sentence-transformation",
+    "spot-mistake",
+    "write-hanzi",
+    "build-hanzi",
+];
+
+#[cfg(debug_assertions)]
+pub const PRACTICE_PLAYLIST_ORDER: [&str; 23] = [
+    "matching",
+    "multiple-choice",
+    "type",
+    "character-builder",
+    "word-mosaics",
+    "character-hunt",
+    "listening-choice",
+    "sentence-translation",
+    "phrase-builder",
+    "story-builder",
+    "reading-comprehension",
+    "conversation-practice",
+    "dialogue-response",
     "speaking",
     "image-vocabulary",
     "fill-blank",
@@ -688,6 +711,7 @@ pub fn supports_resumable_session_host(id: &str) -> bool {
                 | "story-builder"
                 | "reading-comprehension"
                 | "conversation-practice"
+                | "dialogue-response"
         )
 }
 
@@ -715,6 +739,7 @@ mod tests {
                         | "story-builder"
                         | "reading-comprehension"
                         | "conversation-practice"
+                | "dialogue-response"
                 )
         }));
         assert!(!needs_generated_content("matching"));
@@ -795,6 +820,7 @@ mod playlist_tests {
                         | "story-builder"
                         | "reading-comprehension"
                         | "conversation-practice"
+                | "dialogue-response"
                 )
             );
         }

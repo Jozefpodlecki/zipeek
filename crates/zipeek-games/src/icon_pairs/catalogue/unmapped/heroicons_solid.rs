@@ -253,11 +253,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:banknotes",
-        icon: IconData::HEROICONS_SOLID_BANKNOTES,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:bars-2",
         icon: IconData::HEROICONS_SOLID_BARS_2,
         words: &[],
@@ -368,11 +363,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:briefcase",
-        icon: IconData::HEROICONS_SOLID_BRIEFCASE,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:bug-ant",
         icon: IconData::HEROICONS_SOLID_BUG_ANT,
         words: &[],
@@ -390,11 +380,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-solid:building-office-2",
         icon: IconData::HEROICONS_SOLID_BUILDING_OFFICE_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:building-storefront",
-        icon: IconData::HEROICONS_SOLID_BUILDING_STOREFRONT,
         words: &[],
     },
     IconAssociation {
@@ -430,11 +415,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-solid:chart-bar-square",
         icon: IconData::HEROICONS_SOLID_CHART_BAR_SQUARE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:chart-pie",
-        icon: IconData::HEROICONS_SOLID_CHART_PIE,
         words: &[],
     },
     IconAssociation {
@@ -773,11 +753,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:eye-dropper",
-        icon: IconData::HEROICONS_SOLID_EYE_DROPPER,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:eye-slash",
         icon: IconData::HEROICONS_SOLID_EYE_SLASH,
         words: &[],
@@ -843,11 +818,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:funnel",
-        icon: IconData::HEROICONS_SOLID_FUNNEL,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:gif",
         icon: IconData::HEROICONS_SOLID_GIF,
         words: &[],
@@ -883,11 +853,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:hand-raised",
-        icon: IconData::HEROICONS_SOLID_HAND_RAISED,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:hand-thumb-down",
         icon: IconData::HEROICONS_SOLID_HAND_THUMB_DOWN,
         words: &[],
@@ -910,11 +875,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-solid:home",
         icon: IconData::HEROICONS_SOLID_HOME,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:home-modern",
-        icon: IconData::HEROICONS_SOLID_HOME_MODERN,
         words: &[],
     },
     IconAssociation {
@@ -950,11 +910,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-solid:language",
         icon: IconData::HEROICONS_SOLID_LANGUAGE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:lifebuoy",
-        icon: IconData::HEROICONS_SOLID_LIFEBUOY,
         words: &[],
     },
     IconAssociation {
@@ -1013,11 +968,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:megaphone",
-        icon: IconData::HEROICONS_SOLID_MEGAPHONE,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:microphone",
         icon: IconData::HEROICONS_SOLID_MICROPHONE,
         words: &[],
@@ -1043,11 +993,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:musical-note",
-        icon: IconData::HEROICONS_SOLID_MUSICAL_NOTE,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:newspaper",
         icon: IconData::HEROICONS_SOLID_NEWSPAPER,
         words: &[],
@@ -1058,18 +1003,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:paint-brush",
-        icon: IconData::HEROICONS_SOLID_PAINT_BRUSH,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:paper-airplane",
         icon: IconData::HEROICONS_SOLID_PAPER_AIRPLANE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:paper-clip",
-        icon: IconData::HEROICONS_SOLID_PAPER_CLIP,
         words: &[],
     },
     IconAssociation {
@@ -1158,11 +1093,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:presentation-chart-line",
-        icon: IconData::HEROICONS_SOLID_PRESENTATION_CHART_LINE,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:printer",
         icon: IconData::HEROICONS_SOLID_PRINTER,
         words: &[],
@@ -1188,11 +1118,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:radio",
-        icon: IconData::HEROICONS_SOLID_RADIO,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:receipt-percent",
         icon: IconData::HEROICONS_SOLID_RECEIPT_PERCENT,
         words: &[],
@@ -1213,18 +1138,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "heroicons-solid:rocket-launch",
-        icon: IconData::HEROICONS_SOLID_ROCKET_LAUNCH,
-        words: &[],
-    },
-    IconAssociation {
         key: "heroicons-solid:rss",
         icon: IconData::HEROICONS_SOLID_RSS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:scale",
-        icon: IconData::HEROICONS_SOLID_SCALE,
         words: &[],
     },
     IconAssociation {
@@ -1255,11 +1170,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-solid:shield-exclamation",
         icon: IconData::HEROICONS_SOLID_SHIELD_EXCLAMATION,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:shopping-bag",
-        icon: IconData::HEROICONS_SOLID_SHOPPING_BAG,
         words: &[],
     },
     IconAssociation {
@@ -1340,11 +1250,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-solid:table-cells",
         icon: IconData::HEROICONS_SOLID_TABLE_CELLS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:tag",
-        icon: IconData::HEROICONS_SOLID_TAG,
         words: &[],
     },
     IconAssociation {
@@ -1445,11 +1350,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-solid:wrench",
         icon: IconData::HEROICONS_SOLID_WRENCH,
-        words: &[],
-    },
-    IconAssociation {
-        key: "heroicons-solid:wrench-screwdriver",
-        icon: IconData::HEROICONS_SOLID_WRENCH_SCREWDRIVER,
         words: &[],
     },
     IconAssociation {

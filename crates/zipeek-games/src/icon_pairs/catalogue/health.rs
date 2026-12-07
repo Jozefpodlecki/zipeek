@@ -72,6 +72,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "a glance",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "目",
+                pinyin: "mù",
+                gloss: "eye",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "眼",
+                pinyin: "yǎn",
+                gloss: "eye",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -154,6 +166,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "针剂",
                 pinyin: "zhēn jì",
                 gloss: "injectable medicine",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "接种",
+                pinyin: "jiē zhòng",
+                gloss: "inoculate",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -310,17 +328,31 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "pill",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "药物",
+                pinyin: "yào wù",
+                gloss: "medication",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
         key: "font-awesome-solid:bandage",
         icon: IconData::FONT_AWESOME_SOLID_BANDAGE,
-        words: &[MappedWord {
-            hanzi: "绷带",
-            pinyin: "bēng dài",
-            gloss: "bandage",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "绷带",
+                pinyin: "bēng dài",
+                gloss: "bandage",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "包扎",
+                pinyin: "bāo zā",
+                gloss: "bandage a wound",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:wheelchair",
@@ -544,6 +576,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "physician",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "医师",
+                pinyin: "yī shī",
+                gloss: "physician",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -649,13 +687,351 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:head-side-cough-slash",
         icon: IconData::FONT_AWESOME_SOLID_HEAD_SIDE_COUGH_SLASH,
-        words: &[
-            MappedWord {
-                hanzi: "止咳",
-                pinyin: "zhǐ ké",
-                gloss: "suppress coughing",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "止咳",
+            pinyin: "zhǐ ké",
+            gloss: "suppress coughing",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:eye",
+        icon: IconData::FONT_AWESOME_SOLID_EYE,
+        words: &[MappedWord {
+            hanzi: "眼睛",
+            pinyin: "yǎn jing",
+            gloss: "eye",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:syringe",
+        icon: IconData::FONT_AWESOME_SOLID_SYRINGE,
+        words: &[MappedWord {
+            hanzi: "注射器",
+            pinyin: "zhù shè qì",
+            gloss: "syringe",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hands-bubbles",
+        icon: IconData::FONT_AWESOME_SOLID_HANDS_BUBBLES,
+        words: &[MappedWord {
+            hanzi: "洗手",
+            pinyin: "xǐ shǒu",
+            gloss: "washing hands",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:head-side-mask",
+        icon: IconData::FONT_AWESOME_SOLID_HEAD_SIDE_MASK,
+        words: &[MappedWord {
+            hanzi: "口罩",
+            pinyin: "kǒu zhào",
+            gloss: "face mask",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:poo",
+        icon: IconData::FONT_AWESOME_SOLID_POO,
+        words: &[MappedWord {
+            hanzi: "粪便",
+            pinyin: "fèn biàn",
+            gloss: "feces",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:smoking",
+        icon: IconData::FONT_AWESOME_SOLID_SMOKING,
+        words: &[MappedWord {
+            hanzi: "吸烟",
+            pinyin: "xī yān",
+            gloss: "smoking",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:suitcase-medical",
+        icon: IconData::FONT_AWESOME_SOLID_SUITCASE_MEDICAL,
+        words: &[MappedWord {
+            hanzi: "急救箱",
+            pinyin: "jí jiù xiāng",
+            gloss: "first aid kit",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:tablets",
+        icon: IconData::FONT_AWESOME_SOLID_TABLETS,
+        words: &[MappedWord {
+            hanzi: "药片",
+            pinyin: "yào piàn",
+            gloss: "tablets",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:ear",
+        icon: IconData::BOOTSTRAP_EAR,
+        words: &[MappedWord {
+            hanzi: "耳朵",
+            pinyin: "ěr duo",
+            gloss: "ear",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:stethoscope",
+        icon: IconData::LUCIDE_STETHOSCOPE,
+        words: &[MappedWord {
+            hanzi: "听诊器",
+            pinyin: "tīng zhěn qì",
+            gloss: "stethoscope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:wheelchair-move",
+        icon: IconData::FONT_AWESOME_SOLID_WHEELCHAIR_MOVE,
+        words: &[MappedWord {
+            hanzi: "轮椅",
+            pinyin: "lún yǐ",
+            gloss: "wheelchair",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:file-medical",
+        icon: IconData::FONT_AWESOME_SOLID_FILE_MEDICAL,
+        words: &[MappedWord {
+            hanzi: "病历",
+            pinyin: "bìng lì",
+            gloss: "medical record",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-sparkles",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_SPARKLES,
+        words: &[MappedWord {
+            hanzi: "洗手",
+            pinyin: "xǐ shǒu",
+            gloss: "handwashing",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:journal-medical",
+        icon: IconData::BOOTSTRAP_JOURNAL_MEDICAL,
+        words: &[MappedWord {
+            hanzi: "病历",
+            pinyin: "bìng lì",
+            gloss: "medical record",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:house-chimney-medical",
+        icon: IconData::FONT_AWESOME_SOLID_HOUSE_CHIMNEY_MEDICAL,
+        words: &[MappedWord {
+            hanzi: "诊所",
+            pinyin: "zhěn suǒ",
+            gloss: "clinic",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:prescription-2",
+        icon: IconData::BOOTSTRAP_PRESCRIPTION_2,
+        words: &[MappedWord {
+            hanzi: "药瓶",
+            pinyin: "yào píng",
+            gloss: "medicine bottle",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:universal-access",
+        icon: IconData::BOOTSTRAP_UNIVERSAL_ACCESS,
+        words: &[MappedWord {
+            hanzi: "无障碍",
+            pinyin: "wú zhàng ài",
+            gloss: "accessibility",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:virus-2",
+        icon: IconData::BOOTSTRAP_VIRUS_2,
+        words: &[MappedWord {
+            hanzi: "病毒",
+            pinyin: "bìng dú",
+            gloss: "virus",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:pulse-24",
+        icon: IconData::OCTICONS_PULSE_24,
+        words: &[MappedWord {
+            hanzi: "脉搏",
+            pinyin: "mài bó",
+            gloss: "pulse",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:virus-covid-slash",
+        icon: IconData::FONT_AWESOME_SOLID_VIRUS_COVID_SLASH,
+        words: &[MappedWord {
+            hanzi: "防疫",
+            pinyin: "fáng yì",
+            gloss: "epidemic prevention",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:capsule-pill",
+        icon: IconData::BOOTSTRAP_CAPSULE_PILL,
+        words: &[MappedWord {
+            hanzi: "胶囊",
+            pinyin: "jiāo náng",
+            gloss: "capsule",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:briefcase-medical",
+        icon: IconData::FONT_AWESOME_SOLID_BRIEFCASE_MEDICAL,
+        words: &[MappedWord {
+            hanzi: "急救箱",
+            pinyin: "jí jiù xiāng",
+            gloss: "first-aid kit",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:poop",
+        icon: IconData::FONT_AWESOME_SOLID_POOP,
+        words: &[MappedWord {
+            hanzi: "粪便",
+            pinyin: "fèn biàn",
+            gloss: "feces",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:universal-access",
+        icon: IconData::FONT_AWESOME_SOLID_UNIVERSAL_ACCESS,
+        words: &[MappedWord {
+            hanzi: "无障碍",
+            pinyin: "wú zhàng ài",
+            gloss: "accessibility",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:shield-heart",
+        icon: IconData::FONT_AWESOME_SOLID_SHIELD_HEART,
+        words: &[MappedWord {
+            hanzi: "保护",
+            pinyin: "bǎo hù",
+            gloss: "protect",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:capsule",
+        icon: IconData::BOOTSTRAP_CAPSULE,
+        words: &[MappedWord {
+            hanzi: "胶囊",
+            pinyin: "jiāo náng",
+            gloss: "capsule",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:laptop-medical",
+        icon: IconData::FONT_AWESOME_SOLID_LAPTOP_MEDICAL,
+        words: &[MappedWord {
+            hanzi: "医疗",
+            pinyin: "yī liáo",
+            gloss: "medical care",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:clipboard-2-pulse",
+        icon: IconData::BOOTSTRAP_CLIPBOARD_2_PULSE,
+        words: &[MappedWord {
+            hanzi: "体检",
+            pinyin: "tǐ jiǎn",
+            gloss: "medical examination",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:file-medical",
+        icon: IconData::BOOTSTRAP_FILE_MEDICAL,
+        words: &[MappedWord {
+            hanzi: "病历",
+            pinyin: "bìng lì",
+            gloss: "medical record",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:virus-covid",
+        icon: IconData::FONT_AWESOME_SOLID_VIRUS_COVID,
+        words: &[MappedWord {
+            hanzi: "冠状病毒",
+            pinyin: "guān zhuàng bìng dú",
+            gloss: "coronavirus",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:clipboard-pulse",
+        icon: IconData::BOOTSTRAP_CLIPBOARD_PULSE,
+        words: &[MappedWord {
+            hanzi: "脉搏",
+            pinyin: "mài bó",
+            gloss: "pulse",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:star-of-life",
+        icon: IconData::FONT_AWESOME_SOLID_STAR_OF_LIFE,
+        words: &[MappedWord {
+            hanzi: "急救",
+            pinyin: "jí jiù",
+            gloss: "emergency medical aid",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:vial-circle-check",
+        icon: IconData::FONT_AWESOME_SOLID_VIAL_CIRCLE_CHECK,
+        words: &[MappedWord {
+            hanzi: "化验",
+            pinyin: "huà yàn",
+            gloss: "laboratory test",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:square-virus",
+        icon: IconData::FONT_AWESOME_SOLID_SQUARE_VIRUS,
+        words: &[MappedWord {
+            hanzi: "病毒",
+            pinyin: "bìng dú",
+            gloss: "virus",
+            kind: AssociationKind::Conceptual,
+        }],
     },
 ];

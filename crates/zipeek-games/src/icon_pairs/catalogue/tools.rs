@@ -96,6 +96,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "axe",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "斧子",
+                pinyin: "fǔ zi",
+                gloss: "axe",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -354,6 +360,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "screwdriver",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "螺丝起子",
+                pinyin: "luó sī qǐ zi",
+                gloss: "screwdriver",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -379,12 +391,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:mortar-pestle",
         icon: IconData::FONT_AWESOME_SOLID_MORTAR_PESTLE,
-        words: &[MappedWord {
-            hanzi: "研钵",
-            pinyin: "yán bō",
-            gloss: "mortar and pestle",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "研钵",
+                pinyin: "yán bō",
+                gloss: "mortar and pestle",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "研磨",
+                pinyin: "yán mó",
+                gloss: "grind",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:weight-hanging",
@@ -569,6 +589,336 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             hanzi: "工具",
             pinyin: "gōng jù",
             gloss: "tools",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:binoculars",
+        icon: IconData::FONT_AWESOME_SOLID_BINOCULARS,
+        words: &[MappedWord {
+            hanzi: "双筒望远镜",
+            pinyin: "shuāng tǒng wàng yuǎn jìng",
+            gloss: "binoculars",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hammer",
+        icon: IconData::FONT_AWESOME_SOLID_HAMMER,
+        words: &[MappedWord {
+            hanzi: "锤子",
+            pinyin: "chuí zi",
+            gloss: "hammer",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:scissors",
+        icon: IconData::FONT_AWESOME_SOLID_SCISSORS,
+        words: &[MappedWord {
+            hanzi: "剪刀",
+            pinyin: "jiǎn dāo",
+            gloss: "scissors",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:wrench",
+        icon: IconData::FONT_AWESOME_SOLID_WRENCH,
+        words: &[MappedWord {
+            hanzi: "扳手",
+            pinyin: "bān shǒu",
+            gloss: "wrench; spanner",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:paperclip",
+        icon: IconData::LUCIDE_PAPERCLIP,
+        words: &[MappedWord {
+            hanzi: "回形针",
+            pinyin: "huí xíng zhēn",
+            gloss: "paperclip",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:palette",
+        icon: IconData::LUCIDE_PALETTE,
+        words: &[MappedWord {
+            hanzi: "调色板",
+            pinyin: "tiáo sè bǎn",
+            gloss: "palette",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:pen-clip",
+        icon: IconData::FONT_AWESOME_SOLID_PEN_CLIP,
+        words: &[MappedWord {
+            hanzi: "圆珠笔",
+            pinyin: "yuán zhū bǐ",
+            gloss: "ballpoint pen",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hammer",
+        icon: IconData::BOOTSTRAP_HAMMER,
+        words: &[MappedWord {
+            hanzi: "锤子",
+            pinyin: "chuí zi",
+            gloss: "hammer",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:palette",
+        icon: IconData::BOOTSTRAP_PALETTE,
+        words: &[MappedWord {
+            hanzi: "调色板",
+            pinyin: "tiáo sè bǎn",
+            gloss: "palette",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:pin",
+        icon: IconData::BOOTSTRAP_PIN,
+        words: &[MappedWord {
+            hanzi: "图钉",
+            pinyin: "tú dīng",
+            gloss: "drawing pin",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:scissors",
+        icon: IconData::BOOTSTRAP_SCISSORS,
+        words: &[MappedWord {
+            hanzi: "剪刀",
+            pinyin: "jiǎn dāo",
+            gloss: "scissors",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:screwdriver",
+        icon: IconData::BOOTSTRAP_SCREWDRIVER,
+        words: &[MappedWord {
+            hanzi: "螺丝刀",
+            pinyin: "luó sī dāo",
+            gloss: "screwdriver",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:wrench",
+        icon: IconData::HEROICONS_OUTLINE_WRENCH,
+        words: &[MappedWord {
+            hanzi: "扳手",
+            pinyin: "bān shǒu",
+            gloss: "wrench; spanner",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:gear",
+        icon: IconData::FONT_AWESOME_SOLID_GEAR,
+        words: &[MappedWord {
+            hanzi: "齿轮",
+            pinyin: "chǐ lún",
+            gloss: "gearwheel",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:pin-angle",
+        icon: IconData::BOOTSTRAP_PIN_ANGLE,
+        words: &[MappedWord {
+            hanzi: "图钉",
+            pinyin: "tú dīng",
+            gloss: "drawing pin",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:dolly",
+        icon: IconData::FONT_AWESOME_SOLID_DOLLY,
+        words: &[MappedWord {
+            hanzi: "手推车",
+            pinyin: "shǒu tuī chē",
+            gloss: "hand truck",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:easel-2",
+        icon: IconData::BOOTSTRAP_EASEL_2,
+        words: &[MappedWord {
+            hanzi: "画架",
+            pinyin: "huà jià",
+            gloss: "easel",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:lifebuoy",
+        icon: IconData::HEROICONS_OUTLINE_LIFEBUOY,
+        words: &[MappedWord {
+            hanzi: "救生圈",
+            pinyin: "jiù shēng quān",
+            gloss: "lifebuoy",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:paint-brush",
+        icon: IconData::HEROICONS_OUTLINE_PAINT_BRUSH,
+        words: &[MappedWord {
+            hanzi: "画笔",
+            pinyin: "huà bǐ",
+            gloss: "paintbrush",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:paper-clip",
+        icon: IconData::HEROICONS_OUTLINE_PAPER_CLIP,
+        words: &[MappedWord {
+            hanzi: "回形针",
+            pinyin: "huí xíng zhēn",
+            gloss: "paper clip",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:wrench-screwdriver",
+        icon: IconData::HEROICONS_OUTLINE_WRENCH_SCREWDRIVER,
+        words: &[MappedWord {
+            hanzi: "维修",
+            pinyin: "wéi xiū",
+            gloss: "repair",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:law-24",
+        icon: IconData::OCTICONS_LAW_24,
+        words: &[MappedWord {
+            hanzi: "天平",
+            pinyin: "tiān píng",
+            gloss: "balance scales",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:ruler-horizontal",
+        icon: IconData::FONT_AWESOME_SOLID_RULER_HORIZONTAL,
+        words: &[MappedWord {
+            hanzi: "直尺",
+            pinyin: "zhí chǐ",
+            gloss: "straight ruler",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:pen-tool",
+        icon: IconData::LUCIDE_PEN_TOOL,
+        words: &[MappedWord {
+            hanzi: "钢笔",
+            pinyin: "gāng bǐ",
+            gloss: "fountain pen",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:paintbrush-16",
+        icon: IconData::OCTICONS_PAINTBRUSH_16,
+        words: &[MappedWord {
+            hanzi: "画笔",
+            pinyin: "huà bǐ",
+            gloss: "paintbrush",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:ruler-vertical",
+        icon: IconData::FONT_AWESOME_SOLID_RULER_VERTICAL,
+        words: &[MappedWord {
+            hanzi: "直尺",
+            pinyin: "zhí chǐ",
+            gloss: "ruler",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:funnel",
+        icon: IconData::HEROICONS_SOLID_FUNNEL,
+        words: &[MappedWord {
+            hanzi: "漏斗",
+            pinyin: "lòu dǒu",
+            gloss: "funnel",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:lifebuoy",
+        icon: IconData::HEROICONS_SOLID_LIFEBUOY,
+        words: &[MappedWord {
+            hanzi: "救生圈",
+            pinyin: "jiù shēng quān",
+            gloss: "life buoy",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:paint-brush",
+        icon: IconData::HEROICONS_SOLID_PAINT_BRUSH,
+        words: &[MappedWord {
+            hanzi: "画笔",
+            pinyin: "huà bǐ",
+            gloss: "paintbrush",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:wrench-screwdriver",
+        icon: IconData::HEROICONS_SOLID_WRENCH_SCREWDRIVER,
+        words: &[MappedWord {
+            hanzi: "工具",
+            pinyin: "gōng jù",
+            gloss: "tools",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:scissors",
+        icon: IconData::HEROICONS_OUTLINE_SCISSORS,
+        words: &[MappedWord {
+            hanzi: "剪刀",
+            pinyin: "jiǎn dāo",
+            gloss: "scissors",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:rulers",
+        icon: IconData::BOOTSTRAP_RULERS,
+        words: &[MappedWord {
+            hanzi: "尺子",
+            pinyin: "chǐ zi",
+            gloss: "ruler",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:telescope-fill-24",
+        icon: IconData::OCTICONS_TELESCOPE_FILL_24,
+        words: &[MappedWord {
+            hanzi: "望远镜",
+            pinyin: "wàng yuǎn jìng",
+            gloss: "telescope",
             kind: AssociationKind::Direct,
         }],
     },

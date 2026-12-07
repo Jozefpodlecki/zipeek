@@ -282,4 +282,224 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Direct,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:hourglass",
+        icon: IconData::FONT_AWESOME_SOLID_HOURGLASS,
+        words: &[MappedWord {
+            hanzi: "沙漏",
+            pinyin: "shā lòu",
+            gloss: "hourglass",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:clock-1",
+        icon: IconData::LUCIDE_CLOCK_1,
+        words: &[MappedWord {
+            hanzi: "一点",
+            pinyin: "yī diǎn",
+            gloss: "one o’clock",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:moon-stars",
+        icon: IconData::BOOTSTRAP_MOON_STARS,
+        words: &[MappedWord {
+            hanzi: "夜晚",
+            pinyin: "yè wǎn",
+            gloss: "night",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:hourglass-24",
+        icon: IconData::OCTICONS_HOURGLASS_24,
+        words: &[MappedWord {
+            hanzi: "沙漏",
+            pinyin: "shā lòu",
+            gloss: "hourglass",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:stopwatch-24",
+        icon: IconData::OCTICONS_STOPWATCH_24,
+        words: &[MappedWord {
+            hanzi: "秒表",
+            pinyin: "miǎo biǎo",
+            gloss: "stopwatch",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:calendar-week",
+        icon: IconData::FONT_AWESOME_SOLID_CALENDAR_WEEK,
+        words: &[MappedWord {
+            hanzi: "星期",
+            pinyin: "xīng qī",
+            gloss: "week",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:calendar-day",
+        icon: IconData::FONT_AWESOME_SOLID_CALENDAR_DAY,
+        words: &[MappedWord {
+            hanzi: "日期",
+            pinyin: "rì qī",
+            gloss: "date",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hourglass-split",
+        icon: IconData::BOOTSTRAP_HOURGLASS_SPLIT,
+        words: &[MappedWord {
+            hanzi: "沙漏",
+            pinyin: "shā lòu",
+            gloss: "hourglass",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:stopwatch-16",
+        icon: IconData::OCTICONS_STOPWATCH_16,
+        words: &[MappedWord {
+            hanzi: "秒表",
+            pinyin: "miǎo biǎo",
+            gloss: "stopwatch",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:calendar-days",
+        icon: IconData::HEROICONS_OUTLINE_CALENDAR_DAYS,
+        words: &[MappedWord {
+            hanzi: "日历",
+            pinyin: "rì lì",
+            gloss: "calendar",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:calendar-days",
+        icon: IconData::LUCIDE_CALENDAR_DAYS,
+        words: &[MappedWord {
+            hanzi: "日历",
+            pinyin: "rì lì",
+            gloss: "calendar",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:calendar-heart",
+        icon: IconData::LUCIDE_CALENDAR_HEART,
+        words: &[MappedWord {
+            hanzi: "纪念日",
+            pinyin: "jì niàn rì",
+            gloss: "commemoration day",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:clock-rotate-left",
+        icon: IconData::FONT_AWESOME_SOLID_CLOCK_ROTATE_LEFT,
+        words: &[MappedWord {
+            hanzi: "历史",
+            pinyin: "lì shǐ",
+            gloss: "history",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:calendar-2-month",
+        icon: IconData::BOOTSTRAP_CALENDAR_2_MONTH,
+        words: &[MappedWord {
+            hanzi: "月份",
+            pinyin: "yuè fèn",
+            gloss: "month",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:calendar-month",
+        icon: IconData::BOOTSTRAP_CALENDAR_MONTH,
+        words: &[MappedWord {
+            hanzi: "月份",
+            pinyin: "yuè fèn",
+            gloss: "month",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:alarm-plus",
+        icon: IconData::LUCIDE_ALARM_PLUS,
+        words: &[MappedWord {
+            hanzi: "定时",
+            pinyin: "dìng shí",
+            gloss: "set a time for an alarm",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:calendar-check",
+        icon: IconData::LUCIDE_CALENDAR_CHECK,
+        words: &[MappedWord {
+            hanzi: "预约",
+            pinyin: "yù yuē",
+            gloss: "appointment",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:calendar-x",
+        icon: IconData::LUCIDE_CALENDAR_X,
+        words: &[MappedWord {
+            hanzi: "取消",
+            pinyin: "qǔ xiāo",
+            gloss: "cancel scheduled event",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:alarm-check",
+        icon: IconData::LUCIDE_ALARM_CHECK,
+        words: &[MappedWord {
+            hanzi: "定时",
+            pinyin: "dìng shí",
+            gloss: "set a timer",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:calendar-plus",
+        icon: IconData::LUCIDE_CALENDAR_PLUS,
+        words: &[MappedWord {
+            hanzi: "日程",
+            pinyin: "rì chéng",
+            gloss: "schedule",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:clock",
+        icon: IconData::BOOTSTRAP_CLOCK,
+        words: &[MappedWord {
+            hanzi: "时钟",
+            pinyin: "shí zhōng",
+            gloss: "clock",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:calendar-days",
+        icon: IconData::FONT_AWESOME_SOLID_CALENDAR_DAYS,
+        words: &[MappedWord {
+            hanzi: "日历",
+            pinyin: "rì lì",
+            gloss: "calendar",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

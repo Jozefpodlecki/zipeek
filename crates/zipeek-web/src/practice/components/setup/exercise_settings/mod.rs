@@ -114,7 +114,7 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         "hunt" if flow.draft.has_exercise("character-hunt") => html! {
             <HuntSettings selected={flow.draft.hunt_difficulty} on_action={on_action} />
         },
-        "story-builder" | "reading-comprehension" | "conversation-practice"
+        "story-builder" | "reading-comprehension" | "conversation-practice" | "dialogue-response"
             if flow.draft.has_exercise(flow.active_tab) => html! {
             <NarrativeSettingsPanel exercise_id={flow.active_tab} settings={flow.exercise_options.narrative} patterns={flow.exercise_options.narrative_patterns} on_action={on_action} />
         },

@@ -402,10 +402,12 @@ fn validate_examples(
             return Err(invalid("Pinyin must use the canonical numeric convention"));
         }
         if sentence.review_status == ReviewStatus::Reviewed
-            && (content.english.is_none() || content.pinyin.is_none())
+            && (content.english.is_none()
+                || content.pinyin.is_none()
+                || sentence.traditional.is_none())
         {
             return Err(invalid(
-                "reviewed sentence requires translation and reading",
+                "reviewed sentence requires traditional text, translation and reading",
             ));
         }
         match sentence.source_kind {

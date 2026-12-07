@@ -18,6 +18,7 @@ pub struct NarrativeSettingsProps {
 #[function_component(NarrativeSettingsPanel)]
 pub fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
     let dialogue = props.exercise_id == "conversation-practice";
+    let chat = props.exercise_id == "dialogue-response";
     let value = if dialogue {
         props.settings.dialogue_turns
     } else {
@@ -32,9 +33,13 @@ pub fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
     });
     html! {
         <ConfigPanel marker={PanelMarker::Narrative}>
+            if chat {
+                <ConfigNumberPicker label="Reply choices" min={2u8} max={3u8} selected={props.settings.chat_choices} on_change={props.on_action.reform(PracticeSetupAction::SetChatChoices)} />
+            } else {
             <ConfigNumberPicker label={if dialogue { "Dialogue rounds" } else { "Passage sentences" }}
                 description={if dialogue { "Choose 5 to 10 conversational turns." } else { "Generate a multiline passage of 5 to 10 complete sentences." }}
                 min={5u8} max={10u8} selected={value} on_change={on_count} />
+            }
             if props.exercise_id == "story-builder" {
                 <ConfigNumberPicker label="Missing words" min={2u8} max={6u8.min(props.settings.passage_sentences)} selected={props.settings.story_gaps} on_change={props.on_action.reform(PracticeSetupAction::SetStoryGaps)} />
                 <fieldset class="min-w-0 space-y-2"><legend class="text-sm font-medium">{"Show pinyin"}</legend>
@@ -49,7 +54,7 @@ pub fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
             if props.exercise_id == "reading-comprehension" {
                 <ConfigSwitch label="Show pinyin beneath passage sentences" checked={props.settings.reading_pinyin} on_change={props.on_action.reform(PracticeSetupAction::SetReadingPinyin)} />
             }
-            if dialogue {
+            if dialogue || chat {
                 <ConfigSwitch label="Show speaker pinyin" checked={props.settings.conversation_pinyin} on_change={props.on_action.reform(PracticeSetupAction::SetConversationPinyin)} />
             }
             <GrammarPatternPicker selected={props.patterns} on_change={props.on_action.reform(PracticeSetupAction::SetNarrativeGrammar)}/>

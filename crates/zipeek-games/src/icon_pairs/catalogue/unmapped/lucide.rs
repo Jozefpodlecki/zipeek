@@ -8,11 +8,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:alarm-check",
-        icon: IconData::LUCIDE_ALARM_CHECK,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:alarm-clock-off",
         icon: IconData::LUCIDE_ALARM_CLOCK_OFF,
         words: &[],
@@ -23,23 +18,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:alarm-plus",
-        icon: IconData::LUCIDE_ALARM_PLUS,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:alert-circle",
         icon: IconData::LUCIDE_ALERT_CIRCLE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:alert-octagon",
-        icon: IconData::LUCIDE_ALERT_OCTAGON,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:align-center-horizontal",
-        icon: IconData::LUCIDE_ALIGN_CENTER_HORIZONTAL,
         words: &[],
     },
     IconAssociation {
@@ -93,11 +73,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:align-horizontal-space-between",
-        icon: IconData::LUCIDE_ALIGN_HORIZONTAL_SPACE_BETWEEN,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:align-justify",
         icon: IconData::LUCIDE_ALIGN_JUSTIFY,
         words: &[],
@@ -110,11 +85,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:align-start-vertical",
         icon: IconData::LUCIDE_ALIGN_START_VERTICAL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:align-vertical-distribute-center",
-        icon: IconData::LUCIDE_ALIGN_VERTICAL_DISTRIBUTE_CENTER,
         words: &[],
     },
     IconAssociation {
@@ -198,16 +168,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:asterisk",
-        icon: IconData::LUCIDE_ASTERISK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:at-sign",
-        icon: IconData::LUCIDE_AT_SIGN,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:bar-chart-2",
         icon: IconData::LUCIDE_BAR_CHART_2,
         words: &[],
@@ -220,16 +180,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:bar-chart-4",
         icon: IconData::LUCIDE_BAR_CHART_4,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:bar-chart-horizontal",
-        icon: IconData::LUCIDE_BAR_CHART_HORIZONTAL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:battery-charging",
-        icon: IconData::LUCIDE_BATTERY_CHARGING,
         words: &[],
     },
     IconAssociation {
@@ -253,18 +203,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:bell-off",
-        icon: IconData::LUCIDE_BELL_OFF,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:bell-plus",
         icon: IconData::LUCIDE_BELL_PLUS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:bluetooth-connected",
-        icon: IconData::LUCIDE_BLUETOOTH_CONNECTED,
         words: &[],
     },
     IconAssociation {
@@ -278,23 +218,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:bold",
-        icon: IconData::LUCIDE_BOLD,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:bomb",
-        icon: IconData::LUCIDE_BOMB,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:bookmark-minus",
         icon: IconData::LUCIDE_BOOKMARK_MINUS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:bookmark-plus",
-        icon: IconData::LUCIDE_BOOKMARK_PLUS,
         words: &[],
     },
     IconAssociation {
@@ -303,33 +228,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:boxes",
-        icon: IconData::LUCIDE_BOXES,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:box-select",
         icon: IconData::LUCIDE_BOX_SELECT,
         words: &[],
     },
     IconAssociation {
-        key: "lucide:calendar-check",
-        icon: IconData::LUCIDE_CALENDAR_CHECK,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:calendar-check-2",
         icon: IconData::LUCIDE_CALENDAR_CHECK_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:calendar-days",
-        icon: IconData::LUCIDE_CALENDAR_DAYS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:calendar-heart",
-        icon: IconData::LUCIDE_CALENDAR_HEART,
         words: &[],
     },
     IconAssociation {
@@ -343,11 +248,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:calendar-plus",
-        icon: IconData::LUCIDE_CALENDAR_PLUS,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:calendar-range",
         icon: IconData::LUCIDE_CALENDAR_RANGE,
         words: &[],
@@ -355,11 +255,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:calendar-search",
         icon: IconData::LUCIDE_CALENDAR_SEARCH,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:calendar-x",
-        icon: IconData::LUCIDE_CALENDAR_X,
         words: &[],
     },
     IconAssociation {
@@ -403,18 +298,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:chevrons-left-right",
-        icon: IconData::LUCIDE_CHEVRONS_LEFT_RIGHT,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:chevrons-right",
         icon: IconData::LUCIDE_CHEVRONS_RIGHT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:chevrons-right-left",
-        icon: IconData::LUCIDE_CHEVRONS_RIGHT_LEFT,
         words: &[],
     },
     IconAssociation {
@@ -473,48 +358,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:circle-slashed",
-        icon: IconData::LUCIDE_CIRCLE_SLASHED,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:clipboard",
-        icon: IconData::LUCIDE_CLIPBOARD,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:clipboard-check",
-        icon: IconData::LUCIDE_CLIPBOARD_CHECK,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:clipboard-copy",
         icon: IconData::LUCIDE_CLIPBOARD_COPY,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:clipboard-edit",
-        icon: IconData::LUCIDE_CLIPBOARD_EDIT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:clipboard-signature",
-        icon: IconData::LUCIDE_CLIPBOARD_SIGNATURE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:clipboard-type",
-        icon: IconData::LUCIDE_CLIPBOARD_TYPE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:clipboard-x",
-        icon: IconData::LUCIDE_CLIPBOARD_X,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:clock-1",
-        icon: IconData::LUCIDE_CLOCK_1,
         words: &[],
     },
     IconAssociation {
@@ -573,21 +418,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:cloudy",
-        icon: IconData::LUCIDE_CLOUDY,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:cloud-cog",
-        icon: IconData::LUCIDE_CLOUD_COG,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:cloud-moon-rain",
-        icon: IconData::LUCIDE_CLOUD_MOON_RAIN,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:codepen",
         icon: IconData::LUCIDE_CODEPEN,
         words: &[],
@@ -595,11 +425,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:codesandbox",
         icon: IconData::LUCIDE_CODESANDBOX,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:code-2",
-        icon: IconData::LUCIDE_CODE_2,
         words: &[],
     },
     IconAssociation {
@@ -615,11 +440,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:copyleft",
         icon: IconData::LUCIDE_COPYLEFT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:copyright",
-        icon: IconData::LUCIDE_COPYRIGHT,
         words: &[],
     },
     IconAssociation {
@@ -668,11 +488,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:curly-braces",
-        icon: IconData::LUCIDE_CURLY_BRACES,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:dice-1",
         icon: IconData::LUCIDE_DICE_1,
         words: &[],
@@ -713,18 +528,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:download-cloud",
-        icon: IconData::LUCIDE_DOWNLOAD_CLOUD,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:dribbble",
         icon: IconData::LUCIDE_DRIBBBLE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:droplets",
-        icon: IconData::LUCIDE_DROPLETS,
         words: &[],
     },
     IconAssociation {
@@ -743,11 +548,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:feather",
-        icon: IconData::LUCIDE_FEATHER,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:figma",
         icon: IconData::LUCIDE_FIGMA,
         words: &[],
@@ -758,48 +558,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:file-archive",
-        icon: IconData::LUCIDE_FILE_ARCHIVE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-audio",
-        icon: IconData::LUCIDE_FILE_AUDIO,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-audio-2",
-        icon: IconData::LUCIDE_FILE_AUDIO_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-axis-3-d",
-        icon: IconData::LUCIDE_FILE_AXIS_3_D,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-badge",
-        icon: IconData::LUCIDE_FILE_BADGE,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:file-badge-2",
         icon: IconData::LUCIDE_FILE_BADGE_2,
         words: &[],
     },
     IconAssociation {
-        key: "lucide:file-bar-chart",
-        icon: IconData::LUCIDE_FILE_BAR_CHART,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:file-bar-chart-2",
         icon: IconData::LUCIDE_FILE_BAR_CHART_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-check",
-        icon: IconData::LUCIDE_FILE_CHECK,
         words: &[],
     },
     IconAssociation {
@@ -813,23 +578,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:file-code",
-        icon: IconData::LUCIDE_FILE_CODE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-cog",
-        icon: IconData::LUCIDE_FILE_COG,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:file-cog-2",
         icon: IconData::LUCIDE_FILE_COG_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-diff",
-        icon: IconData::LUCIDE_FILE_DIFF,
         words: &[],
     },
     IconAssociation {
@@ -838,58 +588,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:file-down",
-        icon: IconData::LUCIDE_FILE_DOWN,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-edit",
-        icon: IconData::LUCIDE_FILE_EDIT,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:file-heart",
         icon: IconData::LUCIDE_FILE_HEART,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-image",
-        icon: IconData::LUCIDE_FILE_IMAGE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-input",
-        icon: IconData::LUCIDE_FILE_INPUT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-json",
-        icon: IconData::LUCIDE_FILE_JSON,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-json-2",
-        icon: IconData::LUCIDE_FILE_JSON_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-key-2",
-        icon: IconData::LUCIDE_FILE_KEY_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-line-chart",
-        icon: IconData::LUCIDE_FILE_LINE_CHART,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-lock",
-        icon: IconData::LUCIDE_FILE_LOCK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-lock-2",
-        icon: IconData::LUCIDE_FILE_LOCK_2,
         words: &[],
     },
     IconAssociation {
@@ -903,16 +603,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:file-output",
-        icon: IconData::LUCIDE_FILE_OUTPUT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-pie-chart",
-        icon: IconData::LUCIDE_FILE_PIE_CHART,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:file-plus",
         icon: IconData::LUCIDE_FILE_PLUS,
         words: &[],
@@ -923,68 +613,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:file-scan",
-        icon: IconData::LUCIDE_FILE_SCAN,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-search",
-        icon: IconData::LUCIDE_FILE_SEARCH,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:file-search-2",
         icon: IconData::LUCIDE_FILE_SEARCH_2,
         words: &[],
     },
     IconAssociation {
-        key: "lucide:file-signature",
-        icon: IconData::LUCIDE_FILE_SIGNATURE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-symlink",
-        icon: IconData::LUCIDE_FILE_SYMLINK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-type",
-        icon: IconData::LUCIDE_FILE_TYPE,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:file-type-2",
         icon: IconData::LUCIDE_FILE_TYPE_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-up",
-        icon: IconData::LUCIDE_FILE_UP,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-video",
-        icon: IconData::LUCIDE_FILE_VIDEO,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-video-2",
-        icon: IconData::LUCIDE_FILE_VIDEO_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-volume",
-        icon: IconData::LUCIDE_FILE_VOLUME,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-volume-2",
-        icon: IconData::LUCIDE_FILE_VOLUME_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:file-warning",
-        icon: IconData::LUCIDE_FILE_WARNING,
         words: &[],
     },
     IconAssociation {
@@ -1028,28 +663,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:flip-vertical",
-        icon: IconData::LUCIDE_FLIP_VERTICAL,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:flip-vertical-2",
         icon: IconData::LUCIDE_FLIP_VERTICAL_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:flower-2",
-        icon: IconData::LUCIDE_FLOWER_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folders",
-        icon: IconData::LUCIDE_FOLDERS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-archive",
-        icon: IconData::LUCIDE_FOLDER_ARCHIVE,
         words: &[],
     },
     IconAssociation {
@@ -1063,11 +678,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:folder-closed",
-        icon: IconData::LUCIDE_FOLDER_CLOSED,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:folder-cog",
         icon: IconData::LUCIDE_FOLDER_COG,
         words: &[],
@@ -1078,28 +688,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:folder-down",
-        icon: IconData::LUCIDE_FOLDER_DOWN,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:folder-edit",
         icon: IconData::LUCIDE_FOLDER_EDIT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-heart",
-        icon: IconData::LUCIDE_FOLDER_HEART,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-input",
-        icon: IconData::LUCIDE_FOLDER_INPUT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-key",
-        icon: IconData::LUCIDE_FOLDER_KEY,
         words: &[],
     },
     IconAssociation {
@@ -1108,38 +698,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:folder-output",
-        icon: IconData::LUCIDE_FOLDER_OUTPUT,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:folder-plus",
         icon: IconData::LUCIDE_FOLDER_PLUS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-search",
-        icon: IconData::LUCIDE_FOLDER_SEARCH,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-search-2",
-        icon: IconData::LUCIDE_FOLDER_SEARCH_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-symlink",
-        icon: IconData::LUCIDE_FOLDER_SYMLINK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-tree",
-        icon: IconData::LUCIDE_FOLDER_TREE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:folder-up",
-        icon: IconData::LUCIDE_FOLDER_UP,
         words: &[],
     },
     IconAssociation {
@@ -1168,26 +728,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:gamepad-2",
-        icon: IconData::LUCIDE_GAMEPAD_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:gavel",
-        icon: IconData::LUCIDE_GAVEL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:gem",
-        icon: IconData::LUCIDE_GEM,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:ghost",
-        icon: IconData::LUCIDE_GHOST,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:github",
         icon: IconData::LUCIDE_GITHUB,
         words: &[],
@@ -1198,16 +738,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:git-branch",
-        icon: IconData::LUCIDE_GIT_BRANCH,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:git-branch-plus",
-        icon: IconData::LUCIDE_GIT_BRANCH_PLUS,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:git-commit",
         icon: IconData::LUCIDE_GIT_COMMIT,
         words: &[],
@@ -1215,16 +745,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:git-compare",
         icon: IconData::LUCIDE_GIT_COMPARE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:git-fork",
-        icon: IconData::LUCIDE_GIT_FORK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:git-merge",
-        icon: IconData::LUCIDE_GIT_MERGE,
         words: &[],
     },
     IconAssociation {
@@ -1248,11 +768,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:grab",
-        icon: IconData::LUCIDE_GRAB,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:grip-horizontal",
         icon: IconData::LUCIDE_GRIP_HORIZONTAL,
         words: &[],
@@ -1260,16 +775,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:grip-vertical",
         icon: IconData::LUCIDE_GRIP_VERTICAL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:hand-metal",
-        icon: IconData::LUCIDE_HAND_METAL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:heart-off",
-        icon: IconData::LUCIDE_HEART_OFF,
         words: &[],
     },
     IconAssociation {
@@ -1288,16 +793,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:inbox",
-        icon: IconData::LUCIDE_INBOX,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:indent",
-        icon: IconData::LUCIDE_INDENT,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:indian-rupee",
         icon: IconData::LUCIDE_INDIAN_RUPEE,
         words: &[],
@@ -1313,53 +808,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:italic",
-        icon: IconData::LUCIDE_ITALIC,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:lamp",
-        icon: IconData::LUCIDE_LAMP,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:lamp-wall-down",
-        icon: IconData::LUCIDE_LAMP_WALL_DOWN,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:laptop-2",
         icon: IconData::LUCIDE_LAPTOP_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:lasso-select",
-        icon: IconData::LUCIDE_LASSO_SELECT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:layout-grid",
-        icon: IconData::LUCIDE_LAYOUT_GRID,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:layout-list",
-        icon: IconData::LUCIDE_LAYOUT_LIST,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:life-buoy",
-        icon: IconData::LUCIDE_LIFE_BUOY,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:lightbulb",
-        icon: IconData::LUCIDE_LIGHTBULB,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:lightbulb-off",
-        icon: IconData::LUCIDE_LIGHTBULB_OFF,
         words: &[],
     },
     IconAssociation {
@@ -1373,16 +823,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:link-2-off",
-        icon: IconData::LUCIDE_LINK_2_OFF,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:list-checks",
-        icon: IconData::LUCIDE_LIST_CHECKS,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:list-end",
         icon: IconData::LUCIDE_LIST_END,
         words: &[],
@@ -1393,18 +833,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:list-plus",
-        icon: IconData::LUCIDE_LIST_PLUS,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:list-start",
         icon: IconData::LUCIDE_LIST_START,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:list-video",
-        icon: IconData::LUCIDE_LIST_VIDEO,
         words: &[],
     },
     IconAssociation {
@@ -1423,38 +853,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:locate",
-        icon: IconData::LUCIDE_LOCATE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:locate-fixed",
-        icon: IconData::LUCIDE_LOCATE_FIXED,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:locate-off",
         icon: IconData::LUCIDE_LOCATE_OFF,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:log-in",
-        icon: IconData::LUCIDE_LOG_IN,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:luggage",
-        icon: IconData::LUCIDE_LUGGAGE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:mails",
-        icon: IconData::LUCIDE_MAILS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:mail-check",
-        icon: IconData::LUCIDE_MAIL_CHECK,
         words: &[],
     },
     IconAssociation {
@@ -1475,11 +875,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:mail-question",
         icon: IconData::LUCIDE_MAIL_QUESTION,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:mail-search",
-        icon: IconData::LUCIDE_MAIL_SEARCH,
         words: &[],
     },
     IconAssociation {
@@ -1515,11 +910,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:message-square",
         icon: IconData::LUCIDE_MESSAGE_SQUARE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:mic-2",
-        icon: IconData::LUCIDE_MIC_2,
         words: &[],
     },
     IconAssociation {
@@ -1563,53 +953,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:mouse-pointer",
-        icon: IconData::LUCIDE_MOUSE_POINTER,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:mouse-pointer-2",
-        icon: IconData::LUCIDE_MOUSE_POINTER_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:mouse-pointer-click",
-        icon: IconData::LUCIDE_MOUSE_POINTER_CLICK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:move-3-d",
-        icon: IconData::LUCIDE_MOVE_3_D,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:move-diagonal",
-        icon: IconData::LUCIDE_MOVE_DIAGONAL,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:move-diagonal-2",
         icon: IconData::LUCIDE_MOVE_DIAGONAL_2,
         words: &[],
     },
     IconAssociation {
-        key: "lucide:move-horizontal",
-        icon: IconData::LUCIDE_MOVE_HORIZONTAL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:move-vertical",
-        icon: IconData::LUCIDE_MOVE_VERTICAL,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:music-3",
         icon: IconData::LUCIDE_MUSIC_3,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:music-4",
-        icon: IconData::LUCIDE_MUSIC_4,
         words: &[],
     },
     IconAssociation {
@@ -1643,18 +993,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:package-check",
-        icon: IconData::LUCIDE_PACKAGE_CHECK,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:package-minus",
         icon: IconData::LUCIDE_PACKAGE_MINUS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:package-open",
-        icon: IconData::LUCIDE_PACKAGE_OPEN,
         words: &[],
     },
     IconAssociation {
@@ -1663,63 +1003,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:package-search",
-        icon: IconData::LUCIDE_PACKAGE_SEARCH,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:package-x",
         icon: IconData::LUCIDE_PACKAGE_X,
         words: &[],
     },
     IconAssociation {
-        key: "lucide:paint-bucket",
-        icon: IconData::LUCIDE_PAINT_BUCKET,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:palette",
-        icon: IconData::LUCIDE_PALETTE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:paperclip",
-        icon: IconData::LUCIDE_PAPERCLIP,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:pause-circle",
-        icon: IconData::LUCIDE_PAUSE_CIRCLE,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:pause-octagon",
         icon: IconData::LUCIDE_PAUSE_OCTAGON,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:pen-tool",
-        icon: IconData::LUCIDE_PEN_TOOL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:person-standing",
-        icon: IconData::LUCIDE_PERSON_STANDING,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:phone-call",
-        icon: IconData::LUCIDE_PHONE_CALL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:phone-forwarded",
-        icon: IconData::LUCIDE_PHONE_FORWARDED,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:phone-incoming",
-        icon: IconData::LUCIDE_PHONE_INCOMING,
         words: &[],
     },
     IconAssociation {
@@ -1743,16 +1033,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:plug-2",
-        icon: IconData::LUCIDE_PLUG_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:plug-zap",
-        icon: IconData::LUCIDE_PLUG_ZAP,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:plus-circle",
         icon: IconData::LUCIDE_PLUS_CIRCLE,
         words: &[],
@@ -1765,11 +1045,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:pointer",
         icon: IconData::LUCIDE_POINTER,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:power-off",
-        icon: IconData::LUCIDE_POWER_OFF,
         words: &[],
     },
     IconAssociation {
@@ -1798,23 +1073,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:repeat-1",
-        icon: IconData::LUCIDE_REPEAT_1,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:reply-all",
         icon: IconData::LUCIDE_REPLY_ALL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:rotate-3-d",
-        icon: IconData::LUCIDE_ROTATE_3_D,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:rss",
-        icon: IconData::LUCIDE_RSS,
         words: &[],
     },
     IconAssociation {
@@ -1828,33 +1088,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:scaling",
-        icon: IconData::LUCIDE_SCALING,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:scan",
         icon: IconData::LUCIDE_SCAN,
         words: &[],
     },
     IconAssociation {
-        key: "lucide:screen-share",
-        icon: IconData::LUCIDE_SCREEN_SHARE,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:screen-share-off",
         icon: IconData::LUCIDE_SCREEN_SHARE_OFF,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:separator-horizontal",
-        icon: IconData::LUCIDE_SEPARATOR_HORIZONTAL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:separator-vertical",
-        icon: IconData::LUCIDE_SEPARATOR_VERTICAL,
         words: &[],
     },
     IconAssociation {
@@ -1873,11 +1113,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:sheet",
-        icon: IconData::LUCIDE_SHEET,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:shield-alert",
         icon: IconData::LUCIDE_SHIELD_ALERT,
         words: &[],
@@ -1893,11 +1128,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:shrink",
-        icon: IconData::LUCIDE_SHRINK,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:sidebar-close",
         icon: IconData::LUCIDE_SIDEBAR_CLOSE,
         words: &[],
@@ -1908,18 +1138,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:signal-high",
-        icon: IconData::LUCIDE_SIGNAL_HIGH,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:signal-low",
         icon: IconData::LUCIDE_SIGNAL_LOW,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:signal-medium",
-        icon: IconData::LUCIDE_SIGNAL_MEDIUM,
         words: &[],
     },
     IconAssociation {
@@ -1958,11 +1178,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:smartphone-charging",
-        icon: IconData::LUCIDE_SMARTPHONE_CHARGING,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:smile",
         icon: IconData::LUCIDE_SMILE,
         words: &[],
@@ -1973,21 +1188,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:sofa",
-        icon: IconData::LUCIDE_SOFA,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:sort-asc",
-        icon: IconData::LUCIDE_SORT_ASC,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:sort-desc",
-        icon: IconData::LUCIDE_SORT_DESC,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:star-half",
         icon: IconData::LUCIDE_STAR_HALF,
         words: &[],
@@ -1995,11 +1195,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:star-off",
         icon: IconData::LUCIDE_STAR_OFF,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:stethoscope",
-        icon: IconData::LUCIDE_STETHOSCOPE,
         words: &[],
     },
     IconAssociation {
@@ -2023,11 +1218,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:subscript",
-        icon: IconData::LUCIDE_SUBSCRIPT,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:sun-dim",
         icon: IconData::LUCIDE_SUN_DIM,
         words: &[],
@@ -2038,38 +1228,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:superscript",
-        icon: IconData::LUCIDE_SUPERSCRIPT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:switch-camera",
-        icon: IconData::LUCIDE_SWITCH_CAMERA,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:table-2",
         icon: IconData::LUCIDE_TABLE_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:tags",
-        icon: IconData::LUCIDE_TAGS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:terminal-square",
-        icon: IconData::LUCIDE_TERMINAL_SQUARE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:text-cursor",
-        icon: IconData::LUCIDE_TEXT_CURSOR,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:text-cursor-input",
-        icon: IconData::LUCIDE_TEXT_CURSOR_INPUT,
         words: &[],
     },
     IconAssociation {
@@ -2098,11 +1258,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:tv-2",
-        icon: IconData::LUCIDE_TV_2,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:twitch",
         icon: IconData::LUCIDE_TWITCH,
         words: &[],
@@ -2118,11 +1273,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:underline",
-        icon: IconData::LUCIDE_UNDERLINE,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:undo-2",
         icon: IconData::LUCIDE_UNDO_2,
         words: &[],
@@ -2130,16 +1280,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "lucide:unlink-2",
         icon: IconData::LUCIDE_UNLINK_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:upload-cloud",
-        icon: IconData::LUCIDE_UPLOAD_CLOUD,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:user-check",
-        icon: IconData::LUCIDE_USER_CHECK,
         words: &[],
     },
     IconAssociation {
@@ -2153,18 +1293,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:user-plus",
-        icon: IconData::LUCIDE_USER_PLUS,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:user-x",
         icon: IconData::LUCIDE_USER_X,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:utensils-crossed",
-        icon: IconData::LUCIDE_UTENSILS_CROSSED,
         words: &[],
     },
     IconAssociation {
@@ -2183,18 +1313,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:volume",
-        icon: IconData::LUCIDE_VOLUME,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:volume-1",
         icon: IconData::LUCIDE_VOLUME_1,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:volume-x",
-        icon: IconData::LUCIDE_VOLUME_X,
         words: &[],
     },
     IconAssociation {
@@ -2203,18 +1323,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "lucide:wand-2",
-        icon: IconData::LUCIDE_WAND_2,
-        words: &[],
-    },
-    IconAssociation {
         key: "lucide:webhook",
         icon: IconData::LUCIDE_WEBHOOK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "lucide:wifi-off",
-        icon: IconData::LUCIDE_WIFI_OFF,
         words: &[],
     },
     IconAssociation {

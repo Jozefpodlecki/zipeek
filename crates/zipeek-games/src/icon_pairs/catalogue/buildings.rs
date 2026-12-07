@@ -667,13 +667,181 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "heroicons-outline:building-office",
         icon: IconData::HEROICONS_OUTLINE_BUILDING_OFFICE,
-        words: &[
-            MappedWord {
-                hanzi: "办公楼",
-                pinyin: "bàn gōng lóu",
-                gloss: "office building",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "办公楼",
+            pinyin: "bàn gōng lóu",
+            gloss: "office building",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:building",
+        icon: IconData::FONT_AWESOME_SOLID_BUILDING,
+        words: &[MappedWord {
+            hanzi: "建筑物",
+            pinyin: "jiàn zhù wù",
+            gloss: "building",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:tent",
+        icon: IconData::FONT_AWESOME_SOLID_TENT,
+        words: &[MappedWord {
+            hanzi: "帐篷",
+            pinyin: "zhàng peng",
+            gloss: "tent",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bridge-water",
+        icon: IconData::FONT_AWESOME_SOLID_BRIDGE_WATER,
+        words: &[MappedWord {
+            hanzi: "桥梁",
+            pinyin: "qiáo liáng",
+            gloss: "bridge",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:toilet-portable",
+        icon: IconData::FONT_AWESOME_SOLID_TOILET_PORTABLE,
+        words: &[MappedWord {
+            hanzi: "公厕",
+            pinyin: "gōng cè",
+            gloss: "public toilet",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:building",
+        icon: IconData::BOOTSTRAP_BUILDING,
+        words: &[MappedWord {
+            hanzi: "建筑物",
+            pinyin: "jiàn zhù wù",
+            gloss: "building",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hospital",
+        icon: IconData::BOOTSTRAP_HOSPITAL,
+        words: &[MappedWord {
+            hanzi: "医院",
+            pinyin: "yī yuàn",
+            gloss: "hospital",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:home",
+        icon: IconData::HEROICONS_OUTLINE_HOME,
+        words: &[MappedWord {
+            hanzi: "房子",
+            pinyin: "fáng zi",
+            gloss: "house",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:house",
+        icon: IconData::FONT_AWESOME_SOLID_HOUSE,
+        words: &[MappedWord {
+            hanzi: "房子",
+            pinyin: "fáng zi",
+            gloss: "house",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:house-chimney-window",
+        icon: IconData::FONT_AWESOME_SOLID_HOUSE_CHIMNEY_WINDOW,
+        words: &[MappedWord {
+            hanzi: "住宅",
+            pinyin: "zhù zhái",
+            gloss: "house",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:house-door",
+        icon: IconData::BOOTSTRAP_HOUSE_DOOR,
+        words: &[MappedWord {
+            hanzi: "住宅",
+            pinyin: "zhù zhái",
+            gloss: "residence",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:building-library",
+        icon: IconData::HEROICONS_OUTLINE_BUILDING_LIBRARY,
+        words: &[MappedWord {
+            hanzi: "图书馆",
+            pinyin: "tú shū guǎn",
+            gloss: "library",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:home-modern",
+        icon: IconData::HEROICONS_OUTLINE_HOME_MODERN,
+        words: &[MappedWord {
+            hanzi: "住宅",
+            pinyin: "zhù zhái",
+            gloss: "residence",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:buildings",
+        icon: IconData::BOOTSTRAP_BUILDINGS,
+        words: &[MappedWord {
+            hanzi: "建筑群",
+            pinyin: "jiàn zhù qún",
+            gloss: "group of buildings",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:home-modern",
+        icon: IconData::HEROICONS_SOLID_HOME_MODERN,
+        words: &[MappedWord {
+            hanzi: "住宅",
+            pinyin: "zhù zhái",
+            gloss: "residential house",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:building-office-2",
+        icon: IconData::HEROICONS_OUTLINE_BUILDING_OFFICE_2,
+        words: &[MappedWord {
+            hanzi: "办公楼",
+            pinyin: "bàn gōng lóu",
+            gloss: "office building",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:building-flag",
+        icon: IconData::FONT_AWESOME_SOLID_BUILDING_FLAG,
+        words: &[MappedWord {
+            hanzi: "政府",
+            pinyin: "zhèng fǔ",
+            gloss: "government",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:badge-wc",
+        icon: IconData::BOOTSTRAP_BADGE_WC,
+        words: &[MappedWord {
+            hanzi: "厕所",
+            pinyin: "cè suǒ",
+            gloss: "toilet; lavatory",
+            kind: AssociationKind::Conceptual,
+        }],
     },
 ];

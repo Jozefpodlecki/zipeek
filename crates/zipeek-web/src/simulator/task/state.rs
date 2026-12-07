@@ -315,9 +315,7 @@ impl SimulatorTaskState {
             StoragePhase::Interrupted => {
                 "Replacement interrupted. Partial records may remain. A confirmed rerun can replace them; previous history is not automatically restored."
             }
-            StoragePhase::Committed => {
-                "All intended parent records were committed."
-            }
+            StoragePhase::Committed => "All intended parent records were committed.",
         }
     }
 }
@@ -439,9 +437,7 @@ impl Reducible for SimulatorTaskState {
                 if !self.running() {
                     return self;
                 }
-                if self.mode != RunMode::Replace
-                    || self.storage_phase != StoragePhase::Recording
-                {
+                if self.mode != RunMode::Replace || self.storage_phase != StoragePhase::Recording {
                     return self;
                 }
                 next.recording_summary = Some(summary);

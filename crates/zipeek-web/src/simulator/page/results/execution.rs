@@ -294,9 +294,18 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
         format!("{} · {}", task.stage.label(), task.detail)
     };
     let fill = classes!(
-        "h-full", "w-full", "origin-left", "transition-transform", "duration-300",
-        "ease-linear", "motion-reduce:transition-none",
-        if task.phase == TaskPhase::Failed { classes!("bg-current", "text-danger") } else { classes!("bg-accent") }
+        "h-full",
+        "w-full",
+        "origin-left",
+        "transition-transform",
+        "duration-300",
+        "ease-linear",
+        "motion-reduce:transition-none",
+        if task.phase == TaskPhase::Failed {
+            classes!("bg-current", "text-danger")
+        } else {
+            classes!("bg-accent")
+        }
     );
     html! {
         <div class="space-y-2 bg-canvas" data-simulator-live-progress="">
@@ -334,4 +343,3 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
         </div>
     }
 }
-

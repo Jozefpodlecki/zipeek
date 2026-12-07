@@ -130,7 +130,11 @@ impl SimulatorTaskController {
         });
         self.dispatch(TaskAction::Generated { scenario, report });
     }
-    fn finish(&self, result: Result<Option<RecordingSummary>, SimulatorTaskError>, cancelled: bool) {
+    fn finish(
+        &self,
+        result: Result<Option<RecordingSummary>, SimulatorTaskError>,
+        cancelled: bool,
+    ) {
         self.dispatch(TaskAction::Finish {
             result: result.map_err(SimulatorFailure::new),
             cancelled,

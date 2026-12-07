@@ -18,6 +18,7 @@ pub mod sentence_analysis;
 pub mod sentence_assessment;
 pub mod sentence_insights;
 pub mod structured_schema;
+pub mod tool_calling;
 
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::translation::TranslationDirection;

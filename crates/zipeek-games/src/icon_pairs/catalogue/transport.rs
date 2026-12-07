@@ -60,6 +60,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "car",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "车辆",
+                pinyin: "chē liàng",
+                gloss: "vehicle",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -372,6 +378,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "vessel",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "船舶",
+                pinyin: "chuán bó",
+                gloss: "vessel",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -540,6 +552,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "travel; go out",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "旅行者",
+                pinyin: "lǚ xíng zhě",
+                gloss: "traveller",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -565,12 +583,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:helicopter",
         icon: IconData::FONT_AWESOME_SOLID_HELICOPTER,
-        words: &[MappedWord {
-            hanzi: "直升机",
-            pinyin: "zhí shēng jī",
-            gloss: "helicopter",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "直升机",
+                pinyin: "zhí shēng jī",
+                gloss: "helicopter",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "直升飞机",
+                pinyin: "zhí shēng fēi jī",
+                gloss: "helicopter",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:taxi",
@@ -585,6 +611,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             MappedWord {
                 hanzi: "计程车",
                 pinyin: "jì chéng chē",
+                gloss: "taxi",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "的士",
+                pinyin: "dī shì",
                 gloss: "taxi",
                 kind: AssociationKind::Direct,
             },
@@ -616,6 +648,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "traffic signal",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "信号灯",
+                pinyin: "xìn hào dēng",
+                gloss: "signal light",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -631,6 +669,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             MappedWord {
                 hanzi: "道路",
                 pinyin: "dào lù",
+                gloss: "road",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "马路",
+                pinyin: "mǎ lù",
                 gloss: "road",
                 kind: AssociationKind::Direct,
             },
@@ -690,6 +734,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "ferry",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "渡轮",
+                pinyin: "dù lún",
+                gloss: "ferry boat",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -715,22 +765,38 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:car-burst",
         icon: IconData::FONT_AWESOME_SOLID_CAR_BURST,
-        words: &[MappedWord {
-            hanzi: "车祸",
-            pinyin: "chē huò",
-            gloss: "car crash",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "车祸",
+                pinyin: "chē huò",
+                gloss: "car crash",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "撞车",
+                pinyin: "zhuàng chē",
+                gloss: "car collision",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:train-subway",
         icon: IconData::FONT_AWESOME_SOLID_TRAIN_SUBWAY,
-        words: &[MappedWord {
-            hanzi: "地下铁",
-            pinyin: "dì xià tiě",
-            gloss: "underground railway",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "地下铁",
+                pinyin: "dì xià tiě",
+                gloss: "underground railway",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "地铁",
+                pinyin: "dì tiě",
+                gloss: "subway",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:charging-station",
@@ -785,12 +851,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:jet-fighter",
         icon: IconData::FONT_AWESOME_SOLID_JET_FIGHTER,
-        words: &[MappedWord {
-            hanzi: "战斗机",
-            pinyin: "zhàn dòu jī",
-            gloss: "fighter aircraft",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "战斗机",
+                pinyin: "zhàn dòu jī",
+                gloss: "fighter aircraft",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "歼击机",
+                pinyin: "jiān jī jī",
+                gloss: "fighter aircraft",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:shuttle-space",
@@ -1139,6 +1213,506 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             hanzi: "平板车",
             pinyin: "píng bǎn chē",
             gloss: "flatbed truck",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bus",
+        icon: IconData::FONT_AWESOME_SOLID_BUS,
+        words: &[MappedWord {
+            hanzi: "公共汽车",
+            pinyin: "gōng gòng qì chē",
+            gloss: "bus",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:car",
+        icon: IconData::FONT_AWESOME_SOLID_CAR,
+        words: &[MappedWord {
+            hanzi: "汽车",
+            pinyin: "qì chē",
+            gloss: "car; automobile",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:plane",
+        icon: IconData::FONT_AWESOME_SOLID_PLANE,
+        words: &[MappedWord {
+            hanzi: "飞机",
+            pinyin: "fēi jī",
+            gloss: "airplane",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:sailboat",
+        icon: IconData::FONT_AWESOME_SOLID_SAILBOAT,
+        words: &[MappedWord {
+            hanzi: "帆船",
+            pinyin: "fān chuán",
+            gloss: "sailboat",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:train",
+        icon: IconData::FONT_AWESOME_SOLID_TRAIN,
+        words: &[MappedWord {
+            hanzi: "火车",
+            pinyin: "huǒ chē",
+            gloss: "train",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:truck",
+        icon: IconData::FONT_AWESOME_SOLID_TRUCK,
+        words: &[MappedWord {
+            hanzi: "卡车",
+            pinyin: "kǎ chē",
+            gloss: "truck",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:luggage",
+        icon: IconData::LUCIDE_LUGGAGE,
+        words: &[MappedWord {
+            hanzi: "行李箱",
+            pinyin: "xíng li xiāng",
+            gloss: "suitcase",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:life-buoy",
+        icon: IconData::LUCIDE_LIFE_BUOY,
+        words: &[MappedWord {
+            hanzi: "救生圈",
+            pinyin: "jiù shēng quān",
+            gloss: "lifebuoy",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:minecart-loaded",
+        icon: IconData::BOOTSTRAP_MINECART_LOADED,
+        words: &[MappedWord {
+            hanzi: "矿车",
+            pinyin: "kuàng chē",
+            gloss: "mine cart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-yield",
+        icon: IconData::BOOTSTRAP_SIGN_YIELD,
+        words: &[MappedWord {
+            hanzi: "让路",
+            pinyin: "ràng lù",
+            gloss: "give way",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-dead-end-fill",
+        icon: IconData::BOOTSTRAP_SIGN_DEAD_END_FILL,
+        words: &[MappedWord {
+            hanzi: "死胡同",
+            pinyin: "sǐ hú tòng",
+            gloss: "dead end",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:jet-fighter-up",
+        icon: IconData::FONT_AWESOME_SOLID_JET_FIGHTER_UP,
+        words: &[MappedWord {
+            hanzi: "战斗机",
+            pinyin: "zhàn dòu jī",
+            gloss: "fighter jet",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:plane-departure",
+        icon: IconData::FONT_AWESOME_SOLID_PLANE_DEPARTURE,
+        words: &[MappedWord {
+            hanzi: "起飞",
+            pinyin: "qǐ fēi",
+            gloss: "take off",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:truck",
+        icon: IconData::BOOTSTRAP_TRUCK,
+        words: &[MappedWord {
+            hanzi: "卡车",
+            pinyin: "kǎ chē",
+            gloss: "truck",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:anchor",
+        icon: IconData::FONT_AWESOME_SOLID_ANCHOR,
+        words: &[MappedWord {
+            hanzi: "锚",
+            pinyin: "máo",
+            gloss: "anchor",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bicycle",
+        icon: IconData::FONT_AWESOME_SOLID_BICYCLE,
+        words: &[MappedWord {
+            hanzi: "自行车",
+            pinyin: "zì xíng chē",
+            gloss: "bicycle",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:ev-station",
+        icon: IconData::BOOTSTRAP_EV_STATION,
+        words: &[MappedWord {
+            hanzi: "充电站",
+            pinyin: "chōng diàn zhàn",
+            gloss: "charging station",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:van-shuttle",
+        icon: IconData::FONT_AWESOME_SOLID_VAN_SHUTTLE,
+        words: &[MappedWord {
+            hanzi: "小巴",
+            pinyin: "xiǎo bā",
+            gloss: "minibus",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-stop-lights",
+        icon: IconData::BOOTSTRAP_SIGN_STOP_LIGHTS,
+        words: &[MappedWord {
+            hanzi: "红绿灯",
+            pinyin: "hóng lǜ dēng",
+            gloss: "traffic lights",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-intersection-y-fill",
+        icon: IconData::BOOTSTRAP_SIGN_INTERSECTION_Y_FILL,
+        words: &[MappedWord {
+            hanzi: "岔路",
+            pinyin: "chà lù",
+            gloss: "fork in road",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:road-spikes",
+        icon: IconData::FONT_AWESOME_SOLID_ROAD_SPIKES,
+        words: &[MappedWord {
+            hanzi: "路障",
+            pinyin: "lù zhàng",
+            gloss: "roadblock",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:taxi-front",
+        icon: IconData::BOOTSTRAP_TAXI_FRONT,
+        words: &[MappedWord {
+            hanzi: "出租车",
+            pinyin: "chū zū chē",
+            gloss: "taxi",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:road-circle-xmark",
+        icon: IconData::FONT_AWESOME_SOLID_ROAD_CIRCLE_XMARK,
+        words: &[MappedWord {
+            hanzi: "封路",
+            pinyin: "fēng lù",
+            gloss: "road closure",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-railroad",
+        icon: IconData::BOOTSTRAP_SIGN_RAILROAD,
+        words: &[MappedWord {
+            hanzi: "铁路",
+            pinyin: "tiě lù",
+            gloss: "railway",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bus-simple",
+        icon: IconData::FONT_AWESOME_SOLID_BUS_SIMPLE,
+        words: &[MappedWord {
+            hanzi: "公共汽车",
+            pinyin: "gōng gòng qì chē",
+            gloss: "bus",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:fuel-pump",
+        icon: IconData::BOOTSTRAP_FUEL_PUMP,
+        words: &[MappedWord {
+            hanzi: "加油站",
+            pinyin: "jiā yóu zhàn",
+            gloss: "filling station",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:train-lightrail-front",
+        icon: IconData::BOOTSTRAP_TRAIN_LIGHTRAIL_FRONT,
+        words: &[MappedWord {
+            hanzi: "轻轨",
+            pinyin: "qīng guǐ",
+            gloss: "light rail",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:oil-can",
+        icon: IconData::FONT_AWESOME_SOLID_OIL_CAN,
+        words: &[MappedWord {
+            hanzi: "机油",
+            pinyin: "jī yóu",
+            gloss: "engine oil",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:car-rear",
+        icon: IconData::FONT_AWESOME_SOLID_CAR_REAR,
+        words: &[MappedWord {
+            hanzi: "汽车",
+            pinyin: "qì chē",
+            gloss: "car",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:train-freight-front-fill",
+        icon: IconData::BOOTSTRAP_TRAIN_FREIGHT_FRONT_FILL,
+        words: &[MappedWord {
+            hanzi: "货车",
+            pinyin: "huò chē",
+            gloss: "freight wagon",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:taxi-front-fill",
+        icon: IconData::BOOTSTRAP_TAXI_FRONT_FILL,
+        words: &[MappedWord {
+            hanzi: "出租车",
+            pinyin: "chū zū chē",
+            gloss: "taxi",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:fuel-pump-diesel-fill",
+        icon: IconData::BOOTSTRAP_FUEL_PUMP_DIESEL_FILL,
+        words: &[MappedWord {
+            hanzi: "柴油",
+            pinyin: "chái yóu",
+            gloss: "diesel fuel",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-turn-slight-left",
+        icon: IconData::BOOTSTRAP_SIGN_TURN_SLIGHT_LEFT,
+        words: &[MappedWord {
+            hanzi: "左转",
+            pinyin: "zuǒ zhuǎn",
+            gloss: "turn left",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-turn-slight-right",
+        icon: IconData::BOOTSTRAP_SIGN_TURN_SLIGHT_RIGHT,
+        words: &[MappedWord {
+            hanzi: "右转",
+            pinyin: "yòu zhuǎn",
+            gloss: "turn right",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:stoplights",
+        icon: IconData::BOOTSTRAP_STOPLIGHTS,
+        words: &[MappedWord {
+            hanzi: "交通灯",
+            pinyin: "jiāo tōng dēng",
+            gloss: "traffic lights",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:plane-up",
+        icon: IconData::FONT_AWESOME_SOLID_PLANE_UP,
+        words: &[MappedWord {
+            hanzi: "飞机",
+            pinyin: "fēi jī",
+            gloss: "airplane",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:life-preserver",
+        icon: IconData::BOOTSTRAP_LIFE_PRESERVER,
+        words: &[MappedWord {
+            hanzi: "救生圈",
+            pinyin: "jiù shēng quān",
+            gloss: "life buoy",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-stop",
+        icon: IconData::BOOTSTRAP_SIGN_STOP,
+        words: &[MappedWord {
+            hanzi: "停车",
+            pinyin: "tíng chē",
+            gloss: "stop",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:rocket-takeoff",
+        icon: IconData::BOOTSTRAP_ROCKET_TAKEOFF,
+        words: &[MappedWord {
+            hanzi: "发射",
+            pinyin: "fā shè",
+            gloss: "launch",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:bicycle",
+        icon: IconData::BOOTSTRAP_BICYCLE,
+        words: &[MappedWord {
+            hanzi: "自行车",
+            pinyin: "zì xíng chē",
+            gloss: "bicycle",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:signpost-2",
+        icon: IconData::BOOTSTRAP_SIGNPOST_2,
+        words: &[MappedWord {
+            hanzi: "路标",
+            pinyin: "lù biāo",
+            gloss: "signpost",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:p-circle",
+        icon: IconData::BOOTSTRAP_P_CIRCLE,
+        words: &[MappedWord {
+            hanzi: "停车场",
+            pinyin: "tíng chē chǎng",
+            gloss: "parking lot",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:truck",
+        icon: IconData::HEROICONS_OUTLINE_TRUCK,
+        words: &[MappedWord {
+            hanzi: "卡车",
+            pinyin: "kǎ chē",
+            gloss: "truck",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:container-24",
+        icon: IconData::OCTICONS_CONTAINER_24,
+        words: &[MappedWord {
+            hanzi: "集装箱",
+            pinyin: "jí zhuāng xiāng",
+            gloss: "shipping container",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:airplane-engines",
+        icon: IconData::BOOTSTRAP_AIRPLANE_ENGINES,
+        words: &[MappedWord {
+            hanzi: "客机",
+            pinyin: "kè jī",
+            gloss: "passenger plane",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:gauge-high",
+        icon: IconData::FONT_AWESOME_SOLID_GAUGE_HIGH,
+        words: &[MappedWord {
+            hanzi: "高速",
+            pinyin: "gāo sù",
+            gloss: "high speed",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sign-merge-right",
+        icon: IconData::BOOTSTRAP_SIGN_MERGE_RIGHT,
+        words: &[MappedWord {
+            hanzi: "汇合",
+            pinyin: "huì hé",
+            gloss: "merge",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:diamond-turn-right",
+        icon: IconData::FONT_AWESOME_SOLID_DIAMOND_TURN_RIGHT,
+        words: &[MappedWord {
+            hanzi: "右转",
+            pinyin: "yòu zhuǎn",
+            gloss: "turn right",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:container-16",
+        icon: IconData::OCTICONS_CONTAINER_16,
+        words: &[MappedWord {
+            hanzi: "集装箱",
+            pinyin: "jí zhuāng xiāng",
+            gloss: "container",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:signs-post",
+        icon: IconData::FONT_AWESOME_SOLID_SIGNS_POST,
+        words: &[MappedWord {
+            hanzi: "路标",
+            pinyin: "lù biāo",
+            gloss: "road sign",
             kind: AssociationKind::Direct,
         }],
     },

@@ -688,4 +688,264 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Conceptual,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:heart-crack",
+        icon: IconData::FONT_AWESOME_SOLID_HEART_CRACK,
+        words: &[MappedWord {
+            hanzi: "心碎",
+            pinyin: "xīn suì",
+            gloss: "heartbreak",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:thumbs-down",
+        icon: IconData::FONT_AWESOME_SOLID_THUMBS_DOWN,
+        words: &[MappedWord {
+            hanzi: "反对",
+            pinyin: "fǎn duì",
+            gloss: "disapprove",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:thumbs-up",
+        icon: IconData::FONT_AWESOME_SOLID_THUMBS_UP,
+        words: &[MappedWord {
+            hanzi: "赞同",
+            pinyin: "zàn tóng",
+            gloss: "approve",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-smile-wink",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_SMILE_WINK,
+        words: &[MappedWord {
+            hanzi: "眨眼",
+            pinyin: "zhǎ yǎn",
+            gloss: "wink",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:heartbreak",
+        icon: IconData::BOOTSTRAP_HEARTBREAK,
+        words: &[MappedWord {
+            hanzi: "心碎",
+            pinyin: "xīn suì",
+            gloss: "heartbreak",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:emoji-kiss",
+        icon: IconData::BOOTSTRAP_EMOJI_KISS,
+        words: &[MappedWord {
+            hanzi: "亲吻",
+            pinyin: "qīn wěn",
+            gloss: "kiss",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:emoji-heart-eyes",
+        icon: IconData::BOOTSTRAP_EMOJI_HEART_EYES,
+        words: &[MappedWord {
+            hanzi: "爱慕",
+            pinyin: "ài mù",
+            gloss: "adore",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hand-thumbs-up",
+        icon: IconData::BOOTSTRAP_HAND_THUMBS_UP,
+        words: &[MappedWord {
+            hanzi: "赞成",
+            pinyin: "zàn chéng",
+            gloss: "approval",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hand-thumbs-down",
+        icon: IconData::BOOTSTRAP_HAND_THUMBS_DOWN,
+        words: &[MappedWord {
+            hanzi: "反对",
+            pinyin: "fǎn duì",
+            gloss: "disapproval",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:arrow-through-heart-fill",
+        icon: IconData::BOOTSTRAP_ARROW_THROUGH_HEART_FILL,
+        words: &[MappedWord {
+            hanzi: "爱情",
+            pinyin: "ài qíng",
+            gloss: "romantic love",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:face-frown",
+        icon: IconData::HEROICONS_OUTLINE_FACE_FROWN,
+        words: &[MappedWord {
+            hanzi: "不悦",
+            pinyin: "bù yuè",
+            gloss: "displeasure",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-grin-squint-tears",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_GRIN_SQUINT_TEARS,
+        words: &[MappedWord {
+            hanzi: "笑",
+            pinyin: "xiào",
+            gloss: "laugh",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-kiss-beam",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_KISS_BEAM,
+        words: &[MappedWord {
+            hanzi: "亲吻",
+            pinyin: "qīn wěn",
+            gloss: "kiss",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:heart-off",
+        icon: IconData::LUCIDE_HEART_OFF,
+        words: &[MappedWord {
+            hanzi: "失恋",
+            pinyin: "shī liàn",
+            gloss: "lose one’s love; break up",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-laugh-wink",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_LAUGH_WINK,
+        words: &[MappedWord {
+            hanzi: "眨眼",
+            pinyin: "zhǎ yǎn",
+            gloss: "wink",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:heart-arrow",
+        icon: IconData::BOOTSTRAP_HEART_ARROW,
+        words: &[MappedWord {
+            hanzi: "一见钟情",
+            pinyin: "yī jiàn zhōng qíng",
+            gloss: "love at first sight",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:emoji-laughing",
+        icon: IconData::BOOTSTRAP_EMOJI_LAUGHING,
+        words: &[MappedWord {
+            hanzi: "大笑",
+            pinyin: "dà xiào",
+            gloss: "laugh loudly",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:emoji-frown",
+        icon: IconData::BOOTSTRAP_EMOJI_FROWN,
+        words: &[MappedWord {
+            hanzi: "愁眉苦脸",
+            pinyin: "chóu méi kǔ liǎn",
+            gloss: "look miserable",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:emoji-angry",
+        icon: IconData::BOOTSTRAP_EMOJI_ANGRY,
+        words: &[MappedWord {
+            hanzi: "愤怒",
+            pinyin: "fèn nù",
+            gloss: "anger",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-grin-tongue-squint",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_GRIN_TONGUE_SQUINT,
+        words: &[MappedWord {
+            hanzi: "吐舌头",
+            pinyin: "tǔ shé tou",
+            gloss: "stick out tongue",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-grin-wide",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_GRIN_WIDE,
+        words: &[MappedWord {
+            hanzi: "咧嘴",
+            pinyin: "liě zuǐ",
+            gloss: "grin",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:person-heart",
+        icon: IconData::BOOTSTRAP_PERSON_HEART,
+        words: &[MappedWord {
+            hanzi: "爱心",
+            pinyin: "ài xīn",
+            gloss: "affection",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:chat-heart",
+        icon: IconData::BOOTSTRAP_CHAT_HEART,
+        words: &[MappedWord {
+            hanzi: "爱慕",
+            pinyin: "ài mù",
+            gloss: "to adore",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hearts",
+        icon: IconData::BOOTSTRAP_HEARTS,
+        words: &[MappedWord {
+            hanzi: "爱情",
+            pinyin: "ài qíng",
+            gloss: "romantic love",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-grin-squint",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_GRIN_SQUINT,
+        words: &[MappedWord {
+            hanzi: "大笑",
+            pinyin: "dà xiào",
+            gloss: "laugh heartily",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:face-grin-beam",
+        icon: IconData::FONT_AWESOME_SOLID_FACE_GRIN_BEAM,
+        words: &[MappedWord {
+            hanzi: "笑容",
+            pinyin: "xiào róng",
+            gloss: "smile",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

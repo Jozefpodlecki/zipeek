@@ -814,4 +814,344 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Conceptual,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:calculator",
+        icon: IconData::FONT_AWESOME_SOLID_CALCULATOR,
+        words: &[MappedWord {
+            hanzi: "计算器",
+            pinyin: "jì suàn qì",
+            gloss: "calculator",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:coins",
+        icon: IconData::FONT_AWESOME_SOLID_COINS,
+        words: &[MappedWord {
+            hanzi: "硬币",
+            pinyin: "yìng bì",
+            gloss: "coin",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:credit-card",
+        icon: IconData::FONT_AWESOME_SOLID_CREDIT_CARD,
+        words: &[MappedWord {
+            hanzi: "信用卡",
+            pinyin: "xìn yòng kǎ",
+            gloss: "credit card",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:wallet",
+        icon: IconData::FONT_AWESOME_SOLID_WALLET,
+        words: &[MappedWord {
+            hanzi: "钱包",
+            pinyin: "qián bāo",
+            gloss: "wallet",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:money-bills",
+        icon: IconData::FONT_AWESOME_SOLID_MONEY_BILLS,
+        words: &[MappedWord {
+            hanzi: "钞票",
+            pinyin: "chāo piào",
+            gloss: "banknotes",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:calculator",
+        icon: IconData::BOOTSTRAP_CALCULATOR,
+        words: &[MappedWord {
+            hanzi: "计算器",
+            pinyin: "jì suàn qì",
+            gloss: "calculator",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:receipt",
+        icon: IconData::BOOTSTRAP_RECEIPT,
+        words: &[MappedWord {
+            hanzi: "收据",
+            pinyin: "shōu jù",
+            gloss: "receipt",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:scale",
+        icon: IconData::HEROICONS_OUTLINE_SCALE,
+        words: &[MappedWord {
+            hanzi: "天平",
+            pinyin: "tiān píng",
+            gloss: "balance scale",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:wallet",
+        icon: IconData::HEROICONS_OUTLINE_WALLET,
+        words: &[MappedWord {
+            hanzi: "钱包",
+            pinyin: "qián bāo",
+            gloss: "wallet",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:gavel",
+        icon: IconData::LUCIDE_GAVEL,
+        words: &[MappedWord {
+            hanzi: "法槌",
+            pinyin: "fǎ chuí",
+            gloss: "judge's gavel",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:credit-card-2-back",
+        icon: IconData::BOOTSTRAP_CREDIT_CARD_2_BACK,
+        words: &[MappedWord {
+            hanzi: "磁条",
+            pinyin: "cí tiáo",
+            gloss: "magnetic stripe",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:magnifying-glass-dollar",
+        icon: IconData::FONT_AWESOME_SOLID_MAGNIFYING_GLASS_DOLLAR,
+        words: &[MappedWord {
+            hanzi: "估价",
+            pinyin: "gū jià",
+            gloss: "valuation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:money-check-dollar",
+        icon: IconData::FONT_AWESOME_SOLID_MONEY_CHECK_DOLLAR,
+        words: &[MappedWord {
+            hanzi: "支票",
+            pinyin: "zhī piào",
+            gloss: "cheque",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:safe-2",
+        icon: IconData::BOOTSTRAP_SAFE_2,
+        words: &[MappedWord {
+            hanzi: "保险柜",
+            pinyin: "bǎo xiǎn guì",
+            gloss: "safe",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:banknotes",
+        icon: IconData::HEROICONS_OUTLINE_BANKNOTES,
+        words: &[MappedWord {
+            hanzi: "纸币",
+            pinyin: "zhǐ bì",
+            gloss: "banknotes",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:money-bill-wave",
+        icon: IconData::FONT_AWESOME_SOLID_MONEY_BILL_WAVE,
+        words: &[MappedWord {
+            hanzi: "钞票",
+            pinyin: "chāo piào",
+            gloss: "banknote",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cash-stack",
+        icon: IconData::BOOTSTRAP_CASH_STACK,
+        words: &[MappedWord {
+            hanzi: "现金",
+            pinyin: "xiàn jīn",
+            gloss: "cash",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:chart-column",
+        icon: IconData::FONT_AWESOME_SOLID_CHART_COLUMN,
+        words: &[MappedWord {
+            hanzi: "柱状图",
+            pinyin: "zhù zhuàng tú",
+            gloss: "column chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:chart-pie",
+        icon: IconData::FONT_AWESOME_SOLID_CHART_PIE,
+        words: &[MappedWord {
+            hanzi: "饼图",
+            pinyin: "bǐng tú",
+            gloss: "pie chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:credit-card-2-front",
+        icon: IconData::BOOTSTRAP_CREDIT_CARD_2_FRONT,
+        words: &[MappedWord {
+            hanzi: "信用卡",
+            pinyin: "xìn yòng kǎ",
+            gloss: "credit card",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:graph-down",
+        icon: IconData::BOOTSTRAP_GRAPH_DOWN,
+        words: &[MappedWord {
+            hanzi: "下降",
+            pinyin: "xià jiàng",
+            gloss: "decline",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:graph-up",
+        icon: IconData::BOOTSTRAP_GRAPH_UP,
+        words: &[MappedWord {
+            hanzi: "上升",
+            pinyin: "shàng shēng",
+            gloss: "rise",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:piggy-bank",
+        icon: IconData::BOOTSTRAP_PIGGY_BANK,
+        words: &[MappedWord {
+            hanzi: "存钱罐",
+            pinyin: "cún qián guàn",
+            gloss: "piggy bank",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:banknotes",
+        icon: IconData::HEROICONS_SOLID_BANKNOTES,
+        words: &[MappedWord {
+            hanzi: "纸币",
+            pinyin: "zhǐ bì",
+            gloss: "banknote",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:credit-card",
+        icon: IconData::HEROICONS_OUTLINE_CREDIT_CARD,
+        words: &[MappedWord {
+            hanzi: "信用卡",
+            pinyin: "xìn yòng kǎ",
+            gloss: "credit card",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:arrow-trending-up",
+        icon: IconData::HEROICONS_OUTLINE_ARROW_TRENDING_UP,
+        words: &[MappedWord {
+            hanzi: "上涨",
+            pinyin: "shàng zhǎng",
+            gloss: "rise",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:arrow-trending-down",
+        icon: IconData::HEROICONS_OUTLINE_ARROW_TRENDING_DOWN,
+        words: &[MappedWord {
+            hanzi: "下跌",
+            pinyin: "xià diē",
+            gloss: "fall in value",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:money-bill-1-wave",
+        icon: IconData::FONT_AWESOME_SOLID_MONEY_BILL_1_WAVE,
+        words: &[MappedWord {
+            hanzi: "纸币",
+            pinyin: "zhǐ bì",
+            gloss: "banknote",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:bank-2",
+        icon: IconData::BOOTSTRAP_BANK_2,
+        words: &[MappedWord {
+            hanzi: "银行",
+            pinyin: "yín háng",
+            gloss: "bank",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:graph-down-arrow",
+        icon: IconData::BOOTSTRAP_GRAPH_DOWN_ARROW,
+        words: &[MappedWord {
+            hanzi: "下跌",
+            pinyin: "xià diē",
+            gloss: "decline",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:arrow-up-right-dots",
+        icon: IconData::FONT_AWESOME_SOLID_ARROW_UP_RIGHT_DOTS,
+        words: &[MappedWord {
+            hanzi: "增长",
+            pinyin: "zēng zhǎng",
+            gloss: "growth; increase",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:comment-dollar",
+        icon: IconData::FONT_AWESOME_SOLID_COMMENT_DOLLAR,
+        words: &[MappedWord {
+            hanzi: "报价",
+            pinyin: "bào jià",
+            gloss: "quote a price",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:coin",
+        icon: IconData::BOOTSTRAP_COIN,
+        words: &[MappedWord {
+            hanzi: "硬币",
+            pinyin: "yìng bì",
+            gloss: "coin",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:wallet-2",
+        icon: IconData::BOOTSTRAP_WALLET_2,
+        words: &[MappedWord {
+            hanzi: "钱包",
+            pinyin: "qián bāo",
+            gloss: "wallet",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

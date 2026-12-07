@@ -1182,4 +1182,334 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Direct,
         }],
     },
+    IconAssociation {
+        key: "bootstrap:yin-yang",
+        icon: IconData::BOOTSTRAP_YIN_YANG,
+        words: &[MappedWord {
+            hanzi: "阴阳",
+            pinyin: "yīn yáng",
+            gloss: "yin and yang",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:wand-2",
+        icon: IconData::LUCIDE_WAND_2,
+        words: &[MappedWord {
+            hanzi: "魔杖",
+            pinyin: "mó zhàng",
+            gloss: "magic wand",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-point-down",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_POINT_DOWN,
+        words: &[MappedWord {
+            hanzi: "向下",
+            pinyin: "xiàng xià",
+            gloss: "point down",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:hand-thumb-down",
+        icon: IconData::HEROICONS_OUTLINE_HAND_THUMB_DOWN,
+        words: &[MappedWord {
+            hanzi: "反对",
+            pinyin: "fǎn duì",
+            gloss: "oppose",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:hand-thumb-up",
+        icon: IconData::HEROICONS_OUTLINE_HAND_THUMB_UP,
+        words: &[MappedWord {
+            hanzi: "赞成",
+            pinyin: "zàn chéng",
+            gloss: "approve",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:asterisk",
+        icon: IconData::LUCIDE_ASTERISK,
+        words: &[MappedWord {
+            hanzi: "星号",
+            pinyin: "xīng hào",
+            gloss: "asterisk",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:wand-magic-sparkles",
+        icon: IconData::FONT_AWESOME_SOLID_WAND_MAGIC_SPARKLES,
+        words: &[MappedWord {
+            hanzi: "魔法",
+            pinyin: "mó fǎ",
+            gloss: "magic",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-point-left",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_POINT_LEFT,
+        words: &[MappedWord {
+            hanzi: "左边",
+            pinyin: "zuǒ bian",
+            gloss: "left side",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-point-right",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_POINT_RIGHT,
+        words: &[MappedWord {
+            hanzi: "右边",
+            pinyin: "yòu bian",
+            gloss: "right side",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:arrows-pointing-in",
+        icon: IconData::HEROICONS_OUTLINE_ARROWS_POINTING_IN,
+        words: &[MappedWord {
+            hanzi: "缩小",
+            pinyin: "suō xiǎo",
+            gloss: "shrink",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:arrows-pointing-out",
+        icon: IconData::HEROICONS_OUTLINE_ARROWS_POINTING_OUT,
+        words: &[MappedWord {
+            hanzi: "扩大",
+            pinyin: "kuò dà",
+            gloss: "enlarge",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:shield-check",
+        icon: IconData::HEROICONS_OUTLINE_SHIELD_CHECK,
+        words: &[MappedWord {
+            hanzi: "安全",
+            pinyin: "ān quán",
+            gloss: "security",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:shield-exclamation",
+        icon: IconData::HEROICONS_OUTLINE_SHIELD_EXCLAMATION,
+        words: &[MappedWord {
+            hanzi: "警戒",
+            pinyin: "jǐng jiè",
+            gloss: "alert",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:people-arrows-left-right",
+        icon: IconData::FONT_AWESOME_SOLID_PEOPLE_ARROWS_LEFT_RIGHT,
+        words: &[MappedWord {
+            hanzi: "距离",
+            pinyin: "jù lí",
+            gloss: "distance between people",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:file-lock-2",
+        icon: IconData::LUCIDE_FILE_LOCK_2,
+        words: &[MappedWord {
+            hanzi: "机密",
+            pinyin: "jī mì",
+            gloss: "confidential information",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:arrow-trend-down",
+        icon: IconData::FONT_AWESOME_SOLID_ARROW_TREND_DOWN,
+        words: &[MappedWord {
+            hanzi: "下降",
+            pinyin: "xià jiàng",
+            gloss: "decline",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:users-gear",
+        icon: IconData::FONT_AWESOME_SOLID_USERS_GEAR,
+        words: &[MappedWord {
+            hanzi: "管理",
+            pinyin: "guǎn lǐ",
+            gloss: "management",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:shrink",
+        icon: IconData::LUCIDE_SHRINK,
+        words: &[MappedWord {
+            hanzi: "收缩",
+            pinyin: "shōu suō",
+            gloss: "contract",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:peace",
+        icon: IconData::BOOTSTRAP_PEACE,
+        words: &[MappedWord {
+            hanzi: "和平",
+            pinyin: "hé píng",
+            gloss: "peace",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:arrow-right-arrow-left",
+        icon: IconData::FONT_AWESOME_SOLID_ARROW_RIGHT_ARROW_LEFT,
+        words: &[MappedWord {
+            hanzi: "互换",
+            pinyin: "hù huàn",
+            gloss: "exchange",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:alert-octagon",
+        icon: IconData::LUCIDE_ALERT_OCTAGON,
+        words: &[MappedWord {
+            hanzi: "警告",
+            pinyin: "jǐng gào",
+            gloss: "warning",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:circle-slashed",
+        icon: IconData::LUCIDE_CIRCLE_SLASHED,
+        words: &[MappedWord {
+            hanzi: "禁止",
+            pinyin: "jìn zhǐ",
+            gloss: "prohibition",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:move-horizontal",
+        icon: IconData::LUCIDE_MOVE_HORIZONTAL,
+        words: &[MappedWord {
+            hanzi: "水平",
+            pinyin: "shuǐ píng",
+            gloss: "horizontal",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:move-vertical",
+        icon: IconData::LUCIDE_MOVE_VERTICAL,
+        words: &[MappedWord {
+            hanzi: "垂直",
+            pinyin: "chuí zhí",
+            gloss: "vertical",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:arrows-down-to-people",
+        icon: IconData::FONT_AWESOME_SOLID_ARROWS_DOWN_TO_PEOPLE,
+        words: &[MappedWord {
+            hanzi: "集合",
+            pinyin: "jí hé",
+            gloss: "assemble",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:arrows-to-dot",
+        icon: IconData::FONT_AWESOME_SOLID_ARROWS_TO_DOT,
+        words: &[MappedWord {
+            hanzi: "集中",
+            pinyin: "jí zhōng",
+            gloss: "converge",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:boxes",
+        icon: IconData::LUCIDE_BOXES,
+        words: &[MappedWord {
+            hanzi: "方块",
+            pinyin: "fāng kuài",
+            gloss: "blocks",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:move-diagonal",
+        icon: IconData::LUCIDE_MOVE_DIAGONAL,
+        words: &[MappedWord {
+            hanzi: "对角线",
+            pinyin: "duì jiǎo xiàn",
+            gloss: "diagonal",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:arrows-to-circle",
+        icon: IconData::FONT_AWESOME_SOLID_ARROWS_TO_CIRCLE,
+        words: &[MappedWord {
+            hanzi: "汇聚",
+            pinyin: "huì jù",
+            gloss: "converge",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:square-poll-horizontal",
+        icon: IconData::FONT_AWESOME_SOLID_SQUARE_POLL_HORIZONTAL,
+        words: &[MappedWord {
+            hanzi: "民意调查",
+            pinyin: "mín yì diào chá",
+            gloss: "opinion poll",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:recycle",
+        icon: IconData::BOOTSTRAP_RECYCLE,
+        words: &[MappedWord {
+            hanzi: "回收",
+            pinyin: "huí shōu",
+            gloss: "recycle",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:square-poll-vertical",
+        icon: IconData::FONT_AWESOME_SOLID_SQUARE_POLL_VERTICAL,
+        words: &[MappedWord {
+            hanzi: "民调",
+            pinyin: "mín diào",
+            gloss: "opinion poll",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:wand-sparkles",
+        icon: IconData::FONT_AWESOME_SOLID_WAND_SPARKLES,
+        words: &[MappedWord {
+            hanzi: "魔杖",
+            pinyin: "mó zhàng",
+            gloss: "magic wand",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

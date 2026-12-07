@@ -14,7 +14,7 @@ Setup controls automatic failed-answer reveal and inclusion of failed and assist
 
 ## Catalogue
 
-`crates/zipeek-games/src/icon_pairs/catalogue/` contains 26 authored semantic domains, with typed direct/conceptual associations and a declaration/aggregation module root. Current inventory: **8,970 registered icon identities (1,214 mapped; 7,756 unmapped), 2,303 distinct Chinese spellings and 2,319 associations** (1,109 direct, 1,210 conceptual). Spellings, associations and icon identities are separate measures. Dictionary and actual HSK coverage are separate again. The target remains 4,000–5,000 useful words; 1,697 spellings remain to the lower target.
+`crates/zipeek-games/src/icon_pairs/catalogue/` contains 26 authored semantic domains, with typed direct/conceptual associations and a declaration/aggregation module root. Current inventory: **8,970 registered icon identities (2,136 mapped; 6,834 unmapped), 2,528 distinct Chinese spellings and 3,308 associations** (1,673 direct, 1,635 conceptual). Spellings, associations and icon identities are separate measures. Dictionary and actual HSK coverage are separate again. The target remains 4,000–5,000 useful words; 1,472 spellings remain to the lower target.
 
 Prefer everyday words, recognizable objects/actions and well-grounded symbolic associations. Direct associations depict the object, action, shape or numeral; conceptual associations use an established visual convention. Verify each proposed spelling and intended reading against the bundled CC-CEDICT source, and author concise English glosses independently. A dictionary attestation verifies spelling/reading, not the suitability of an image or the authored gloss. Do not infer HSK membership. Different numeral values are distinct concepts; borders, fill, size, clock-hand positions and small editor-state badges do not create extra vocabulary identities. Extend a retained representative when a duplicate candidate reveals useful synonyms.
 
@@ -32,11 +32,67 @@ General pass 04 adds 24 distinct spellings (9 direct, 15 conceptual), activating
 
 General pass 04 adds 24 distinct spellings (9 direct, 15 conceptual), activating two icons and extending 22 existing representatives. The accepted and deferred review CSVs record the decisions, including reuse of existing percentage and infinity symbols. Two confusion groups and catalogue/round regression assertions were added. Vendor artwork and dictionary senses were checked; runtime verification remains outstanding.
 
+General pass 05 adds 70 distinct dictionary-attested spellings (46 direct, 24 conceptual), activates 3 previously empty icons and extends 67 existing representatives. 29 specific deferred decisions and 5 confusion groups are recorded. Actual vendor contact sheets reviewed; 240 full, direct-only and pass-only analogue boards passed. No runtime eligibility or compiler verification.
+
+Pass 06 activates 158 previously empty icons, adds 17 distinct spellings and 158 associations (133 direct, 25 conceptual). 21 candidates deferred; 404 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 07 activates 91 previously empty icons, adds 1 distinct spellings and 91 associations (86 direct, 5 conceptual). 59 candidates deferred; 342 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 08 activates 40 previously empty icons, adds 6 distinct spellings and 40 associations (22 direct, 18 conceptual). 71 candidates deferred; 144 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 09 activates 36 previously empty icons, adds 10 distinct spellings and 36 associations (11 direct, 25 conceptual). 44 candidates deferred; 163 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 10 activates 39 previously empty icons, adds 11 distinct spellings and 39 associations (17 direct, 22 conceptual). 34 candidates deferred; 241 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 11 activates 38 previously empty icons, adds 2 distinct spellings and 38 associations (27 direct, 11 conceptual). 18 candidates deferred; 169 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 12 activates 24 previously empty icons, adds 1 distinct spellings and 24 associations (16 direct, 8 conceptual). 35 candidates deferred; 196 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 13 activates 20 previously empty icons, adds 7 distinct spellings and 20 associations (7 direct, 13 conceptual). 25 candidates deferred; 89 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 14 activates 34 previously empty icons, adds 5 distinct spellings and 34 associations (19 direct, 15 conceptual). 23 candidates deferred; 199 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 15 activates 23 previously empty icons, adds 4 distinct spellings and 23 associations (13 direct, 10 conceptual). 34 candidates deferred; 68 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 16 activates 29 previously empty icons, adds 4 distinct spellings and 29 associations (13 direct, 16 conceptual). 25 candidates deferred; 172 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 17 activates 18 previously empty icons, adds 1 distinct spellings and 18 associations (11 direct, 7 conceptual). 25 candidates deferred; 113 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 18 activates 28 previously empty icons, adds 2 distinct spellings and 28 associations (17 direct, 11 conceptual). 22 candidates deferred; 172 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 19 activates 26 previously empty icons, adds 0 distinct spellings and 26 associations (22 direct, 4 conceptual). 24 candidates deferred; 275 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 20 activates 28 previously empty icons, adds 2 distinct spellings and 28 associations (20 direct, 8 conceptual). 21 candidates deferred; 222 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 21 activates 20 previously empty icons, adds 3 distinct spellings and 20 associations (2 direct, 18 conceptual). 41 candidates deferred; 110 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 22 activates 26 previously empty icons, adds 5 distinct spellings and 26 associations (13 direct, 13 conceptual). 24 candidates deferred; 259 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 23 activates 26 previously empty icons, adds 8 distinct spellings and 26 associations (10 direct, 16 conceptual). 24 candidates deferred; 140 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 24 activates 16 previously empty icons, adds 8 distinct spellings and 16 associations (5 direct, 11 conceptual). 34 candidates deferred; 62 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 25 activates 18 previously empty icons, adds 3 distinct spellings and 18 associations (6 direct, 12 conceptual). 38 candidates deferred; 396 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 26 activates 28 previously empty icons, adds 12 distinct spellings and 28 associations (3 direct, 25 conceptual). 16 candidates deferred; 242 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 27 activates 28 previously empty icons, adds 7 distinct spellings and 28 associations (6 direct, 22 conceptual). 22 candidates deferred; 440 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 28 activates 5 previously empty icons, adds 2 distinct spellings and 5 associations (1 direct, 4 conceptual). 37 candidates deferred; 165 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 29 activates 32 previously empty icons, adds 10 distinct spellings and 32 associations (3 direct, 29 conceptual). 10 candidates deferred; 808 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 30 activates 28 previously empty icons, adds 10 distinct spellings and 28 associations (6 direct, 22 conceptual). 12 candidates deferred; 1057 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 31 activates 30 previously empty icons, adds 5 distinct spellings and 30 associations (18 direct, 12 conceptual). 16 candidates deferred; 452 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
+Pass 32 activates 30 previously empty icons, adds 9 distinct spellings and 30 associations (11 direct, 19 conceptual). 18 candidates deferred; 741 explicit confusion pairs added. Alternative depictions are tracked separately from vocabulary growth. Static registry and dictionary-reading checks only.
+
 ## Registered placeholders and development review inventory
 
-All 8,970 vendor identifiers across 13 collections are registered as Rust catalogue entries. The 7,756 remaining empty entries are grouped by vendor collection in `catalogue/unmapped/`, each with `words: &[]`. Existing associations and keys are preserved; twenty formerly empty entries have moved to semantic domains. `stats().icons` counts mapped identities only; `registered_icons` counts all entries and `unmapped_icons` counts empty word slices. `all_words()` caches the flattened mapped associations and returns them in their original order; empty entries never contribute to spellings, dictionary queries, HSK pools or answer matching. New mappings can be authored incrementally in the existing entry or moved into a semantic domain without duplicating keys/constants. Registering an icon is not semantic approval or an assertion of licence suitability for gameplay. All artwork is now referenced by the Rust registry; WASM size impact requires measurement.
+All 8,970 vendor identifiers across 13 collections are registered as Rust catalogue entries. The 6,834 remaining empty entries are grouped by vendor collection in `catalogue/unmapped/`, each with `words: &[]`. Existing associations and keys are preserved; 942 formerly empty entries have moved to semantic domains. `stats().icons` counts mapped identities only; `registered_icons` counts all entries and `unmapped_icons` counts empty word slices. `all_words()` caches the flattened mapped associations and returns them in their original order; empty entries never contribute to spellings, dictionary queries, HSK pools or answer matching. New mappings can be authored incrementally in the existing entry or moved into a semantic domain without duplicating keys/constants. Registering an icon is not semantic approval or an assertion of licence suitability for gameplay. All artwork is now referenced by the Rust registry; WASM size impact requires measurement.
 
-Historical ledger checkpoint (not recovered in this archive): 1,194 assigned, 6,934 pending, 647 explicit duplicates and 195 rejections. Do not treat all 7,756 remaining placeholders as pending review or approved for play. Preserve the original ledger if available. The supplied candidate and reserve CSVs, manual reviews, audited inventory and earlier prompt are retained in `crates/zipeek-games/icon-review-inputs/` for incremental curation.
+Historical ledger checkpoint (not recovered in this archive): 1,194 assigned, 6,934 pending, 647 explicit duplicates and 195 rejections. Do not treat all 7,389 remaining placeholders as pending review or approved for play. Preserve the original ledger if available. The supplied candidate and reserve CSVs, manual reviews, audited inventory and earlier prompt are retained in `crates/zipeek-games/icon-review-inputs/` for incremental curation.
 
 The preceding mapped increment reviewed 300 retrieved candidates: 200 Font Awesome Solid and 100 Bootstrap. It adds 106 distinct spellings, 21 icon identities and 107 associations, including one existing spelling (平板车) on a distinct flatbed-truck image. Every spelling/reading matches `cc-cedict-2026-10-26.u8`; glosses are independently authored. Actual candidate artwork and retained representatives were inspected in rendered contact sheets. No country or brand-name vocabulary was added in this batch.
 

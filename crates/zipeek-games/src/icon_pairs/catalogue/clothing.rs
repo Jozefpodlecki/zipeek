@@ -386,4 +386,64 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Direct,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:glasses",
+        icon: IconData::FONT_AWESOME_SOLID_GLASSES,
+        words: &[MappedWord {
+            hanzi: "眼镜",
+            pinyin: "yǎn jìng",
+            gloss: "glasses",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:shirt",
+        icon: IconData::FONT_AWESOME_SOLID_SHIRT,
+        words: &[MappedWord {
+            hanzi: "短袖",
+            pinyin: "duǎn xiù",
+            gloss: "short-sleeved garment",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:helmet-safety",
+        icon: IconData::FONT_AWESOME_SOLID_HELMET_SAFETY,
+        words: &[MappedWord {
+            hanzi: "安全帽",
+            pinyin: "ān quán mào",
+            gloss: "hard hat",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:watch",
+        icon: IconData::BOOTSTRAP_WATCH,
+        words: &[MappedWord {
+            hanzi: "手表",
+            pinyin: "shǒu biǎo",
+            gloss: "wristwatch",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hat-cowboy-side",
+        icon: IconData::FONT_AWESOME_SOLID_HAT_COWBOY_SIDE,
+        words: &[MappedWord {
+            hanzi: "牛仔",
+            pinyin: "niú zǎi",
+            gloss: "cowboy",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:eyeglasses",
+        icon: IconData::BOOTSTRAP_EYEGLASSES,
+        words: &[MappedWord {
+            hanzi: "眼镜",
+            pinyin: "yǎn jìng",
+            gloss: "glasses",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

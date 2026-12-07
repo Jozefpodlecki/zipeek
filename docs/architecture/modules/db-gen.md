@@ -11,4 +11,6 @@
 
 The lexical repository uses bounded bulk insertion; no separate raw CC-CEDICT, HSK, proverb or AI classification importer is used. The generated database is separate from personal learning storage.
 
+Shared example sentences, explicit entry/sense links, sentence source references and the sentence identity ledger are imported from lexical protocol version 2. Dependency-ordered artifact copying includes all three sentence tables. Logical snapshots include their complete ordered rows and schema; runtime checks require the new version-3 table and column contract. The corpus may contain no examples. Tests verify shared content, sense ownership, nullable association uniqueness, deterministic three-example projection, source retention and read-only reopening. Test sentences are synthetic fixtures, never accepted corpus content.
+
 See [schema](../../dictionary-data/schema/schema.md) and [regeneration](../../dictionary-data/schema/regeneration.md).

@@ -261,12 +261,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:otter",
         icon: IconData::FONT_AWESOME_SOLID_OTTER,
-        words: &[MappedWord {
-            hanzi: "水獭",
-            pinyin: "shuǐ tǎ",
-            gloss: "otter",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "水獭",
+                pinyin: "shuǐ tǎ",
+                gloss: "otter",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "獭",
+                pinyin: "tǎ",
+                gloss: "otter",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:crow",
@@ -331,6 +339,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "zhī zhū wǎng",
                 gloss: "spider web",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "蛛",
+                pinyin: "zhū",
+                gloss: "spider",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -482,6 +496,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "mosquito",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "蚊虫",
+                pinyin: "wén chóng",
+                gloss: "mosquito",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -507,12 +527,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:feather",
         icon: IconData::FONT_AWESOME_SOLID_FEATHER,
-        words: &[MappedWord {
-            hanzi: "羽毛",
-            pinyin: "yǔ máo",
-            gloss: "feather",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "羽毛",
+                pinyin: "yǔ máo",
+                gloss: "feather",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "翎毛",
+                pinyin: "líng máo",
+                gloss: "feather",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:horse-head",
@@ -527,12 +555,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:fish-fins",
         icon: IconData::FONT_AWESOME_SOLID_FISH_FINS,
-        words: &[MappedWord {
-            hanzi: "鱼鳍",
-            pinyin: "yú qí",
-            gloss: "fish fin",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "鱼鳍",
+                pinyin: "yú qí",
+                gloss: "fish fin",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "鳍",
+                pinyin: "qí",
+                gloss: "fin",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "octicons:squirrel-24",
@@ -561,5 +597,75 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 kind: AssociationKind::Direct,
             },
         ],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bug",
+        icon: IconData::FONT_AWESOME_SOLID_BUG,
+        words: &[MappedWord {
+            hanzi: "昆虫",
+            pinyin: "kūn chóng",
+            gloss: "insect",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:bug",
+        icon: IconData::BOOTSTRAP_BUG,
+        words: &[MappedWord {
+            hanzi: "昆虫",
+            pinyin: "kūn chóng",
+            gloss: "insect",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:feather",
+        icon: IconData::LUCIDE_FEATHER,
+        words: &[MappedWord {
+            hanzi: "羽毛",
+            pinyin: "yǔ máo",
+            gloss: "feather",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bugs",
+        icon: IconData::FONT_AWESOME_SOLID_BUGS,
+        words: &[MappedWord {
+            hanzi: "害虫",
+            pinyin: "hài chóng",
+            gloss: "insect pests",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:squirrel-16",
+        icon: IconData::OCTICONS_SQUIRREL_16,
+        words: &[MappedWord {
+            hanzi: "松鼠",
+            pinyin: "sōng shǔ",
+            gloss: "squirrel",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:bug-ant",
+        icon: IconData::HEROICONS_OUTLINE_BUG_ANT,
+        words: &[MappedWord {
+            hanzi: "蚂蚁",
+            pinyin: "mǎ yǐ",
+            gloss: "ant",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:feather-pointed",
+        icon: IconData::FONT_AWESOME_SOLID_FEATHER_POINTED,
+        words: &[MappedWord {
+            hanzi: "羽毛",
+            pinyin: "yǔ máo",
+            gloss: "feather",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

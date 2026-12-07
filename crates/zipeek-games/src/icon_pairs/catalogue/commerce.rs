@@ -374,4 +374,334 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Conceptual,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:ticket",
+        icon: IconData::FONT_AWESOME_SOLID_TICKET,
+        words: &[MappedWord {
+            hanzi: "门票",
+            pinyin: "mén piào",
+            gloss: "admission ticket",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:copyright",
+        icon: IconData::LUCIDE_COPYRIGHT,
+        words: &[MappedWord {
+            hanzi: "版权",
+            pinyin: "bǎn quán",
+            gloss: "copyright",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:gem",
+        icon: IconData::LUCIDE_GEM,
+        words: &[MappedWord {
+            hanzi: "宝石",
+            pinyin: "bǎo shí",
+            gloss: "gemstone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:id-badge",
+        icon: IconData::FONT_AWESOME_SOLID_ID_BADGE,
+        words: &[MappedWord {
+            hanzi: "胸牌",
+            pinyin: "xiōng pái",
+            gloss: "identity badge",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:id-card-clip",
+        icon: IconData::FONT_AWESOME_SOLID_ID_CARD_CLIP,
+        words: &[MappedWord {
+            hanzi: "证件",
+            pinyin: "zhèng jiàn",
+            gloss: "identity credentials",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:gem",
+        icon: IconData::BOOTSTRAP_GEM,
+        words: &[MappedWord {
+            hanzi: "宝石",
+            pinyin: "bǎo shí",
+            gloss: "gemstone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:shop",
+        icon: IconData::BOOTSTRAP_SHOP,
+        words: &[MappedWord {
+            hanzi: "店铺",
+            pinyin: "diàn pù",
+            gloss: "shop; store",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:shopping-bag",
+        icon: IconData::HEROICONS_OUTLINE_SHOPPING_BAG,
+        words: &[MappedWord {
+            hanzi: "袋子",
+            pinyin: "dài zi",
+            gloss: "bag",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:shopping-cart",
+        icon: IconData::HEROICONS_OUTLINE_SHOPPING_CART,
+        words: &[MappedWord {
+            hanzi: "购物车",
+            pinyin: "gòu wù chē",
+            gloss: "shopping cart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:cart-shopping",
+        icon: IconData::FONT_AWESOME_SOLID_CART_SHOPPING,
+        words: &[MappedWord {
+            hanzi: "购物车",
+            pinyin: "gòu wù chē",
+            gloss: "shopping cart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:store",
+        icon: IconData::FONT_AWESOME_SOLID_STORE,
+        words: &[MappedWord {
+            hanzi: "店铺",
+            pinyin: "diàn pù",
+            gloss: "shop; store",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:sign-hanging",
+        icon: IconData::FONT_AWESOME_SOLID_SIGN_HANGING,
+        words: &[MappedWord {
+            hanzi: "招牌",
+            pinyin: "zhāo pai",
+            gloss: "hanging shop sign",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:package-open",
+        icon: IconData::LUCIDE_PACKAGE_OPEN,
+        words: &[MappedWord {
+            hanzi: "开箱",
+            pinyin: "kāi xiāng",
+            gloss: "unpacking",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:shop-lock",
+        icon: IconData::FONT_AWESOME_SOLID_SHOP_LOCK,
+        words: &[MappedWord {
+            hanzi: "停业",
+            pinyin: "tíng yè",
+            gloss: "closed for business",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:receipt-cutoff",
+        icon: IconData::BOOTSTRAP_RECEIPT_CUTOFF,
+        words: &[MappedWord {
+            hanzi: "收据",
+            pinyin: "shōu jù",
+            gloss: "receipt",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bag-shopping",
+        icon: IconData::FONT_AWESOME_SOLID_BAG_SHOPPING,
+        words: &[MappedWord {
+            hanzi: "购物袋",
+            pinyin: "gòu wù dài",
+            gloss: "shopping bag",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bell-concierge",
+        icon: IconData::FONT_AWESOME_SOLID_BELL_CONCIERGE,
+        words: &[MappedWord {
+            hanzi: "服务",
+            pinyin: "fú wù",
+            gloss: "service",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:ticket-perforated",
+        icon: IconData::BOOTSTRAP_TICKET_PERFORATED,
+        words: &[MappedWord {
+            hanzi: "票券",
+            pinyin: "piào quàn",
+            gloss: "voucher",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:building-storefront",
+        icon: IconData::HEROICONS_OUTLINE_BUILDING_STOREFRONT,
+        words: &[MappedWord {
+            hanzi: "店铺",
+            pinyin: "diàn pù",
+            gloss: "shop",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:gift-top",
+        icon: IconData::HEROICONS_OUTLINE_GIFT_TOP,
+        words: &[MappedWord {
+            hanzi: "礼品",
+            pinyin: "lǐ pǐn",
+            gloss: "gift",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:receipt-refund",
+        icon: IconData::HEROICONS_OUTLINE_RECEIPT_REFUND,
+        words: &[MappedWord {
+            hanzi: "退款",
+            pinyin: "tuì kuǎn",
+            gloss: "refund",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:gifts",
+        icon: IconData::FONT_AWESOME_SOLID_GIFTS,
+        words: &[MappedWord {
+            hanzi: "礼品",
+            pinyin: "lǐ pǐn",
+            gloss: "gifts",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:ticket-simple",
+        icon: IconData::FONT_AWESOME_SOLID_TICKET_SIMPLE,
+        words: &[MappedWord {
+            hanzi: "票券",
+            pinyin: "piào quàn",
+            gloss: "voucher",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:tags",
+        icon: IconData::FONT_AWESOME_SOLID_TAGS,
+        words: &[MappedWord {
+            hanzi: "标签",
+            pinyin: "biāo qiān",
+            gloss: "labels",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:ticket-detailed",
+        icon: IconData::BOOTSTRAP_TICKET_DETAILED,
+        words: &[MappedWord {
+            hanzi: "票券",
+            pinyin: "piào quàn",
+            gloss: "ticket",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:receipt-percent",
+        icon: IconData::HEROICONS_OUTLINE_RECEIPT_PERCENT,
+        words: &[MappedWord {
+            hanzi: "折扣",
+            pinyin: "zhé kòu",
+            gloss: "discount",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:building-storefront",
+        icon: IconData::HEROICONS_SOLID_BUILDING_STOREFRONT,
+        words: &[MappedWord {
+            hanzi: "店铺",
+            pinyin: "diàn pù",
+            gloss: "shop",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:shopping-bag",
+        icon: IconData::HEROICONS_SOLID_SHOPPING_BAG,
+        words: &[MappedWord {
+            hanzi: "购物袋",
+            pinyin: "gòu wù dài",
+            gloss: "shopping bag",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:tag",
+        icon: IconData::HEROICONS_SOLID_TAG,
+        words: &[MappedWord {
+            hanzi: "标签",
+            pinyin: "biāo qiān",
+            gloss: "tag",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:ruby-16",
+        icon: IconData::OCTICONS_RUBY_16,
+        words: &[MappedWord {
+            hanzi: "宝石",
+            pinyin: "bǎo shí",
+            gloss: "gem",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:package-search",
+        icon: IconData::LUCIDE_PACKAGE_SEARCH,
+        words: &[MappedWord {
+            hanzi: "查验",
+            pinyin: "chá yàn",
+            gloss: "inspect a parcel",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:boxes-packing",
+        icon: IconData::FONT_AWESOME_SOLID_BOXES_PACKING,
+        words: &[MappedWord {
+            hanzi: "打包",
+            pinyin: "dǎ bāo",
+            gloss: "pack up",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:tags",
+        icon: IconData::LUCIDE_TAGS,
+        words: &[MappedWord {
+            hanzi: "标签",
+            pinyin: "biāo qiān",
+            gloss: "tags",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

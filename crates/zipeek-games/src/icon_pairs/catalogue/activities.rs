@@ -785,12 +785,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:hat-wizard",
         icon: IconData::FONT_AWESOME_SOLID_HAT_WIZARD,
-        words: &[MappedWord {
-            hanzi: "魔法师",
-            pinyin: "mó fǎ shī",
-            gloss: "wizard",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "魔法师",
+                pinyin: "mó fǎ shī",
+                gloss: "wizard",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "巫师",
+                pinyin: "wū shī",
+                gloss: "wizard",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:wand-magic",
@@ -1285,25 +1293,481 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:hot-tub-person",
         icon: IconData::FONT_AWESOME_SOLID_HOT_TUB_PERSON,
-        words: &[
-            MappedWord {
-                hanzi: "泡温泉",
-                pinyin: "pào wēn quán",
-                gloss: "bathe in a hot spring",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "泡温泉",
+            pinyin: "pào wēn quán",
+            gloss: "bathe in a hot spring",
+            kind: AssociationKind::Conceptual,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:image-portrait",
         icon: IconData::FONT_AWESOME_SOLID_IMAGE_PORTRAIT,
-        words: &[
-            MappedWord {
-                hanzi: "肖像",
-                pinyin: "xiào xiàng",
-                gloss: "portrait",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "肖像",
+            pinyin: "xiào xiàng",
+            gloss: "portrait",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:brush",
+        icon: IconData::FONT_AWESOME_SOLID_BRUSH,
+        words: &[MappedWord {
+            hanzi: "画笔",
+            pinyin: "huà bǐ",
+            gloss: "paintbrush",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:camera",
+        icon: IconData::FONT_AWESOME_SOLID_CAMERA,
+        words: &[MappedWord {
+            hanzi: "相机",
+            pinyin: "xiàng jī",
+            gloss: "camera",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:clapperboard",
+        icon: IconData::FONT_AWESOME_SOLID_CLAPPERBOARD,
+        words: &[MappedWord {
+            hanzi: "场记板",
+            pinyin: "chǎng jì bǎn",
+            gloss: "clapperboard",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:crown",
+        icon: IconData::FONT_AWESOME_SOLID_CROWN,
+        words: &[MappedWord {
+            hanzi: "王冠",
+            pinyin: "wáng guān",
+            gloss: "crown",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:film",
+        icon: IconData::FONT_AWESOME_SOLID_FILM,
+        words: &[MappedWord {
+            hanzi: "胶片",
+            pinyin: "jiāo piàn",
+            gloss: "film (photographic)",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:gamepad",
+        icon: IconData::FONT_AWESOME_SOLID_GAMEPAD,
+        words: &[MappedWord {
+            hanzi: "游戏",
+            pinyin: "yóu xì",
+            gloss: "game",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:gift",
+        icon: IconData::FONT_AWESOME_SOLID_GIFT,
+        words: &[MappedWord {
+            hanzi: "礼物",
+            pinyin: "lǐ wù",
+            gloss: "gift; present",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:paintbrush",
+        icon: IconData::FONT_AWESOME_SOLID_PAINTBRUSH,
+        words: &[MappedWord {
+            hanzi: "画刷",
+            pinyin: "huà shuā",
+            gloss: "paintbrush",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:trophy",
+        icon: IconData::FONT_AWESOME_SOLID_TROPHY,
+        words: &[MappedWord {
+            hanzi: "奖杯",
+            pinyin: "jiǎng bēi",
+            gloss: "trophy",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:hand-metal",
+        icon: IconData::LUCIDE_HAND_METAL,
+        words: &[MappedWord {
+            hanzi: "摇滚乐",
+            pinyin: "yáo gǔn yuè",
+            gloss: "rock music",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:chess-board",
+        icon: IconData::FONT_AWESOME_SOLID_CHESS_BOARD,
+        words: &[MappedWord {
+            hanzi: "棋盘",
+            pinyin: "qí pán",
+            gloss: "chessboard",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hands-praying",
+        icon: IconData::FONT_AWESOME_SOLID_HANDS_PRAYING,
+        words: &[MappedWord {
+            hanzi: "祈祷",
+            pinyin: "qí dǎo",
+            gloss: "praying",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:paper-plane",
+        icon: IconData::FONT_AWESOME_SOLID_PAPER_PLANE,
+        words: &[MappedWord {
+            hanzi: "纸飞机",
+            pinyin: "zhǐ fēi jī",
+            gloss: "paper airplane",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:puzzle-piece",
+        icon: IconData::FONT_AWESOME_SOLID_PUZZLE_PIECE,
+        words: &[MappedWord {
+            hanzi: "拼图",
+            pinyin: "pīn tú",
+            gloss: "jigsaw puzzle",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:brush",
+        icon: IconData::BOOTSTRAP_BRUSH,
+        words: &[MappedWord {
+            hanzi: "画笔",
+            pinyin: "huà bǐ",
+            gloss: "paintbrush",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:camera",
+        icon: IconData::BOOTSTRAP_CAMERA,
+        words: &[MappedWord {
+            hanzi: "相机",
+            pinyin: "xiàng jī",
+            gloss: "camera",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:film",
+        icon: IconData::BOOTSTRAP_FILM,
+        words: &[MappedWord {
+            hanzi: "胶片",
+            pinyin: "jiāo piàn",
+            gloss: "film (photographic)",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:flag",
+        icon: IconData::BOOTSTRAP_FLAG,
+        words: &[MappedWord {
+            hanzi: "旗帜",
+            pinyin: "qí zhì",
+            gloss: "flag; banner",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:trophy",
+        icon: IconData::BOOTSTRAP_TROPHY,
+        words: &[MappedWord {
+            hanzi: "奖杯",
+            pinyin: "jiǎng bēi",
+            gloss: "trophy",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:ghost",
+        icon: IconData::LUCIDE_GHOST,
+        words: &[MappedWord {
+            hanzi: "幽灵",
+            pinyin: "yōu líng",
+            gloss: "spirit; ghost",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:paint-bucket",
+        icon: IconData::LUCIDE_PAINT_BUCKET,
+        words: &[MappedWord {
+            hanzi: "油漆",
+            pinyin: "yóu qī",
+            gloss: "paint",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:music",
+        icon: IconData::FONT_AWESOME_SOLID_MUSIC,
+        words: &[MappedWord {
+            hanzi: "音乐",
+            pinyin: "yīn yuè",
+            gloss: "music",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:person-digging",
+        icon: IconData::FONT_AWESOME_SOLID_PERSON_DIGGING,
+        words: &[MappedWord {
+            hanzi: "挖掘",
+            pinyin: "wā jué",
+            gloss: "dig",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-peace",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_PEACE,
+        words: &[MappedWord {
+            hanzi: "胜利",
+            pinyin: "shèng lì",
+            gloss: "victory",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:cake-candles",
+        icon: IconData::FONT_AWESOME_SOLID_CAKE_CANDLES,
+        words: &[MappedWord {
+            hanzi: "生日",
+            pinyin: "shēng rì",
+            gloss: "birthday",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hands-holding",
+        icon: IconData::FONT_AWESOME_SOLID_HANDS_HOLDING,
+        words: &[MappedWord {
+            hanzi: "捧",
+            pinyin: "pěng",
+            gloss: "hold in cupped hands",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-holding-hand",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_HOLDING_HAND,
+        words: &[MappedWord {
+            hanzi: "援助",
+            pinyin: "yuán zhù",
+            gloss: "assist",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:record-vinyl",
+        icon: IconData::FONT_AWESOME_SOLID_RECORD_VINYL,
+        words: &[MappedWord {
+            hanzi: "唱片",
+            pinyin: "chàng piàn",
+            gloss: "record",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:music-note-beamed",
+        icon: IconData::BOOTSTRAP_MUSIC_NOTE_BEAMED,
+        words: &[MappedWord {
+            hanzi: "音符",
+            pinyin: "yīn fú",
+            gloss: "musical notes",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:hand-raised",
+        icon: IconData::HEROICONS_OUTLINE_HAND_RAISED,
+        words: &[MappedWord {
+            hanzi: "举手",
+            pinyin: "jǔ shǒu",
+            gloss: "raise a hand",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:puzzle-piece",
+        icon: IconData::HEROICONS_OUTLINE_PUZZLE_PIECE,
+        words: &[MappedWord {
+            hanzi: "拼图",
+            pinyin: "pīn tú",
+            gloss: "jigsaw puzzle",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:handshake-simple",
+        icon: IconData::FONT_AWESOME_SOLID_HANDSHAKE_SIMPLE,
+        words: &[MappedWord {
+            hanzi: "握手",
+            pinyin: "wò shǒu",
+            gloss: "handshake",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:clipboard-check",
+        icon: IconData::LUCIDE_CLIPBOARD_CHECK,
+        words: &[MappedWord {
+            hanzi: "核对",
+            pinyin: "hé duì",
+            gloss: "check off",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:music-4",
+        icon: IconData::LUCIDE_MUSIC_4,
+        words: &[MappedWord {
+            hanzi: "音符",
+            pinyin: "yīn fú",
+            gloss: "musical note",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-holding",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_HOLDING,
+        words: &[MappedWord {
+            hanzi: "托举",
+            pinyin: "tuō jǔ",
+            gloss: "hold up; support",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:dice",
+        icon: IconData::FONT_AWESOME_SOLID_DICE,
+        words: &[MappedWord {
+            hanzi: "骰子",
+            pinyin: "tóu zi",
+            gloss: "dice",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:hand-raised",
+        icon: IconData::HEROICONS_SOLID_HAND_RAISED,
+        words: &[MappedWord {
+            hanzi: "举手",
+            pinyin: "jǔ shǒu",
+            gloss: "raise a hand",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:musical-note",
+        icon: IconData::HEROICONS_SOLID_MUSICAL_NOTE,
+        words: &[MappedWord {
+            hanzi: "音符",
+            pinyin: "yīn fú",
+            gloss: "musical note",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:musical-note",
+        icon: IconData::HEROICONS_OUTLINE_MUSICAL_NOTE,
+        words: &[MappedWord {
+            hanzi: "音符",
+            pinyin: "yīn fú",
+            gloss: "musical note",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:paper-airplane",
+        icon: IconData::HEROICONS_OUTLINE_PAPER_AIRPLANE,
+        words: &[MappedWord {
+            hanzi: "纸飞机",
+            pinyin: "zhǐ fēi jī",
+            gloss: "paper airplane",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:house-chimney-user",
+        icon: IconData::FONT_AWESOME_SOLID_HOUSE_CHIMNEY_USER,
+        words: &[MappedWord {
+            hanzi: "居家",
+            pinyin: "jū jiā",
+            gloss: "stay at home",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:id-badge-16",
+        icon: IconData::OCTICONS_ID_BADGE_16,
+        words: &[MappedWord {
+            hanzi: "证件",
+            pinyin: "zhèng jiàn",
+            gloss: "identity badge",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:crosshairs",
+        icon: IconData::FONT_AWESOME_SOLID_CROSSHAIRS,
+        words: &[MappedWord {
+            hanzi: "瞄准",
+            pinyin: "miáo zhǔn",
+            gloss: "aim",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:paper-airplane-24",
+        icon: IconData::OCTICONS_PAPER_AIRPLANE_24,
+        words: &[MappedWord {
+            hanzi: "纸飞机",
+            pinyin: "zhǐ fēi jī",
+            gloss: "paper airplane",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:crop-simple",
+        icon: IconData::FONT_AWESOME_SOLID_CROP_SIMPLE,
+        words: &[MappedWord {
+            hanzi: "裁剪",
+            pinyin: "cái jiǎn",
+            gloss: "crop",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:tasklist-24",
+        icon: IconData::OCTICONS_TASKLIST_24,
+        words: &[MappedWord {
+            hanzi: "任务",
+            pinyin: "rèn wu",
+            gloss: "task",
+            kind: AssociationKind::Conceptual,
+        }],
     },
 ];

@@ -8,6 +8,7 @@ pub enum ExerciseId {
     StoryBuilder,
     ReadingComprehension,
     ConversationPractice,
+    DialogueResponse,
     Speaking,
     ListeningChoice,
     Type,
@@ -24,7 +25,7 @@ pub enum ExerciseId {
 }
 
 impl ExerciseId {
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::WriteHanzi,
         Self::BuildHanzi,
         Self::Matching,
@@ -33,6 +34,7 @@ impl ExerciseId {
         Self::StoryBuilder,
         Self::ReadingComprehension,
         Self::ConversationPractice,
+        Self::DialogueResponse,
         Self::Speaking,
         Self::ListeningChoice,
         Self::Type,
@@ -58,6 +60,7 @@ impl ExerciseId {
             Self::StoryBuilder => "story-builder",
             Self::ReadingComprehension => "reading-comprehension",
             Self::ConversationPractice => "conversation-practice",
+            Self::DialogueResponse => "dialogue-response",
             Self::Speaking => "speaking",
             Self::ListeningChoice => "listening-choice",
             Self::Type => "type",

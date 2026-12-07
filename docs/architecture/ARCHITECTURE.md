@@ -16,6 +16,7 @@ The root Cargo workspace contains:
 | `zipeek-ai-core` | Provider-neutral generation request, validation and streamed event contract |
 | `zipeek-ai-server` | Injectable local GGUF chat-completion server with HTTP JSON/SSE and binary realtime WebSocket endpoint; restricted browser origins and bounded generation concurrency |
 | `zipeek-ai-client` | OpenAI-compatible HTTP transport for native and WASM clients |
+| `zipeek-ai-tools` | Application-owned tool registry, supported argument validation, bounded dispatch and multi-step execution through the AI client |
 | `zipeek-db` | Native/WASM database infrastructure, typed queries and personal-storage probe |
 | `zipeek-data-protocol` | Canonical lexical types, validation, Protobuf schema and Prost codec |
 | `zipeek-data-compiler` | Strict JSONL validation, source coverage audit, Protobuf compilation and export |

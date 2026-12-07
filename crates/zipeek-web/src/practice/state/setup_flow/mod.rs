@@ -88,6 +88,7 @@ pub enum PracticeSetupAction {
     SetReadingPinyin(bool),
     SetConversationPinyin(bool),
     SetDialogueTurns(u8),
+    SetChatChoices(u8),
     SetNarrativeGrammar(GrammarSelection),
     SetBuildHanzi(zipeek_exercises::build_hanzi::BuildHanziOptions),
     SetMosaic(MosaicOptions),
@@ -376,6 +377,11 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetAuthored(options) => {
                 if options.valid() {
                     next.exercise_options.authored = options;
+                }
+            }
+            PracticeSetupAction::SetChatChoices(count) => {
+                if matches!(count, 2 | 3) {
+                    next.exercise_options.narrative.chat_choices = count;
                 }
             }
             PracticeSetupAction::SetDialogueTurns(count) => {

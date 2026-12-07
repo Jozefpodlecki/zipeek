@@ -115,6 +115,18 @@ async fn send(method: &str, path: &str, body: &str) -> String {
     send_with_origin(method, path, body, None).await
 }
 
+#[tokio::test]
+async fn tool_requests_are_explicitly_rejected_until_native_backend_integration() {
+    let response = send("POST", "/v1/chat/completions", &serde_json::json!({
+        "model":"fixture",
+        "messages":[{"role":"user","content":"Read one entry"}],
+        "tools":[{"type":"function","function":{"name":"lookup","description":"Fixture","parameters":{"type":"object","properties":{},"additionalProperties":false}}}],
+        "tool_choice":"auto"
+    }).to_string()).await;
+    assert!(response.starts_with("HTTP/1.1 501"), "{response}");
+    assert!(response.contains("unsupported capability"), "{response}");
+}
+
 async fn send_with_origin(method: &str, path: &str, body: &str, origin: Option<&str>) -> String {
     send_with_backend(method, path, body, origin, Arc::new(FixtureBackend)).await
 }

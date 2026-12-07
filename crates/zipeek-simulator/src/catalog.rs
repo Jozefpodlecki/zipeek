@@ -1,7 +1,7 @@
 use super::error::ScenarioConfigError;
 pub use zipeek_pedagogy::learning::games::{GAMES, Game};
 
-pub const EXERCISES: [Exercise; 19] = [
+pub const EXERCISES: [Exercise; 20] = [
     Exercise::Matching,
     Exercise::MultipleChoice,
     Exercise::Type,
@@ -21,6 +21,7 @@ pub const EXERCISES: [Exercise; 19] = [
     Exercise::Speaking,
     Exercise::SpotMistake,
     Exercise::WriteHanzi,
+    Exercise::DialogueResponse,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,6 +41,7 @@ pub enum Exercise {
     StoryBuilder,
     ReadingComprehension,
     ConversationPractice,
+    DialogueResponse,
     SentenceTransformation,
     Speaking,
     SpotMistake,
@@ -64,6 +66,7 @@ impl Exercise {
             Self::StoryBuilder => "story-builder",
             Self::ReadingComprehension => "reading-comprehension",
             Self::ConversationPractice => "conversation-practice",
+            Self::DialogueResponse => "dialogue-response",
             Self::SentenceTransformation => "sentence-transformation",
             Self::Speaking => "speaking",
             Self::SpotMistake => "spot-mistake",
@@ -88,6 +91,7 @@ impl Exercise {
             Self::StoryBuilder => "Story Builder",
             Self::ReadingComprehension => "Reading Comprehension",
             Self::ConversationPractice => "Conversation Practice",
+            Self::DialogueResponse => "Complete the Chat",
             Self::SentenceTransformation => "Sentence Transformation",
             Self::Speaking => "Speaking Practice",
             Self::SpotMistake => "Spot the Mistake",
@@ -118,6 +122,7 @@ impl Exercise {
                 | Self::StoryBuilder
                 | Self::ReadingComprehension
                 | Self::ConversationPractice
+                | Self::DialogueResponse
                 | Self::SentenceTransformation
                 | Self::SpotMistake
         )
@@ -230,6 +235,7 @@ impl ActivityPolicy for GrammarPolicy {
                 | Exercise::StoryBuilder
                 | Exercise::ReadingComprehension
                 | Exercise::ConversationPractice
+                | Exercise::DialogueResponse
                 | Exercise::SentenceTransformation
                 | Exercise::SpotMistake
         )

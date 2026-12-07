@@ -12,6 +12,7 @@ use zipeek_ai_core::{
     ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
 };
 use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
+use zipeek_ai_protocol::tool_calling::{ToolChoice, ToolDefinition, ToolMode, validate_tools};
 
 #[derive(Deserialize)]
 pub(super) struct CompletionRequest {
@@ -25,6 +26,8 @@ pub(super) struct CompletionRequest {
     max_tokens: Option<u32>,
     max_completion_tokens: Option<u32>,
     response_format: Option<Value>,
+    tools: Option<Vec<ToolDefinition>>,
+    tool_choice: Option<ToolChoice>,
 }
 
 #[derive(Deserialize)]
@@ -76,6 +79,15 @@ pub(super) fn validate_request(
 ) -> Result<(GenerationRequest, bool), String> {
     if raw.model != model {
         return Err(format!("model unavailable: {}", raw.model));
+    }
+    let tools = raw.tools.as_deref().unwrap_or_default();
+    let choice = raw.tool_choice.as_ref().cloned().unwrap_or_default();
+    validate_tools(tools, &choice).map_err(|error| error.to_string())?;
+    if !tools.is_empty() || !matches!(choice, ToolChoice::Mode(ToolMode::Auto | ToolMode::None)) {
+        return Err(
+            "unsupported capability: native tool calling is not connected to the local backend yet"
+                .into(),
+        );
     }
     let format = match raw.response_format.as_ref() {
         None => GenerationFormat::Text,
@@ -150,6 +162,8 @@ mod tests {
             max_tokens: None,
             max_completion_tokens: None,
             response_format: None,
+            tools: None,
+            tool_choice: None,
         }
     }
     #[test]
@@ -225,6 +239,7 @@ mod tests {
                 "sentence_transformation",
                 GenerationFormat::SentenceTransformation,
             ),
+            ("dialogue_response", GenerationFormat::DialogueResponse),
             ("story_builder", GenerationFormat::StoryBuilder),
             ("story_sentences", GenerationFormat::StorySentences),
             (

@@ -27,6 +27,7 @@ pub(super) struct Choice {
 #[derive(Deserialize)]
 pub(super) struct AssistantMessage {
     pub content: Option<String>,
+    pub tool_calls: Option<Vec<crate::ToolCall>>,
 }
 
 #[cfg(test)]

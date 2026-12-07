@@ -168,4 +168,24 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Conceptual,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:shield",
+        icon: IconData::FONT_AWESOME_SOLID_SHIELD,
+        words: &[MappedWord {
+            hanzi: "盾牌",
+            pinyin: "dùn pái",
+            gloss: "shield",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:bomb",
+        icon: IconData::LUCIDE_BOMB,
+        words: &[MappedWord {
+            hanzi: "炸弹",
+            pinyin: "zhà dàn",
+            gloss: "bomb",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

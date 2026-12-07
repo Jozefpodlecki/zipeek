@@ -472,4 +472,184 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Direct,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:compass",
+        icon: IconData::FONT_AWESOME_SOLID_COMPASS,
+        words: &[MappedWord {
+            hanzi: "指南针",
+            pinyin: "zhǐ nán zhēn",
+            gloss: "compass",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:globe",
+        icon: IconData::FONT_AWESOME_SOLID_GLOBE,
+        words: &[MappedWord {
+            hanzi: "地球",
+            pinyin: "dì qiú",
+            gloss: "Earth",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:map",
+        icon: IconData::FONT_AWESOME_SOLID_MAP,
+        words: &[MappedWord {
+            hanzi: "地图",
+            pinyin: "dì tú",
+            gloss: "map",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:mountain",
+        icon: IconData::FONT_AWESOME_SOLID_MOUNTAIN,
+        words: &[MappedWord {
+            hanzi: "山",
+            pinyin: "shān",
+            gloss: "mountain",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:rocket",
+        icon: IconData::FONT_AWESOME_SOLID_ROCKET,
+        words: &[MappedWord {
+            hanzi: "火箭",
+            pinyin: "huǒ jiàn",
+            gloss: "rocket",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:compass",
+        icon: IconData::BOOTSTRAP_COMPASS,
+        words: &[MappedWord {
+            hanzi: "指南针",
+            pinyin: "zhǐ nán zhēn",
+            gloss: "compass",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:map",
+        icon: IconData::BOOTSTRAP_MAP,
+        words: &[MappedWord {
+            hanzi: "地图",
+            pinyin: "dì tú",
+            gloss: "map",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:rocket",
+        icon: IconData::BOOTSTRAP_ROCKET,
+        words: &[MappedWord {
+            hanzi: "火箭",
+            pinyin: "huǒ jiàn",
+            gloss: "rocket",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:tree-city",
+        icon: IconData::FONT_AWESOME_SOLID_TREE_CITY,
+        words: &[MappedWord {
+            hanzi: "绿化",
+            pinyin: "lǜ huà",
+            gloss: "urban greening",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:globe-americas",
+        icon: IconData::BOOTSTRAP_GLOBE_AMERICAS,
+        words: &[MappedWord {
+            hanzi: "美洲",
+            pinyin: "měi zhōu",
+            gloss: "the Americas",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:campground",
+        icon: IconData::FONT_AWESOME_SOLID_CAMPGROUND,
+        words: &[MappedWord {
+            hanzi: "营地",
+            pinyin: "yíng dì",
+            gloss: "campsite",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:map-location-dot",
+        icon: IconData::FONT_AWESOME_SOLID_MAP_LOCATION_DOT,
+        words: &[MappedWord {
+            hanzi: "地图",
+            pinyin: "dì tú",
+            gloss: "map",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:globe-europe-africa",
+        icon: IconData::BOOTSTRAP_GLOBE_EUROPE_AFRICA,
+        words: &[MappedWord {
+            hanzi: "地球",
+            pinyin: "dì qiú",
+            gloss: "Earth",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:map",
+        icon: IconData::HEROICONS_OUTLINE_MAP,
+        words: &[MappedWord {
+            hanzi: "地图",
+            pinyin: "dì tú",
+            gloss: "map",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:locate-fixed",
+        icon: IconData::LUCIDE_LOCATE_FIXED,
+        words: &[MappedWord {
+            hanzi: "定位",
+            pinyin: "dìng wèi",
+            gloss: "positioning",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:arrow-right-to-city",
+        icon: IconData::FONT_AWESOME_SOLID_ARROW_RIGHT_TO_CITY,
+        words: &[MappedWord {
+            hanzi: "进城",
+            pinyin: "jìn chéng",
+            gloss: "enter a city",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:magnifying-glass-location",
+        icon: IconData::FONT_AWESOME_SOLID_MAGNIFYING_GLASS_LOCATION,
+        words: &[MappedWord {
+            hanzi: "查找",
+            pinyin: "chá zhǎo",
+            gloss: "locate on a map",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:globe-alt",
+        icon: IconData::HEROICONS_OUTLINE_GLOBE_ALT,
+        words: &[MappedWord {
+            hanzi: "地球",
+            pinyin: "dì qiú",
+            gloss: "Earth",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

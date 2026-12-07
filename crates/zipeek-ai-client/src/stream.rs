@@ -5,6 +5,8 @@ use std::str::from_utf8;
 use serde::Deserialize;
 
 use crate::AiClientError;
+use crate::tools::{ToolCallAccumulator, ToolCallDelta};
+use zipeek_ai_protocol::tool_calling::{ToolFinishReason, ToolMessage, ToolRole, ToolTurn};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StreamUpdate {
@@ -22,6 +24,8 @@ struct StreamEvent {
 #[derive(Deserialize)]
 struct StreamChoice {
     #[serde(default)]
+    index: usize,
+    #[serde(default)]
     delta: Option<StreamDelta>,
     #[serde(default)]
     message: Option<StreamDelta>,
@@ -33,6 +37,7 @@ struct StreamDelta {
     content: Option<String>,
     reasoning_content: Option<String>,
     reasoning: Option<String>,
+    tool_calls: Option<Vec<ToolCallDelta>>,
 }
 
 const MAX_EVENT_BYTES: usize = 1024 * 1024;
@@ -47,9 +52,18 @@ pub(super) struct SseDecoder {
     done: bool,
     completed: bool,
     reasoning_chars: usize,
+    tool_mode: bool,
+    tools: ToolCallAccumulator,
+    finish_reason: Option<String>,
 }
 
 impl SseDecoder {
+    pub fn for_tools() -> Self {
+        Self {
+            tool_mode: true,
+            ..Self::default()
+        }
+    }
     pub fn is_done(&self) -> bool {
         self.done
     }
@@ -118,18 +132,40 @@ impl SseDecoder {
                 "AI provider reported an error during generation".to_owned(),
             ));
         }
+        if self.tool_mode && event.choices.len() > 1 {
+            return Err(AiClientError(
+                "AI tool stream contains multiple choices".into(),
+            ));
+        }
         let Some(choice) = event.choices.into_iter().next() else {
             return Ok(());
         };
-        if let Some(reason) = choice.finish_reason {
+        if self.tool_mode && (self.completed || choice.index != 0) {
+            return Err(AiClientError(
+                "AI tool stream contains data after completion or an invalid choice index".into(),
+            ));
+        }
+        if let Some(reason) = &choice.finish_reason {
+            if !self.tool_mode && reason == "tool_calls" {
+                return Err(AiClientError(
+                    "AI returned a tool completion to a text-only request".into(),
+                ));
+            }
             if reason == "length" {
                 return Err(AiClientError(
                     "AI stopped because its output token limit was reached".to_owned(),
                 ));
             }
-            self.completed = true;
         }
         let delta = choice.delta.or(choice.message).unwrap_or_default();
+        if let Some(calls) = delta.tool_calls {
+            if !self.tool_mode && !calls.is_empty() {
+                return Err(AiClientError("AI returned tool calls to a text-only request; use the tool-capable client API".into()));
+            }
+            for call in calls {
+                self.tools.push(call)?;
+            }
+        }
         if let Some(text) = delta.content.filter(|text| !text.is_empty()) {
             if self.content.len().saturating_add(text.len()) > MAX_OUTPUT_BYTES {
                 return Err(AiClientError(
@@ -151,7 +187,42 @@ impl SseDecoder {
                 received_chars: self.reasoning_chars,
             });
         }
+        if let Some(reason) = choice.finish_reason {
+            self.finish_reason = Some(reason);
+            self.completed = true;
+        }
         Ok(())
+    }
+
+    pub fn finish_turn<F: FnMut(StreamUpdate)>(
+        mut self,
+        on_delta: &mut F,
+    ) -> Result<ToolTurn, AiClientError> {
+        if !self.done {
+            if !self.pending.is_empty() {
+                self.push(b"\n", on_delta)?;
+            }
+            self.dispatch(on_delta)?;
+        }
+        let finish_reason = match self.finish_reason.as_deref() {
+            Some("stop") => ToolFinishReason::Stop,
+            Some("tool_calls") => ToolFinishReason::ToolCalls,
+            _ => {
+                return Err(AiClientError(
+                    "AI tool stream has no supported finish reason".into(),
+                ));
+            }
+        };
+        let tool_calls = self.tools.finish()?;
+        Ok(ToolTurn {
+            message: ToolMessage {
+                role: ToolRole::Assistant,
+                content: (!self.content.is_empty()).then_some(self.content),
+                tool_calls,
+                tool_call_id: None,
+            },
+            finish_reason,
+        })
     }
 
     pub fn finish<F: FnMut(StreamUpdate)>(
@@ -160,8 +231,7 @@ impl SseDecoder {
     ) -> Result<String, AiClientError> {
         if !self.done {
             if !self.pending.is_empty() {
-                self.pending.push(b'\n');
-                self.push(&[], on_delta)?;
+                self.push(b"\n", on_delta)?;
             }
             self.dispatch(on_delta)?;
         }
@@ -183,6 +253,55 @@ impl SseDecoder {
 #[cfg(test)]
 mod tests {
     use super::{SseDecoder, StreamUpdate};
+    use serde_json::json;
+
+    #[test]
+    fn tools_assemble_fragmented_names_arguments_utf8_and_out_of_order_indices() {
+        let deltas = [
+            json!({"tool_calls":[{"index":1,"id":"call-b","type":"function","function":{"name":"lookup","arguments":"{\"word\":\"中文\"}"}}]}),
+            json!({"tool_calls":[{"index":0,"id":"call-a","type":"function","function":{"name":"look","arguments":"{\"id\":"}}]}),
+            json!({"tool_calls":[{"index":0,"function":{"name":"up","arguments":"2}"}}]}),
+        ];
+        let mut bytes = Vec::new();
+        for delta in deltas {
+            bytes.extend_from_slice(
+                format!(
+                    "data: {}\n\n",
+                    json!({"choices":[{"index":0,"delta":delta,"finish_reason":null}]})
+                )
+                .as_bytes(),
+            );
+        }
+        bytes.extend_from_slice(b"data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n");
+        let mut decoder = SseDecoder::for_tools();
+        for byte in bytes {
+            decoder.push(&[byte], &mut |_| {}).unwrap();
+        }
+        let turn = decoder.finish_turn(&mut |_| {}).unwrap();
+        turn.validate().unwrap();
+        assert_eq!(turn.message.tool_calls[0].id, "call-a");
+        assert_eq!(turn.message.tool_calls[0].function.name, "lookup");
+        assert_eq!(turn.message.tool_calls[0].function.arguments, "{\"id\":2}");
+        assert_eq!(
+            turn.message.tool_calls[1].function.arguments,
+            "{\"word\":\"中文\"}"
+        );
+        assert!(turn.message.content.is_none());
+    }
+
+    #[test]
+    fn tools_reject_changed_ids_missing_completion_and_late_calls() {
+        let initial = b"data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"first\",\"type\":\"function\",\"function\":{\"name\":\"lookup\",\"arguments\":\"{}\"}}]}}]}\n\n";
+        let mut decoder = SseDecoder::for_tools();
+        decoder.push(initial, &mut |_| {}).unwrap();
+        assert!(decoder.finish_turn(&mut |_| {}).is_err());
+        let mut decoder = SseDecoder::for_tools();
+        decoder.push(initial, &mut |_| {}).unwrap();
+        assert!(decoder.push(b"data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"other\"}]}}]}\n\n", &mut |_| {}).is_err());
+        let mut decoder = SseDecoder::for_tools();
+        decoder.push(b"data: {\"choices\":[{\"delta\":{\"content\":\"done\"},\"finish_reason\":\"stop\"}]}\n\n", &mut |_| {}).unwrap();
+        assert!(decoder.push(initial, &mut |_| {}).is_err());
+    }
 
     #[test]
     fn rejects_oversized_event_across_short_lines() {

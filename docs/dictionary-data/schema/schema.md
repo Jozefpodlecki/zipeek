@@ -13,10 +13,13 @@ The authoritative DDL is `crates/zipeek-db/src/dictionary/schema.sql`. The curre
 | `lexical_sense_qualifiers`, `lexical_sense_regions` | Usage and regional properties |
 | `lexical_forms`, `lexical_form_senses` | Alternative forms and optional sense restrictions |
 | `lexical_classifiers`, `lexical_grammar_links` | Classifier sense references and grammar pattern roles |
-| `lexical_relations`, `lexical_examples` | Lexical relations and examples |
+| `lexical_relations` | Lexical relations |
+| `example_sentences`, `entry_example_sentences`, `example_sentence_sources` | Shared sentence content, explicit entry/sense associations and source evidence |
 | `lexical_metadata`, `lexical_source_snapshots`, `lexical_source_references`, `lexical_source_omissions`, `lexical_retired_ids` | Provenance, coverage and identity ledger |
 
 Numeric lexical and sense IDs are stable positive identifiers. Category IDs are explicit in `categories.csv`; `category_ancestry` resolves hierarchical membership. Grammar pattern IDs may include zero.
+
+Physical dictionary schema version 3 replaces `lexical_examples` with shared sentence tables. Example evidence moves out of the old composite `(sense_id, example_order)` source foreign key; entry/sense/form evidence remains in `lexical_source_references`. Sentences retain review status, both scripts, numeric Pinyin, translation and separate model provenance. A checked `sense_key = coalesce(sense_id, 0)` prevents nullable association duplicates. Composite foreign keys enforce sense ownership; display orders are positive and unique within each entry. The sentence ledger participates in metadata and retired identities. All tables participate in dependency-ordered copying, deterministic logical snapshots and runtime table/column checks. Regenerate and install the dictionary; schema 2 bundles are rejected. Personal learning storage is unchanged.
 
 ## Grammar catalogue presentation metadata
 

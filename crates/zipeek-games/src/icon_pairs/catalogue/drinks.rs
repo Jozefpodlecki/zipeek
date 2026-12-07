@@ -236,4 +236,114 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Conceptual,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:martini-glass-citrus",
+        icon: IconData::FONT_AWESOME_SOLID_MARTINI_GLASS_CITRUS,
+        words: &[MappedWord {
+            hanzi: "鸡尾酒",
+            pinyin: "jī wěi jiǔ",
+            gloss: "cocktail",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:wine-glass",
+        icon: IconData::FONT_AWESOME_SOLID_WINE_GLASS,
+        words: &[MappedWord {
+            hanzi: "酒杯",
+            pinyin: "jiǔ bēi",
+            gloss: "wine glass",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:mug-saucer",
+        icon: IconData::FONT_AWESOME_SOLID_MUG_SAUCER,
+        words: &[MappedWord {
+            hanzi: "咖啡",
+            pinyin: "kā fēi",
+            gloss: "coffee",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cup-hot",
+        icon: IconData::BOOTSTRAP_CUP_HOT,
+        words: &[MappedWord {
+            hanzi: "热饮",
+            pinyin: "rè yǐn",
+            gloss: "hot drink",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cup-straw",
+        icon: IconData::BOOTSTRAP_CUP_STRAW,
+        words: &[MappedWord {
+            hanzi: "吸管",
+            pinyin: "xī guǎn",
+            gloss: "drinking straw",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:beer-mug-empty",
+        icon: IconData::FONT_AWESOME_SOLID_BEER_MUG_EMPTY,
+        words: &[MappedWord {
+            hanzi: "啤酒",
+            pinyin: "pí jiǔ",
+            gloss: "beer",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:glass-water-droplet",
+        icon: IconData::FONT_AWESOME_SOLID_GLASS_WATER_DROPLET,
+        words: &[MappedWord {
+            hanzi: "饮用水",
+            pinyin: "yǐn yòng shuǐ",
+            gloss: "drinking water",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:martini-glass-empty",
+        icon: IconData::FONT_AWESOME_SOLID_MARTINI_GLASS_EMPTY,
+        words: &[MappedWord {
+            hanzi: "酒杯",
+            pinyin: "jiǔ bēi",
+            gloss: "wine glass",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cup-hot-fill",
+        icon: IconData::BOOTSTRAP_CUP_HOT_FILL,
+        words: &[MappedWord {
+            hanzi: "热饮",
+            pinyin: "rè yǐn",
+            gloss: "hot drink",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:martini-glass",
+        icon: IconData::FONT_AWESOME_SOLID_MARTINI_GLASS,
+        words: &[MappedWord {
+            hanzi: "鸡尾酒",
+            pinyin: "jī wěi jiǔ",
+            gloss: "cocktail",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:wine-glass-empty",
+        icon: IconData::FONT_AWESOME_SOLID_WINE_GLASS_EMPTY,
+        words: &[MappedWord {
+            hanzi: "酒杯",
+            pinyin: "jiǔ bēi",
+            gloss: "wine glass",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

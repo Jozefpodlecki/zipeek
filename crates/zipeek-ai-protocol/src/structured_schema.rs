@@ -229,6 +229,16 @@ pub fn conversation_draft() -> Value {
     .as_value()
 }
 
+pub fn dialogue_response_draft() -> Value {
+    JsonShape::object([
+        ("speaker_text", JsonShape::string()),
+        ("correct_response", JsonShape::string()),
+        ("distractors", JsonShape::bounded_array(JsonShape::string(), 1, 2)),
+        ("correct_translation", JsonShape::string()),
+        ("explanation", JsonShape::string()),
+    ]).as_value()
+}
+
 pub fn conversation_practice() -> Value {
     JsonShape::object([
         ("scenario", JsonShape::string()),
@@ -277,6 +287,7 @@ mod tests {
             reading_comprehension(),
             conversation_practice(),
             conversation_draft(),
+            dialogue_response_draft(),
         ] {
             assert_eq!(value["type"], "object");
             assert_eq!(value["additionalProperties"], false);

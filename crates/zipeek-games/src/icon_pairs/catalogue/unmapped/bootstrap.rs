@@ -218,11 +218,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:airplane-engines",
-        icon: IconData::BOOTSTRAP_AIRPLANE_ENGINES,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:airplane-engines-fill",
         icon: IconData::BOOTSTRAP_AIRPLANE_ENGINES_FILL,
         words: &[],
@@ -553,11 +548,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:arrow-through-heart-fill",
-        icon: IconData::BOOTSTRAP_ARROW_THROUGH_HEART_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:arrow-up",
         icon: IconData::BOOTSTRAP_ARROW_UP,
         words: &[],
@@ -693,11 +683,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:badge-3-d",
-        icon: IconData::BOOTSTRAP_BADGE_3_D,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:badge-3-d-fill",
         icon: IconData::BOOTSTRAP_BADGE_3_D_FILL,
         words: &[],
@@ -743,18 +728,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:badge-cc",
-        icon: IconData::BOOTSTRAP_BADGE_CC,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:badge-cc-fill",
         icon: IconData::BOOTSTRAP_BADGE_CC_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:badge-hd",
-        icon: IconData::BOOTSTRAP_BADGE_HD,
         words: &[],
     },
     IconAssociation {
@@ -793,18 +768,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:badge-vr",
-        icon: IconData::BOOTSTRAP_BADGE_VR,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:badge-vr-fill",
         icon: IconData::BOOTSTRAP_BADGE_VR_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:badge-wc",
-        icon: IconData::BOOTSTRAP_BADGE_WC,
         words: &[],
     },
     IconAssociation {
@@ -878,11 +843,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:balloon-heart",
-        icon: IconData::BOOTSTRAP_BALLOON_HEART,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:balloon-heart-fill",
         icon: IconData::BOOTSTRAP_BALLOON_HEART_FILL,
         words: &[],
@@ -895,11 +855,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:bank",
         icon: IconData::BOOTSTRAP_BANK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:bank-2",
-        icon: IconData::BOOTSTRAP_BANK_2,
         words: &[],
     },
     IconAssociation {
@@ -935,11 +890,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:basket-2-fill",
         icon: IconData::BOOTSTRAP_BASKET_2_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:basket-3",
-        icon: IconData::BOOTSTRAP_BASKET_3,
         words: &[],
     },
     IconAssociation {
@@ -1003,23 +953,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:bezier-2",
-        icon: IconData::BOOTSTRAP_BEZIER_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:bicycle",
-        icon: IconData::BOOTSTRAP_BICYCLE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:binoculars-fill",
         icon: IconData::BOOTSTRAP_BINOCULARS_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:blockquote-left",
-        icon: IconData::BOOTSTRAP_BLOCKQUOTE_LEFT,
         words: &[],
     },
     IconAssociation {
@@ -1333,11 +1268,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:box-seam",
-        icon: IconData::BOOTSTRAP_BOX_SEAM,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:box-seam-fill",
         icon: IconData::BOOTSTRAP_BOX_SEAM_FILL,
         words: &[],
@@ -1345,11 +1275,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:braces-asterisk",
         icon: IconData::BOOTSTRAP_BRACES_ASTERISK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:briefcase",
-        icon: IconData::BOOTSTRAP_BRIEFCASE,
         words: &[],
     },
     IconAssociation {
@@ -1398,11 +1323,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:broadcast-pin",
-        icon: IconData::BOOTSTRAP_BROADCAST_PIN,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:browser-chrome",
         icon: IconData::BOOTSTRAP_BROWSER_CHROME,
         words: &[],
@@ -1423,18 +1343,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:brush",
-        icon: IconData::BOOTSTRAP_BRUSH,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:brush-fill",
         icon: IconData::BOOTSTRAP_BRUSH_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:bucket",
-        icon: IconData::BOOTSTRAP_BUCKET,
         words: &[],
     },
     IconAssociation {
@@ -1443,23 +1353,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:bug",
-        icon: IconData::BOOTSTRAP_BUG,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:bug-fill",
         icon: IconData::BOOTSTRAP_BUG_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:building",
-        icon: IconData::BOOTSTRAP_BUILDING,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:buildings",
-        icon: IconData::BOOTSTRAP_BUILDINGS,
         words: &[],
     },
     IconAssociation {
@@ -1588,11 +1483,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:calculator",
-        icon: IconData::BOOTSTRAP_CALCULATOR,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:calculator-fill",
         icon: IconData::BOOTSTRAP_CALCULATOR_FILL,
         words: &[],
@@ -1670,11 +1560,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:calendar-2-minus-fill",
         icon: IconData::BOOTSTRAP_CALENDAR_2_MINUS_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:calendar-2-month",
-        icon: IconData::BOOTSTRAP_CALENDAR_2_MONTH,
         words: &[],
     },
     IconAssociation {
@@ -1848,11 +1733,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:calendar-month",
-        icon: IconData::BOOTSTRAP_CALENDAR_MONTH,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:calendar-month-fill",
         icon: IconData::BOOTSTRAP_CALENDAR_MONTH_FILL,
         words: &[],
@@ -1898,11 +1778,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:camera",
-        icon: IconData::BOOTSTRAP_CAMERA,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:camera-2",
         icon: IconData::BOOTSTRAP_CAMERA_2,
         words: &[],
@@ -1910,11 +1785,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:camera-fill",
         icon: IconData::BOOTSTRAP_CAMERA_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:camera-reels",
-        icon: IconData::BOOTSTRAP_CAMERA_REELS,
         words: &[],
     },
     IconAssociation {
@@ -1945,16 +1815,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:capslock-fill",
         icon: IconData::BOOTSTRAP_CAPSLOCK_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:capsule",
-        icon: IconData::BOOTSTRAP_CAPSULE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:capsule-pill",
-        icon: IconData::BOOTSTRAP_CAPSULE_PILL,
         words: &[],
     },
     IconAssociation {
@@ -2138,11 +1998,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:cash-stack",
-        icon: IconData::BOOTSTRAP_CASH_STACK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:cassette-fill",
         icon: IconData::BOOTSTRAP_CASSETTE_FILL,
         words: &[],
@@ -2178,11 +2033,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:chat-dots",
-        icon: IconData::BOOTSTRAP_CHAT_DOTS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:chat-dots-fill",
         icon: IconData::BOOTSTRAP_CHAT_DOTS_FILL,
         words: &[],
@@ -2190,11 +2040,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:chat-fill",
         icon: IconData::BOOTSTRAP_CHAT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:chat-heart",
-        icon: IconData::BOOTSTRAP_CHAT_HEART,
         words: &[],
     },
     IconAssociation {
@@ -2245,11 +2090,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:chat-left-text-fill",
         icon: IconData::BOOTSTRAP_CHAT_LEFT_TEXT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:chat-quote",
-        icon: IconData::BOOTSTRAP_CHAT_QUOTE,
         words: &[],
     },
     IconAssociation {
@@ -2603,11 +2443,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:clipboard-2-pulse",
-        icon: IconData::BOOTSTRAP_CLIPBOARD_2_PULSE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:clipboard-2-pulse-fill",
         icon: IconData::BOOTSTRAP_CLIPBOARD_2_PULSE_FILL,
         words: &[],
@@ -2678,11 +2513,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:clipboard-pulse",
-        icon: IconData::BOOTSTRAP_CLIPBOARD_PULSE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:clipboard-x",
         icon: IconData::BOOTSTRAP_CLIPBOARD_X,
         words: &[],
@@ -2690,11 +2520,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:clipboard-x-fill",
         icon: IconData::BOOTSTRAP_CLIPBOARD_X_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:clock",
-        icon: IconData::BOOTSTRAP_CLOCK,
         words: &[],
     },
     IconAssociation {
@@ -2768,11 +2593,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:cloud-drizzle",
-        icon: IconData::BOOTSTRAP_CLOUD_DRIZZLE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:cloud-drizzle-fill",
         icon: IconData::BOOTSTRAP_CLOUD_DRIZZLE_FILL,
         words: &[],
@@ -2788,11 +2608,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:cloud-fog-2",
-        icon: IconData::BOOTSTRAP_CLOUD_FOG_2,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:cloud-fog-2-fill",
         icon: IconData::BOOTSTRAP_CLOUD_FOG_2_FILL,
         words: &[],
@@ -2800,11 +2615,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:cloud-fog-fill",
         icon: IconData::BOOTSTRAP_CLOUD_FOG_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:cloud-hail",
-        icon: IconData::BOOTSTRAP_CLOUD_HAIL,
         words: &[],
     },
     IconAssociation {
@@ -2843,11 +2653,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:cloud-lightning-rain-fill",
-        icon: IconData::BOOTSTRAP_CLOUD_LIGHTNING_RAIN_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:cloud-minus",
         icon: IconData::BOOTSTRAP_CLOUD_MINUS,
         words: &[],
@@ -2855,11 +2660,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:cloud-minus-fill",
         icon: IconData::BOOTSTRAP_CLOUD_MINUS_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:cloud-moon",
-        icon: IconData::BOOTSTRAP_CLOUD_MOON,
         words: &[],
     },
     IconAssociation {
@@ -2885,11 +2685,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:cloud-rain-fill",
         icon: IconData::BOOTSTRAP_CLOUD_RAIN_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:cloud-rain-heavy",
-        icon: IconData::BOOTSTRAP_CLOUD_RAIN_HEAVY,
         words: &[],
     },
     IconAssociation {
@@ -2958,11 +2753,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:coin",
-        icon: IconData::BOOTSTRAP_COIN,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:collection",
         icon: IconData::BOOTSTRAP_COLLECTION,
         words: &[],
@@ -2998,11 +2788,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:compass",
-        icon: IconData::BOOTSTRAP_COMPASS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:compass-fill",
         icon: IconData::BOOTSTRAP_COMPASS_FILL,
         words: &[],
@@ -3023,18 +2808,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:credit-card-2-back",
-        icon: IconData::BOOTSTRAP_CREDIT_CARD_2_BACK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:credit-card-2-back-fill",
         icon: IconData::BOOTSTRAP_CREDIT_CARD_2_BACK_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:credit-card-2-front",
-        icon: IconData::BOOTSTRAP_CREDIT_CARD_2_FRONT,
         words: &[],
     },
     IconAssociation {
@@ -3053,28 +2828,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:cup",
-        icon: IconData::BOOTSTRAP_CUP,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:cup-fill",
         icon: IconData::BOOTSTRAP_CUP_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:cup-hot",
-        icon: IconData::BOOTSTRAP_CUP_HOT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:cup-hot-fill",
-        icon: IconData::BOOTSTRAP_CUP_HOT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:cup-straw",
-        icon: IconData::BOOTSTRAP_CUP_STRAW,
         words: &[],
     },
     IconAssociation {
@@ -3110,11 +2865,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:cursor-fill",
         icon: IconData::BOOTSTRAP_CURSOR_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:cursor-text",
-        icon: IconData::BOOTSTRAP_CURSOR_TEXT,
         words: &[],
     },
     IconAssociation {
@@ -3263,11 +3013,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:database-lock",
-        icon: IconData::BOOTSTRAP_DATABASE_LOCK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:database-slash",
         icon: IconData::BOOTSTRAP_DATABASE_SLASH,
         words: &[],
@@ -3280,11 +3025,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:database-x",
         icon: IconData::BOOTSTRAP_DATABASE_X,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:device-hdd",
-        icon: IconData::BOOTSTRAP_DEVICE_HDD,
         words: &[],
     },
     IconAssociation {
@@ -3413,11 +3153,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:displayport",
-        icon: IconData::BOOTSTRAP_DISPLAYPORT,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:displayport-fill",
         icon: IconData::BOOTSTRAP_DISPLAYPORT_FILL,
         words: &[],
@@ -3445,11 +3180,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:door-closed-fill",
         icon: IconData::BOOTSTRAP_DOOR_CLOSED_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:door-open",
-        icon: IconData::BOOTSTRAP_DOOR_OPEN,
         words: &[],
     },
     IconAssociation {
@@ -3498,18 +3228,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:ear",
-        icon: IconData::BOOTSTRAP_EAR,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:ear-fill",
         icon: IconData::BOOTSTRAP_EAR_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:easel-2",
-        icon: IconData::BOOTSTRAP_EASEL_2,
         words: &[],
     },
     IconAssociation {
@@ -3538,23 +3258,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:egg-fried",
-        icon: IconData::BOOTSTRAP_EGG_FRIED,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:eject",
-        icon: IconData::BOOTSTRAP_EJECT,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:eject-fill",
         icon: IconData::BOOTSTRAP_EJECT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:emoji-angry",
-        icon: IconData::BOOTSTRAP_EMOJI_ANGRY,
         words: &[],
     },
     IconAssociation {
@@ -3583,18 +3288,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:emoji-frown",
-        icon: IconData::BOOTSTRAP_EMOJI_FROWN,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:emoji-frown-fill",
         icon: IconData::BOOTSTRAP_EMOJI_FROWN_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:emoji-heart-eyes",
-        icon: IconData::BOOTSTRAP_EMOJI_HEART_EYES,
         words: &[],
     },
     IconAssociation {
@@ -3603,18 +3298,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:emoji-kiss",
-        icon: IconData::BOOTSTRAP_EMOJI_KISS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:emoji-kiss-fill",
         icon: IconData::BOOTSTRAP_EMOJI_KISS_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:emoji-laughing",
-        icon: IconData::BOOTSTRAP_EMOJI_LAUGHING,
         words: &[],
     },
     IconAssociation {
@@ -3738,11 +3423,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:envelope-paper-heart",
-        icon: IconData::BOOTSTRAP_ENVELOPE_PAPER_HEART,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:envelope-paper-heart-fill",
         icon: IconData::BOOTSTRAP_ENVELOPE_PAPER_HEART_FILL,
         words: &[],
@@ -3778,11 +3458,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:eraser",
-        icon: IconData::BOOTSTRAP_ERASER,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:eraser-fill",
         icon: IconData::BOOTSTRAP_ERASER_FILL,
         words: &[],
@@ -3800,11 +3475,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:ev-front-fill",
         icon: IconData::BOOTSTRAP_EV_FRONT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:ev-station",
-        icon: IconData::BOOTSTRAP_EV_STATION,
         words: &[],
     },
     IconAssociation {
@@ -3888,16 +3558,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:eyedropper",
-        icon: IconData::BOOTSTRAP_EYEDROPPER,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:eyeglasses",
-        icon: IconData::BOOTSTRAP_EYEGLASSES,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:eye-fill",
         icon: IconData::BOOTSTRAP_EYE_FILL,
         words: &[],
@@ -3915,16 +3575,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:facebook",
         icon: IconData::BOOTSTRAP_FACEBOOK,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:fan",
-        icon: IconData::BOOTSTRAP_FAN,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:fast-forward",
-        icon: IconData::BOOTSTRAP_FAST_FORWARD,
         words: &[],
     },
     IconAssociation {
@@ -4243,11 +3893,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:file-binary",
-        icon: IconData::BOOTSTRAP_FILE_BINARY,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:file-binary-fill",
         icon: IconData::BOOTSTRAP_FILE_BINARY_FILL,
         words: &[],
@@ -4328,11 +3973,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:file-earmark-binary",
-        icon: IconData::BOOTSTRAP_FILE_EARMARK_BINARY,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:file-earmark-binary-fill",
         icon: IconData::BOOTSTRAP_FILE_EARMARK_BINARY_FILL,
         words: &[],
@@ -4410,11 +4050,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:file-earmark-image-fill",
         icon: IconData::BOOTSTRAP_FILE_EARMARK_IMAGE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:file-earmark-lock",
-        icon: IconData::BOOTSTRAP_FILE_EARMARK_LOCK,
         words: &[],
     },
     IconAssociation {
@@ -4588,11 +4223,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:file-earmark-zip",
-        icon: IconData::BOOTSTRAP_FILE_EARMARK_ZIP,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:file-earmark-zip-fill",
         icon: IconData::BOOTSTRAP_FILE_EARMARK_ZIP_FILL,
         words: &[],
@@ -4620,11 +4250,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:file-fill",
         icon: IconData::BOOTSTRAP_FILE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:file-font",
-        icon: IconData::BOOTSTRAP_FILE_FONT,
         words: &[],
     },
     IconAssociation {
@@ -4663,11 +4288,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:file-medical",
-        icon: IconData::BOOTSTRAP_FILE_MEDICAL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:file-medical-fill",
         icon: IconData::BOOTSTRAP_FILE_MEDICAL_FILL,
         words: &[],
@@ -4680,11 +4300,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:file-minus-fill",
         icon: IconData::BOOTSTRAP_FILE_MINUS_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:file-music",
-        icon: IconData::BOOTSTRAP_FILE_MUSIC,
         words: &[],
     },
     IconAssociation {
@@ -4783,11 +4398,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:file-spreadsheet",
-        icon: IconData::BOOTSTRAP_FILE_SPREADSHEET,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:file-spreadsheet-fill",
         icon: IconData::BOOTSTRAP_FILE_SPREADSHEET_FILL,
         words: &[],
@@ -4833,11 +4443,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:film",
-        icon: IconData::BOOTSTRAP_FILM,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:filter",
         icon: IconData::BOOTSTRAP_FILTER,
         words: &[],
@@ -4878,33 +4483,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:fire",
-        icon: IconData::BOOTSTRAP_FIRE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:flag",
-        icon: IconData::BOOTSTRAP_FLAG,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:flag-fill",
         icon: IconData::BOOTSTRAP_FLAG_FILL,
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:flower-1",
-        icon: IconData::BOOTSTRAP_FLOWER_1,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:flower-2",
         icon: IconData::BOOTSTRAP_FLOWER_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:flower-3",
-        icon: IconData::BOOTSTRAP_FLOWER_3,
         words: &[],
     },
     IconAssociation {
@@ -4943,11 +4528,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:folder-symlink",
-        icon: IconData::BOOTSTRAP_FOLDER_SYMLINK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:folder-symlink-fill",
         icon: IconData::BOOTSTRAP_FOLDER_SYMLINK_FILL,
         words: &[],
@@ -4978,23 +4558,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:fuel-pump",
-        icon: IconData::BOOTSTRAP_FUEL_PUMP,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:fuel-pump-diesel-fill",
-        icon: IconData::BOOTSTRAP_FUEL_PUMP_DIESEL_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:fuel-pump-fill",
         icon: IconData::BOOTSTRAP_FUEL_PUMP_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:fullscreen",
-        icon: IconData::BOOTSTRAP_FULLSCREEN,
         words: &[],
     },
     IconAssociation {
@@ -5025,11 +4590,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:gear-wide-connected",
         icon: IconData::BOOTSTRAP_GEAR_WIDE_CONNECTED,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:gem",
-        icon: IconData::BOOTSTRAP_GEM,
         words: &[],
     },
     IconAssociation {
@@ -5093,11 +4653,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:globe-americas",
-        icon: IconData::BOOTSTRAP_GLOBE_AMERICAS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:globe-asia-australia",
         icon: IconData::BOOTSTRAP_GLOBE_ASIA_AUSTRALIA,
         words: &[],
@@ -5108,11 +4663,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:globe-europe-africa",
-        icon: IconData::BOOTSTRAP_GLOBE_EUROPE_AFRICA,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:google",
         icon: IconData::BOOTSTRAP_GOOGLE,
         words: &[],
@@ -5120,21 +4670,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:google-play",
         icon: IconData::BOOTSTRAP_GOOGLE_PLAY,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:graph-down",
-        icon: IconData::BOOTSTRAP_GRAPH_DOWN,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:graph-down-arrow",
-        icon: IconData::BOOTSTRAP_GRAPH_DOWN_ARROW,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:graph-up",
-        icon: IconData::BOOTSTRAP_GRAPH_UP,
         words: &[],
     },
     IconAssociation {
@@ -5193,18 +4728,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:hammer",
-        icon: IconData::BOOTSTRAP_HAMMER,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:handbag-fill",
         icon: IconData::BOOTSTRAP_HANDBAG_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:hand-index",
-        icon: IconData::BOOTSTRAP_HAND_INDEX,
         words: &[],
     },
     IconAssociation {
@@ -5223,18 +4748,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:hand-thumbs-down",
-        icon: IconData::BOOTSTRAP_HAND_THUMBS_DOWN,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:hand-thumbs-down-fill",
         icon: IconData::BOOTSTRAP_HAND_THUMBS_DOWN_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:hand-thumbs-up",
-        icon: IconData::BOOTSTRAP_HAND_THUMBS_UP,
         words: &[],
     },
     IconAssociation {
@@ -5268,11 +4783,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:hdd-rack",
-        icon: IconData::BOOTSTRAP_HDD_RACK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:hdd-rack-fill",
         icon: IconData::BOOTSTRAP_HDD_RACK_FILL,
         words: &[],
@@ -5288,11 +4798,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:hdmi",
-        icon: IconData::BOOTSTRAP_HDMI,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:hdmi-fill",
         icon: IconData::BOOTSTRAP_HDMI_FILL,
         words: &[],
@@ -5303,38 +4808,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:headset",
-        icon: IconData::BOOTSTRAP_HEADSET,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:headset-vr",
-        icon: IconData::BOOTSTRAP_HEADSET_VR,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:heart",
         icon: IconData::BOOTSTRAP_HEART,
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:heartbreak",
-        icon: IconData::BOOTSTRAP_HEARTBREAK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:heartbreak-fill",
         icon: IconData::BOOTSTRAP_HEARTBREAK_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:hearts",
-        icon: IconData::BOOTSTRAP_HEARTS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:heart-arrow",
-        icon: IconData::BOOTSTRAP_HEART_ARROW,
         words: &[],
     },
     IconAssociation {
@@ -5345,11 +4825,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:heart-half",
         icon: IconData::BOOTSTRAP_HEART_HALF,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:heart-pulse",
-        icon: IconData::BOOTSTRAP_HEART_PULSE,
         words: &[],
     },
     IconAssociation {
@@ -5383,11 +4858,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:hospital",
-        icon: IconData::BOOTSTRAP_HOSPITAL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:hospital-fill",
         icon: IconData::BOOTSTRAP_HOSPITAL_FILL,
         words: &[],
@@ -5400,11 +4870,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:hourglass-bottom",
         icon: IconData::BOOTSTRAP_HOURGLASS_BOTTOM,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:hourglass-split",
-        icon: IconData::BOOTSTRAP_HOURGLASS_SPLIT,
         words: &[],
     },
     IconAssociation {
@@ -5453,11 +4918,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:house-door",
-        icon: IconData::BOOTSTRAP_HOUSE_DOOR,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:house-door-fill",
         icon: IconData::BOOTSTRAP_HOUSE_DOOR_FILL,
         words: &[],
@@ -5498,18 +4958,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:house-heart",
-        icon: IconData::BOOTSTRAP_HOUSE_HEART,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:house-heart-fill",
         icon: IconData::BOOTSTRAP_HOUSE_HEART_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:house-lock",
-        icon: IconData::BOOTSTRAP_HOUSE_LOCK,
         words: &[],
     },
     IconAssociation {
@@ -5553,11 +5003,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:hurricane",
-        icon: IconData::BOOTSTRAP_HURRICANE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:h-circle",
         icon: IconData::BOOTSTRAP_H_CIRCLE,
         words: &[],
@@ -5583,11 +5028,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:images",
-        icon: IconData::BOOTSTRAP_IMAGES,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:image-alt",
         icon: IconData::BOOTSTRAP_IMAGE_ALT,
         words: &[],
@@ -5595,16 +5035,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:image-fill",
         icon: IconData::BOOTSTRAP_IMAGE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:inbox",
-        icon: IconData::BOOTSTRAP_INBOX,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:inboxes",
-        icon: IconData::BOOTSTRAP_INBOXES,
         words: &[],
     },
     IconAssociation {
@@ -5668,16 +5098,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:journals",
-        icon: IconData::BOOTSTRAP_JOURNALS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:journal-album",
-        icon: IconData::BOOTSTRAP_JOURNAL_ALBUM,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:journal-arrow-down",
         icon: IconData::BOOTSTRAP_JOURNAL_ARROW_DOWN,
         words: &[],
@@ -5685,11 +5105,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:journal-arrow-up",
         icon: IconData::BOOTSTRAP_JOURNAL_ARROW_UP,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:journal-bookmark",
-        icon: IconData::BOOTSTRAP_JOURNAL_BOOKMARK,
         words: &[],
     },
     IconAssociation {
@@ -5703,16 +5118,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:journal-code",
-        icon: IconData::BOOTSTRAP_JOURNAL_CODE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:journal-medical",
-        icon: IconData::BOOTSTRAP_JOURNAL_MEDICAL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:journal-minus",
         icon: IconData::BOOTSTRAP_JOURNAL_MINUS,
         words: &[],
@@ -5723,18 +5128,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:journal-richtext",
-        icon: IconData::BOOTSTRAP_JOURNAL_RICHTEXT,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:journal-x",
         icon: IconData::BOOTSTRAP_JOURNAL_X,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:joystick",
-        icon: IconData::BOOTSTRAP_JOYSTICK,
         words: &[],
     },
     IconAssociation {
@@ -5763,16 +5158,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:key",
-        icon: IconData::BOOTSTRAP_KEY,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:keyboard",
-        icon: IconData::BOOTSTRAP_KEYBOARD,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:keyboard-fill",
         icon: IconData::BOOTSTRAP_KEYBOARD_FILL,
         words: &[],
@@ -5790,11 +5175,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:lamp-fill",
         icon: IconData::BOOTSTRAP_LAMP_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:laptop",
-        icon: IconData::BOOTSTRAP_LAPTOP,
         words: &[],
     },
     IconAssociation {
@@ -5880,16 +5260,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:layout-wtf",
         icon: IconData::BOOTSTRAP_LAYOUT_WTF,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:life-preserver",
-        icon: IconData::BOOTSTRAP_LIFE_PRESERVER,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:lightbulb",
-        icon: IconData::BOOTSTRAP_LIGHTBULB,
         words: &[],
     },
     IconAssociation {
@@ -5998,11 +5368,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:lungs",
-        icon: IconData::BOOTSTRAP_LUNGS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:lungs-fill",
         icon: IconData::BOOTSTRAP_LUNGS_FILL,
         words: &[],
@@ -6020,16 +5385,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:magnet-fill",
         icon: IconData::BOOTSTRAP_MAGNET_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:mailbox-2",
-        icon: IconData::BOOTSTRAP_MAILBOX_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:map",
-        icon: IconData::BOOTSTRAP_MAP,
         words: &[],
     },
     IconAssociation {
@@ -6063,18 +5418,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:megaphone",
-        icon: IconData::BOOTSTRAP_MEGAPHONE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:megaphone-fill",
         icon: IconData::BOOTSTRAP_MEGAPHONE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:memory",
-        icon: IconData::BOOTSTRAP_MEMORY,
         words: &[],
     },
     IconAssociation {
@@ -6128,11 +5473,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:mic",
-        icon: IconData::BOOTSTRAP_MIC,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:microsoft",
         icon: IconData::BOOTSTRAP_MICROSOFT,
         words: &[],
@@ -6158,16 +5498,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:minecart-loaded",
-        icon: IconData::BOOTSTRAP_MINECART_LOADED,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:modem-fill",
-        icon: IconData::BOOTSTRAP_MODEM_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:moon",
         icon: IconData::BOOTSTRAP_MOON,
         words: &[],
@@ -6175,11 +5505,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:moon-fill",
         icon: IconData::BOOTSTRAP_MOON_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:moon-stars",
-        icon: IconData::BOOTSTRAP_MOON_STARS,
         words: &[],
     },
     IconAssociation {
@@ -6195,16 +5520,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:mortarboard-fill",
         icon: IconData::BOOTSTRAP_MORTARBOARD_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:motherboard-fill",
-        icon: IconData::BOOTSTRAP_MOTHERBOARD_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:mouse",
-        icon: IconData::BOOTSTRAP_MOUSE,
         words: &[],
     },
     IconAssociation {
@@ -6238,18 +5553,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:music-note-beamed",
-        icon: IconData::BOOTSTRAP_MUSIC_NOTE_BEAMED,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:music-player-fill",
         icon: IconData::BOOTSTRAP_MUSIC_PLAYER_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:newspaper",
-        icon: IconData::BOOTSTRAP_NEWSPAPER,
         words: &[],
     },
     IconAssociation {
@@ -6315,11 +5620,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:option",
         icon: IconData::BOOTSTRAP_OPTION,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:palette",
-        icon: IconData::BOOTSTRAP_PALETTE,
         words: &[],
     },
     IconAssociation {
@@ -6443,18 +5743,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:pc-display-horizontal",
-        icon: IconData::BOOTSTRAP_PC_DISPLAY_HORIZONTAL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:pc-horizontal",
         icon: IconData::BOOTSTRAP_PC_HORIZONTAL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:peace",
-        icon: IconData::BOOTSTRAP_PEACE,
         words: &[],
     },
     IconAssociation {
@@ -6465,11 +5755,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:pen",
         icon: IconData::BOOTSTRAP_PEN,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:pencil",
-        icon: IconData::BOOTSTRAP_PENCIL,
         words: &[],
     },
     IconAssociation {
@@ -6633,11 +5918,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:person-heart",
-        icon: IconData::BOOTSTRAP_PERSON_HEART,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:person-hearts",
         icon: IconData::BOOTSTRAP_PERSON_HEARTS,
         words: &[],
@@ -6663,11 +5943,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:person-rolodex",
-        icon: IconData::BOOTSTRAP_PERSON_ROLODEX,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:person-slash",
         icon: IconData::BOOTSTRAP_PERSON_SLASH,
         words: &[],
@@ -6690,11 +5965,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:person-video",
         icon: IconData::BOOTSTRAP_PERSON_VIDEO,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:person-video-2",
-        icon: IconData::BOOTSTRAP_PERSON_VIDEO_2,
         words: &[],
     },
     IconAssociation {
@@ -6738,11 +6008,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:phone-vibrate",
-        icon: IconData::BOOTSTRAP_PHONE_VIBRATE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:phone-vibrate-fill",
         icon: IconData::BOOTSTRAP_PHONE_VIBRATE_FILL,
         words: &[],
@@ -6758,28 +6023,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:piggy-bank",
-        icon: IconData::BOOTSTRAP_PIGGY_BANK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:piggy-bank-fill",
         icon: IconData::BOOTSTRAP_PIGGY_BANK_FILL,
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:pin",
-        icon: IconData::BOOTSTRAP_PIN,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:pinterest",
         icon: IconData::BOOTSTRAP_PINTEREST,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:pin-angle",
-        icon: IconData::BOOTSTRAP_PIN_ANGLE,
         words: &[],
     },
     IconAssociation {
@@ -6848,16 +6098,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:plug",
-        icon: IconData::BOOTSTRAP_PLUG,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:plugin",
-        icon: IconData::BOOTSTRAP_PLUGIN,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:plug-fill",
         icon: IconData::BOOTSTRAP_PLUG_FILL,
         words: &[],
@@ -6913,23 +6153,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:postage-heart",
-        icon: IconData::BOOTSTRAP_POSTAGE_HEART,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:postage-heart-fill",
         icon: IconData::BOOTSTRAP_POSTAGE_HEART_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:postcard-fill",
-        icon: IconData::BOOTSTRAP_POSTCARD_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:postcard-heart",
-        icon: IconData::BOOTSTRAP_POSTCARD_HEART,
         words: &[],
     },
     IconAssociation {
@@ -6948,23 +6173,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:prescription-2",
-        icon: IconData::BOOTSTRAP_PRESCRIPTION_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:printer",
-        icon: IconData::BOOTSTRAP_PRINTER,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:printer-fill",
         icon: IconData::BOOTSTRAP_PRINTER_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:projector-fill",
-        icon: IconData::BOOTSTRAP_PROJECTOR_FILL,
         words: &[],
     },
     IconAssociation {
@@ -6975,11 +6185,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:puzzle-fill",
         icon: IconData::BOOTSTRAP_PUZZLE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:p-circle",
-        icon: IconData::BOOTSTRAP_P_CIRCLE,
         words: &[],
     },
     IconAssociation {
@@ -7000,11 +6205,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:qr-code",
         icon: IconData::BOOTSTRAP_QR_CODE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:qr-code-scan",
-        icon: IconData::BOOTSTRAP_QR_CODE_SCAN,
         words: &[],
     },
     IconAssociation {
@@ -7060,21 +6260,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:quora",
         icon: IconData::BOOTSTRAP_QUORA,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:quote",
-        icon: IconData::BOOTSTRAP_QUOTE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:receipt",
-        icon: IconData::BOOTSTRAP_RECEIPT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:receipt-cutoff",
-        icon: IconData::BOOTSTRAP_RECEIPT_CUTOFF,
         words: &[],
     },
     IconAssociation {
@@ -7143,18 +6328,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:recycle",
-        icon: IconData::BOOTSTRAP_RECYCLE,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:reddit",
         icon: IconData::BOOTSTRAP_REDDIT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:regex",
-        icon: IconData::BOOTSTRAP_REGEX,
         words: &[],
     },
     IconAssociation {
@@ -7188,11 +6363,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:rewind",
-        icon: IconData::BOOTSTRAP_REWIND,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:rewind-btn",
         icon: IconData::BOOTSTRAP_REWIND_BTN,
         words: &[],
@@ -7218,33 +6388,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:robot",
-        icon: IconData::BOOTSTRAP_ROBOT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:rocket",
-        icon: IconData::BOOTSTRAP_ROCKET,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:rocket-fill",
         icon: IconData::BOOTSTRAP_ROCKET_FILL,
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:rocket-takeoff",
-        icon: IconData::BOOTSTRAP_ROCKET_TAKEOFF,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:rocket-takeoff-fill",
         icon: IconData::BOOTSTRAP_ROCKET_TAKEOFF_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:router-fill",
-        icon: IconData::BOOTSTRAP_ROUTER_FILL,
         words: &[],
     },
     IconAssociation {
@@ -7255,11 +6405,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:rss-fill",
         icon: IconData::BOOTSTRAP_RSS_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:rulers",
-        icon: IconData::BOOTSTRAP_RULERS,
         words: &[],
     },
     IconAssociation {
@@ -7280,16 +6425,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:r-square-fill",
         icon: IconData::BOOTSTRAP_R_SQUARE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:safe-2",
-        icon: IconData::BOOTSTRAP_SAFE_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:safe-2-fill",
-        icon: IconData::BOOTSTRAP_SAFE_2_FILL,
         words: &[],
     },
     IconAssociation {
@@ -7315,21 +6450,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:save-fill",
         icon: IconData::BOOTSTRAP_SAVE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:scissors",
-        icon: IconData::BOOTSTRAP_SCISSORS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:screwdriver",
-        icon: IconData::BOOTSTRAP_SCREWDRIVER,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:sd-card",
-        icon: IconData::BOOTSTRAP_SD_CARD,
         words: &[],
     },
     IconAssociation {
@@ -7488,11 +6608,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:shield-lock",
-        icon: IconData::BOOTSTRAP_SHIELD_LOCK,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:shield-lock-fill",
         icon: IconData::BOOTSTRAP_SHIELD_LOCK_FILL,
         words: &[],
@@ -7533,11 +6648,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:shop",
-        icon: IconData::BOOTSTRAP_SHOP,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:shuffle",
         icon: IconData::BOOTSTRAP_SHUFFLE,
         words: &[],
@@ -7553,11 +6663,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:signpost-2",
-        icon: IconData::BOOTSTRAP_SIGNPOST_2,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:signpost-2-fill",
         icon: IconData::BOOTSTRAP_SIGNPOST_2_FILL,
         words: &[],
@@ -7570,11 +6675,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:signpost-split-fill",
         icon: IconData::BOOTSTRAP_SIGNPOST_SPLIT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:sign-dead-end-fill",
-        icon: IconData::BOOTSTRAP_SIGN_DEAD_END_FILL,
         words: &[],
     },
     IconAssociation {
@@ -7608,11 +6708,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:sign-intersection-y-fill",
-        icon: IconData::BOOTSTRAP_SIGN_INTERSECTION_Y_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:sign-merge-left",
         icon: IconData::BOOTSTRAP_SIGN_MERGE_LEFT,
         words: &[],
@@ -7620,11 +6715,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:sign-merge-left-fill",
         icon: IconData::BOOTSTRAP_SIGN_MERGE_LEFT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:sign-merge-right",
-        icon: IconData::BOOTSTRAP_SIGN_MERGE_RIGHT,
         words: &[],
     },
     IconAssociation {
@@ -7663,28 +6753,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:sign-railroad",
-        icon: IconData::BOOTSTRAP_SIGN_RAILROAD,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:sign-railroad-fill",
         icon: IconData::BOOTSTRAP_SIGN_RAILROAD_FILL,
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:sign-stop",
-        icon: IconData::BOOTSTRAP_SIGN_STOP,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:sign-stop-fill",
         icon: IconData::BOOTSTRAP_SIGN_STOP_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:sign-stop-lights",
-        icon: IconData::BOOTSTRAP_SIGN_STOP_LIGHTS,
         words: &[],
     },
     IconAssociation {
@@ -7703,18 +6778,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:sign-turn-slight-left",
-        icon: IconData::BOOTSTRAP_SIGN_TURN_SLIGHT_LEFT,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:sign-turn-slight-left-fill",
         icon: IconData::BOOTSTRAP_SIGN_TURN_SLIGHT_LEFT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:sign-turn-slight-right",
-        icon: IconData::BOOTSTRAP_SIGN_TURN_SLIGHT_RIGHT,
         words: &[],
     },
     IconAssociation {
@@ -7723,18 +6788,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:sign-yield",
-        icon: IconData::BOOTSTRAP_SIGN_YIELD,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:sign-yield-fill",
         icon: IconData::BOOTSTRAP_SIGN_YIELD_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:sim",
-        icon: IconData::BOOTSTRAP_SIM,
         words: &[],
     },
     IconAssociation {
@@ -7923,18 +6978,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:snow",
-        icon: IconData::BOOTSTRAP_SNOW,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:snow-2",
         icon: IconData::BOOTSTRAP_SNOW_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:snow-3",
-        icon: IconData::BOOTSTRAP_SNOW_3,
         words: &[],
     },
     IconAssociation {
@@ -7998,11 +7043,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:speaker",
-        icon: IconData::BOOTSTRAP_SPEAKER,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:speaker-fill",
         icon: IconData::BOOTSTRAP_SPEAKER_FILL,
         words: &[],
@@ -8010,11 +7050,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:speedometer-2",
         icon: IconData::BOOTSTRAP_SPEEDOMETER_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:spellcheck",
-        icon: IconData::BOOTSTRAP_SPELLCHECK,
         words: &[],
     },
     IconAssociation {
@@ -8048,11 +7083,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:stars",
-        icon: IconData::BOOTSTRAP_STARS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:star-fill",
         icon: IconData::BOOTSTRAP_STAR_FILL,
         words: &[],
@@ -8068,18 +7098,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:stickies",
-        icon: IconData::BOOTSTRAP_STICKIES,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:stickies-fill",
         icon: IconData::BOOTSTRAP_STICKIES_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:sticky",
-        icon: IconData::BOOTSTRAP_STICKY,
         words: &[],
     },
     IconAssociation {
@@ -8093,18 +7113,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:stoplights",
-        icon: IconData::BOOTSTRAP_STOPLIGHTS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:stoplights-fill",
         icon: IconData::BOOTSTRAP_STOPLIGHTS_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:stopwatch",
-        icon: IconData::BOOTSTRAP_STOPWATCH,
         words: &[],
     },
     IconAssociation {
@@ -8268,16 +7278,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:taxi-front",
-        icon: IconData::BOOTSTRAP_TAXI_FRONT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:taxi-front-fill",
-        icon: IconData::BOOTSTRAP_TAXI_FRONT_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:telegram",
         icon: IconData::BOOTSTRAP_TELEGRAM,
         words: &[],
@@ -8290,11 +7290,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:telephone-fill",
         icon: IconData::BOOTSTRAP_TELEPHONE_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:telephone-forward",
-        icon: IconData::BOOTSTRAP_TELEPHONE_FORWARD,
         words: &[],
     },
     IconAssociation {
@@ -8393,11 +7388,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:text-center",
-        icon: IconData::BOOTSTRAP_TEXT_CENTER,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:text-indent-left",
         icon: IconData::BOOTSTRAP_TEXT_INDENT_LEFT,
         words: &[],
@@ -8423,11 +7413,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:text-wrap",
-        icon: IconData::BOOTSTRAP_TEXT_WRAP,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:thermometer",
         icon: IconData::BOOTSTRAP_THERMOMETER,
         words: &[],
@@ -8445,16 +7430,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:thermometer-low",
         icon: IconData::BOOTSTRAP_THERMOMETER_LOW,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:thermometer-snow",
-        icon: IconData::BOOTSTRAP_THERMOMETER_SNOW,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:thermometer-sun",
-        icon: IconData::BOOTSTRAP_THERMOMETER_SUN,
         words: &[],
     },
     IconAssociation {
@@ -8478,11 +7453,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:ticket-detailed",
-        icon: IconData::BOOTSTRAP_TICKET_DETAILED,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:ticket-detailed-fill",
         icon: IconData::BOOTSTRAP_TICKET_DETAILED_FILL,
         words: &[],
@@ -8490,11 +7460,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:ticket-fill",
         icon: IconData::BOOTSTRAP_TICKET_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:ticket-perforated",
-        icon: IconData::BOOTSTRAP_TICKET_PERFORATED,
         words: &[],
     },
     IconAssociation {
@@ -8533,16 +7498,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:tornado",
-        icon: IconData::BOOTSTRAP_TORNADO,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:train-freight-front-fill",
-        icon: IconData::BOOTSTRAP_TRAIN_FREIGHT_FRONT_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:train-front",
         icon: IconData::BOOTSTRAP_TRAIN_FRONT,
         words: &[],
@@ -8550,11 +7505,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:train-front-fill",
         icon: IconData::BOOTSTRAP_TRAIN_FRONT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:train-lightrail-front",
-        icon: IconData::BOOTSTRAP_TRAIN_LIGHTRAIL_FRONT,
         words: &[],
     },
     IconAssociation {
@@ -8623,18 +7573,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:trophy",
-        icon: IconData::BOOTSTRAP_TROPHY,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:trophy-fill",
         icon: IconData::BOOTSTRAP_TROPHY_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:truck",
-        icon: IconData::BOOTSTRAP_TRUCK,
         words: &[],
     },
     IconAssociation {
@@ -8645,11 +7585,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:truck-front-fill",
         icon: IconData::BOOTSTRAP_TRUCK_FRONT_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:tsunami",
-        icon: IconData::BOOTSTRAP_TSUNAMI,
         words: &[],
     },
     IconAssociation {
@@ -8678,23 +7613,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:type-bold",
-        icon: IconData::BOOTSTRAP_TYPE_BOLD,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:type-h-3",
         icon: IconData::BOOTSTRAP_TYPE_H_3,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:type-italic",
-        icon: IconData::BOOTSTRAP_TYPE_ITALIC,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:type-underline",
-        icon: IconData::BOOTSTRAP_TYPE_UNDERLINE,
         words: &[],
     },
     IconAssociation {
@@ -8743,11 +7663,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:universal-access",
-        icon: IconData::BOOTSTRAP_UNIVERSAL_ACCESS,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:universal-access-circle",
         icon: IconData::BOOTSTRAP_UNIVERSAL_ACCESS_CIRCLE,
         words: &[],
@@ -8788,18 +7703,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:usb-drive-fill",
-        icon: IconData::BOOTSTRAP_USB_DRIVE_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:usb-fill",
         icon: IconData::BOOTSTRAP_USB_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:usb-micro",
-        icon: IconData::BOOTSTRAP_USB_MICRO,
         words: &[],
     },
     IconAssociation {
@@ -8818,18 +7723,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:usb-plug",
-        icon: IconData::BOOTSTRAP_USB_PLUG,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:usb-plug-fill",
         icon: IconData::BOOTSTRAP_USB_PLUG_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:usb-symbol",
-        icon: IconData::BOOTSTRAP_USB_SYMBOL,
         words: &[],
     },
     IconAssociation {
@@ -8858,23 +7753,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:vinyl-fill",
-        icon: IconData::BOOTSTRAP_VINYL_FILL,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:virus",
         icon: IconData::BOOTSTRAP_VIRUS,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:virus-2",
-        icon: IconData::BOOTSTRAP_VIRUS_2,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:voicemail",
-        icon: IconData::BOOTSTRAP_VOICEMAIL,
         words: &[],
     },
     IconAssociation {
@@ -8928,28 +7808,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:wallet-2",
-        icon: IconData::BOOTSTRAP_WALLET_2,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:wallet-fill",
         icon: IconData::BOOTSTRAP_WALLET_FILL,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:watch",
-        icon: IconData::BOOTSTRAP_WATCH,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:water",
-        icon: IconData::BOOTSTRAP_WATER,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:webcam",
-        icon: IconData::BOOTSTRAP_WEBCAM,
         words: &[],
     },
     IconAssociation {
@@ -8988,11 +7848,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "bootstrap:wind",
-        icon: IconData::BOOTSTRAP_WIND,
-        words: &[],
-    },
-    IconAssociation {
         key: "bootstrap:windows",
         icon: IconData::BOOTSTRAP_WINDOWS,
         words: &[],
@@ -9025,16 +7880,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:window-sidebar",
         icon: IconData::BOOTSTRAP_WINDOW_SIDEBAR,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:window-split",
-        icon: IconData::BOOTSTRAP_WINDOW_SPLIT,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:window-stack",
-        icon: IconData::BOOTSTRAP_WINDOW_STACK,
         words: &[],
     },
     IconAssociation {
@@ -9120,11 +7965,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "bootstrap:yelp",
         icon: IconData::BOOTSTRAP_YELP,
-        words: &[],
-    },
-    IconAssociation {
-        key: "bootstrap:yin-yang",
-        icon: IconData::BOOTSTRAP_YIN_YANG,
         words: &[],
     },
     IconAssociation {

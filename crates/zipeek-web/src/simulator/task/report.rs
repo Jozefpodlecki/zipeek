@@ -32,7 +32,9 @@ impl ScenarioReport {
                     practice_sessions += 1;
                     for attempt in attempts {
                         let counts = exercises
-                            .entry(zipeek_exercises::definition::exercise_title(attempt.exercise_id))
+                            .entry(zipeek_exercises::definition::exercise_title(
+                                attempt.exercise_id,
+                            ))
                             .or_default();
                         counts.0 += usize::from(attempt.correct);
                         counts.1 += 1;

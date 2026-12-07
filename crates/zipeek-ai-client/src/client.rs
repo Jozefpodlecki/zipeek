@@ -14,7 +14,7 @@ use crate::prompts::{
 };
 use crate::protocol::{ChatCompletionRequest, ChatCompletionResponse};
 use crate::stream::SseDecoder;
-use crate::{AiClientError, ResponseFormat};
+use crate::{AiClientError, ResponseFormat, ToolTurn, ToolTurnRequest};
 
 #[derive(Clone, Debug)]
 pub struct AiClient(ClientConfig);
@@ -27,6 +27,22 @@ struct ClientConfig {
 }
 
 impl AiClient {
+    pub async fn complete_tool_turn<F: FnMut(StreamUpdate)>(
+        &self,
+        request: ToolTurnRequest<'_>,
+        api_key: &str,
+        on_update: F,
+    ) -> Result<ToolTurn, AiClientError> {
+        crate::tools::request_turn(
+            &self.0.http,
+            &self.0.endpoint,
+            &self.0.model,
+            request,
+            api_key,
+            on_update,
+        )
+        .await
+    }
     pub fn new(endpoint: &str, model: &str) -> Result<Self, AiClientError> {
         let model = model.trim();
         if model.is_empty() {
@@ -161,6 +177,15 @@ impl AiClient {
                 return Err(AiClientError(
                     "AI stopped because its output token limit was reached".to_owned(),
                 ));
+            }
+            if choice.finish_reason.as_deref() == Some("tool_calls")
+                || choice
+                    .message
+                    .tool_calls
+                    .as_ref()
+                    .is_some_and(|calls| !calls.is_empty())
+            {
+                return Err(AiClientError("AI returned tool calls to a text-only request; use the tool-capable client API".into()));
             }
             let content = choice.message.content
                 .filter(|content| !content.trim().is_empty())

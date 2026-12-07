@@ -132,6 +132,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "magnet",
                 kind: AssociationKind::Direct,
             },
+            MappedWord {
+                hanzi: "吸铁石",
+                pinyin: "xī tiě shí",
+                gloss: "magnet",
+                kind: AssociationKind::Direct,
+            },
         ],
     },
     IconAssociation {
@@ -251,6 +257,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 pinyin: "yuán zhōu",
                 gloss: "circumference",
                 kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "圆圈",
+                pinyin: "yuán quān",
+                gloss: "circle",
+                kind: AssociationKind::Direct,
             },
         ],
     },
@@ -491,12 +503,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:radiation",
         icon: IconData::FONT_AWESOME_SOLID_RADIATION,
-        words: &[MappedWord {
-            hanzi: "放射性",
-            pinyin: "fàng shè xìng",
-            gloss: "radioactivity",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "放射性",
+                pinyin: "fàng shè xìng",
+                gloss: "radioactivity",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "辐射",
+                pinyin: "fú shè",
+                gloss: "radiation",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:atom",
@@ -631,12 +651,26 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:user-astronaut",
         icon: IconData::FONT_AWESOME_SOLID_USER_ASTRONAUT,
-        words: &[MappedWord {
-            hanzi: "宇航员",
-            pinyin: "yǔ háng yuán",
-            gloss: "astronaut",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "宇航员",
+                pinyin: "yǔ háng yuán",
+                gloss: "astronaut",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "航天员",
+                pinyin: "háng tiān yuán",
+                gloss: "astronaut",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "太空人",
+                pinyin: "tài kōng rén",
+                gloss: "astronaut",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "bootstrap:cone",
@@ -875,37 +909,421 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:vials",
         icon: IconData::FONT_AWESOME_SOLID_VIALS,
-        words: &[
-            MappedWord {
-                hanzi: "试管",
-                pinyin: "shì guǎn",
-                gloss: "test tube",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "试管",
+            pinyin: "shì guǎn",
+            gloss: "test tube",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "lucide:rectangle-horizontal",
         icon: IconData::LUCIDE_RECTANGLE_HORIZONTAL,
-        words: &[
-            MappedWord {
-                hanzi: "长方形",
-                pinyin: "cháng fāng xíng",
-                gloss: "rectangle",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "长方形",
+            pinyin: "cháng fāng xíng",
+            gloss: "rectangle",
+            kind: AssociationKind::Direct,
+        }],
     },
     IconAssociation {
         key: "font-awesome-solid:vial-virus",
         icon: IconData::FONT_AWESOME_SOLID_VIAL_VIRUS,
-        words: &[
-            MappedWord {
-                hanzi: "病毒学",
-                pinyin: "bìng dú xué",
-                gloss: "virology",
-                kind: AssociationKind::Conceptual,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "病毒学",
+            pinyin: "bìng dú xué",
+            gloss: "virology",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:less-than-equal",
+        icon: IconData::FONT_AWESOME_SOLID_LESS_THAN_EQUAL,
+        words: &[MappedWord {
+            hanzi: "至多",
+            pinyin: "zhì duō",
+            gloss: "at most",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:magnet",
+        icon: IconData::FONT_AWESOME_SOLID_MAGNET,
+        words: &[MappedWord {
+            hanzi: "磁铁",
+            pinyin: "cí tiě",
+            gloss: "magnet",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:microscope",
+        icon: IconData::FONT_AWESOME_SOLID_MICROSCOPE,
+        words: &[MappedWord {
+            hanzi: "显微镜",
+            pinyin: "xiǎn wēi jìng",
+            gloss: "microscope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:not-equal",
+        icon: IconData::FONT_AWESOME_SOLID_NOT_EQUAL,
+        words: &[MappedWord {
+            hanzi: "不等号",
+            pinyin: "bù děng hào",
+            gloss: "not equal sign",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:scale-balanced",
+        icon: IconData::FONT_AWESOME_SOLID_SCALE_BALANCED,
+        words: &[MappedWord {
+            hanzi: "天平",
+            pinyin: "tiān píng",
+            gloss: "balance scale",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:funnel",
+        icon: IconData::HEROICONS_OUTLINE_FUNNEL,
+        words: &[MappedWord {
+            hanzi: "漏斗",
+            pinyin: "lòu dǒu",
+            gloss: "funnel",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:eyedropper",
+        icon: IconData::BOOTSTRAP_EYEDROPPER,
+        words: &[MappedWord {
+            hanzi: "滴管",
+            pinyin: "dī guǎn",
+            gloss: "dropper",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:eye-dropper",
+        icon: IconData::FONT_AWESOME_SOLID_EYE_DROPPER,
+        words: &[MappedWord {
+            hanzi: "滴管",
+            pinyin: "dī guǎn",
+            gloss: "dropper",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:flask-vial",
+        icon: IconData::FONT_AWESOME_SOLID_FLASK_VIAL,
+        words: &[MappedWord {
+            hanzi: "实验",
+            pinyin: "shí yàn",
+            gloss: "experiment",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:magnifying-glass-chart",
+        icon: IconData::FONT_AWESOME_SOLID_MAGNIFYING_GLASS_CHART,
+        words: &[MappedWord {
+            hanzi: "分析",
+            pinyin: "fēn xī",
+            gloss: "analysis",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:stars",
+        icon: IconData::BOOTSTRAP_STARS,
+        words: &[MappedWord {
+            hanzi: "闪耀",
+            pinyin: "shǎn yào",
+            gloss: "sparkle",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:beaker",
+        icon: IconData::HEROICONS_OUTLINE_BEAKER,
+        words: &[MappedWord {
+            hanzi: "烧瓶",
+            pinyin: "shāo píng",
+            gloss: "laboratory flask",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:eye-dropper",
+        icon: IconData::HEROICONS_OUTLINE_EYE_DROPPER,
+        words: &[MappedWord {
+            hanzi: "滴管",
+            pinyin: "dī guǎn",
+            gloss: "dropper",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:rocket-launch",
+        icon: IconData::HEROICONS_OUTLINE_ROCKET_LAUNCH,
+        words: &[MappedWord {
+            hanzi: "发射",
+            pinyin: "fā shè",
+            gloss: "launch",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:telescope-24",
+        icon: IconData::OCTICONS_TELESCOPE_24,
+        words: &[MappedWord {
+            hanzi: "望远镜",
+            pinyin: "wàng yuǎn jìng",
+            gloss: "telescope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:file-axis-3-d",
+        icon: IconData::LUCIDE_FILE_AXIS_3_D,
+        words: &[MappedWord {
+            hanzi: "坐标系",
+            pinyin: "zuò biāo xì",
+            gloss: "coordinate system",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:cube-transparent",
+        icon: IconData::HEROICONS_OUTLINE_CUBE_TRANSPARENT,
+        words: &[MappedWord {
+            hanzi: "立方体",
+            pinyin: "lì fāng tǐ",
+            gloss: "cube",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:beaker-24",
+        icon: IconData::OCTICONS_BEAKER_24,
+        words: &[MappedWord {
+            hanzi: "锥形瓶",
+            pinyin: "zhuī xíng píng",
+            gloss: "Erlenmeyer flask",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:shapes",
+        icon: IconData::FONT_AWESOME_SOLID_SHAPES,
+        words: &[MappedWord {
+            hanzi: "几何图形",
+            pinyin: "jǐ hé tú xíng",
+            gloss: "geometric shapes",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:file-waveform",
+        icon: IconData::FONT_AWESOME_SOLID_FILE_WAVEFORM,
+        words: &[MappedWord {
+            hanzi: "波形",
+            pinyin: "bō xíng",
+            gloss: "waveform",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:cube",
+        icon: IconData::HEROICONS_OUTLINE_CUBE,
+        words: &[MappedWord {
+            hanzi: "立方体",
+            pinyin: "lì fāng tǐ",
+            gloss: "cube",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:eye-dropper",
+        icon: IconData::HEROICONS_SOLID_EYE_DROPPER,
+        words: &[MappedWord {
+            hanzi: "滴管",
+            pinyin: "dī guǎn",
+            gloss: "dropper",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:scale",
+        icon: IconData::HEROICONS_SOLID_SCALE,
+        words: &[MappedWord {
+            hanzi: "天平",
+            pinyin: "tiān píng",
+            gloss: "balance scale",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:presentation-chart-line",
+        icon: IconData::HEROICONS_SOLID_PRESENTATION_CHART_LINE,
+        words: &[MappedWord {
+            hanzi: "折线图",
+            pinyin: "zhé xiàn tú",
+            gloss: "line chart",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:chart-pie",
+        icon: IconData::HEROICONS_SOLID_CHART_PIE,
+        words: &[MappedWord {
+            hanzi: "饼图",
+            pinyin: "bǐng tú",
+            gloss: "pie chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:chart-bar",
+        icon: IconData::HEROICONS_OUTLINE_CHART_BAR,
+        words: &[MappedWord {
+            hanzi: "柱状图",
+            pinyin: "zhù zhuàng tú",
+            gloss: "bar chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:chart-pie",
+        icon: IconData::HEROICONS_OUTLINE_CHART_PIE,
+        words: &[MappedWord {
+            hanzi: "饼图",
+            pinyin: "bǐng tú",
+            gloss: "pie chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:fire",
+        icon: IconData::HEROICONS_OUTLINE_FIRE,
+        words: &[MappedWord {
+            hanzi: "火焰",
+            pinyin: "huǒ yàn",
+            gloss: "flame",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:file-pie-chart",
+        icon: IconData::LUCIDE_FILE_PIE_CHART,
+        words: &[MappedWord {
+            hanzi: "饼图",
+            pinyin: "bǐng tú",
+            gloss: "pie chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:file-line-chart",
+        icon: IconData::LUCIDE_FILE_LINE_CHART,
+        words: &[MappedWord {
+            hanzi: "折线图",
+            pinyin: "zhé xiàn tú",
+            gloss: "line chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:circle-radiation",
+        icon: IconData::FONT_AWESOME_SOLID_CIRCLE_RADIATION,
+        words: &[MappedWord {
+            hanzi: "辐射",
+            pinyin: "fú shè",
+            gloss: "radiation symbol",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:chart-bar",
+        icon: IconData::FONT_AWESOME_SOLID_CHART_BAR,
+        words: &[MappedWord {
+            hanzi: "条形图",
+            pinyin: "tiáo xíng tú",
+            gloss: "bar chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:bezier-2",
+        icon: IconData::BOOTSTRAP_BEZIER_2,
+        words: &[MappedWord {
+            hanzi: "曲线",
+            pinyin: "qū xiàn",
+            gloss: "curve",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:telescope-16",
+        icon: IconData::OCTICONS_TELESCOPE_16,
+        words: &[MappedWord {
+            hanzi: "望远镜",
+            pinyin: "wàng yuǎn jìng",
+            gloss: "telescope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:rotate-3-d",
+        icon: IconData::LUCIDE_ROTATE_3_D,
+        words: &[MappedWord {
+            hanzi: "旋转",
+            pinyin: "xuán zhuǎn",
+            gloss: "rotate in three dimensions",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:bar-chart-horizontal",
+        icon: IconData::LUCIDE_BAR_CHART_HORIZONTAL,
+        words: &[MappedWord {
+            hanzi: "条形图",
+            pinyin: "tiáo xíng tú",
+            gloss: "bar chart",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:fire",
+        icon: IconData::BOOTSTRAP_FIRE,
+        words: &[MappedWord {
+            hanzi: "火焰",
+            pinyin: "huǒ yàn",
+            gloss: "flame",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:variable",
+        icon: IconData::HEROICONS_OUTLINE_VARIABLE,
+        words: &[MappedWord {
+            hanzi: "变量",
+            pinyin: "biàn liàng",
+            gloss: "variable",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:border-all",
+        icon: IconData::FONT_AWESOME_SOLID_BORDER_ALL,
+        words: &[MappedWord {
+            hanzi: "网格",
+            pinyin: "wǎng gé",
+            gloss: "grid",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

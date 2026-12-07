@@ -79,4 +79,3 @@ pub fn activity_breakdown(props: &ActivityBreakdownProps) -> Html {
         }
     }
 }
-

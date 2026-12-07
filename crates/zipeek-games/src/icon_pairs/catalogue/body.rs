@@ -215,22 +215,44 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:brain",
         icon: IconData::FONT_AWESOME_SOLID_BRAIN,
-        words: &[MappedWord {
-            hanzi: "大脑",
-            pinyin: "dà nǎo",
-            gloss: "brain",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "大脑",
+                pinyin: "dà nǎo",
+                gloss: "brain",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "脑",
+                pinyin: "nǎo",
+                gloss: "brain",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "脑子",
+                pinyin: "nǎo zi",
+                gloss: "brain; mind",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:hand-fist",
         icon: IconData::FONT_AWESOME_SOLID_HAND_FIST,
-        words: &[MappedWord {
-            hanzi: "拳头",
-            pinyin: "quán tou",
-            gloss: "fist",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "拳头",
+                pinyin: "quán tou",
+                gloss: "fist",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "拳",
+                pinyin: "quán",
+                gloss: "fist",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:hand-point-up",
@@ -245,22 +267,44 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:person-breastfeeding",
         icon: IconData::FONT_AWESOME_SOLID_PERSON_BREASTFEEDING,
-        words: &[MappedWord {
-            hanzi: "哺乳",
-            pinyin: "bǔ rǔ",
-            gloss: "breastfeed",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "哺乳",
+                pinyin: "bǔ rǔ",
+                gloss: "breastfeed",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "喂奶",
+                pinyin: "wèi nǎi",
+                gloss: "breastfeed",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:person-pregnant",
         icon: IconData::FONT_AWESOME_SOLID_PERSON_PREGNANT,
-        words: &[MappedWord {
-            hanzi: "怀孕",
-            pinyin: "huái yùn",
-            gloss: "pregnancy",
-            kind: AssociationKind::Conceptual,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "怀孕",
+                pinyin: "huái yùn",
+                gloss: "pregnancy",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "孕妇",
+                pinyin: "yùn fù",
+                gloss: "pregnant woman",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "妊娠",
+                pinyin: "rèn shēn",
+                gloss: "pregnancy",
+                kind: AssociationKind::Conceptual,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:hand-middle-finger",
@@ -429,5 +473,205 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 kind: AssociationKind::Conceptual,
             },
         ],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-pointer",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_POINTER,
+        words: &[MappedWord {
+            hanzi: "指向",
+            pinyin: "zhǐ xiàng",
+            gloss: "point towards",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:baby",
+        icon: IconData::FONT_AWESOME_SOLID_BABY,
+        words: &[MappedWord {
+            hanzi: "婴儿",
+            pinyin: "yīng ér",
+            gloss: "infant",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bone",
+        icon: IconData::FONT_AWESOME_SOLID_BONE,
+        words: &[MappedWord {
+            hanzi: "骨头",
+            pinyin: "gǔ tou",
+            gloss: "bone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:heart-pulse",
+        icon: IconData::FONT_AWESOME_SOLID_HEART_PULSE,
+        words: &[MappedWord {
+            hanzi: "心跳",
+            pinyin: "xīn tiào",
+            gloss: "heartbeat",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:skull",
+        icon: IconData::FONT_AWESOME_SOLID_SKULL,
+        words: &[MappedWord {
+            hanzi: "头骨",
+            pinyin: "tóu gǔ",
+            gloss: "skull",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:eye-closed-16",
+        icon: IconData::OCTICONS_EYE_CLOSED_16,
+        words: &[MappedWord {
+            hanzi: "闭眼",
+            pinyin: "bì yǎn",
+            gloss: "close one's eyes",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:grab",
+        icon: IconData::LUCIDE_GRAB,
+        words: &[MappedWord {
+            hanzi: "握拳",
+            pinyin: "wò quán",
+            gloss: "clench one's fist",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:person-standing",
+        icon: IconData::LUCIDE_PERSON_STANDING,
+        words: &[MappedWord {
+            hanzi: "站立",
+            pinyin: "zhàn lì",
+            gloss: "stand upright",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:mars",
+        icon: IconData::FONT_AWESOME_SOLID_MARS,
+        words: &[MappedWord {
+            hanzi: "男性",
+            pinyin: "nán xìng",
+            gloss: "male",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:venus",
+        icon: IconData::FONT_AWESOME_SOLID_VENUS,
+        words: &[MappedWord {
+            hanzi: "女性",
+            pinyin: "nǚ xìng",
+            gloss: "female",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:teeth",
+        icon: IconData::FONT_AWESOME_SOLID_TEETH,
+        words: &[MappedWord {
+            hanzi: "牙齿",
+            pinyin: "yá chǐ",
+            gloss: "teeth",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:heart-pulse",
+        icon: IconData::BOOTSTRAP_HEART_PULSE,
+        words: &[MappedWord {
+            hanzi: "心跳",
+            pinyin: "xīn tiào",
+            gloss: "heartbeat",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:lungs",
+        icon: IconData::BOOTSTRAP_LUNGS,
+        words: &[MappedWord {
+            hanzi: "肺",
+            pinyin: "fèi",
+            gloss: "lungs",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:venus-mars",
+        icon: IconData::FONT_AWESOME_SOLID_VENUS_MARS,
+        words: &[MappedWord {
+            hanzi: "两性",
+            pinyin: "liǎng xìng",
+            gloss: "male and female",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand",
+        icon: IconData::FONT_AWESOME_SOLID_HAND,
+        words: &[MappedWord {
+            hanzi: "手掌",
+            pinyin: "shǒu zhǎng",
+            gloss: "palm of hand",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:hand-spock",
+        icon: IconData::FONT_AWESOME_SOLID_HAND_SPOCK,
+        words: &[MappedWord {
+            hanzi: "手势",
+            pinyin: "shǒu shì",
+            gloss: "hand gesture",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:mars-and-venus",
+        icon: IconData::FONT_AWESOME_SOLID_MARS_AND_VENUS,
+        words: &[MappedWord {
+            hanzi: "性别",
+            pinyin: "xìng bié",
+            gloss: "sex or gender",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:child-dress",
+        icon: IconData::FONT_AWESOME_SOLID_CHILD_DRESS,
+        words: &[MappedWord {
+            hanzi: "女童",
+            pinyin: "nǚ tóng",
+            gloss: "young girl",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hand-index",
+        icon: IconData::BOOTSTRAP_HAND_INDEX,
+        words: &[MappedWord {
+            hanzi: "食指",
+            pinyin: "shí zhǐ",
+            gloss: "index finger",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:user-circle",
+        icon: IconData::HEROICONS_OUTLINE_USER_CIRCLE,
+        words: &[MappedWord {
+            hanzi: "头像",
+            pinyin: "tóu xiàng",
+            gloss: "avatar",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

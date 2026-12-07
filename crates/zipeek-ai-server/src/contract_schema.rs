@@ -18,6 +18,7 @@ pub(super) fn schema_for(format: &GenerationFormat) -> Option<Value> {
         GenerationFormat::StorySentences => Some(structured_schema::story_sentences()),
         GenerationFormat::ReadingComprehension => Some(structured_schema::reading_draft()),
         GenerationFormat::ConversationPractice => Some(structured_schema::conversation_draft()),
+        GenerationFormat::DialogueResponse => Some(structured_schema::dialogue_response_draft()),
     }
 }
 
@@ -32,6 +33,7 @@ pub(super) fn named_format(name: &str) -> Option<GenerationFormat> {
         "story_sentences" => Some(GenerationFormat::StorySentences),
         "reading_comprehension" => Some(GenerationFormat::ReadingComprehension),
         "conversation_practice" => Some(GenerationFormat::ConversationPractice),
+        "dialogue_response" => Some(GenerationFormat::DialogueResponse),
         _ => None,
     }
 }
@@ -96,6 +98,10 @@ mod tests {
             ),
             (GenerationFormat::Matching, structured_schema::matching()),
             (
+                GenerationFormat::DialogueResponse,
+                structured_schema::dialogue_response_draft(),
+            ),
+            (
                 GenerationFormat::StoryBuilder,
                 structured_schema::story_builder(),
             ),
@@ -121,7 +127,7 @@ mod tests {
     fn matching_schema_checks_nested_arrays_and_fields() {
         let schema = schema_for(&GenerationFormat::Matching).unwrap();
         assert!(matches_schema(
-            &json!({"words":[{"hanzi":"猫","pinyin":"māo","meaning":"cat"}]}),
+            &json!({"words":[{"hanzi":"猫","meaning":"cat"}]}),
             &schema
         ));
         assert!(!matches_schema(

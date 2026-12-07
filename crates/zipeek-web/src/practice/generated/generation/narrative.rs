@@ -8,10 +8,11 @@ use serde_json::Value;
 use zipeek_ai_protocol::{
     prompts::{
         conversation_practice::{ConversationDraft, ConversationPlan},
+        dialogue_response::{DialogueResponseDraft, DialogueResponsePlan},
         reading_comprehension::{ReadingDraft, ReadingPlan},
         story_builder::{StoryPlan, StorySentences},
     },
-    structured_schema::{conversation_draft, reading_draft, story_sentences},
+    structured_schema::{conversation_draft, dialogue_response_draft, reading_draft, story_sentences},
 };
 use zipeek_exercises::ai_narrative::{NarrativeSettings, is_story_hanzi, valid_story_pinyin};
 
@@ -107,6 +108,18 @@ impl NarrativePlan for ConversationPlan {
     }
 }
 
+impl NarrativePlan for DialogueResponsePlan {
+    type Draft = DialogueResponseDraft;
+
+    fn messages(&self, grammar: &str) -> Vec<Value> { DialogueResponsePlan::messages(self, grammar) }
+    fn schema() -> Value { dialogue_response_draft() }
+    fn schema_name() -> &'static str { "dialogue_response" }
+    fn invalid_draft_message() -> &'static str { "Invalid AI chat exchange JSON" }
+    fn build(self, draft: Self::Draft) -> Result<GeneratedInstance, String> {
+        Ok(GeneratedInstance::DialogueResponse { content: DialogueResponsePlan::build(&self, draft)? })
+    }
+}
+
 async fn generate_plan<P: NarrativePlan>(
     ai: &AiRuntime,
     url: &str,
@@ -176,6 +189,10 @@ pub async fn generate(
             let plan = ReadingPlan::new(settings.passage_sentences, &vocabulary, seed)?;
             generate_plan(ai, url, model, plan, &grammar, trace).await
         }
+        GenerationKind::DialogueResponse => {
+            let plan = DialogueResponsePlan::new(settings.chat_choices, &vocabulary, seed)?;
+            generate_plan(ai, url, model, plan, &grammar, trace).await
+        }
         GenerationKind::ConversationPractice => {
             let plan = ConversationPlan::new(settings.dialogue_turns, &vocabulary, seed)?;
             generate_plan(ai, url, model, plan, &grammar, trace).await
@@ -216,6 +233,7 @@ pub async fn enrich_readings(instance: &mut GeneratedInstance, repository: &Prac
             })
             .collect::<Vec<_>>(),
         GeneratedInstance::ReadingComprehension { content } => content.sentences.clone(),
+        GeneratedInstance::DialogueResponse { content } => vec![content.speaker_text.clone()],
         GeneratedInstance::ConversationPractice { content } => content
             .turns
             .iter()
@@ -242,6 +260,9 @@ pub async fn enrich_readings(instance: &mut GeneratedInstance, repository: &Prac
         }
         GeneratedInstance::ReadingComprehension { content } => {
             content.sentence_pinyin = readings.collect();
+        }
+        GeneratedInstance::DialogueResponse { content } => {
+            content.speaker_pinyin = readings.collect::<Vec<_>>().into_iter().next().unwrap_or_default();
         }
         GeneratedInstance::ConversationPractice { content } => {
             for (turn, reading) in content.turns.iter_mut().zip(readings) {

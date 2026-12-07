@@ -959,13 +959,601 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:tty",
         icon: IconData::FONT_AWESOME_SOLID_TTY,
-        words: &[
-            MappedWord {
-                hanzi: "电传",
-                pinyin: "diàn chuán",
-                gloss: "teleprinter; telex",
-                kind: AssociationKind::Direct,
-            },
-        ],
+        words: &[MappedWord {
+            hanzi: "电传",
+            pinyin: "diàn chuán",
+            gloss: "teleprinter; telex",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:newspaper",
+        icon: IconData::FONT_AWESOME_SOLID_NEWSPAPER,
+        words: &[MappedWord {
+            hanzi: "报纸",
+            pinyin: "bào zhǐ",
+            gloss: "newspaper",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:phone",
+        icon: IconData::FONT_AWESOME_SOLID_PHONE,
+        words: &[MappedWord {
+            hanzi: "电话",
+            pinyin: "diàn huà",
+            gloss: "telephone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:radio",
+        icon: IconData::FONT_AWESOME_SOLID_RADIO,
+        words: &[MappedWord {
+            hanzi: "收音机",
+            pinyin: "shōu yīn jī",
+            gloss: "radio receiver",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:bell-off",
+        icon: IconData::LUCIDE_BELL_OFF,
+        words: &[MappedWord {
+            hanzi: "静音",
+            pinyin: "jìng yīn",
+            gloss: "silence",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:mailbox-2",
+        icon: IconData::BOOTSTRAP_MAILBOX_2,
+        words: &[MappedWord {
+            hanzi: "信箱",
+            pinyin: "xìn xiāng",
+            gloss: "mailbox",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:note-sticky",
+        icon: IconData::FONT_AWESOME_SOLID_NOTE_STICKY,
+        words: &[MappedWord {
+            hanzi: "便签",
+            pinyin: "biàn qiān",
+            gloss: "sticky note",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:megaphone",
+        icon: IconData::BOOTSTRAP_MEGAPHONE,
+        words: &[MappedWord {
+            hanzi: "扩音器",
+            pinyin: "kuò yīn qì",
+            gloss: "megaphone; loudspeaker",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:mic",
+        icon: IconData::BOOTSTRAP_MIC,
+        words: &[MappedWord {
+            hanzi: "麦克风",
+            pinyin: "mài kè fēng",
+            gloss: "microphone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:newspaper",
+        icon: IconData::BOOTSTRAP_NEWSPAPER,
+        words: &[MappedWord {
+            hanzi: "报纸",
+            pinyin: "bào zhǐ",
+            gloss: "newspaper",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:inbox",
+        icon: IconData::LUCIDE_INBOX,
+        words: &[MappedWord {
+            hanzi: "收件箱",
+            pinyin: "shōu jiàn xiāng",
+            gloss: "inbox",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bullhorn",
+        icon: IconData::FONT_AWESOME_SOLID_BULLHORN,
+        words: &[MappedWord {
+            hanzi: "扩音器",
+            pinyin: "kuò yīn qì",
+            gloss: "megaphone; loudspeaker",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:envelope",
+        icon: IconData::FONT_AWESOME_SOLID_ENVELOPE,
+        words: &[MappedWord {
+            hanzi: "信封",
+            pinyin: "xìn fēng",
+            gloss: "envelope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:microphone",
+        icon: IconData::FONT_AWESOME_SOLID_MICROPHONE,
+        words: &[MappedWord {
+            hanzi: "麦克风",
+            pinyin: "mài kè fēng",
+            gloss: "microphone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:postage-heart",
+        icon: IconData::BOOTSTRAP_POSTAGE_HEART,
+        words: &[MappedWord {
+            hanzi: "邮票",
+            pinyin: "yóu piào",
+            gloss: "postage stamp",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:file-signature",
+        icon: IconData::LUCIDE_FILE_SIGNATURE,
+        words: &[MappedWord {
+            hanzi: "签名",
+            pinyin: "qiān míng",
+            gloss: "signature",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:phone-incoming",
+        icon: IconData::LUCIDE_PHONE_INCOMING,
+        words: &[MappedWord {
+            hanzi: "来电",
+            pinyin: "lái diàn",
+            gloss: "incoming call",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:address-book",
+        icon: IconData::FONT_AWESOME_SOLID_ADDRESS_BOOK,
+        words: &[MappedWord {
+            hanzi: "通讯录",
+            pinyin: "tōng xùn lù",
+            gloss: "address book",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:language",
+        icon: IconData::FONT_AWESOME_SOLID_LANGUAGE,
+        words: &[MappedWord {
+            hanzi: "翻译",
+            pinyin: "fān yì",
+            gloss: "translation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:phone-volume",
+        icon: IconData::FONT_AWESOME_SOLID_PHONE_VOLUME,
+        words: &[MappedWord {
+            hanzi: "通话",
+            pinyin: "tōng huà",
+            gloss: "telephone conversation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:podcast",
+        icon: IconData::FONT_AWESOME_SOLID_PODCAST,
+        words: &[MappedWord {
+            hanzi: "播客",
+            pinyin: "bō kè",
+            gloss: "podcast",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:tower-broadcast",
+        icon: IconData::FONT_AWESOME_SOLID_TOWER_BROADCAST,
+        words: &[MappedWord {
+            hanzi: "广播",
+            pinyin: "guǎng bō",
+            gloss: "broadcast",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:postcard-heart",
+        icon: IconData::BOOTSTRAP_POSTCARD_HEART,
+        words: &[MappedWord {
+            hanzi: "贺卡",
+            pinyin: "hè kǎ",
+            gloss: "greeting card",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:voicemail",
+        icon: IconData::BOOTSTRAP_VOICEMAIL,
+        words: &[MappedWord {
+            hanzi: "语音信箱",
+            pinyin: "yǔ yīn xìn xiāng",
+            gloss: "voice mailbox",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:address-card",
+        icon: IconData::FONT_AWESOME_SOLID_ADDRESS_CARD,
+        words: &[MappedWord {
+            hanzi: "名片",
+            pinyin: "míng piàn",
+            gloss: "business card",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:envelope-open",
+        icon: IconData::FONT_AWESOME_SOLID_ENVELOPE_OPEN,
+        words: &[MappedWord {
+            hanzi: "信封",
+            pinyin: "xìn fēng",
+            gloss: "open envelope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:inbox",
+        icon: IconData::BOOTSTRAP_INBOX,
+        words: &[MappedWord {
+            hanzi: "收件箱",
+            pinyin: "shōu jiàn xiāng",
+            gloss: "inbox",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:person-rolodex",
+        icon: IconData::BOOTSTRAP_PERSON_ROLODEX,
+        words: &[MappedWord {
+            hanzi: "通讯录",
+            pinyin: "tōng xùn lù",
+            gloss: "address book",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:newspaper",
+        icon: IconData::HEROICONS_OUTLINE_NEWSPAPER,
+        words: &[MappedWord {
+            hanzi: "报纸",
+            pinyin: "bào zhǐ",
+            gloss: "newspaper",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:at-sign",
+        icon: IconData::LUCIDE_AT_SIGN,
+        words: &[MappedWord {
+            hanzi: "艾特",
+            pinyin: "ài tè",
+            gloss: "mention with at sign",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:clipboard-signature",
+        icon: IconData::LUCIDE_CLIPBOARD_SIGNATURE,
+        words: &[MappedWord {
+            hanzi: "签字",
+            pinyin: "qiān zì",
+            gloss: "sign a document",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:postcard-fill",
+        icon: IconData::BOOTSTRAP_POSTCARD_FILL,
+        words: &[MappedWord {
+            hanzi: "明信片",
+            pinyin: "míng xìn piàn",
+            gloss: "postcard",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:phone-forwarded",
+        icon: IconData::LUCIDE_PHONE_FORWARDED,
+        words: &[MappedWord {
+            hanzi: "转接",
+            pinyin: "zhuǎn jiē",
+            gloss: "transfer a call",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:microphone-lines-slash",
+        icon: IconData::FONT_AWESOME_SOLID_MICROPHONE_LINES_SLASH,
+        words: &[MappedWord {
+            hanzi: "静音",
+            pinyin: "jìng yīn",
+            gloss: "mute microphone",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:envelope-paper-heart",
+        icon: IconData::BOOTSTRAP_ENVELOPE_PAPER_HEART,
+        words: &[MappedWord {
+            hanzi: "情书",
+            pinyin: "qíng shū",
+            gloss: "love letter",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:telephone-forward",
+        icon: IconData::BOOTSTRAP_TELEPHONE_FORWARD,
+        words: &[MappedWord {
+            hanzi: "转接",
+            pinyin: "zhuǎn jiē",
+            gloss: "forward a call",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:identification",
+        icon: IconData::HEROICONS_OUTLINE_IDENTIFICATION,
+        words: &[MappedWord {
+            hanzi: "身份证",
+            pinyin: "shēn fèn zhèng",
+            gloss: "identity card",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:envelope-open",
+        icon: IconData::HEROICONS_OUTLINE_ENVELOPE_OPEN,
+        words: &[MappedWord {
+            hanzi: "信封",
+            pinyin: "xìn fēng",
+            gloss: "envelope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:megaphone",
+        icon: IconData::HEROICONS_SOLID_MEGAPHONE,
+        words: &[MappedWord {
+            hanzi: "扩音器",
+            pinyin: "kuò yīn qì",
+            gloss: "megaphone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "feather:voicemail",
+        icon: IconData::FEATHER_VOICEMAIL,
+        words: &[MappedWord {
+            hanzi: "语音信箱",
+            pinyin: "yǔ yīn xìn xiāng",
+            gloss: "voicemail",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:envelope",
+        icon: IconData::HEROICONS_OUTLINE_ENVELOPE,
+        words: &[MappedWord {
+            hanzi: "信封",
+            pinyin: "xìn fēng",
+            gloss: "envelope",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:language",
+        icon: IconData::HEROICONS_OUTLINE_LANGUAGE,
+        words: &[MappedWord {
+            hanzi: "翻译",
+            pinyin: "fān yì",
+            gloss: "translation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:megaphone",
+        icon: IconData::HEROICONS_OUTLINE_MEGAPHONE,
+        words: &[MappedWord {
+            hanzi: "扩音器",
+            pinyin: "kuò yīn qì",
+            gloss: "megaphone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:microphone",
+        icon: IconData::HEROICONS_OUTLINE_MICROPHONE,
+        words: &[MappedWord {
+            hanzi: "麦克风",
+            pinyin: "mài kè fēng",
+            gloss: "microphone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:phone-arrow-down-left",
+        icon: IconData::HEROICONS_OUTLINE_PHONE_ARROW_DOWN_LEFT,
+        words: &[MappedWord {
+            hanzi: "来电",
+            pinyin: "lái diàn",
+            gloss: "incoming call",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:signal-slash",
+        icon: IconData::HEROICONS_OUTLINE_SIGNAL_SLASH,
+        words: &[MappedWord {
+            hanzi: "失联",
+            pinyin: "shī lián",
+            gloss: "lose contact",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:chat-bubble-left-right",
+        icon: IconData::HEROICONS_OUTLINE_CHAT_BUBBLE_LEFT_RIGHT,
+        words: &[MappedWord {
+            hanzi: "对话",
+            pinyin: "duì huà",
+            gloss: "dialogue",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:chat-bubble-left-ellipsis",
+        icon: IconData::HEROICONS_OUTLINE_CHAT_BUBBLE_LEFT_ELLIPSIS,
+        words: &[MappedWord {
+            hanzi: "聊天",
+            pinyin: "liáo tiān",
+            gloss: "chat",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:mail-search",
+        icon: IconData::LUCIDE_MAIL_SEARCH,
+        words: &[MappedWord {
+            hanzi: "查找",
+            pinyin: "chá zhǎo",
+            gloss: "search mail",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:mails",
+        icon: IconData::LUCIDE_MAILS,
+        words: &[MappedWord {
+            hanzi: "邮件",
+            pinyin: "yóu jiàn",
+            gloss: "mail",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:broadcast-pin",
+        icon: IconData::BOOTSTRAP_BROADCAST_PIN,
+        words: &[MappedWord {
+            hanzi: "广播",
+            pinyin: "guǎng bō",
+            gloss: "broadcast",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:comment-discussion-24",
+        icon: IconData::OCTICONS_COMMENT_DISCUSSION_24,
+        words: &[MappedWord {
+            hanzi: "讨论",
+            pinyin: "tǎo lùn",
+            gloss: "discussion",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:badge-cc",
+        icon: IconData::BOOTSTRAP_BADGE_CC,
+        words: &[MappedWord {
+            hanzi: "字幕",
+            pinyin: "zì mù",
+            gloss: "subtitles; captions",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:phone-call",
+        icon: IconData::LUCIDE_PHONE_CALL,
+        words: &[MappedWord {
+            hanzi: "通话",
+            pinyin: "tōng huà",
+            gloss: "phone call",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:chat-dots",
+        icon: IconData::BOOTSTRAP_CHAT_DOTS,
+        words: &[MappedWord {
+            hanzi: "交谈",
+            pinyin: "jiāo tán",
+            gloss: "converse",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:comment-discussion-16",
+        icon: IconData::OCTICONS_COMMENT_DISCUSSION_16,
+        words: &[MappedWord {
+            hanzi: "讨论",
+            pinyin: "tǎo lùn",
+            gloss: "to discuss",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:report-24",
+        icon: IconData::OCTICONS_REPORT_24,
+        words: &[MappedWord {
+            hanzi: "举报",
+            pinyin: "jǔ bào",
+            gloss: "report misconduct",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:bell-alert",
+        icon: IconData::HEROICONS_OUTLINE_BELL_ALERT,
+        words: &[MappedWord {
+            hanzi: "警报",
+            pinyin: "jǐng bào",
+            gloss: "alarm",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:mic-2",
+        icon: IconData::LUCIDE_MIC_2,
+        words: &[MappedWord {
+            hanzi: "话筒",
+            pinyin: "huà tǒng",
+            gloss: "microphone",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:users-rectangle",
+        icon: IconData::FONT_AWESOME_SOLID_USERS_RECTANGLE,
+        words: &[MappedWord {
+            hanzi: "会议",
+            pinyin: "huì yì",
+            gloss: "meeting",
+            kind: AssociationKind::Conceptual,
+        }],
     },
 ];

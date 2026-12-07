@@ -6,7 +6,7 @@ use thiserror::Error;
 use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::validate_matching_words};
 use zipeek_exercises::translation::TranslationDirection;
 use zipeek_exercises::{
-    ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder},
+    ai_narrative::{ConversationPractice, DialogueResponse, ReadingComprehension, StoryBuilder},
     local_quiz::QuizWord,
 };
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -31,6 +31,9 @@ pub enum GeneratedInstance {
     },
     ConversationPractice {
         content: ConversationPractice,
+    },
+    DialogueResponse {
+        content: DialogueResponse,
     },
     SentenceTransformation {
         content: zipeek_exercises::sentence_transformation::GeneratedTransformation,
@@ -91,6 +94,9 @@ impl GeneratedInstance {
                 content.validate_playable().map_err(|message| {
                     GeneratedInstanceError::InvalidNarrative(message.to_owned())
                 })?;
+            }
+            (Self::DialogueResponse { content }, "dialogue-response") => {
+                content.validate_playable().map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
             }
             (Self::ConversationPractice { content }, "conversation-practice") => {
                 content.validate_playable().map_err(|message| {

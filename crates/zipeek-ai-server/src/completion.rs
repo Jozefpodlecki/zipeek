@@ -268,7 +268,12 @@ pub(super) async fn completions(
                 "invalid_request"
             };
             eprintln!("[ai-server] event=rejected category={category}");
-            return rejection(StatusCode::BAD_REQUEST, error);
+            let status = if error.starts_with("unsupported capability:") {
+                StatusCode::NOT_IMPLEMENTED
+            } else {
+                StatusCode::BAD_REQUEST
+            };
+            return rejection(status, error);
         }
     };
     let request_id = COMPLETION_SEQUENCE.fetch_add(1, Ordering::Relaxed);

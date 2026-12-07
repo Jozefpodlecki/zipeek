@@ -164,7 +164,8 @@ impl PreparationRequest {
             | ExerciseConfiguration::SentenceTranslation(_)
             | ExerciseConfiguration::StoryBuilder(_)
             | ExerciseConfiguration::ReadingComprehension(_)
-            | ExerciseConfiguration::ConversationPractice(_) => {
+            | ExerciseConfiguration::ConversationPractice(_)
+            | ExerciseConfiguration::DialogueResponse(_) => {
                 Self::Direct(DirectExercise::Generated)
             }
             ExerciseConfiguration::WriteHanzi(_) => Self::Direct(DirectExercise::WriteHanzi),

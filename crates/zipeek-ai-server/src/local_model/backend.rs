@@ -282,6 +282,7 @@ mod tests {
             GenerationFormat::StorySentences,
             GenerationFormat::ReadingComprehension,
             GenerationFormat::ConversationPractice,
+            GenerationFormat::DialogueResponse,
         ] {
             let mut request = request();
             request.format = format.clone();

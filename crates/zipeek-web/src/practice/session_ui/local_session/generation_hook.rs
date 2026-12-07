@@ -165,7 +165,7 @@ pub fn use_exercise_generation(
                                     ExerciseConfiguration::ReadingComprehension(settings) => {
                                         Some(settings.0)
                                     }
-                                    ExerciseConfiguration::ConversationPractice(settings) => {
+                                    ExerciseConfiguration::ConversationPractice(settings) | ExerciseConfiguration::DialogueResponse(settings) => {
                                         Some(settings.0)
                                     }
                                     _ => None,
@@ -218,9 +218,7 @@ pub fn use_exercise_generation(
                                         Some(ExerciseConfiguration::ReadingComprehension(
                                             settings,
                                         )) => settings.1,
-                                        Some(ExerciseConfiguration::ConversationPractice(
-                                            settings,
-                                        )) => settings.1,
+                                        Some(ExerciseConfiguration::ConversationPractice(settings) | ExerciseConfiguration::DialogueResponse(settings)) => settings.1,
                                         _ => Default::default(),
                                     },
                                     image_options,

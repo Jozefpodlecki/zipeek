@@ -311,12 +311,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:table-tennis-paddle-ball",
         icon: IconData::FONT_AWESOME_SOLID_TABLE_TENNIS_PADDLE_BALL,
-        words: &[MappedWord {
-            hanzi: "乒乓球",
-            pinyin: "pīng pāng qiú",
-            gloss: "table tennis",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "乒乓球",
+                pinyin: "pīng pāng qiú",
+                gloss: "table tennis",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "球拍",
+                pinyin: "qiú pāi",
+                gloss: "racket; paddle",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:volleyball",
@@ -415,6 +423,76 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             hanzi: "西洋棋",
             pinyin: "xī yáng qí",
             gloss: "chess",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:medal",
+        icon: IconData::FONT_AWESOME_SOLID_MEDAL,
+        words: &[MappedWord {
+            hanzi: "奖牌",
+            pinyin: "jiǎng pái",
+            gloss: "medal",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:stopwatch",
+        icon: IconData::BOOTSTRAP_STOPWATCH,
+        words: &[MappedWord {
+            hanzi: "秒表",
+            pinyin: "miǎo biǎo",
+            gloss: "stopwatch",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:baseball-bat-ball",
+        icon: IconData::FONT_AWESOME_SOLID_BASEBALL_BAT_BALL,
+        words: &[MappedWord {
+            hanzi: "棒球",
+            pinyin: "bàng qiú",
+            gloss: "baseball",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:person-biking",
+        icon: IconData::FONT_AWESOME_SOLID_PERSON_BIKING,
+        words: &[MappedWord {
+            hanzi: "骑车",
+            pinyin: "qí chē",
+            gloss: "cycling",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:person-skiing-nordic",
+        icon: IconData::FONT_AWESOME_SOLID_PERSON_SKIING_NORDIC,
+        words: &[MappedWord {
+            hanzi: "滑雪",
+            pinyin: "huá xuě",
+            gloss: "skiing",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:trophy",
+        icon: IconData::HEROICONS_OUTLINE_TROPHY,
+        words: &[MappedWord {
+            hanzi: "奖杯",
+            pinyin: "jiǎng bēi",
+            gloss: "trophy",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bullseye",
+        icon: IconData::FONT_AWESOME_SOLID_BULLSEYE,
+        words: &[MappedWord {
+            hanzi: "靶心",
+            pinyin: "bǎ xīn",
+            gloss: "center of a target",
             kind: AssociationKind::Direct,
         }],
     },

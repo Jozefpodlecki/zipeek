@@ -216,9 +216,11 @@ Implementation should follow the ongoing Yew component, state management and lif
 
 **Complexity:** Medium.
 
-### EX-11 — Dialogue Response Selection
+### EX-11 — Complete the Chat (implementation WIP)
 
-**Proposed ID:** `dialogue-response`
+**ID:** `dialogue-response`
+
+Implementation and deterministic E2E scenarios are authored; native/WASM compilation and browser acceptance remain outstanding. See [sentence exercises](architecture/modules/sentence-exercises.md).
 
 **Objective:** Develop pragmatic competence and conversational appropriateness.
 

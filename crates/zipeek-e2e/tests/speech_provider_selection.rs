@@ -81,5 +81,8 @@ fn pronunciation_preferences_have_explicit_fallback_order() {
     assert_eq!(Local.fallback_order(), [Local, Recorded, Browser]);
     assert_eq!(Recorded.fallback_order(), [Recorded, Local, Browser]);
     assert_eq!(serde_json::to_string(&Recorded).unwrap(), "\"recorded\"");
-    assert_eq!(serde_json::from_str::<TtsProvider>("\"recorded\"").unwrap(), Recorded);
+    assert_eq!(
+        serde_json::from_str::<TtsProvider>("\"recorded\"").unwrap(),
+        Recorded
+    );
 }

@@ -12837,6 +12837,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "zipeek-ai-tools"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "serde_json",
+ "tokio",
+ "zipeek-ai-client",
+ "zipeek-ai-protocol",
+]
+
+[[package]]
 name = "zipeek-app"
 version = "0.1.0"
 dependencies = [

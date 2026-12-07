@@ -5,6 +5,7 @@ pub(super) enum NarrativeKind {
     Story,
     Reading,
     Conversation,
+    DialogueResponse,
 }
 
 impl NarrativeKind {
@@ -15,6 +16,10 @@ impl NarrativeKind {
             Some(Self::Reading)
         } else if system.starts_with("Create one coherent Mandarin dialogue exercise.") {
             Some(Self::Conversation)
+        } else if system
+            .starts_with("Create exactly one independent Mandarin conversational exchange.")
+        {
+            Some(Self::DialogueResponse)
         } else {
             None
         }
@@ -25,10 +30,26 @@ impl NarrativeKind {
             Self::Story => "story-builder",
             Self::Reading => "reading-comprehension",
             Self::Conversation => "conversation-practice",
+            Self::DialogueResponse => "dialogue-response",
         }
     }
 
     pub(super) fn response(self, prompt: &str) -> Result<Value, String> {
+        if matches!(self, Self::DialogueResponse) {
+            let count = prompt
+                .split_once("and exactly ")
+                .and_then(|(_, tail)| tail.split_once(" distinct distractors."))
+                .and_then(|(value, _)| value.parse::<usize>().ok())
+                .filter(|count| (1..=2).contains(count))
+                .ok_or("Dialogue response fixture requires one or two distractors")?;
+            return Ok(json!({
+                "speaker_text": "你想喝什么？",
+                "correct_response": "我想喝茶。",
+                "distractors": (["今天下雨。", "苹果很甜。"][..count].to_vec()),
+                "correct_translation": "I would like tea.",
+                "explanation": "The question asks what to drink."
+            }));
+        }
         let marker = match self {
             Self::Conversation => "Create exactly ",
             _ => "Write exactly ",
@@ -81,6 +102,7 @@ impl NarrativeKind {
                     json!({"sentences":(0..count).map(|index| lines[index % lines.len()]).collect::<Vec<_>>(),"question_type":"circumstances","question":"小明今天去了哪里？","correct_answer":"学校","distractors":["医院","商店"],"explanation":"第一句说明小明今天去学校。"}),
                 )
             }
+            Self::DialogueResponse => unreachable!("Handled by the single-exchange fixture"),
             Self::Conversation => Ok(
                 json!({"scenario":"Greeting a friend","turns":(0..count).map(|_| json!({"speaker_text":"你叫什么名字？","correct_response":"我叫小明。","distractors":["今天下雨。","这是一只猫。"]})).collect::<Vec<_>>()}),
             ),
@@ -91,6 +113,24 @@ impl NarrativeKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dialogue_response_fixture_respects_reply_count() {
+        let kind = NarrativeKind::detect(
+            "Create exactly one independent Mandarin conversational exchange.",
+        )
+        .unwrap();
+        assert_eq!(kind.key(), "dialogue-response");
+        for count in 1..=2 {
+            let result = kind.response(&format!("Generate one utterance, one correct reply and exactly {count} distinct distractors.")).unwrap();
+            assert_eq!(result["distractors"].as_array().unwrap().len(), count);
+            assert_eq!(result["correct_response"], "我想喝茶。");
+        }
+        assert!(
+            kind.response("Generate one utterance and exactly 3 distinct distractors.")
+                .is_err()
+        );
+    }
+
     #[test]
     fn narrative_counts_are_explicit_and_bounded() {
         assert!(

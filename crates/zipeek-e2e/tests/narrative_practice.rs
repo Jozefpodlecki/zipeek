@@ -174,6 +174,56 @@ async fn conversation_reply_advances(context: ScenarioContext) -> HarnessResult<
     context.checkpoint("conversation-turn-and-reload").await
 }
 
+async fn complete_chat(context: ScenarioContext, count: usize, correct: bool) -> HarnessResult<()> {
+    context.use_ai_fixture(FixtureScenario::Success).await?;
+    let driver = &context.driver;
+    let setup = PracticeSetup::new(&context);
+    setup.choose_only(ExerciseId::DialogueResponse).await?;
+    setup.configure().await?;
+    let selector = format!("//fieldset[legend='Reply choices']//button[normalize-space(.)='{count}']");
+    driver.query(By::XPath(&selector)).single().await?.click().await?;
+    let url = setup.start("[data-dialogue-response]").await?;
+    let action = "[data-dialogue-response] [data-practice-primary-action]";
+    let radios = "[data-dialogue-response] [role=radio]";
+    zipeek_e2e::e2e_ensure_eq!(driver.find_all(By::Css(radios)).await?.len(), count);
+    zipeek_e2e::e2e_ensure!(!driver.query_single(action).await?.is_enabled().await?);
+    driver.query_single("[data-dialogue-response] [aria-label='Play utterance']").await?;
+    let original = driver.find_all(By::Css(radios)).await?;
+    let mut expected = Vec::new();
+    for choice in original { expected.push(choice.text().await?); }
+    context.assert_ai_request_kind("dialogue-response").await?;
+    driver.refresh().await?;
+    driver.query_single("[data-dialogue-response]").await?;
+    zipeek_e2e::e2e_ensure_eq!(driver.current_url().await?.as_str(), url.as_str());
+    let mut restored = Vec::new();
+    for choice in driver.find_all(By::Css(radios)).await? { restored.push(choice.text().await?); }
+    zipeek_e2e::e2e_ensure_eq!(restored, expected, "Reload must restore the same generated exchange and option order");
+    let answer = if correct { "我想喝茶。" } else { "今天下雨。" };
+    driver.query(By::Css(radios)).with_text(answer).single().await?.click().await?;
+    driver.query_single("[data-dialogue-response] [role=radio][aria-checked=true]").await?;
+    driver.query_single(action).await?.click().await?;
+    let verdict = if correct { "correct" } else { "incorrect" };
+    let feedback = driver.query_single(&format!("[data-dialogue-response] [data-practice-feedback-verdict='{verdict}']")).await?;
+    let text = feedback.text().await?;
+    zipeek_e2e::e2e_ensure!(text.contains("我想喝茶。") && text.contains("I would like tea.") && text.contains("The question asks what to drink."));
+    for choice in driver.find_all(By::Css(radios)).await? {
+        zipeek_e2e::e2e_ensure!(!choice.is_enabled().await?);
+    }
+    driver.query_single("[data-dialogue-response] [aria-label='Play correct reply']").await?;
+    context.checkpoint(if correct { "chat-correct" } else { "chat-incorrect" }).await?;
+    driver.query_single("[data-dialogue-response] [data-practice-continue]").await?.click().await?;
+    driver.query_single("[data-dialogue-response] [data-practice-primary-action]:disabled, [data-practice-local-summary]").await?;
+    context.checkpoint("chat-continue").await
+}
+
+async fn chat_two_replies(context: ScenarioContext) -> HarnessResult<()> {
+    complete_chat(context, 2, true).await
+}
+
+async fn chat_three_replies(context: ScenarioContext) -> HarnessResult<()> {
+    complete_chat(context, 3, false).await
+}
+
 async fn build_hanzi_placement_and_reset(context: ScenarioContext) -> HarnessResult<()> {
     let driver = &context.driver;
     PracticeSetup::new(&context)
@@ -206,6 +256,8 @@ fn scenarios() -> Vec<ScenarioCase> {
         ScenarioCase::new("reading_answer_restore", reading_answers_and_restores),
         ScenarioCase::new("story_gap_submission", story_gaps_require_a_complete_answer),
         ScenarioCase::new("conversation_turn_restore", conversation_reply_advances),
+        ScenarioCase::new("chat_two_replies", chat_two_replies),
+        ScenarioCase::new("chat_three_replies", chat_three_replies),
         ScenarioCase::new("build_hanzi_reset", build_hanzi_placement_and_reset),
     ]
 }

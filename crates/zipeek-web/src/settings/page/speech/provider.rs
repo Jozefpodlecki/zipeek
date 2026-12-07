@@ -28,7 +28,11 @@ fn provider_card(
         "font-medium",
         "focus-visible:outline-2",
         "focus-visible:outline-accent",
-        if selected { "border-brand-action bg-accent-soft" } else { "border-line bg-surface" }
+        if selected {
+            "border-brand-action bg-accent-soft"
+        } else {
+            "border-line bg-surface"
+        }
     );
     html! {
         <button type="button" data-speech-preference={kind} data-speech-provider={key}

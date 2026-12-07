@@ -65,6 +65,7 @@ pub enum GenerationFormat {
     StorySentences,
     ReadingComprehension,
     ConversationPractice,
+    DialogueResponse,
 }
 
 #[derive(Clone, Debug, PartialEq)]

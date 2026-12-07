@@ -28,11 +28,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:archive-24",
-        icon: IconData::OCTICONS_ARCHIVE_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:arrow-both-16",
         icon: IconData::OCTICONS_ARROW_BOTH_16,
         words: &[],
@@ -115,11 +110,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:beaker-16",
         icon: IconData::OCTICONS_BEAKER_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:beaker-24",
-        icon: IconData::OCTICONS_BEAKER_24,
         words: &[],
     },
     IconAssociation {
@@ -388,11 +378,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:cloud-offline-24",
-        icon: IconData::OCTICONS_CLOUD_OFFLINE_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:codescan-16",
         icon: IconData::OCTICONS_CODESCAN_16,
         words: &[],
@@ -438,16 +423,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:code-review-16",
-        icon: IconData::OCTICONS_CODE_REVIEW_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:code-review-24",
-        icon: IconData::OCTICONS_CODE_REVIEW_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:code-square-16",
         icon: IconData::OCTICONS_CODE_SQUARE_16,
         words: &[],
@@ -478,28 +453,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:comment-discussion-16",
-        icon: IconData::OCTICONS_COMMENT_DISCUSSION_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:comment-discussion-24",
-        icon: IconData::OCTICONS_COMMENT_DISCUSSION_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:commit-24",
         icon: IconData::OCTICONS_COMMIT_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:container-16",
-        icon: IconData::OCTICONS_CONTAINER_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:container-24",
-        icon: IconData::OCTICONS_CONTAINER_24,
         words: &[],
     },
     IconAssociation {
@@ -578,33 +533,13 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:desktop-download-24",
-        icon: IconData::OCTICONS_DESKTOP_DOWNLOAD_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:device-camera-16",
-        icon: IconData::OCTICONS_DEVICE_CAMERA_16,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:device-camera-video-16",
         icon: IconData::OCTICONS_DEVICE_CAMERA_VIDEO_16,
         words: &[],
     },
     IconAssociation {
-        key: "octicons:device-camera-video-24",
-        icon: IconData::OCTICONS_DEVICE_CAMERA_VIDEO_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:device-desktop-16",
         icon: IconData::OCTICONS_DEVICE_DESKTOP_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:device-desktop-24",
-        icon: IconData::OCTICONS_DEVICE_DESKTOP_24,
         words: &[],
     },
     IconAssociation {
@@ -718,11 +653,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:eye-closed-16",
-        icon: IconData::OCTICONS_EYE_CLOSED_16,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:eye-closed-24",
         icon: IconData::OCTICONS_EYE_CLOSED_24,
         words: &[],
@@ -793,16 +723,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:file-binary-16",
-        icon: IconData::OCTICONS_FILE_BINARY_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:file-binary-24",
-        icon: IconData::OCTICONS_FILE_BINARY_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:file-code-16",
         icon: IconData::OCTICONS_FILE_CODE_16,
         words: &[],
@@ -848,11 +768,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:file-media-24",
-        icon: IconData::OCTICONS_FILE_MEDIA_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:file-submodule-16",
         icon: IconData::OCTICONS_FILE_SUBMODULE_16,
         words: &[],
@@ -868,18 +783,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:file-symlink-file-24",
-        icon: IconData::OCTICONS_FILE_SYMLINK_FILE_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:file-zip-16",
         icon: IconData::OCTICONS_FILE_ZIP_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:file-zip-24",
-        icon: IconData::OCTICONS_FILE_ZIP_24,
         words: &[],
     },
     IconAssociation {
@@ -895,11 +800,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:flame-16",
         icon: IconData::OCTICONS_FLAME_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:flame-24",
-        icon: IconData::OCTICONS_FLAME_24,
         words: &[],
     },
     IconAssociation {
@@ -1128,23 +1028,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:hourglass-24",
-        icon: IconData::OCTICONS_HOURGLASS_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:hubot-16",
         icon: IconData::OCTICONS_HUBOT_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:hubot-24",
-        icon: IconData::OCTICONS_HUBOT_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:id-badge-16",
-        icon: IconData::OCTICONS_ID_BADGE_16,
         words: &[],
     },
     IconAssociation {
@@ -1268,23 +1153,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:key-asterisk-16",
-        icon: IconData::OCTICONS_KEY_ASTERISK_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:law-24",
-        icon: IconData::OCTICONS_LAW_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:light-bulb-16",
         icon: IconData::OCTICONS_LIGHT_BULB_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:light-bulb-24",
-        icon: IconData::OCTICONS_LIGHT_BULB_24,
         words: &[],
     },
     IconAssociation {
@@ -1310,11 +1180,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:list-ordered-16",
         icon: IconData::OCTICONS_LIST_ORDERED_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:list-ordered-24",
-        icon: IconData::OCTICONS_LIST_ORDERED_24,
         words: &[],
     },
     IconAssociation {
@@ -1388,11 +1253,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:megaphone-24",
-        icon: IconData::OCTICONS_MEGAPHONE_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:mention-24",
         icon: IconData::OCTICONS_MENTION_24,
         words: &[],
@@ -1430,11 +1290,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:mortar-board-16",
         icon: IconData::OCTICONS_MORTAR_BOARD_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:mortar-board-24",
-        icon: IconData::OCTICONS_MORTAR_BOARD_24,
         words: &[],
     },
     IconAssociation {
@@ -1508,11 +1363,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:package-dependencies-16",
-        icon: IconData::OCTICONS_PACKAGE_DEPENDENCIES_16,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:package-dependencies-24",
         icon: IconData::OCTICONS_PACKAGE_DEPENDENCIES_24,
         words: &[],
@@ -1525,21 +1375,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:package-dependents-24",
         icon: IconData::OCTICONS_PACKAGE_DEPENDENTS_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:paintbrush-16",
-        icon: IconData::OCTICONS_PAINTBRUSH_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:paper-airplane-16",
-        icon: IconData::OCTICONS_PAPER_AIRPLANE_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:paper-airplane-24",
-        icon: IconData::OCTICONS_PAPER_AIRPLANE_24,
         words: &[],
     },
     IconAssociation {
@@ -1628,11 +1463,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:plug-24",
-        icon: IconData::OCTICONS_PLUG_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:plus-16",
         icon: IconData::OCTICONS_PLUS_16,
         words: &[],
@@ -1663,11 +1493,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:pulse-24",
-        icon: IconData::OCTICONS_PULSE_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:question-16",
         icon: IconData::OCTICONS_QUESTION_16,
         words: &[],
@@ -1690,11 +1515,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:reply-24",
         icon: IconData::OCTICONS_REPLY_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:report-24",
-        icon: IconData::OCTICONS_REPORT_24,
         words: &[],
     },
     IconAssociation {
@@ -1785,11 +1605,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:rss-24",
         icon: IconData::OCTICONS_RSS_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:ruby-16",
-        icon: IconData::OCTICONS_RUBY_16,
         words: &[],
     },
     IconAssociation {
@@ -1998,11 +1813,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:squirrel-16",
-        icon: IconData::OCTICONS_SQUIRREL_16,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:stack-16",
         icon: IconData::OCTICONS_STACK_16,
         words: &[],
@@ -2030,16 +1840,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:star-fill-24",
         icon: IconData::OCTICONS_STAR_FILL_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:stopwatch-16",
-        icon: IconData::OCTICONS_STOPWATCH_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:stopwatch-24",
-        icon: IconData::OCTICONS_STOPWATCH_24,
         words: &[],
     },
     IconAssociation {
@@ -2118,28 +1918,8 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:tasklist-24",
-        icon: IconData::OCTICONS_TASKLIST_24,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:telescope-16",
-        icon: IconData::OCTICONS_TELESCOPE_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:telescope-24",
-        icon: IconData::OCTICONS_TELESCOPE_24,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:telescope-fill-16",
         icon: IconData::OCTICONS_TELESCOPE_FILL_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:telescope-fill-24",
-        icon: IconData::OCTICONS_TELESCOPE_FILL_24,
         words: &[],
     },
     IconAssociation {
@@ -2248,11 +2028,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "octicons:typography-16",
-        icon: IconData::OCTICONS_TYPOGRAPHY_16,
-        words: &[],
-    },
-    IconAssociation {
         key: "octicons:typography-24",
         icon: IconData::OCTICONS_TYPOGRAPHY_24,
         words: &[],
@@ -2335,11 +2110,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "octicons:webhook-16",
         icon: IconData::OCTICONS_WEBHOOK_16,
-        words: &[],
-    },
-    IconAssociation {
-        key: "octicons:workflow-16",
-        icon: IconData::OCTICONS_WORKFLOW_16,
         words: &[],
     },
     IconAssociation {

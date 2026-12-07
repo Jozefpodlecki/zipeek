@@ -53,11 +53,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
         words: &[],
     },
     IconAssociation {
-        key: "feather:aperture",
-        icon: IconData::FEATHER_APERTURE,
-        words: &[],
-    },
-    IconAssociation {
         key: "feather:archive",
         icon: IconData::FEATHER_ARCHIVE,
         words: &[],
@@ -295,16 +290,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "feather:cloud",
         icon: IconData::FEATHER_CLOUD,
-        words: &[],
-    },
-    IconAssociation {
-        key: "feather:cloud-drizzle",
-        icon: IconData::FEATHER_CLOUD_DRIZZLE,
-        words: &[],
-    },
-    IconAssociation {
-        key: "feather:cloud-lightning",
-        icon: IconData::FEATHER_CLOUD_LIGHTNING,
         words: &[],
     },
     IconAssociation {
@@ -1345,11 +1330,6 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "feather:video-off",
         icon: IconData::FEATHER_VIDEO_OFF,
-        words: &[],
-    },
-    IconAssociation {
-        key: "feather:voicemail",
-        icon: IconData::FEATHER_VOICEMAIL,
         words: &[],
     },
     IconAssociation {

@@ -1,0 +1,17 @@
+[package]
+name = "zipeek-ai-tools"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+zipeek-ai-client = { path = "../zipeek-ai-client" }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
+futures-util = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

@@ -421,6 +421,7 @@ impl SessionController {
             "story-builder",
             "reading-comprehension",
             "conversation-practice",
+            "dialogue-response",
         ] {
             let configuration = session.exercise_configurations.get_mut(id);
             match configuration {
@@ -432,7 +433,7 @@ impl SessionController {
                     options.0 = exercise_options.narrative;
                     options.1 = exercise_options.narrative_patterns;
                 }
-                Some(ExerciseConfiguration::ConversationPractice(options)) => {
+                Some(ExerciseConfiguration::ConversationPractice(options) | ExerciseConfiguration::DialogueResponse(options)) => {
                     options.0 = exercise_options.narrative;
                     options.1 = exercise_options.narrative_patterns;
                 }

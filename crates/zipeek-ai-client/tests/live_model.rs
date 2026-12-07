@@ -70,7 +70,7 @@ async fn complex_sentences_against_live_model() {
             sentence_analysis::parse(&analysis_raw, source, direction).unwrap_or_else(|error| {
                 panic!(
                     "invalid structured analysis for {direction}: {error}; reply: {}",
-                    &analysis_raw.chars().take(800).collect::<String>()
+                    analysis_raw.chars().take(800).collect::<String>()
                 )
             });
         assert!(!analysis.rationale.is_empty());

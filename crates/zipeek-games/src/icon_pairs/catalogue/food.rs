@@ -168,6 +168,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "lemon",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "橘",
+                pinyin: "jú",
+                gloss: "mandarin orange",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -348,6 +354,12 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 gloss: "birthday cake",
                 kind: AssociationKind::Conceptual,
             },
+            MappedWord {
+                hanzi: "糕点",
+                pinyin: "gāo diǎn",
+                gloss: "cakes and pastries",
+                kind: AssociationKind::Conceptual,
+            },
         ],
     },
     IconAssociation {
@@ -490,6 +502,18 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 hanzi: "厨子",
                 pinyin: "chú zi",
                 gloss: "cook",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "大厨",
+                pinyin: "dà chú",
+                gloss: "chef",
+                kind: AssociationKind::Conceptual,
+            },
+            MappedWord {
+                hanzi: "下厨",
+                pinyin: "xià chú",
+                gloss: "cook a meal",
                 kind: AssociationKind::Conceptual,
             },
         ],
@@ -641,12 +665,20 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
     IconAssociation {
         key: "font-awesome-solid:bread-slice",
         icon: IconData::FONT_AWESOME_SOLID_BREAD_SLICE,
-        words: &[MappedWord {
-            hanzi: "面包片",
-            pinyin: "miàn bāo piàn",
-            gloss: "slice of bread",
-            kind: AssociationKind::Direct,
-        }],
+        words: &[
+            MappedWord {
+                hanzi: "面包片",
+                pinyin: "miàn bāo piàn",
+                gloss: "slice of bread",
+                kind: AssociationKind::Direct,
+            },
+            MappedWord {
+                hanzi: "吐司",
+                pinyin: "tǔ sī",
+                gloss: "sliced bread; toast",
+                kind: AssociationKind::Direct,
+            },
+        ],
     },
     IconAssociation {
         key: "font-awesome-solid:pepper-hot",
@@ -807,5 +839,105 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
                 kind: AssociationKind::Conceptual,
             },
         ],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:carrot",
+        icon: IconData::FONT_AWESOME_SOLID_CARROT,
+        words: &[MappedWord {
+            hanzi: "胡萝卜",
+            pinyin: "hú luó bo",
+            gloss: "carrot",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:cookie",
+        icon: IconData::FONT_AWESOME_SOLID_COOKIE,
+        words: &[MappedWord {
+            hanzi: "饼干",
+            pinyin: "bǐng gān",
+            gloss: "biscuit; cookie",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:egg",
+        icon: IconData::FONT_AWESOME_SOLID_EGG,
+        words: &[MappedWord {
+            hanzi: "鸡蛋",
+            pinyin: "jī dàn",
+            gloss: "chicken egg",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:ice-cream",
+        icon: IconData::FONT_AWESOME_SOLID_ICE_CREAM,
+        words: &[MappedWord {
+            hanzi: "冰淇淋",
+            pinyin: "bīng qí lín",
+            gloss: "ice cream",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:lemon",
+        icon: IconData::FONT_AWESOME_SOLID_LEMON,
+        words: &[MappedWord {
+            hanzi: "柠檬",
+            pinyin: "níng méng",
+            gloss: "lemon",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:pizza-slice",
+        icon: IconData::FONT_AWESOME_SOLID_PIZZA_SLICE,
+        words: &[MappedWord {
+            hanzi: "比萨饼",
+            pinyin: "bǐ sà bǐng",
+            gloss: "pizza",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:egg-fried",
+        icon: IconData::BOOTSTRAP_EGG_FRIED,
+        words: &[MappedWord {
+            hanzi: "荷包蛋",
+            pinyin: "hé bāo dàn",
+            gloss: "fried egg",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:cake",
+        icon: IconData::HEROICONS_OUTLINE_CAKE,
+        words: &[MappedWord {
+            hanzi: "蛋糕",
+            pinyin: "dàn gāo",
+            gloss: "cake",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:apple-whole",
+        icon: IconData::FONT_AWESOME_SOLID_APPLE_WHOLE,
+        words: &[MappedWord {
+            hanzi: "苹果",
+            pinyin: "píng guǒ",
+            gloss: "apple",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:drumstick-bite",
+        icon: IconData::FONT_AWESOME_SOLID_DRUMSTICK_BITE,
+        words: &[MappedWord {
+            hanzi: "鸡腿",
+            pinyin: "jī tuǐ",
+            gloss: "chicken drumstick",
+            kind: AssociationKind::Direct,
+        }],
     },
 ];

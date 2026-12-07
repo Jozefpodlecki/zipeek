@@ -8,5 +8,5 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
-rand = { version = "0.10.3", features = ["chacha"] }
+rand = { version = "0.10.3", default-features = false, features = ["std", "chacha"] }
 serde = { workspace = true }

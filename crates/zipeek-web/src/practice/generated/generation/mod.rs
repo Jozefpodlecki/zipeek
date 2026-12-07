@@ -57,7 +57,8 @@ async fn generate(
         .map_err(GenerationError::Workflow)?,
         GenerationKind::StoryBuilder
         | GenerationKind::ReadingComprehension
-        | GenerationKind::ConversationPractice => {
+        | GenerationKind::ConversationPractice
+        | GenerationKind::DialogueResponse => {
             let words = load_words(services.practice, request.vocabulary, false)
                 .await
                 .map_err(GenerationError::Workflow)?;

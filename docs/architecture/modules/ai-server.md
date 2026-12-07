@@ -4,6 +4,8 @@ The native `zipeek-ai-server` executable uses the Git-locked `mistralrs` GGUF ba
 
 ## Model selection and inference
 
+The HTTP request boundary now recognizes tool definitions and choices using the shared protocol. Native tool transport through AI core and the mistralrs adapter is still unfinished: nonempty tool requests return HTTP 501 with an explicit unsupported-capability message. They are never silently treated as ordinary chat. Pinned SDK inspection confirms `set_tools`, `set_tool_choice`, `add_message_with_tool_call`, `add_tool_message` and tool-call response fields; this is source evidence, not actual model/template acceptance. No SDK pin was changed. The reusable application executor lives in [AI tools](ai-tools.md).
+
 `local_model` owns the backend and the shared `ModelResolver` used by Tauri. An explicit managed or external selection takes precedence over `ZIPEEK_AI_MODEL_PATH`, followed by exactly one GGUF under `models/ai` relative to the working or executable directory. Ambiguous directories, missing files and invalid GGUF headers fail explicitly. No compatibility module for the removed llama.cpp backend is provided.
 
 The loader passes the canonical local directory and selected filename to `GgufModelBuilder`, with no Hub token source. Existing local files supply weights and GGUF metadata; startup does not select a remote repository or download a model. The SDK uses the embedded tokenizer/chat template when available. Unsupported model architectures or missing required metadata remain startup errors.

@@ -1,3 +1,4 @@
+mod dialogue_response;
 mod image;
 mod narrative;
 mod order;
@@ -61,6 +62,9 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         },
         Ok(GeneratedInstance::ReadingComprehension { content }) => html! {
             <narrative::ReadingPractice key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.reading_pinyin} on_scored={props.on_scored.clone()} />
+        },
+        Ok(GeneratedInstance::DialogueResponse { content }) => html! {
+            <dialogue_response::DialogueResponseView key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.conversation_pinyin} on_scored={props.on_scored.clone()} />
         },
         Ok(GeneratedInstance::ConversationPractice { content }) => html! {
             <narrative::ConversationPracticeView key={props.raw.clone()} content={content} show_pinyin={props.narrative_settings.conversation_pinyin} on_scored={props.on_scored.clone()} />

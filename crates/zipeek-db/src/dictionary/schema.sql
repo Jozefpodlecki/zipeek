@@ -341,7 +341,7 @@ CREATE TABLE example_sentences (
     CHECK ((source_kind = 'source_attested' AND model_provider IS NULL AND model_name IS NULL) OR
            (source_kind = 'ai_generated' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND
             length(trim(model_provider)) BETWEEN 1 AND 256 AND length(trim(model_name)) BETWEEN 1 AND 256)),
-    CHECK (review_status <> 'reviewed' OR (english IS NOT NULL AND pinyin IS NOT NULL))
+    CHECK (review_status <> 'reviewed' OR (traditional IS NOT NULL AND english IS NOT NULL AND pinyin IS NOT NULL))
 );
 
 CREATE TABLE entry_example_sentences (

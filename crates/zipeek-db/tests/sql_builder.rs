@@ -112,10 +112,17 @@ fn verification_queries_use_bounded_parent_groups_and_keyset_pages() {
         }
         .plan()
         .expect("valid bounded verification query");
-        assert_eq!(plan.parameters, vec![json!("parent-a"), json!("parent-b"), json!("previous-key")]);
+        assert_eq!(
+            plan.parameters,
+            vec![json!("parent-a"), json!("parent-b"), json!("previous-key")]
+        );
         assert_eq!(plan.sql.matches('?').count(), plan.parameters.len());
         assert!(plan.sql.contains("WHERE event_id IN (?,?)"));
-        assert!(plan.sql.contains(&format!("AND {} > ? ORDER BY {} LIMIT {limit}", entity.key(), entity.key())));
+        assert!(plan.sql.contains(&format!(
+            "AND {} > ? ORDER BY {} LIMIT {limit}",
+            entity.key(),
+            entity.key()
+        )));
         assert!(!plan.sql.contains("reporting_period"));
     }
     for (entity, event_ids) in [
@@ -125,11 +132,27 @@ fn verification_queries_use_bounded_parent_groups_and_keyset_pages() {
         (AuditEntity::Events, vec![String::new()]),
         (AuditEntity::Events, vec!["a".repeat(161)]),
     ] {
-        assert!(LearningQuery::VerificationRows { entity, event_ids, after: None }.plan().is_err());
+        assert!(
+            LearningQuery::VerificationRows {
+                entity,
+                event_ids,
+                after: None
+            }
+            .plan()
+            .is_err()
+        );
     }
-    let counts = LearningQuery::VerificationCounts.plan().expect("global counts query");
+    let counts = LearningQuery::VerificationCounts
+        .plan()
+        .expect("global counts query");
     assert!(counts.parameters.is_empty());
-    for table in ["learning_events", "learning_attempts", "learning_observations", "learning_games", "learning_study_sets"] {
+    for table in [
+        "learning_events",
+        "learning_attempts",
+        "learning_observations",
+        "learning_games",
+        "learning_study_sets",
+    ] {
         assert!(counts.sql.contains(table));
     }
 }

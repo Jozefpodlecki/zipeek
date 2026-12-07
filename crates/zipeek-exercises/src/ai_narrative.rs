@@ -71,6 +71,12 @@ pub struct NarrativeSettings {
     pub story_pinyin: StoryPinyinVisibility,
     pub reading_pinyin: bool,
     pub conversation_pinyin: bool,
+    #[serde(default = "default_chat_choices")]
+    pub chat_choices: u8,
+}
+
+fn default_chat_choices() -> u8 {
+    3
 }
 
 impl Default for NarrativeSettings {
@@ -82,6 +88,7 @@ impl Default for NarrativeSettings {
             story_pinyin: StoryPinyinVisibility::Never,
             reading_pinyin: false,
             conversation_pinyin: false,
+            chat_choices: default_chat_choices(),
         }
     }
 }
@@ -93,6 +100,9 @@ impl NarrativeSettings {
         }
         if !(MIN_DIALOGUE_TURNS..=MAX_DIALOGUE_TURNS).contains(&self.dialogue_turns) {
             return Err("Dialogue length must be 5 to 10 turns");
+        }
+        if !matches!(self.chat_choices, 2 | 3) {
+            return Err("Complete the Chat requires two or three replies");
         }
         if !(2..=6.min(self.passage_sentences)).contains(&self.story_gaps) {
             return Err("Story gap count must be 2 to 6 and no greater than passage length");
@@ -152,6 +162,48 @@ pub struct DialogueTurn {
 pub struct ConversationPractice {
     pub scenario: String,
     pub turns: Vec<DialogueTurn>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DialogueResponse {
+    pub speaker_text: String,
+    pub speaker_pinyin: String,
+    pub choices: Vec<String>,
+    pub correct_index: u8,
+    pub correct_translation: String,
+    pub explanation: String,
+}
+
+impl DialogueResponse {
+    pub fn validate(&self, choice_count: u8) -> Result<(), &'static str> {
+        if !matches!(choice_count, 2 | 3) || self.choices.len() != usize::from(choice_count) {
+            return Err("Complete the Chat requires the configured number of replies");
+        }
+        self.validate_playable()
+    }
+
+    pub fn validate_playable(&self) -> Result<(), &'static str> {
+        let valid_utterance = |text: &str| {
+            valid_text(text, 200) && text.trim() == text && hanzi_count(text) > 0 && !text.contains('_')
+        };
+        let normalize = |text: &str| {
+            text.chars().filter(|ch| ch.is_alphanumeric()).collect::<String>()
+        };
+        let distinct = self.choices.iter().map(|text| normalize(text)).collect::<std::collections::BTreeSet<_>>();
+        if !valid_utterance(&self.speaker_text)
+            || !(2..=3).contains(&self.choices.len())
+            || usize::from(self.correct_index) >= self.choices.len()
+            || self.choices.iter().any(|text| !valid_utterance(text))
+            || distinct.len() != self.choices.len()
+            || !valid_text(&self.correct_translation, 400)
+            || !valid_text(&self.explanation, 600)
+            || (!self.speaker_pinyin.is_empty() && !valid_story_pinyin(&self.speaker_text, &self.speaker_pinyin))
+        {
+            return Err("Invalid Complete the Chat exchange");
+        }
+        Ok(())
+    }
 }
 
 fn valid_text(text: &str, max_chars: usize) -> bool {

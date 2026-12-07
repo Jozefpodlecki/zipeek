@@ -1124,4 +1124,554 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Direct,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:book",
+        icon: IconData::FONT_AWESOME_SOLID_BOOK,
+        words: &[MappedWord {
+            hanzi: "册子",
+            pinyin: "cè zi",
+            gloss: "booklet",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:book-open",
+        icon: IconData::FONT_AWESOME_SOLID_BOOK_OPEN,
+        words: &[MappedWord {
+            hanzi: "书",
+            pinyin: "shū",
+            gloss: "book",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:briefcase",
+        icon: IconData::FONT_AWESOME_SOLID_BRIEFCASE,
+        words: &[MappedWord {
+            hanzi: "公文包",
+            pinyin: "gōng wén bāo",
+            gloss: "briefcase",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:clipboard-list",
+        icon: IconData::FONT_AWESOME_SOLID_CLIPBOARD_LIST,
+        words: &[MappedWord {
+            hanzi: "清单",
+            pinyin: "qīng dān",
+            gloss: "checklist; list",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:eraser",
+        icon: IconData::FONT_AWESOME_SOLID_ERASER,
+        words: &[MappedWord {
+            hanzi: "橡皮擦",
+            pinyin: "xiàng pí cā",
+            gloss: "eraser",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:graduation-cap",
+        icon: IconData::FONT_AWESOME_SOLID_GRADUATION_CAP,
+        words: &[MappedWord {
+            hanzi: "毕业",
+            pinyin: "bì yè",
+            gloss: "graduate",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:highlighter",
+        icon: IconData::FONT_AWESOME_SOLID_HIGHLIGHTER,
+        words: &[MappedWord {
+            hanzi: "荧光笔",
+            pinyin: "yíng guāng bǐ",
+            gloss: "highlighter",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:pencil",
+        icon: IconData::FONT_AWESOME_SOLID_PENCIL,
+        words: &[MappedWord {
+            hanzi: "铅笔",
+            pinyin: "qiān bǐ",
+            gloss: "pencil",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:ruler",
+        icon: IconData::FONT_AWESOME_SOLID_RULER,
+        words: &[MappedWord {
+            hanzi: "尺子",
+            pinyin: "chǐ zi",
+            gloss: "ruler",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:scroll",
+        icon: IconData::FONT_AWESOME_SOLID_SCROLL,
+        words: &[MappedWord {
+            hanzi: "卷轴",
+            pinyin: "juàn zhóu",
+            gloss: "scroll",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:briefcase",
+        icon: IconData::BOOTSTRAP_BRIEFCASE,
+        words: &[MappedWord {
+            hanzi: "公文包",
+            pinyin: "gōng wén bāo",
+            gloss: "briefcase",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:eraser",
+        icon: IconData::BOOTSTRAP_ERASER,
+        words: &[MappedWord {
+            hanzi: "橡皮擦",
+            pinyin: "xiàng pí cā",
+            gloss: "eraser",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:pencil",
+        icon: IconData::BOOTSTRAP_PENCIL,
+        words: &[MappedWord {
+            hanzi: "铅笔",
+            pinyin: "qiān bǐ",
+            gloss: "pencil",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:curly-braces",
+        icon: IconData::LUCIDE_CURLY_BRACES,
+        words: &[MappedWord {
+            hanzi: "花括号",
+            pinyin: "huā kuò hào",
+            gloss: "curly braces",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:subscript",
+        icon: IconData::LUCIDE_SUBSCRIPT,
+        words: &[MappedWord {
+            hanzi: "下标",
+            pinyin: "xià biāo",
+            gloss: "subscript",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:superscript",
+        icon: IconData::LUCIDE_SUPERSCRIPT,
+        words: &[MappedWord {
+            hanzi: "上标",
+            pinyin: "shàng biāo",
+            gloss: "superscript",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:underline",
+        icon: IconData::LUCIDE_UNDERLINE,
+        words: &[MappedWord {
+            hanzi: "下划线",
+            pinyin: "xià huà xiàn",
+            gloss: "underline",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:clipboard-user",
+        icon: IconData::FONT_AWESOME_SOLID_CLIPBOARD_USER,
+        words: &[MappedWord {
+            hanzi: "档案",
+            pinyin: "dàng àn",
+            gloss: "personal file",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:calculator",
+        icon: IconData::HEROICONS_OUTLINE_CALCULATOR,
+        words: &[MappedWord {
+            hanzi: "计算器",
+            pinyin: "jì suàn qì",
+            gloss: "calculator",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:presentation-chart-line",
+        icon: IconData::HEROICONS_OUTLINE_PRESENTATION_CHART_LINE,
+        words: &[MappedWord {
+            hanzi: "演示",
+            pinyin: "yǎn shì",
+            gloss: "presentation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:presentation-chart-bar",
+        icon: IconData::HEROICONS_OUTLINE_PRESENTATION_CHART_BAR,
+        words: &[MappedWord {
+            hanzi: "演示",
+            pinyin: "yǎn shì",
+            gloss: "presentation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:mortar-board-24",
+        icon: IconData::OCTICONS_MORTAR_BOARD_24,
+        words: &[MappedWord {
+            hanzi: "毕业",
+            pinyin: "bì yè",
+            gloss: "graduation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:italic",
+        icon: IconData::LUCIDE_ITALIC,
+        words: &[MappedWord {
+            hanzi: "斜体",
+            pinyin: "xié tǐ",
+            gloss: "italic type",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:bold",
+        icon: IconData::LUCIDE_BOLD,
+        words: &[MappedWord {
+            hanzi: "粗体",
+            pinyin: "cū tǐ",
+            gloss: "bold type",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:list-ol",
+        icon: IconData::FONT_AWESOME_SOLID_LIST_OL,
+        words: &[MappedWord {
+            hanzi: "编号",
+            pinyin: "biān hào",
+            gloss: "numbering",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:quote-right",
+        icon: IconData::FONT_AWESOME_SOLID_QUOTE_RIGHT,
+        words: &[MappedWord {
+            hanzi: "引号",
+            pinyin: "yǐn hào",
+            gloss: "quotation marks",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:book-bookmark",
+        icon: IconData::FONT_AWESOME_SOLID_BOOK_BOOKMARK,
+        words: &[MappedWord {
+            hanzi: "书签",
+            pinyin: "shū qiān",
+            gloss: "bookmark",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:list-check",
+        icon: IconData::FONT_AWESOME_SOLID_LIST_CHECK,
+        words: &[MappedWord {
+            hanzi: "清单",
+            pinyin: "qīng dān",
+            gloss: "checklist",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:clipboard",
+        icon: IconData::LUCIDE_CLIPBOARD,
+        words: &[MappedWord {
+            hanzi: "写字板",
+            pinyin: "xiě zì bǎn",
+            gloss: "clipboard",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:stickies",
+        icon: IconData::BOOTSTRAP_STICKIES,
+        words: &[MappedWord {
+            hanzi: "便签",
+            pinyin: "biàn qiān",
+            gloss: "sticky notes",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:type-bold",
+        icon: IconData::BOOTSTRAP_TYPE_BOLD,
+        words: &[MappedWord {
+            hanzi: "粗体",
+            pinyin: "cū tǐ",
+            gloss: "bold type",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:type-italic",
+        icon: IconData::BOOTSTRAP_TYPE_ITALIC,
+        words: &[MappedWord {
+            hanzi: "斜体",
+            pinyin: "xié tǐ",
+            gloss: "italic type",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:type-underline",
+        icon: IconData::BOOTSTRAP_TYPE_UNDERLINE,
+        words: &[MappedWord {
+            hanzi: "下划线",
+            pinyin: "xià huà xiàn",
+            gloss: "underline",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-solid:paper-clip",
+        icon: IconData::HEROICONS_SOLID_PAPER_CLIP,
+        words: &[MappedWord {
+            hanzi: "回形针",
+            pinyin: "huí xíng zhēn",
+            gloss: "paper clip",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:book-open",
+        icon: IconData::HEROICONS_OUTLINE_BOOK_OPEN,
+        words: &[MappedWord {
+            hanzi: "书本",
+            pinyin: "shū běn",
+            gloss: "book",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:clipboard-document-list",
+        icon: IconData::HEROICONS_OUTLINE_CLIPBOARD_DOCUMENT_LIST,
+        words: &[MappedWord {
+            hanzi: "清单",
+            pinyin: "qīng dān",
+            gloss: "checklist",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:document-magnifying-glass",
+        icon: IconData::HEROICONS_OUTLINE_DOCUMENT_MAGNIFYING_GLASS,
+        words: &[MappedWord {
+            hanzi: "查阅",
+            pinyin: "chá yuè",
+            gloss: "consult a document",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:table-cells",
+        icon: IconData::HEROICONS_OUTLINE_TABLE_CELLS,
+        words: &[MappedWord {
+            hanzi: "表格",
+            pinyin: "biǎo gé",
+            gloss: "table",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "heroicons-outline:clipboard-document-check",
+        icon: IconData::HEROICONS_OUTLINE_CLIPBOARD_DOCUMENT_CHECK,
+        words: &[MappedWord {
+            hanzi: "核对",
+            pinyin: "hé duì",
+            gloss: "check against a list",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:rectangle-list",
+        icon: IconData::FONT_AWESOME_SOLID_RECTANGLE_LIST,
+        words: &[MappedWord {
+            hanzi: "清单",
+            pinyin: "qīng dān",
+            gloss: "list",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:clipboard-edit",
+        icon: IconData::LUCIDE_CLIPBOARD_EDIT,
+        words: &[MappedWord {
+            hanzi: "记录",
+            pinyin: "jì lù",
+            gloss: "record in writing",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:list-ordered-24",
+        icon: IconData::OCTICONS_LIST_ORDERED_24,
+        words: &[MappedWord {
+            hanzi: "序号",
+            pinyin: "xù hào",
+            gloss: "sequence number",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:journal-bookmark",
+        icon: IconData::BOOTSTRAP_JOURNAL_BOOKMARK,
+        words: &[MappedWord {
+            hanzi: "笔记本",
+            pinyin: "bǐ jì běn",
+            gloss: "notebook",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:text-wrap",
+        icon: IconData::BOOTSTRAP_TEXT_WRAP,
+        words: &[MappedWord {
+            hanzi: "换行",
+            pinyin: "huàn háng",
+            gloss: "line wrapping",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:file-font",
+        icon: IconData::BOOTSTRAP_FILE_FONT,
+        words: &[MappedWord {
+            hanzi: "字体",
+            pinyin: "zì tǐ",
+            gloss: "typeface; font",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:journal-richtext",
+        icon: IconData::BOOTSTRAP_JOURNAL_RICHTEXT,
+        words: &[MappedWord {
+            hanzi: "笔记",
+            pinyin: "bǐ jì",
+            gloss: "written notes",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:quote",
+        icon: IconData::BOOTSTRAP_QUOTE,
+        words: &[MappedWord {
+            hanzi: "引用",
+            pinyin: "yǐn yòng",
+            gloss: "quote",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:spellcheck",
+        icon: IconData::BOOTSTRAP_SPELLCHECK,
+        words: &[MappedWord {
+            hanzi: "拼写",
+            pinyin: "pīn xiě",
+            gloss: "spelling",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:blockquote-left",
+        icon: IconData::BOOTSTRAP_BLOCKQUOTE_LEFT,
+        words: &[MappedWord {
+            hanzi: "引语",
+            pinyin: "yǐn yǔ",
+            gloss: "quotation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:chat-quote",
+        icon: IconData::BOOTSTRAP_CHAT_QUOTE,
+        words: &[MappedWord {
+            hanzi: "引语",
+            pinyin: "yǐn yǔ",
+            gloss: "quotation",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:journals",
+        icon: IconData::BOOTSTRAP_JOURNALS,
+        words: &[MappedWord {
+            hanzi: "笔记本",
+            pinyin: "bǐ jì běn",
+            gloss: "notebooks",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:sticky",
+        icon: IconData::BOOTSTRAP_STICKY,
+        words: &[MappedWord {
+            hanzi: "便签",
+            pinyin: "biàn qiān",
+            gloss: "sticky note",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:typography-16",
+        icon: IconData::OCTICONS_TYPOGRAPHY_16,
+        words: &[MappedWord {
+            hanzi: "排版",
+            pinyin: "pái bǎn",
+            gloss: "typesetting",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:file-badge",
+        icon: IconData::LUCIDE_FILE_BADGE,
+        words: &[MappedWord {
+            hanzi: "证书",
+            pinyin: "zhèng shū",
+            gloss: "certificate",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:layout-list",
+        icon: IconData::LUCIDE_LAYOUT_LIST,
+        words: &[MappedWord {
+            hanzi: "清单",
+            pinyin: "qīng dān",
+            gloss: "list",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

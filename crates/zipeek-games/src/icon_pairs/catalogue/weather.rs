@@ -880,4 +880,354 @@ pub(super) const ASSOCIATIONS: &[IconAssociation] = &[
             kind: AssociationKind::Conceptual,
         }],
     },
+    IconAssociation {
+        key: "font-awesome-solid:cloud-rain",
+        icon: IconData::FONT_AWESOME_SOLID_CLOUD_RAIN,
+        words: &[MappedWord {
+            hanzi: "雨",
+            pinyin: "yǔ",
+            gloss: "rain",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:rainbow",
+        icon: IconData::FONT_AWESOME_SOLID_RAINBOW,
+        words: &[MappedWord {
+            hanzi: "彩虹",
+            pinyin: "cǎi hóng",
+            gloss: "rainbow",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:thermometer",
+        icon: IconData::FONT_AWESOME_SOLID_THERMOMETER,
+        words: &[MappedWord {
+            hanzi: "温度计",
+            pinyin: "wēn dù jì",
+            gloss: "thermometer",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:cloudy",
+        icon: IconData::LUCIDE_CLOUDY,
+        words: &[MappedWord {
+            hanzi: "阴云",
+            pinyin: "yīn yún",
+            gloss: "overcast clouds",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:droplets",
+        icon: IconData::LUCIDE_DROPLETS,
+        words: &[MappedWord {
+            hanzi: "水珠",
+            pinyin: "shuǐ zhū",
+            gloss: "water droplets",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:tornado",
+        icon: IconData::BOOTSTRAP_TORNADO,
+        words: &[MappedWord {
+            hanzi: "龙卷风",
+            pinyin: "lóng juǎn fēng",
+            gloss: "tornado",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:tsunami",
+        icon: IconData::BOOTSTRAP_TSUNAMI,
+        words: &[MappedWord {
+            hanzi: "海啸",
+            pinyin: "hǎi xiào",
+            gloss: "tsunami",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:hurricane",
+        icon: IconData::BOOTSTRAP_HURRICANE,
+        words: &[MappedWord {
+            hanzi: "飓风",
+            pinyin: "jù fēng",
+            gloss: "hurricane",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:droplet",
+        icon: IconData::FONT_AWESOME_SOLID_DROPLET,
+        words: &[MappedWord {
+            hanzi: "水滴",
+            pinyin: "shuǐ dī",
+            gloss: "water droplet",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:snowflake",
+        icon: IconData::FONT_AWESOME_SOLID_SNOWFLAKE,
+        words: &[MappedWord {
+            hanzi: "雪花",
+            pinyin: "xuě huā",
+            gloss: "snowflake",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:thermometer-snow",
+        icon: IconData::BOOTSTRAP_THERMOMETER_SNOW,
+        words: &[MappedWord {
+            hanzi: "低温",
+            pinyin: "dī wēn",
+            gloss: "low temperature",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:thermometer-sun",
+        icon: IconData::BOOTSTRAP_THERMOMETER_SUN,
+        words: &[MappedWord {
+            hanzi: "高温",
+            pinyin: "gāo wēn",
+            gloss: "high temperature",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:cloud-sun-rain",
+        icon: IconData::FONT_AWESOME_SOLID_CLOUD_SUN_RAIN,
+        words: &[MappedWord {
+            hanzi: "太阳雨",
+            pinyin: "tài yáng yǔ",
+            gloss: "sunshower",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:house-flood-water-circle-arrow-right",
+        icon: IconData::FONT_AWESOME_SOLID_HOUSE_FLOOD_WATER_CIRCLE_ARROW_RIGHT,
+        words: &[MappedWord {
+            hanzi: "水灾",
+            pinyin: "shuǐ zāi",
+            gloss: "flood disaster",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:tornado",
+        icon: IconData::FONT_AWESOME_SOLID_TORNADO,
+        words: &[MappedWord {
+            hanzi: "龙卷风",
+            pinyin: "lóng juǎn fēng",
+            gloss: "tornado",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cloud-rain-heavy",
+        icon: IconData::BOOTSTRAP_CLOUD_RAIN_HEAVY,
+        words: &[MappedWord {
+            hanzi: "暴雨",
+            pinyin: "bào yǔ",
+            gloss: "torrential rain",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cloud-drizzle",
+        icon: IconData::BOOTSTRAP_CLOUD_DRIZZLE,
+        words: &[MappedWord {
+            hanzi: "毛毛雨",
+            pinyin: "máo mao yǔ",
+            gloss: "drizzle",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cloud-hail",
+        icon: IconData::BOOTSTRAP_CLOUD_HAIL,
+        words: &[MappedWord {
+            hanzi: "冰雹",
+            pinyin: "bīng báo",
+            gloss: "hail",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cloud-lightning-rain-fill",
+        icon: IconData::BOOTSTRAP_CLOUD_LIGHTNING_RAIN_FILL,
+        words: &[MappedWord {
+            hanzi: "雷雨",
+            pinyin: "léi yǔ",
+            gloss: "thunderstorm",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:cloud-sun",
+        icon: IconData::FONT_AWESOME_SOLID_CLOUD_SUN,
+        words: &[MappedWord {
+            hanzi: "多云",
+            pinyin: "duō yún",
+            gloss: "cloudy",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:fire-flame-curved",
+        icon: IconData::FONT_AWESOME_SOLID_FIRE_FLAME_CURVED,
+        words: &[MappedWord {
+            hanzi: "火焰",
+            pinyin: "huǒ yàn",
+            gloss: "flame",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:temperature-empty",
+        icon: IconData::FONT_AWESOME_SOLID_TEMPERATURE_EMPTY,
+        words: &[MappedWord {
+            hanzi: "低温",
+            pinyin: "dī wēn",
+            gloss: "low temperature",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:temperature-full",
+        icon: IconData::FONT_AWESOME_SOLID_TEMPERATURE_FULL,
+        words: &[MappedWord {
+            hanzi: "高温",
+            pinyin: "gāo wēn",
+            gloss: "high temperature",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:snow",
+        icon: IconData::BOOTSTRAP_SNOW,
+        words: &[MappedWord {
+            hanzi: "雪花",
+            pinyin: "xuě huā",
+            gloss: "snowflake",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:wind",
+        icon: IconData::BOOTSTRAP_WIND,
+        words: &[MappedWord {
+            hanzi: "风",
+            pinyin: "fēng",
+            gloss: "wind",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:water",
+        icon: IconData::BOOTSTRAP_WATER,
+        words: &[MappedWord {
+            hanzi: "水波",
+            pinyin: "shuǐ bō",
+            gloss: "water waves",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "feather:cloud-drizzle",
+        icon: IconData::FEATHER_CLOUD_DRIZZLE,
+        words: &[MappedWord {
+            hanzi: "毛毛雨",
+            pinyin: "máo mao yǔ",
+            gloss: "drizzle",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "feather:cloud-lightning",
+        icon: IconData::FEATHER_CLOUD_LIGHTNING,
+        words: &[MappedWord {
+            hanzi: "雷雨",
+            pinyin: "léi yǔ",
+            gloss: "thunderstorm",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "octicons:flame-24",
+        icon: IconData::OCTICONS_FLAME_24,
+        words: &[MappedWord {
+            hanzi: "火焰",
+            pinyin: "huǒ yàn",
+            gloss: "flame",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "lucide:cloud-moon-rain",
+        icon: IconData::LUCIDE_CLOUD_MOON_RAIN,
+        words: &[MappedWord {
+            hanzi: "雨夜",
+            pinyin: "yǔ yè",
+            gloss: "rainy night",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bolt-lightning",
+        icon: IconData::FONT_AWESOME_SOLID_BOLT_LIGHTNING,
+        words: &[MappedWord {
+            hanzi: "闪电",
+            pinyin: "shǎn diàn",
+            gloss: "lightning",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:snow-3",
+        icon: IconData::BOOTSTRAP_SNOW_3,
+        words: &[MappedWord {
+            hanzi: "雪花",
+            pinyin: "xuě huā",
+            gloss: "snowflake",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cloud-moon",
+        icon: IconData::BOOTSTRAP_CLOUD_MOON,
+        words: &[MappedWord {
+            hanzi: "多云",
+            pinyin: "duō yún",
+            gloss: "cloudy",
+            kind: AssociationKind::Conceptual,
+        }],
+    },
+    IconAssociation {
+        key: "bootstrap:cloud-fog-2",
+        icon: IconData::BOOTSTRAP_CLOUD_FOG_2,
+        words: &[MappedWord {
+            hanzi: "雾",
+            pinyin: "wù",
+            gloss: "fog",
+            kind: AssociationKind::Direct,
+        }],
+    },
+    IconAssociation {
+        key: "font-awesome-solid:bolt",
+        icon: IconData::FONT_AWESOME_SOLID_BOLT,
+        words: &[MappedWord {
+            hanzi: "闪电",
+            pinyin: "shǎn diàn",
+            gloss: "lightning",
+            kind: AssociationKind::Direct,
+        }],
+    },
 ];

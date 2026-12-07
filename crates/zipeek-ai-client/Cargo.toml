@@ -12,7 +12,7 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 futures-util = { workspace = true }
 reqwest = { workspace = true }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
-zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }

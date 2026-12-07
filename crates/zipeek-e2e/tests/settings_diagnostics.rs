@@ -269,7 +269,9 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
         .click("[data-debug-tab='Learning Simulator']")
         .await?;
     driver.element("[data-learning-simulator]").await?;
-    let workflow = driver.element("nav[aria-label='Simulation workflow']").await?;
+    let workflow = driver
+        .element("nav[aria-label='Simulation workflow']")
+        .await?;
     zipeek_e2e::e2e_ensure!(!workflow.text().await?.contains("Recording"));
     zipeek_e2e::e2e_ensure!(
         !driver
@@ -315,9 +317,7 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     );
     zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-status]").await?);
 
-    driver
-        .click_with_text("button", "Small scenario")
-        .await?;
+    driver.click_with_text("button", "Small scenario").await?;
     driver
         .click_with_text("nav[aria-label='Simulation workflow'] button", "Timing")
         .await?;
@@ -389,7 +389,12 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
             .await?
     );
     zipeek_e2e::e2e_ensure!(
-        driver.element("[data-simulator-combined-progress] [aria-label='Simulation progress']").await?.text().await?.contains("0%")
+        driver
+            .element("[data-simulator-combined-progress] [aria-label='Simulation progress']")
+            .await?
+            .text()
+            .await?
+            .contains("0%")
     );
     zipeek_e2e::e2e_ensure!(
         driver
@@ -409,7 +414,11 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     driver
         .click_with_text("nav[aria-label='Report sections'] button", "Performance")
         .await?;
-    zipeek_e2e::e2e_ensure!(!driver.is_present("nav[aria-label='Performance sections']").await?);
+    zipeek_e2e::e2e_ensure!(
+        !driver
+            .is_present("nav[aria-label='Performance sections']")
+            .await?
+    );
     zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-responsiveness]").await?);
     driver.click("[data-simulator-performance-toggle]").await?;
     driver.element("[data-simulator-responsiveness]").await?;
@@ -424,7 +433,12 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     );
     zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-status]").await?);
     zipeek_e2e::e2e_ensure_eq!(
-        driver.element("[data-simulator-toolbar] button[aria-label='Open execution report']").await?.attr("title").await?.as_deref(),
+        driver
+            .element("[data-simulator-toolbar] button[aria-label='Open execution report']")
+            .await?
+            .attr("title")
+            .await?
+            .as_deref(),
         Some("Execution report · Failed")
     );
     ctx.checkpoint("simulator-preflight-failure-before-replacement")
@@ -459,10 +473,16 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
 async fn simulator_small_run_completes_without_audit(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/debug").await?;
-    driver.click("[data-debug-tab='Learning Simulator']").await?;
+    driver
+        .click("[data-debug-tab='Learning Simulator']")
+        .await?;
     driver.click_with_text("button", "Small scenario").await?;
-    driver.click("button[aria-label='Run learning simulator']").await?;
-    driver.click("[data-confirm-action='simulator-run']").await?;
+    driver
+        .click("button[aria-label='Run learning simulator']")
+        .await?;
+    driver
+        .click("[data-confirm-action='simulator-run']")
+        .await?;
     driver
         .query_wait_single(
             "[data-simulator-execution][data-simulator-stage='Complete']",
@@ -470,32 +490,61 @@ async fn simulator_small_run_completes_without_audit(ctx: ScenarioContext) -> Ha
             std::time::Duration::from_millis(250),
         )
         .await?;
-    let progress = driver.element("[data-simulator-combined-progress] [aria-label='Simulation progress']").await?;
-    zipeek_e2e::e2e_ensure_eq!(progress.attr("aria-valuenow").await?.as_deref(), Some("100"));
+    let progress = driver
+        .element("[data-simulator-combined-progress] [aria-label='Simulation progress']")
+        .await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        progress.attr("aria-valuenow").await?.as_deref(),
+        Some("100")
+    );
     zipeek_e2e::e2e_ensure!(progress.text().await?.contains("100%"));
-    zipeek_e2e::e2e_ensure!(!driver.is_present("[aria-label='Current batch work units']").await?);
+    zipeek_e2e::e2e_ensure!(
+        !driver
+            .is_present("[aria-label='Current batch work units']")
+            .await?
+    );
     zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-error]").await?);
-    zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-verification-metrics]").await?);
-    driver.click_with_text("nav[aria-label='Report sections'] button", "Overview").await?;
+    zipeek_e2e::e2e_ensure!(
+        !driver
+            .is_present("[data-simulator-verification-metrics]")
+            .await?
+    );
+    driver
+        .click_with_text("nav[aria-label='Report sections'] button", "Overview")
+        .await?;
     let table = driver.element("[data-simulator-execution] table").await?;
     let text = table.text().await?;
     zipeek_e2e::e2e_ensure!(text.contains("Committed") && !text.contains("Verified"));
-    driver.click_with_text("nav[aria-label='Report sections'] button", "Diagnostics").await?;
+    driver
+        .click_with_text("nav[aria-label='Report sections'] button", "Diagnostics")
+        .await?;
     let trace = driver.element("[data-simulator-run-log]").await?;
     driver.click("[data-simulator-run-log] summary").await?;
     let trace_text = trace.text().await?;
     zipeek_e2e::e2e_ensure!(trace_text.contains("All recording batches committed"));
     zipeek_e2e::e2e_ensure!(!trace_text.contains("Verifying"));
-    driver.click_with_text("nav[aria-label='Report sections'] button", "Exercises").await?;
+    driver
+        .click_with_text("nav[aria-label='Report sections'] button", "Exercises")
+        .await?;
     driver.element("[data-simulator-outcomes]").await?;
-    driver.click_with_text("[data-simulator-outcomes] button", "Accuracy").await?;
+    driver
+        .click_with_text("[data-simulator-outcomes] button", "Accuracy")
+        .await?;
     zipeek_e2e::e2e_ensure_eq!(
-        driver.query_with_text("[data-simulator-outcomes] button", "Accuracy").await?.attr("aria-pressed").await?.as_deref(),
+        driver
+            .query_with_text("[data-simulator-outcomes] button", "Accuracy")
+            .await?
+            .attr("aria-pressed")
+            .await?
+            .as_deref(),
         Some("true")
     );
-    driver.click("dialog[data-context-drawer] button[aria-label='Close']").await?;
+    driver
+        .click("dialog[data-context-drawer] button[aria-label='Close']")
+        .await?;
     zipeek_e2e::e2e_ensure!(!driver.is_present("[data-simulator-status]").await?);
-    ctx.checkpoint("simulator-committed-without-post-recording-audit").await?;
+    ctx.checkpoint("simulator-committed-without-post-recording-audit")
+        .await?;
     Ok(())
 }
 

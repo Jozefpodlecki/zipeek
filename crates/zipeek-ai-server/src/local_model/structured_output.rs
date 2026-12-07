@@ -45,7 +45,7 @@ mod tests {
     #[test]
     fn validates_complete_json_across_streamed_chunks() {
         let mut output = StructuredOutput::new(GenerationFormat::Matching);
-        output.append(r#"{"words":[{"hanzi":"猫","pinyin":"māo","meaning":"#);
+        output.append(r#"{"words":[{"hanzi":"猫","meaning":"#);
         assert!(output.validate().is_err());
         output.append(r#""cat"}]}"#);
         assert!(output.validate().is_ok());

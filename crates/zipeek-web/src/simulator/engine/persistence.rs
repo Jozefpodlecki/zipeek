@@ -1,5 +1,5 @@
 use super::{
-    recording::EventPersistence, evidence::encode_practice_event, identity::SimulatorCatalogue,
+    evidence::encode_practice_event, identity::SimulatorCatalogue, recording::EventPersistence,
 };
 use crate::statistics::LearningHistoryError;
 use thiserror::Error;

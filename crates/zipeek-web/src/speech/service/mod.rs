@@ -25,8 +25,8 @@ use crate::shared::notifications::SpeechNotifications;
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
 pub use pronunciation::{PreparedPronunciation, PronunciationSource};
-use recorded::RecordedSpeechService;
 pub use recorded::RecordedAudioStatus;
+use recorded::RecordedSpeechService;
 pub use state::PlaybackTicket;
 use state::SpeechState;
 

@@ -479,9 +479,30 @@ mod tests {
     #[test]
     fn general_mapping_pass_02_supports_compatible_rounds() {
         let spellings = [
-            "泡温泉", "肖像", "试管", "长方形", "浴盆", "身份证", "药瓶", "正方形",
-            "拍手", "坐便器", "小麦", "轮渡", "大虾", "台阶", "玻璃杯", "露珠",
-            "药丸", "猫咪", "磁石", "电筒", "客机", "书本", "落日", "犬",
+            "泡温泉",
+            "肖像",
+            "试管",
+            "长方形",
+            "浴盆",
+            "身份证",
+            "药瓶",
+            "正方形",
+            "拍手",
+            "坐便器",
+            "小麦",
+            "轮渡",
+            "大虾",
+            "台阶",
+            "玻璃杯",
+            "露珠",
+            "药丸",
+            "猫咪",
+            "磁石",
+            "电筒",
+            "客机",
+            "书本",
+            "落日",
+            "犬",
         ];
         let restricted: Vec<_> = pool()
             .into_iter()
@@ -496,9 +517,12 @@ mod tests {
                         candidate.association.icon_key,
                         candidate.association.hanzi,
                     ));
-                    assert!(selected.iter().enumerate().all(|(other, word)| {
-                        index == other || compatible(candidate, word)
-                    }));
+                    assert!(
+                        selected
+                            .iter()
+                            .enumerate()
+                            .all(|(other, word)| { index == other || compatible(candidate, word) })
+                    );
                 }
             }
         }
@@ -507,15 +531,56 @@ mod tests {
     #[test]
     fn general_mapping_pass_03_supports_compatible_rounds() {
         let spellings = [
-            "边框", "接口", "水烟壶", "止咳", "办公楼", "音响设备",
-            "浏览器", "镜像", "犬只", "鼓点", "音频", "签署",
-            "裁决", "病患", "证件", "救急", "消音", "校舍",
-            "匙", "凋谢", "牙", "魔术棒", "货仓", "太极图",
-            "对齐", "双向", "床铺", "入睡", "阅览", "楼宇",
-            "年月", "车子", "钟表", "淋雨", "飘雪", "听觉",
-            "耳", "文本", "保密", "全世界", "井号", "爱心",
-            "叶", "无语", "减号", "乐音", "呼出", "手机",
-            "铁路线", "检修",
+            "边框",
+            "接口",
+            "水烟壶",
+            "止咳",
+            "办公楼",
+            "音响设备",
+            "浏览器",
+            "镜像",
+            "犬只",
+            "鼓点",
+            "音频",
+            "签署",
+            "裁决",
+            "病患",
+            "证件",
+            "救急",
+            "消音",
+            "校舍",
+            "匙",
+            "凋谢",
+            "牙",
+            "魔术棒",
+            "货仓",
+            "太极图",
+            "对齐",
+            "双向",
+            "床铺",
+            "入睡",
+            "阅览",
+            "楼宇",
+            "年月",
+            "车子",
+            "钟表",
+            "淋雨",
+            "飘雪",
+            "听觉",
+            "耳",
+            "文本",
+            "保密",
+            "全世界",
+            "井号",
+            "爱心",
+            "叶",
+            "无语",
+            "减号",
+            "乐音",
+            "呼出",
+            "手机",
+            "铁路线",
+            "检修",
         ];
         let restricted: Vec<_> = pool()
             .into_iter()
@@ -530,9 +595,12 @@ mod tests {
                         candidate.association.icon_key,
                         candidate.association.hanzi,
                     ));
-                    assert!(selected.iter().enumerate().all(|(other, word)| {
-                        index == other || compatible(candidate, word)
-                    }));
+                    assert!(
+                        selected
+                            .iter()
+                            .enumerate()
+                            .all(|(other, word)| { index == other || compatible(candidate, word) })
+                    );
                 }
             }
         }
@@ -541,10 +609,30 @@ mod tests {
     #[test]
     fn general_mapping_pass_04_supports_compatible_rounds() {
         let spellings = [
-            "电传", "病毒学", "绘图", "下锚", "座椅", "读书人",
-            "快照", "迷雾", "雨势", "裁切", "王权", "软饮料",
-            "色子", "赠礼", "无穷大", "月色", "百分号", "刻度",
-            "阳光", "体温", "载货", "打伞", "劲风", "扳钳",
+            "电传",
+            "病毒学",
+            "绘图",
+            "下锚",
+            "座椅",
+            "读书人",
+            "快照",
+            "迷雾",
+            "雨势",
+            "裁切",
+            "王权",
+            "软饮料",
+            "色子",
+            "赠礼",
+            "无穷大",
+            "月色",
+            "百分号",
+            "刻度",
+            "阳光",
+            "体温",
+            "载货",
+            "打伞",
+            "劲风",
+            "扳钳",
         ];
         let restricted: Vec<_> = pool()
             .into_iter()
@@ -559,9 +647,12 @@ mod tests {
                         candidate.association.icon_key,
                         candidate.association.hanzi,
                     ));
-                    assert!(selected.iter().enumerate().all(|(other, word)| {
-                        index == other || compatible(candidate, word)
-                    }));
+                    assert!(
+                        selected
+                            .iter()
+                            .enumerate()
+                            .all(|(other, word)| { index == other || compatible(candidate, word) })
+                    );
                 }
             }
         }
