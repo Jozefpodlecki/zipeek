@@ -1,4 +1,4 @@
-use crate::{validate_schema, validate_value};
+use crate::{ToolOutcome, ToolRejection, validate_schema, validate_value};
 use futures_util::future::{
     AbortHandle, AbortRegistration, Abortable, Either, LocalBoxFuture, select,
 };
@@ -8,11 +8,12 @@ use std::{
     future::Future,
     rc::Rc,
 };
-use zipeek_ai_client::{AiClient, AiClientError, ToolTurnRequest};
+use zipeek_ai_client::{AiClient, AiClientError, RealtimeReasoningMode, ToolTurnOutcome, ToolTurnRequest};
+use tracing::Instrument;
 use zipeek_ai_protocol::tool_calling::validate_tools;
-use zipeek_ai_protocol::tool_calling::{ToolChoice, ToolDefinition, ToolFinishReason, ToolMessage};
+use zipeek_ai_protocol::tool_calling::{ToolChoice, ToolDefinition, ToolFinishReason, ToolMessage, ToolMode};
 
-type Handler = Rc<dyn Fn(Value) -> LocalBoxFuture<'static, Result<Value, AiClientError>>>;
+type Handler = Rc<dyn Fn(Value) -> LocalBoxFuture<'static, Result<ToolOutcome, AiClientError>>>;
 
 #[derive(Default)]
 pub struct ToolRegistry {
@@ -29,16 +30,33 @@ impl ToolRegistry {
         F: Fn(Value) -> Fut + 'static,
         Fut: Future<Output = Result<Value, AiClientError>> + 'static,
     {
+        self.register_with_rejections(definition, move |value| {
+            let future = handler(value);
+            async move { future.await.map(ToolOutcome::Success) }
+        })
+    }
+
+    /// Register a read-only handler that can reject a correctable request without
+    /// disguising it as successful evidence. Ordinary sessions still fail on rejection.
+    pub fn register_with_rejections<F, Fut>(
+        &mut self,
+        definition: ToolDefinition,
+        handler: F,
+    ) -> Result<(), AiClientError>
+    where
+        F: Fn(Value) -> Fut + 'static,
+        Fut: Future<Output = Result<ToolOutcome, AiClientError>> + 'static,
+    {
         let name = definition.function.name.clone();
         validate_schema(&definition.function.parameters)
-            .map_err(|error| AiClientError(error.to_string()))?;
+            .map_err(AiClientError::Contract)?;
         if self.tools.contains_key(&name) {
-            return Err(AiClientError("Tool handler is already registered".into()));
+            return Err(AiClientError::Message("Tool handler is already registered".into()));
         }
         let mut definitions = self.definitions();
         definitions.push(definition.clone());
         validate_tools(&definitions, &ToolChoice::default())
-            .map_err(|error| AiClientError(error.to_string()))?;
+            .map_err(AiClientError::Contract)?;
         self.tools.insert(
             name,
             (definition, Rc::new(move |value| Box::pin(handler(value)))),
@@ -73,11 +91,31 @@ impl Default for ToolExecutionLimits {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct ToolSessionOptions {
+    pub streaming: bool,
+    pub max_completion_tokens: u32,
+    pub reasoning: Option<RealtimeReasoningMode>,
+    pub require_initial_tool: bool,
+    pub retry_empty_turn: bool,
+    pub context_budget: Option<zipeek_ai_client::ContextBudget>,
+}
+
+impl Default for ToolSessionOptions {
+    fn default() -> Self {
+        Self {
+            streaming: true, max_completion_tokens: 2048, reasoning: None,
+            require_initial_tool: false, retry_empty_turn: false, context_budget: None,
+        }
+    }
+}
+
 pub struct ToolSessionRequest<'a> {
     pub messages: Vec<ToolMessage>,
     pub registry: &'a ToolRegistry,
     pub api_key: &'a str,
     pub limits: ToolExecutionLimits,
+    pub options: ToolSessionOptions,
 }
 
 #[derive(Clone)]
@@ -96,36 +134,55 @@ impl ToolCancellation {
     }
 }
 
-pub struct ToolSessionResult<T> {
-    pub value: T,
-    pub tool_calls: usize,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToolSessionTermination {
+    FinalText,
+    EmptyStopAfterTools,
+    NoSupplementaryEvidence,
+    EvidenceBudgetReached,
 }
 
-pub async fn run_session<T, F, D>(
+pub struct ToolSessionResult<T> {
+    pub value: T,
+    /// Successful invocations; rejected requests never count as evidence.
+    pub tool_calls: usize,
+    pub rejected_calls: usize,
+    pub history: Vec<ToolMessage>,
+    pub termination: ToolSessionTermination,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CompletionPolicy {
+    FinalText,
+    Evidence,
+    SupplementaryEvidence,
+}
+
+pub(super) async fn run_session<T, F, D>(
     client: &AiClient,
     request: ToolSessionRequest<'_>,
     cancellation: ToolRunRegistration,
     deadline: D,
+    policy: CompletionPolicy,
     validate_final: F,
 ) -> Result<ToolSessionResult<T>, AiClientError>
 where
     F: FnOnce(&str) -> Result<T, AiClientError>,
     D: Future<Output = ()>,
 {
-    let execution = Abortable::new(execute(client, request, validate_final), cancellation.0);
+    let execution = Abortable::new(execute(client, request, policy, validate_final), cancellation.0);
     match select(Box::pin(execution), Box::pin(deadline)).await {
         Either::Left((result, _)) => {
-            result.map_err(|_| AiClientError("AI tool execution cancelled".into()))?
+            result.map_err(|_| AiClientError::Cancelled)?
         }
-        Either::Right(((), _)) => Err(AiClientError(
-            "AI tool execution exceeded its deadline".into(),
-        )),
+        Either::Right(((), _)) => Err(AiClientError::Deadline),
     }
 }
 
 async fn execute<T, F>(
     client: &AiClient,
     request: ToolSessionRequest<'_>,
+    policy: CompletionPolicy,
     validate_final: F,
 ) -> Result<ToolSessionResult<T>, AiClientError>
 where
@@ -139,112 +196,259 @@ where
         || limits.max_total_bytes == 0
         || limits.max_total_bytes > 256 * 1024
     {
-        return Err(AiClientError("AI tool execution limits are invalid".into()));
+        return Err(AiClientError::Message("AI tool execution limits are invalid".into()));
     }
     let definitions = request.registry.definitions();
+    let definition_bytes = serde_json::to_vec(&definitions)
+        .map_err(|_| AiClientError::Message("Cannot encode tool definitions".into()))?.len();
+    let options = request.options;
+    let mut empty_retry_available = options.retry_empty_turn;
+    tracing::info!(tool_count = definitions.len(), definition_bytes,
+        max_rounds = limits.max_rounds, max_calls = limits.max_calls,
+        max_result_bytes = limits.max_result_bytes, max_context_bytes = limits.max_total_bytes,
+        output_tokens = options.max_completion_tokens, completion_policy = ?policy,
+        "Starting tool session");
     let mut messages = request.messages;
+    let initial_len = messages.len();
+    let compact = policy != CompletionPolicy::FinalText && options.context_budget.is_some();
     let mut calls = 0;
+    let mut rejected = 0;
     let mut seen_ids: BTreeSet<_> = messages
         .iter()
         .flat_map(|message| message.tool_calls.iter().map(|call| call.id.clone()))
         .collect();
     let mut seen_requests = BTreeSet::new();
     for round in 0..=limits.max_rounds {
-        let context_bytes = serde_json::to_vec(&messages)
-            .map_err(|_| AiClientError("Cannot encode tool context".into()))?
-            .len();
-        if context_bytes > limits.max_total_bytes {
-            return Err(AiClientError(
-                "AI tool execution exceeded its context byte budget".into(),
-            ));
+        if compact && calls > 0 && (round >= limits.max_rounds || calls + rejected >= limits.max_calls) {
+            tracing::info!(tool_calls = calls, rejected_calls = rejected, "Evidence collection reached its configured invocation budget");
+            return Ok(ToolSessionResult {
+                value: validate_final("")?, tool_calls: calls, rejected_calls: rejected,
+                history: messages, termination: ToolSessionTermination::EvidenceBudgetReached,
+            });
         }
-        let turn = client
-            .complete_tool_turn(
-                ToolTurnRequest::new(&messages, &definitions),
-                request.api_key,
-                |_| {},
-            )
-            .await?;
-        if context_bytes.saturating_add(
+        let working = crate::context::prepare(&messages, initial_len, &definitions,
+            limits.max_total_bytes, options.context_budget, options.max_completion_tokens, compact)?;
+        let Some(mut working) = working else {
+            if compact && calls > 0 {
+                tracing::info!(tool_calls = calls, "Evidence context budget reached; retaining completed lookups");
+                return Ok(ToolSessionResult {
+                    value: validate_final("")?, tool_calls: calls, rejected_calls: rejected,
+                    history: messages, termination: ToolSessionTermination::EvidenceBudgetReached,
+                });
+            }
+            return Err(AiClientError::Message("AI tool context exceeds configured input budget".into()));
+        };
+        let context_bytes = working.bytes;
+        tracing::info!(round = round + 1, calls_so_far = calls, rejected_calls = rejected,
+            context_bytes, definition_bytes, estimated_input_tokens = ?working.estimated_tokens,
+            input_token_limit = ?working.input_limit, compacted_rounds = working.omitted_rounds,
+            compacted_assistant_prose = working.omitted_assistant_prose,
+            "Requesting tool round");
+        let turn = loop {
+            let mut turn_request = ToolTurnRequest::new(&working.messages, &definitions);
+            turn_request.streaming = options.streaming;
+            turn_request.max_completion_tokens = options.max_completion_tokens;
+            turn_request.reasoning = options.reasoning;
+            if options.require_initial_tool && round == 0 {
+                turn_request.tool_choice = ToolChoice::Mode(ToolMode::Required);
+            }
+            let result = client.complete_tool_turn_outcome(turn_request, request.api_key, |_| {})
+                .instrument(tracing::info_span!("tool_round", round = round + 1))
+                .await;
+            let result = match result {
+                Ok(ToolTurnOutcome::EmptyStop) if policy != CompletionPolicy::FinalText && calls > 0 => {
+                    tracing::info!(rounds = round + 1, tool_calls = calls, rejected_calls = rejected,
+                        termination = ?ToolSessionTermination::EmptyStopAfterTools,
+                        "Evidence collection completed without a prose conclusion; retaining correlated tool results");
+                    return Ok(ToolSessionResult {
+                        value: validate_final("")?,
+                        tool_calls: calls,
+                        rejected_calls: rejected,
+                        history: messages,
+                        termination: ToolSessionTermination::EmptyStopAfterTools,
+                    });
+                }
+                Ok(ToolTurnOutcome::EmptyStop)
+                    if policy == CompletionPolicy::SupplementaryEvidence && calls == 0 && rejected == 0 =>
+                {
+                    tracing::warn!(rounds = round + 1, termination = ?ToolSessionTermination::NoSupplementaryEvidence,
+                        "Provider stopped before supplementary lookup; proceeding with application-owned evidence only");
+                    return Ok(ToolSessionResult {
+                        value: validate_final("")?, tool_calls: calls, rejected_calls: rejected,
+                        history: messages, termination: ToolSessionTermination::NoSupplementaryEvidence,
+                    });
+                }
+                Ok(outcome) => outcome.into_turn(),
+                Err(error) => Err(error),
+            };
+            match result {
+                Ok(turn) => break turn,
+                Err(error) if empty_retry_available && error.is_empty_tool_completion() => {
+                    empty_retry_available = false;
+                    working.messages.push(ToolMessage::text(zipeek_ai_client::ToolRole::User,
+                        "The previous completion was empty. Invoke a registered tool with valid arguments now, or provide the requested final answer as assistant content. Reasoning alone cannot complete this request."));
+                    if serde_json::to_vec(&(&working.messages, &definitions)).map_err(AiClientError::Json)?.len() > limits.max_total_bytes {
+                        return Err(AiClientError::ContextBudget);
+                    }
+                    if let Some(budget) = options.context_budget {
+                        if !budget.measure(&(&working.messages, &definitions), options.max_completion_tokens)?.fits() {
+                            return Err(AiClientError::ContextBudget);
+                        }
+                    }
+                    tracing::warn!(round = round + 1, "Correcting one empty tool completion; no handler executed for failed turn");
+                }
+                Err(source) => return Err(AiClientError::ToolRound { round: round + 1, source: Box::new(source) }),
+            }
+        };
+        tracing::info!(round = round + 1, finish_reason = ?turn.finish_reason,
+            tool_calls = turn.message.tool_calls.len(),
+            content_bytes = turn.message.content.as_ref().map_or(0, String::len),
+            "Tool round completed");
+        if !compact && context_bytes.saturating_add(
             serde_json::to_vec(&turn.message)
-                .map_err(|_| AiClientError("Cannot encode assistant tool message".into()))?
+                .map_err(|_| AiClientError::Message("Cannot encode assistant tool message".into()))?
                 .len(),
         ) > limits.max_total_bytes
         {
-            return Err(AiClientError(
+            return Err(AiClientError::Message(
                 "AI output exceeded the tool-session byte budget".into(),
             ));
         }
         if turn.finish_reason == ToolFinishReason::Stop {
+            if policy == CompletionPolicy::SupplementaryEvidence && calls == 0 && rejected == 0 {
+                tracing::warn!(rounds = round + 1, termination = ?ToolSessionTermination::NoSupplementaryEvidence,
+                    "Provider concluded without supplementary lookup; ignoring unverified prose");
+                return Ok(ToolSessionResult {
+                    value: validate_final("")?, tool_calls: calls, rejected_calls: rejected,
+                    history: messages, termination: ToolSessionTermination::NoSupplementaryEvidence,
+                });
+            }
+            if policy != CompletionPolicy::FinalText && calls == 0 {
+                return Err(AiClientError::Message("Evidence collection requires at least one completed tool invocation".into()));
+            }
             let content = turn.message.content.as_deref().ok_or_else(|| {
-                AiClientError("AI returned no final tool-session response".into())
+                AiClientError::Message("AI returned no final tool-session response".into())
             })?;
             if content.len() > limits.max_total_bytes {
-                return Err(AiClientError(
+                return Err(AiClientError::Message(
                     "AI final output exceeded its byte budget".into(),
                 ));
             }
+            let value = validate_final(content)?;
+            tracing::info!(rounds = round + 1, tool_calls = calls, rejected_calls = rejected,
+                termination = ?ToolSessionTermination::FinalText, "Tool session finished");
+            messages.push(turn.message);
             return Ok(ToolSessionResult {
-                value: validate_final(content)?,
+                value,
                 tool_calls: calls,
+                rejected_calls: rejected,
+                history: messages,
+                termination: ToolSessionTermination::FinalText,
             });
         }
-        if round == limits.max_rounds || calls + turn.message.tool_calls.len() > limits.max_calls {
-            return Err(AiClientError(
+        if round == limits.max_rounds || calls + rejected + turn.message.tool_calls.len() > limits.max_calls {
+            if compact && calls > 0 {
+                tracing::info!(tool_calls = calls, "Evidence invocation budget reached; retaining completed lookups");
+                return Ok(ToolSessionResult {
+                    value: validate_final("")?, tool_calls: calls, rejected_calls: rejected,
+                    history: messages, termination: ToolSessionTermination::EvidenceBudgetReached,
+                });
+            }
+            return Err(AiClientError::Message(
                 "AI exceeded tool-round or invocation limit".into(),
             ));
         }
         let mut pending = Vec::new();
         for call in &turn.message.tool_calls {
             let arguments: Value = serde_json::from_str(&call.function.arguments)
-                .map_err(|_| AiClientError("Invalid tool arguments".into()))?;
+                .map_err(|_| AiClientError::Message("Invalid tool arguments".into()))?;
             let signature = (
                 call.function.name.clone(),
                 canonical_arguments(arguments.clone()).to_string(),
             );
-            if !seen_ids.insert(call.id.clone()) || !seen_requests.insert(signature) {
-                return Err(AiClientError(
-                    "AI repeated a tool-call ID or identical lookup".into(),
-                ));
+            if !seen_ids.insert(call.id.clone()) {
+                return Err(AiClientError::Message("AI repeated a tool-call ID".into()));
             }
-            let handler = request
-                .registry
-                .tools
-                .get(&call.function.name)
-                .map(|(_, handler)| handler.clone())
-                .ok_or_else(|| AiClientError("AI requested an unregistered tool".into()))?;
-            let definition = &request.registry.tools[&call.function.name].0;
-            validate_value(&definition.function.parameters, &arguments)
-                .map_err(|error| AiClientError(error.to_string()))?;
-            pending.push((call.id.clone(), arguments, handler));
+            let (definition, handler) = request.registry.tools.get(&call.function.name)
+                .ok_or_else(|| AiClientError::Message("AI requested an unregistered tool".into()))?;
+            let dispatch = if !seen_requests.insert(signature) {
+                Err(ToolRejection::RepeatedLookup)
+            } else {
+                validate_value(&definition.function.parameters, &arguments)
+                    .map(|()| handler.clone())
+                    .map_err(|error| ToolRejection::InvalidArguments(error.to_string()))
+            };
+            // Strict consumers retain pre-dispatch validation of the whole round.
+            if policy == CompletionPolicy::FinalText && let Err(error) = &dispatch {
+                return Err(AiClientError::Message(format!("tool {}: {}", call.function.name, error.message())));
+            }
+            pending.push((call.id.clone(), call.function.name.clone(), arguments, dispatch));
         }
         messages.push(turn.message);
-        for (id, arguments, handler) in pending {
-            let result = handler(arguments).await?;
-            let result = serde_json::to_string(&result)
-                .map_err(|_| AiClientError("Tool result cannot be encoded".into()))?;
+        for (id, name, arguments, dispatch) in pending {
+            let outcome = match dispatch {
+                Ok(handler) => {
+                    tracing::info!(tool = %name, argument_bytes = arguments.to_string().len(), "Executing tool");
+                    handler(arguments).await
+                        .map_err(|source| AiClientError::ToolHandler { name: name.clone(), source: Box::new(source) })?
+                }
+                Err(error) => ToolOutcome::Rejected(error),
+            };
+            let outcome = match outcome {
+                ToolOutcome::Success(value) => {
+                    if ToolRejection::is_result(&value) {
+                        return Err(AiClientError::Message(format!("tool {name} used reserved tool_error property in a successful result")));
+                    }
+                    let size = value.to_string().len();
+                    if size > limits.max_result_bytes {
+                        ToolOutcome::Rejected(ToolRejection::ResultTooLarge { actual: size, limit: limits.max_result_bytes })
+                    } else {
+                        ToolOutcome::Success(value)
+                    }
+                }
+                outcome => outcome,
+            };
+            let (value, success) = match outcome {
+                ToolOutcome::Success(value) => (value, true),
+                ToolOutcome::Rejected(error) => {
+                    if policy == CompletionPolicy::FinalText {
+                        return Err(AiClientError::Message(format!("tool {name}: {}", error.message())));
+                    }
+                    tracing::warn!(tool = %name, code = error.code(),
+                        detail = %error.message(), "Tool request rejected; returning correlated correction");
+                    (error.to_result(), false)
+                }
+            };
+            let result = serde_json::to_string(&value)
+                .map_err(|_| AiClientError::Message("Tool result cannot be encoded".into()))?;
             if result.len() > limits.max_result_bytes {
-                return Err(AiClientError("Tool result exceeded its byte budget".into()));
+                return Err(AiClientError::Message(format!("tool {name} result or correction exceeds byte budget")));
             }
+            tracing::info!(tool = %name, result_bytes = result.len(), success, "Tool returned");
             let result = ToolMessage::result(id, result);
             let size = serde_json::to_vec(&messages)
-                .map_err(|_| AiClientError("Cannot encode tool context".into()))?
+                .map_err(|_| AiClientError::Message("Cannot encode tool context".into()))?
                 .len()
                 .saturating_add(
                     serde_json::to_vec(&result)
-                        .map_err(|_| AiClientError("Cannot encode tool result".into()))?
+                        .map_err(|_| AiClientError::Message("Cannot encode tool result".into()))?
                         .len(),
                 );
-            if size > limits.max_total_bytes {
-                return Err(AiClientError(
-                    "Tool result exceeded the tool-session context budget".into(),
+            if (!compact && size.saturating_add(definition_bytes) > limits.max_total_bytes)
+                || size > 256 * 1024 {
+                return Err(AiClientError::Message(
+                    format!("tool {name} exceeded context byte budget: history={size}, tools={definition_bytes}, limit={}", limits.max_total_bytes),
                 ));
             }
             messages.push(result);
-            calls += 1;
+            if success {
+                calls += 1;
+            } else {
+                rejected += 1;
+            }
         }
     }
-    Err(AiClientError(
+    Err(AiClientError::Message(
         "AI did not complete within tool-round limit".into(),
     ))
 }

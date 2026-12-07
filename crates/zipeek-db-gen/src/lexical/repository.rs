@@ -25,6 +25,14 @@ pub(crate) const TABLES: &[&str] = &[
     "example_sentences",
     "entry_example_sentences",
     "example_sentence_sources",
+    "difficulty_frameworks",
+    "difficulty_levels",
+    "difficulty_metrics",
+    "difficulty_metric_rubrics",
+    "difficulty_calibration_examples",
+    "difficulty_calibration_values",
+    "difficulty_assessments",
+    "difficulty_assessment_values",
 ];
 const BATCH_ROWS: usize = 256;
 
@@ -547,3 +555,6 @@ impl<'a> LexicalRepository<'a> {
         Ok(())
     }
 }
+
+mod difficulty;
+pub(super) use difficulty::insert_difficulty;

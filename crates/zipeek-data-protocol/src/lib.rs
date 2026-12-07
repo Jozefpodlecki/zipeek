@@ -1,5 +1,7 @@
 mod codec;
 mod coverage;
+pub mod difficulty;
+mod difficulty_codec;
 mod examples;
 mod identity;
 mod model;

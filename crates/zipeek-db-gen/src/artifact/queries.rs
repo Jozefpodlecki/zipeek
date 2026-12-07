@@ -198,6 +198,14 @@ pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
     "example_sentences",
     "entry_example_sentences",
     "example_sentence_sources",
+    "difficulty_frameworks",
+    "difficulty_levels",
+    "difficulty_metrics",
+    "difficulty_metric_rubrics",
+    "difficulty_calibration_examples",
+    "difficulty_calibration_values",
+    "difficulty_assessments",
+    "difficulty_assessment_values",
     "lexical_source_references"
 );
 

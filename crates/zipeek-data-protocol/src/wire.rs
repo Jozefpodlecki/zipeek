@@ -222,6 +222,8 @@ pub(super) struct Dictionary {
     pub(super) example_sentences: Vec<ExampleSentence>,
     #[prost(message, repeated, tag = "17")]
     pub(super) entry_example_sentences: Vec<EntryExampleSentence>,
+    #[prost(message, optional, tag = "18")]
+    pub(super) difficulty: Option<DifficultyDataset>,
 }
 
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -258,4 +260,164 @@ pub(super) struct EntryExampleSentence {
     pub(super) sense_id: Option<u32>,
     #[prost(uint32, tag = "4")]
     pub(super) display_order: u32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyFramework {
+    #[prost(string, tag = "1")]
+    pub(super) id: String,
+    #[prost(uint32, tag = "2")]
+    pub(super) version: u32,
+    #[prost(string, tag = "3")]
+    pub(super) reference_population: String,
+    #[prost(string, tag = "4")]
+    pub(super) status: String,
+    #[prost(uint32, tag = "5")]
+    pub(super) minimum: u32,
+    #[prost(uint32, tag = "6")]
+    pub(super) maximum: u32,
+    #[prost(uint32, tag = "7")]
+    pub(super) minimum_weight_coverage: u32,
+    #[prost(string, tag = "8")]
+    pub(super) aggregation: String,
+    #[prost(string, tag = "9")]
+    pub(super) rounding: String,
+    #[prost(string, tag = "10")]
+    pub(super) missing_policy: String,
+    #[prost(string, tag = "11")]
+    pub(super) weight_unit: String,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyLevel {
+    #[prost(uint32, tag = "1")]
+    pub(super) score: u32,
+    #[prost(string, tag = "2")]
+    pub(super) label: String,
+    #[prost(string, tag = "3")]
+    pub(super) description: String,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyRubric {
+    #[prost(uint32, tag = "1")]
+    pub(super) score: u32,
+    #[prost(string, tag = "2")]
+    pub(super) description: String,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyMetric {
+    #[prost(string, tag = "1")]
+    pub(super) id: String,
+    #[prost(uint32, tag = "2")]
+    pub(super) weight: u32,
+    #[prost(int32, tag = "3")]
+    pub(super) assessment_method: i32,
+    #[prost(string, tag = "4")]
+    pub(super) description: String,
+    #[prost(message, repeated, tag = "5")]
+    pub(super) rubric: Vec<DifficultyRubric>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyMetrics {
+    #[prost(int32, tag = "1")]
+    pub(super) entity_type: i32,
+    #[prost(message, repeated, tag = "2")]
+    pub(super) metrics: Vec<DifficultyMetric>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyValue {
+    #[prost(string, tag = "1")]
+    pub(super) metric_id: String,
+    #[prost(uint32, optional, tag = "2")]
+    pub(super) score: Option<u32>,
+    #[prost(string, optional, tag = "3")]
+    pub(super) rationale: Option<String>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyExample {
+    #[prost(int32, tag = "1")]
+    pub(super) entity_type: i32,
+    #[prost(string, tag = "2")]
+    pub(super) display: String,
+    #[prost(string, tag = "3")]
+    pub(super) meaning: String,
+    #[prost(message, repeated, tag = "4")]
+    pub(super) values: Vec<DifficultyValue>,
+    #[prost(string, tag = "5")]
+    pub(super) rationale: String,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyCalibration {
+    #[prost(string, tag = "1")]
+    pub(super) status: String,
+    #[prost(message, repeated, tag = "2")]
+    pub(super) examples: Vec<DifficultyExample>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VocabularyDifficultyTarget {
+    #[prost(uint32, tag = "1")]
+    pub(super) entry_id: u32,
+    #[prost(uint32, optional, tag = "2")]
+    pub(super) sense_id: Option<u32>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyAssessment {
+    #[prost(message, optional, tag = "1")]
+    pub(super) target: Option<DifficultyTarget>,
+    #[prost(string, tag = "2")]
+    pub(super) framework_id: String,
+    #[prost(uint32, tag = "3")]
+    pub(super) version: u32,
+    #[prost(message, repeated, tag = "4")]
+    pub(super) values: Vec<DifficultyValue>,
+    #[prost(int32, tag = "5")]
+    pub(super) origin: i32,
+    #[prost(message, optional, tag = "6")]
+    pub(super) model_provenance: Option<ModelProvenance>,
+    #[prost(string, optional, tag = "7")]
+    pub(super) proposal_sha256: Option<String>,
+    #[prost(string, tag = "8")]
+    pub(super) editorial_note: String,
+    #[prost(int32, tag = "9")]
+    pub(super) review_status: i32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyDataset {
+    #[prost(message, optional, tag = "1")]
+    pub(super) framework: Option<DifficultyFramework>,
+    #[prost(message, repeated, tag = "2")]
+    pub(super) levels: Vec<DifficultyLevel>,
+    #[prost(message, repeated, tag = "3")]
+    pub(super) definitions: Vec<DifficultyMetrics>,
+    #[prost(message, optional, tag = "4")]
+    pub(super) calibration: Option<DifficultyCalibration>,
+    #[prost(message, repeated, tag = "5")]
+    pub(super) assessments: Vec<DifficultyAssessment>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct DifficultyTarget {
+    #[prost(oneof = "difficulty_target::Entity", tags = "1, 2, 3")]
+    pub(super) entity: Option<difficulty_target::Entity>,
+}
+
+pub(super) mod difficulty_target {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Entity {
+        #[prost(string, tag = "1")]
+        Hanzi(String),
+        #[prost(message, tag = "2")]
+        Vocabulary(super::VocabularyDifficultyTarget),
+        #[prost(uint32, tag = "3")]
+        GrammarPatternId(u32),
+    }
 }

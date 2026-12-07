@@ -1,4 +1,3 @@
-use std::env::var_os;
 mod archive;
 mod cli;
 mod database;
@@ -21,32 +20,20 @@ use crate::cli::{Cli, run};
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let filter = match var_os("RUST_LOG") {
-        Some(_) => match tracing_subscriber::EnvFilter::try_from_default_env() {
-            Ok(filter) => filter,
-            Err(error) => {
-                eprintln!("Invalid RUST_LOG filter: {error}");
-                return ExitCode::FAILURE;
-            }
-        },
-        None => tracing_subscriber::EnvFilter::new("info"),
+    let _logging = match zipeek_logging::init("info") {
+        Ok(guard) => guard,
+        Err(error) => {
+            eprintln!("Unable to initialize logging: {error}");
+            return ExitCode::FAILURE;
+        }
     };
-    if let Err(error) = tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_target(false)
-        .with_ansi(false)
-        .try_init()
-    {
-        eprintln!("Unable to initialize logging: {error}");
-        return ExitCode::FAILURE;
-    }
     match run(Cli::parse()).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("zipeek-cli: {error}");
+            tracing::error!(%error, "CLI command failed");
             let mut source = error.source();
             while let Some(cause) = source {
-                eprintln!("  caused by: {cause}");
+                tracing::error!(%cause, "Caused by");
                 source = cause.source();
             }
             ExitCode::FAILURE

@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 pub const SCHEMA_SQL: &str = include_str!("schema.sql");
-pub const DICTIONARY_SCHEMA_VERSION: u32 = 3;
+pub const DICTIONARY_SCHEMA_VERSION: u32 = 4;
 
 const REQUIRED_TABLES: &[&str] = &[
     "categories",
@@ -20,6 +20,14 @@ const REQUIRED_TABLES: &[&str] = &[
     "courses",
     "data_sources",
     "dictionary_schema",
+    "difficulty_frameworks",
+    "difficulty_levels",
+    "difficulty_metrics",
+    "difficulty_metric_rubrics",
+    "difficulty_calibration_examples",
+    "difficulty_calibration_values",
+    "difficulty_assessments",
+    "difficulty_assessment_values",
     "grammar_categories",
     "grammar_pattern_categories",
     "grammar_pattern_relations",
@@ -124,6 +132,27 @@ const REQUIRED_COLUMNS: &str = r#"
     ('grammar_patterns', 'short_label', 'VARCHAR', 'YES'),
     ('grammar_patterns', 'pattern', 'VARCHAR', 'YES'),
     ('grammar_patterns', 'function', 'VARCHAR', 'YES'),
+    ('difficulty_frameworks', 'framework_id', 'VARCHAR', 'NO'),
+    ('difficulty_frameworks', 'version', 'UINTEGER', 'NO'),
+    ('difficulty_levels', 'level', 'UTINYINT', 'NO'),
+    ('difficulty_metrics', 'metric_id', 'VARCHAR', 'NO'),
+    ('difficulty_metrics', 'weight', 'UTINYINT', 'NO'),
+    ('difficulty_metric_rubrics', 'score', 'UTINYINT', 'NO'),
+    ('difficulty_calibration_examples', 'example_order', 'UINTEGER', 'NO'),
+    ('difficulty_calibration_values', 'score', 'UTINYINT', 'YES'),
+    ('difficulty_assessments', 'target_key', 'VARCHAR', 'NO'),
+    ('difficulty_assessments', 'entity_type', 'VARCHAR', 'NO'),
+    ('difficulty_assessments', 'character', 'VARCHAR', 'YES'),
+    ('difficulty_assessments', 'entry_id', 'UINTEGER', 'YES'),
+    ('difficulty_assessments', 'sense_id', 'UINTEGER', 'YES'),
+    ('difficulty_assessments', 'pattern_id', 'INTEGER', 'YES'),
+    ('difficulty_assessments', 'review_status', 'VARCHAR', 'NO'),
+    ('difficulty_assessments', 'assessed_weight', 'UTINYINT', 'NO'),
+    ('difficulty_assessments', 'score_hundredths', 'USMALLINT', 'YES'),
+    ('difficulty_assessments', 'level', 'UTINYINT', 'YES'),
+    ('difficulty_assessment_values', 'metric_id', 'VARCHAR', 'NO'),
+    ('difficulty_assessment_values', 'score', 'UTINYINT', 'YES'),
+    ('difficulty_assessment_values', 'rationale', 'VARCHAR', 'YES'),
     ('dictionary_schema', 'version', 'UINTEGER', 'NO')
 "#;
 

@@ -220,10 +220,14 @@ fn verify_grammar(root: &Path, dictionary: &Dictionary) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn verify_sources(root: &Path, dictionary: &Dictionary) -> Result<()> {
+pub fn verify_catalogues(root: &Path, dictionary: &Dictionary) -> Result<()> {
     check_inventory(dictionary)?;
     verify_categories(root, dictionary)?;
-    verify_grammar(root, dictionary)?;
+    verify_grammar(root, dictionary)
+}
+
+pub(crate) fn verify_sources(root: &Path, dictionary: &Dictionary) -> Result<()> {
+    verify_catalogues(root, dictionary)?;
     for snapshot in &dictionary.source_snapshots {
         let path = root.join(&snapshot.filename);
         let bytes = read_source_bytes(&path)?;

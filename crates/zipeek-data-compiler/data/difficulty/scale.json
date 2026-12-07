@@ -1,0 +1,52 @@
+[
+  {
+    "score": 1,
+    "label": "Trivial",
+    "description": "Minimal new learning burden"
+  },
+  {
+    "score": 2,
+    "label": "Very easy",
+    "description": "Very limited new learning burden"
+  },
+  {
+    "score": 3,
+    "label": "Easy",
+    "description": "Straightforward with basic knowledge"
+  },
+  {
+    "score": 4,
+    "label": "Lower intermediate",
+    "description": "Requires some unfamiliar knowledge"
+  },
+  {
+    "score": 5,
+    "label": "Intermediate",
+    "description": "Requires deliberate practice of several features"
+  },
+  {
+    "score": 6,
+    "label": "Upper intermediate",
+    "description": "Requires discrimination or contextual knowledge"
+  },
+  {
+    "score": 7,
+    "label": "Difficult",
+    "description": "Requires substantial prerequisite knowledge"
+  },
+  {
+    "score": 8,
+    "label": "Very difficult",
+    "description": "Requires precise control of complex distinctions"
+  },
+  {
+    "score": 9,
+    "label": "Advanced",
+    "description": "Requires advanced or specialist knowledge"
+  },
+  {
+    "score": 10,
+    "label": "Expert",
+    "description": "Exceptional learning burden within the reference population"
+  }
+]

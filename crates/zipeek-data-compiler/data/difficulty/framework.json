@@ -1,0 +1,13 @@
+{
+  "id": "zipeek-difficulty",
+  "version": 1,
+  "reference_population": "Adult beginner learning standard Mandarin as an additional language; no assumed knowledge of Chinese script; estimates are not universal or individual proficiency.",
+  "status": "provisional",
+  "minimum": 1,
+  "maximum": 10,
+  "minimum_weight_coverage": 100,
+  "aggregation": "weighted_mean",
+  "rounding": "nearest_integer_half_up",
+  "missing_policy": "null; no overall score until all weighted metrics are known",
+  "weight_unit": "integer_percent"
+}

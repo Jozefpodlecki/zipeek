@@ -84,6 +84,7 @@ pub async fn import_primary(
         ?decompositions,
         "CJK Decomposition corpus and spatial layouts imported"
     );
+    lexical::import_difficulty(connection, &compiled.dictionary)?;
     Ok(GenerationSummary {
         entries: compiled.dictionary.entries.len(),
         senses: compiled

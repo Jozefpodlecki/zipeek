@@ -339,7 +339,7 @@ Continue the existing JSONL dataset under:
 
 `crates/zipeek-data-compiler/data/`
 
-Each numbered JSONL batch must contain at most 1,000 canonical lexical entries.
+Each numbered JSONL batch must contain at most 10,000 canonical lexical entries.
 
 Continue appending to the current batch until capacity is reached.
 
@@ -900,3 +900,11 @@ If the existing classification backfill cannot be completed within a single sess
 Do not skip the remaining backfill and resume bulk lexical acquisition prematurely.
 
 **Begin now. Inspect the actual repository, correct the existing classification deficiencies, and continue manual canonical lexical refinement. Make real changes to the JSONL and validate them. Do not return merely an implementation proposal.**
+## Canonical difficulty enrichment (next stage)
+
+Use the [Zipeek Difficulty Framework](learning-practice/pedagogy/difficulty-framework.md) for Hanzi, vocabulary and grammar profiles. Consult versioned rubric definitions and preserve unknown values. AI-authored subjective assessments remain staged proposals with provenance; deterministic source data and score arithmetic remain compiler-owned. No canonical difficulty values are accepted by the methodology-only checkpoint.
+
+
+### R816 continuation
+
+The compiler now has authored indexed lookup, a resumable `refine` command, `proposal-validate`, and explicit detached `proposal-accept`. See [editorial workflow](dictionary-data/editorial-workflow.md) for command syntax and safety boundaries. Two staged batches cover records 2941–2960 and 2961–2975; neither has been promoted. The active continuation point remains 2940 with earlier gaps. Real-model refinement, local compilation and editorial review remain required.

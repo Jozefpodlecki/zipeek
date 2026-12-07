@@ -17,9 +17,21 @@ fn insert(
     dictionary: &Dictionary,
     digest: &str,
 ) -> Result<(), LexicalImportError> {
+    in_transaction(connection, |connection| LexicalRepository::new(connection).insert(dictionary, digest))
+}
+
+/// Called after Unicode and grammar catalogues are populated, so every target
+/// (including exact Hanzi forms) is subject to a physical foreign key.
+pub fn import_difficulty(connection: &Connection, dictionary: &Dictionary) -> Result<(), LexicalImportError> {
+    if let Some(data) = &dictionary.difficulty {
+        in_transaction(connection, |connection| super::repository::insert_difficulty(connection, data))?;
+    }
+    Ok(())
+}
+
+fn in_transaction(connection: &Connection, operation: impl FnOnce(&Connection) -> Result<(), LexicalImportError>) -> Result<(), LexicalImportError> {
     let mut transaction = DatabaseSession::new(connection).transaction()?;
-    let result = LexicalRepository::new(transaction.connection())
-        .insert(dictionary, digest)
+    let result = operation(transaction.connection())
         .and_then(|()| transaction.commit().map_err(LexicalImportError::from));
     match result {
         Ok(()) => Ok(()),

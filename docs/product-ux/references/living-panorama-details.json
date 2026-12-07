@@ -1,0 +1,818 @@
+{
+  "design_version": 1,
+  "status": "approved_concept_pending_assets_and_kp_integration",
+  "view_box": [
+    0,
+    0,
+    900,
+    40
+  ],
+  "detail_count_per_theme": 20,
+  "unlock_policy": "shared_discovery_count; independent stable seeded permutation per theme; not spatial; thresholds pending approval",
+  "themes": [
+    {
+      "key": "midnight",
+      "preset_name": "Midnight Blue",
+      "scene": "Moonlit mountain lake",
+      "palette": [
+        "#0f172a",
+        "#243b55",
+        "#527da3",
+        "#d6e6f5",
+        "#e8b66d"
+      ],
+      "details": [
+        {
+          "id": "moon",
+          "name": "Silver moon",
+          "region": "right",
+          "enhancement": "Silver lunar disc emerges from its outline"
+        },
+        {
+          "id": "pavilion_lantern_left",
+          "name": "Pavilion left lantern",
+          "region": "far_right",
+          "enhancement": "First window warms to muted amber"
+        },
+        {
+          "id": "star_one",
+          "name": "First star",
+          "region": "left",
+          "enhancement": "One small silver star appears"
+        },
+        {
+          "id": "central_ridge",
+          "name": "Central mountain ridge",
+          "region": "center",
+          "enhancement": "Fine silver-blue ridge highlight"
+        },
+        {
+          "id": "shore_lantern",
+          "name": "Shore lantern",
+          "region": "far_left",
+          "enhancement": "A small amber light beside the pine"
+        },
+        {
+          "id": "bridge_arch",
+          "name": "Stone bridge arch",
+          "region": "center_right",
+          "enhancement": "Stone texture and reflected edge"
+        },
+        {
+          "id": "pine_branch_left",
+          "name": "Pine branch",
+          "region": "far_left",
+          "enhancement": "Individual needles gain definition"
+        },
+        {
+          "id": "pavilion_lantern_right",
+          "name": "Pavilion right lantern",
+          "region": "far_right",
+          "enhancement": "Second window lights independently"
+        },
+        {
+          "id": "lake_ripple",
+          "name": "Lake ripples",
+          "region": "center_left",
+          "enhancement": "Thin silver lines across the lake"
+        },
+        {
+          "id": "distant_pagoda_window",
+          "name": "Pagoda window",
+          "region": "center_left",
+          "enhancement": "One distant amber window"
+        },
+        {
+          "id": "star_two",
+          "name": "Second star",
+          "region": "far_right",
+          "enhancement": "Separate small star in the sky"
+        },
+        {
+          "id": "far_ridge",
+          "name": "Distant mountain layer",
+          "region": "left",
+          "enhancement": "Indigo silhouettes gain depth"
+        },
+        {
+          "id": "moon_reflection",
+          "name": "Moon reflection",
+          "region": "right",
+          "enhancement": "Soft narrow reflection below moon"
+        },
+        {
+          "id": "pine_branch_right",
+          "name": "Right pine branch",
+          "region": "far_right",
+          "enhancement": "Subtle cool foliage shading"
+        },
+        {
+          "id": "rock_highlight",
+          "name": "Shoreline rock",
+          "region": "left",
+          "enhancement": "Fine gray-blue texture"
+        },
+        {
+          "id": "bridge_reflection",
+          "name": "Bridge reflection",
+          "region": "center_right",
+          "enhancement": "Faint arch reflected in water"
+        },
+        {
+          "id": "star_three",
+          "name": "Third star",
+          "region": "center",
+          "enhancement": "One tiny silver point above ridge"
+        },
+        {
+          "id": "pavilion_roof",
+          "name": "Pavilion roof",
+          "region": "far_right",
+          "enhancement": "Silver roof-tile highlights"
+        },
+        {
+          "id": "natural_mist",
+          "name": "Mountain mist",
+          "region": "center_left",
+          "enhancement": "Thin horizontal atmospheric veil"
+        },
+        {
+          "id": "boat_lantern",
+          "name": "Boat lantern",
+          "region": "center",
+          "enhancement": "Small warm point on distant boat"
+        }
+      ]
+    },
+    {
+      "key": "ink",
+      "preset_name": "Ink Minimal",
+      "scene": "Living ink-wash painting",
+      "palette": [
+        "#151617",
+        "#343739",
+        "#777b7e",
+        "#d5d6d3",
+        "#ad4b39"
+      ],
+      "details": [
+        {
+          "id": "boat_lantern",
+          "name": "Fishing boat lantern",
+          "region": "left",
+          "enhancement": "Tiny warm lantern on fishing boat"
+        },
+        {
+          "id": "central_brushstrokes",
+          "name": "Central mountain brushstrokes",
+          "region": "center",
+          "enhancement": "Controlled ink texture on central ridge"
+        },
+        {
+          "id": "pavilion_window_one",
+          "name": "First pavilion window",
+          "region": "far_right",
+          "enhancement": "One subdued amber window"
+        },
+        {
+          "id": "pine_branch",
+          "name": "Individual pine branch",
+          "region": "far_left",
+          "enhancement": "Dry-brush needles appear"
+        },
+        {
+          "id": "bird_one",
+          "name": "First flying bird",
+          "region": "right",
+          "enhancement": "One distant ink bird"
+        },
+        {
+          "id": "bridge_texture",
+          "name": "Stone bridge texture",
+          "region": "center_right",
+          "enhancement": "Fine stone arch and joints"
+        },
+        {
+          "id": "pavilion_window_two",
+          "name": "Second pavilion window",
+          "region": "far_right",
+          "enhancement": "Independent window glow"
+        },
+        {
+          "id": "boat_ripples",
+          "name": "Boat ripples",
+          "region": "left",
+          "enhancement": "A few thin ink lines beneath boat"
+        },
+        {
+          "id": "silver_moon",
+          "name": "Silver moon",
+          "region": "right",
+          "enhancement": "Muted silver moon with ink shading"
+        },
+        {
+          "id": "maple_leaves",
+          "name": "Vermilion maple leaves",
+          "region": "far_right",
+          "enhancement": "Restrained red leaves on a sparse branch"
+        },
+        {
+          "id": "distant_mountain",
+          "name": "Distant mountain shading",
+          "region": "left",
+          "enhancement": "Delicate graded ink wash"
+        },
+        {
+          "id": "fisherman",
+          "name": "Fisherman silhouette",
+          "region": "left",
+          "enhancement": "Hat and oar details"
+        },
+        {
+          "id": "roof_highlight",
+          "name": "Pavilion roof highlights",
+          "region": "far_right",
+          "enhancement": "Light edges along roof tiles"
+        },
+        {
+          "id": "bird_two",
+          "name": "Second flying bird",
+          "region": "center_left",
+          "enhancement": "Separate small brush-mark bird"
+        },
+        {
+          "id": "shore_rocks",
+          "name": "Shoreline rocks",
+          "region": "far_left",
+          "enhancement": "Layered dry-brush texture"
+        },
+        {
+          "id": "moon_reflection",
+          "name": "Moon reflection",
+          "region": "right",
+          "enhancement": "Silver broken lines on water"
+        },
+        {
+          "id": "pine_foliage",
+          "name": "Pine foliage texture",
+          "region": "far_left",
+          "enhancement": "Sumi ink needle clusters"
+        },
+        {
+          "id": "bridge_reflection",
+          "name": "Bridge reflection",
+          "region": "center_right",
+          "enhancement": "Subtle reflected arch"
+        },
+        {
+          "id": "silver_mist",
+          "name": "Atmospheric silver mist",
+          "region": "center",
+          "enhancement": "Thin natural mist, ample negative space"
+        },
+        {
+          "id": "artist_seal",
+          "name": "Artist seal",
+          "region": "far_right",
+          "enhancement": "Original restrained vermilion seal motif"
+        }
+      ]
+    },
+    {
+      "key": "jade",
+      "preset_name": "Jade Light",
+      "scene": "Bamboo valley",
+      "palette": [
+        "#153b35",
+        "#30695c",
+        "#76a89a",
+        "#d7e8c8",
+        "#d9b879"
+      ],
+      "details": [
+        {
+          "id": "bridge_moss",
+          "name": "Bridge moss",
+          "region": "center_right",
+          "enhancement": "Moss on one stone"
+        },
+        {
+          "id": "bamboo_leaf_one",
+          "name": "First bamboo leaf",
+          "region": "far_left",
+          "enhancement": "Single leaf gains emerald tint"
+        },
+        {
+          "id": "waterfall",
+          "name": "Waterfall thread",
+          "region": "center",
+          "enhancement": "Silver falling water"
+        },
+        {
+          "id": "pavilion_window",
+          "name": "Pavilion window",
+          "region": "right",
+          "enhancement": "Soft warm window"
+        },
+        {
+          "id": "river_ripple",
+          "name": "River ripple",
+          "region": "left",
+          "enhancement": "Delicate jade reflection"
+        },
+        {
+          "id": "bird_one",
+          "name": "First distant bird",
+          "region": "far_right",
+          "enhancement": "One bird above valley"
+        },
+        {
+          "id": "bamboo_leaf_two",
+          "name": "Second bamboo leaf",
+          "region": "far_left",
+          "enhancement": "Different leaf lights"
+        },
+        {
+          "id": "moss_rock",
+          "name": "Mossy boulder",
+          "region": "right",
+          "enhancement": "Subtle green texture"
+        },
+        {
+          "id": "sunbeam_one",
+          "name": "First sunbeam",
+          "region": "center_left",
+          "enhancement": "Narrow warm light through mist"
+        },
+        {
+          "id": "bridge_arch",
+          "name": "Bridge arch",
+          "region": "center_right",
+          "enhancement": "Stone arch gains definition"
+        },
+        {
+          "id": "fern",
+          "name": "Fern frond",
+          "region": "far_right",
+          "enhancement": "Small green frond"
+        },
+        {
+          "id": "pagoda_roof",
+          "name": "Distant pagoda roof",
+          "region": "left",
+          "enhancement": "Fine roof highlight"
+        },
+        {
+          "id": "river_reflection",
+          "name": "River reflection",
+          "region": "center",
+          "enhancement": "Pale green ripples"
+        },
+        {
+          "id": "bamboo_stem",
+          "name": "Bamboo stem",
+          "region": "far_left",
+          "enhancement": "Nodes gain soft definition"
+        },
+        {
+          "id": "bird_two",
+          "name": "Second distant bird",
+          "region": "center_right",
+          "enhancement": "Another small bird"
+        },
+        {
+          "id": "waterfall_pool",
+          "name": "Waterfall pool",
+          "region": "center",
+          "enhancement": "Fine foam and rings"
+        },
+        {
+          "id": "pavilion_roof",
+          "name": "Pavilion roof",
+          "region": "right",
+          "enhancement": "Jade-gray tile detail"
+        },
+        {
+          "id": "far_ridge",
+          "name": "Far mountain ridge",
+          "region": "left",
+          "enhancement": "Faint morning ridge"
+        },
+        {
+          "id": "bamboo_leaf_three",
+          "name": "Third bamboo leaf",
+          "region": "far_right",
+          "enhancement": "Separate narrow leaf"
+        },
+        {
+          "id": "morning_mist",
+          "name": "Morning mist",
+          "region": "center_left",
+          "enhancement": "Natural mist glows softly"
+        }
+      ]
+    },
+    {
+      "key": "lavender",
+      "preset_name": "Lavender Classic",
+      "scene": "Wisteria spring lake",
+      "palette": [
+        "#29203f",
+        "#51466e",
+        "#9b89bd",
+        "#e4d8f0",
+        "#d9b67f"
+      ],
+      "details": [
+        {
+          "id": "lotus_one",
+          "name": "First lotus flower",
+          "region": "left",
+          "enhancement": "Pale lilac lotus opens"
+        },
+        {
+          "id": "pavilion_window",
+          "name": "Pavilion window",
+          "region": "far_right",
+          "enhancement": "Small soft amber window"
+        },
+        {
+          "id": "wisteria_one",
+          "name": "First wisteria cluster",
+          "region": "far_left",
+          "enhancement": "Muted lavender petals"
+        },
+        {
+          "id": "dragonfly_one",
+          "name": "First dragonfly",
+          "region": "center_right",
+          "enhancement": "Tiny glint above lake"
+        },
+        {
+          "id": "far_ridge",
+          "name": "Distant ridge",
+          "region": "center",
+          "enhancement": "Soft violet ridge shading"
+        },
+        {
+          "id": "lotus_leaf",
+          "name": "Floating lotus leaf",
+          "region": "right",
+          "enhancement": "Muted green-violet leaf"
+        },
+        {
+          "id": "stone_step",
+          "name": "Stone step",
+          "region": "far_right",
+          "enhancement": "Fine edge beside pavilion"
+        },
+        {
+          "id": "wisteria_two",
+          "name": "Second wisteria cluster",
+          "region": "far_left",
+          "enhancement": "Independent blossom cluster"
+        },
+        {
+          "id": "lake_ripple",
+          "name": "Lake ripple",
+          "region": "center_left",
+          "enhancement": "Silver-lilac ripples"
+        },
+        {
+          "id": "bird_one",
+          "name": "Distant bird",
+          "region": "right",
+          "enhancement": "Single bird silhouette"
+        },
+        {
+          "id": "lotus_two",
+          "name": "Second lotus flower",
+          "region": "center_right",
+          "enhancement": "Distinct small pale flower"
+        },
+        {
+          "id": "bridge_arch",
+          "name": "Stone bridge arch",
+          "region": "left",
+          "enhancement": "Muted violet stone detail"
+        },
+        {
+          "id": "pavilion_roof",
+          "name": "Pavilion roof",
+          "region": "far_right",
+          "enhancement": "Fine roof edges"
+        },
+        {
+          "id": "dragonfly_two",
+          "name": "Second dragonfly",
+          "region": "left",
+          "enhancement": "Separate wing glint"
+        },
+        {
+          "id": "mountain_mist",
+          "name": "Lavender mist",
+          "region": "center",
+          "enhancement": "Subtle veil between hills"
+        },
+        {
+          "id": "boat",
+          "name": "Small boat detail",
+          "region": "right",
+          "enhancement": "Oar and bow become visible"
+        },
+        {
+          "id": "wisteria_three",
+          "name": "Third wisteria cluster",
+          "region": "far_right",
+          "enhancement": "Separate hanging petals"
+        },
+        {
+          "id": "lotus_three",
+          "name": "Third lotus flower",
+          "region": "center_left",
+          "enhancement": "Another blossom"
+        },
+        {
+          "id": "bridge_reflection",
+          "name": "Bridge reflection",
+          "region": "left",
+          "enhancement": "Faint reflected arch"
+        },
+        {
+          "id": "spring_light",
+          "name": "Spring light",
+          "region": "center",
+          "enhancement": "Soft pale highlight across water"
+        }
+      ]
+    },
+    {
+      "key": "maple",
+      "preset_name": "Autumn Maple",
+      "scene": "Autumn mountain stream",
+      "palette": [
+        "#352a25",
+        "#72513a",
+        "#ad784a",
+        "#e9bd79",
+        "#a14c38"
+      ],
+      "details": [
+        {
+          "id": "maple_leaf_one",
+          "name": "First maple leaf",
+          "region": "far_right",
+          "enhancement": "One muted russet leaf"
+        },
+        {
+          "id": "bridge_arch",
+          "name": "Stone bridge arch",
+          "region": "center",
+          "enhancement": "Warm stone edge"
+        },
+        {
+          "id": "lantern_one",
+          "name": "First lantern",
+          "region": "left",
+          "enhancement": "Small amber pavilion light"
+        },
+        {
+          "id": "stream_ripple",
+          "name": "Stream ripple",
+          "region": "center_right",
+          "enhancement": "Pale reflection on stream"
+        },
+        {
+          "id": "maple_leaf_two",
+          "name": "Second maple leaf",
+          "region": "far_left",
+          "enhancement": "Independent golden leaf"
+        },
+        {
+          "id": "mountain_ridge",
+          "name": "Mountain ridge",
+          "region": "right",
+          "enhancement": "Soft ochre ridge detail"
+        },
+        {
+          "id": "bird_one",
+          "name": "First distant bird",
+          "region": "center_left",
+          "enhancement": "Small bird silhouette"
+        },
+        {
+          "id": "stone_step",
+          "name": "Stone step",
+          "region": "left",
+          "enhancement": "Fine path texture"
+        },
+        {
+          "id": "maple_leaf_three",
+          "name": "Third maple leaf",
+          "region": "far_right",
+          "enhancement": "Another deep-red leaf"
+        },
+        {
+          "id": "lantern_two",
+          "name": "Second lantern",
+          "region": "left",
+          "enhancement": "Separate window glows"
+        },
+        {
+          "id": "golden_grass",
+          "name": "Golden grass",
+          "region": "center_right",
+          "enhancement": "A few grass strokes"
+        },
+        {
+          "id": "waterfall",
+          "name": "Small cascade",
+          "region": "right",
+          "enhancement": "Silver stream detail"
+        },
+        {
+          "id": "bridge_reflection",
+          "name": "Bridge reflection",
+          "region": "center",
+          "enhancement": "Broken arch reflection"
+        },
+        {
+          "id": "maple_leaf_four",
+          "name": "Fourth maple leaf",
+          "region": "far_left",
+          "enhancement": "Another distinct leaf"
+        },
+        {
+          "id": "distant_pagoda",
+          "name": "Distant pagoda",
+          "region": "center_left",
+          "enhancement": "Warm roof accent"
+        },
+        {
+          "id": "falling_leaf",
+          "name": "Falling leaf",
+          "region": "right",
+          "enhancement": "One tiny leaf in the air"
+        },
+        {
+          "id": "shore_rocks",
+          "name": "Shoreline rocks",
+          "region": "far_right",
+          "enhancement": "Weathered stone texture"
+        },
+        {
+          "id": "bird_two",
+          "name": "Second distant bird",
+          "region": "left",
+          "enhancement": "Separate bird silhouette"
+        },
+        {
+          "id": "maple_branch",
+          "name": "Maple branch",
+          "region": "far_left",
+          "enhancement": "Branches and muted foliage gain depth"
+        },
+        {
+          "id": "autumn_mist",
+          "name": "Autumn mist",
+          "region": "center",
+          "enhancement": "Soft golden-gray mist"
+        }
+      ]
+    },
+    {
+      "key": "sunset",
+      "preset_name": "Sunset Warm",
+      "scene": "Golden evening horizon",
+      "palette": [
+        "#432c35",
+        "#90675d",
+        "#e2ab82",
+        "#f2d4a0",
+        "#c77d4e"
+      ],
+      "details": [
+        {
+          "id": "sun",
+          "name": "Golden sun",
+          "region": "right",
+          "enhancement": "Soft gold sun disc"
+        },
+        {
+          "id": "boat_sail",
+          "name": "First boat sail",
+          "region": "left",
+          "enhancement": "Small sail picks up warm light"
+        },
+        {
+          "id": "pavilion_window_one",
+          "name": "First pavilion window",
+          "region": "far_right",
+          "enhancement": "One amber window glows"
+        },
+        {
+          "id": "bird_one",
+          "name": "First distant bird",
+          "region": "center",
+          "enhancement": "One bird above horizon"
+        },
+        {
+          "id": "ridge_one",
+          "name": "First ridge highlight",
+          "region": "center_left",
+          "enhancement": "Warm line along a ridge"
+        },
+        {
+          "id": "bridge_arch",
+          "name": "Stone bridge arch",
+          "region": "left",
+          "enhancement": "Gentle warm stone detail"
+        },
+        {
+          "id": "sun_reflection",
+          "name": "Sun reflection",
+          "region": "right",
+          "enhancement": "Narrow golden reflection"
+        },
+        {
+          "id": "pavilion_window_two",
+          "name": "Second pavilion window",
+          "region": "far_right",
+          "enhancement": "Independent window glow"
+        },
+        {
+          "id": "boat_two",
+          "name": "Second boat",
+          "region": "center_right",
+          "enhancement": "Second sail catches light"
+        },
+        {
+          "id": "bird_two",
+          "name": "Second distant bird",
+          "region": "far_left",
+          "enhancement": "One separate bird"
+        },
+        {
+          "id": "cloud_wisp",
+          "name": "Evening cloud wisp",
+          "region": "right",
+          "enhancement": "Natural soft peach cloud"
+        },
+        {
+          "id": "shore_grass",
+          "name": "Shore grass",
+          "region": "far_left",
+          "enhancement": "Muted golden grass strokes"
+        },
+        {
+          "id": "pagoda_roof",
+          "name": "Distant pagoda roof",
+          "region": "center_left",
+          "enhancement": "Roof gains copper edge"
+        },
+        {
+          "id": "lake_ripple",
+          "name": "Lake ripple",
+          "region": "center",
+          "enhancement": "Small warm ripple"
+        },
+        {
+          "id": "ridge_two",
+          "name": "Second ridge highlight",
+          "region": "far_right",
+          "enhancement": "Separate ochre ridge"
+        },
+        {
+          "id": "bridge_reflection",
+          "name": "Bridge reflection",
+          "region": "left",
+          "enhancement": "Faint reflected arch"
+        },
+        {
+          "id": "boat_lantern",
+          "name": "Boat lantern",
+          "region": "center_right",
+          "enhancement": "Small amber lantern"
+        },
+        {
+          "id": "bird_three",
+          "name": "Third distant bird",
+          "region": "right",
+          "enhancement": "One distant bird"
+        },
+        {
+          "id": "pavilion_roof",
+          "name": "Pavilion roof",
+          "region": "far_right",
+          "enhancement": "Warm roof edge"
+        },
+        {
+          "id": "horizon_mist",
+          "name": "Horizon mist",
+          "region": "center",
+          "enhancement": "Soft peach-gray atmosphere"
+        }
+      ]
+    }
+  ]
+}

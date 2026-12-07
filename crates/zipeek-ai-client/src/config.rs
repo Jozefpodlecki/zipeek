@@ -4,19 +4,19 @@ use crate::AiClientError;
 
 pub(super) fn chat_url(endpoint: &str, api_key: &str) -> Result<Url, AiClientError> {
     let mut url = Url::parse(endpoint.trim())
-        .map_err(|_| AiClientError("Enter a valid AI endpoint URL in Settings".to_owned()))?;
+        .map_err(|_| AiClientError::Message("Enter a valid AI endpoint URL in Settings".to_owned()))?;
     if !matches!(url.scheme(), "http" | "https") {
-        return Err(AiClientError(
+        return Err(AiClientError::Message(
             "AI endpoint must use HTTP or HTTPS".to_owned(),
         ));
     }
     if !url.username().is_empty() || url.password().is_some() {
-        return Err(AiClientError(
+        return Err(AiClientError::Message(
             "Do not place credentials in the endpoint URL".to_owned(),
         ));
     }
     if url.query().is_some() || url.fragment().is_some() {
-        return Err(AiClientError(
+        return Err(AiClientError::Message(
             "Use the API base URL without query parameters or a fragment".to_owned(),
         ));
     }
@@ -26,7 +26,7 @@ pub(super) fn chat_url(endpoint: &str, api_key: &str) -> Result<Url, AiClientErr
             Some("localhost" | "127.0.0.1" | "[::1]" | "::1")
         );
         if !local {
-            return Err(AiClientError(
+            return Err(AiClientError::Message(
                 "Refusing to send an API key over unencrypted remote HTTP".to_owned(),
             ));
         }
@@ -36,7 +36,7 @@ pub(super) fn chat_url(endpoint: &str, api_key: &str) -> Result<Url, AiClientErr
         url.set_path(&path);
     }
     url.join("chat/completions")
-        .map_err(|_| AiClientError("Invalid AI endpoint path".to_owned()))
+        .map_err(|_| AiClientError::Message("Invalid AI endpoint path".to_owned()))
 }
 
 #[cfg(test)]

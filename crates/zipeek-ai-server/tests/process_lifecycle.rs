@@ -1,3 +1,5 @@
+#![cfg(feature = "local-inference")]
+
 use std::{path::PathBuf, process::Command};
 
 #[test]

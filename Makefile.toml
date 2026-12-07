@@ -2,6 +2,10 @@
 default_to_workspace = false
 skip_core_tasks = true
 
+[env]
+ZIPEEK_REFINEMENT_WORKSPACE = { value = "target/dictionary-refinement-reconciled", condition = { env_not_set = ["ZIPEEK_REFINEMENT_WORKSPACE"] } }
+ZIPEEK_REFINEMENT_UPGRADE_OUTPUT = { value = "target/dictionary-refinement-reconciled-upgraded", condition = { env_not_set = ["ZIPEEK_REFINEMENT_UPGRADE_OUTPUT"] } }
+
 [tasks.default]
 description = "List the explicit database and development tasks"
 command = "cargo"
@@ -21,6 +25,54 @@ args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "du
 description = "Validate authored lexical data and compile or reuse the canonical WIP Protobuf"
 command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "compile", "target/dictionary-wip.pb", "--wip"]
+
+[tasks.db-refine-check]
+description = "Check the configured local or remote inference provider before dictionary refinement"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "refine-check"]
+env = { ZIPEEK_LOG_FILE = "target/dictionary-refinement-check.log", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
+
+[tasks.db-refine-init]
+description = "Create or reopen the detached dictionary baseline and deterministic reconciliation plan"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-init", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
+
+[tasks.db-refine]
+description = "Refine reconciled CC-CEDICT entity groups from record 1, resuming bounded staged windows"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-refine", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
+env = { ZIPEEK_LOG_FILE = "target/dictionary-refinement-reconciled.log", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
+
+[tasks.db-refine-status]
+description = "Inspect the completed fresh-corpus prefix and partial record checkpoints without inference"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-status", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
+
+[tasks.db-refine-enrich]
+description = "Resume independently pending difficulty and example stages in completed lexical windows"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-enrich", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
+env = { ZIPEEK_LOG_FILE = "target/dictionary-refinement-enrichment.log", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
+
+[tasks.db-refine-materialize]
+description = "Recover incremental candidate JSONL from completed windows without inference"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-materialize", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
+
+[tasks.db-refine-upgrade]
+description = "Upgrade proposal state into a separate workspace while preserving the original"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-upgrade", "${ZIPEEK_REFINEMENT_WORKSPACE}", "${ZIPEEK_REFINEMENT_UPGRADE_OUTPUT}"]
+
+[tasks.db-refine-validate]
+description = "Validate the complete staged prefix and print the exact editorial review digest"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-validate", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
+
+[tasks.db-refine-accept]
+description = "Export the explicitly reviewed staged prefix as a new detached canonical directory"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-accept", "${ZIPEEK_REFINEMENT_WORKSPACE}", "${ZIPEEK_REFINEMENT_WORKSPACE}/canonical"]
 
 [tasks.db-check]
 dependencies = ["db-compile", "db-generator-build", "prepare-decompositions"]

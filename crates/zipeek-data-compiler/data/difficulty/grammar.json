@@ -1,0 +1,293 @@
+{
+  "entity_type": "grammar",
+  "metrics": [
+    {
+      "id": "structural_complexity",
+      "weight": 25,
+      "assessment_method": "editorial_or_ai",
+      "description": "Number and interaction of slots, clauses and ordering rules in the pattern.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Single fixed marker or order rule"
+        },
+        {
+          "score": 2,
+          "description": "One simple slot"
+        },
+        {
+          "score": 3,
+          "description": "Two predictable slots"
+        },
+        {
+          "score": 4,
+          "description": "One clause with ordering constraints"
+        },
+        {
+          "score": 5,
+          "description": "Two linked clauses or several slots"
+        },
+        {
+          "score": 6,
+          "description": "Several interacting ordering rules"
+        },
+        {
+          "score": 7,
+          "description": "Nested clauses or dependencies"
+        },
+        {
+          "score": 8,
+          "description": "Multiple interacting constructions"
+        },
+        {
+          "score": 9,
+          "description": "Complex scope or embedding constraints"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional structural interaction requiring advanced analysis"
+        }
+      ]
+    },
+    {
+      "id": "semantic_complexity",
+      "weight": 20,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty understanding the communicative function.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Direct basic assertion or negation"
+        },
+        {
+          "score": 2,
+          "description": "Simple question or concrete relation"
+        },
+        {
+          "score": 3,
+          "description": "Familiar temporal or quantity relation"
+        },
+        {
+          "score": 4,
+          "description": "Common aspect or event distinction"
+        },
+        {
+          "score": 5,
+          "description": "Abstract relation or comparison"
+        },
+        {
+          "score": 6,
+          "description": "Subtle event or discourse distinction"
+        },
+        {
+          "score": 7,
+          "description": "Several nuanced functions"
+        },
+        {
+          "score": 8,
+          "description": "Complex modality or scope distinction"
+        },
+        {
+          "score": 9,
+          "description": "Advanced discourse or pragmatic distinction"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional layered semantic or pragmatic interpretation"
+        }
+      ]
+    },
+    {
+      "id": "prerequisite_complexity",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Prior constructions needed; consult curated prerequisite graph when available, do not equate absent links with no prerequisites.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "No prerequisites beyond basic words"
+        },
+        {
+          "score": 2,
+          "description": "One basic prerequisite"
+        },
+        {
+          "score": 3,
+          "description": "Two basic prerequisites"
+        },
+        {
+          "score": 4,
+          "description": "Several basic prerequisites"
+        },
+        {
+          "score": 5,
+          "description": "One intermediate prerequisite"
+        },
+        {
+          "score": 6,
+          "description": "Several intermediate prerequisites"
+        },
+        {
+          "score": 7,
+          "description": "Multiple interacting prerequisite chains"
+        },
+        {
+          "score": 8,
+          "description": "Advanced prerequisites plus intermediate chains"
+        },
+        {
+          "score": 9,
+          "description": "Several advanced prerequisite chains"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional depth or interdependence of prerequisite knowledge"
+        }
+      ]
+    },
+    {
+      "id": "exception_complexity",
+      "weight": 10,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty from exceptions and construction restrictions.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "No known exception within defined scope"
+        },
+        {
+          "score": 2,
+          "description": "One predictable restriction"
+        },
+        {
+          "score": 3,
+          "description": "A few predictable restrictions"
+        },
+        {
+          "score": 4,
+          "description": "One non-obvious restriction"
+        },
+        {
+          "score": 5,
+          "description": "Several restrictions requiring practice"
+        },
+        {
+          "score": 6,
+          "description": "Context-sensitive exceptions"
+        },
+        {
+          "score": 7,
+          "description": "Multiple interacting exceptions"
+        },
+        {
+          "score": 8,
+          "description": "Several subtle exceptions and alternatives"
+        },
+        {
+          "score": 9,
+          "description": "Rare or register-dependent exceptions"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional irregularity and interacting constraints"
+        }
+      ]
+    },
+    {
+      "id": "contextual_complexity",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty selecting the pattern appropriately in discourse.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Broadly applicable in its basic function"
+        },
+        {
+          "score": 2,
+          "description": "Simple predictable context"
+        },
+        {
+          "score": 3,
+          "description": "One clear contextual condition"
+        },
+        {
+          "score": 4,
+          "description": "Several clear context conditions"
+        },
+        {
+          "score": 5,
+          "description": "Meaningful contextual choice"
+        },
+        {
+          "score": 6,
+          "description": "Register or discourse condition"
+        },
+        {
+          "score": 7,
+          "description": "Multiple contextual restrictions"
+        },
+        {
+          "score": 8,
+          "description": "Subtle pragmatic or speaker-intent constraints"
+        },
+        {
+          "score": 9,
+          "description": "Advanced context and register distinctions"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional reliance on nuanced discourse knowledge"
+        }
+      ]
+    },
+    {
+      "id": "confusability",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty distinguishing the construction from alternatives.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "No close common competing pattern"
+        },
+        {
+          "score": 2,
+          "description": "One visibly distinct alternative"
+        },
+        {
+          "score": 3,
+          "description": "One related alternative with clear cue"
+        },
+        {
+          "score": 4,
+          "description": "Two alternatives with clear distinctions"
+        },
+        {
+          "score": 5,
+          "description": "One commonly confused alternative"
+        },
+        {
+          "score": 6,
+          "description": "Several competing alternatives"
+        },
+        {
+          "score": 7,
+          "description": "Subtle semantic contrast with common alternative"
+        },
+        {
+          "score": 8,
+          "description": "Several closely related constructions"
+        },
+        {
+          "score": 9,
+          "description": "Near-equivalent constructions with register or scope differences"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional discrimination burden across many alternatives"
+        }
+      ]
+    }
+  ]
+}

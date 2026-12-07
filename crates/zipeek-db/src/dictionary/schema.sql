@@ -377,6 +377,139 @@ CREATE TABLE lexical_source_references (
     CHECK (form_order IS NULL OR sense_id IS NULL)
 );
 
+-- Canonical ZDF metadata and identity-linked material difficulty. These tables
+-- contain no personal proficiency, learning history or Knowledge Points.
+CREATE TABLE difficulty_frameworks (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL CHECK (version > 0),
+    reference_population VARCHAR NOT NULL,
+    status VARCHAR NOT NULL,
+    min_score UTINYINT NOT NULL CHECK (min_score = 1),
+    max_score UTINYINT NOT NULL CHECK (max_score = 10),
+    minimum_weight_coverage UTINYINT NOT NULL CHECK (minimum_weight_coverage = 100),
+    aggregation_method VARCHAR NOT NULL,
+    rounding_method VARCHAR NOT NULL,
+    missing_policy VARCHAR NOT NULL,
+    weight_unit VARCHAR NOT NULL,
+    calibration_status VARCHAR NOT NULL,
+    PRIMARY KEY (framework_id, version)
+);
+
+CREATE TABLE difficulty_levels (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    level UTINYINT NOT NULL CHECK (level BETWEEN 1 AND 10),
+    label VARCHAR NOT NULL,
+    description VARCHAR NOT NULL,
+    PRIMARY KEY (framework_id, version, level),
+    FOREIGN KEY (framework_id, version) REFERENCES difficulty_frameworks(framework_id, version)
+);
+
+CREATE TABLE difficulty_metrics (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    entity_type VARCHAR NOT NULL CHECK (entity_type IN ('hanzi', 'vocabulary', 'grammar')),
+    metric_id VARCHAR NOT NULL,
+    metric_order UINTEGER NOT NULL CHECK (metric_order > 0),
+    weight UTINYINT NOT NULL CHECK (weight BETWEEN 1 AND 100),
+    assessment_method VARCHAR NOT NULL CHECK (assessment_method IN ('deterministic', 'editorial_or_ai')),
+    description VARCHAR NOT NULL,
+    PRIMARY KEY (framework_id, version, entity_type, metric_id),
+    UNIQUE (framework_id, version, entity_type, metric_order),
+    FOREIGN KEY (framework_id, version) REFERENCES difficulty_frameworks(framework_id, version)
+);
+
+CREATE TABLE difficulty_metric_rubrics (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    entity_type VARCHAR NOT NULL,
+    metric_id VARCHAR NOT NULL,
+    score UTINYINT NOT NULL CHECK (score BETWEEN 1 AND 10),
+    description VARCHAR NOT NULL,
+    PRIMARY KEY (framework_id, version, entity_type, metric_id, score),
+    FOREIGN KEY (framework_id, version, entity_type, metric_id)
+        REFERENCES difficulty_metrics(framework_id, version, entity_type, metric_id)
+);
+
+CREATE TABLE difficulty_calibration_examples (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    example_order UINTEGER NOT NULL CHECK (example_order > 0),
+    entity_type VARCHAR NOT NULL CHECK (entity_type IN ('hanzi', 'vocabulary', 'grammar')),
+    display VARCHAR NOT NULL,
+    meaning VARCHAR NOT NULL,
+    rationale VARCHAR NOT NULL,
+    PRIMARY KEY (framework_id, version, example_order),
+    UNIQUE (framework_id, version, example_order, entity_type),
+    FOREIGN KEY (framework_id, version) REFERENCES difficulty_frameworks(framework_id, version)
+);
+
+CREATE TABLE difficulty_calibration_values (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    example_order UINTEGER NOT NULL,
+    entity_type VARCHAR NOT NULL,
+    metric_id VARCHAR NOT NULL,
+    score UTINYINT CHECK (score BETWEEN 1 AND 10),
+    PRIMARY KEY (framework_id, version, example_order, metric_id),
+    FOREIGN KEY (framework_id, version, example_order, entity_type)
+        REFERENCES difficulty_calibration_examples(framework_id, version, example_order, entity_type),
+    FOREIGN KEY (framework_id, version, entity_type, metric_id)
+        REFERENCES difficulty_metrics(framework_id, version, entity_type, metric_id)
+);
+
+CREATE TABLE difficulty_assessments (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    entity_type VARCHAR NOT NULL CHECK (entity_type IN ('hanzi', 'vocabulary', 'grammar')),
+    target_key VARCHAR NOT NULL,
+    character VARCHAR REFERENCES characters(character),
+    entry_id UINTEGER REFERENCES lexical_entries(id),
+    sense_id UINTEGER,
+    pattern_id INTEGER REFERENCES grammar_patterns(id),
+    origin VARCHAR NOT NULL CHECK (origin IN ('deterministic', 'editorial', 'ai_assisted')),
+    model_provider VARCHAR,
+    model_name VARCHAR,
+    proposal_sha256 VARCHAR CHECK (length(proposal_sha256) = 64),
+    editorial_note VARCHAR NOT NULL CHECK (length(trim(editorial_note)) > 0),
+    review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
+    assessed_weight UTINYINT NOT NULL CHECK (assessed_weight BETWEEN 0 AND 100),
+    score_hundredths USMALLINT CHECK (score_hundredths BETWEEN 100 AND 1000),
+    level UTINYINT CHECK (level BETWEEN 1 AND 10),
+    PRIMARY KEY (framework_id, version, entity_type, target_key),
+    FOREIGN KEY (framework_id, version) REFERENCES difficulty_frameworks(framework_id, version),
+    FOREIGN KEY (framework_id, version, level) REFERENCES difficulty_levels(framework_id, version, level),
+    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
+    CHECK ((entity_type = 'hanzi' AND character IS NOT NULL AND entry_id IS NULL AND sense_id IS NULL AND pattern_id IS NULL AND target_key = character) OR
+           (entity_type = 'vocabulary' AND character IS NULL AND entry_id IS NOT NULL AND pattern_id IS NULL AND target_key = CAST(entry_id AS VARCHAR) || ':' || CAST(coalesce(sense_id, 0) AS VARCHAR)) OR
+           (entity_type = 'grammar' AND character IS NULL AND entry_id IS NULL AND sense_id IS NULL AND pattern_id IS NOT NULL AND target_key = CAST(pattern_id AS VARCHAR))),
+    CHECK ((model_provider IS NULL AND model_name IS NULL) OR
+           (origin = 'ai_assisted' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND length(trim(model_provider)) > 0 AND length(trim(model_name)) > 0)),
+    CHECK ((assessed_weight = 100 AND score_hundredths IS NOT NULL AND level IS NOT NULL AND level = CAST(floor((score_hundredths + 50) / 100.0) AS INTEGER)) OR
+           (assessed_weight < 100 AND score_hundredths IS NULL AND level IS NULL))
+);
+
+CREATE TABLE difficulty_assessment_values (
+    framework_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    entity_type VARCHAR NOT NULL,
+    target_key VARCHAR NOT NULL,
+    metric_id VARCHAR NOT NULL,
+    score UTINYINT CHECK (score BETWEEN 1 AND 10),
+    rationale VARCHAR,
+    PRIMARY KEY (framework_id, version, entity_type, target_key, metric_id),
+    FOREIGN KEY (framework_id, version, entity_type, target_key)
+        REFERENCES difficulty_assessments(framework_id, version, entity_type, target_key),
+    FOREIGN KEY (framework_id, version, entity_type, metric_id)
+        REFERENCES difficulty_metrics(framework_id, version, entity_type, metric_id),
+    CHECK (score IS NULL OR (rationale IS NOT NULL AND length(trim(rationale)) > 0))
+);
+
+CREATE INDEX idx_difficulty_target_entry ON difficulty_assessments(entry_id, sense_id);
+CREATE INDEX idx_difficulty_target_character ON difficulty_assessments(character);
+CREATE INDEX idx_difficulty_target_grammar ON difficulty_assessments(pattern_id);
+CREATE INDEX idx_difficulty_metric_score ON difficulty_assessment_values(entity_type, metric_id, score);
+
 CREATE TABLE character_gloss_candidates (
     character VARCHAR NOT NULL REFERENCES characters(character),
     source_word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),

@@ -12,6 +12,8 @@ pub enum LexicalImportError {
     },
     #[error(transparent)]
     Codec(#[from] CodecError),
+    #[error(transparent)]
+    Difficulty(#[from] zipeek_data_protocol::difficulty::DifficultyError),
     #[error("compiled dictionary does not match verified {0} catalogue")]
     Catalogue(&'static str),
     #[error("lexical entry ID {0} exceeds the current application INTEGER domain")]

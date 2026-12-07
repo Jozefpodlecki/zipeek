@@ -1,12 +1,12 @@
 use std::{sync::Arc, time::Duration};
 
 use mistralrs::{
-    Constraint, DeviceLayerMapMetadata, DeviceMapMetadata, GgufModelBuilder, Model, RequestBuilder,
-    Response, TextMessageRole, TokenSource,
+    CalledFunction, Constraint, DeviceLayerMapMetadata, DeviceMapMetadata, GgufModelBuilder, Model,
+    RequestBuilder, Response, TextMessageRole, TokenSource, Tool, ToolCallResponse, ToolCallType,
 };
 use zipeek_ai_core::{
     ChatRole, GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
-    GenerationFuture, GenerationRequest, ReasoningMode,
+    GenerationFuture, GenerationRequest, ReasoningMode, ToolChoice, ToolSupport,
 };
 
 use super::{
@@ -61,13 +61,62 @@ impl LocalModel {
 fn build_request(request: GenerationRequest) -> Result<RequestBuilder, GenerationError> {
     request.validate()?;
     let mut builder = RequestBuilder::new().with_truncate_sequence(false);
+    let tools = request.tools.iter().map(|tool| {
+        let parameters: serde_json::Value = serde_json::from_str(&tool.parameters).map_err(|_| GenerationError::InvalidRequest("tool schema is not JSON"))?;
+        serde_json::from_value::<Tool>(serde_json::json!({"type":"function", "function":{"name":tool.name,"description":tool.description,"parameters":parameters,"strict":tool.strict}})).map_err(|error| GenerationError::Backend(error.to_string()))
+    }).collect::<Result<Vec<_>, _>>()?;
+    let choice = match &request.tool_choice {
+        ToolChoice::Auto => mistralrs::ToolChoice::Auto,
+        ToolChoice::None => mistralrs::ToolChoice::None,
+        ToolChoice::Required => mistralrs::ToolChoice::Required,
+        ToolChoice::Function(name) => mistralrs::ToolChoice::Tool(
+            tools
+                .iter()
+                .find(|tool| &tool.function.name == name)
+                .cloned()
+                .ok_or(GenerationError::InvalidRequest(
+                    "selected tool is not registered",
+                ))?,
+        ),
+    };
+    if !tools.is_empty() {
+        builder = builder.set_tools(tools).set_tool_choice(choice);
+    }
     for message in request.messages {
+        if message.role == ChatRole::Tool {
+            builder = builder.add_tool_message(
+                message.content,
+                message
+                    .tool_call_id
+                    .ok_or(GenerationError::InvalidRequest("missing tool call ID"))?,
+            );
+            continue;
+        }
         let role = match message.role {
             ChatRole::System => TextMessageRole::System,
             ChatRole::User => TextMessageRole::User,
             ChatRole::Assistant => TextMessageRole::Assistant,
+            ChatRole::Tool => return Err(GenerationError::InvalidRequest("invalid tool role")),
         };
-        builder = builder.add_message(role, message.content);
+        if message.tool_calls.is_empty() {
+            builder = builder.add_message(role, message.content);
+        } else {
+            let calls = message
+                .tool_calls
+                .into_iter()
+                .enumerate()
+                .map(|(index, call)| ToolCallResponse {
+                    index,
+                    id: call.id,
+                    tp: ToolCallType::Function,
+                    function: CalledFunction {
+                        name: call.name,
+                        arguments: call.arguments,
+                    },
+                })
+                .collect();
+            builder = builder.add_message_with_tool_call(role, message.content, calls);
+        }
     }
     builder = if request.options.temperature == 0.0 {
         builder.set_deterministic_sampler()
@@ -82,6 +131,8 @@ fn build_request(request: GenerationRequest) -> Result<RequestBuilder, Generatio
     };
     if let Some(schema) = schema_for(&request.format) {
         builder = builder.set_constraint(Constraint::JsonSchema(schema));
+    } else if matches!(request.format, zipeek_ai_core::GenerationFormat::JsonSchema { .. }) {
+        return Err(GenerationError::InvalidRequest("invalid custom JSON schema"));
     }
     Ok(builder)
 }
@@ -99,6 +150,7 @@ struct Output {
     splitter: ReasoningSplitter,
     structured: StructuredOutput,
     bytes: usize,
+    tools: crate::tool_output::ToolOutput,
 }
 
 impl Output {
@@ -109,7 +161,7 @@ impl Output {
     ) -> Result<(), GenerationError> {
         let text = match &event {
             GenerationEvent::Content(text) | GenerationEvent::Reasoning(text) => text,
-            GenerationEvent::Complete => {
+            GenerationEvent::ToolCalls(_) | GenerationEvent::Complete => {
                 return Err(GenerationError::Backend(
                     "Unexpected completion marker".into(),
                 ));
@@ -135,7 +187,7 @@ impl Output {
         reason: &str,
         on_event: &mut (dyn FnMut(GenerationEvent) + Send),
     ) -> Result<(), GenerationError> {
-        if reason != "stop" {
+        if reason != self.tools.finish_reason() {
             return Err(GenerationError::Backend(format!(
                 "Model did not complete its response: {reason}"
             )));
@@ -146,6 +198,9 @@ impl Output {
         {
             self.emit(event, on_event)?;
         }
+        if let Some(error) = self.tools.finish_error() {
+            return Err(GenerationError::UnsupportedCapability(error.into()));
+        }
         self.structured.validate()?;
         on_event(GenerationEvent::Complete);
         Ok(())
@@ -153,6 +208,10 @@ impl Output {
 }
 
 impl GenerationBackend for LocalModel {
+    fn tool_support(&self) -> ToolSupport {
+        ToolSupport::Unverified
+    }
+
     fn generate<'a>(
         &'a self,
         request: GenerationRequest,
@@ -164,6 +223,7 @@ impl GenerationBackend for LocalModel {
                 splitter: ReasoningSplitter::default(),
                 structured: StructuredOutput::new(request.format.clone()),
                 bytes: 0,
+                tools: crate::tool_output::ToolOutput::new(&request),
             };
             let request = build_request(request)?;
             let mut stream = tokio::select! {
@@ -192,6 +252,44 @@ impl GenerationBackend for LocalModel {
                                 for event in output.splitter.push(&content) {
                                     output.emit(event, on_event)?;
                                 }
+                            }
+                            if let Some(calls) =
+                                choice.delta.tool_calls.filter(|calls| !calls.is_empty())
+                            {
+                                if calls
+                                    .iter()
+                                    .enumerate()
+                                    .any(|(index, call)| call.index != index)
+                                {
+                                    return Err(GenerationError::Backend(
+                                        "Noncontiguous native tool-call indices".into(),
+                                    ));
+                                }
+                                let calls = calls
+                                    .into_iter()
+                                    .map(|call| zipeek_ai_core::ToolCall {
+                                        id: call.id,
+                                        name: call.function.name,
+                                        arguments: call.function.arguments,
+                                    })
+                                    .collect::<Vec<_>>();
+                                output
+                                    .tools
+                                    .accept(calls.clone())
+                                    .map_err(|error| GenerationError::Backend(error.into()))?;
+                                output.bytes = output.bytes.saturating_add(
+                                    serde_json::to_vec(&output.tools.calls)
+                                        .map_err(|error| {
+                                            GenerationError::Backend(error.to_string())
+                                        })?
+                                        .len(),
+                                );
+                                if output.bytes > 4 * 1024 * 1024 {
+                                    return Err(GenerationError::Backend(
+                                        "Model output exceeds response limit".into(),
+                                    ));
+                                }
+                                on_event(GenerationEvent::ToolCalls(calls));
                             }
                             if cancellation.is_cancelled() {
                                 return Err(GenerationError::Cancelled);
@@ -240,10 +338,132 @@ mod tests {
             messages: vec![ChatMessage {
                 role: ChatRole::User,
                 content: "你好".into(),
+                tool_calls: vec![],
+                tool_call_id: None,
             }],
             options: GenerationOptions::default(),
             format: GenerationFormat::Text,
+            tools: vec![],
+            tool_choice: ToolChoice::Auto,
         }
+    }
+
+    fn tool_request() -> GenerationRequest {
+        let mut request = request();
+        request.messages[0].content = "Call lookup_marker with key marker. After receiving the result, reply with its exact marker only.".into();
+        request.tools = vec![zipeek_ai_core::ToolDefinition {name:"lookup_marker".into(), description:"Return the test marker for the supplied key".into(), parameters:r#"{"type":"object","properties":{"key":{"type":"string","enum":["marker"]}},"required":["key"],"additionalProperties":false}"#.into(), strict:Some(true)}];
+        request.tool_choice = ToolChoice::Function("lookup_marker".into());
+        request.options.reasoning = ReasoningMode::Disabled;
+        request.options.temperature = 0.0;
+        request.options.max_output_tokens = 256;
+        request
+    }
+
+    #[test]
+    fn native_builder_preserves_tool_selection_and_correlated_messages() {
+        let mut request = tool_request();
+        request.messages.extend([
+            ChatMessage {
+                role: ChatRole::Assistant,
+                content: String::new(),
+                tool_calls: vec![zipeek_ai_core::ToolCall {
+                    id: "lookup_1".into(),
+                    name: "lookup_marker".into(),
+                    arguments: r#"{"key":"marker"}"#.into(),
+                }],
+                tool_call_id: None,
+            },
+            ChatMessage {
+                role: ChatRole::Tool,
+                content: r#"{"marker":"R7K-4821"}"#.into(),
+                tool_calls: vec![],
+                tool_call_id: Some("lookup_1".into()),
+            },
+        ]);
+        let mut builder = build_request(request).unwrap();
+        let (tools, choice) = builder.take_tools().unwrap();
+        assert_eq!(tools[0].function.name, "lookup_marker");
+        assert!(
+            matches!(choice, mistralrs::ToolChoice::Tool(tool) if tool.function.name == "lookup_marker")
+        );
+        let RequestMessage::Chat { messages, .. } = builder.take_messages() else {
+            panic!("Expected chat messages")
+        };
+        assert_eq!(
+            messages[1]["tool_calls"].as_ref().right().unwrap()[0]["id"],
+            "lookup_1"
+        );
+        assert_eq!(
+            messages[2]["tool_call_id"]
+                .as_ref()
+                .left()
+                .map(String::as_str),
+            Some("lookup_1")
+        );
+        assert_eq!(
+            messages[2]["content"].as_ref().left().map(String::as_str),
+            Some(r#"{"marker":"R7K-4821"}"#)
+        );
+    }
+
+    #[tokio::test]
+    #[ignore = "requires ZIPEEK_AI_MODEL_PATH and native inference; loads a real GGUF"]
+    async fn native_tools_round_trip_with_real_gguf() {
+        let model = LocalModel::load(LocalModelConfig::from_environment().unwrap())
+            .await
+            .unwrap();
+        let mut request = tool_request();
+        let mut events = Vec::new();
+        model
+            .generate(
+                request.clone(),
+                GenerationCancellation::default(),
+                &mut |event| events.push(event),
+            )
+            .await
+            .unwrap();
+        assert_eq!(events.last(), Some(&GenerationEvent::Complete));
+        let calls = events
+            .into_iter()
+            .filter_map(|event| match event {
+                GenerationEvent::ToolCalls(calls) => Some(calls),
+                _ => None,
+            })
+            .flatten()
+            .collect::<Vec<_>>();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].name, "lookup_marker");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&calls[0].arguments).unwrap(),
+            serde_json::json!({"key":"marker"})
+        );
+        request.messages.push(ChatMessage {
+            role: ChatRole::Assistant,
+            content: String::new(),
+            tool_calls: calls.clone(),
+            tool_call_id: None,
+        });
+        request.messages.push(ChatMessage {
+            role: ChatRole::Tool,
+            content: r#"{"marker":"R7K-4821"}"#.into(),
+            tool_calls: vec![],
+            tool_call_id: Some(calls[0].id.clone()),
+        });
+        request.tools.clear();
+        request.tool_choice = ToolChoice::None;
+        let mut answer = String::new();
+        model
+            .generate(request, GenerationCancellation::default(), &mut |event| {
+                if let GenerationEvent::Content(text) = event {
+                    answer.push_str(&text);
+                }
+            })
+            .await
+            .unwrap();
+        assert!(
+            answer.contains("R7K-4821"),
+            "Tool result was not used: {answer}"
+        );
     }
 
     #[test]
@@ -310,6 +530,7 @@ mod tests {
                 splitter: ReasoningSplitter::default(),
                 structured: StructuredOutput::new(format),
                 bytes: 0,
+                tools: crate::tool_output::ToolOutput::default(),
             };
             let mut events = Vec::new();
             for event in output.splitter.push(content) {
@@ -330,6 +551,7 @@ mod tests {
             splitter: ReasoningSplitter::default(),
             structured: StructuredOutput::new(GenerationFormat::Text),
             bytes: 0,
+            tools: crate::tool_output::ToolOutput::default(),
         };
         let mut events = Vec::new();
         for event in output.splitter.push("<think>分析</think>你好") {

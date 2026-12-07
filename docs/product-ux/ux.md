@@ -9,7 +9,7 @@ Zipeek uses a consistent violet visual system, accessible controls, and a Chines
 
 - [Interface and platform policy](foundation/interface-and-platform-policy.md): navigation, copy, startup recovery, SEO and settings.
 - [Accessibility](foundation/ux-accessibility.md) and [appearance](foundation/ux-appearance.md): readable text, keyboard support, system theme and reduced motion.
-- [Header and learning progress](foundation/header-and-dragon.md): a responsive decorative cloud ribbon without unsupported progress scoring.
+- [Header and learning progress](foundation/header-and-dragon.md): current HSK-target ribbon and approved [Living Panorama](foundation/living-panorama.md) replacement.
 - [Credits](credits.md): distribution resources, licensing evidence and inspirations.
 - [Screenshot-based review](references/ui-screenshot-review.md): approved changes derived from the working application.
 - [Landing page](pages/landing-page.md) and [Browse](pages/ux-browse.md): individual screen contracts.
@@ -25,7 +25,7 @@ Overview groups build, preferences, appearance, AI configuration and runtime det
 
 Sentence Builder provides drag-to-reorder tiles with a keyboard-accessible alternative and setup-selected automatic checking. Theme-specific creature progress appears above the current exercise within the local Practice workspace.
 
-The global header omits active page and exercise titles where these merely repeat context. The long dragon-shaped indicator represents persisted pedagogical evidence, not a plain exercise completion score. A dedicated Practice shell supplies consistent feedback and navigation without forcing different gameplay layouts into one component.
+The global header omits active page and exercise titles where these merely repeat context. The current ribbon represents its configured HSK recognition target; the approved Living Panorama replacement uses validated Knowledge Points only when live scoring is available. A dedicated Practice shell supplies consistent feedback and navigation without forcing different gameplay layouts into one component.
 
 The earlier dated UX compilation is retained only in historical UX notes.
 

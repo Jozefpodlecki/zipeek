@@ -46,7 +46,7 @@ impl RealtimeConnection {
         let encoded = postcard::to_allocvec(frame).map_err(ConnectionError::Encoding)?;
         let result = self.send(Message::Binary(encoded.into())).await;
         if let Err(error) = &result {
-            eprintln!("[ai-server] realtime send failed: {error}");
+            tracing::warn!(%error, "Realtime send failed");
         }
         result
     }

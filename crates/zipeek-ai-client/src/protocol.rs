@@ -8,6 +8,8 @@ pub(super) struct ChatCompletionRequest<'a, M: Serialize> {
     pub temperature: f32,
     pub stream: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning: Option<zipeek_ai_protocol::realtime::RealtimeReasoningMode>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub max_completion_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub response_format: Option<&'a ResponseFormat>,
@@ -16,6 +18,7 @@ pub(super) struct ChatCompletionRequest<'a, M: Serialize> {
 #[derive(Deserialize)]
 pub(super) struct ChatCompletionResponse {
     pub choices: Vec<Choice>,
+    pub usage: Option<crate::diagnostics::Usage>,
 }
 
 #[derive(Deserialize)]
@@ -27,6 +30,8 @@ pub(super) struct Choice {
 #[derive(Deserialize)]
 pub(super) struct AssistantMessage {
     pub content: Option<String>,
+    pub reasoning_content: Option<String>,
+    pub reasoning: Option<String>,
     pub tool_calls: Option<Vec<crate::ToolCall>>,
 }
 
@@ -42,6 +47,7 @@ mod request_tests {
             messages: &messages,
             temperature: 0.2,
             stream: true,
+            reasoning: None,
             max_completion_tokens: Some(1024),
             response_format: None,
         };
@@ -52,6 +58,7 @@ mod request_tests {
             messages: &messages,
             temperature: 0.2,
             stream: true,
+            reasoning: None,
             max_completion_tokens: None,
             response_format: None,
         };

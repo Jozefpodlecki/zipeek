@@ -12802,6 +12802,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tracing",
  "zipeek-ai-protocol",
 ]
 
@@ -12831,9 +12832,11 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tracing",
  "zipeek-ai-core",
  "zipeek-ai-protocol",
  "zipeek-exercises",
+ "zipeek-logging",
 ]
 
 [[package]]
@@ -12843,6 +12846,7 @@ dependencies = [
  "futures-util",
  "serde_json",
  "tokio",
+ "tracing",
  "zipeek-ai-client",
  "zipeek-ai-protocol",
 ]
@@ -12921,13 +12925,13 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
- "tracing-subscriber",
  "windows-sys 0.101.0",
  "x509-parser",
  "zipeek-assets",
  "zipeek-core",
  "zipeek-docs",
  "zipeek-geo-assets",
+ "zipeek-logging",
 ]
 
 [[package]]
@@ -12947,7 +12951,13 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "zipeek-ai-client",
+ "zipeek-ai-protocol",
+ "zipeek-ai-tools",
  "zipeek-data-protocol",
+ "zipeek-logging",
 ]
 
 [[package]]
@@ -13087,6 +13097,15 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid 1.29.3",
+]
+
+[[package]]
+name = "zipeek-logging"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
 ]
 
 [[package]]

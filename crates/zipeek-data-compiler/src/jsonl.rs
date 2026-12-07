@@ -190,3 +190,26 @@ pub(crate) fn write_records<T: Serialize>(path: &Path, records: &[T]) -> Result<
         Ok(())
     })
 }
+
+pub fn publish_new(path: &Path, bytes: &[u8]) -> Result<()> {
+    static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
+    let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let temporary = loop {
+        let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
+        let temporary = parent.join(format!(".zipeek-refine-{}-{sequence}.tmp", std::process::id()));
+        match write_new(&temporary, |writer| {
+            writer.write_all(bytes).map_err(|error| io_error(&temporary, error))
+        }) {
+            Ok(()) => break temporary,
+            Err(CompilerError::Io { source, .. }) if source.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    };
+    let result = fs::hard_link(&temporary, path).map_err(|error| io_error(path, error));
+    if let Err(error) = fs::remove_file(&temporary) {
+        tracing::warn!(path = ?temporary, %error, "Cannot remove immutable publication temporary file");
+    }
+    result
+}
+

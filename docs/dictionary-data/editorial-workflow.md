@@ -2,7 +2,7 @@
 
 This is the continuing data refinement task for agents. The goal is one authoritative canonical dictionary, manually reconciled across the five pinned source datasets. The compiler performs structural checks and serialization only.
 
-AI-assisted semantic proposals are approved. They must remain outside canonical numbered files until explicit editorial acceptance, deterministic validation, source verification and freshness checks succeed. Schema validity does not certify meaning, classification or natural examples. The model must not allocate permanent entry, sense or sentence IDs, mark its own output reviewed, or write canonical data. The indexed tool/refinement/acceptance operations are not yet implemented; existing reviewed records and accepted ranges retain precedence. This approval does not authorize automatic promotion, dependency upgrades or changes to source licensing.
+AI-assisted semantic proposals are approved. They must remain outside canonical numbered files until explicit editorial acceptance, deterministic validation, source verification and freshness checks succeed. Schema validity does not certify meaning, classification or natural examples. The model must not allocate permanent entry, sense or sentence IDs, mark its own output reviewed, or write canonical data. Indexed compiler lookup and read-only staged proposal validation are authored; model-driven generation and canonical acceptance operations remain outstanding; existing reviewed records and accepted ranges retain precedence. This approval does not authorize automatic promotion, dependency upgrades or changes to source licensing.
 
 ## Sources and authority
 
@@ -14,7 +14,7 @@ Read [source inventory](schema/sources.md) and [lexical protocol](schema/lexical
 2. Treat an explicitly accepted classification checkpoint as the editorial baseline; do not repeat completed backfill. Start sequential acquisition at the audit's first unaccounted source record, preserving recorded pending decisions. If a classification backfill is explicitly outstanding, complete its recorded review range first. Retrieve related headwords, alternate readings and variants from all five sources. Check already curated entries to prevent duplicates. Exact lookup and structural counting are permitted. AI-assisted semantic classification and merge proposals require the review gates above; automatic acceptance is not permitted.
 3. Decide each canonical entry, distinguish unrelated readings and homographs, group equivalent glosses by sense, and attach genuine abbreviations and variants. Preserve context-specific sense restrictions. Do not infer idiom meanings from constituent Hanzi.
 4. Explicitly assess the grammatical function and semantic classification of every sense. Read inclusion and exclusion criteria in `crates/zipeek-db-gen/data/categories.csv`; choose meaningful specific categories, remove incorrect or redundant assignments, and assign independent domains only where each applies. Categories describe sense meaning, not POS, register, regional usage or expression kind. Inspect the sixteen-class POS taxonomy and actual grammar pattern definitions. Review HSK levels, qualifiers, regions, classifiers and grammar references where supported. Do not invent IDs, source records or unverified provenance. Do not copy historical classifications automatically or derive classifications from English gloss keywords.
-5. Append one complete entry per JSONL line. Each numbered file holds at most 1,000 entries; do not open the next file until the current one is full. Allocate stable positive IDs from the metadata high-water marks. Existing IDs are never reassigned. Preserve source references, and document explicit omissions using the compiler contract.
+5. Append one complete entry per JSONL line. Each numbered file holds at most 10,000 entries; do not open the next file until the current one is full. Allocate stable positive IDs from the metadata high-water marks. Existing IDs are never reassigned. Preserve source references, and document explicit omissions using the compiler contract.
 6. Update metadata high-water marks when allocating identities; preserve metadata bytes when no supported value changes. Update the single current checkpoint with the exact contiguous classification review range, exceptions, next entry/sense, coverage and unresolved decisions. Preserve untouched JSONL lines byte for byte and never renumber identities. Validate source inventory, record counts, identifiers and relationships. Source checksum equality is not required for compilation. Run compiler validation and audit, then WIP compile after each substantial increment and generator verification where relevant. Report actual checks and blockers. Do not claim manual review of records not inspected.
 
 ## Classification and review status
@@ -31,6 +31,12 @@ The compiler audit reports entry and sense category coverage, reviewed entries l
 
 The final deliverable is a Protobuf dictionary. Temporary JSONL files can be removed only after complete source reconciliation, licensing clearance and verified lossless export/recompile. The compiler's export command restores editable batches.
 
+## Staged new-entry proposals
+
+`data/proposals/cedict-2941-2947.json` contains six identity-free entry proposals (seven CC-CEDICT records), five AI-authored example candidates and six provisional vocabulary difficulty profiles. The two traditional stainless-steel spellings share one proposed entry. Frequency difficulty remains unknown. No permanent IDs or reviewed status are assigned.
+
+`cargo run -p zipeek-data-compiler -- proposal-validate crates/zipeek-data-compiler/data/proposals/cedict-2941-2947.json` loads the pinned source index, checks the canonical/source content baseline, rejects already-accounted CEDICT records and duplicate headword/readings, validates vocabulary metrics and rationale, and constructs a temporary in-memory dictionary using the existing protocol validator. It never writes canonical data. This initial operation supports new entries only; existing-entry merges, acceptance transactions, model-driven generation, persisted difficulty assessments and publication are not implemented. Semantic review remains mandatory. A changed baseline requires re-review; the staged pilot is not a permanent regression fixture across future editorial changes.
+
 ## Commands
 
 ```powershell
@@ -44,3 +50,116 @@ Compilation validates current inputs, reuses byte-identical output and safely re
 ## Grammar presentation enrichment
 
 Author each compact `short_label`, canonical `pattern` and primary grammatical `function` in `data/grammar/patterns.csv`, keeping the original stable pattern ID, title, explanation, pinyin and provenance. Use consistent notation (`S`, `V`, `O`, `N`, `Adj`, `Adv`, `CL`, `…`, optional parentheses, `+` and numbered placeholders). Distinguish separate uses of the same particle; avoid truncating descriptive labels mechanically or assigning functions from English keywords. The function vocabulary is declared in the pedagogy catalogue and checked by database schema constraints. UI icons belong to the web presentation mapping, never the authored CSV. Leave all three fields empty until an entry is editorially enriched. The initial 111 entries are authored drafts, not external HSK verification; 432 remain. Review against actual explanations and course examples, preserve source identities and refresh the manifest size and SHA-256 whenever editing the CSV. During R816 WIP the generator does not enforce the compiled grammar SHA-256 against the verified CSV. The metadata digest remains provenance and should be refreshed when practical; the source manifest still requires its actual size and SHA-256. The compiler continues checking the grammar ID inventory, and vocabulary taxonomy pin verification remains mandatory. This temporary policy allows grammar presentation edits without coordinating the lexical fingerprint; restore strict grammar pin enforcement before release acceptance.
+
+
+## Resumable compiler refinement
+
+The compiler acquires validated lexical entities before attempting independent difficulty and example enrichment. A failed example request cannot discard the lexical candidate or count toward the lexical circuit breaker. Enrichment has pending, partial and complete states; valid individual examples survive failed repair. The [compiler architecture](../architecture/modules/data-compiler.md) owns reconciliation, error, identity, context and persistence contracts.
+
+Configure the existing permitted provider through `ZIPEEK_AI_ENDPOINT`, `ZIPEEK_AI_MODEL` and optional `ZIPEEK_AI_KEY`. Endpoint/model identifiers and keys are not hardcoded in tracked tasks. The approved default context window remains 20,000 tokens, with a conservative safety/template reserve and explicit output allowances. `refine-check` requires real native tools and structured output even though supplementary research during acquisition may return no evidence. Ordinary conversational completion remains strict.
+
+From the repository root:
+
+```powershell
+cargo make db-refine-check
+cargo make db-refine-init
+cargo make db-refine
+cargo make db-refine-status
+cargo make db-refine-enrich
+cargo make db-refine-validate
+```
+
+`ZIPEEK_REFINEMENT_WORKSPACE` defaults portably to `target/dictionary-refinement-reconciled` and can select another workspace. `db-refine` initializes or resumes the pinned corpus, using 50-source-record scheduling windows. It commits each valid lexical group to the candidate journal before enrichment. Difficulty and example failures have independent three-failure circuit breakers. An open enrichment circuit pauses that stage for the invocation; later lexical entities continue. Explicit `db-refine-enrich` invocations resume pending stages without regenerating successful research or lexical output. Successful difficulty and retained examples are independently durable, and enrichment revisions can record partial recovery.
+
+The compiler keeps its original complete-window prefix, a corpus-wide source/spelling/example duplicate index and separate group-owner outcomes. An alias never receives an independent lexical identity or inference request. Linked records whose owner deferred remain deferred. Status distinguishes source-record counts, lexical entities, pending enrichment, journalled candidates and sealed JSONL partitions. Journal counts can temporarily lead appended rows while a writer is active; status does not claim an integrity pass. Deferred and proposed records are not accepted canonical coverage.
+
+### Existing workspaces
+
+Stop the old writer before upgrading its source. Preserve both `target/dictionary-refinement` and `target/dictionary-refinement-reconciled`.
+
+For a reconciled version-2 workspace containing the earlier raw difficulty/example proposal fields, explicitly upgrade into a separate destination:
+
+```powershell
+cargo make db-refine-upgrade
+```
+
+The default destination is `target/dictionary-refinement-reconciled-upgraded`; override `ZIPEEK_REFINEMENT_UPGRADE_OUTPUT` if it already exists. The command refuses an existing destination. It copies the baseline, reconciliation plan, windows and completed stages, wraps known complete enrichment values, refreshes copied completion hashes and leaves the original unchanged. The new corpus manifest is published last. An interrupted upgrade leaves an incomplete detached destination for inspection; it never deletes the original or silently blesses that destination. Original completion hashes are checked before their copied hashes change.
+
+Select the upgraded workspace through `ZIPEEK_REFINEMENT_WORKSPACE`, then materialize its completed prefix before continuing:
+
+```powershell
+cargo make db-refine-materialize
+cargo make db-refine-status
+cargo make db-refine
+```
+
+`db-refine-materialize` needs no inference connection or model configuration. It recovers the journal or imports completed proposal windows in deterministic order, retaining reserved high-water marks. It does not accept or install candidates.
+
+The older unreconciled version-1 corpus format cannot be safely upgraded by this command. It produces a workspace incompatibility error; retain that workspace and its earlier compiler/export path for explicit editorial reconciliation. Historical model-rejection diagnostics lacking a typed stage become an unclassified editorial deferral, not invented lexical success. Historical HSK deferrals without stable source IDs require review and are rejected by upgrade.
+
+Research, lexical and difficulty stage files keep their original input fingerprints during upgrade. Changed prompts, schemas, group membership, methodology or prior-window fingerprints are not silently rekeyed. In particular, an old completed example stage in an otherwise incomplete record may require specific re-review under the new target-pair contract. Preserve the original stage for inspection. This upgrade is not a general checkpoint-format migration or a reason to delete workspaces and repeat the full corpus.
+
+### Candidate layout and recovery
+
+```text
+target/dictionary-refinement-reconciled/
+  corpus.json
+  reconciliation.json
+  workspace.lock
+  baseline/
+  windows/
+    00000001-00000050/
+      run.json
+      window.lock
+      record-00000001-research.json
+      record-00000001-lexical.json
+      record-00000001-candidate.json
+      record-00000001-difficulty.json
+      record-00000001-examples_progress.json
+      record-00000001-examples.json
+      record-00000001.json
+      batch.json
+      complete.json
+      enrichment-00000001.json
+  candidates/
+    manifest.json
+    publication.lock
+    commits/
+      00000001.json
+    entries/
+      001.jsonl
+      002.jsonl
+    seals/
+      001.json
+  canonical/
+```
+
+Stages and optional files appear only when applicable. One unique lexical entity counts as one JSONL entry; senses, aliases, examples and source windows do not consume extra lexical-entry slots. A full 10,000-entry partition is sealed with its checksum, count and byte length, and the next partition begins automatically. The partial final partition remains recoverable through the commit journal. Completed earlier partitions are not rewritten when another candidate arrives.
+
+Candidate publication uses synchronized immutable commits followed by synchronized appends. After process termination, recovery can reconstruct a missing or partial final committed row. Changed rows, unexpected extra data, duplicate source ownership and incompatible manifests stop recovery. Do not edit journal files, seals, run manifests or checksums to force a resume. The protocol requires hard-link support for no-replace immutable publication and OS file locking. Windows behavior and power-loss limitations are described in the architecture; this is not a multi-file transaction guarantee.
+
+### Examples and review
+
+The model receives explicit permitted simplified/traditional target pairs. Both sentences must use one consistent pair; it need not contain every orthographic alternative. Canonical numeric Pinyin and compiler-supplied literal reading tokens remain intact. Incorrect tones, unrelated script pairing, invalid sense indices and duplicates receive bounded repair. Independently valid examples are checkpointed before repair and can remain partial. No Chinese text replacement or pronunciation guessing is performed.
+
+Review the exact effective proposals and all deferrals. Enrichment revisions cannot change lexical contents, replace completed stages or drop retained examples. New revisions change the review digest. Acceptance is explicit:
+
+```powershell
+cargo make db-refine-validate
+$env:ZIPEEK_REVIEWED_SHA256 = "<review_sha256 after reviewing the exact contents>"
+cargo make db-refine-accept
+```
+
+Acceptance currently refuses pending enrichment and requires the same reviewed completed-prefix digest. A later candidate from an incomplete window is not silently included. Export creates a new detached `canonical/` directory with numbered files of at most 10,000 entries; new entries, examples and assessments remain pending review. Existing destinations are never overwritten. Use a different destination through the direct `corpus-accept WORKSPACE NEW_DIRECTORY` command when necessary.
+
+Fresh-corpus output reserves every existing lexical, sense and sentence identity. Its `identity-review.json` contains provenance/form-based mapping candidates, including missing or multiple matches. Those mappings are unresolved editorial work. No merge redirect, personal-data migration, active replacement or installation is authorized. Preserve current canonical JSONL, original datasets, notices and learning data.
+
+### Logging and current limits
+
+The primary and enrichment tasks configure native UTF-8 file logging separately from console tracing. Use `ZIPEEK_LOG_FILE`, `ZIPEEK_LOG_FILTER`, `ZIPEEK_LOG_FORMAT` and `ZIPEEK_LOG_ROTATION` for direct compiler runs. Existing text/JSONL, independent filters, non-lossy bounded queue and shutdown flushing remain. Trace fields identify stage, record/group owner, attempts, rejection class, model, request duration, estimated or reported tokens, checkpoint recovery, pending enrichment, committed candidates and sealed partitions. Throughput and remaining-duration fields are runtime estimates, with source records and unique entities counted separately. Credentials, raw private reasoning and private learning data are excluded.
+
+This is an unverified source checkpoint. No compilation, formatting, tests, live inference, benchmarks, Docs generation/validation or archive verification commands were run, as requested. Owner acceptance should include the authored native/HTTP regression suites and Windows interruption cases before a long corpus run. Bounded entity concurrency, comprehensive source-error cleanup, exact provider/tokenizer discovery, research-round persistence, large-evidence partitioning, complete five-source reconciliation and approved identity-preserving installation remain outstanding. Explicit review/export still requires memory proportional to the assembled dictionary.
+
+## R816 validation and recovery hardening
+
+The detached lexical journal is published only after mandatory canonical validation. Optional example and difficulty failures retain the lexical entry. Schema-invalid drafts cannot publish partial examples; a separate recovery operation retains valid examples from schema-valid drafts. Retained example prefixes are monotonic. Pending enrichment attempt counts accumulate across revisions, and saved examples in an interrupted window are reserved against duplicate generation by other entities. Run `cargo make db-refine` to resume an unfinished window; `cargo make db-refine-enrich` revises completed windows. Compatible existing checkpoints are reused, subject to fingerprint, integrity and domain checks. Candidate JSONL remains detached and uses 10,000 unique lexical entries per full partition.

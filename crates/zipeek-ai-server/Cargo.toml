@@ -8,6 +8,8 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
+tracing.workspace = true
+zipeek-logging = { path = "../zipeek-logging" }
 postcard = { workspace = true }
 axum = { workspace = true, features = ["json", "ws"] }
 tokio = { workspace = true }

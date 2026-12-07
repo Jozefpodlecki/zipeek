@@ -390,12 +390,12 @@ fn oversized_lexical_batch_is_rejected() {
     jsonl::write_json(&directory.0.join("metadata.json"), &metadata()).unwrap();
     fs::write(
         directory.0.join("001.jsonl"),
-        format!("{ENTRY}\n").repeat(1_001),
+        format!("{ENTRY}\n").repeat(editorial::BATCH_SIZE + 1),
     )
     .unwrap();
     assert!(matches!(
         editorial::load(&directory.0, None),
-        Err(CompilerError::BatchTooLarge { limit: 1_000, .. })
+        Err(CompilerError::BatchTooLarge { limit: editorial::BATCH_SIZE, .. })
     ));
 }
 

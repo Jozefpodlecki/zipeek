@@ -13,7 +13,7 @@ impl TryFrom<&str> for TranslationDirection {
         match value {
             "en-zh" => Ok(Self::EnglishToChinese),
             "zh-en" => Ok(Self::ChineseToEnglish),
-            _ => Err(AiClientError("Invalid translation direction".to_owned())),
+            _ => Err(AiClientError::Message("Invalid translation direction".to_owned())),
         }
     }
 }
@@ -21,10 +21,10 @@ impl TryFrom<&str> for TranslationDirection {
 pub fn validate_source(source: &str) -> Result<&str, AiClientError> {
     let source = source.trim();
     if source.is_empty() {
-        return Err(AiClientError("Enter a sentence to translate".to_owned()));
+        return Err(AiClientError::Message("Enter a sentence to translate".to_owned()));
     }
     if source.chars().count() > 4000 {
-        return Err(AiClientError(
+        return Err(AiClientError::Message(
             "Sentence is too long (maximum 4000 characters)".to_owned(),
         ));
     }
@@ -59,7 +59,7 @@ pub fn connectivity_messages() -> Vec<ChatMessage> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{TranslationDirection, translation_messages, validate_source};
 
     #[test]
     fn validates_source_and_preserves_prompt_injection_as_user_data() {

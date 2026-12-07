@@ -9,9 +9,16 @@ license.workspace = true
 publish = false
 
 [dependencies]
+zipeek-logging = { path = "../zipeek-logging" }
+tracing.workspace = true
 zipeek-data-protocol = { path = "../zipeek-data-protocol" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 sha2.workspace = true
 csv = "=1.4.0"
+
+zipeek-ai-tools = { path = "../zipeek-ai-tools" }
+zipeek-ai-client = { path = "../zipeek-ai-client" }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
+tokio.workspace = true

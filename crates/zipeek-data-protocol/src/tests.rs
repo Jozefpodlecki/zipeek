@@ -70,6 +70,7 @@ fn fixture() -> Dictionary {
         example_sentences: vec![],
         entry_example_sentences: vec![],
         omissions: vec![],
+        difficulty: None,
         source_snapshots: vec![SourceSnapshot {
             id: SourceSnapshotId::new(1).unwrap(),
             kind: SourceKind::CcCedict,

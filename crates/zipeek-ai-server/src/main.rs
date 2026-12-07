@@ -32,12 +32,23 @@ fn bind_address(args: impl IntoIterator<Item = String>) -> io::Result<SocketAddr
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn StdError>> {
+    let _logging = zipeek_logging::init("warn,zipeek_ai_server=info")
+        .map_err(io::Error::other)?;
+    let result = run().await;
+    if let Err(error) = &result {
+        tracing::error!(%error, "AI server failed");
+    }
+    result
+}
+
+async fn run() -> Result<(), Box<dyn StdError>> {
     let address = bind_address(args().skip(1))?;
     let config = LocalModelConfig::from_environment()
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
     let backend = LocalModel::load(config).await.map_err(io::Error::other)?;
     let server = AiServer::new(Arc::new(backend), "local-gguf", 1)?;
     let listener = tokio::net::TcpListener::bind(address).await?;
+    tracing::info!(%address, "AI server listening");
     axum::serve(listener, server.router()).await?;
     Ok(())
 }

@@ -1,0 +1,293 @@
+{
+  "entity_type": "hanzi",
+  "metrics": [
+    {
+      "id": "stroke_complexity",
+      "weight": 25,
+      "assessment_method": "deterministic",
+      "description": "Stroke count of the canonical written form; bands 1–3, 4–5, 6–7, 8–9, 10–11, 12–13, 14–15, 16–18, 19–22, 23+.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "1–3 strokes"
+        },
+        {
+          "score": 2,
+          "description": "4–5 strokes"
+        },
+        {
+          "score": 3,
+          "description": "6–7 strokes"
+        },
+        {
+          "score": 4,
+          "description": "8–9 strokes"
+        },
+        {
+          "score": 5,
+          "description": "10–11 strokes"
+        },
+        {
+          "score": 6,
+          "description": "12–13 strokes"
+        },
+        {
+          "score": 7,
+          "description": "14–15 strokes"
+        },
+        {
+          "score": 8,
+          "description": "16–18 strokes"
+        },
+        {
+          "score": 9,
+          "description": "19–22 strokes"
+        },
+        {
+          "score": 10,
+          "description": "23 or more strokes"
+        }
+      ]
+    },
+    {
+      "id": "component_complexity",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Structural complexity of the written form.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Single simple component"
+        },
+        {
+          "score": 2,
+          "description": "Two clearly separated components"
+        },
+        {
+          "score": 3,
+          "description": "Simple familiar enclosure or composition"
+        },
+        {
+          "score": 4,
+          "description": "Several readily separable components"
+        },
+        {
+          "score": 5,
+          "description": "Multiple components with one unfamiliar arrangement"
+        },
+        {
+          "score": 6,
+          "description": "Nested or uneven arrangement"
+        },
+        {
+          "score": 7,
+          "description": "Several uncommon components"
+        },
+        {
+          "score": 8,
+          "description": "Dense nested composition"
+        },
+        {
+          "score": 9,
+          "description": "Subtle placement and component distinctions"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional nesting or irregular composition"
+        }
+      ]
+    },
+    {
+      "id": "frequency",
+      "weight": 20,
+      "assessment_method": "deterministic",
+      "description": "Difficulty due to limited exposure in a pinned representative corpus. Use descending frequency rank percentile within the eligible catalogue, ten equal-width rank bands; ties share the best rank, unknown or incompatible corpora remain null.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Top 10%"
+        },
+        {
+          "score": 2,
+          "description": "10–20%"
+        },
+        {
+          "score": 3,
+          "description": "20–30%"
+        },
+        {
+          "score": 4,
+          "description": "30–40%"
+        },
+        {
+          "score": 5,
+          "description": "40–50%"
+        },
+        {
+          "score": 6,
+          "description": "50–60%"
+        },
+        {
+          "score": 7,
+          "description": "60–70%"
+        },
+        {
+          "score": 8,
+          "description": "70–80%"
+        },
+        {
+          "score": 9,
+          "description": "80–90%"
+        },
+        {
+          "score": 10,
+          "description": "Bottom 10%"
+        }
+      ]
+    },
+    {
+      "id": "reading_complexity",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty learning and discriminating canonical readings.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "One stable basic reading"
+        },
+        {
+          "score": 2,
+          "description": "One stable reading with minor articulation challenge"
+        },
+        {
+          "score": 3,
+          "description": "One reading requiring a salient contrast"
+        },
+        {
+          "score": 4,
+          "description": "Two predictable readings"
+        },
+        {
+          "score": 5,
+          "description": "Two readings requiring lexical context"
+        },
+        {
+          "score": 6,
+          "description": "Several readings with clear cues"
+        },
+        {
+          "score": 7,
+          "description": "Several readings with overlapping cues"
+        },
+        {
+          "score": 8,
+          "description": "Uncommon readings requiring explicit study"
+        },
+        {
+          "score": 9,
+          "description": "Many competing readings and subtle cues"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional reading ambiguity or specialised readings"
+        }
+      ]
+    },
+    {
+      "id": "visual_confusability",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Likelihood of confusion with distinct characters, judged on form and common competitors.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Distinct silhouette"
+        },
+        {
+          "score": 2,
+          "description": "One weak visual competitor"
+        },
+        {
+          "score": 3,
+          "description": "One readily distinguished competitor"
+        },
+        {
+          "score": 4,
+          "description": "Several obvious competitors"
+        },
+        {
+          "score": 5,
+          "description": "One close competitor"
+        },
+        {
+          "score": 6,
+          "description": "Several close competitors"
+        },
+        {
+          "score": 7,
+          "description": "Small component difference from common competitor"
+        },
+        {
+          "score": 8,
+          "description": "Several near-identical competitors"
+        },
+        {
+          "score": 9,
+          "description": "Subtle stroke-level contrasts across many competitors"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional cluster of near-identical forms"
+        }
+      ]
+    },
+    {
+      "id": "semantic_complexity",
+      "weight": 10,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty understanding common character meanings and contributions.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "One direct concrete meaning"
+        },
+        {
+          "score": 2,
+          "description": "One familiar meaning"
+        },
+        {
+          "score": 3,
+          "description": "One familiar action or relation"
+        },
+        {
+          "score": 4,
+          "description": "Several related concrete meanings"
+        },
+        {
+          "score": 5,
+          "description": "Common abstract extension"
+        },
+        {
+          "score": 6,
+          "description": "Several abstract or bound meanings"
+        },
+        {
+          "score": 7,
+          "description": "Distinct context-dependent meanings"
+        },
+        {
+          "score": 8,
+          "description": "Subtle morphemic or grammatical contributions"
+        },
+        {
+          "score": 9,
+          "description": "Rare literary or technical meanings"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional context-sensitive historical or specialised meanings"
+        }
+      ]
+    }
+  ]
+}

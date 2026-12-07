@@ -40,6 +40,8 @@ fn generation_request(model: String, input: RealtimeGenerationRequest) -> Genera
                 RealtimeRole::Assistant => ChatRole::Assistant,
             },
             content: message.content,
+            tool_calls: vec![],
+            tool_call_id: None,
         })
         .collect();
     let mut options = GenerationOptions::default();
@@ -67,6 +69,8 @@ fn generation_request(model: String, input: RealtimeGenerationRequest) -> Genera
         messages,
         options,
         format,
+        tools: vec![],
+        tool_choice: zipeek_ai_core::ToolChoice::Auto,
     }
 }
 
@@ -95,6 +99,10 @@ pub(super) fn spawn_generation(
                 }
 
                 match event {
+                    GenerationEvent::ToolCalls(_) => {
+                        invalid_sequence = true;
+                        cancellation.cancel();
+                    }
                     GenerationEvent::Complete if completed => {
                         invalid_sequence = true;
                         cancellation.cancel();
@@ -106,15 +114,14 @@ pub(super) fn spawn_generation(
                     }
                     GenerationEvent::Reasoning(text) => {
                         bytes = bytes.saturating_add(text.len());
-                        if text.len() > MAX_DELTA_BYTES || bytes > MAX_OUTPUT_BYTES {
-                            overflow = true;
-                            cancellation.cancel();
-                        } else if sender
-                            .try_send(WorkerEvent::Reasoning {
-                                id: request_id.clone(),
-                                text,
-                            })
-                            .is_err()
+                        if text.len() > MAX_DELTA_BYTES
+                            || bytes > MAX_OUTPUT_BYTES
+                            || sender
+                                .try_send(WorkerEvent::Reasoning {
+                                    id: request_id.clone(),
+                                    text,
+                                })
+                                .is_err()
                         {
                             overflow = true;
                             cancellation.cancel();
@@ -124,15 +131,14 @@ pub(super) fn spawn_generation(
                         has_content |= !text.trim().is_empty();
                         bytes = bytes.saturating_add(text.len());
 
-                        if text.len() > MAX_DELTA_BYTES || bytes > MAX_OUTPUT_BYTES {
-                            overflow = true;
-                            cancellation.cancel();
-                        } else if sender
-                            .try_send(WorkerEvent::Content {
-                                id: request_id.clone(),
-                                text,
-                            })
-                            .is_err()
+                        if text.len() > MAX_DELTA_BYTES
+                            || bytes > MAX_OUTPUT_BYTES
+                            || sender
+                                .try_send(WorkerEvent::Content {
+                                    id: request_id.clone(),
+                                    text,
+                                })
+                                .is_err()
                         {
                             overflow = true;
                             cancellation.cancel();

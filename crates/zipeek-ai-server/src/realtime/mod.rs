@@ -32,9 +32,11 @@ mod tests {
 
     #[test]
     fn bounded_streaming_limits_are_smaller_than_protocol_frame_limit() {
-        assert!(MAX_DELTA_BYTES < MAX_REALTIME_FRAME_BYTES);
-        assert!(MAX_PENDING_EVENTS > 0);
-        assert!(MAX_OUTPUT_BYTES >= MAX_DELTA_BYTES);
-        assert!(MAX_DELTA_BYTES * 6 + 512 < MAX_REALTIME_FRAME_BYTES);
+        const {
+            assert!(MAX_DELTA_BYTES < MAX_REALTIME_FRAME_BYTES);
+            assert!(MAX_PENDING_EVENTS > 0);
+            assert!(MAX_OUTPUT_BYTES >= MAX_DELTA_BYTES);
+            assert!(MAX_DELTA_BYTES * 6 + 512 < MAX_REALTIME_FRAME_BYTES);
+        }
     }
 }

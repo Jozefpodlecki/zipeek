@@ -7,6 +7,11 @@ use zipeek_ai_protocol::{
 pub(super) fn schema_for(format: &GenerationFormat) -> Option<Value> {
     match format {
         GenerationFormat::Text => None,
+        GenerationFormat::JsonSchema { schema_json, .. } => {
+            let schema: Value = serde_json::from_str(schema_json).ok()?;
+            zipeek_ai_protocol::json_schema::validate_schema(&schema).ok()?;
+            Some(schema)
+        }
         GenerationFormat::ImageScene => Some(image_scene::json_schema()),
         GenerationFormat::SentenceTransformation => {
             Some(structured_schema::sentence_transformation())

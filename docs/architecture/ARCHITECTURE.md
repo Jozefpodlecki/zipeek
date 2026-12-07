@@ -12,11 +12,12 @@ The root Cargo workspace contains:
 | `zipeek-games` | Game feature Yew components, game engines and semantic icon catalogues; application services injected through typed adapters |
 | `zipeek-core` | Shared vocabulary and learning-material types, validated sentence content, revisioned collections and deterministic round-domain primitives |
 | `zipeek-exercises` | Practice definitions, material capabilities and planning, validated setup drafts and pure exercise/session domains |
-| `zipeek-ai-protocol` | Authored prompts and validation of model responses, including sentence analysis and generated exercise contracts |
-| `zipeek-ai-core` | Provider-neutral generation request, validation and streamed event contract |
-| `zipeek-ai-server` | Injectable local GGUF chat-completion server with HTTP JSON/SSE and binary realtime WebSocket endpoint; restricted browser origins and bounded generation concurrency |
-| `zipeek-ai-client` | OpenAI-compatible HTTP transport for native and WASM clients |
+| `zipeek-ai-protocol` | Authored prompts, typed tool wire contracts and validation of model responses, including sentence analysis and generated exercises |
+| `zipeek-ai-core` | Provider-neutral generation requests, native tool definitions/calls/history, validation, streamed events, cancellation and backend capability contract |
+| `zipeek-ai-server` | Inference-only local GGUF server with native tool calls over HTTP JSON/SSE and a separate binary realtime endpoint; restricted origins and bounded concurrency |
+| `zipeek-ai-client` | OpenAI-compatible JSON/SSE transport for native and WASM, including fragmented tool-call assembly |
 | `zipeek-ai-tools` | Application-owned tool registry, supported argument validation, bounded dispatch and multi-step execution through the AI client |
+| `zipeek-logging` | Native executable tracing setup, independent terminal and UTF-8 file sinks, configurable filters, rotation and scoped file-writer lifecycle; no inference or application policy |
 | `zipeek-db` | Native/WASM database infrastructure, typed queries and personal-storage probe |
 | `zipeek-data-protocol` | Canonical lexical types, validation, Protobuf schema and Prost codec |
 | `zipeek-data-compiler` | Strict JSONL validation, source coverage audit, Protobuf compilation and export |
@@ -37,6 +38,8 @@ Other workspace members include `zipeek-services`, `zipeek-app`, `zipeek-simulat
 ## Dictionary artifact boundary
 
 The generator consumes curated Protobuf and produces a read-only DuckDB artifact. Source snapshots do not contain the generated database; inspect the local manifest after generation. See [database schema](../dictionary-data/schema/db.md).
+
+The native data compiler separates mandatory lexical acquisition from independent difficulty and example enrichment. It owns deterministic source groups, durable lexical candidates, incremental 10,000-entry JSONL publication and digest-bound detached review. See [compiler architecture](modules/data-compiler.md) for state, identity, error and recovery contracts and current limitations.
 
 ## Grammar learning ownership
 

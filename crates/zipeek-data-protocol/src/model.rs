@@ -363,6 +363,8 @@ pub struct Dictionary {
     pub entry_example_sentences: Vec<EntryExampleSentence>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub omissions: Vec<SourceOmission>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub difficulty: Option<crate::difficulty::DifficultyDataset>,
 }
 
 impl Dictionary {
@@ -387,6 +389,9 @@ impl Dictionary {
             .sort_unstable_by_key(|snapshot| snapshot.id);
         self.omissions
             .sort_unstable_by_key(|omission| (omission.snapshot_id, omission.record_id));
+        if let Some(difficulty) = &mut self.difficulty {
+            difficulty.canonicalize();
+        }
     }
 
     pub(crate) fn is_canonical_order(&self) -> bool {
@@ -413,5 +418,6 @@ impl Dictionary {
             && self
                 .omissions
                 .is_sorted_by_key(|omission| (omission.snapshot_id, omission.record_id))
+            && self.difficulty.as_ref().is_none_or(|difficulty| difficulty.is_canonical_order())
     }
 }

@@ -9,10 +9,10 @@ license.workspace = true
 publish = false
 
 [dependencies]
+zipeek-logging = { path = "../zipeek-logging" }
 async_zip = { version = "=0.0.19", default-features = false, features = ["tokio", "deflate"] }
 tokio-util = { version = "0.7", features = ["compat"] }
 clap.workspace = true
-tracing-subscriber.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "fs", "sync", "io-util"] }
 chrono = { workspace = true }
 serde.workspace = true

@@ -267,6 +267,7 @@ message Dictionary {
   repeated uint32 retired_sentence_ids = 15;
   repeated ExampleSentence example_sentences = 16;
   repeated EntryExampleSentence entry_example_sentences = 17;
+  DifficultyDataset difficulty = 18;
 }
 
 enum SentenceSourceKind {
@@ -294,4 +295,102 @@ message EntryExampleSentence {
   uint32 sentence_id = 2;
   optional uint32 sense_id = 3;
   uint32 display_order = 4;
+}
+
+// Canonical, non-personal Zipeek difficulty metadata. Metric scores are authored
+// components, not aggregate ratings; the versioned methodology derives ratings.
+enum DifficultyEntity {
+  DIFFICULTY_ENTITY_UNSPECIFIED = 0;
+  DIFFICULTY_HANZI = 1;
+  DIFFICULTY_VOCABULARY = 2;
+  DIFFICULTY_GRAMMAR = 3;
+}
+enum DifficultyAssessmentMethod {
+  DIFFICULTY_METHOD_UNSPECIFIED = 0;
+  DIFFICULTY_METHOD_DETERMINISTIC = 1;
+  DIFFICULTY_METHOD_EDITORIAL_OR_AI = 2;
+}
+enum DifficultyAssessmentOrigin {
+  DIFFICULTY_ORIGIN_UNSPECIFIED = 0;
+  DIFFICULTY_ORIGIN_DETERMINISTIC = 1;
+  DIFFICULTY_ORIGIN_EDITORIAL = 2;
+  DIFFICULTY_ORIGIN_AI_ASSISTED = 3;
+}
+message DifficultyFramework {
+  string id = 1;
+  uint32 version = 2;
+  string reference_population = 3;
+  string status = 4;
+  uint32 minimum = 5;
+  uint32 maximum = 6;
+  uint32 minimum_weight_coverage = 7;
+  string aggregation = 8;
+  string rounding = 9;
+  string missing_policy = 10;
+  string weight_unit = 11;
+}
+message DifficultyLevel {
+  uint32 score = 1;
+  string label = 2;
+  string description = 3;
+}
+message DifficultyRubric {
+  uint32 score = 1;
+  string description = 2;
+}
+message DifficultyMetric {
+  string id = 1;
+  uint32 weight = 2;
+  DifficultyAssessmentMethod assessment_method = 3;
+  string description = 4;
+  repeated DifficultyRubric rubric = 5;
+}
+message DifficultyMetrics {
+  DifficultyEntity entity_type = 1;
+  repeated DifficultyMetric metrics = 2;
+}
+message DifficultyValue {
+  string metric_id = 1;
+  optional uint32 score = 2;
+  optional string rationale = 3;
+}
+message DifficultyExample {
+  DifficultyEntity entity_type = 1;
+  string display = 2;
+  string meaning = 3;
+  repeated DifficultyValue values = 4;
+  string rationale = 5;
+}
+message DifficultyCalibration {
+  string status = 1;
+  repeated DifficultyExample examples = 2;
+}
+message VocabularyDifficultyTarget {
+  uint32 entry_id = 1;
+  optional uint32 sense_id = 2;
+}
+message DifficultyTarget {
+  oneof entity {
+    string hanzi = 1;
+    VocabularyDifficultyTarget vocabulary = 2;
+    uint32 grammar_pattern_id = 3;
+  }
+}
+message DifficultyAssessment {
+  DifficultyTarget target = 1;
+  string framework_id = 2;
+  uint32 version = 3;
+  repeated DifficultyValue values = 4;
+  DifficultyAssessmentOrigin origin = 5;
+  ModelProvenance model_provenance = 6;
+  optional string proposal_sha256 = 7;
+  string editorial_note = 8;
+  ReviewStatus review_status = 9;
+}
+message DifficultyDataset {
+  DifficultyFramework framework = 1;
+  repeated DifficultyLevel levels = 2;
+  repeated DifficultyMetrics definitions = 3;
+  DifficultyCalibration calibration = 4;
+  repeated DifficultyAssessment assessments = 5;
 }

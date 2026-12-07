@@ -10,6 +10,7 @@ use zipeek_exercises::session::ExerciseInstance;
 
 pub mod exercise_types;
 pub mod image_scene;
+pub mod json_schema;
 pub mod matching;
 pub mod prompts;
 pub mod realtime_response;

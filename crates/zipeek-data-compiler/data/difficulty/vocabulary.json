@@ -1,0 +1,341 @@
+{
+  "entity_type": "vocabulary",
+  "metrics": [
+    {
+      "id": "frequency",
+      "weight": 20,
+      "assessment_method": "deterministic",
+      "description": "Difficulty due to limited exposure in a pinned representative corpus. Use descending frequency rank percentile within the eligible catalogue, ten equal-width rank bands; ties share the best rank, unknown or incompatible corpora remain null.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Top 10%"
+        },
+        {
+          "score": 2,
+          "description": "10–20%"
+        },
+        {
+          "score": 3,
+          "description": "20–30%"
+        },
+        {
+          "score": 4,
+          "description": "30–40%"
+        },
+        {
+          "score": 5,
+          "description": "40–50%"
+        },
+        {
+          "score": 6,
+          "description": "50–60%"
+        },
+        {
+          "score": 7,
+          "description": "60–70%"
+        },
+        {
+          "score": 8,
+          "description": "70–80%"
+        },
+        {
+          "score": 9,
+          "description": "80–90%"
+        },
+        {
+          "score": 10,
+          "description": "Bottom 10%"
+        }
+      ]
+    },
+    {
+      "id": "semantic",
+      "weight": 20,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty of understanding the target meaning; assess the intended sense, not the English gloss length.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Direct familiar referent or basic substance"
+        },
+        {
+          "score": 2,
+          "description": "Familiar concrete object"
+        },
+        {
+          "score": 3,
+          "description": "Familiar action or property"
+        },
+        {
+          "score": 4,
+          "description": "Familiar event or situation with several participants"
+        },
+        {
+          "score": 5,
+          "description": "Social or emotional concept needing context"
+        },
+        {
+          "score": 6,
+          "description": "Abstract concept requiring explanation"
+        },
+        {
+          "score": 7,
+          "description": "Nuanced abstract distinction"
+        },
+        {
+          "score": 8,
+          "description": "Complex conceptual relationship"
+        },
+        {
+          "score": 9,
+          "description": "Specialist abstract concept"
+        },
+        {
+          "score": 10,
+          "description": "Highly specialised concept requiring domain study"
+        }
+      ]
+    },
+    {
+      "id": "recognition",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Visual identification of the complete written form; account for shared components and confusable forms, not stroke count alone.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "One unmistakable familiar form"
+        },
+        {
+          "score": 2,
+          "description": "Very distinctive simple form"
+        },
+        {
+          "score": 3,
+          "description": "Few simple components"
+        },
+        {
+          "score": 4,
+          "description": "Several distinguishable components"
+        },
+        {
+          "score": 5,
+          "description": "Moderate visual density or one close competitor"
+        },
+        {
+          "score": 6,
+          "description": "Dense components or several competitors"
+        },
+        {
+          "score": 7,
+          "description": "Multiple dense characters"
+        },
+        {
+          "score": 8,
+          "description": "Several confusable dense characters"
+        },
+        {
+          "score": 9,
+          "description": "Rare intricate forms with subtle distinctions"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional density and close competing forms"
+        }
+      ]
+    },
+    {
+      "id": "pronunciation",
+      "weight": 10,
+      "assessment_method": "editorial_or_ai",
+      "description": "Learning burden of the recorded word reading, including articulation, tones and contextual alternations; do not assume a specific first language.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Single simple stable syllable"
+        },
+        {
+          "score": 2,
+          "description": "Short stable reading with few contrasts"
+        },
+        {
+          "score": 3,
+          "description": "Short reading requiring one contrast"
+        },
+        {
+          "score": 4,
+          "description": "Two or more contrasts needing practice"
+        },
+        {
+          "score": 5,
+          "description": "Several syllables or tone transitions"
+        },
+        {
+          "score": 6,
+          "description": "Multiple contrasts or a common contextual alternation"
+        },
+        {
+          "score": 7,
+          "description": "Several demanding transitions and articulation contrasts"
+        },
+        {
+          "score": 8,
+          "description": "Contextually variable pronunciation needing explicit instruction"
+        },
+        {
+          "score": 9,
+          "description": "Multiple uncommon or competing readings in use"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional irregular or specialised pronunciation distinctions"
+        }
+      ]
+    },
+    {
+      "id": "ambiguity",
+      "weight": 15,
+      "assessment_method": "editorial_or_ai",
+      "description": "Risk of confusing the intended meaning or reading with other common senses, homographs or readings.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Single clear sense and reading"
+        },
+        {
+          "score": 2,
+          "description": "Minor predictable sense extension"
+        },
+        {
+          "score": 3,
+          "description": "One closely related additional sense"
+        },
+        {
+          "score": 4,
+          "description": "Several related meanings"
+        },
+        {
+          "score": 5,
+          "description": "A competing common meaning or reading"
+        },
+        {
+          "score": 6,
+          "description": "Several common competing senses or readings"
+        },
+        {
+          "score": 7,
+          "description": "Distinct unrelated common senses"
+        },
+        {
+          "score": 8,
+          "description": "Context needed to resolve several competing interpretations"
+        },
+        {
+          "score": 9,
+          "description": "Multiple unrelated readings and meanings with subtle cues"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional ambiguity requiring extensive contextual knowledge"
+        }
+      ]
+    },
+    {
+      "id": "grammatical",
+      "weight": 10,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty using the target appropriately in a sentence, including collocations and construction restrictions.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "Simple invariant use"
+        },
+        {
+          "score": 2,
+          "description": "Ordinary noun or other unrestricted basic use"
+        },
+        {
+          "score": 3,
+          "description": "One familiar construction"
+        },
+        {
+          "score": 4,
+          "description": "Several predictable constructions"
+        },
+        {
+          "score": 5,
+          "description": "One important selection restriction"
+        },
+        {
+          "score": 6,
+          "description": "Multiple collocation or syntactic restrictions"
+        },
+        {
+          "score": 7,
+          "description": "Context-dependent construction choice"
+        },
+        {
+          "score": 8,
+          "description": "Several interacting restrictions or register distinctions"
+        },
+        {
+          "score": 9,
+          "description": "Specialised or uncommon syntax with subtle constraints"
+        },
+        {
+          "score": 10,
+          "description": "Exceptional construction-specific or register-dependent constraints"
+        }
+      ]
+    },
+    {
+      "id": "visual",
+      "weight": 10,
+      "assessment_method": "editorial_or_ai",
+      "description": "Difficulty associating the intended meaning with a single unambiguous mental image; high scores mean harder to picture.",
+      "rubric": [
+        {
+          "score": 1,
+          "description": "One unmistakable concrete image"
+        },
+        {
+          "score": 2,
+          "description": "Distinct familiar image"
+        },
+        {
+          "score": 3,
+          "description": "Concrete action easily depicted"
+        },
+        {
+          "score": 4,
+          "description": "Scene requiring several visual cues"
+        },
+        {
+          "score": 5,
+          "description": "Several possible scenes or objects"
+        },
+        {
+          "score": 6,
+          "description": "Abstract meaning with a plausible metaphor"
+        },
+        {
+          "score": 7,
+          "description": "Metaphor easily confused with related concepts"
+        },
+        {
+          "score": 8,
+          "description": "Meaning requires a sequence or explanation"
+        },
+        {
+          "score": 9,
+          "description": "No reliable standalone visual representation"
+        },
+        {
+          "score": 10,
+          "description": "Highly specialised abstraction resistant to visual depiction"
+        }
+      ]
+    }
+  ]
+}

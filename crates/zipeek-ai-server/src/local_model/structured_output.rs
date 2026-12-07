@@ -6,6 +6,7 @@ use crate::contract_schema::{matches_schema, schema_for};
 pub(super) struct StructuredOutput {
     text: String,
     schema: Option<Value>,
+    generic: bool,
 }
 
 impl StructuredOutput {
@@ -13,6 +14,7 @@ impl StructuredOutput {
         Self {
             text: String::new(),
             schema: schema_for(&format),
+            generic: matches!(format, GenerationFormat::JsonSchema { .. }),
         }
     }
 
@@ -24,10 +26,19 @@ impl StructuredOutput {
 
     pub(super) fn validate(&self) -> Result<(), GenerationError> {
         let Some(schema) = &self.schema else {
-            return Ok(());
+            return if self.generic {
+                Err(GenerationError::InvalidRequest("invalid custom JSON schema"))
+            } else {
+                Ok(())
+            };
         };
-        if serde_json::from_str::<Value>(&self.text)
-            .is_ok_and(|value| matches_schema(&value, schema))
+        if serde_json::from_str::<Value>(&self.text).is_ok_and(|value| {
+            if self.generic {
+                zipeek_ai_protocol::json_schema::validate_value(schema, &value).is_ok()
+            } else {
+                matches_schema(&value, schema)
+            }
+        })
         {
             Ok(())
         } else {
@@ -41,6 +52,20 @@ impl StructuredOutput {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn custom_schema_validates_nullable_numeric_bounds() {
+        let schema_json = serde_json::json!({"type":"object","properties":{
+            "score":{"type":["integer","null"],"minimum":1,"maximum":10}
+        },"required":["score"],"additionalProperties":false}).to_string();
+        let format = GenerationFormat::JsonSchema { name: "test_score".into(), schema_json };
+        for (text, valid) in [(r#"{"score":null}"#, true), (r#"{"score":10}"#, true),
+            (r#"{"score":11}"#, false), (r#"{"score":2,"invented":true}"#, false)] {
+            let mut output = StructuredOutput::new(format.clone());
+            output.append(text);
+            assert_eq!(output.validate().is_ok(), valid);
+        }
+    }
 
     #[test]
     fn validates_complete_json_across_streamed_chunks() {

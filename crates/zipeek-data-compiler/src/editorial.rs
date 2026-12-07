@@ -15,7 +15,7 @@ use crate::{
     sources::{check_inventory, verify_sources},
 };
 
-const BATCH_SIZE: usize = 1_000;
+pub const BATCH_SIZE: usize = 10_000;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct ClassificationAudit {
@@ -62,6 +62,7 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
         || !dictionary.omissions.is_empty()
         || !dictionary.example_sentences.is_empty()
         || !dictionary.entry_example_sentences.is_empty()
+        || dictionary.difficulty.is_some()
     {
         return Err(CompilerError::MetadataContainsRecords);
     }
@@ -101,6 +102,10 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
     {
         dictionary.entry_example_sentences = read_records::<EntryExampleSentence>(&associations)?;
     }
+    let difficulty = directory.join("difficulty");
+    if difficulty.try_exists().map_err(|error| io_error(&difficulty, error))? {
+        dictionary.difficulty = Some(crate::difficulty::read_dataset(&difficulty)?);
+    }
     check_inventory(&dictionary)?;
     validate_dictionary(&dictionary)?;
     dictionary.canonicalize();
@@ -119,6 +124,10 @@ pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
         audit.pending_sentences,
         audit.entries_without_examples
     );
+    if let Some(difficulty) = &dictionary.difficulty {
+        println!("Difficulty methodology v{}: {} assessments ({} pending)", difficulty.framework.version,
+            difficulty.assessments.len(), audit.pending_difficulty_assessments);
+    }
     println!(
         "Sentence high-water: {}; next ID: {:?}",
         dictionary.sentence_id_high_water,
@@ -255,6 +264,7 @@ pub(crate) fn export(mut dictionary: Dictionary, directory: &Path) -> Result<()>
     let omissions = std::mem::take(&mut dictionary.omissions);
     let sentences = std::mem::take(&mut dictionary.example_sentences);
     let associations = std::mem::take(&mut dictionary.entry_example_sentences);
+    let difficulty = dictionary.difficulty.take();
     write_json(&directory.join("metadata.json"), &dictionary)?;
     for (index, batch) in entries.chunks(BATCH_SIZE).enumerate() {
         let path = directory.join(format!("{:03}.jsonl", index + 1));
@@ -271,6 +281,9 @@ pub(crate) fn export(mut dictionary: Dictionary, directory: &Path) -> Result<()>
             &directory.join("entry_example_sentences.jsonl"),
             &associations,
         )?;
+    }
+    if let Some(difficulty) = difficulty {
+        crate::difficulty::write_dataset(&directory.join("difficulty"), &difficulty)?;
     }
     println!(
         "Exported {} entries to {}",

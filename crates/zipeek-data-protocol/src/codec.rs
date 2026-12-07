@@ -18,6 +18,8 @@ pub enum CodecError {
     MissingField(&'static str),
     #[error("invalid positive identifier: {0}")]
     Identity(#[from] identity::IdentityError),
+    #[error("invalid difficulty wire value: {0}")]
+    Difficulty(&'static str),
     #[error("Protobuf contains unknown fields or noncanonical wire encoding")]
     Noncanonical,
     #[error(transparent)]
@@ -645,6 +647,7 @@ impl From<model::Dictionary> for wire::Dictionary {
                 .into_iter()
                 .map(Into::into)
                 .collect(),
+            difficulty: value.difficulty.map(Into::into),
         }
     }
 }
@@ -711,6 +714,7 @@ impl TryFrom<wire::Dictionary> for model::Dictionary {
                 .into_iter()
                 .map(TryInto::try_into)
                 .collect::<Result<_, _>>()?,
+            difficulty: value.difficulty.map(TryInto::try_into).transpose()?,
         })
     }
 }

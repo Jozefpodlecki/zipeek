@@ -23,6 +23,7 @@ use zipeek_ai_core::{GenerationCancellation, GenerationError, GenerationEvent};
 use crate::{
     AiServer,
     request::{CompletionRequest, rejection, validate_request},
+    tool_output::ToolOutput,
 };
 
 const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
@@ -42,6 +43,7 @@ fn backend_status(error: &GenerationError) -> StatusCode {
         GenerationError::InvalidRequest(_) => StatusCode::BAD_REQUEST,
         GenerationError::ModelUnavailable(_) => StatusCode::NOT_FOUND,
         GenerationError::Cancelled => StatusCode::SERVICE_UNAVAILABLE,
+        GenerationError::UnsupportedCapability(_) => StatusCode::NOT_IMPLEMENTED,
         GenerationError::Backend(_) => StatusCode::BAD_GATEWAY,
     }
 }
@@ -69,8 +71,11 @@ struct StreamWriter {
     bytes: usize,
     completed: bool,
     has_content: bool,
+    content_bytes: usize,
+    reasoning_chars: usize,
     limit: Option<StreamLimit>,
     invalid_sequence: Option<&'static str>,
+    tools: ToolOutput,
 }
 
 impl StreamWriter {
@@ -81,8 +86,11 @@ impl StreamWriter {
             bytes: 0,
             completed: false,
             has_content: false,
+            content_bytes: 0,
+            reasoning_chars: 0,
             limit: None,
             invalid_sequence: None,
+            tools: ToolOutput::default(),
         }
     }
 
@@ -91,6 +99,54 @@ impl StreamWriter {
             return;
         }
         let content = match event {
+            GenerationEvent::ToolCalls(calls) => {
+                if self.completed {
+                    self.invalid_sequence = Some("model emitted calls after completion");
+                } else if let Err(error) = self.tools.accept(calls) {
+                    self.invalid_sequence = Some(error);
+                } else {
+                    let calls = self.tools.calls.clone();
+                    for (index, call) in calls.iter().enumerate() {
+                        let mut remaining = call.function.arguments.as_str();
+                        let mut first = true;
+                        while !remaining.is_empty() {
+                            let mut end = remaining.len().min(8192);
+                            while !remaining.is_char_boundary(end) {
+                                end -= 1;
+                            }
+                            let (part, rest) = remaining.split_at(end);
+                            remaining = rest;
+                            let delta = if first {
+                                json!({"index":index,"id":call.id,"type":"function","function":{"name":call.function.name,"arguments":part}})
+                            } else {
+                                json!({"index":index,"function":{"arguments":part}})
+                            };
+                            first = false;
+                            let payload = json!({"choices":[{"index":0,"delta":{"tool_calls":[delta]},"finish_reason":null}]}).to_string();
+                            self.bytes = self.bytes.saturating_add(payload.len());
+                            if self.bytes > MAX_OUTPUT_BYTES {
+                                self.stop(StreamLimit::OutputBytes);
+                                return;
+                            }
+                            match self.sender.try_send(Event::default().data(payload)) {
+                                Ok(()) => {}
+                                Err(mpsc::error::TrySendError::Full(_)) => {
+                                    self.stop(StreamLimit::Backpressure);
+                                    return;
+                                }
+                                Err(mpsc::error::TrySendError::Closed(_)) => {
+                                    self.cancellation.cancel();
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+                if self.invalid_sequence.is_some() {
+                    self.cancellation.cancel();
+                }
+                return;
+            }
             GenerationEvent::Complete if self.completed => {
                 self.invalid_sequence = Some("model emitted multiple completion markers");
                 self.cancellation.cancel();
@@ -105,7 +161,10 @@ impl StreamWriter {
                 self.cancellation.cancel();
                 return;
             }
-            GenerationEvent::Reasoning(_) => return,
+            GenerationEvent::Reasoning(text) => {
+                self.reasoning_chars = self.reasoning_chars.saturating_add(text.chars().count());
+                return;
+            }
             GenerationEvent::Content(_) if self.completed => {
                 self.invalid_sequence = Some("model emitted content after completion");
                 self.cancellation.cancel();
@@ -114,6 +173,7 @@ impl StreamWriter {
             GenerationEvent::Content(content) => content,
         };
         self.has_content |= !content.trim().is_empty();
+        self.content_bytes = self.content_bytes.saturating_add(content.len());
         if content.len() > MAX_SSE_CHUNK_BYTES {
             self.stop(StreamLimit::ChunkBytes);
             return;
@@ -152,7 +212,9 @@ impl StreamWriter {
             Some(error.to_string())
         } else if !self.completed {
             Some("model finished without a completion marker".to_owned())
-        } else if !self.has_content {
+        } else if let Some(error) = self.tools.finish_error() {
+            Some(error.to_owned())
+        } else if !self.has_content && self.tools.calls.is_empty() {
             Some("model returned an empty response".to_owned())
         } else {
             None
@@ -160,7 +222,7 @@ impl StreamWriter {
         let payload = if let Some(message) = error {
             json!({"error":{"message":message}})
         } else {
-            json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})
+            json!({"choices":[{"index":0,"delta":{},"finish_reason":self.tools.finish_reason()}]})
         };
         if self
             .sender
@@ -175,6 +237,8 @@ impl StreamWriter {
 
 struct BufferedCompletion {
     output: String,
+    reasoning_chars: usize,
+    tools: ToolOutput,
     complete: bool,
     failure: Option<&'static str>,
     cancellation: GenerationCancellation,
@@ -184,6 +248,8 @@ impl BufferedCompletion {
     fn new(cancellation: GenerationCancellation) -> Self {
         Self {
             output: String::new(),
+            reasoning_chars: 0,
+            tools: ToolOutput::default(),
             complete: false,
             failure: None,
             cancellation,
@@ -195,15 +261,28 @@ impl BufferedCompletion {
             return;
         }
         match event {
+            GenerationEvent::ToolCalls(calls) => {
+                if self.complete {
+                    self.fail("model emitted calls after completion");
+                } else if let Err(error) = self.tools.accept(calls) {
+                    self.fail(error);
+                } else if self.output.len() + self.tools.bytes > MAX_OUTPUT_BYTES {
+                    self.fail("model output exceeded the response limit");
+                }
+            }
             GenerationEvent::Reasoning(_) if self.complete => {
                 self.fail("model emitted reasoning after completion");
             }
-            GenerationEvent::Reasoning(_) => {}
+            GenerationEvent::Reasoning(text) => {
+                self.reasoning_chars = self.reasoning_chars.saturating_add(text.chars().count());
+            }
             GenerationEvent::Content(_) if self.complete => {
                 self.fail("model emitted content after completion");
             }
             GenerationEvent::Content(chunk) => {
-                if chunk.len() > MAX_OUTPUT_BYTES.saturating_sub(self.output.len()) {
+                if chunk.len()
+                    > MAX_OUTPUT_BYTES.saturating_sub(self.output.len() + self.tools.bytes)
+                {
                     self.fail("model output exceeded the response limit");
                 } else {
                     self.output.push_str(&chunk);
@@ -234,15 +313,22 @@ impl BufferedCompletion {
                 "model finished without a completion marker",
             );
         }
-        if self.output.trim().is_empty() {
+        if let Some(error) = self.tools.finish_error() {
+            return rejection(StatusCode::BAD_GATEWAY, error);
+        }
+        if self.output.trim().is_empty() && self.tools.calls.is_empty() {
             return rejection(StatusCode::BAD_GATEWAY, "model returned an empty response");
+        }
+        let mut message = json!({"role":"assistant", "content": if self.output.is_empty() {None} else {Some(&self.output)}});
+        if !self.tools.calls.is_empty() {
+            message["tool_calls"] = json!(self.tools.calls);
         }
         Json(json!({
             "object": "chat.completion",
             "choices": [{
                 "index": 0,
-                "message": {"role": "assistant", "content": self.output},
-                "finish_reason": "stop"
+                "message": message,
+                "finish_reason": self.tools.finish_reason()
             }]
         }))
         .into_response()
@@ -267,7 +353,7 @@ pub(super) async fn completions(
             } else {
                 "invalid_request"
             };
-            eprintln!("[ai-server] event=rejected category={category}");
+            tracing::warn!(event = "rejected", category, "Completion request rejected");
             let status = if error.starts_with("unsupported capability:") {
                 StatusCode::NOT_IMPLEMENTED
             } else {
@@ -276,18 +362,33 @@ pub(super) async fn completions(
             return rejection(status, error);
         }
     };
+    let has_tool_history = request
+        .messages
+        .iter()
+        .any(|message| !message.tool_calls.is_empty() || message.tool_call_id.is_some());
+    if (!request.tools.is_empty() || has_tool_history)
+        && state.backend.tool_support() == zipeek_ai_core::ToolSupport::Unsupported
+    {
+        return rejection(
+            StatusCode::NOT_IMPLEMENTED,
+            "unsupported capability: backend does not support native tool calling",
+        );
+    }
     let request_id = COMPLETION_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     let started = Instant::now();
-    let format = format!("{:?}", request.format);
+    let format = match &request.format {
+        zipeek_ai_core::GenerationFormat::JsonSchema { name, .. } => format!("json_schema:{name}"),
+        format => format!("{format:?}"),
+    };
     let budget = request.options.max_output_tokens;
     let mode = if streaming { "sse" } else { "buffered" };
-    eprintln!(
-        "[ai-server] request={request_id} event=start mode={mode} format={format} output_budget={budget}"
-    );
+    tracing::info!(request_id, event = "start", mode, format = %format, output_budget = budget,
+        messages = request.messages.len(), tools = request.tools.len(),
+        reasoning = ?request.options.reasoning, "Completion started");
     let permit = match state.slots.clone().try_acquire_owned() {
         Ok(permit) => permit,
         Err(_) => {
-            eprintln!("[ai-server] request={request_id} event=rejected category=busy");
+            tracing::warn!(request_id, event = "rejected", category = "busy", "Completion request rejected");
             return rejection(StatusCode::TOO_MANY_REQUESTS, "model is busy");
         }
     };
@@ -295,6 +396,7 @@ pub(super) async fn completions(
         let cancellation = GenerationCancellation::default();
         let _cancel_on_drop = CancelOnDrop(cancellation.clone());
         let mut completion = BufferedCompletion::new(cancellation.clone());
+        completion.tools = ToolOutput::new(&request);
         let result = state
             .backend
             .generate(request, cancellation, &mut |event| completion.push(event))
@@ -303,17 +405,17 @@ pub(super) async fn completions(
             "backend_error"
         } else if completion.failure.is_some()
             || !completion.complete
-            || completion.output.trim().is_empty()
+            || (completion.output.trim().is_empty() && completion.tools.calls.is_empty())
+            || completion.tools.finish_error().is_some()
         {
             "incomplete"
         } else {
             "complete"
         };
-        eprintln!(
-            "[ai-server] request={request_id} event=finish status={status} bytes={} duration_ms={}",
-            completion.output.len(),
-            started.elapsed().as_millis()
-        );
+        tracing::info!(request_id, event = "finish", status,
+            finish_reason = %completion.tools.finish_reason(), content_bytes = completion.output.len(),
+            reasoning_chars = completion.reasoning_chars, tool_calls = completion.tools.calls.len(),
+            duration_ms = started.elapsed().as_millis() as u64, "Completion finished");
         drop(permit);
         return completion.into_response(result);
     }
@@ -324,6 +426,7 @@ pub(super) async fn completions(
     tokio::spawn(async move {
         let _permit = permit;
         let mut writer = StreamWriter::new(sender, worker_cancellation.clone());
+        writer.tools = ToolOutput::new(&request);
         let result = state
             .backend
             .generate(request, worker_cancellation, &mut |event| {
@@ -334,16 +437,20 @@ pub(super) async fn completions(
             "backend_error"
         } else if writer.limit.is_some() {
             "stream_limit"
-        } else if writer.invalid_sequence.is_some() || !writer.completed || !writer.has_content {
+        } else if writer.invalid_sequence.is_some()
+            || !writer.completed
+            || (!writer.has_content && writer.tools.calls.is_empty())
+            || writer.tools.finish_error().is_some()
+        {
             "incomplete"
         } else {
             "complete"
         };
-        eprintln!(
-            "[ai-server] request={request_id} event=finish status={status} bytes={} duration_ms={}",
-            writer.bytes,
-            started.elapsed().as_millis()
-        );
+        tracing::info!(request_id, event = "finish", status,
+            finish_reason = %writer.tools.finish_reason(), content_bytes = writer.content_bytes,
+            reasoning_chars = writer.reasoning_chars, tool_calls = writer.tools.calls.len(),
+            wire_bytes = writer.bytes, duration_ms = started.elapsed().as_millis() as u64,
+            "Completion finished");
         writer.finish(result).await;
     });
     let output = stream::unfold(

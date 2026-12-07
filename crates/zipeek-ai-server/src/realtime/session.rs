@@ -99,14 +99,12 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
                     Ok(Some(frame)) => frame,
                     Ok(None) => break,
                     Err(error) => {
-                        eprintln!("[ai-server] realtime receive failed: {error}");
+                        tracing::warn!(%error, "Realtime receive failed");
                         if matches!(
                             error,
                             ConnectionError::InvalidFrame(_) | ConnectionError::TextFrame
-                        ) {
-                            if let Err(close_error) = connection.close_invalid_frame().await {
-                                eprintln!("[ai-server] realtime close failed: {close_error}");
-                            }
+                        ) && let Err(close_error) = connection.close_invalid_frame().await {
+                            tracing::warn!(%close_error, "Realtime close failed");
                         }
                         break;
                     }

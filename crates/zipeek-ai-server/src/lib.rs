@@ -11,6 +11,7 @@ mod cors;
 mod realtime;
 mod request;
 mod server;
+mod tool_output;
 
 pub use server::{AiServer, RunningAiServer};
 

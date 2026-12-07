@@ -116,7 +116,7 @@ async fn send(method: &str, path: &str, body: &str) -> String {
 }
 
 #[tokio::test]
-async fn tool_requests_are_explicitly_rejected_until_native_backend_integration() {
+async fn unsupported_backends_reject_tools_before_generation() {
     let response = send("POST", "/v1/chat/completions", &serde_json::json!({
         "model":"fixture",
         "messages":[{"role":"user","content":"Read one entry"}],
@@ -917,4 +917,238 @@ async fn websocket_disconnect_cancels_generation_worker() {
     })
     .await
     .expect("disconnect should cancel the active generation");
+}
+
+struct ToolBackend {
+    calls: Vec<zipeek_ai_core::ToolCall>,
+}
+
+impl GenerationBackend for ToolBackend {
+    fn tool_support(&self) -> zipeek_ai_core::ToolSupport {
+        zipeek_ai_core::ToolSupport::Supported
+    }
+
+    fn generate<'a>(
+        &'a self,
+        request: GenerationRequest,
+        cancellation: GenerationCancellation,
+        on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            request.validate()?;
+            if cancellation.is_cancelled() {
+                return Err(GenerationError::Cancelled);
+            }
+            if request
+                .messages
+                .last()
+                .is_some_and(|message| message.tool_call_id.is_some())
+            {
+                let message = request.messages.last().unwrap();
+                assert_eq!(message.tool_call_id.as_deref(), Some("call_fixture"));
+                assert_eq!(message.content, r#"{"entry_id":17}"#);
+                assert_eq!(request.messages[1].tool_calls[0].name, "lookup");
+                on_event(GenerationEvent::Content("Grounded final response".into()));
+            } else if !self.calls.is_empty() {
+                on_event(GenerationEvent::ToolCalls(self.calls.clone()));
+            } else {
+                on_event(GenerationEvent::Content("Ignored tool choice".into()));
+            }
+            on_event(GenerationEvent::Complete);
+            Ok(())
+        })
+    }
+}
+
+fn lookup_call() -> zipeek_ai_core::ToolCall {
+    zipeek_ai_core::ToolCall {
+        id: "call_fixture".into(),
+        name: "lookup".into(),
+        arguments: r#"{"text":"你好"}"#.into(),
+    }
+}
+
+fn tool_request(stream: bool) -> serde_json::Value {
+    serde_json::json!({"model":"fixture","stream":stream,"messages":[{"role":"user","content":"Read an entry"}],"tools":[{"type":"function","function":{"name":"lookup","description":"Read an entry","parameters":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}}],"tool_choice":"required"})
+}
+
+#[tokio::test]
+async fn native_tool_json_and_sse_preserve_calls_and_correlated_history() {
+    for streaming in [false, true] {
+        let request = tool_request(streaming);
+        let response = send_with_backend(
+            "POST",
+            "/v1/chat/completions",
+            &request.to_string(),
+            None,
+            Arc::new(ToolBackend {
+                calls: vec![lookup_call()],
+            }),
+        )
+        .await;
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        assert!(
+            response.contains("call_fixture")
+                && response.contains("tool_calls")
+                && response.contains("lookup"),
+            "{response}"
+        );
+        assert!(!response.contains("empty response"), "{response}");
+        if streaming {
+            assert!(response.contains("[DONE]"), "{response}");
+        }
+        let mut followup = tool_request(streaming);
+        followup["tool_choice"] = serde_json::json!("none");
+        followup["messages"].as_array_mut().unwrap().extend([
+            serde_json::json!({"role":"assistant","content":null,"tool_calls":[{"id":"call_fixture","type":"function","function":{"name":"lookup","arguments":r#"{"text":"你好"}"#}}]}),
+            serde_json::json!({"role":"tool","tool_call_id":"call_fixture","content":r#"{"entry_id":17}"#}),
+        ]);
+        let response = send_with_backend(
+            "POST",
+            "/v1/chat/completions",
+            &followup.to_string(),
+            None,
+            Arc::new(ToolBackend {
+                calls: vec![lookup_call()],
+            }),
+        )
+        .await;
+        assert!(
+            response.starts_with("HTTP/1.1 200") && response.contains("Grounded final response"),
+            "{response}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn tool_outputs_reject_malformed_unknown_duplicate_and_prohibited_calls() {
+    let mut unknown = lookup_call();
+    unknown.name = "unknown".into();
+    let mut malformed = lookup_call();
+    malformed.arguments = "[1]".into();
+    for streaming in [false, true] {
+        for calls in [
+            vec![unknown.clone()],
+            vec![malformed.clone()],
+            vec![lookup_call(), lookup_call()],
+        ] {
+            let response = send_with_backend(
+                "POST",
+                "/v1/chat/completions",
+                &tool_request(streaming).to_string(),
+                None,
+                Arc::new(ToolBackend { calls }),
+            )
+            .await;
+            if streaming {
+                assert!(
+                    response.contains("error")
+                        && !response.contains("\"finish_reason\":\"tool_calls\""),
+                    "{response}"
+                );
+            } else {
+                assert!(response.starts_with("HTTP/1.1 502"), "{response}");
+            }
+        }
+        let mut request = tool_request(streaming);
+        request["tool_choice"] = serde_json::json!("none");
+        let response = send_with_backend(
+            "POST",
+            "/v1/chat/completions",
+            &request.to_string(),
+            None,
+            Arc::new(ToolBackend {
+                calls: vec![lookup_call()],
+            }),
+        )
+        .await;
+        assert!(
+            response.contains("invalid or repeated tool calls"),
+            "{response}"
+        );
+        let response = send_with_backend(
+            "POST",
+            "/v1/chat/completions",
+            &tool_request(streaming).to_string(),
+            None,
+            Arc::new(ToolBackend { calls: vec![] }),
+        )
+        .await;
+        assert!(
+            response.contains("did not honor required tool choice"),
+            "{response}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn tool_input_rejects_orphans_and_combined_structured_generation() {
+    let mut request = tool_request(false);
+    request["messages"] =
+        serde_json::json!([{"role":"tool","content":"orphan","tool_call_id":"missing"}]);
+    let response = send_with_backend(
+        "POST",
+        "/v1/chat/completions",
+        &request.to_string(),
+        None,
+        Arc::new(ToolBackend { calls: vec![] }),
+    )
+    .await;
+    assert!(response.starts_with("HTTP/1.1 400"), "{response}");
+    let mut request = tool_request(false);
+    request["response_format"] = serde_json::json!({"type":"json_schema","json_schema":{"name":"sentence_pair","strict":true,"schema":crate::contract_schema::schema_for(&zipeek_ai_core::GenerationFormat::SentencePair).unwrap()}});
+    let response = send_with_backend(
+        "POST",
+        "/v1/chat/completions",
+        &request.to_string(),
+        None,
+        Arc::new(ToolBackend { calls: vec![] }),
+    )
+    .await;
+    assert!(
+        response.starts_with("HTTP/1.1 501") && response.contains("separate turns"),
+        "{response}"
+    );
+}
+
+#[tokio::test]
+async fn tool_sse_preserves_multibyte_argument_fragments() {
+    let mut call = lookup_call();
+    call.arguments = serde_json::json!({"text":"\u{4f60}".repeat(6000)}).to_string();
+    let expected = call.arguments.clone();
+    let response = send_with_backend(
+        "POST",
+        "/v1/chat/completions",
+        &tool_request(true).to_string(),
+        None,
+        Arc::new(ToolBackend { calls: vec![call] }),
+    )
+    .await;
+    assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+    let mut arguments = String::new();
+    let mut named_fragments = 0;
+    let mut fragments = 0;
+    for line in response
+        .lines()
+        .filter_map(|line| line.strip_prefix("data: "))
+    {
+        if line == "[DONE]" {
+            continue;
+        }
+        let event: serde_json::Value = serde_json::from_str(line).unwrap();
+        assert!(event.get("error").is_none(), "{event}");
+        if let Some(calls) = event["choices"][0]["delta"]["tool_calls"].as_array() {
+            for call in calls {
+                assert_eq!(call["index"], 0);
+                if call["function"].get("name").is_some() {
+                    named_fragments += 1;
+                }
+                arguments.push_str(call["function"]["arguments"].as_str().unwrap());
+                fragments += 1;
+            }
+        }
+    }
+    assert_eq!(arguments, expected);
+    assert_eq!(named_fragments, 1);
+    assert!(fragments > 1);
 }

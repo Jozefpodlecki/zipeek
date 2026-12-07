@@ -1,0 +1,63 @@
+{
+  "status": "illustrative_not_validated",
+  "examples": [
+    {
+      "entity_type": "vocabulary",
+      "display": "香蕉",
+      "meaning": "banana",
+      "scores": {
+        "frequency": null,
+        "semantic": 2,
+        "recognition": 5,
+        "pronunciation": 2,
+        "ambiguity": 1,
+        "grammatical": 2,
+        "visual": 1
+      },
+      "rationale": "Concrete familiar object; script recognition may still require deliberate practice. Frequency not assigned without pinned corpus."
+    },
+    {
+      "entity_type": "vocabulary",
+      "display": "塞车",
+      "meaning": "traffic jam",
+      "scores": {
+        "frequency": null,
+        "semantic": 4,
+        "recognition": 5,
+        "pronunciation": 4,
+        "ambiguity": 6,
+        "grammatical": 4,
+        "visual": 3
+      },
+      "rationale": "Event rather than object; 塞 has competing readings and word usage needs context. Frequency not assigned without pinned corpus."
+    },
+    {
+      "entity_type": "hanzi",
+      "display": "一",
+      "meaning": "one",
+      "scores": {
+        "stroke_complexity": 1,
+        "component_complexity": 1,
+        "frequency": null,
+        "reading_complexity": 4,
+        "visual_confusability": 3,
+        "semantic_complexity": 2
+      },
+      "rationale": "One stroke; tone alternation makes reading less trivial than writing."
+    },
+    {
+      "entity_type": "grammar",
+      "display": "主语 + 是 + 名词",
+      "meaning": "basic nominal assertion",
+      "scores": {
+        "structural_complexity": 2,
+        "semantic_complexity": 2,
+        "prerequisite_complexity": 2,
+        "exception_complexity": 2,
+        "contextual_complexity": 2,
+        "confusability": 3
+      },
+      "rationale": "Simple construction; distinguish nominal assertions from adjectival predicates. Not a canonical pattern identity."
+    }
+  ]
+}

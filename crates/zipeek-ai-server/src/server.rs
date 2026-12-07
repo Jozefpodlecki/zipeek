@@ -132,5 +132,12 @@ async fn health() -> Json<Value> {
 }
 
 async fn models(State(state): State<AiServer>) -> Json<Value> {
-    Json(json!({"object":"list","data":[{"id":state.model,"object":"model","owned_by":"zipeek"}]}))
+    let support = match state.backend.tool_support() {
+        zipeek_ai_core::ToolSupport::Unsupported => "unsupported",
+        zipeek_ai_core::ToolSupport::Unverified => "unverified",
+        zipeek_ai_core::ToolSupport::Supported => "supported",
+    };
+    Json(
+        json!({"object":"list","data":[{"id":state.model,"object":"model","owned_by":"zipeek","capabilities":{"tool_calling":support,"tools_with_structured_output":false}}]}),
+    )
 }

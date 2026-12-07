@@ -20,7 +20,10 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These pages de
 | Topic | Guide |
 | --- | --- |
 | Crate boundaries | [Architecture](architecture/architecture.md) |
+| Living Panorama | [Header artwork and Knowledge Profile](product-ux/foundation/living-panorama.md) |
+| Canonical difficulty | [Zipeek Difficulty Framework](learning-practice/pedagogy/difficulty-framework.md) |
 | AI tool execution | [AI tools](architecture/modules/ai-tools.md) |
+| Compiler acquisition, enrichment and recovery | [Data compiler](architecture/modules/data-compiler.md) |
 | Code conventions | [Coding standards](engineering/coding-standards.md) |
 | Agent approvals, verification and delivery | [Agent workflow](engineering/agent-workflow.md) |
 | Curate vocabulary | [Editorial workflow](dictionary-data/editorial-workflow.md) |

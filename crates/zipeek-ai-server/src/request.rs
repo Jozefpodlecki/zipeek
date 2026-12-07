@@ -12,7 +12,10 @@ use zipeek_ai_core::{
     ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
 };
 use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
-use zipeek_ai_protocol::tool_calling::{ToolChoice, ToolDefinition, ToolMode, validate_tools};
+use zipeek_ai_protocol::tool_calling::{
+    ToolCall, ToolChoice, ToolDefinition, ToolMessage, ToolMode, ToolRole, validate_conversation,
+    validate_tools,
+};
 
 #[derive(Deserialize)]
 pub(super) struct CompletionRequest {
@@ -33,7 +36,10 @@ pub(super) struct CompletionRequest {
 #[derive(Deserialize)]
 struct RequestMessage {
     role: String,
-    content: String,
+    content: Option<String>,
+    #[serde(default)]
+    tool_calls: Vec<ToolCall>,
+    tool_call_id: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -83,12 +89,6 @@ pub(super) fn validate_request(
     let tools = raw.tools.as_deref().unwrap_or_default();
     let choice = raw.tool_choice.as_ref().cloned().unwrap_or_default();
     validate_tools(tools, &choice).map_err(|error| error.to_string())?;
-    if !tools.is_empty() || !matches!(choice, ToolChoice::Mode(ToolMode::Auto | ToolMode::None)) {
-        return Err(
-            "unsupported capability: native tool calling is not connected to the local backend yet"
-                .into(),
-        );
-    }
     let format = match raw.response_format.as_ref() {
         None => GenerationFormat::Text,
         Some(value) if value.get("type").and_then(Value::as_str) == Some("text") => {
@@ -100,32 +100,97 @@ pub(super) fn validate_request(
                 .and_then(|schema| schema.get("name"))
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            let format = named_format(name)
-                .ok_or_else(|| "unsupported response_format schema name".to_owned())?;
-            let expected = schema_for(&format)
-                .ok_or_else(|| "unsupported structured output format".to_owned())?;
-            if !valid_structured_format(value, name, &expected) {
-                return Err("response_format does not match the required strict schema".into());
+            if let Some(format) = named_format(name) {
+                let expected = schema_for(&format)
+                    .ok_or_else(|| "unsupported structured output format".to_owned())?;
+                if !valid_structured_format(value, name, &expected) {
+                    return Err("response_format does not match the required strict schema".into());
+                }
+                format
+            } else {
+                // Custom schemas are owned by the calling application, not the inference server.
+                // Preserve exact contracts for all reserved built-in names.
+                if name.is_empty() || name.len() > 64 || !name.bytes().all(|byte| {
+                    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')
+                }) {
+                    return Err("invalid response_format schema name".into());
+                }
+                let schema = value.get("json_schema")
+                    .and_then(|format| format.get("schema"))
+                    .ok_or_else(|| "response_format requires a schema".to_owned())?;
+                if !valid_structured_format(value, name, schema)
+                    || schema.get("type").and_then(Value::as_str) != Some("object")
+                {
+                    return Err("response_format requires a strict object schema".into());
+                }
+                zipeek_ai_protocol::json_schema::validate_schema(schema)
+                    .map_err(|error| format!("response_format: {error}"))?;
+                GenerationFormat::JsonSchema {
+                    name: name.to_owned(),
+                    schema_json: schema.to_string(),
+                }
             }
-            format
         }
     };
-    let messages = raw
+    let wire_messages = raw
         .messages
         .into_iter()
         .map(|message| {
             let role = match message.role.as_str() {
-                "system" => ChatRole::System,
-                "user" => ChatRole::User,
-                "assistant" => ChatRole::Assistant,
+                "system" => ToolRole::System,
+                "user" => ToolRole::User,
+                "assistant" => ToolRole::Assistant,
+                "tool" => ToolRole::Tool,
                 _ => return Err(format!("unsupported message role: {}", message.role)),
             };
-            Ok(ChatMessage {
+            Ok(ToolMessage {
                 role,
                 content: message.content,
+                tool_calls: message.tool_calls,
+                tool_call_id: message.tool_call_id,
             })
         })
         .collect::<Result<Vec<_>, String>>()?;
+    validate_conversation(&wire_messages).map_err(|error| error.to_string())?;
+    let messages = wire_messages
+        .into_iter()
+        .map(|message| ChatMessage {
+            role: match message.role {
+                ToolRole::System => ChatRole::System,
+                ToolRole::User => ChatRole::User,
+                ToolRole::Assistant => ChatRole::Assistant,
+                ToolRole::Tool => ChatRole::Tool,
+            },
+            content: message.content.unwrap_or_default(),
+            tool_calls: message
+                .tool_calls
+                .into_iter()
+                .map(|call| zipeek_ai_core::ToolCall {
+                    id: call.id,
+                    name: call.function.name,
+                    arguments: call.function.arguments,
+                })
+                .collect(),
+            tool_call_id: message.tool_call_id,
+        })
+        .collect();
+    let tools = tools
+        .iter()
+        .map(|tool| zipeek_ai_core::ToolDefinition {
+            name: tool.function.name.clone(),
+            description: tool.function.description.clone(),
+            parameters: tool.function.parameters.to_string(),
+            strict: tool.function.strict,
+        })
+        .collect();
+    let tool_choice = match choice {
+        ToolChoice::Mode(ToolMode::Auto) => zipeek_ai_core::ToolChoice::Auto,
+        ToolChoice::Mode(ToolMode::None) => zipeek_ai_core::ToolChoice::None,
+        ToolChoice::Mode(ToolMode::Required) => zipeek_ai_core::ToolChoice::Required,
+        ToolChoice::Function { function, .. } => {
+            zipeek_ai_core::ToolChoice::Function(function.name)
+        }
+    };
     let options = GenerationOptions {
         max_output_tokens: raw.max_completion_tokens.or(raw.max_tokens).unwrap_or(512),
         temperature: raw.temperature.unwrap_or(0.2),
@@ -140,6 +205,8 @@ pub(super) fn validate_request(
         messages,
         options,
         format,
+        tools,
+        tool_choice,
     };
     request.validate().map_err(|error| error.to_string())?;
     Ok((request, raw.stream))
@@ -149,12 +216,35 @@ pub(super) fn validate_request(
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn accepts_bounded_custom_strict_schema_without_changing_builtin_contracts() {
+        let schema = json!({"type":"object","properties":{
+            "score":{"type":["integer","null"],"minimum":1,"maximum":10}
+        },"required":["score"],"additionalProperties":false});
+        let format = |name: &str, schema: Value| json!({"type":"json_schema","json_schema":{
+            "name":name,"strict":true,"schema":schema
+        }});
+        let mut raw = completion("fixture");
+        raw.response_format = Some(format("vocabulary_difficulty", schema.clone()));
+        let (parsed, _) = validate_request(raw, "fixture").unwrap();
+        assert_eq!(schema_for(&parsed.format), Some(schema.clone()));
+        assert!(matches!(parsed.format, GenerationFormat::JsonSchema { .. }));
+        let mut raw = completion("fixture");
+        raw.response_format = Some(format("matching", schema));
+        assert!(validate_request(raw, "fixture").is_err());
+        let mut raw = completion("fixture");
+        raw.response_format = Some(format("custom", json!({"type":"object","$ref":"https://example.invalid/schema"})));
+        assert!(validate_request(raw, "fixture").is_err());
+    }
+
     fn completion(model: &str) -> CompletionRequest {
         CompletionRequest {
             model: model.into(),
             messages: vec![RequestMessage {
                 role: "user".into(),
-                content: "你好".into(),
+                content: Some("你好".into()),
+                tool_calls: vec![],
+                tool_call_id: None,
             }],
             stream: true,
             temperature: None,

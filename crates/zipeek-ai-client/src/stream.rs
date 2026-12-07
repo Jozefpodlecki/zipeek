@@ -5,6 +5,7 @@ use std::str::from_utf8;
 use serde::Deserialize;
 
 use crate::AiClientError;
+use crate::diagnostics::{Usage, finish_reason, log_usage, stream_error_category};
 use crate::tools::{ToolCallAccumulator, ToolCallDelta};
 use zipeek_ai_protocol::tool_calling::{ToolFinishReason, ToolMessage, ToolRole, ToolTurn};
 
@@ -19,6 +20,7 @@ struct StreamEvent {
     #[serde(default)]
     choices: Vec<StreamChoice>,
     error: Option<serde_json::Value>,
+    usage: Option<Usage>,
 }
 
 #[derive(Deserialize)]
@@ -55,6 +57,7 @@ pub(super) struct SseDecoder {
     tool_mode: bool,
     tools: ToolCallAccumulator,
     finish_reason: Option<String>,
+    usage: Option<Usage>,
 }
 
 impl SseDecoder {
@@ -77,7 +80,7 @@ impl SseDecoder {
         while let Some(position) = remaining.iter().position(|byte| *byte == b'\n') {
             self.pending.extend_from_slice(&remaining[..=position]);
             if self.pending.len() > MAX_EVENT_BYTES {
-                return Err(AiClientError(
+                return Err(AiClientError::Message(
                     "AI streamed an excessively large event".to_owned(),
                 ));
             }
@@ -87,14 +90,14 @@ impl SseDecoder {
                 line.pop();
             }
             let line = from_utf8(&line)
-                .map_err(|_| AiClientError("AI stream contains invalid UTF-8".to_owned()))?;
+                .map_err(|_| AiClientError::Message("AI stream contains invalid UTF-8".to_owned()))?;
             if line.is_empty() {
                 self.dispatch(on_delta)?;
             } else if let Some(data) = line.strip_prefix("data:") {
                 let data = data.strip_prefix(' ').unwrap_or(data);
                 self.data_bytes = self.data_bytes.saturating_add(data.len() + 1);
                 if self.data_bytes > MAX_EVENT_BYTES {
-                    return Err(AiClientError(
+                    return Err(AiClientError::Message(
                         "AI streamed an excessively large event".to_owned(),
                     ));
                 }
@@ -107,7 +110,7 @@ impl SseDecoder {
         }
         self.pending.extend_from_slice(remaining);
         if self.pending.len() > MAX_EVENT_BYTES {
-            return Err(AiClientError(
+            return Err(AiClientError::Message(
                 "AI streamed an excessively large event".to_owned(),
             ));
         }
@@ -126,14 +129,21 @@ impl SseDecoder {
             return Ok(());
         }
         let event: StreamEvent = serde_json::from_str(&data)
-            .map_err(|_| AiClientError("AI returned malformed streaming JSON".to_owned()))?;
-        if event.error.is_some() {
-            return Err(AiClientError(
-                "AI provider reported an error during generation".to_owned(),
-            ));
+            .map_err(AiClientError::Json)?;
+        if let Some(usage) = event.usage {
+            self.usage = Some(usage);
+        }
+        if let Some(error) = event.error {
+            let category = stream_error_category(&error);
+            tracing::warn!(category, content_bytes = self.content.len(),
+                reasoning_chars = self.reasoning_chars, "Provider stream error");
+            if category == "empty_response" && self.tool_mode {
+                return Err(AiClientError::empty_tool_completion());
+            }
+            return Err(AiClientError::Message(format!("AI provider stream error ({category})")));
         }
         if self.tool_mode && event.choices.len() > 1 {
-            return Err(AiClientError(
+            return Err(AiClientError::Message(
                 "AI tool stream contains multiple choices".into(),
             ));
         }
@@ -141,26 +151,29 @@ impl SseDecoder {
             return Ok(());
         };
         if self.tool_mode && (self.completed || choice.index != 0) {
-            return Err(AiClientError(
+            return Err(AiClientError::Message(
                 "AI tool stream contains data after completion or an invalid choice index".into(),
             ));
         }
         if let Some(reason) = &choice.finish_reason {
+            tracing::debug!(finish_reason = finish_reason(Some(reason.as_str())),
+                "Provider sent finish reason");
             if !self.tool_mode && reason == "tool_calls" {
-                return Err(AiClientError(
+                return Err(AiClientError::Message(
                     "AI returned a tool completion to a text-only request".into(),
                 ));
             }
             if reason == "length" {
-                return Err(AiClientError(
-                    "AI stopped because its output token limit was reached".to_owned(),
-                ));
+                tracing::warn!(content_bytes = self.content.len(), reasoning_chars = self.reasoning_chars,
+                    "Provider exhausted output token budget");
+                log_usage(self.usage.as_ref());
+                return Err(AiClientError::OutputLimit);
             }
         }
         let delta = choice.delta.or(choice.message).unwrap_or_default();
         if let Some(calls) = delta.tool_calls {
             if !self.tool_mode && !calls.is_empty() {
-                return Err(AiClientError("AI returned tool calls to a text-only request; use the tool-capable client API".into()));
+                return Err(AiClientError::Message("AI returned tool calls to a text-only request; use the tool-capable client API".into()));
             }
             for call in calls {
                 self.tools.push(call)?;
@@ -168,7 +181,7 @@ impl SseDecoder {
         }
         if let Some(text) = delta.content.filter(|text| !text.is_empty()) {
             if self.content.len().saturating_add(text.len()) > MAX_OUTPUT_BYTES {
-                return Err(AiClientError(
+                return Err(AiClientError::Message(
                     "AI response exceeded the maximum supported size".to_owned(),
                 ));
             }
@@ -208,12 +221,16 @@ impl SseDecoder {
             Some("stop") => ToolFinishReason::Stop,
             Some("tool_calls") => ToolFinishReason::ToolCalls,
             _ => {
-                return Err(AiClientError(
+                return Err(AiClientError::Message(
                     "AI tool stream has no supported finish reason".into(),
                 ));
             }
         };
         let tool_calls = self.tools.finish()?;
+        tracing::info!(finish_reason = ?finish_reason, content_bytes = self.content.len(),
+            reasoning_chars = self.reasoning_chars, tool_calls = tool_calls.len(),
+            "Streamed tool completion finished");
+        log_usage(self.usage.as_ref());
         Ok(ToolTurn {
             message: ToolMessage {
                 role: ToolRole::Assistant,
@@ -226,9 +243,16 @@ impl SseDecoder {
     }
 
     pub fn finish<F: FnMut(StreamUpdate)>(
-        mut self,
+        self,
         on_delta: &mut F,
     ) -> Result<String, AiClientError> {
+        self.finish_text_outcome(on_delta)?.into_text()
+    }
+
+    pub fn finish_text_outcome<F: FnMut(StreamUpdate)>(
+        mut self,
+        on_delta: &mut F,
+    ) -> Result<crate::TextCompletionOutcome, AiClientError> {
         if !self.done {
             if !self.pending.is_empty() {
                 self.push(b"\n", on_delta)?;
@@ -236,17 +260,24 @@ impl SseDecoder {
             self.dispatch(on_delta)?;
         }
         if !self.done && !self.completed {
-            return Err(AiClientError(
+            return Err(AiClientError::Message(
                 "AI stream ended before completion".to_owned(),
             ));
         }
+        tracing::info!(finish_reason = finish_reason(self.finish_reason.as_deref()),
+            content_bytes = self.content.len(), reasoning_chars = self.reasoning_chars,
+            "Streamed text completion finished");
+        log_usage(self.usage.as_ref());
         if self.content.trim().is_empty() {
-            return Err(AiClientError(
-                "AI returned no text response. Check whether the model supports chat completions."
-                    .to_owned(),
-            ));
+            if self.finish_reason.as_deref() == Some("stop") {
+                return Ok(crate::TextCompletionOutcome::EmptyStop { reasoning_chars: self.reasoning_chars });
+            }
+            return Err(AiClientError::Message(format!(
+                "AI returned no text response (finish_reason={}, reasoning_chars={})",
+                finish_reason(self.finish_reason.as_deref()), self.reasoning_chars
+            )));
         }
-        Ok(self.content.trim().to_owned())
+        Ok(crate::TextCompletionOutcome::Completed(self.content.trim().to_owned()))
     }
 }
 
@@ -254,6 +285,15 @@ impl SseDecoder {
 mod tests {
     use super::{SseDecoder, StreamUpdate};
     use serde_json::json;
+
+    #[test]
+    fn provider_empty_tool_error_is_recoverable_without_exposing_payload() {
+        let mut decoder = SseDecoder::for_tools();
+        let data = b"data: {\"error\":{\"message\":\"model returned an empty response; private payload\"}}\n\n";
+        let error = decoder.push(data, &mut |_| {}).unwrap_err();
+        assert!(error.is_empty_tool_completion());
+        assert!(!error.to_string().contains("private payload"));
+    }
 
     #[test]
     fn tools_assemble_fragmented_names_arguments_utf8_and_out_of_order_indices() {
@@ -377,7 +417,7 @@ mod tests {
             reader
                 .finish(&mut |_| {})
                 .unwrap_err()
-                .0
+                .to_string()
                 .contains("before completion")
         );
         let mut reader = SseDecoder::default();
@@ -385,7 +425,7 @@ mod tests {
             reader
                 .push(b"data: {bad}\n\n", &mut |_| {})
                 .unwrap_err()
-                .0
+                .to_string()
                 .contains("malformed")
         );
     }
@@ -396,4 +436,18 @@ mod tests {
         reader.push(b"data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n", &mut |_| {}).unwrap();
         assert_eq!(reader.finish(&mut |_| {}).unwrap(), "ok");
     }
+
+    #[test]
+    fn clean_text_stop_is_distinct_from_missing_or_truncated_response() {
+        let mut decoder = SseDecoder::default();
+        let data = b"data: {\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"abc\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
+        decoder.push(data, &mut |_| {}).unwrap();
+        let outcome = decoder.finish_text_outcome(&mut |_| {}).unwrap();
+        assert_eq!(outcome, crate::TextCompletionOutcome::EmptyStop { reasoning_chars: 3 });
+        assert!(outcome.into_text().is_err());
+        let mut decoder = SseDecoder::default();
+        decoder.push(b"data: [DONE]\n\n", &mut |_| {}).unwrap();
+        assert!(decoder.finish_text_outcome(&mut |_| {}).is_err());
+    }
+
 }

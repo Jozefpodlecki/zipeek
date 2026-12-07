@@ -14,7 +14,7 @@ Use semantic primary (`--text`), secondary (`--text-secondary`) and tertiary (`-
 
 ## Global header and footer
 
-The top panel owns navigation, Zipeek branding, the [responsive cloud ribbon](header-and-dragon.md) and global controls. It does not repeat page titles. The footer is centered within the main content region, excludes sidebar width and wraps accessibly on narrow viewports without overlapping the Practice reminder. Preserve mandatory legal attribution, Credits link and the repository link with appropriate accessible names and safe external-link behavior.
+The top panel owns navigation, Zipeek branding, the [responsive cloud ribbon](header-and-dragon.md) and global controls. The approved future [Living Panorama](living-panorama.md) uses six independent theme artworks with shared discovery progression. It does not repeat page titles. The footer is centered within the main content region, excludes sidebar width and wraps accessibly on narrow viewports without overlapping the Practice reminder. Preserve mandatory legal attribution, Credits link and the repository link with appropriate accessible names and safe external-link behavior.
 
 ## Motion
 

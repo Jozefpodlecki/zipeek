@@ -23,6 +23,7 @@ pub struct CoverageAudit {
     pub sources: Vec<SourceCoverage>,
     pub pending_entries: usize,
     pub pending_sentences: usize,
+    pub pending_difficulty_assessments: usize,
     pub sentences: usize,
     pub example_associations: usize,
     pub entries_without_examples: usize,
@@ -32,6 +33,7 @@ impl CoverageAudit {
     pub fn is_complete(&self) -> bool {
         self.pending_entries == 0
             && self.pending_sentences == 0
+            && self.pending_difficulty_assessments == 0
             && self
                 .sources
                 .iter()
@@ -209,6 +211,7 @@ pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, Validati
         sources,
         pending_entries,
         pending_sentences,
+        pending_difficulty_assessments: dictionary.difficulty.as_ref().map_or(0, |data| data.assessments.iter().filter(|assessment| assessment.review_status != ReviewStatus::Reviewed).count()),
         sentences: dictionary.example_sentences.len(),
         example_associations: dictionary.entry_example_sentences.len(),
         entries_without_examples: dictionary

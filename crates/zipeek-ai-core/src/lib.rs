@@ -3,6 +3,9 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+mod tools;
+pub use tools::*;
+
 use std::{
     error::Error,
     fmt,
@@ -19,12 +22,15 @@ pub enum ChatRole {
     System,
     User,
     Assistant,
+    Tool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChatMessage {
     pub role: ChatRole,
     pub content: String,
+    pub tool_calls: Vec<ToolCall>,
+    pub tool_call_id: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -66,6 +72,7 @@ pub enum GenerationFormat {
     ReadingComprehension,
     ConversationPractice,
     DialogueResponse,
+    JsonSchema { name: String, schema_json: String },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -74,6 +81,8 @@ pub struct GenerationRequest {
     pub messages: Vec<ChatMessage>,
     pub options: GenerationOptions,
     pub format: GenerationFormat,
+    pub tools: Vec<ToolDefinition>,
+    pub tool_choice: ToolChoice,
 }
 
 impl GenerationRequest {
@@ -81,16 +90,7 @@ impl GenerationRequest {
         if self.model.trim().is_empty() {
             return Err(GenerationError::InvalidRequest("model identifier is empty"));
         }
-        if self.messages.is_empty()
-            || self
-                .messages
-                .iter()
-                .any(|message| message.content.trim().is_empty())
-        {
-            return Err(GenerationError::InvalidRequest(
-                "messages must contain nonempty content",
-            ));
-        }
+        tools::validate(self)?;
         if self.options.max_output_tokens == 0 {
             return Err(GenerationError::InvalidRequest(
                 "max_output_tokens must be positive",
@@ -110,6 +110,7 @@ impl GenerationRequest {
 pub enum GenerationEvent {
     Content(String),
     Reasoning(String),
+    ToolCalls(Vec<ToolCall>),
     Complete,
 }
 
@@ -119,6 +120,7 @@ pub enum GenerationError {
     ModelUnavailable(String),
     Cancelled,
     Backend(String),
+    UnsupportedCapability(String),
 }
 
 impl fmt::Display for GenerationError {
@@ -127,6 +129,7 @@ impl fmt::Display for GenerationError {
             Self::InvalidRequest(reason) => write!(f, "invalid generation request: {reason}"),
             Self::ModelUnavailable(model) => write!(f, "model unavailable: {model}"),
             Self::Cancelled => f.write_str("generation cancelled"),
+            Self::UnsupportedCapability(reason) => write!(f, "unsupported capability: {reason}"),
             Self::Backend(reason) => write!(f, "generation backend failed: {reason}"),
         }
     }
@@ -151,6 +154,10 @@ pub type GenerationFuture<'a> =
     Pin<Box<dyn Future<Output = Result<(), GenerationError>> + Send + 'a>>;
 
 pub trait GenerationBackend: Send + Sync {
+    fn tool_support(&self) -> ToolSupport {
+        ToolSupport::Unsupported
+    }
+
     fn generate<'a>(
         &'a self,
         request: GenerationRequest,
@@ -162,7 +169,6 @@ pub trait GenerationBackend: Send + Sync {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
     fn request() -> GenerationRequest {
         GenerationRequest {
@@ -170,9 +176,13 @@ mod tests {
             messages: vec![ChatMessage {
                 role: ChatRole::User,
                 content: "你好".to_owned(),
+                tool_calls: vec![],
+                tool_call_id: None,
             }],
             options: GenerationOptions::default(),
             format: GenerationFormat::Text,
+            tools: vec![],
+            tool_choice: ToolChoice::Auto,
         }
     }
 
@@ -196,6 +206,31 @@ mod tests {
         invalid = request();
         invalid.options.max_output_tokens = 0;
         assert!(invalid.validate().is_err());
+    }
+
+    #[test]
+    fn tool_history_requires_correlated_results_and_allows_empty_assistant_text() {
+        let mut request = request();
+        request.messages.push(ChatMessage {
+            role: ChatRole::Assistant,
+            content: String::new(),
+            tool_calls: vec![ToolCall {
+                id: "one".into(),
+                name: "lookup".into(),
+                arguments: "{}".into(),
+            }],
+            tool_call_id: None,
+        });
+        assert!(request.validate().is_err());
+        request.messages.push(ChatMessage {
+            role: ChatRole::Tool,
+            content: "{}".into(),
+            tool_calls: vec![],
+            tool_call_id: Some("one".into()),
+        });
+        assert!(request.validate().is_ok());
+        request.messages.last_mut().unwrap().tool_call_id = Some("other".into());
+        assert!(request.validate().is_err());
     }
 
     #[test]
@@ -236,13 +271,8 @@ mod tests {
         {
             let mut callback = |event| events.push(event);
             let mut future = FakeBackend.generate(request(), cancellation, &mut callback);
-            use std::task::{Context, Poll, Wake, Waker};
-            struct Noop;
-            impl Wake for Noop {
-                fn wake(self: Arc<Self>) {}
-            }
-            let waker = Waker::from(Arc::new(Noop));
-            let mut cx = Context::from_waker(&waker);
+            use std::task::{Context, Poll, Waker};
+            let mut cx = Context::from_waker(Waker::noop());
             assert_eq!(
                 future.as_mut().poll(&mut cx),
                 Poll::Ready(Err(GenerationError::Cancelled))
@@ -258,13 +288,8 @@ mod tests {
             let mut callback = |event| events.push(event);
             let mut future =
                 FakeBackend.generate(request(), GenerationCancellation::default(), &mut callback);
-            use std::task::{Context, Poll, Wake, Waker};
-            struct Noop;
-            impl Wake for Noop {
-                fn wake(self: Arc<Self>) {}
-            }
-            let waker = Waker::from(Arc::new(Noop));
-            let mut cx = Context::from_waker(&waker);
+            use std::task::{Context, Poll, Waker};
+            let mut cx = Context::from_waker(Waker::noop());
             assert_eq!(future.as_mut().poll(&mut cx), Poll::Ready(Ok(())));
         }
         assert_eq!(
