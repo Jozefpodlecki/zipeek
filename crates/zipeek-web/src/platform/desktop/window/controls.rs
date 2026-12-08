@@ -34,9 +34,18 @@ fn window_button(props: &ControlProps) -> Html {
         Callback::from(move |_: MouseEvent| on_action.emit(action))
     };
     let classes = classes!(
-        "grid", "w-10", "place-items-center", "text-muted", "transition-colors", "duration-150",
-        "focus-visible:outline-2", "focus-visible:-outline-offset-2",
-        "focus-visible:outline-accent", "disabled:opacity-40", "motion-reduce:transition-none", "md:w-11",
+        "grid",
+        "w-10",
+        "place-items-center",
+        "text-muted",
+        "transition-colors",
+        "duration-150",
+        "focus-visible:outline-2",
+        "focus-visible:-outline-offset-2",
+        "focus-visible:outline-accent",
+        "disabled:opacity-40",
+        "motion-reduce:transition-none",
+        "md:w-11",
         if props.action == WindowAction::Close {
             "hover:bg-red-600 hover:text-white"
         } else {
@@ -67,7 +76,7 @@ pub fn window_controls() -> Html {
     html! {
         <>
             if let Some(error) = context.state.action_error.as_ref().or(context.state.status_error.as_ref()) {
-                <span role="status" title={error.clone()} aria-label={format!("Window control error: {error}")} class="grid w-8 place-items-center text-red-500">
+                <span role="status" title={error.clone()} aria-label={format!("Window control error: {error}")} class="grid w-8 place-items-center text-danger">
                     <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16px" height="16px" />
                 </span>
             }

@@ -139,7 +139,7 @@ pub fn excluded_words() -> Html {
                     html! { <ul id="profile-exclude-options" role="listbox" class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl">
                         {match &state.suggestions {
                             QueryState::Idle | QueryState::Loading => html! { <li role="status" class="px-3 py-2 text-sm text-muted">{"Searching…"}</li> },
-                            QueryState::Failed(message) => html! { <li role="alert" class="px-3 py-2 text-sm text-red-400">{message}</li> },
+                            QueryState::Failed(message) => html! { <li role="alert" class="px-3 py-2 text-sm text-danger">{message}</li> },
                             QueryState::Ready(items) if items.is_empty() => html! { <li class="px-3 py-2 text-sm text-muted">{"No matches"}</li> },
                             QueryState::Ready(items) => html! { <> {for items.iter().enumerate().map(|(index, word)| {
                                 let id = word.id;
@@ -159,10 +159,10 @@ pub fn excluded_words() -> Html {
                     </ul> }
                 }}
             </div>
-            {if let Some(message) = &state.error { html! { <p role="alert" class="mt-2 text-sm text-red-400">{message}</p> } } else { Html::default() }}
+            {if let Some(message) = &state.error { html! { <p role="alert" class="mt-2 text-sm text-danger">{message}</p> } } else { Html::default() }}
             {match &state.words {
                 ListState::Loading => html! { <p role="status" class="mt-4 text-sm text-muted">{"Loading…"}</p> },
-                ListState::Failed(message) => html! { <p role="alert" class="mt-4 text-sm text-red-400">{message}</p> },
+                ListState::Failed(message) => html! { <p role="alert" class="mt-4 text-sm text-danger">{message}</p> },
                 ListState::Ready(items) if items.is_empty() => html! { <div class="flex flex-col items-center gap-2 py-10 text-muted"><Icon data={IconData::LUCIDE_SEARCH} width="24px" height="24px" /><span class="text-sm">{"No excluded words"}</span></div> },
                 ListState::Ready(items) => html! { <ul class="mt-4 divide-y divide-line">
                     {for items.iter().map(|word| {

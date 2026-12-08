@@ -1,19 +1,33 @@
-use crate::{BaiduEvidence, Evidence, EvidenceEntry, LookupOrigin, Provider, SourceError};
-use crate::evidence::{bounded_optional, bounded_strings, bounded_text};
 use super::dto::{DetailDefinitionDto, NamedItemDto, RawResponse};
+use crate::evidence::{bounded_optional, bounded_strings, bounded_text};
+use crate::{BaiduEvidence, Evidence, EvidenceEntry, LookupOrigin, Provider, SourceError};
 
 fn names(items: &[NamedItemDto], limit: usize) -> Vec<String> {
-    items.iter().filter_map(NamedItemDto::text).take(limit).map(bounded_text).collect()
+    items
+        .iter()
+        .filter_map(NamedItemDto::text)
+        .take(limit)
+        .map(bounded_text)
+        .collect()
 }
 
-pub fn project_response(raw: &RawResponse, query: &str, fetched: u64, origin: LookupOrigin) -> Result<Evidence, SourceError> {
+pub fn project_response(
+    raw: &RawResponse,
+    query: &str,
+    fetched: u64,
+    origin: LookupOrigin,
+) -> Result<Evidence, SourceError> {
     let response = raw.decode()?;
     if response.errno != 0 {
         return Err(SourceError::Provider(response.errno));
     }
-    let data = response.data.ok_or_else(|| SourceError::InvalidData("Baidu response missing term".into()))?;
+    let data = response
+        .data
+        .ok_or_else(|| SourceError::InvalidData("Baidu response missing term".into()))?;
     if data.name.trim().is_empty() {
-        return Err(SourceError::InvalidData("Baidu response missing headword".into()));
+        return Err(SourceError::InvalidData(
+            "Baidu response missing headword".into(),
+        ));
     }
     let word = bounded_text(&data.name);
     let mut evidence = Evidence::new(Provider::BaiduHanyu, query, origin);
@@ -22,7 +36,11 @@ pub fn project_response(raw: &RawResponse, query: &str, fetched: u64, origin: Lo
     for (pronunciation_index, group) in data.comprehensive_definition.iter().enumerate() {
         let pinyin = bounded_optional(group.pinyin.as_deref());
         for (sense_index, sense) in group.basic_definition.iter().enumerate() {
-            let Some(definition) = sense.definition.as_deref().filter(|value| !value.trim().is_empty()) else {
+            let Some(definition) = sense
+                .definition
+                .as_deref()
+                .filter(|value| !value.trim().is_empty())
+            else {
                 continue;
             };
             let entry = BaiduEvidence::BasicSense {
@@ -48,7 +66,9 @@ pub fn project_response(raw: &RawResponse, query: &str, fetched: u64, origin: Lo
         }
         for detail in group.detail_definition.iter().take(8) {
             let (definition, citations) = match detail {
-                DetailDefinitionDto::Structured(detail) => (detail.definition.as_deref(), names(&detail.cite_list, 4)),
+                DetailDefinitionDto::Structured(detail) => {
+                    (detail.definition.as_deref(), names(&detail.cite_list, 4))
+                }
                 DetailDefinitionDto::Text(value) => (Some(value.as_str()), Vec::new()),
             };
             let Some(definition) = definition.filter(|value| !value.trim().is_empty()) else {
@@ -67,7 +87,9 @@ pub fn project_response(raw: &RawResponse, query: &str, fetched: u64, origin: Lo
         }
     }
     if evidence.entries.is_empty() {
-        return Err(SourceError::InvalidData("Baidu response contains no supported definitions".into()));
+        return Err(SourceError::InvalidData(
+            "Baidu response contains no supported definitions".into(),
+        ));
     }
     Ok(evidence)
 }
@@ -99,7 +121,12 @@ fn push_entry(evidence: &mut Evidence, mut entry: BaiduEvidence) -> Result<bool,
         }
     }
     if serde_json::to_vec(&entry)?.len() > RECORD_BUDGET {
-        if let BaiduEvidence::BasicSense { parts_of_speech_zh, syntactic_functions_zh, .. } = &mut entry {
+        if let BaiduEvidence::BasicSense {
+            parts_of_speech_zh,
+            syntactic_functions_zh,
+            ..
+        } = &mut entry
+        {
             parts_of_speech_zh.truncate(1);
             syntactic_functions_zh.truncate(1);
         }

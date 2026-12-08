@@ -1,3 +1,4 @@
+use crate::diagnostics::{Usage, log_usage, stream_error_category};
 use crate::{
     AiClientError, StreamUpdate,
     config::chat_url,
@@ -5,9 +6,8 @@ use crate::{
     stream::SseDecoder,
 };
 use futures_util::StreamExt;
-use crate::diagnostics::{Usage, log_usage, stream_error_category};
-use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 use serde::{Deserialize, Serialize};
+use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 use zipeek_ai_protocol::tool_calling::{
     ToolCall, ToolChoice, ToolDefinition, ToolFinishReason, ToolMessage, ToolMode, ToolRole,
     ToolTurn, validate_conversation, validate_tools,
@@ -128,7 +128,8 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
         reasoning: input.reasoning,
     };
     let request_bytes = serde_json::to_vec(&body)
-        .map_err(|_| AiClientError::Message("Cannot encode AI tool request".into()))?.len();
+        .map_err(|_| AiClientError::Message("Cannot encode AI tool request".into()))?
+        .len();
     tracing::info!(model, message_count = messages.len(), tool_count = tools.len(),
         request_bytes, output_tokens = ?input.max_completion_tokens, streaming,
         reasoning = ?input.reasoning, "Sending tool completion");
@@ -153,7 +154,10 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
         ));
     }
     let status = response.status();
-    tracing::info!(http_status = status.as_u16(), "Tool completion HTTP response");
+    tracing::info!(
+        http_status = status.as_u16(),
+        "Tool completion HTTP response"
+    );
     let sse = response
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
@@ -167,7 +171,9 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
         let chunk = chunk.map_err(request_error)?;
         received = received.saturating_add(chunk.len());
         if received > 4 * 1024 * 1024 {
-            return Err(AiClientError::Message("AI tool response exceeded size limit".into()));
+            return Err(AiClientError::Message(
+                "AI tool response exceeded size limit".into(),
+            ));
         }
         if status.is_success() && sse {
             decoder.push(&chunk, &mut on_update)?;
@@ -178,9 +184,14 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
             bytes.extend_from_slice(&chunk);
         }
     }
-    tracing::debug!(response_bytes = received, streaming = sse, "Tool response received");
+    tracing::debug!(
+        response_bytes = received,
+        streaming = sse,
+        "Tool response received"
+    );
     if !status.is_success() {
-        if serde_json::from_slice::<serde_json::Value>(&bytes).ok()
+        if serde_json::from_slice::<serde_json::Value>(&bytes)
+            .ok()
             .and_then(|value| value.get("error").cloned())
             .is_some_and(|error| stream_error_category(&error) == "empty_response")
         {
@@ -207,21 +218,34 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
             .into_iter()
             .next()
             .ok_or_else(|| AiClientError::Message("AI returned no tool completion".into()))?;
-        let reasoning_chars = completion.message.reasoning_content.as_ref()
-            .or(completion.message.reasoning.as_ref()).map_or(0, |value| value.chars().count());
+        let reasoning_chars = completion
+            .message
+            .reasoning_content
+            .as_ref()
+            .or(completion.message.reasoning.as_ref())
+            .map_or(0, |value| value.chars().count());
         let reason = crate::diagnostics::finish_reason(Some(completion.finish_reason.as_str()));
-        tracing::info!(finish_reason = reason,
+        tracing::info!(
+            finish_reason = reason,
             content_bytes = completion.message.content.as_ref().map_or(0, String::len),
             tool_calls = completion.message.tool_calls.as_ref().map_or(0, Vec::len),
-            reasoning_chars, "Buffered tool completion finished");
+            reasoning_chars,
+            "Buffered tool completion finished"
+        );
         if reasoning_chars > 0 {
-            on_update(StreamUpdate::Reasoning { received_chars: reasoning_chars });
+            on_update(StreamUpdate::Reasoning {
+                received_chars: reasoning_chars,
+            });
         }
         let finish_reason = match completion.finish_reason.as_str() {
             "stop" => ToolFinishReason::Stop,
             "tool_calls" => ToolFinishReason::ToolCalls,
             "length" => return Err(AiClientError::OutputLimit),
-            _ => return Err(AiClientError::Message(format!("AI tool completion has unsupported finish_reason={reason}"))),
+            _ => {
+                return Err(AiClientError::Message(format!(
+                    "AI tool completion has unsupported finish_reason={reason}"
+                )));
+            }
         };
         ToolTurn {
             message: ToolMessage {
@@ -237,13 +261,16 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
         && turn.message.tool_call_id.is_none()
         && turn.finish_reason == ToolFinishReason::Stop
         && turn.message.tool_calls.is_empty()
-        && turn.message.content.as_deref().is_none_or(|text| text.trim().is_empty())
+        && turn
+            .message
+            .content
+            .as_deref()
+            .is_none_or(|text| text.trim().is_empty())
     {
         tracing::warn!("Provider stopped without assistant text or tool calls");
         return Ok(ToolTurnOutcome::EmptyStop);
     }
-    turn.validate()
-        .map_err(AiClientError::Contract)?;
+    turn.validate().map_err(AiClientError::Contract)?;
     if turn.finish_reason == ToolFinishReason::Stop
         && matches!(
             choice,
@@ -266,7 +293,9 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
             .iter()
             .any(|tool| tool.function.name == call.function.name)
         {
-            return Err(AiClientError::Message("AI called an unregistered tool".into()));
+            return Err(AiClientError::Message(
+                "AI called an unregistered tool".into(),
+            ));
         }
     }
     Ok(ToolTurnOutcome::Completed(turn))
@@ -281,8 +310,14 @@ mod budget_tests {
     fn omitted_budget_is_not_sent_to_provider() {
         let choice = ToolChoice::default();
         let mut request = ToolRequest {
-            model: "fixture", messages: &[], tools: &[], tool_choice: &choice,
-            stream: true, temperature: 0.2, max_completion_tokens: None, reasoning: None,
+            model: "fixture",
+            messages: &[],
+            tools: &[],
+            tool_choice: &choice,
+            stream: true,
+            temperature: 0.2,
+            max_completion_tokens: None,
+            reasoning: None,
         };
         let omitted = serde_json::to_value(&request).unwrap();
         assert!(omitted.get("max_completion_tokens").is_none());

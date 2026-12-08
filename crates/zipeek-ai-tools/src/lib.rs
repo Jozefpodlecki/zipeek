@@ -6,8 +6,8 @@ mod session;
 pub use outcome::{ToolOutcome, ToolRejection};
 pub use schema::{validate_schema, validate_value};
 pub use session::{
-    ToolCancellation, ToolExecutionLimits, ToolRegistry, ToolRunRegistration, ToolSessionRequest,
-    ToolSessionOptions, ToolSessionResult, ToolSessionTermination,
+    ToolCancellation, ToolExecutionLimits, ToolRegistry, ToolRunRegistration, ToolSessionOptions,
+    ToolSessionRequest, ToolSessionResult, ToolSessionTermination,
 };
 use std::future::Future;
 use zipeek_ai_client::{AiClient, AiClientError};
@@ -32,9 +32,14 @@ impl ToolExecutor {
         D: Future<Output = ()>,
     {
         session::run_session(
-            &self.0, request, cancellation, deadline, session::CompletionPolicy::FinalText,
+            &self.0,
+            request,
+            cancellation,
+            deadline,
+            session::CompletionPolicy::FinalText,
             validate_final,
-        ).await
+        )
+        .await
     }
 
     pub async fn collect_evidence<D>(
@@ -47,9 +52,14 @@ impl ToolExecutor {
         D: Future<Output = ()>,
     {
         session::run_session(
-            &self.0, request, cancellation, deadline, session::CompletionPolicy::Evidence,
+            &self.0,
+            request,
+            cancellation,
+            deadline,
+            session::CompletionPolicy::Evidence,
             |_| Ok(()),
-        ).await
+        )
+        .await
     }
 
     /// Collect optional read-only evidence when the caller already owns the primary
@@ -65,9 +75,13 @@ impl ToolExecutor {
         D: Future<Output = ()>,
     {
         session::run_session(
-            &self.0, request, cancellation, deadline, session::CompletionPolicy::SupplementaryEvidence,
+            &self.0,
+            request,
+            cancellation,
+            deadline,
+            session::CompletionPolicy::SupplementaryEvidence,
             |_| Ok(()),
-        ).await
+        )
+        .await
     }
-
 }

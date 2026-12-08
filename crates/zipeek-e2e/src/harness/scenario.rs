@@ -272,10 +272,19 @@ impl ScenarioContext {
             if let Some(button) = entry.into_iter().next() {
                 if button.is_enabled().await? {
                     button.click().await?;
-                    self.driver.query_single("[data-onboarding-finish]:enabled").await?.click().await?;
+                    self.driver
+                        .query_single("[data-onboarding-finish]:enabled")
+                        .await?
+                        .click()
+                        .await?;
                     return Ok(());
                 }
-                if !self.driver.find_all_css("[data-welcome-database-state='failed']").await?.is_empty() {
+                if !self
+                    .driver
+                    .find_all_css("[data-welcome-database-state='failed']")
+                    .await?
+                    .is_empty()
+                {
                     return Err("Dictionary failed before onboarding".into());
                 }
             }

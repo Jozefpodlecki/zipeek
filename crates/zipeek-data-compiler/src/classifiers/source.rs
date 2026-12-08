@@ -75,11 +75,19 @@ impl SourceAssociation {
     }
 
     pub fn noun(&self) -> Spelling {
-        Spelling::new(&self.noun_simplified, &self.noun_traditional, &self.noun_pinyin)
+        Spelling::new(
+            &self.noun_simplified,
+            &self.noun_traditional,
+            &self.noun_pinyin,
+        )
     }
 
     pub fn classifier(&self) -> Spelling {
-        Spelling::new(&self.classifier_simplified, &self.classifier_traditional, &self.classifier_pinyin)
+        Spelling::new(
+            &self.classifier_simplified,
+            &self.classifier_traditional,
+            &self.classifier_pinyin,
+        )
     }
 }
 
@@ -96,7 +104,9 @@ pub struct ClassifierRow {
 pub enum ParseIssue {
     #[error("missing or invalid headword, reading or gloss list")]
     InvalidRecord,
-    #[error("classifier marker is neither a standalone CL: annotation nor a parenthesized (CL:...) annotation")]
+    #[error(
+        "classifier marker is neither a standalone CL: annotation nor a parenthesized (CL:...) annotation"
+    )]
     Marker,
     #[error("unterminated parenthesized classifier annotation")]
     Unterminated,
@@ -122,18 +132,28 @@ fn annotation_lists(gloss: &str) -> Result<Vec<(Scope, &str)>, ParseIssue> {
 }
 
 fn classifier_spelling(token: &str) -> Result<Spelling, ParseIssue> {
-    let invalid = || ParseIssue::InvalidClassifier { token: token.into() };
+    let invalid = || ParseIssue::InvalidClassifier {
+        token: token.into(),
+    };
     let (forms, reading) = token.split_once('[').ok_or_else(invalid)?;
     let reading = reading.strip_suffix(']').ok_or_else(invalid)?;
     let (traditional, simplified) = forms.split_once('|').unwrap_or((forms, forms));
     let valid_form = |form: &str| {
-        !form.is_empty() && !form.chars().any(|ch| ch.is_whitespace() || matches!(ch, '[' | ']' | '|' | ','))
+        !form.is_empty()
+            && !form
+                .chars()
+                .any(|ch| ch.is_whitespace() || matches!(ch, '[' | ']' | '|' | ','))
     };
     let pinyin = numeric(reading);
-    let valid_reading = !pinyin.is_empty() && pinyin.split_whitespace().all(|syllable| {
-        let Some((tone, letters)) = syllable.as_bytes().split_last() else { return false; };
-        matches!(*tone, b'1'..=b'5') && !letters.is_empty() && letters.iter().all(u8::is_ascii_lowercase)
-    });
+    let valid_reading = !pinyin.is_empty()
+        && pinyin.split_whitespace().all(|syllable| {
+            let Some((tone, letters)) = syllable.as_bytes().split_last() else {
+                return false;
+            };
+            matches!(*tone, b'1'..=b'5')
+                && !letters.is_empty()
+                && letters.iter().all(u8::is_ascii_lowercase)
+        });
     if !valid_form(traditional) || !valid_form(simplified) || !valid_reading {
         return Err(invalid());
     }
@@ -142,7 +162,11 @@ fn classifier_spelling(token: &str) -> Result<Spelling, ParseIssue> {
 
 fn record_associations(record: &SourceRecord) -> Result<Vec<SourceAssociation>, ParseIssue> {
     let invalid = || ParseIssue::InvalidRecord;
-    let glosses = record.value.get("glosses").and_then(|value| value.as_array()).ok_or_else(invalid)?;
+    let glosses = record
+        .value
+        .get("glosses")
+        .and_then(|value| value.as_array())
+        .ok_or_else(invalid)?;
     let mut rows = Vec::new();
     for (gloss_index, gloss) in glosses.iter().enumerate() {
         let gloss = gloss.as_str().ok_or_else(invalid)?;
@@ -150,9 +174,21 @@ fn record_associations(record: &SourceRecord) -> Result<Vec<SourceAssociation>, 
         if annotations.is_empty() {
             continue;
         }
-        let traditional = record.value.get("traditional").and_then(|value| value.as_str()).ok_or_else(invalid)?;
-        let simplified = record.value.get("simplified").and_then(|value| value.as_str()).ok_or_else(invalid)?;
-        let reading = record.value.get("pinyin").and_then(|value| value.as_str()).ok_or_else(invalid)?;
+        let traditional = record
+            .value
+            .get("traditional")
+            .and_then(|value| value.as_str())
+            .ok_or_else(invalid)?;
+        let simplified = record
+            .value
+            .get("simplified")
+            .and_then(|value| value.as_str())
+            .ok_or_else(invalid)?;
+        let reading = record
+            .value
+            .get("pinyin")
+            .and_then(|value| value.as_str())
+            .ok_or_else(invalid)?;
         let noun = Spelling::new(simplified, traditional, reading);
         if !noun.valid() {
             return Err(invalid());
@@ -213,13 +249,20 @@ impl Catalogue {
             }
         }
         associations.sort_unstable_by_key(SourceAssociation::key);
-        let classifiers = counts.into_iter().map(|(spelling, association_count)| ClassifierRow {
-            simplified: spelling.simplified,
-            traditional: spelling.traditional,
-            pinyin: spelling.pinyin,
-            association_count,
-        }).collect();
-        Ok(Self { classifiers, associations, annotated_records: annotated_records.len() })
+        let classifiers = counts
+            .into_iter()
+            .map(|(spelling, association_count)| ClassifierRow {
+                simplified: spelling.simplified,
+                traditional: spelling.traditional,
+                pinyin: spelling.pinyin,
+                association_count,
+            })
+            .collect();
+        Ok(Self {
+            classifiers,
+            associations,
+            annotated_records: annotated_records.len(),
+        })
     }
 }
 

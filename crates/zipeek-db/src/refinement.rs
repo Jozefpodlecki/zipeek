@@ -59,20 +59,62 @@ pub enum RefinementRequest {
     Initialize,
     Prepare,
     Status,
-    Claim { max_attempts: u32 },
-    Entry { entry_id: u32 },
-    Raw { key: RawKey },
-    Search { query: String },
-    Categories { query: String },
-    Grammar { query: String },
-    History { query: String, state: Option<String>, limit: u32, offset: u32 },
-    Commit { claim: Claim, changes: LexicalChangeSet, attribution: Attribution, latency_ms: u64 },
-    Finish { claim: Claim, state: JobOutcome, error: Option<String>, retry_after_ms: u64, latency_ms: u64 },
-    Event { claim: Claim, stage: String, payload: String },
-    Retry { target: Option<String> },
-    Enqueue { entry_id: u32, priority: i32 },
-    Priority { target: String, priority: i32 },
-    Revert { change_id: u64 },
+    Claim {
+        max_attempts: u32,
+    },
+    Entry {
+        entry_id: u32,
+    },
+    Raw {
+        key: RawKey,
+    },
+    Search {
+        query: String,
+    },
+    Categories {
+        query: String,
+    },
+    Grammar {
+        query: String,
+    },
+    History {
+        query: String,
+        state: Option<String>,
+        limit: u32,
+        offset: u32,
+    },
+    Commit {
+        claim: Claim,
+        changes: LexicalChangeSet,
+        attribution: Attribution,
+        latency_ms: u64,
+    },
+    Finish {
+        claim: Claim,
+        state: JobOutcome,
+        error: Option<String>,
+        retry_after_ms: u64,
+        latency_ms: u64,
+    },
+    Event {
+        claim: Claim,
+        stage: String,
+        payload: String,
+    },
+    Retry {
+        target: Option<String>,
+    },
+    Enqueue {
+        entry_id: u32,
+        priority: i32,
+    },
+    Priority {
+        target: String,
+        priority: i32,
+    },
+    Revert {
+        change_id: u64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]

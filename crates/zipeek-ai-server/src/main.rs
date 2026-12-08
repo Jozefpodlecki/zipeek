@@ -32,8 +32,7 @@ fn bind_address(args: impl IntoIterator<Item = String>) -> io::Result<SocketAddr
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn StdError>> {
-    let _logging = zipeek_logging::init("warn,zipeek_ai_server=info")
-        .map_err(io::Error::other)?;
+    let _logging = zipeek_logging::init("warn,zipeek_ai_server=info").map_err(io::Error::other)?;
     let result = run().await;
     if let Err(error) = &result {
         tracing::error!(%error, "AI server failed");

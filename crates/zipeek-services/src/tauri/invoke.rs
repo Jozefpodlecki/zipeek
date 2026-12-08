@@ -61,18 +61,12 @@ impl TauriClient {
         let promise = self
             .invoke
             .call2(&self.core, &JsValue::from_str(command), &args)
-            .map_err(|error| TauriError::Invocation {
-                command,
-                details: message(error),
-            })?
+            .map_err(|error| TauriError::rejection(command, error))?
             .dyn_into::<Promise>()
             .map_err(|_| TauriError::InvalidResponse(command))?;
         JsFuture::from(promise)
             .await
-            .map_err(|error| TauriError::Invocation {
-                command,
-                details: message(error),
-            })
+            .map_err(|error| TauriError::rejection(command, error))
     }
 
     pub async fn invoke<A: Serialize + ?Sized, T: DeserializeOwned>(

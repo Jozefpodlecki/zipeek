@@ -10,16 +10,30 @@ pub struct NativeLexicalSources {
 impl NativeLexicalSources {
     pub fn new(app: &AppHandle) -> Self {
         let sources = (|| {
-            let cache_dir = match std::env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty()) {
-                Some(path) => PathBuf::from(path),
-                None => app.path().app_local_data_dir().map_err(|error| error.to_string())?.join("lexical-cache"),
-            };
+            let cache_dir =
+                match std::env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty()) {
+                    Some(path) => PathBuf::from(path),
+                    None => app
+                        .path()
+                        .app_local_data_dir()
+                        .map_err(|error| error.to_string())?
+                        .join("lexical-cache"),
+                };
             let kaikki_path = std::env::var_os("ZIPEEK_KAIKKI_PATH")
-                .filter(|value| !value.is_empty()).map(PathBuf::from)
-                .or_else(|| cfg!(debug_assertions).then(|| PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../zipeek-db-gen/data/kaikki.org-dictionary-Chinese-words.jsonl")));
-            LexicalSources::new(SourceConfig { cache_dir, kaikki_path, baidu_mode: BaiduMode::from_env() })
-                .map_err(|error| error.to_string())
+                .filter(|value| !value.is_empty())
+                .map(PathBuf::from)
+                .or_else(|| {
+                    cfg!(debug_assertions).then(|| {
+                        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                            .join("../zipeek-db-gen/data/kaikki.org-dictionary-Chinese-words.jsonl")
+                    })
+                });
+            LexicalSources::new(SourceConfig {
+                cache_dir,
+                kaikki_path,
+                baidu_mode: BaiduMode::from_env(),
+            })
+            .map_err(|error| error.to_string())
         })();
         Self { sources }
     }
@@ -29,7 +43,10 @@ impl NativeLexicalSources {
     }
 
     pub fn start_optional_indexing(&self) {
-        if !matches!(std::env::var("ZIPEEK_KAIKKI_AUTO_INDEX").as_deref(), Ok("1" | "true")) {
+        if !matches!(
+            std::env::var("ZIPEEK_KAIKKI_AUTO_INDEX").as_deref(),
+            Ok("1" | "true")
+        ) {
             return;
         }
         match self.sources() {

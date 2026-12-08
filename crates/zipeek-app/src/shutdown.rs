@@ -103,7 +103,8 @@ fn request(app: &AppHandle) {
         .cancel_all();
     let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
     #[cfg(debug_assertions)]
-    app.state::<crate::services::refinement::NativeRefinement>().begin_shutdown();
+    app.state::<crate::services::refinement::NativeRefinement>()
+        .begin_shutdown();
     services.begin_shutdown();
     if let Err(error) = app.emit(SHUTDOWN_EVENT, ShutdownPhase::Closing) {
         eprintln!("Unable to show shutdown screen: {error}");
@@ -112,7 +113,10 @@ fn request(app: &AppHandle) {
     thread::spawn(move || {
         let (sender, receiver) = mpsc::sync_channel(1);
         #[cfg(debug_assertions)]
-        let refinement = app.state::<crate::services::refinement::NativeRefinement>().inner().clone();
+        let refinement = app
+            .state::<crate::services::refinement::NativeRefinement>()
+            .inner()
+            .clone();
         thread::spawn(move || {
             if let Err(error) = tauri::async_runtime::block_on(multiplayer.close_room()) {
                 eprintln!("Multiplayer shutdown failed: {error}");

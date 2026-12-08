@@ -47,7 +47,13 @@ pub(crate) fn import_reconciled(
     in_transaction(connection, |connection| {
         LexicalRepository::new(connection).insert(&compiled.dictionary, &compiled.sha256)?;
         for id in authored {
-            connection.prepare("INSERT INTO lexical_authored_entries (entry_id) VALUES ($1)", true)?.execute(zipeek_db::native::Parameters::Positional(&[id]))?.drain()?;
+            connection
+                .prepare(
+                    "INSERT INTO lexical_authored_entries (entry_id) VALUES ($1)",
+                    true,
+                )?
+                .execute(zipeek_db::native::Parameters::Positional(&[id]))?
+                .drain()?;
         }
         super::ingestion::insert_raw(connection, records)
     })

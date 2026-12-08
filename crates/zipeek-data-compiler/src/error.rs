@@ -1,24 +1,30 @@
 use std::{io, path::PathBuf};
 
+use crate::classifiers::{ClassifierDraftError, ClassifierError};
+use crate::lookup::HskError;
+use crate::refinement::materialization::MaterializationError;
+use crate::refinement::workflow::Stage;
+use crate::refinement::{CorpusError, ReconciliationError};
+use std::fs::TryLockError;
 use thiserror::Error;
-use zipeek_data_protocol::{CodecError, IdentityError, ValidationError};
 use zipeek_ai_client::AiClientError;
 use zipeek_ai_protocol::tool_calling::ToolContractError;
-use crate::refinement::{CorpusError, ReconciliationError};
-use crate::refinement::workflow::Stage;
-use crate::refinement::materialization::MaterializationError;
-use std::fs::TryLockError;
 use zipeek_data_protocol::difficulty::DifficultyError;
-use crate::lookup::HskError;
-use crate::classifiers::{ClassifierDraftError, ClassifierError};
+use zipeek_data_protocol::{CodecError, IdentityError, ValidationError};
 
 #[derive(Debug, Error)]
 pub enum LexicalDraftError {
-    #[error("category {id} was not in the supplied active taxonomy candidates; choose a supplied ID or leave category_ids empty")]
+    #[error(
+        "category {id} was not in the supplied active taxonomy candidates; choose a supplied ID or leave category_ids empty"
+    )]
     Category { id: u32 },
-    #[error("grammar pattern {id} was not in the supplied grammar evidence; choose a supplied ID or leave grammar empty")]
+    #[error(
+        "grammar pattern {id} was not in the supplied grammar evidence; choose a supplied ID or leave grammar empty"
+    )]
     Grammar { id: u32 },
-    #[error("related source {snapshot_id}:{record_id} is duplicated or not among the supplied matching eligible source records")]
+    #[error(
+        "related source {snapshot_id}:{record_id} is duplicated or not among the supplied matching eligible source records"
+    )]
     Source { snapshot_id: u32, record_id: u32 },
     #[error("lexical draft violates canonical constraints: {0}")]
     Canonical(#[source] ValidationError),
@@ -36,7 +42,9 @@ pub enum ExampleValidationError {
     TargetPair,
     #[error("sentence and translation must not be blank or exceed canonical limits")]
     Text,
-    #[error("use separated numeric Pinyin syllables with tone digits 1 through 5; preserve compiler-supplied literal reading tokens")]
+    #[error(
+        "use separated numeric Pinyin syllables with tone digits 1 through 5; preserve compiler-supplied literal reading tokens"
+    )]
     Pinyin,
     #[error("duplicate Chinese example; supply a different original sentence")]
     Duplicate,
@@ -59,7 +67,11 @@ pub enum ModelDraftError {
     #[error("missing or blank rationale for metric {metric}")]
     Difficulty { metric: String },
     #[error("invalid example at position {position}: {reason}")]
-    Example { position: usize, #[source] reason: ExampleValidationError },
+    Example {
+        position: usize,
+        #[source]
+        reason: ExampleValidationError,
+    },
 }
 
 impl TryFrom<CompilerError> for ModelDraftError {
@@ -73,7 +85,9 @@ impl TryFrom<CompilerError> for ModelDraftError {
             CompilerError::LexicalDraft(source) => Ok(Self::Lexical(source)),
             CompilerError::ClassifierDraft(source) => Ok(Self::Classifier(source)),
             CompilerError::DifficultyDraft { metric } => Ok(Self::Difficulty { metric }),
-            CompilerError::ExampleDraft { position, reason } => Ok(Self::Example { position, reason }),
+            CompilerError::ExampleDraft { position, reason } => {
+                Ok(Self::Example { position, reason })
+            }
             other => Err(other),
         }
     }
@@ -85,7 +99,9 @@ pub(crate) enum CompilerError {
     Classifier(#[from] ClassifierError),
     #[error(transparent)]
     ClassifierDraft(#[from] ClassifierDraftError),
-    #[error("ZIPEEK_AI_MODEL exceeds the canonical 256-byte model provenance limit ({bytes} bytes)")]
+    #[error(
+        "ZIPEEK_AI_MODEL exceeds the canonical 256-byte model provenance limit ({bytes} bytes)"
+    )]
     InvalidModelIdentifier { bytes: usize },
     #[error(transparent)]
     Hsk(#[from] HskError),
@@ -100,7 +116,11 @@ pub(crate) enum CompilerError {
     #[error(transparent)]
     Materialization(#[from] MaterializationError),
     #[error("workspace lock unavailable at {path:?}: {source}")]
-    WorkspaceLock { path: PathBuf, #[source] source: TryLockError },
+    WorkspaceLock {
+        path: PathBuf,
+        #[source]
+        source: TryLockError,
+    },
     #[error("{path:?}: {source}")]
     Io {
         path: PathBuf,
@@ -164,18 +184,28 @@ pub(crate) enum CompilerError {
     Usage(String),
     #[error("refinement invariant rejected: {0}")]
     RefinementInvariant(String),
-    #[error("checkpoint input or version differs at {path:?}, stage {stage:?}; retain the workspace and restore compatible inputs")]
+    #[error(
+        "checkpoint input or version differs at {path:?}, stage {stage:?}; retain the workspace and restore compatible inputs"
+    )]
     CheckpointIncompatible { path: PathBuf, stage: Stage },
     #[error("checkpoint is corrupt or not a bounded regular file: {path:?}")]
     CheckpointCorrupt { path: PathBuf },
     #[error("checkpoint cannot be decoded at {path:?}: {source}; the original file is retained")]
-    CheckpointDecode { path: PathBuf, #[source] source: serde_json::Error },
+    CheckpointDecode {
+        path: PathBuf,
+        #[source]
+        source: serde_json::Error,
+    },
     #[error(transparent)]
     LexicalDraft(#[from] LexicalDraftError),
     #[error("invalid difficulty draft: missing or blank rationale for metric {metric}")]
     DifficultyDraft { metric: String },
     #[error("invalid example draft at index {position}: {reason}")]
-    ExampleDraft { position: usize, #[source] reason: ExampleValidationError },
+    ExampleDraft {
+        position: usize,
+        #[source]
+        reason: ExampleValidationError,
+    },
     #[error("invalid structured JSON: {0}")]
     StructuredJson(#[source] serde_json::Error),
     #[error("invalid structured schema response: {0}")]
@@ -183,31 +213,79 @@ pub(crate) enum CompilerError {
     #[error("invalid typed structured response: {0}")]
     StructuredDecode(#[source] serde_json::Error),
     #[error("{stage:?} response rejected after bounded repair: {source}")]
-    StructuredResponseRejected { stage: Stage, #[source] source: ModelDraftError },
-    #[error("{count} consecutive generated records failed bounded model-output repair; stopping before deferring another record: {source}")]
-    RepeatedModelRejections { count: usize, #[source] source: Box<CompilerError> },
+    StructuredResponseRejected {
+        stage: Stage,
+        #[source]
+        source: ModelDraftError,
+    },
+    #[error(
+        "{count} consecutive generated records failed bounded model-output repair; stopping before deferring another record: {source}"
+    )]
+    RepeatedModelRejections {
+        count: usize,
+        #[source]
+        source: Box<CompilerError>,
+    },
     #[error("{stage:?} compiler-owned response schema is invalid: {source}")]
-    StructuredContract { stage: Stage, #[source] source: ToolContractError },
-    #[error("{stage:?} estimated input exceeds context budget: {estimated} > {limit} tokens ({bytes} bytes); evidence has not been discarded")]
-    StructuredBudget { stage: Stage, estimated: usize, limit: usize, bytes: usize },
+    StructuredContract {
+        stage: Stage,
+        #[source]
+        source: ToolContractError,
+    },
+    #[error(
+        "{stage:?} estimated input exceeds context budget: {estimated} > {limit} tokens ({bytes} bytes); evidence has not been discarded"
+    )]
+    StructuredBudget {
+        stage: Stage,
+        estimated: usize,
+        limit: usize,
+        bytes: usize,
+    },
     #[error("{stage:?} exceeded its inference deadline")]
     StructuredDeadline { stage: Stage },
     #[error("{stage:?} inference failed: {source}")]
-    StructuredInference { stage: Stage, #[source] source: AiClientError },
-    #[error("{stage:?} stopped without final JSON after repair (reasoning_chars={reasoning_chars})")]
-    StructuredEmptyStop { stage: Stage, reasoning_chars: usize },
+    StructuredInference {
+        stage: Stage,
+        #[source]
+        source: AiClientError,
+    },
+    #[error(
+        "{stage:?} stopped without final JSON after repair (reasoning_chars={reasoning_chars})"
+    )]
+    StructuredEmptyStop {
+        stage: Stage,
+        reasoning_chars: usize,
+    },
     #[error("supplementary research failed: {source}")]
-    SupplementaryResearch { #[source] source: AiClientError },
+    SupplementaryResearch {
+        #[source]
+        source: AiClientError,
+    },
     #[error("invalid refinement source range: start={start}, count={count}")]
     RefinementRange { start: u32, count: u32 },
     #[error("source record {record_id}, planning: {source}")]
-    RecordPlanning { record_id: u32, #[source] source: Box<CompilerError> },
+    RecordPlanning {
+        record_id: u32,
+        #[source]
+        source: Box<CompilerError>,
+    },
     #[error("source record {record_id}, inference: {source}; previous checkpoints retained")]
-    RecordInference { record_id: u32, #[source] source: Box<CompilerError> },
+    RecordInference {
+        record_id: u32,
+        #[source]
+        source: Box<CompilerError>,
+    },
     #[error("source record {record_id}, proposal validation: {source}")]
-    RecordProposalValidation { record_id: u32, #[source] source: Box<CompilerError> },
+    RecordProposalValidation {
+        record_id: u32,
+        #[source]
+        source: Box<CompilerError>,
+    },
     #[error("refinement runtime: {source}")]
-    RefinementRuntime { #[source] source: io::Error },
+    RefinementRuntime {
+        #[source]
+        source: io::Error,
+    },
     #[error("refinement cancelled; completed checkpoints retained")]
     RefinementCancelled,
     #[error(transparent)]

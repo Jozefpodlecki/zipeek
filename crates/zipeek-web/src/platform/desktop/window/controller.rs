@@ -115,7 +115,12 @@ impl WindowController {
                     }
                 }
                 let action_error = if let Some(action) = action {
-                    controller.service.perform(action).await.err().map(|failure| failure.to_string())
+                    controller
+                        .service
+                        .perform(action)
+                        .await
+                        .err()
+                        .map(|failure| failure.to_string())
                 } else {
                     None
                 };
@@ -130,7 +135,9 @@ impl WindowController {
                         Ok(value) => {
                             model.state.decorated = Some(value);
                             if value == custom && error.is_none() {
-                                error = Some("Window decorations did not reach the requested state".into());
+                                error = Some(
+                                    "Window decorations did not reach the requested state".into(),
+                                );
                             }
                         }
                         Err(failure) => {

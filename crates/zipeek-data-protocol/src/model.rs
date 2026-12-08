@@ -417,6 +417,9 @@ impl Dictionary {
             && self
                 .omissions
                 .is_sorted_by_key(|omission| (omission.snapshot_id, omission.record_id))
-            && self.difficulty.as_ref().is_none_or(|difficulty| difficulty.is_canonical_order())
+            && self
+                .difficulty
+                .as_ref()
+                .is_none_or(|difficulty| difficulty.is_canonical_order())
     }
 }

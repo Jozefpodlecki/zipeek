@@ -388,7 +388,12 @@ pub(super) async fn completions(
     let permit = match state.slots.clone().try_acquire_owned() {
         Ok(permit) => permit,
         Err(_) => {
-            tracing::warn!(request_id, event = "rejected", category = "busy", "Completion request rejected");
+            tracing::warn!(
+                request_id,
+                event = "rejected",
+                category = "busy",
+                "Completion request rejected"
+            );
             return rejection(StatusCode::TOO_MANY_REQUESTS, "model is busy");
         }
     };

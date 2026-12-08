@@ -15,3 +15,7 @@ HSK filters use the selected curriculum column. POS and category filters use nor
 ## Verification
 
 Verify English relevance, simplified and traditional forms, abbreviations, pinyin normalization, nested category filtering and exact pagination in the browser. A successful native artifact build does not verify DuckDB-WASM query behavior. The corpus is still partial, and performance should be measured against representative data before changing indexes or adding materialized read models.
+
+## Full-text search readiness and freshness
+
+Persisted FTS index tables are separate from the native extension binary. Both desktop and browser readiness probe the existing BM25 macro. The dirty-entry fallback remains in use for entries changed after index generation. The debug desktop DuckDB diagnostics can request an explicit transactional index rebuild; dirty markers are cleared only after the replacement passes validation. Native execution remains to be verified.

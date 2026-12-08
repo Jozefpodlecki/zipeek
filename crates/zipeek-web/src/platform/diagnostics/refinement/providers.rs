@@ -1,9 +1,11 @@
+use super::{BUTTON, lookup_test::LookupTest};
+use crate::platform::{
+    performance_clock::use_performance_clock, service_hooks::use_refinement_service,
+};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::refinement::{BaiduMode, EvidenceProvider, KaikkiStatus, SourceStatus};
-use crate::platform::{performance_clock::use_performance_clock, service_hooks::use_refinement_service};
-use super::{BUTTON, lookup_test::LookupTest};
 
 #[derive(Properties, Clone, PartialEq)]
 pub struct Props {
@@ -31,7 +33,9 @@ pub fn provider_panel(props: &Props) -> Html {
             index_busy.set(true);
             index_result.set(None);
             spawn_local(async move {
-                let result = service.prepare_kaikki().await
+                let result = service
+                    .prepare_kaikki()
+                    .await
                     .map(|manifest| format!("Kaikki ready: {} pointers", manifest.pointers))
                     .map_err(|error| error.to_string());
                 index_result.set(Some(result));
@@ -45,7 +49,9 @@ pub fn provider_panel(props: &Props) -> Html {
         let check = check.clone();
         let checking = checking.clone();
         Callback::from(move |_: MouseEvent| {
-            if *checking { return; }
+            if *checking {
+                return;
+            }
             checking.set(true);
             let check = check.clone();
             let checking = checking.clone();
@@ -61,10 +67,26 @@ pub fn provider_panel(props: &Props) -> Html {
         })
     };
     let status = props.source.as_ref();
-    let kaikki = status.map(|source| kaikki_label(&source.kaikki)).unwrap_or_else(|| if props.error.is_some() { "Status unavailable".into() } else { "Checking…".into() });
-    let baidu = status.map(|source| baidu_label(source.baidu_mode)).unwrap_or(if props.error.is_some() { "Status unavailable" } else { "Checking…" });
-    let can_prepare = status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Unindexed { .. }));
-    let can_lookup = status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Ready { .. }));
+    let kaikki = status
+        .map(|source| kaikki_label(&source.kaikki))
+        .unwrap_or_else(|| {
+            if props.error.is_some() {
+                "Status unavailable".into()
+            } else {
+                "Checking…".into()
+            }
+        });
+    let baidu = status
+        .map(|source| baidu_label(source.baidu_mode))
+        .unwrap_or(if props.error.is_some() {
+            "Status unavailable"
+        } else {
+            "Checking…"
+        });
+    let can_prepare =
+        status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Unindexed { .. }));
+    let can_lookup =
+        status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Ready { .. }));
     let baidu_enabled = status.is_some_and(|value| value.baidu_mode != BaiduMode::Disabled);
     html! {
         <div class="space-y-3">
@@ -121,12 +143,26 @@ pub fn provider_panel(props: &Props) -> Html {
 fn kaikki_label(status: &KaikkiStatus) -> String {
     match status {
         KaikkiStatus::Unavailable => "Source unavailable".into(),
-        KaikkiStatus::Unindexed { source_bytes } => format!("Unindexed · {:.1} MiB source", *source_bytes as f64 / 1048576.0),
-        KaikkiStatus::Indexing { bytes_indexed, source_bytes } => match source_bytes.filter(|bytes| *bytes > 0) {
-            Some(bytes) => format!("Indexing · {:.1}%", (100.0 * *bytes_indexed as f64 / bytes as f64).min(100.0)),
+        KaikkiStatus::Unindexed { source_bytes } => format!(
+            "Unindexed · {:.1} MiB source",
+            *source_bytes as f64 / 1048576.0
+        ),
+        KaikkiStatus::Indexing {
+            bytes_indexed,
+            source_bytes,
+        } => match source_bytes.filter(|bytes| *bytes > 0) {
+            Some(bytes) => format!(
+                "Indexing · {:.1}%",
+                (100.0 * *bytes_indexed as f64 / bytes as f64).min(100.0)
+            ),
             None => format!("Indexing · {bytes_indexed} bytes read"),
         },
-        KaikkiStatus::Ready { manifest } => format!("Ready · {} records · {} pointers · {:.2} MiB index", manifest.records, manifest.pointers, manifest.index_bytes as f64 / 1048576.0),
+        KaikkiStatus::Ready { manifest } => format!(
+            "Ready · {} records · {} pointers · {:.2} MiB index",
+            manifest.records,
+            manifest.pointers,
+            manifest.index_bytes as f64 / 1048576.0
+        ),
     }
 }
 

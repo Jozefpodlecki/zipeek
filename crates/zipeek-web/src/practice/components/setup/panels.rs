@@ -21,7 +21,7 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
         Err(error) => html! {
             <p
                 role="alert"
-                class="rounded-xl border border-red-600/40 bg-red-950/10 p-3 text-sm text-red-700 dark:text-red-300"
+                class="rounded-xl border border-danger-border bg-danger-surface p-3 text-sm text-danger"
             >
                 {format!("Could not load your Word Sets: {error}")}
             </p>

@@ -1,6 +1,6 @@
+pub mod refinement;
 mod session;
 mod transaction;
-pub mod refinement;
 
 pub use session::{DatabaseSession, StatementError};
 pub use transaction::{Transaction, TransactionFailure};

@@ -36,7 +36,7 @@ pub fn crossword_setup(props: &CrosswordSetupProps) -> Html {
     let crossword_setup_error = if !props.error.is_empty() {
         html! { <p
             role="alert"
-            class="mt-4 text-sm text-red-400"
+            class="mt-4 text-sm text-danger"
         >
             {props.error.clone()}
         </p> }
@@ -47,7 +47,7 @@ pub fn crossword_setup(props: &CrosswordSetupProps) -> Html {
         if let Some(notice) = props.notice {
             html! { <p
                 role="alert"
-                class="mt-4 text-sm text-red-400"
+                class="mt-4 text-sm text-danger"
             >
                 {notice}
             </p> }

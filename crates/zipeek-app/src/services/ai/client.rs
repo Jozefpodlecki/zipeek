@@ -39,7 +39,11 @@ pub fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
 
 pub fn validate_credentials(endpoint: &str, key: &str) -> Result<SocketAddr, AiError> {
     let address = validated_endpoint(endpoint)?;
-    if key.len() > 512 || key.chars().any(|character| character == '\r' || character == '\n') {
+    if key.len() > 512
+        || key
+            .chars()
+            .any(|character| character == '\r' || character == '\n')
+    {
         return Err(AiError::InvalidRequest("Invalid AI credentials".into()));
     }
     if !key.is_empty() && !address.ip().is_loopback() {

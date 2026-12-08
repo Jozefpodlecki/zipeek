@@ -5,8 +5,8 @@ use std::{
 };
 
 use serde_json::Value;
-use zipeek_data_protocol::{Dictionary, LexicalEntry, SourceReference};
 use zipeek_data_protocol::difficulty::DifficultyEntity;
+use zipeek_data_protocol::{Dictionary, LexicalEntry, SourceReference};
 
 use crate::{
     digest::sha256_hex,
@@ -16,8 +16,8 @@ use crate::{
     sources,
 };
 
-use super::{Baseline, canonical_digest};
 use super::records::{SourceRecord, numeric, parse_source};
+use super::{Baseline, canonical_digest};
 
 type SourceKey = (u32, u32);
 
@@ -35,7 +35,9 @@ pub struct SourceIndex {
 }
 
 pub fn entry_sources(entry: &LexicalEntry) -> impl Iterator<Item = &SourceReference> {
-    entry.sources.iter()
+    entry
+        .sources
+        .iter()
         .chain(entry.forms.iter().flat_map(|form| form.sources.iter()))
         .chain(entry.senses.iter().flat_map(|sense| sense.sources.iter()))
 }
@@ -111,16 +113,27 @@ impl SourceIndex {
                     self.forms.entry(form.clone()).or_default().insert(key);
                 }
                 for reading in &record.pinyin {
-                    self.readings.entry(numeric(reading)).or_default().insert(key);
+                    self.readings
+                        .entry(numeric(reading))
+                        .or_default()
+                        .insert(key);
                 }
             }
         }
         for (position, entry) in self.dictionary.entries.iter().enumerate() {
-            for (simplified, traditional) in std::iter::once((&entry.simplified, &entry.traditional))
-                .chain(entry.forms.iter().map(|form| (&form.simplified, &form.traditional)))
+            for (simplified, traditional) in
+                std::iter::once((&entry.simplified, &entry.traditional)).chain(
+                    entry
+                        .forms
+                        .iter()
+                        .map(|form| (&form.simplified, &form.traditional)),
+                )
             {
                 for name in [simplified, traditional] {
-                    self.curated.entry(name.clone()).or_default().insert(position);
+                    self.curated
+                        .entry(name.clone())
+                        .or_default()
+                        .insert(position);
                 }
             }
             for source in entry_sources(entry) {
@@ -154,10 +167,14 @@ impl SourceIndex {
                 path: path.clone(),
                 source,
             })?;
-            self.grammar.push(serde_json::to_value(row).map_err(|error| json_error(&path, error))?);
+            self.grammar
+                .push(serde_json::to_value(row).map_err(|error| json_error(&path, error))?);
         }
         self.grammar.sort_by_key(|value| {
-            value["id"].as_str().and_then(|id| id.parse::<u32>().ok()).unwrap_or(u32::MAX)
+            value["id"]
+                .as_str()
+                .and_then(|id| id.parse::<u32>().ok())
+                .unwrap_or(u32::MAX)
         });
         Ok(())
     }
@@ -169,26 +186,40 @@ impl SourceIndex {
         let encode = |value: std::result::Result<Value, serde_json::Error>| {
             value.map_err(|error| CompilerError::Usage(error.to_string()))
         };
-        self.methodology.insert("framework".into(), encode(serde_json::to_value(&difficulty.framework))?);
-        self.methodology.insert("scale".into(), encode(serde_json::to_value(&difficulty.levels))?);
-        self.methodology.insert("calibration".into(), encode(serde_json::to_value(&difficulty.calibration))?);
+        self.methodology.insert(
+            "framework".into(),
+            encode(serde_json::to_value(&difficulty.framework))?,
+        );
+        self.methodology.insert(
+            "scale".into(),
+            encode(serde_json::to_value(&difficulty.levels))?,
+        );
+        self.methodology.insert(
+            "calibration".into(),
+            encode(serde_json::to_value(&difficulty.calibration))?,
+        );
         for definition in &difficulty.definitions {
             let name = match definition.entity_type {
                 DifficultyEntity::Hanzi => "hanzi",
                 DifficultyEntity::Vocabulary => "vocabulary",
                 DifficultyEntity::Grammar => "grammar",
             };
-            self.methodology.insert(name.into(), encode(serde_json::to_value(definition))?);
+            self.methodology
+                .insert(name.into(), encode(serde_json::to_value(definition))?);
         }
         Ok(())
     }
 
     pub fn ensure_current(&self, directory: &Path, root: &Path) -> Result<()> {
         if canonical_digest(directory)? != self.baseline.canonical_sha256 {
-            return Err(CompilerError::Usage("canonical data changed during refinement".into()));
+            return Err(CompilerError::Usage(
+                "canonical data changed during refinement".into(),
+            ));
         }
         if catalogue_digests(root)? != self.catalogue_sha256 {
-            return Err(CompilerError::Usage("reference catalogues changed during refinement".into()));
+            return Err(CompilerError::Usage(
+                "reference catalogues changed during refinement".into(),
+            ));
         }
         for snapshot in &self.dictionary.source_snapshots {
             let path = root.join(&snapshot.filename);
@@ -213,17 +244,26 @@ impl SourceIndex {
     }
 
     pub fn record(&self, snapshot: u32, ordinal: u32) -> Option<&SourceRecord> {
-        self.records.get(&snapshot)?.get(ordinal.checked_sub(1)? as usize)
+        self.records
+            .get(&snapshot)?
+            .get(ordinal.checked_sub(1)? as usize)
     }
 
-    pub fn find(&self, query: Option<&str>, pinyin: Option<&str>, snapshot: Option<u32>) -> Vec<&SourceRecord> {
+    pub fn find(
+        &self,
+        query: Option<&str>,
+        pinyin: Option<&str>,
+        snapshot: Option<u32>,
+    ) -> Vec<&SourceRecord> {
         let by_form = query.and_then(|query| self.forms.get(query));
         let by_reading = pinyin.and_then(|pinyin| self.readings.get(&numeric(pinyin)));
         if query.is_some() && by_form.is_none() || pinyin.is_some() && by_reading.is_none() {
             return Vec::new();
         }
         let keys = match (by_form, by_reading) {
-            (Some(forms), Some(readings)) => forms.intersection(readings).copied().collect::<Vec<_>>(),
+            (Some(forms), Some(readings)) => {
+                forms.intersection(readings).copied().collect::<Vec<_>>()
+            }
             (Some(keys), None) | (None, Some(keys)) => keys.iter().copied().collect(),
             (None, None) => return Vec::new(),
         };
@@ -234,7 +274,10 @@ impl SourceIndex {
     }
 
     pub fn curated(&self, query: &str) -> Vec<&LexicalEntry> {
-        self.curated.get(query).into_iter().flatten()
+        self.curated
+            .get(query)
+            .into_iter()
+            .flatten()
             .map(|position| &self.dictionary.entries[*position])
             .collect()
     }

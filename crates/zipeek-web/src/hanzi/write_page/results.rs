@@ -1,3 +1,4 @@
+use crate::shared::ui::InlineError;
 use wasm_bindgen::JsCast;
 use yew::prelude::*;
 use zipeek_core::Word;
@@ -22,6 +23,7 @@ pub struct VocabularyResultsProps {
     pub on_page: Callback<usize>,
     pub on_select: Callback<Word>,
     pub on_open: Callback<MouseEvent>,
+    pub on_retry: Callback<MouseEvent>,
 }
 
 pub fn visible_words(
@@ -119,9 +121,13 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
         },
 
         Some(Err(error)) => html! {
-            <p role="alert" class="text-sm text-red-500">
-                {error}
-            </p>
+            <InlineError
+                message="Dictionary search unavailable"
+                description={Some(AttrValue::from("Vocabulary could not be loaded. Try again; your selected writing exercise is unchanged."))}
+                code="DICTIONARY_LOOKUP"
+                details={error.clone()}
+                on_retry={Some(props.on_retry.clone())}
+            />
         },
 
         Some(Ok(_))

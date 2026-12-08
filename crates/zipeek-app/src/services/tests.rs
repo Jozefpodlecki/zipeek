@@ -56,8 +56,7 @@ fn clearing_one_service_selection_removes_cached_paths_and_preserves_other_servi
 
 #[test]
 fn known_service_names_and_loopback_addresses() {
-    for kind in ServiceKey::ALL
-    {
+    for kind in ServiceKey::ALL {
         assert_eq!(ServiceKey::parse(kind.name()), Ok(kind));
         assert!(kind.address().ip().is_loopback());
     }

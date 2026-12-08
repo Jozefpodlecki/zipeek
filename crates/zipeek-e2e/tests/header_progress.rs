@@ -66,8 +66,10 @@ async fn responsive_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     let driver = &ctx.driver;
     e2e_ensure!(
-        driver.find_all_css("[data-component=desktop-window-controls], [data-tauri-drag-region]")
-            .await?.is_empty(),
+        driver
+            .find_all_css("[data-component=desktop-window-controls], [data-tauri-drag-region]")
+            .await?
+            .is_empty(),
         "Browser header must not expose native window controls or drag regions"
     );
     for width in [1920, 1280, 768, 390, 320] {

@@ -126,9 +126,10 @@ impl ExerciseGroup {
             | "sentence-transformation"
             | "spot-mistake" => Self::Sentences,
             "listening-choice" | "audio-dictation" | "speaking" => Self::ListeningSpeaking,
-            "story-builder" | "reading-comprehension" | "conversation-practice" | "dialogue-response" => {
-                Self::Comprehension
-            }
+            "story-builder"
+            | "reading-comprehension"
+            | "conversation-practice"
+            | "dialogue-response" => Self::Comprehension,
             _ => Self::Vocabulary,
         };
         self == group

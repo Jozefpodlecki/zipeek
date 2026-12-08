@@ -6,29 +6,53 @@ use crate::error::CompilerError;
 
 #[derive(Debug, Error)]
 pub enum CorpusError {
-    #[error("{entries} candidates still have pending enrichment; resume enrichment before acceptance")]
+    #[error(
+        "{entries} candidates still have pending enrichment; resume enrichment before acceptance"
+    )]
     PendingEnrichment { entries: usize },
     #[error("invalid refinement workspace {path:?}: {reason}")]
     Workspace { path: PathBuf, reason: String },
     #[error("reconciliation plan changed or is not a regular file: {path:?}")]
     ReconciliationChanged { path: PathBuf },
-    #[error("active canonical baseline changed since workspace creation; retain {path:?} and initialize a separate workspace")]
+    #[error(
+        "active canonical baseline changed since workspace creation; retain {path:?} and initialize a separate workspace"
+    )]
     ActiveBaselineChanged { path: PathBuf },
     #[error("refinement seed, pinned source or catalogue baseline changed in {path:?}")]
     SeedBaselineChanged { path: PathBuf },
     #[error("invalid refinement window {first}..={last}: {reason}")]
-    InvalidWindow { first: u32, last: u32, reason: String },
+    InvalidWindow {
+        first: u32,
+        last: u32,
+        reason: String,
+    },
     #[error("refinement window {first}..={last} failed: {source}; completed checkpoints retained")]
-    WindowFailed { first: u32, last: u32, #[source] source: Box<CompilerError> },
+    WindowFailed {
+        first: u32,
+        last: u32,
+        #[source]
+        source: Box<CompilerError>,
+    },
     #[error("refinement window {first}..={last}: {source}")]
-    Coverage { first: u32, last: u32, #[source] source: CoverageError },
+    Coverage {
+        first: u32,
+        last: u32,
+        #[source]
+        source: CoverageError,
+    },
     #[error("completed proposal batch changed: {path:?}")]
     ChangedBatch { path: PathBuf },
-    #[error("no completed windows contain lexical proposals; run refinement before requesting acceptance")]
+    #[error(
+        "no completed windows contain lexical proposals; run refinement before requesting acceptance"
+    )]
     NoProposals,
-    #[error("review digest does not match the completed proposal collection; validate and review again (current digest: {expected})")]
+    #[error(
+        "review digest does not match the completed proposal collection; validate and review again (current digest: {expected})"
+    )]
     ReviewDigestMismatch { expected: String },
-    #[error("candidate output {path:?} overlaps protected source, active canonical or refinement state")]
+    #[error(
+        "candidate output {path:?} overlaps protected source, active canonical or refinement state"
+    )]
     ProtectedOutput { path: PathBuf },
 }
 

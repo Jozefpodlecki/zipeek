@@ -93,7 +93,9 @@ impl Scene {
             } else {
                 self.random.between(0.15, 1.4)
             },
-            opacity: self.random.between(self.config.opacity.0, self.config.opacity.1),
+            opacity: self
+                .random
+                .between(self.config.opacity.0, self.config.opacity.1),
             drift: self.random.between(5.0, 12.0),
             character,
         }
@@ -159,7 +161,13 @@ impl Scene {
             .collect();
         let layout = self.layout.as_ref()?;
         let point = layout
-            .sample(region, &occupied, Some(previous), &mut self.random, self.config)
+            .sample(
+                region,
+                &occupied,
+                Some(previous),
+                &mut self.random,
+                self.config,
+            )
             .unwrap_or(previous);
         let character = self.next_character(Some(index))?;
         let glyph = self.glyph(slot, region, point, character, false);

@@ -42,7 +42,7 @@ pub fn drawer_preferences() -> Html {
     html! {
         <section data-component="profile-drawer-settings" class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <div class="mb-3 flex items-center justify-between gap-3"><h2 class="font-semibold">{"Navigation order"}</h2><button type="button" onclick={reset} title="Reset order" aria-label="Reset order" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></button></div>
-            {if let Some(message) = &*error { html! { <p role="alert" class="mb-3 text-sm text-red-400">{message}</p> } } else { Html::default() }}
+            {if let Some(message) = &*error { html! { <p role="alert" class="mb-3 text-sm text-danger">{message}</p> } } else { Html::default() }}
             <ol class="divide-y divide-line">
                 {for items.into_iter().enumerate().map(|(index, item)| {
                     let required = drawer_item_is_required(&item.route);

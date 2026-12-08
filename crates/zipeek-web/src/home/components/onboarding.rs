@@ -18,7 +18,10 @@ pub struct Props {
 #[function_component(OnboardingForm)]
 pub fn onboarding_form(props: &Props) -> Html {
     let database_status = crate::platform::database::hooks::use_database_status();
-    let ready = matches!(database_status, crate::platform::database::context::DatabaseStatus::Ready(_));
+    let ready = matches!(
+        database_status,
+        crate::platform::database::context::DatabaseStatus::Ready(_)
+    );
     let dictionary = crate::platform::database::hooks::use_dictionary();
     let cap_preferences = use_preferences_service();
     let cap_word_sets = use_word_set_repository();
@@ -75,8 +78,14 @@ pub fn onboarding_form(props: &Props) -> Html {
                 match result {
                     Ok(()) => {
                         preview_preset.emit(chosen);
-                        if dictionary.database().is_ok() { on_enter.emit(event); }
-                        else { error.set(Some("Dictionary is no longer ready. Retry after it is available.".into())); }
+                        if dictionary.database().is_ok() {
+                            on_enter.emit(event);
+                        } else {
+                            error.set(Some(
+                                "Dictionary is no longer ready. Retry after it is available."
+                                    .into(),
+                            ));
+                        }
                     }
                     Err(message) => error.set(Some(message)),
                 }

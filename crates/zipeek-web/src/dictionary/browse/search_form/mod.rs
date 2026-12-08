@@ -3,6 +3,7 @@ use self::suggestions::BrowseFilterSuggestions;
 use crate::dictionary::filter_catalogue::FilterChoice;
 use crate::dictionary::hooks::{use_browse, use_filter_catalogue};
 
+use crate::shared::ui::InlineError;
 use gloo::timers::callback::Timeout;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -255,7 +256,7 @@ pub fn browse_search_form() -> Html {
                 if metadata.is_none() {
                     <p role="status" class="text-xs text-muted">{"Loading dictionary categories and grammatical filters…"}</p>
                 } else if let Some(Err(error)) = &metadata {
-                    <p role="alert" class="text-xs text-muted">{error.to_string()}</p>
+                    <InlineError message="Dictionary filters unavailable" code="DICTIONARY_FILTERS" details={error.to_string()} />
                     <button type="button" data-filter-catalogue-retry="" class="text-sm text-accent" onclick={retry_metadata}>{"Retry dictionary filter catalogue"}</button>
                 }
                 <BrowseFilterSuggestions

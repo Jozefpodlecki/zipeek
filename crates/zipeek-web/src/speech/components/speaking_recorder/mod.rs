@@ -269,7 +269,7 @@ pub fn speaking_recorder() -> Html {
                     {recorder.phase.status()}
                 </p>
                 if !recorder.error.is_empty() {
-                    <p role="alert" class="text-sm text-red-600">
+                    <p role="alert" class="text-sm text-danger">
                         {&recorder.error}
                     </p>
                 }

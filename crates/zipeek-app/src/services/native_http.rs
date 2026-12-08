@@ -70,8 +70,12 @@ pub fn request(
         if remaining.is_zero() {
             return Err("Native service response timed out".into());
         }
-        socket.set_read_timeout(Some(remaining)).map_err(|error| error.to_string())?;
-        let count = socket.read(&mut chunk).map_err(|error| format!("Native service response failed: {error}"))?;
+        socket
+            .set_read_timeout(Some(remaining))
+            .map_err(|error| error.to_string())?;
+        let count = socket
+            .read(&mut chunk)
+            .map_err(|error| format!("Native service response failed: {error}"))?;
         if count == 0 {
             break;
         }

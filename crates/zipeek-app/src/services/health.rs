@@ -18,7 +18,14 @@ pub fn health_ready(kind: ServiceKey) -> bool {
 
 pub fn health_ready_at(kind: ServiceKey, address: SocketAddr) -> bool {
     let Ok((200, body)) = native_http::request(
-        address, "/health", "GET", "application/json", &[], &[], MAX_HEALTH_BODY, HEALTH_TIMEOUT,
+        address,
+        "/health",
+        "GET",
+        "application/json",
+        &[],
+        &[],
+        MAX_HEALTH_BODY,
+        HEALTH_TIMEOUT,
     ) else {
         return false;
     };

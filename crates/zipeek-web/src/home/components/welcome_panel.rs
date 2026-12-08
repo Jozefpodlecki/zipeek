@@ -21,9 +21,19 @@ pub fn welcome_panel(props: &WelcomePanelProps) -> Html {
         });
     }
     let class = classes!(
-        "flex", "w-full", "max-w-3xl", "flex-col", "gap-5", "rounded-3xl",
-        "border", "border-welcome-border", "bg-welcome-surface/52", "text-white",
-        "shadow-welcome-panel", "backdrop-blur-welcome-panel", props.class.clone(),
+        "flex",
+        "w-full",
+        "max-w-3xl",
+        "flex-col",
+        "gap-5",
+        "rounded-3xl",
+        "border",
+        "border-welcome-border",
+        "bg-welcome-surface/52",
+        "text-white",
+        "shadow-welcome-panel",
+        "backdrop-blur-welcome-panel",
+        props.class.clone(),
     );
     html! {
         <section ref={node} {class} data-welcome-panel="">

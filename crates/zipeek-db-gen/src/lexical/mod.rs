@@ -1,9 +1,9 @@
 mod error;
 mod importer;
 mod ingestion;
-mod supplementary;
 mod repository;
 mod source;
+mod supplementary;
 
 pub use error::LexicalImportError;
 pub use importer::import;

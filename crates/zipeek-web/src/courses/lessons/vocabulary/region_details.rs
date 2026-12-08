@@ -39,13 +39,13 @@ pub fn region_details(props: &RegionDetailsProps) -> Html {
                                 RegionLoad::Loading => html! { <RegionLoading phase={LoadingPhase::Vocabulary} /> },
                                 RegionLoad::DictionaryUnavailable(error) => html! {
                                     <div class="space-y-3 rounded-xl border border-line p-4">
-                                        <p role="alert" class="text-sm text-red-500">{format!("Dictionary initialization failed: {error}")}</p>
+                                        <p role="alert" class="text-sm text-danger">{format!("Dictionary initialization failed: {error}")}</p>
                                         <button type="button" class="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink" onclick={props.on_retry.clone()}> {"Retry dictionary"} </button>
                                     </div>
                                 },
                                 RegionLoad::Failed(error) => html! {
                                     <div class="space-y-3 rounded-xl border border-line p-4">
-                                        <p role="alert" class="text-sm text-red-500">{error}</p>
+                                        <p role="alert" class="text-sm text-danger">{error}</p>
                                         <button type="button" class="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink" onclick={props.on_retry.clone()}>{"Retry loading"}</button>
                                     </div>
                                 },
@@ -117,11 +117,11 @@ fn region_acquisition(props: &RegionAcquisitionProps) -> Html {
                 .map(|(_, feedback)| feedback)
             {
                 Some(WordSetsFeedback::Success(message)) => html! { <p role="status" class="text-sm text-ink">{message}</p> },
-                Some(WordSetsFeedback::Error(message)) => html! { <p role="alert" class="text-sm text-red-500">{message}</p> },
+                Some(WordSetsFeedback::Error(message)) => html! { <p role="alert" class="text-sm text-danger">{message}</p> },
                 None => Html::default(),
             }}
             if sets.snapshot().is_err() {
-                <p role="alert" class="rounded-xl border border-line p-3 text-sm text-red-500">{"Word Sets storage is unavailable. Reload to retry."}</p>
+                <p role="alert" class="rounded-xl border border-line p-3 text-sm text-danger">{"Word Sets storage is unavailable. Reload to retry."}</p>
             } else if let Some(onclick) = next_action {
                 <button data-course-create-word-set="" type="button" class="w-full rounded-xl bg-brand-action px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" {onclick}>
                     {format!("Acquire Word Set {} of {}", next.unwrap_or(0) + 1, total)}

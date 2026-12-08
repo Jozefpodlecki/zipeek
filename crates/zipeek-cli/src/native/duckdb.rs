@@ -68,7 +68,8 @@ pub async fn prepare(root: &Path) -> crate::error::Result<()> {
                 })
             {
                 println!("Reusing native DuckDB {version} in {}", directory.display());
-                return Ok(());
+                prepare_fts(&directory, version).await?;
+                return stage_fts(root, &directory);
             }
         }
     }
@@ -169,5 +170,88 @@ pub async fn prepare(root: &Path) -> crate::error::Result<()> {
     if result.is_ok() || !stage.join("previous").exists() {
         fs::remove_dir_all(&stage)?;
     }
-    result
+    result?;
+    prepare_fts(&directory, version).await?;
+    stage_fts(root, &directory)
+}
+
+#[derive(Deserialize, Serialize)]
+struct PreparedExtension {
+    source: String,
+    sha256: String,
+}
+
+async fn prepare_fts(directory: &Path, version: &str) -> crate::error::Result<()> {
+    use std::io::Read;
+    use tokio::io::AsyncWriteExt;
+    let platform = match std::env::consts::ARCH {
+        "x86_64" => "windows_amd64",
+        "aarch64" => "windows_arm64",
+        other => return Err(format!("Unsupported FTS architecture: {other}").into()),
+    };
+    let source =
+        format!("https://extensions.duckdb.org/{version}/{platform}/fts.duckdb_extension.gz");
+    let path = directory.join("fts.duckdb_extension");
+    let marker = directory.join(".zipeek-fts.json");
+    if let Ok(bytes) = fs::read(&marker)
+        && let Ok(record) = serde_json::from_slice::<PreparedExtension>(&bytes)
+        && record.source == source
+        && crate::integrity::hash_file(&path)
+            .is_ok_and(|(size, hash)| size > 0 && hash == record.sha256)
+    {
+        return Ok(());
+    }
+    const LIMIT: u64 = 64 * 1024 * 1024;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(120))
+        .build()?;
+    let mut response = client.get(&source).send().await?.error_for_status()?;
+    let mut compressed = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        if compressed.len() as u64 + chunk.len() as u64 > LIMIT {
+            return Err("FTS download exceeds size limit".into());
+        }
+        compressed.extend_from_slice(&chunk);
+    }
+    let mut decoded = Vec::new();
+    flate2::read::GzDecoder::new(compressed.as_slice())
+        .take(LIMIT + 1)
+        .read_to_end(&mut decoded)?;
+    if decoded.is_empty() || decoded.len() as u64 > LIMIT {
+        return Err("Invalid FTS extension size".into());
+    }
+    let staged = directory.join("fts.duckdb_extension.staging");
+    let mut file = tokio::fs::File::create(&staged).await?;
+    file.write_all(&decoded).await?;
+    file.flush().await?;
+    drop(file);
+    let sha256 = crate::integrity::hash_file(&staged)?.1;
+    if path.exists() {
+        fs::remove_file(&path)?;
+    }
+    fs::rename(&staged, &path)?;
+    fs::write(
+        marker,
+        serde_json::to_vec_pretty(&PreparedExtension { source, sha256 })?,
+    )?;
+    println!(
+        "Prepared FTS extension in {} (signature checked by DuckDB when loaded)",
+        path.display()
+    );
+    Ok(())
+}
+
+fn stage_fts(root: &Path, directory: &Path) -> crate::error::Result<()> {
+    let source = directory.join("fts.duckdb_extension");
+    let destination = root.join("crates/zipeek-app/binaries/extensions/fts.duckdb_extension");
+    fs::create_dir_all(destination.parent().ok_or("Missing extension directory")?)?;
+    let expected = crate::integrity::hash_file(&source)?;
+    if crate::integrity::hash_file(&destination).is_ok_and(|actual| actual == expected) {
+        return Ok(());
+    }
+    fs::copy(&source, &destination)?;
+    if crate::integrity::hash_file(&destination)? != expected {
+        return Err("Staged FTS checksum mismatch".into());
+    }
+    Ok(())
 }

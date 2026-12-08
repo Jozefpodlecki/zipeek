@@ -158,7 +158,7 @@ pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
             </ul>
             {match &state.verification {
                 Some(Ok(message)) => html! { <p class="mt-2 text-sm" role="status">{message}</p> },
-                Some(Err(message)) => html! { <p class="mt-2 text-sm text-red-300" role="alert">{format!("Persistence verification failed: {message}")}</p> },
+                Some(Err(message)) => html! { <p class="mt-2 text-sm text-danger" role="alert">{format!("Persistence verification failed: {message}")}</p> },
                 None => Html::default(),
             }}
         </div>

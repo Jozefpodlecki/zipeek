@@ -42,7 +42,9 @@ struct QuerySchema {
 #[derive(Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 enum LookupOutcome {
-    Ok { evidence: Evidence },
+    Ok {
+        evidence: Evidence,
+    },
     Unavailable {
         provider: Provider,
         query: String,
@@ -55,12 +57,21 @@ fn serialization_error(error: serde_json::Error) -> AiClientError {
     AiClientError::Message(error.to_string())
 }
 
-pub fn register_lookup_tool(registry: &mut ToolRegistry, sources: LexicalSources) -> Result<(), AiClientError> {
+pub fn register_lookup_tool(
+    registry: &mut ToolRegistry,
+    sources: LexicalSources,
+) -> Result<(), AiClientError> {
     register_observed_lookup_tool(registry, sources, |_, _| {})
 }
 
-pub fn register_observed_lookup_tool<F>(registry: &mut ToolRegistry, sources: LexicalSources, observer: F) -> Result<(), AiClientError>
-where F: Fn(&LookupRequest, Option<&Result<Evidence, SourceError>>) + 'static {
+pub fn register_observed_lookup_tool<F>(
+    registry: &mut ToolRegistry,
+    sources: LexicalSources,
+    observer: F,
+) -> Result<(), AiClientError>
+where
+    F: Fn(&LookupRequest, Option<&Result<Evidence, SourceError>>) + 'static,
+{
     let observer = Rc::new(observer);
     let schema = LookupSchema {
         kind: "object",
@@ -91,7 +102,8 @@ where F: Fn(&LookupRequest, Option<&Result<Evidence, SourceError>>) + 'static {
         let sources = sources.clone();
         let observer = observer.clone();
         async move {
-            let request: LookupRequest = serde_json::from_value(value).map_err(serialization_error)?;
+            let request: LookupRequest =
+                serde_json::from_value(value).map_err(serialization_error)?;
             let provider = request.provider;
             let query = request.query.clone();
             observer(&request, None);

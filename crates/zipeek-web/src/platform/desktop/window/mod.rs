@@ -35,7 +35,9 @@ pub fn window_chrome_provider(props: &Props) -> Html {
     let state = use_state_eq(WindowState::default);
     let controller = {
         let setter = state.setter();
-        use_memo((), move |_| WindowController::new(services.window(), setter))
+        use_memo((), move |_| {
+            WindowController::new(services.window(), setter)
+        })
     };
     {
         let controller = controller.clone();

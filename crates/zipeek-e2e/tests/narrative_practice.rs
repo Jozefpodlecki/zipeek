@@ -180,38 +180,86 @@ async fn complete_chat(context: ScenarioContext, count: usize, correct: bool) ->
     let setup = PracticeSetup::new(&context);
     setup.choose_only(ExerciseId::DialogueResponse).await?;
     setup.configure().await?;
-    let selector = format!("//fieldset[legend='Reply choices']//button[normalize-space(.)='{count}']");
-    driver.query(By::XPath(&selector)).single().await?.click().await?;
+    let selector =
+        format!("//fieldset[legend='Reply choices']//button[normalize-space(.)='{count}']");
+    driver
+        .query(By::XPath(&selector))
+        .single()
+        .await?
+        .click()
+        .await?;
     let url = setup.start("[data-dialogue-response]").await?;
     let action = "[data-dialogue-response] [data-practice-primary-action]";
     let radios = "[data-dialogue-response] [role=radio]";
     zipeek_e2e::e2e_ensure_eq!(driver.find_all(By::Css(radios)).await?.len(), count);
     zipeek_e2e::e2e_ensure!(!driver.query_single(action).await?.is_enabled().await?);
-    driver.query_single("[data-dialogue-response] [aria-label='Play utterance']").await?;
+    driver
+        .query_single("[data-dialogue-response] [aria-label='Play utterance']")
+        .await?;
     let original = driver.find_all(By::Css(radios)).await?;
     let mut expected = Vec::new();
-    for choice in original { expected.push(choice.text().await?); }
+    for choice in original {
+        expected.push(choice.text().await?);
+    }
     context.assert_ai_request_kind("dialogue-response").await?;
     driver.refresh().await?;
     driver.query_single("[data-dialogue-response]").await?;
     zipeek_e2e::e2e_ensure_eq!(driver.current_url().await?.as_str(), url.as_str());
     let mut restored = Vec::new();
-    for choice in driver.find_all(By::Css(radios)).await? { restored.push(choice.text().await?); }
-    zipeek_e2e::e2e_ensure_eq!(restored, expected, "Reload must restore the same generated exchange and option order");
-    let answer = if correct { "我想喝茶。" } else { "今天下雨。" };
-    driver.query(By::Css(radios)).with_text(answer).single().await?.click().await?;
-    driver.query_single("[data-dialogue-response] [role=radio][aria-checked=true]").await?;
+    for choice in driver.find_all(By::Css(radios)).await? {
+        restored.push(choice.text().await?);
+    }
+    zipeek_e2e::e2e_ensure_eq!(
+        restored,
+        expected,
+        "Reload must restore the same generated exchange and option order"
+    );
+    let answer = if correct {
+        "我想喝茶。"
+    } else {
+        "今天下雨。"
+    };
+    driver
+        .query(By::Css(radios))
+        .with_text(answer)
+        .single()
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-dialogue-response] [role=radio][aria-checked=true]")
+        .await?;
     driver.query_single(action).await?.click().await?;
     let verdict = if correct { "correct" } else { "incorrect" };
-    let feedback = driver.query_single(&format!("[data-dialogue-response] [data-practice-feedback-verdict='{verdict}']")).await?;
+    let feedback = driver
+        .query_single(&format!(
+            "[data-dialogue-response] [data-practice-feedback-verdict='{verdict}']"
+        ))
+        .await?;
     let text = feedback.text().await?;
-    zipeek_e2e::e2e_ensure!(text.contains("我想喝茶。") && text.contains("I would like tea.") && text.contains("The question asks what to drink."));
+    zipeek_e2e::e2e_ensure!(
+        text.contains("我想喝茶。")
+            && text.contains("I would like tea.")
+            && text.contains("The question asks what to drink.")
+    );
     for choice in driver.find_all(By::Css(radios)).await? {
         zipeek_e2e::e2e_ensure!(!choice.is_enabled().await?);
     }
-    driver.query_single("[data-dialogue-response] [aria-label='Play correct reply']").await?;
-    context.checkpoint(if correct { "chat-correct" } else { "chat-incorrect" }).await?;
-    driver.query_single("[data-dialogue-response] [data-practice-continue]").await?.click().await?;
+    driver
+        .query_single("[data-dialogue-response] [aria-label='Play correct reply']")
+        .await?;
+    context
+        .checkpoint(if correct {
+            "chat-correct"
+        } else {
+            "chat-incorrect"
+        })
+        .await?;
+    driver
+        .query_single("[data-dialogue-response] [data-practice-continue]")
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-dialogue-response] [data-practice-primary-action]:disabled, [data-practice-local-summary]").await?;
     context.checkpoint("chat-continue").await
 }

@@ -116,9 +116,8 @@ impl Layout {
     pub fn region_order(&self, occupancy: &[usize]) -> Vec<usize> {
         let mut order: Vec<_> = (0..self.regions.len()).collect();
         order.sort_by(|&left, &right| {
-            let score = |index: usize| {
-                (occupancy[index] + 1) as f64 / self.regions[index].area().sqrt()
-            };
+            let score =
+                |index: usize| (occupancy[index] + 1) as f64 / self.regions[index].area().sqrt();
             (occupancy[left] != 0)
                 .cmp(&(occupancy[right] != 0))
                 .then_with(|| score(left).total_cmp(&score(right)))

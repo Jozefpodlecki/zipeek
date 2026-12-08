@@ -260,7 +260,7 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
         },
 
         Err(error) => html! {
-            <p role="alert" class="text-sm text-red-400">
+            <p role="alert" class="text-sm text-danger">
                 {format!("Could not read Practice profiles: {error}")}
             </p>
         },

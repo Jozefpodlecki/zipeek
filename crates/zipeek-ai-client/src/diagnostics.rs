@@ -36,9 +36,15 @@ pub(super) fn finish_reason(reason: Option<&str>) -> &'static str {
 
 // Do not log the provider's raw streaming error: it may contain source or prompt text.
 pub(super) fn stream_error_category(error: &Value) -> &'static str {
-    let message = error.as_str().or_else(|| error["message"].as_str())
-        .unwrap_or_default().to_ascii_lowercase();
-    let code = error["code"].as_str().unwrap_or_default().to_ascii_lowercase();
+    let message = error
+        .as_str()
+        .or_else(|| error["message"].as_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let code = error["code"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
     if message.contains("empty response") || message.contains("no text") {
         "empty_response"
     } else if message.contains("context") || code.contains("context") {
@@ -57,7 +63,6 @@ pub(super) fn stream_error_category(error: &Value) -> &'static str {
         "provider_error"
     }
 }
-
 
 pub(super) struct StreamActivity {
     content_bytes: usize,
@@ -90,7 +95,9 @@ impl StreamActivity {
             }
         }
         let activity = self.content_bytes.saturating_add(self.reasoning_chars);
-        if activity == 0 || (self.last_reported != 0 && activity.saturating_sub(self.last_reported) < 2048) {
+        if activity == 0
+            || (self.last_reported != 0 && activity.saturating_sub(self.last_reported) < 2048)
+        {
             return;
         }
         let first = self.last_reported == 0;

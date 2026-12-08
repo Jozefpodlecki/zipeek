@@ -96,7 +96,9 @@ impl GeneratedInstance {
                 })?;
             }
             (Self::DialogueResponse { content }, "dialogue-response") => {
-                content.validate_playable().map_err(|message| GeneratedInstanceError::InvalidNarrative(message.to_owned()))?;
+                content.validate_playable().map_err(|message| {
+                    GeneratedInstanceError::InvalidNarrative(message.to_owned())
+                })?;
             }
             (Self::ConversationPractice { content }, "conversation-practice") => {
                 content.validate_playable().map_err(|message| {

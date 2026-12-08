@@ -136,3 +136,9 @@ pub async fn sentence_bank_mutate(
 ) -> Result<(), CommandError> {
     Ok(state.sentence_bank_mutate(change).await?)
 }
+
+#[cfg(debug_assertions)]
+#[command]
+pub async fn database_rebuild_fts(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    Ok(state.rebuild_fts().await?)
+}

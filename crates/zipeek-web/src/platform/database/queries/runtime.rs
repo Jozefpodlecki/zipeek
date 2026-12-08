@@ -56,6 +56,7 @@ impl Database {
             },
         };
         database.validate_contract().await?;
+        database.validate_search().await?;
         log::info!(
             "Dictionary ready: {} rows, WASM engine {}",
             database.info.row_count,
@@ -85,6 +86,28 @@ impl Database {
             vec![],
         )
         .await?;
+        Ok(())
+    }
+
+    async fn validate_search(&self) -> Result<(), DbError> {
+        #[derive(Deserialize)]
+        struct SearchProbe {
+            score: Option<f64>,
+        }
+        let rows: Vec<SearchProbe> = self.query(
+            "SELECT fts_main_word_search_documents.match_bm25(word_id, 'language') AS score FROM (SELECT word_id FROM word_search_documents LIMIT 1) AS probe",
+            vec![],
+        ).await.map_err(|error| DbError::SearchUnavailable(error.to_string()))?;
+        let [row] = rows.as_slice() else {
+            return Err(DbError::SearchUnavailable(
+                "Dictionary search document probe returned no row".into(),
+            ));
+        };
+        if row.score.is_some_and(|score| !score.is_finite()) {
+            return Err(DbError::SearchUnavailable(
+                "Dictionary search returned an invalid score".into(),
+            ));
+        }
         Ok(())
     }
 

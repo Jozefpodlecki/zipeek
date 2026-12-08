@@ -44,7 +44,7 @@ pub fn technical_details(props: &TechnicalDetailsProps) -> Html {
                     {"Copy details"}
                 </button>
             </div>
-            <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-raised p-3 text-xs" tabindex="0">
+            <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-raised p-3 text-xs" tabindex="0">
                 {props.details.clone()}
             </pre>
         </details>

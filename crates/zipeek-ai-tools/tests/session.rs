@@ -13,8 +13,8 @@ use zipeek_ai_protocol::tool_calling::{
     FunctionDefinition, ToolDefinition, ToolMessage, ToolRole, ToolType,
 };
 use zipeek_ai_tools::{
-    ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolRegistry, ToolSessionRequest,
-    ToolOutcome, ToolRejection, ToolSessionTermination,
+    ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolOutcome, ToolRegistry, ToolRejection,
+    ToolSessionRequest, ToolSessionTermination,
 };
 
 struct Reply {
@@ -141,7 +141,9 @@ fn parse_final(content: &str) -> Result<Value, AiClientError> {
     let value: Value = serde_json::from_str(content)
         .map_err(|_| AiClientError::Message("Invalid final fixture JSON".into()))?;
     if value != json!({"ok":true}) {
-        return Err(AiClientError::Message("Final fixture contract failed".into()));
+        return Err(AiClientError::Message(
+            "Final fixture contract failed".into(),
+        ));
     }
     Ok(value)
 }
@@ -188,8 +190,15 @@ async fn empty_completion_retries_once_without_dispatching_a_handler() {
     let mut input = request(&registry, ToolExecutionLimits::default());
     input.options.retry_empty_turn = true;
     input.options.require_initial_tool = true;
-    let result = ToolExecutor::new(client).run(input, cancellation,
-        tokio::time::sleep(Duration::from_secs(5)), parse_final).await.unwrap();
+    let result = ToolExecutor::new(client)
+        .run(
+            input,
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+            parse_final,
+        )
+        .await
+        .unwrap();
     assert_eq!(result.tool_calls, 1);
     assert_eq!(counter.get(), 1);
     let initial = requests.recv().unwrap();
@@ -205,7 +214,8 @@ async fn empty_completion_retries_once_without_dispatching_a_handler() {
 #[tokio::test]
 async fn evidence_collection_retains_tool_result_on_reasoning_only_stop() {
     for streaming in [true, false] {
-        let (client, requests, worker) = server(vec![calls(&[("a", 1)]), reasoning_only_stop(streaming)]);
+        let (client, requests, worker) =
+            server(vec![calls(&[("a", 1)]), reasoning_only_stop(streaming)]);
         let counter = Rc::new(Cell::new(0));
         let registry = registry(counter.clone());
         let (_, cancellation) = ToolCancellation::new();
@@ -213,16 +223,27 @@ async fn evidence_collection_retains_tool_result_on_reasoning_only_stop() {
         input.options.streaming = streaming;
         input.options.retry_empty_turn = true;
         input.options.require_initial_tool = true;
-        let result = ToolExecutor::new(client).collect_evidence(
-            input, cancellation, tokio::time::sleep(Duration::from_secs(5)),
-        ).await.unwrap();
-        assert_eq!(result.termination, ToolSessionTermination::EmptyStopAfterTools);
+        let result = ToolExecutor::new(client)
+            .collect_evidence(
+                input,
+                cancellation,
+                tokio::time::sleep(Duration::from_secs(5)),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            result.termination,
+            ToolSessionTermination::EmptyStopAfterTools
+        );
         assert_eq!(result.tool_calls, 1);
         assert_eq!(counter.get(), 1);
         assert_eq!(result.history.len(), 3);
         assert_eq!(result.history[2].role, ToolRole::Tool);
         assert_eq!(result.history[2].tool_call_id.as_deref(), Some("a"));
-        assert_eq!(serde_json::from_str::<Value>(result.history[2].content.as_deref().unwrap()).unwrap()["entry_id"], 1);
+        assert_eq!(
+            serde_json::from_str::<Value>(result.history[2].content.as_deref().unwrap()).unwrap()["entry_id"],
+            1
+        );
         zipeek_ai_protocol::tool_calling::validate_conversation(&result.history).unwrap();
         assert_eq!(requests.recv().unwrap()["tool_choice"], "required");
         assert_eq!(requests.recv().unwrap()["messages"][2]["tool_call_id"], "a");
@@ -239,8 +260,14 @@ async fn strict_final_text_session_rejects_reasoning_only_stop_after_tools() {
     let (_, cancellation) = ToolCancellation::new();
     let mut input = request(&registry, ToolExecutionLimits::default());
     input.options.retry_empty_turn = false;
-    let result = ToolExecutor::new(client).run(input, cancellation,
-        tokio::time::sleep(Duration::from_secs(5)), parse_final).await;
+    let result = ToolExecutor::new(client)
+        .run(
+            input,
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+            parse_final,
+        )
+        .await;
     assert!(result.is_err());
     assert_eq!(counter.get(), 1);
     worker.join().unwrap();
@@ -249,7 +276,10 @@ async fn strict_final_text_session_rejects_reasoning_only_stop_after_tools() {
 #[tokio::test]
 async fn evidence_collection_does_not_accept_provider_errors_as_clean_stops() {
     let provider_error = Reply {
-        body: format!("data: {}\n\n", json!({"error":{"message":"empty response"}})),
+        body: format!(
+            "data: {}\n\n",
+            json!({"error":{"message":"empty response"}})
+        ),
         content_type: "text/event-stream",
     };
     let (client, _requests, worker) = server(vec![calls(&[("a", 1)]), provider_error]);
@@ -258,8 +288,13 @@ async fn evidence_collection_does_not_accept_provider_errors_as_clean_stops() {
     let (_, cancellation) = ToolCancellation::new();
     let mut input = request(&registry, ToolExecutionLimits::default());
     input.options.retry_empty_turn = false;
-    let result = ToolExecutor::new(client).collect_evidence(input, cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await;
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            input,
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await;
     assert!(result.is_err());
     assert_eq!(counter.get(), 1);
     worker.join().unwrap();
@@ -274,8 +309,13 @@ async fn evidence_collection_requires_an_actual_tool_invocation() {
         let (_, cancellation) = ToolCancellation::new();
         let mut input = request(&registry, ToolExecutionLimits::default());
         input.options.retry_empty_turn = false;
-        let result = ToolExecutor::new(client).collect_evidence(input, cancellation,
-            tokio::time::sleep(Duration::from_secs(5))).await;
+        let result = ToolExecutor::new(client)
+            .collect_evidence(
+                input,
+                cancellation,
+                tokio::time::sleep(Duration::from_secs(5)),
+            )
+            .await;
         assert!(result.is_err());
         assert_eq!(counter.get(), 0);
         worker.join().unwrap();
@@ -400,53 +440,79 @@ impl Drop for DropGuard {
 
 #[tokio::test]
 async fn evidence_collection_retains_success_and_correlates_correctable_lookup_rejection() {
-    let (client, requests, worker) = server(vec![calls(&[("a", 1), ("b", 2)]), reasoning_only_stop(true)]);
+    let (client, requests, worker) = server(vec![
+        calls(&[("a", 1), ("b", 2)]),
+        reasoning_only_stop(true),
+    ]);
     let counter = Rc::new(Cell::new(0));
     let mut registry = ToolRegistry::default();
     let invoked = counter.clone();
-    registry.register_with_rejections(definition(), move |arguments| {
-        invoked.set(invoked.get() + 1);
-        async move {
-            if arguments["id"] == 2 {
-                Ok(ToolOutcome::Rejected(ToolRejection::InvalidArguments("Supply a written form or Pinyin".into())))
-            } else {
-                Ok(ToolOutcome::Success(json!({"entry_id":1})))
+    registry
+        .register_with_rejections(definition(), move |arguments| {
+            invoked.set(invoked.get() + 1);
+            async move {
+                if arguments["id"] == 2 {
+                    Ok(ToolOutcome::Rejected(ToolRejection::InvalidArguments(
+                        "Supply a written form or Pinyin".into(),
+                    )))
+                } else {
+                    Ok(ToolOutcome::Success(json!({"entry_id":1})))
+                }
             }
-        }
-    }).unwrap();
+        })
+        .unwrap();
     let (_, cancellation) = ToolCancellation::new();
-    let result = ToolExecutor::new(client).collect_evidence(
-        request(&registry, ToolExecutionLimits::default()), cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await.unwrap();
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            request(&registry, ToolExecutionLimits::default()),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await
+        .unwrap();
     assert_eq!(counter.get(), 2);
     assert_eq!(result.tool_calls, 1);
     assert_eq!(result.rejected_calls, 1);
-    assert_eq!(result.termination, ToolSessionTermination::EmptyStopAfterTools);
+    assert_eq!(
+        result.termination,
+        ToolSessionTermination::EmptyStopAfterTools
+    );
     assert_eq!(result.history[2].tool_call_id.as_deref(), Some("a"));
     assert_eq!(result.history[3].tool_call_id.as_deref(), Some("b"));
     zipeek_ai_protocol::tool_calling::validate_conversation(&result.history).unwrap();
     let _ = requests.recv().unwrap();
     let followup = requests.recv().unwrap();
-    let rejection: Value = serde_json::from_str(followup["messages"][3]["content"].as_str().unwrap()).unwrap();
+    let rejection: Value =
+        serde_json::from_str(followup["messages"][3]["content"].as_str().unwrap()).unwrap();
     assert_eq!(rejection["tool_error"]["code"], "invalid_arguments");
     worker.join().unwrap();
 }
 
 #[tokio::test]
 async fn evidence_collection_rejects_bad_schema_and_allows_corrected_call() {
-    let (client, requests, worker) = server(vec![calls(&[("a", 0)]), calls(&[("b", 1)]), reasoning_only_stop(true)]);
+    let (client, requests, worker) = server(vec![
+        calls(&[("a", 0)]),
+        calls(&[("b", 1)]),
+        reasoning_only_stop(true),
+    ]);
     let counter = Rc::new(Cell::new(0));
     let registry = registry(counter.clone());
     let (_, cancellation) = ToolCancellation::new();
-    let result = ToolExecutor::new(client).collect_evidence(
-        request(&registry, ToolExecutionLimits::default()), cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await.unwrap();
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            request(&registry, ToolExecutionLimits::default()),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await
+        .unwrap();
     assert_eq!(counter.get(), 1);
     assert_eq!(result.tool_calls, 1);
     assert_eq!(result.rejected_calls, 1);
     let _ = requests.recv().unwrap();
     let correction = requests.recv().unwrap();
-    let rejection: Value = serde_json::from_str(correction["messages"][2]["content"].as_str().unwrap()).unwrap();
+    let rejection: Value =
+        serde_json::from_str(correction["messages"][2]["content"].as_str().unwrap()).unwrap();
     assert_eq!(rejection["tool_error"]["code"], "invalid_arguments");
     let _ = requests.recv().unwrap();
     worker.join().unwrap();
@@ -458,9 +524,13 @@ async fn rejected_only_session_cannot_become_evidence() {
     let counter = Rc::new(Cell::new(0));
     let registry = registry(counter.clone());
     let (_, cancellation) = ToolCancellation::new();
-    let result = ToolExecutor::new(client).collect_evidence(
-        request(&registry, ToolExecutionLimits::default()), cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await;
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            request(&registry, ToolExecutionLimits::default()),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await;
     assert!(result.is_err());
     assert_eq!(counter.get(), 0);
     worker.join().unwrap();
@@ -468,18 +538,31 @@ async fn rejected_only_session_cannot_become_evidence() {
 
 #[tokio::test]
 async fn repeated_lookup_counts_against_budget_without_redispatch() {
-    let (client, _requests, worker) = server(vec![calls(&[("a", 1)]), calls(&[("b", 1)]), reasoning_only_stop(true)]);
+    let (client, _requests, worker) = server(vec![
+        calls(&[("a", 1)]),
+        calls(&[("b", 1)]),
+        reasoning_only_stop(true),
+    ]);
     let counter = Rc::new(Cell::new(0));
     let registry = registry(counter.clone());
     let (_, cancellation) = ToolCancellation::new();
-    let limits = ToolExecutionLimits { max_calls: 2, ..ToolExecutionLimits::default() };
-    let result = ToolExecutor::new(client).collect_evidence(
-        request(&registry, limits), cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await.unwrap();
+    let limits = ToolExecutionLimits {
+        max_calls: 2,
+        ..ToolExecutionLimits::default()
+    };
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            request(&registry, limits),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await
+        .unwrap();
     assert_eq!(counter.get(), 1);
     assert_eq!(result.tool_calls, 1);
     assert_eq!(result.rejected_calls, 1);
-    let correction: Value = serde_json::from_str(result.history[4].content.as_deref().unwrap()).unwrap();
+    let correction: Value =
+        serde_json::from_str(result.history[4].content.as_deref().unwrap()).unwrap();
     assert_eq!(correction["tool_error"]["code"], "repeated_lookup");
     worker.join().unwrap();
 }
@@ -490,10 +573,17 @@ async fn rejected_requests_count_against_invocation_limit() {
     let counter = Rc::new(Cell::new(0));
     let registry = registry(counter.clone());
     let (_, cancellation) = ToolCancellation::new();
-    let limits = ToolExecutionLimits { max_calls: 1, ..ToolExecutionLimits::default() };
-    let result = ToolExecutor::new(client).collect_evidence(
-        request(&registry, limits), cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await;
+    let limits = ToolExecutionLimits {
+        max_calls: 1,
+        ..ToolExecutionLimits::default()
+    };
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            request(&registry, limits),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await;
     assert!(result.is_err());
     assert_eq!(counter.get(), 0);
     worker.join().unwrap();
@@ -501,52 +591,99 @@ async fn rejected_requests_count_against_invocation_limit() {
 
 #[tokio::test]
 async fn oversized_evidence_result_is_rejected_and_can_be_narrowed() {
-    let (client, _requests, worker) = server(vec![calls(&[("a", 1)]), calls(&[("b", 2)]), reasoning_only_stop(true)]);
+    let (client, _requests, worker) = server(vec![
+        calls(&[("a", 1)]),
+        calls(&[("b", 2)]),
+        reasoning_only_stop(true),
+    ]);
     let mut registry = ToolRegistry::default();
-    registry.register(definition(), |arguments| async move {
-        Ok(if arguments["id"] == 1 { json!({"value":"x".repeat(1024)}) } else { json!({"value":"narrow"}) })
-    }).unwrap();
+    registry
+        .register(definition(), |arguments| async move {
+            Ok(if arguments["id"] == 1 {
+                json!({"value":"x".repeat(1024)})
+            } else {
+                json!({"value":"narrow"})
+            })
+        })
+        .unwrap();
     let (_, cancellation) = ToolCancellation::new();
-    let limits = ToolExecutionLimits { max_result_bytes: 256, ..ToolExecutionLimits::default() };
-    let result = ToolExecutor::new(client).collect_evidence(
-        request(&registry, limits), cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await.unwrap();
+    let limits = ToolExecutionLimits {
+        max_result_bytes: 256,
+        ..ToolExecutionLimits::default()
+    };
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            request(&registry, limits),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await
+        .unwrap();
     assert_eq!(result.tool_calls, 1);
     assert_eq!(result.rejected_calls, 1);
-    let correction: Value = serde_json::from_str(result.history[2].content.as_deref().unwrap()).unwrap();
+    let correction: Value =
+        serde_json::from_str(result.history[2].content.as_deref().unwrap()).unwrap();
     assert_eq!(correction["tool_error"]["code"], "result_too_large");
     worker.join().unwrap();
 }
 
-
 #[tokio::test]
 async fn evidence_compaction_keeps_exact_results_outside_provider_window() {
-    let (client, requests, worker) = server(vec![calls(&[("old", 1)]), calls(&[("recent", 2)]), reasoning_only_stop(true)]);
+    let (client, requests, worker) = server(vec![
+        calls(&[("old", 1)]),
+        calls(&[("recent", 2)]),
+        reasoning_only_stop(true),
+    ]);
     let mut registry = ToolRegistry::default();
-    registry.register(definition(), |arguments| async move {
-        Ok(json!({"entry_id":arguments["id"],"meaning":"x".repeat(1100)}))
-    }).unwrap();
-    let mut input = request(&registry, ToolExecutionLimits {
-        max_total_bytes: 2300,
-        max_result_bytes: 1800,
-        ..ToolExecutionLimits::default()
+    registry
+        .register(definition(), |arguments| async move {
+            Ok(json!({"entry_id":arguments["id"],"meaning":"x".repeat(1100)}))
+        })
+        .unwrap();
+    let mut input = request(
+        &registry,
+        ToolExecutionLimits {
+            max_total_bytes: 2300,
+            max_result_bytes: 1800,
+            ..ToolExecutionLimits::default()
+        },
+    );
+    input.options.context_budget = Some(zipeek_ai_client::ContextBudget {
+        window_tokens: 20_000,
+        reserve_tokens: 1024,
     });
-    input.options.context_budget = Some(zipeek_ai_client::ContextBudget { window_tokens: 20_000, reserve_tokens: 1024 });
     let (_, cancellation) = ToolCancellation::new();
-    let result = ToolExecutor::new(client).collect_evidence(input, cancellation,
-        tokio::time::sleep(Duration::from_secs(5))).await.unwrap();
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            input,
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await
+        .unwrap();
     assert_eq!(result.tool_calls, 2);
-    let ids: Vec<_> = result.history.iter().filter_map(|message| message.tool_call_id.as_deref()).collect();
+    let ids: Vec<_> = result
+        .history
+        .iter()
+        .filter_map(|message| message.tool_call_id.as_deref())
+        .collect();
     assert_eq!(ids, vec!["old", "recent"]);
     let _first = requests.recv().unwrap();
     let _second = requests.recv().unwrap();
     let third = requests.recv().unwrap();
     let messages = third["messages"].as_array().unwrap();
-    assert!(!messages.iter().any(|message| message["tool_call_id"] == "old"));
-    assert!(messages.iter().any(|message| message["tool_call_id"] == "recent"));
+    assert!(
+        !messages
+            .iter()
+            .any(|message| message["tool_call_id"] == "old")
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|message| message["tool_call_id"] == "recent")
+    );
     worker.join().unwrap();
 }
-
 
 #[tokio::test]
 async fn optional_research_accepts_initial_clean_empty_stop_without_retry() {
@@ -559,10 +696,18 @@ async fn optional_research_accepts_initial_clean_empty_stop_without_retry() {
         input.options.streaming = streaming;
         input.options.retry_empty_turn = true;
         input.options.require_initial_tool = true;
-        let result = ToolExecutor::new(client).collect_supplementary_evidence(
-            input, cancellation, tokio::time::sleep(Duration::from_secs(5)),
-        ).await.unwrap();
-        assert_eq!(result.termination, ToolSessionTermination::NoSupplementaryEvidence);
+        let result = ToolExecutor::new(client)
+            .collect_supplementary_evidence(
+                input,
+                cancellation,
+                tokio::time::sleep(Duration::from_secs(5)),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            result.termination,
+            ToolSessionTermination::NoSupplementaryEvidence
+        );
         assert_eq!(result.tool_calls, 0);
         assert_eq!(result.rejected_calls, 0);
         assert_eq!(counter.get(), 0);
@@ -581,9 +726,13 @@ async fn mandatory_evidence_still_rejects_initial_clean_empty_stop() {
     let (_, cancellation) = ToolCancellation::new();
     let mut input = request(&registry, ToolExecutionLimits::default());
     input.options.retry_empty_turn = false;
-    let result = ToolExecutor::new(client).collect_evidence(
-        input, cancellation, tokio::time::sleep(Duration::from_secs(5)),
-    ).await;
+    let result = ToolExecutor::new(client)
+        .collect_evidence(
+            input,
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+        )
+        .await;
     assert!(result.is_err());
     assert_eq!(counter.get(), 0);
     worker.join().unwrap();

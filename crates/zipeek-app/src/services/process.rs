@@ -104,7 +104,10 @@ impl NativeServices {
         if let Err(error) = ownership::remember(kind, child.id(), &path) {
             let mut child = ManagedChild::Spawned(child);
             if let Err(cleanup) = child.kill().and_then(|_| child.wait()) {
-                eprintln!("Unable to clean up unregistered {} process: {cleanup}", kind.name());
+                eprintln!(
+                    "Unable to clean up unregistered {} process: {cleanup}",
+                    kind.name()
+                );
             }
             return Err(ServiceError::ProcessFailure(format!(
                 "Cannot register managed process ownership: {error}"

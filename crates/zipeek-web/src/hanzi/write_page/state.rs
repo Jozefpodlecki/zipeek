@@ -30,6 +30,7 @@ pub struct WriteHanziState {
     pub selected_set: Option<WordSetId>,
     pub query: String,
     pub submitted: String,
+    pub retry_generation: u64,
     pub results: Option<Result<Vec<Word>, String>>,
     pub chosen: Option<Word>,
     pub suggestions_open: bool,
@@ -37,6 +38,7 @@ pub struct WriteHanziState {
     pub page: usize,
     pub character_index: usize,
     pub direct_status: String,
+    pub direct_error: Option<String>,
 }
 
 impl Default for WriteHanziState {
@@ -46,6 +48,7 @@ impl Default for WriteHanziState {
             selected_set: None,
             query: String::new(),
             submitted: String::new(),
+            retry_generation: 0,
             results: None,
             chosen: None,
             suggestions_open: true,
@@ -53,6 +56,7 @@ impl Default for WriteHanziState {
             page: 0,
             character_index: 0,
             direct_status: String::new(),
+            direct_error: None,
         }
     }
 }
@@ -63,6 +67,7 @@ pub enum WriteHanziAction {
     SelectSet(WordSetId),
     QueryChanged(String),
     SubmitSearch(String),
+    RetrySearch,
     SearchLoading,
     SearchLoaded {
         mode: VocabularyMode,
@@ -132,6 +137,10 @@ impl Reducible for WriteHanziState {
                     next.submitted = query;
                     next.results = None;
                 }
+            }
+            WriteHanziAction::RetrySearch => {
+                next.retry_generation = next.retry_generation.wrapping_add(1);
+                next.results = None;
             }
             WriteHanziAction::SearchLoading => next.results = None,
             WriteHanziAction::SearchLoaded {
@@ -204,6 +213,7 @@ impl Reducible for WriteHanziState {
                 }
             }
             WriteHanziAction::DirectLoading => {
+                next.direct_error = None;
                 next.direct_status = "Loading selected word…".to_owned()
             }
             WriteHanziAction::DirectLoaded(result) => match result {
@@ -220,7 +230,10 @@ impl Reducible for WriteHanziState {
                 Ok(None) => {
                     next.direct_status = "The requested dictionary word was not found.".to_owned()
                 }
-                Err(error) => next.direct_status = format!("Could not load selected word: {error}"),
+                Err(error) => {
+                    next.direct_status.clear();
+                    next.direct_error = Some(error);
+                }
             },
         }
         Rc::new(next)

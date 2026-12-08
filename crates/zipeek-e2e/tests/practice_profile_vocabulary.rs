@@ -51,7 +51,15 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
         for reduced in [true, false] {
             devtools.reduced_motion(reduced).await?;
             zipeek_e2e::e2e_ensure!(
-                driver.execute_async(include_str!("../fixtures/browser_probes/platform/ambient_motion_preference.js"), vec![reduced.into(), "practice".into()]).await?.convert::<bool>()?,
+                driver
+                    .execute_async(
+                        include_str!(
+                            "../fixtures/browser_probes/platform/ambient_motion_preference.js"
+                        ),
+                        vec![reduced.into(), "practice".into()]
+                    )
+                    .await?
+                    .convert::<bool>()?,
                 "Practice ambient field must hide and clear its glyphs for reduced motion, then resume"
             );
         }
@@ -75,7 +83,10 @@ async fn assert_ambient_membership(driver: &WebDriver, allowed: &[String]) -> Ha
     let selector = "[data-practice-ambient-vocabulary] [data-ambient-glyph]";
     driver.query_first(selector).await?;
     let words: Vec<String> = driver
-        .execute(include_str!("../fixtures/browser_probes/practice/ambient_words.js"), vec![])
+        .execute(
+            include_str!("../fixtures/browser_probes/practice/ambient_words.js"),
+            vec![],
+        )
         .await?
         .convert()?;
     zipeek_e2e::e2e_ensure!(!words.is_empty() && words.len() <= 16);
@@ -83,7 +94,13 @@ async fn assert_ambient_membership(driver: &WebDriver, allowed: &[String]) -> Ha
         zipeek_e2e::e2e_ensure!(allowed.contains(&word), "Unexpected ambient word: {word}");
     }
     zipeek_e2e::e2e_ensure!(
-        driver.execute(include_str!("../fixtures/browser_probes/practice/ambient_margin_geometry.js"), vec![]).await?.convert::<bool>()?,
+        driver
+            .execute(
+                include_str!("../fixtures/browser_probes/practice/ambient_margin_geometry.js"),
+                vec![]
+            )
+            .await?
+            .convert::<bool>()?,
         "Practice ambient vocabulary must stay outside the exercise panel"
     );
     let layer = driver

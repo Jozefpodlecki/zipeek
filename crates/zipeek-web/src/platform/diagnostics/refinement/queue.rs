@@ -1,10 +1,10 @@
+use super::{BUTTON, FIELD, field_change};
+use crate::platform::service_hooks::use_refinement_service;
 use std::rc::Rc;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::RefinementStatus;
-use wasm_bindgen_futures::spawn_local;
-use crate::platform::service_hooks::use_refinement_service;
-use super::{BUTTON, FIELD, field_change};
 
 #[derive(Properties)]
 pub struct Props {
@@ -14,11 +14,12 @@ pub struct Props {
 
 impl PartialEq for Props {
     fn eq(&self, other: &Self) -> bool {
-        self.error == other.error && match (&self.snapshot, &other.snapshot) {
-            (Some(left), Some(right)) => Rc::ptr_eq(left, right),
-            (None, None) => true,
-            _ => false,
-        }
+        self.error == other.error
+            && match (&self.snapshot, &other.snapshot) {
+                (Some(left), Some(right)) => Rc::ptr_eq(left, right),
+                (None, None) => true,
+                _ => false,
+            }
     }
 }
 
@@ -29,15 +30,33 @@ pub fn queue_panel(props: &Props) -> Html {
     let action_message = use_state(|| None::<String>);
     let busy = use_state_eq(|| false);
     let entry_id = use_state_eq(String::new);
-    let queue = props.snapshot.as_ref().and_then(|value| value.queue.as_ref());
+    let queue = props
+        .snapshot
+        .as_ref()
+        .and_then(|value| value.queue.as_ref());
     let available = props.error.is_none() && queue.is_some_and(|value| value.available);
     let enqueue = {
-        let service = service.clone(); let entry_id = entry_id.clone(); let message = action_message.clone(); let error = action_error.clone(); let busy = busy.clone();
+        let service = service.clone();
+        let entry_id = entry_id.clone();
+        let message = action_message.clone();
+        let error = action_error.clone();
+        let busy = busy.clone();
         Callback::from(move |_: MouseEvent| {
-            if *busy { return; }
-            let Ok(id) = entry_id.trim().parse::<u32>() else { error.set(Some("Enter a positive lexical entry ID".into())); return; };
-            if id == 0 { error.set(Some("Enter a positive lexical entry ID".into())); return; }
-            let service = service.clone(); let busy = busy.clone(); let message = message.clone(); let error = error.clone();
+            if *busy {
+                return;
+            }
+            let Ok(id) = entry_id.trim().parse::<u32>() else {
+                error.set(Some("Enter a positive lexical entry ID".into()));
+                return;
+            };
+            if id == 0 {
+                error.set(Some("Enter a positive lexical entry ID".into()));
+                return;
+            }
+            let service = service.clone();
+            let busy = busy.clone();
+            let message = message.clone();
+            let error = error.clone();
             busy.set(true);
             error.set(None);
             message.set(None);

@@ -12,6 +12,7 @@ mod state;
 mod word_set_picker;
 mod workspace;
 
+use crate::shared::ui::InlineError;
 use crate::word_sets::WordSetId;
 use yew::prelude::*;
 use zipeek_core::Word;
@@ -130,7 +131,12 @@ pub fn write_hanzi_page() -> Html {
     };
 
     let direct_word_status = html! {
-        <WriteHanziRouteStatus message={state.direct_status.clone()} />
+        <>
+            <WriteHanziRouteStatus message={state.direct_status.clone()} />
+            if let Some(error) = &state.direct_error {
+                <InlineError message="Could not load selected word" code="DICTIONARY_WORD" details={error.clone()} />
+            }
+        </>
     };
     html! {
         <main
@@ -175,6 +181,7 @@ pub fn write_hanzi_page() -> Html {
                         on_page={on_page}
                         on_select={choose_word}
                         on_open={on_open_suggestions}
+                        on_retry={Callback::from({ let state = state.clone(); move |_: MouseEvent| state.dispatch(WriteHanziAction::RetrySearch) })}
                     />
                 </section>
                 <WritingWorkspace

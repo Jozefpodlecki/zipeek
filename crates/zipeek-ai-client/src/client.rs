@@ -8,14 +8,17 @@ use serde_json::json;
 
 use crate::StreamUpdate;
 use crate::config::chat_url;
+use crate::diagnostics::{finish_reason, log_usage};
 use crate::error::{http_failure, request_error};
 use crate::prompts::{
     TranslationDirection, connectivity_messages, translation_messages, validate_source,
 };
 use crate::protocol::{ChatCompletionRequest, ChatCompletionResponse};
 use crate::stream::SseDecoder;
-use crate::{AiClientError, RealtimeReasoningMode, ResponseFormat, TextCompletionOutcome, ToolTurn, ToolTurnOutcome, ToolTurnRequest};
-use crate::diagnostics::{finish_reason, log_usage};
+use crate::{
+    AiClientError, RealtimeReasoningMode, ResponseFormat, TextCompletionOutcome, ToolTurn,
+    ToolTurnOutcome, ToolTurnRequest,
+};
 
 /// Optional provider-specific reasoning control is omitted unless explicitly requested.
 #[derive(Clone, Copy, Debug)]
@@ -27,7 +30,11 @@ pub struct CompletionOptions {
 
 impl Default for CompletionOptions {
     fn default() -> Self {
-        Self { streaming: true, max_completion_tokens: None, reasoning: None }
+        Self {
+            streaming: true,
+            max_completion_tokens: None,
+            reasoning: None,
+        }
     }
 }
 
@@ -48,7 +55,9 @@ impl AiClient {
         api_key: &str,
         on_update: F,
     ) -> Result<ToolTurn, AiClientError> {
-        self.complete_tool_turn_outcome(request, api_key, on_update).await?.into_turn()
+        self.complete_tool_turn_outcome(request, api_key, on_update)
+            .await?
+            .into_turn()
     }
 
     pub async fn complete_tool_turn_outcome<F: FnMut(StreamUpdate)>(
@@ -84,9 +93,9 @@ impl AiClient {
         #[cfg(target_arch = "wasm32")]
         let builder = reqwest::Client::builder();
 
-        let http = builder
-            .build()
-            .map_err(|_| AiClientError::Message("Could not initialize AI HTTP client".to_owned()))?;
+        let http = builder.build().map_err(|_| {
+            AiClientError::Message("Could not initialize AI HTTP client".to_owned())
+        })?;
         Ok(Self(ClientConfig {
             endpoint: endpoint.trim().to_owned(),
             model: model.to_owned(),
@@ -146,10 +155,16 @@ impl AiClient {
         M: Serialize,
     {
         self.complete_with_options(
-            messages, api_key, response_format,
-            CompletionOptions { max_completion_tokens, ..CompletionOptions::default() },
+            messages,
+            api_key,
+            response_format,
+            CompletionOptions {
+                max_completion_tokens,
+                ..CompletionOptions::default()
+            },
             on_update,
-        ).await
+        )
+        .await
     }
 
     pub async fn complete_with_options<F, M>(
@@ -165,7 +180,8 @@ impl AiClient {
         M: Serialize,
     {
         self.complete_text_outcome(messages, api_key, response_format, options, on_update)
-            .await?.into_text()
+            .await?
+            .into_text()
     }
 
     pub async fn complete_text_outcome<F, M>(
@@ -192,7 +208,9 @@ impl AiClient {
             ));
         }
         if messages.is_empty() {
-            return Err(AiClientError::Message("AI request requires messages".to_owned()));
+            return Err(AiClientError::Message(
+                "AI request requires messages".to_owned(),
+            ));
         }
         let endpoint = chat_url(&self.0.endpoint, api_key)?;
         let body = ChatCompletionRequest {
@@ -205,7 +223,8 @@ impl AiClient {
             response_format,
         };
         let request_bytes = serde_json::to_vec(&body)
-            .map_err(|_| AiClientError::Message("Cannot encode AI completion request".into()))?.len();
+            .map_err(|_| AiClientError::Message("Cannot encode AI completion request".into()))?
+            .len();
         tracing::info!(
             model = %self.0.model,
             message_count = messages.len(), request_bytes,
@@ -217,11 +236,14 @@ impl AiClient {
             .0
             .http
             .post(endpoint.clone())
-            .header(reqwest::header::ACCEPT, if options.streaming {
-                "text/event-stream"
-            } else {
-                "application/json"
-            })
+            .header(
+                reqwest::header::ACCEPT,
+                if options.streaming {
+                    "text/event-stream"
+                } else {
+                    "application/json"
+                },
+            )
             .json(&body);
         if !api_key.is_empty() {
             request = request.bearer_auth(api_key);
@@ -234,7 +256,10 @@ impl AiClient {
             ));
         }
         let status = response.status();
-        tracing::info!(http_status = status.as_u16(), "Text completion HTTP response");
+        tracing::info!(
+            http_status = status.as_u16(),
+            "Text completion HTTP response"
+        );
         if !status.is_success() {
             let body = response.text().await.map_err(request_error)?;
             return Err(http_failure(status, &body, api_key));
@@ -252,22 +277,29 @@ impl AiClient {
                     "AI response exceeded the maximum supported size".to_owned(),
                 ));
             }
-            let payload: ChatCompletionResponse = serde_json::from_slice(&body).map_err(AiClientError::Json)?;
+            let payload: ChatCompletionResponse =
+                serde_json::from_slice(&body).map_err(AiClientError::Json)?;
             log_usage(payload.usage.as_ref());
-            let choice = payload
-                .choices
-                .into_iter()
-                .next()
-                .ok_or_else(|| AiClientError::Message("AI returned no completion choices".to_owned()))?;
-            let reasoning_chars = choice.message.reasoning_content.as_ref()
-                .or(choice.message.reasoning.as_ref()).map_or(0, |value| value.chars().count());
-            tracing::info!(finish_reason = finish_reason(choice.finish_reason.as_deref()),
+            let choice = payload.choices.into_iter().next().ok_or_else(|| {
+                AiClientError::Message("AI returned no completion choices".to_owned())
+            })?;
+            let reasoning_chars = choice
+                .message
+                .reasoning_content
+                .as_ref()
+                .or(choice.message.reasoning.as_ref())
+                .map_or(0, |value| value.chars().count());
+            tracing::info!(
+                finish_reason = finish_reason(choice.finish_reason.as_deref()),
                 content_bytes = choice.message.content.as_ref().map_or(0, String::len),
                 reasoning_chars,
                 tool_calls = choice.message.tool_calls.as_ref().map_or(0, Vec::len),
-                "Buffered text completion finished");
+                "Buffered text completion finished"
+            );
             if reasoning_chars > 0 {
-                on_update(StreamUpdate::Reasoning { received_chars: reasoning_chars });
+                on_update(StreamUpdate::Reasoning {
+                    received_chars: reasoning_chars,
+                });
             }
             if choice.finish_reason.as_deref() == Some("length") {
                 return Err(AiClientError::OutputLimit);
@@ -281,7 +313,10 @@ impl AiClient {
             {
                 return Err(AiClientError::Message("AI returned tool calls to a text-only request; use the tool-capable client API".into()));
             }
-            let content = choice.message.content.filter(|content| !content.trim().is_empty());
+            let content = choice
+                .message
+                .content
+                .filter(|content| !content.trim().is_empty());
             let Some(content) = content else {
                 if choice.finish_reason.as_deref() == Some("stop") {
                     return Ok(TextCompletionOutcome::EmptyStop { reasoning_chars });
@@ -399,7 +434,9 @@ pub async fn discover_models(endpoint: &str, api_key: &str) -> Result<Vec<String
     }
     let bytes = response.bytes().await.map_err(request_error)?;
     if bytes.len() > 1024 * 1024 {
-        return Err(AiClientError::Message("Model inventory is too large".into()));
+        return Err(AiClientError::Message(
+            "Model inventory is too large".into(),
+        ));
     }
     let payload: serde_json::Value = serde_json::from_slice(&bytes)
         .map_err(|_| AiClientError::Message("Invalid model inventory JSON".into()))?;
@@ -419,7 +456,9 @@ fn models_from_payload(payload: &serde_json::Value) -> Result<Vec<String>, AiCli
         .map(str::to_owned)
         .collect();
     if models.is_empty() {
-        return Err(AiClientError::Message("No models available at this endpoint".into()));
+        return Err(AiClientError::Message(
+            "No models available at this endpoint".into(),
+        ));
     }
     Ok(models)
 }

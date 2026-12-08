@@ -10,6 +10,7 @@ pub enum DatabaseFailure {
     Schema(String),
     Download(String),
     Initialization(String),
+    Search(String),
 }
 
 impl From<DbError> for DatabaseFailure {
@@ -20,6 +21,14 @@ impl From<DbError> for DatabaseFailure {
             DbError::Browser(BrowserDbError::Transport(DictionaryTransportError::Http(_))) => {
                 Self::Download(details)
             }
+            DbError::SearchUnavailable(_) => Self::Search(details),
+            DbError::Native(zipeek_services::ServiceError::Native(
+                zipeek_services::TauriError::Rejected { kind, .. },
+            )) => match kind.as_str() {
+                "extension_unavailable" | "search_unavailable" => Self::Search(details),
+                "schema_mismatch" => Self::Schema(details),
+                _ => Self::Initialization(details),
+            },
             _ => Self::Initialization(details),
         }
     }
@@ -31,6 +40,7 @@ impl DatabaseFailure {
             Self::Schema(_) => "Dictionary update required",
             Self::Download(_) => "Dictionary download failed",
             Self::Initialization(_) => "Unable to load dictionary",
+            Self::Search(_) => "Dictionary search unavailable",
         }
     }
 
@@ -41,6 +51,9 @@ impl DatabaseFailure {
             }
             Self::Download(_) => {
                 "The dictionary could not be downloaded. Check your connection and try again."
+            }
+            Self::Search(_) => {
+                "The dictionary search engine could not be initialized. Try again. If the problem persists, check the technical details or repair the desktop installation."
             }
             Self::Initialization(_) => {
                 "The dictionary could not be opened. Try again. If the problem persists, copy the technical details for troubleshooting."
@@ -53,6 +66,7 @@ impl DatabaseFailure {
             Self::Schema(_) => "DICTIONARY_SCHEMA",
             Self::Download(_) => "DICTIONARY_DOWNLOAD",
             Self::Initialization(_) => "DICTIONARY_INIT",
+            Self::Search(_) => "DICTIONARY_SEARCH_INIT",
         }
     }
 }
@@ -60,9 +74,10 @@ impl DatabaseFailure {
 impl Display for DatabaseFailure {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Schema(details) | Self::Download(details) | Self::Initialization(details) => {
-                formatter.write_str(details)
-            }
+            Self::Schema(details)
+            | Self::Download(details)
+            | Self::Initialization(details)
+            | Self::Search(details) => formatter.write_str(details),
         }
     }
 }

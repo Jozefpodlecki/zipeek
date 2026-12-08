@@ -27,7 +27,9 @@ impl StructuredOutput {
     pub(super) fn validate(&self) -> Result<(), GenerationError> {
         let Some(schema) = &self.schema else {
             return if self.generic {
-                Err(GenerationError::InvalidRequest("invalid custom JSON schema"))
+                Err(GenerationError::InvalidRequest(
+                    "invalid custom JSON schema",
+                ))
             } else {
                 Ok(())
             };
@@ -38,8 +40,7 @@ impl StructuredOutput {
             } else {
                 matches_schema(&value, schema)
             }
-        })
-        {
+        }) {
             Ok(())
         } else {
             Err(GenerationError::Backend(
@@ -57,10 +58,18 @@ mod tests {
     fn custom_schema_validates_nullable_numeric_bounds() {
         let schema_json = serde_json::json!({"type":"object","properties":{
             "score":{"type":["integer","null"],"minimum":1,"maximum":10}
-        },"required":["score"],"additionalProperties":false}).to_string();
-        let format = GenerationFormat::JsonSchema { name: "test_score".into(), schema_json };
-        for (text, valid) in [(r#"{"score":null}"#, true), (r#"{"score":10}"#, true),
-            (r#"{"score":11}"#, false), (r#"{"score":2,"invented":true}"#, false)] {
+        },"required":["score"],"additionalProperties":false})
+        .to_string();
+        let format = GenerationFormat::JsonSchema {
+            name: "test_score".into(),
+            schema_json,
+        };
+        for (text, valid) in [
+            (r#"{"score":null}"#, true),
+            (r#"{"score":10}"#, true),
+            (r#"{"score":11}"#, false),
+            (r#"{"score":2,"invented":true}"#, false),
+        ] {
             let mut output = StructuredOutput::new(format.clone());
             output.append(text);
             assert_eq!(output.validate().is_ok(), valid);

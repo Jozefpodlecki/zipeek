@@ -1,18 +1,37 @@
+use crate::services::lexical_sources::NativeLexicalSources;
 use tauri::{State, command};
 use zipeek_lexical_sources::{Evidence, IndexManifest, LookupRequest, SourceStatus};
-use crate::services::lexical_sources::NativeLexicalSources;
 
 #[command]
-pub async fn lexical_sources_status(service: State<'_, NativeLexicalSources>) -> Result<SourceStatus, String> {
-    service.sources()?.status().await.map_err(|error| error.to_string())
+pub async fn lexical_sources_status(
+    service: State<'_, NativeLexicalSources>,
+) -> Result<SourceStatus, String> {
+    service
+        .sources()?
+        .status()
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[command]
-pub async fn lexical_sources_prepare_kaikki(service: State<'_, NativeLexicalSources>) -> Result<IndexManifest, String> {
-    service.sources()?.prepare_kaikki().await.map_err(|error| error.to_string())
+pub async fn lexical_sources_prepare_kaikki(
+    service: State<'_, NativeLexicalSources>,
+) -> Result<IndexManifest, String> {
+    service
+        .sources()?
+        .prepare_kaikki()
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[command]
-pub async fn lexical_sources_lookup(request: LookupRequest, service: State<'_, NativeLexicalSources>) -> Result<Evidence, String> {
-    service.sources()?.lookup(request).await.map_err(|error| error.to_string())
+pub async fn lexical_sources_lookup(
+    request: LookupRequest,
+    service: State<'_, NativeLexicalSources>,
+) -> Result<Evidence, String> {
+    service
+        .sources()?
+        .lookup(request)
+        .await
+        .map_err(|error| error.to_string())
 }

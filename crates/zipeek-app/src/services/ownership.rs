@@ -140,8 +140,6 @@ mod windows {
             }
             Ok(())
         }
-
-
     }
 
     fn record_path(kind: ServiceKey) -> Option<PathBuf> {

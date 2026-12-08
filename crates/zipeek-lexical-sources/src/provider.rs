@@ -13,4 +13,3 @@ pub struct LookupRequest {
     pub provider: Provider,
     pub query: String,
 }
-

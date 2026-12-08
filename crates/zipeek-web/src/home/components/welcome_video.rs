@@ -23,7 +23,10 @@ pub fn welcome_video(props: &Props) -> Html {
             let lifecycle = (|| {
                 let video = node.cast::<HtmlVideoElement>()?;
                 let document = window.document()?;
-                let media = window.match_media("(prefers-reduced-motion: reduce)").ok().flatten()?;
+                let media = window
+                    .match_media("(prefers-reduced-motion: reduce)")
+                    .ok()
+                    .flatten()?;
                 let update = {
                     let video = video.clone();
                     let document = document.clone();
@@ -36,7 +39,9 @@ pub fn welcome_video(props: &Props) -> Html {
                             playing.set(false);
                             return;
                         }
-                        if !video.has_attribute("src") && video.set_attribute("src", source.as_str()).is_err() {
+                        if !video.has_attribute("src")
+                            && video.set_attribute("src", source.as_str()).is_err()
+                        {
                             playing.set(false);
                             return;
                         }
@@ -85,8 +90,13 @@ pub fn welcome_video(props: &Props) -> Html {
         Callback::from(move |_: Event| playing.set(false))
     };
     let class = classes!(
-        "absolute", "inset-0", "size-full", "object-cover", "motion-reduce:hidden",
-        "motion-safe:transition-opacity", "duration-700",
+        "absolute",
+        "inset-0",
+        "size-full",
+        "object-cover",
+        "motion-reduce:hidden",
+        "motion-safe:transition-opacity",
+        "duration-700",
         if *playing { "opacity-100" } else { "opacity-0" },
     );
 

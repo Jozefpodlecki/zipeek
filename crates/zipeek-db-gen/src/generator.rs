@@ -67,7 +67,12 @@ pub async fn import_primary(
     dictionary_path: &Path,
 ) -> Result<GenerationSummary, GeneratorError> {
     let mut compiled = CompiledDictionary::read(dictionary_path)?;
-    let authored: Vec<_> = compiled.dictionary.entries.iter().map(|entry| entry.id.get()).collect();
+    let authored: Vec<_> = compiled
+        .dictionary
+        .entries
+        .iter()
+        .map(|entry| entry.id.get())
+        .collect();
     let connection = prepared.database.connection();
     let inputs = &prepared.inputs;
     let reference_data = crate::reference_data::import_reference_data(connection, inputs)?;

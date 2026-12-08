@@ -13,7 +13,7 @@ pub fn word_set_messages(props: &WordSetMessagesProps) -> Html {
     html! {
         <>
             {props.load_error.as_ref().map(|error| html! {
-                <div role="alert" class="text-sm text-red-600">
+                <div role="alert" class="text-sm text-danger">
                     <p>{format!("Word Sets unavailable: {error}")}</p>
                     <button
                         type="button"
@@ -26,7 +26,7 @@ pub fn word_set_messages(props: &WordSetMessagesProps) -> Html {
             }).unwrap_or_default()}
             {match props.feedback.as_ref() {
                 Some(WordSetsFeedback::Error(message)) => html! {
-                    <p role="alert" class="text-sm text-red-600">{message}</p>
+                    <p role="alert" class="text-sm text-danger">{message}</p>
                 },
                 Some(WordSetsFeedback::Success(message)) => html! {
                     <p role="status" class="text-sm text-muted">{message}</p>

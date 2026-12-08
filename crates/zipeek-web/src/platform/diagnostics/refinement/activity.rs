@@ -1,8 +1,8 @@
+use super::controller::PendingCommand;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{WorkerPhase, WorkerStatus};
 use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
-use super::controller::PendingCommand;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -43,12 +43,18 @@ fn stage_label(stage: &str) -> String {
 
 fn time_label(timestamp_ms: u64) -> String {
     let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(timestamp_ms as f64));
-    format!("{:02}:{:02}:{:02}", date.get_hours(), date.get_minutes(), date.get_seconds())
+    format!(
+        "{:02}:{:02}:{:02}",
+        date.get_hours(),
+        date.get_minutes(),
+        date.get_seconds()
+    )
 }
 
 fn event_icon(stage: &str) -> IconData {
     match stage {
-        "failed" | "retry_scheduled" | "index_unavailable" | "kaikki_unavailable" | "source_unavailable" => IconData::LUCIDE_ALERT_TRIANGLE,
+        "failed" | "retry_scheduled" | "index_unavailable" | "kaikki_unavailable"
+        | "source_unavailable" => IconData::LUCIDE_ALERT_TRIANGLE,
         "completed" | "unchanged" => IconData::LUCIDE_CHECK_CIRCLE,
         "idle" | "deferred" | "interrupted" => IconData::LUCIDE_CLOCK,
         "stopped" | "stopping" => IconData::LUCIDE_SQUARE,
@@ -68,18 +74,33 @@ pub fn live_session(props: &Props) -> Html {
         (_, _, None) => "Connecting to native worker".into(),
         (_, _, Some(worker)) => match worker.phase {
             WorkerPhase::Stopped => "Worker stopped. No background refinement is running.".into(),
-            WorkerPhase::Failed => "Worker terminated after an error. Review the failure before restarting.".into(),
+            WorkerPhase::Failed => {
+                "Worker terminated after an error. Review the failure before restarting.".into()
+            }
             WorkerPhase::Stopping => "Stopping: waiting for outstanding work to settle".into(),
-            _ => worker.stage.as_deref().map(stage_label).unwrap_or_else(|| "Waiting for activity".into()),
+            _ => worker
+                .stage
+                .as_deref()
+                .map(stage_label)
+                .unwrap_or_else(|| "Waiting for activity".into()),
         },
     };
-    let index_progress = props.source.as_ref().and_then(|source| match &source.kaikki {
-        KaikkiStatus::Indexing { bytes_indexed, source_bytes } => Some(match source_bytes.filter(|value| *value > 0) {
-            Some(total) => format!("Local evidence index: {:.1}%", (100.0 * *bytes_indexed as f64 / total as f64).min(100.0)),
-            None => format!("Local evidence index: {} bytes processed", bytes_indexed),
-        }),
-        _ => None,
-    });
+    let index_progress = props
+        .source
+        .as_ref()
+        .and_then(|source| match &source.kaikki {
+            KaikkiStatus::Indexing {
+                bytes_indexed,
+                source_bytes,
+            } => Some(match source_bytes.filter(|value| *value > 0) {
+                Some(total) => format!(
+                    "Local evidence index: {:.1}%",
+                    (100.0 * *bytes_indexed as f64 / total as f64).min(100.0)
+                ),
+                None => format!("Local evidence index: {} bytes processed", bytes_indexed),
+            }),
+            _ => None,
+        });
     html! {
         <section class="space-y-3 rounded-xl border border-line p-4" data-refinement-live-session="">
             <h4 class="flex items-center gap-2 font-medium">

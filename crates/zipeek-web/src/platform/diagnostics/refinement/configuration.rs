@@ -1,6 +1,6 @@
+use super::FIELD;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use super::FIELD;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {

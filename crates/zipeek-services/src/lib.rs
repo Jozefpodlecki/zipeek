@@ -110,7 +110,9 @@ impl AppServices {
         self.native.clone().ok_or(TauriError::BridgeUnavailable)
     }
     #[cfg(debug_assertions)]
-    pub fn refinement(&self) -> refinement::RefinementService { refinement::RefinementService(self.clone()) }
+    pub fn refinement(&self) -> refinement::RefinementService {
+        refinement::RefinementService(self.clone())
+    }
     pub fn process(&self) -> process::ProcessService {
         process::ProcessService(self.clone())
     }

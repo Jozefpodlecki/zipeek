@@ -31,7 +31,7 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
                 {"Listen to direction"}
             </button>
             if let Some(error) = &props.audio_error {
-                <p role="alert" class="text-sm text-red-400">{error.clone()}</p>
+                <p role="alert" class="text-sm text-danger">{error.clone()}</p>
             }
             <div class="mx-auto grid w-full max-w-xs grid-cols-3 gap-2" aria-label="City grid">
                 {for (0..9).map(|index| {

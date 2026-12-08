@@ -61,7 +61,7 @@ pub fn word_sets_backup_page() -> Html {
             </label>
             <p class="mt-3 text-xs leading-relaxed text-muted">{"Restoring merges sets with matching names. Word IDs belong to the dictionary version that created them."}</p>
             {match sets.feedback().as_ref() {
-                Some(WordSetsFeedback::Error(message)) => html! { <p role="alert" class="mt-3 text-sm text-red-400">{message}</p> },
+                Some(WordSetsFeedback::Error(message)) => html! { <p role="alert" class="mt-3 text-sm text-danger">{message}</p> },
                 Some(WordSetsFeedback::Success(message)) => html! { <p role="status" class="mt-3 text-sm text-muted">{message}</p> },
                 None => Html::default(),
             }}

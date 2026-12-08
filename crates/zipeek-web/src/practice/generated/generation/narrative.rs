@@ -12,7 +12,9 @@ use zipeek_ai_protocol::{
         reading_comprehension::{ReadingDraft, ReadingPlan},
         story_builder::{StoryPlan, StorySentences},
     },
-    structured_schema::{conversation_draft, dialogue_response_draft, reading_draft, story_sentences},
+    structured_schema::{
+        conversation_draft, dialogue_response_draft, reading_draft, story_sentences,
+    },
 };
 use zipeek_exercises::ai_narrative::{NarrativeSettings, is_story_hanzi, valid_story_pinyin};
 
@@ -111,12 +113,22 @@ impl NarrativePlan for ConversationPlan {
 impl NarrativePlan for DialogueResponsePlan {
     type Draft = DialogueResponseDraft;
 
-    fn messages(&self, grammar: &str) -> Vec<Value> { DialogueResponsePlan::messages(self, grammar) }
-    fn schema() -> Value { dialogue_response_draft() }
-    fn schema_name() -> &'static str { "dialogue_response" }
-    fn invalid_draft_message() -> &'static str { "Invalid AI chat exchange JSON" }
+    fn messages(&self, grammar: &str) -> Vec<Value> {
+        DialogueResponsePlan::messages(self, grammar)
+    }
+    fn schema() -> Value {
+        dialogue_response_draft()
+    }
+    fn schema_name() -> &'static str {
+        "dialogue_response"
+    }
+    fn invalid_draft_message() -> &'static str {
+        "Invalid AI chat exchange JSON"
+    }
     fn build(self, draft: Self::Draft) -> Result<GeneratedInstance, String> {
-        Ok(GeneratedInstance::DialogueResponse { content: DialogueResponsePlan::build(&self, draft)? })
+        Ok(GeneratedInstance::DialogueResponse {
+            content: DialogueResponsePlan::build(&self, draft)?,
+        })
     }
 }
 
@@ -262,7 +274,11 @@ pub async fn enrich_readings(instance: &mut GeneratedInstance, repository: &Prac
             content.sentence_pinyin = readings.collect();
         }
         GeneratedInstance::DialogueResponse { content } => {
-            content.speaker_pinyin = readings.collect::<Vec<_>>().into_iter().next().unwrap_or_default();
+            content.speaker_pinyin = readings
+                .collect::<Vec<_>>()
+                .into_iter()
+                .next()
+                .unwrap_or_default();
         }
         GeneratedInstance::ConversationPractice { content } => {
             for (turn, reading) in content.turns.iter_mut().zip(readings) {

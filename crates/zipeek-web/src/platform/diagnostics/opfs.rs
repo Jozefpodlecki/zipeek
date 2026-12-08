@@ -92,7 +92,7 @@ pub fn opfs_inspector() -> Html {
             </div>
             {match &*listing {
                 Listing::Idle | Listing::Loading => html! { <p role="status" class="text-sm text-muted">{"Reading files…"}</p> },
-                Listing::Failed(message) => html! { <p role="alert" class="text-sm text-red-400">{message}</p> },
+                Listing::Failed(message) => html! { <p role="alert" class="text-sm text-danger">{message}</p> },
                 Listing::Ready(entries, _) if entries.is_empty() => html! { <p role="status" class="text-sm text-muted">{"No files or folders in the OPFS root."}</p> },
                 Listing::Ready(entries, truncated) => html! {
                     <div class="space-y-2">

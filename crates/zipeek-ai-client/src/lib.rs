@@ -3,8 +3,8 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
-mod client;
 mod capabilities;
+mod client;
 pub use capabilities::{CapabilitySupport, ProviderCapabilities};
 mod config;
 mod context;
@@ -23,7 +23,6 @@ pub use text_outcome::TextCompletionOutcome;
 mod tools;
 
 pub use client::{AiClient, CompletionOptions, discover_models};
-pub use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 pub use error::{AiClientError, AiFailureClass};
 pub use message::{ChatMessage, ChatRole};
 pub use prompts::{
@@ -32,6 +31,7 @@ pub use prompts::{
 pub use stream::StreamUpdate;
 pub use structured::ResponseFormat;
 pub use tools::{ToolTurnOutcome, ToolTurnRequest};
+pub use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 pub use zipeek_ai_protocol::tool_calling::{
     CalledFunction, FunctionDefinition, FunctionName, ToolCall, ToolChoice, ToolDefinition,
     ToolFinishReason, ToolMessage, ToolMode, ToolRole, ToolTurn, ToolType,

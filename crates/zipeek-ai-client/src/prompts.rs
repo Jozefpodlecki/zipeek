@@ -13,7 +13,9 @@ impl TryFrom<&str> for TranslationDirection {
         match value {
             "en-zh" => Ok(Self::EnglishToChinese),
             "zh-en" => Ok(Self::ChineseToEnglish),
-            _ => Err(AiClientError::Message("Invalid translation direction".to_owned())),
+            _ => Err(AiClientError::Message(
+                "Invalid translation direction".to_owned(),
+            )),
         }
     }
 }
@@ -21,7 +23,9 @@ impl TryFrom<&str> for TranslationDirection {
 pub fn validate_source(source: &str) -> Result<&str, AiClientError> {
     let source = source.trim();
     if source.is_empty() {
-        return Err(AiClientError::Message("Enter a sentence to translate".to_owned()));
+        return Err(AiClientError::Message(
+            "Enter a sentence to translate".to_owned(),
+        ));
     }
     if source.chars().count() > 4000 {
         return Err(AiClientError::Message(

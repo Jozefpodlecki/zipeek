@@ -739,7 +739,7 @@ mod tests {
                         | "story-builder"
                         | "reading-comprehension"
                         | "conversation-practice"
-                | "dialogue-response"
+                        | "dialogue-response"
                 )
         }));
         assert!(!needs_generated_content("matching"));
@@ -820,7 +820,7 @@ mod playlist_tests {
                         | "story-builder"
                         | "reading-comprehension"
                         | "conversation-practice"
-                | "dialogue-response"
+                        | "dialogue-response"
                 )
             );
         }

@@ -67,7 +67,8 @@ impl Reducible for WorkerView {
                     }
                     Err(error) => {
                         next.command_error = Some(error);
-                        next.poll_error = Some("Worker status not confirmed by command; refreshing".into());
+                        next.poll_error =
+                            Some("Worker status not confirmed by command; refreshing".into());
                     }
                 }
             }
@@ -107,7 +108,9 @@ pub fn use_worker_controller(service: RefinementService) -> WorkerController {
                         futures::pin_mut!(request, timeout);
                         let result = match select(request, timeout).await {
                             Either::Left((result, _)) => result.map_err(|error| error.to_string()),
-                            Either::Right(_) => Err("Native worker status request timed out".into()),
+                            Either::Right(_) => {
+                                Err("Native worker status request timed out".into())
+                            }
                         };
                         if active.get() {
                             break;

@@ -23,15 +23,11 @@ const EXPECTED_SOURCES: [(u32, SourceKind, &str); 4] = [
 pub(crate) fn check_inventory(dictionary: &Dictionary) -> Result<()> {
     if dictionary.source_snapshots.len() != EXPECTED_SOURCES.len()
         || dictionary.categories.is_empty()
-        || !EXPECTED_SOURCES
-            .iter()
-            .all(|(id, kind, filename)| {
-                dictionary.source_snapshots.iter().any(|snapshot| {
-                    snapshot.id.get() == *id
-                        && snapshot.kind == *kind
-                        && snapshot.filename == *filename
-                })
+        || !EXPECTED_SOURCES.iter().all(|(id, kind, filename)| {
+            dictionary.source_snapshots.iter().any(|snapshot| {
+                snapshot.id.get() == *id && snapshot.kind == *kind && snapshot.filename == *filename
             })
+        })
     {
         return Err(CompilerError::SourceInventory);
     }

@@ -402,7 +402,7 @@ pub fn practice_setup() -> Html {
             }
             {if flow.step != PracticeStep::Summary {
                 if let Some(error) = &profiles.state.error {
-                    html! { <p role="alert" data-practice-profile-error="" class="text-sm text-red-400">{error.clone()}</p> }
+                    html! { <p role="alert" data-practice-profile-error="" class="text-sm text-danger">{error.clone()}</p> }
                 } else { Html::default() }
             } else { Html::default() }}
         </section>

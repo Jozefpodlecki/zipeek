@@ -1,30 +1,33 @@
 mod activity;
-mod controller;
 mod configuration;
+mod controller;
+mod history;
+mod lookup_test;
+mod providers;
 mod queue;
 mod tabs;
-mod history;
-mod providers;
-mod lookup_test;
 
-use std::{cell::Cell, rc::Rc};
+use crate::platform::{ai::use_ai_runtime, service_hooks::use_refinement_service};
+use crate::shared::ui::InlineError;
+use controller::{PendingCommand, WorkerCommand, use_worker_controller};
 use gloo::timers::future::TimeoutFuture;
+use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{RefinementStatus, WorkerConfig, WorkerPhase};
 use zipeek_services::refinement::SourceStatus;
-use crate::platform::{ai::use_ai_runtime, service_hooks::use_refinement_service};
-use controller::{PendingCommand, WorkerCommand, use_worker_controller};
 
 const BUTTON: &str = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent";
 const FIELD: &str = "min-h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent";
 
-use tabs::{Tab, RefinementTabs};
+use tabs::{RefinementTabs, Tab};
 
 fn field_change(value: UseStateHandle<String>) -> Callback<InputEvent> {
-    Callback::from(move |event: InputEvent| value.set(event.target_unchecked_into::<HtmlInputElement>().value()))
+    Callback::from(move |event: InputEvent| {
+        value.set(event.target_unchecked_into::<HtmlInputElement>().value())
+    })
 }
 
 fn phase_label(phase: WorkerPhase) -> &'static str {
@@ -116,7 +119,9 @@ pub fn refinement_diagnostics() -> Html {
                 return;
             };
             if !(4096..=131072).contains(&context_tokens) {
-                error.set(Some("Context window must be between 4096 and 131072 tokens".into()));
+                error.set(Some(
+                    "Context window must be between 4096 and 131072 tokens".into(),
+                ));
                 return;
             }
             error.set(None);
@@ -143,7 +148,10 @@ pub fn refinement_diagnostics() -> Html {
     let displayed_worker = worker.filter(|_| pending != Some(PendingCommand::Start));
     let poll_error = controller.view.poll_error.as_ref();
     let phase = worker.map(|value| value.phase);
-    let active = matches!(phase, Some(WorkerPhase::Running | WorkerPhase::Starting | WorkerPhase::Stopping));
+    let active = matches!(
+        phase,
+        Some(WorkerPhase::Running | WorkerPhase::Starting | WorkerPhase::Stopping)
+    );
     let phase_text = match (pending, phase, poll_error.is_some()) {
         (Some(PendingCommand::Start), _, _) => "Requesting start",
         (Some(PendingCommand::Stop), _, _) => "Requesting stop",
@@ -152,15 +160,25 @@ pub fn refinement_diagnostics() -> Html {
         _ => "Connecting",
     };
     let phase_icon = match (pending, phase, poll_error.is_some()) {
-        (Some(_), _, _) | (_, Some(WorkerPhase::Starting | WorkerPhase::Stopping), false) => IconData::LUCIDE_REFRESH_CW,
+        (Some(_), _, _) | (_, Some(WorkerPhase::Starting | WorkerPhase::Stopping), false) => {
+            IconData::LUCIDE_REFRESH_CW
+        }
         (_, _, true) | (_, Some(WorkerPhase::Failed), false) => IconData::LUCIDE_ALERT_TRIANGLE,
         (_, Some(WorkerPhase::Running), false) => IconData::LUCIDE_ACTIVITY,
         (_, Some(WorkerPhase::Stopped), false) => IconData::LUCIDE_CIRCLE,
         _ => IconData::LUCIDE_REFRESH_CW,
     };
     let phase_class = classes!(
-        if phase_icon == IconData::LUCIDE_REFRESH_CW { "motion-safe:animate-spin" } else { "" },
-        if phase_icon == IconData::LUCIDE_ALERT_TRIANGLE { "text-danger" } else { "text-accent" },
+        if phase_icon == IconData::LUCIDE_REFRESH_CW {
+            "motion-safe:animate-spin"
+        } else {
+            ""
+        },
+        if phase_icon == IconData::LUCIDE_ALERT_TRIANGLE {
+            "text-danger"
+        } else {
+            "text-accent"
+        },
     );
     let queue = status.and_then(|value| value.queue.as_ref());
     let available = (*queue_poll_error).is_none() && queue.is_some_and(|value| value.available);
@@ -182,13 +200,18 @@ pub fn refinement_diagnostics() -> Html {
         Some("The configured AI model name exceeds 256 bytes.")
     } else if config.url.trim().is_empty() {
         Some("Configure an AI endpoint in Settings before starting.")
-    } else if !context_tokens.parse::<u32>().is_ok_and(|value| (4096..=131072).contains(&value)) {
+    } else if !context_tokens
+        .parse::<u32>()
+        .is_ok_and(|value| (4096..=131072).contains(&value))
+    {
         Some("Set a context window between 4096 and 131072 tokens in Configuration.")
     } else {
         None
     };
     let can_start = !active && pending.is_none() && blocker.is_none();
-    let can_stop = pending.is_none() && (poll_error.is_some() || matches!(phase, Some(WorkerPhase::Starting | WorkerPhase::Running)));
+    let can_stop = pending.is_none()
+        && (poll_error.is_some()
+            || matches!(phase, Some(WorkerPhase::Starting | WorkerPhase::Running)));
     let select_tab = {
         let tab = tab.clone();
         let visited = visited.clone();
@@ -223,19 +246,19 @@ pub fn refinement_diagnostics() -> Html {
                 </div>
             </div>
             if let Some(error) = poll_error {
-                <p role="alert" class="text-sm text-danger">{error}</p>
+                <InlineError message="Worker status unavailable" code="REFINEMENT_STATUS" details={error.to_string()} />
             }
             if let Some(error) = &*queue_poll_error {
-                <p role="alert" class="text-sm text-danger">{format!("Queue status unavailable: {error}")}</p>
+                <InlineError message="Queue status unavailable" code="REFINEMENT_QUEUE" details={error.to_string()} />
             }
             if let Some(error) = status.and_then(|value| value.queue_error.as_ref()) {
-                <p role="alert" class="text-sm text-danger">{error}</p>
+                <InlineError message="Queue status unavailable" code="REFINEMENT_QUEUE" details={error.to_string()} />
             }
             if let Some(notice) = queue.and_then(|value| value.notice.as_ref()) {
                 <p role="status" class="rounded-lg border border-line p-3 text-sm">{notice}</p>
             }
             if let Some(error) = displayed_worker.and_then(|value| value.error.as_ref()) {
-                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
+                <InlineError message="Refinement worker failed" code="REFINEMENT_WORKER" details={error.to_string()} />
             }
             if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
                 <p class="flex items-center gap-2 text-sm text-muted">
@@ -244,10 +267,10 @@ pub fn refinement_diagnostics() -> Html {
                 </p>
             }
             if let Some(error) = &controller.view.command_error {
-                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
+                <InlineError message="Worker command failed" code="REFINEMENT_COMMAND" details={error.to_string()} />
             }
             if let Some(error) = &*action_error {
-                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
+                <InlineError message="Refinement action failed" code="REFINEMENT_ACTION" details={error.to_string()} />
             }
             <RefinementTabs selected={*tab} onselect={select_tab} />
             if *tab == Tab::Activity {

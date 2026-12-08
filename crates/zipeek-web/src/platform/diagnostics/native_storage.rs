@@ -107,7 +107,7 @@ pub fn native_storage_inspector() -> Html {
             </div>
             {match &*state {
                 NativeStorageState::Loading => html! { <p role="status" class="text-sm text-muted">{"Reading database location…"}</p> },
-                NativeStorageState::Failed(error) => html! { <p role="alert" class="text-sm text-red-400">{error}</p> },
+                NativeStorageState::Failed(error) => html! { <p role="alert" class="text-sm text-danger">{error}</p> },
                 NativeStorageState::Ready(info) => html! {
                     <div class="space-y-3 text-sm">
                         <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
@@ -127,7 +127,7 @@ pub fn native_storage_inspector() -> Html {
                 },
             }}
             {if let Some(error) = &*action_error {
-                html! { <p role="alert" class="text-sm text-red-400">{error}</p> }
+                html! { <p role="alert" class="text-sm text-danger">{error}</p> }
             } else { Html::default() }}
         </section>
     }

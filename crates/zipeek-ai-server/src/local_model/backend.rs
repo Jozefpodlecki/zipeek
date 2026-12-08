@@ -131,8 +131,13 @@ fn build_request(request: GenerationRequest) -> Result<RequestBuilder, Generatio
     };
     if let Some(schema) = schema_for(&request.format) {
         builder = builder.set_constraint(Constraint::JsonSchema(schema));
-    } else if matches!(request.format, zipeek_ai_core::GenerationFormat::JsonSchema { .. }) {
-        return Err(GenerationError::InvalidRequest("invalid custom JSON schema"));
+    } else if matches!(
+        request.format,
+        zipeek_ai_core::GenerationFormat::JsonSchema { .. }
+    ) {
+        return Err(GenerationError::InvalidRequest(
+            "invalid custom JSON schema",
+        ));
     }
     Ok(builder)
 }

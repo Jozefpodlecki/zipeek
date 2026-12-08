@@ -7,9 +7,9 @@ pub mod file_export;
 mod image;
 #[cfg(debug_assertions)]
 mod lexical_sources;
+mod multiplayer;
 #[cfg(debug_assertions)]
 mod refinement;
-mod multiplayer;
 mod services;
 mod speech;
 
@@ -69,17 +69,22 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         };
     }
     #[cfg(debug_assertions)]
-    { handlers![
-        lexical_sources::lexical_sources_status,
-        lexical_sources::lexical_sources_prepare_kaikki,
-        lexical_sources::lexical_sources_lookup,
-        refinement::refinement_start,
-        refinement::refinement_stop,
-        refinement::refinement_status,
-        refinement::refinement_worker_status,
-        refinement::refinement_enqueue,
-        refinement::refinement_history,
-    ] }
+    {
+        handlers![
+            lexical_sources::lexical_sources_status,
+            lexical_sources::lexical_sources_prepare_kaikki,
+            lexical_sources::lexical_sources_lookup,
+            database::database_rebuild_fts,
+            refinement::refinement_start,
+            refinement::refinement_stop,
+            refinement::refinement_status,
+            refinement::refinement_worker_status,
+            refinement::refinement_enqueue,
+            refinement::refinement_history,
+        ]
+    }
     #[cfg(not(debug_assertions))]
-    { handlers![] }
+    {
+        handlers![]
+    }
 }

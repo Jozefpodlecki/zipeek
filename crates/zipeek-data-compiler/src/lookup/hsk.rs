@@ -1,5 +1,8 @@
 use thiserror::Error;
-use zipeek_data_protocol::{Hsk2Band, Hsk3Band, HskMembership, IdentityError, SourceRecordId, SourceReference, SourceSnapshotId};
+use zipeek_data_protocol::{
+    Hsk2Band, Hsk3Band, HskMembership, IdentityError, SourceRecordId, SourceReference,
+    SourceSnapshotId,
+};
 
 use super::{SourceIndex, numeric};
 
@@ -12,7 +15,11 @@ pub enum HskError {
     #[error("conflicting HSK membership in one source record")]
     Membership,
     #[error("conflicting exact HSK evidence for {simplified} {pinyin}, records {records:?}")]
-    ConflictingEvidence { simplified: String, pinyin: String, records: Vec<u32> },
+    ConflictingEvidence {
+        simplified: String,
+        pinyin: String,
+        records: Vec<u32>,
+    },
     #[error(transparent)]
     Identity(#[from] IdentityError),
 }
@@ -28,33 +35,55 @@ pub struct HskEvidence {
 
 fn parse_levels(value: &serde_json::Value) -> Result<HskMembership> {
     let levels = value.as_array().ok_or(HskError::Inventory)?;
-    let mut membership = HskMembership { hsk2: None, hsk3: None };
+    let mut membership = HskMembership {
+        hsk2: None,
+        hsk3: None,
+    };
     for level in levels {
         let level = level.as_str().ok_or(HskError::Inventory)?;
         if let Some(band) = level.strip_prefix("old-") {
-            let band = band.parse::<i32>().ok().and_then(|value| Hsk2Band::try_from(value).ok())
-                .ok_or_else(|| HskError::Level { level: level.into() })?;
+            let band = band
+                .parse::<i32>()
+                .ok()
+                .and_then(|value| Hsk2Band::try_from(value).ok())
+                .ok_or_else(|| HskError::Level {
+                    level: level.into(),
+                })?;
             if membership.hsk2.is_some_and(|previous| previous != band) {
                 return Err(HskError::Membership);
             }
             membership.hsk2 = Some(band);
         } else if let Some(band) = level.strip_prefix("new-") {
-            let band = if band == "7+" { Some(Hsk3Band::SevenToNine) }
-                else { band.parse::<i32>().ok().and_then(|value| Hsk3Band::try_from(value).ok()) };
-            let band = band.ok_or_else(|| HskError::Level { level: level.into() })?;
+            let band = if band == "7+" {
+                Some(Hsk3Band::SevenToNine)
+            } else {
+                band.parse::<i32>()
+                    .ok()
+                    .and_then(|value| Hsk3Band::try_from(value).ok())
+            };
+            let band = band.ok_or_else(|| HskError::Level {
+                level: level.into(),
+            })?;
             if membership.hsk3.is_some_and(|previous| previous != band) {
                 return Err(HskError::Membership);
             }
             membership.hsk3 = Some(band);
         } else {
-            return Err(HskError::Level { level: level.into() });
+            return Err(HskError::Level {
+                level: level.into(),
+            });
         }
     }
     Ok(membership)
 }
 
 impl SourceIndex {
-    pub fn hsk_evidence(&self, simplified: &str, traditional: &str, pinyin: &str) -> Result<Option<HskEvidence>> {
+    pub fn hsk_evidence(
+        &self,
+        simplified: &str,
+        traditional: &str,
+        pinyin: &str,
+    ) -> Result<Option<HskEvidence>> {
         let reading = numeric(pinyin);
         let mut evidence: Option<HskEvidence> = None;
         for record in self.find(Some(simplified), Some(pinyin), Some(5)) {
@@ -64,7 +93,9 @@ impl SourceIndex {
             let matching_form = record.value["forms"].as_array().is_some_and(|forms| {
                 forms.iter().any(|form| {
                     form["traditional"].as_str() == Some(traditional)
-                        && form.pointer("/transcriptions/numeric").and_then(serde_json::Value::as_str)
+                        && form
+                            .pointer("/transcriptions/numeric")
+                            .and_then(serde_json::Value::as_str)
                             .is_some_and(|pinyin| numeric(pinyin) == reading)
                 })
             });
@@ -72,8 +103,10 @@ impl SourceIndex {
                 continue;
             }
             let membership = parse_levels(&record.value["level"])?;
-            let frequency_rank = record.value["frequency"].as_u64()
-                .and_then(|rank| u32::try_from(rank).ok()).filter(|rank| *rank > 0);
+            let frequency_rank = record.value["frequency"]
+                .as_u64()
+                .and_then(|rank| u32::try_from(rank).ok())
+                .filter(|rank| *rank > 0);
             let source = SourceReference {
                 snapshot_id: SourceSnapshotId::new(5)?,
                 record_id: SourceRecordId::new(record.record_id)?,
@@ -81,13 +114,25 @@ impl SourceIndex {
             };
             if let Some(previous) = &mut evidence {
                 if previous.membership != membership || previous.frequency_rank != frequency_rank {
-                    let mut records = previous.sources.iter().map(|source| source.record_id.get()).collect::<Vec<_>>();
+                    let mut records = previous
+                        .sources
+                        .iter()
+                        .map(|source| source.record_id.get())
+                        .collect::<Vec<_>>();
                     records.push(record.record_id);
-                    return Err(HskError::ConflictingEvidence { simplified: simplified.into(), pinyin: pinyin.into(), records });
+                    return Err(HskError::ConflictingEvidence {
+                        simplified: simplified.into(),
+                        pinyin: pinyin.into(),
+                        records,
+                    });
                 }
                 previous.sources.push(source);
             } else {
-                evidence = Some(HskEvidence { membership, frequency_rank, sources: vec![source] });
+                evidence = Some(HskEvidence {
+                    membership,
+                    frequency_rank,
+                    sources: vec![source],
+                });
             }
         }
         Ok(evidence)

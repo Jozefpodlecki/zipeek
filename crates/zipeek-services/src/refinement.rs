@@ -1,15 +1,22 @@
-use serde::{Deserialize, Serialize};
-use zipeek_db::refinement::{EnqueueRequest, EnqueueResult, HistoryRequest, RefinementHistory, RefinementStatus, WorkerConfig, WorkerStatus};
 use crate::{AppServices, ServiceError};
+use serde::{Deserialize, Serialize};
+use zipeek_db::refinement::{
+    EnqueueRequest, EnqueueResult, HistoryRequest, RefinementHistory, RefinementStatus,
+    WorkerConfig, WorkerStatus,
+};
 
 #[derive(Clone)]
 pub struct RefinementService(pub AppServices);
 
 #[derive(Serialize)]
-struct StartArguments { config: WorkerConfig }
+struct StartArguments {
+    config: WorkerConfig,
+}
 
 #[derive(Serialize)]
-struct RequestArguments<T> { request: T }
+struct RequestArguments<T> {
+    request: T,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct SourceStatus {
@@ -19,15 +26,27 @@ pub struct SourceStatus {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum BaiduMode { Disabled, CacheOnly, RemoteEphemeral, RemoteCached }
+pub enum BaiduMode {
+    Disabled,
+    CacheOnly,
+    RemoteEphemeral,
+    RemoteCached,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum KaikkiStatus {
     Unavailable,
-    Unindexed { source_bytes: u64 },
-    Indexing { bytes_indexed: u64, source_bytes: Option<u64> },
-    Ready { manifest: IndexSummary },
+    Unindexed {
+        source_bytes: u64,
+    },
+    Indexing {
+        bytes_indexed: u64,
+        source_bytes: Option<u64>,
+    },
+    Ready {
+        manifest: IndexSummary,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -39,14 +58,24 @@ pub struct IndexSummary {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum EvidenceProvider { Kaikki, BaiduHanyu }
+pub enum EvidenceProvider {
+    Kaikki,
+    BaiduHanyu,
+}
 
 #[derive(Serialize)]
-struct LookupRequest { provider: EvidenceProvider, query: String }
+struct LookupRequest {
+    provider: EvidenceProvider,
+    query: String,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum EvidenceOrigin { LocalIndex, Cache, Remote }
+pub enum EvidenceOrigin {
+    LocalIndex,
+    Cache,
+    Remote,
+}
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct EvidenceLookup {
@@ -80,31 +109,76 @@ pub struct EvidenceSensePreview {
 
 impl RefinementService {
     pub async fn start(&self, config: WorkerConfig) -> Result<WorkerStatus, ServiceError> {
-        Ok(self.0.native()?.invoke("refinement_start", &StartArguments { config }).await?)
+        Ok(self
+            .0
+            .native()?
+            .invoke("refinement_start", &StartArguments { config })
+            .await?)
     }
     pub async fn stop(&self) -> Result<WorkerStatus, ServiceError> {
         Ok(self.0.native()?.invoke("refinement_stop", &()).await?)
     }
     pub async fn worker_status(&self) -> Result<WorkerStatus, ServiceError> {
-        Ok(self.0.native()?.invoke("refinement_worker_status", &()).await?)
+        Ok(self
+            .0
+            .native()?
+            .invoke("refinement_worker_status", &())
+            .await?)
     }
     pub async fn status(&self) -> Result<RefinementStatus, ServiceError> {
         Ok(self.0.native()?.invoke("refinement_status", &()).await?)
     }
     pub async fn enqueue(&self, entry_id: u32) -> Result<EnqueueResult, ServiceError> {
-        Ok(self.0.native()?.invoke("refinement_enqueue", &RequestArguments { request: EnqueueRequest { entry_id } }).await?)
+        Ok(self
+            .0
+            .native()?
+            .invoke(
+                "refinement_enqueue",
+                &RequestArguments {
+                    request: EnqueueRequest { entry_id },
+                },
+            )
+            .await?)
     }
-    pub async fn history(&self, request: HistoryRequest) -> Result<RefinementHistory, ServiceError> {
-        Ok(self.0.native()?.invoke("refinement_history", &RequestArguments { request }).await?)
+    pub async fn history(
+        &self,
+        request: HistoryRequest,
+    ) -> Result<RefinementHistory, ServiceError> {
+        Ok(self
+            .0
+            .native()?
+            .invoke("refinement_history", &RequestArguments { request })
+            .await?)
     }
     pub async fn sources(&self) -> Result<SourceStatus, ServiceError> {
-        Ok(self.0.native()?.invoke("lexical_sources_status", &()).await?)
+        Ok(self
+            .0
+            .native()?
+            .invoke("lexical_sources_status", &())
+            .await?)
     }
-    pub async fn lookup_source(&self, provider: EvidenceProvider, query: String) -> Result<EvidenceLookup, ServiceError> {
-        Ok(self.0.native()?.invoke("lexical_sources_lookup", &RequestArguments { request: LookupRequest { provider, query } }).await?)
+    pub async fn lookup_source(
+        &self,
+        provider: EvidenceProvider,
+        query: String,
+    ) -> Result<EvidenceLookup, ServiceError> {
+        Ok(self
+            .0
+            .native()?
+            .invoke(
+                "lexical_sources_lookup",
+                &RequestArguments {
+                    request: LookupRequest { provider, query },
+                },
+            )
+            .await?)
     }
     pub async fn prepare_kaikki(&self) -> Result<IndexSummary, ServiceError> {
-        Ok(self.0.native()?.invoke("lexical_sources_prepare_kaikki", &()).await?)
+        Ok(self
+            .0
+            .native()?
+            .invoke("lexical_sources_prepare_kaikki", &())
+            .await?)
     }
 }
 
@@ -133,7 +207,10 @@ mod tests {
             "truncated":true
         }"#).unwrap();
         assert_eq!(response.origin, EvidenceOrigin::Cache);
-        assert_eq!(response.entries[0].definition_zh.as_deref(), Some("获得知识或技能"));
+        assert_eq!(
+            response.entries[0].definition_zh.as_deref(),
+            Some("获得知识或技能")
+        );
         assert!(response.truncated);
     }
 }

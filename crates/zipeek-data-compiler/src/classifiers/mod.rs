@@ -6,7 +6,10 @@ mod suggestion;
 
 pub use suggestion::{ClassifierDraftError, suggest};
 
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -32,9 +35,20 @@ const SOURCE_NOTICE: &str = "# CC-CEDICT classifier evidence\n\nDerived from the
 mod tests;
 const CLASSIFIER_HEADERS: &[&str] = &["simplified", "traditional", "pinyin", "association_count"];
 const ASSOCIATION_HEADERS: &[&str] = &[
-    "source_snapshot_id", "source_record_id", "gloss_index", "annotation_index", "classifier_index",
-    "noun_simplified", "noun_traditional", "noun_pinyin", "classifier_simplified", "classifier_traditional",
-    "classifier_pinyin", "scope", "source_gloss", "annotation",
+    "source_snapshot_id",
+    "source_record_id",
+    "gloss_index",
+    "annotation_index",
+    "classifier_index",
+    "noun_simplified",
+    "noun_traditional",
+    "noun_pinyin",
+    "classifier_simplified",
+    "classifier_traditional",
+    "classifier_pinyin",
+    "scope",
+    "source_gloss",
+    "annotation",
 ];
 
 #[derive(Debug, Error)]
@@ -48,22 +62,36 @@ pub enum ClassifierError {
     #[error("classifier catalogue does not match pinned source extraction at {path:?}")]
     CatalogueMismatch { path: PathBuf },
     #[error("classifier review row {row}: {source}")]
-    ReviewRow { row: usize, #[source] source: ReviewIssue },
-    #[error("classifier review workspace {path:?} is bound to a different dictionary, source or format; create a new review workspace")]
+    ReviewRow {
+        row: usize,
+        #[source]
+        source: ReviewIssue,
+    },
+    #[error(
+        "classifier review workspace {path:?} is bound to a different dictionary, source or format; create a new review workspace"
+    )]
     BaselineMismatch { path: PathBuf },
     #[error("classifier review digest does not match the current review; expected {expected}")]
     DigestMismatch { expected: String },
     #[error("no accepted classifier relationships; review the CSV before export")]
     NoAcceptedRows,
-    #[error("classifier output must be a new directory outside the input dictionary, source and review directories: {path:?}")]
+    #[error(
+        "classifier output must be a new directory outside the input dictionary, source and review directories: {path:?}"
+    )]
     UnsafeOutput { path: PathBuf },
     #[error("classifier index references missing entry {entry_id:?}")]
     UnknownIndexTarget { entry_id: LexicalEntryId },
-    #[error("entry {entry_id:?} has no noun or proper-noun senses eligible for classifier suggestions")]
+    #[error(
+        "entry {entry_id:?} has no noun or proper-noun senses eligible for classifier suggestions"
+    )]
     NoNounSenses { entry_id: LexicalEntryId },
-    #[error("no classifier senses exist in the selected dictionary; acquire them before AI suggestions")]
+    #[error(
+        "no classifier senses exist in the selected dictionary; acquire them before AI suggestions"
+    )]
     NoClassifierSenses,
-    #[error("classifier suggestion workspace or immutable draft is inconsistent at {path:?}; retain it for diagnosis")]
+    #[error(
+        "classifier suggestion workspace or immutable draft is inconsistent at {path:?}; retain it for diagnosis"
+    )]
     SuggestionCorrupt { path: PathBuf },
     #[error("detached classifier export does not round-trip to the prepared dictionary: {path:?}")]
     ExportMismatch { path: PathBuf },
@@ -85,9 +113,17 @@ struct CatalogueManifest {
 }
 
 fn catalogue_manifest(index: &SourceIndex, catalogue: &Catalogue) -> Result<CatalogueManifest> {
-    let snapshot = index.dictionary.source_snapshots.iter().find(|snapshot| snapshot.id.get() == SNAPSHOT_ID)
+    let snapshot = index
+        .dictionary
+        .source_snapshots
+        .iter()
+        .find(|snapshot| snapshot.id.get() == SNAPSHOT_ID)
         .ok_or(ClassifierError::MissingSource)?;
-    let source_sha256 = index.baseline.source_sha256.get(&SNAPSHOT_ID).ok_or(ClassifierError::MissingSource)?;
+    let source_sha256 = index
+        .baseline
+        .source_sha256
+        .get(&SNAPSHOT_ID)
+        .ok_or(ClassifierError::MissingSource)?;
     Ok(CatalogueManifest {
         version: VERSION,
         source_snapshot_id: SNAPSHOT_ID,
@@ -106,16 +142,27 @@ fn catalogue(index: &SourceIndex) -> Result<Catalogue> {
     if index.cedict_records().is_empty() {
         return Err(ClassifierError::MissingSource.into());
     }
-    Catalogue::build(index.cedict_records()).map_err(|source| ClassifierError::Annotation(source).into())
+    Catalogue::build(index.cedict_records())
+        .map_err(|source| ClassifierError::Annotation(source).into())
 }
 
 fn protect_output(output: &Path, inputs: &[&Path]) -> Result<()> {
-    let parent = output.parent().filter(|path| !path.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
-    let resolved = parent.canonicalize().map_err(|source| io_error(parent, source))?;
+    let parent = output
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let resolved = parent
+        .canonicalize()
+        .map_err(|source| io_error(parent, source))?;
     for input in inputs {
-        let input = input.canonicalize().map_err(|source| io_error(input, source))?;
+        let input = input
+            .canonicalize()
+            .map_err(|source| io_error(input, source))?;
         if resolved.starts_with(&input) {
-            return Err(ClassifierError::UnsafeOutput { path: output.into() }.into());
+            return Err(ClassifierError::UnsafeOutput {
+                path: output.into(),
+            }
+            .into());
         }
     }
     Ok(())
@@ -132,19 +179,34 @@ fn new_output<T>(output: &Path, write: impl FnOnce() -> Result<T>) -> Result<T> 
     result
 }
 
-pub fn export_sources(index: &SourceIndex, data: &Path, sources: &Path, output: &Path) -> Result<Value> {
+pub fn export_sources(
+    index: &SourceIndex,
+    data: &Path,
+    sources: &Path,
+    output: &Path,
+) -> Result<Value> {
     let catalogue = catalogue(index)?;
     let manifest = catalogue_manifest(index, &catalogue)?;
     protect_output(output, &[data, sources])?;
     index.ensure_current(data, sources)?;
     new_output(output, || {
-        csv_io::write(&output.join("classifiers.csv"), CLASSIFIER_HEADERS, &catalogue.classifiers)?;
-        csv_io::write(&output.join("associations.csv"), ASSOCIATION_HEADERS, &catalogue.associations)?;
+        csv_io::write(
+            &output.join("classifiers.csv"),
+            CLASSIFIER_HEADERS,
+            &catalogue.classifiers,
+        )?;
+        csv_io::write(
+            &output.join("associations.csv"),
+            ASSOCIATION_HEADERS,
+            &catalogue.associations,
+        )?;
         publish_new(&output.join("NOTICE.md"), SOURCE_NOTICE.as_bytes())?;
         index.ensure_current(data, sources)?;
         write_json(&output.join("metadata.json"), &manifest)
     })?;
-    Ok(json!({"status":"source_catalogue_exported", "output":output, "catalogue":manifest, "canonical_written":false}))
+    Ok(
+        json!({"status":"source_catalogue_exported", "output":output, "catalogue":manifest, "canonical_written":false}),
+    )
 }
 
 pub fn check_sources(index: &SourceIndex, directory: &Path) -> Result<Value> {
@@ -157,18 +219,30 @@ pub fn check_sources(index: &SourceIndex, directory: &Path) -> Result<Value> {
     let raw_source_sha256_matches = manifest.source_sha256 == actual.source_sha256;
     let mut expected = manifest;
     expected.source_sha256.clone_from(&actual.source_sha256);
-    if actual != expected || actual.source_sha256.len() != 64 || !actual.source_sha256.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()) {
+    if actual != expected
+        || actual.source_sha256.len() != 64
+        || !actual
+            .source_sha256
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+    {
         return Err(ClassifierError::CatalogueMismatch { path: metadata }.into());
     }
     let classifiers = directory.join("classifiers.csv");
-    if csv_io::read_file::<ClassifierRow>(&classifiers, CLASSIFIER_HEADERS)? != catalogue.classifiers {
+    if csv_io::read_file::<ClassifierRow>(&classifiers, CLASSIFIER_HEADERS)?
+        != catalogue.classifiers
+    {
         return Err(ClassifierError::CatalogueMismatch { path: classifiers }.into());
     }
     let associations = directory.join("associations.csv");
-    if csv_io::read_file::<SourceAssociation>(&associations, ASSOCIATION_HEADERS)? != catalogue.associations {
+    if csv_io::read_file::<SourceAssociation>(&associations, ASSOCIATION_HEADERS)?
+        != catalogue.associations
+    {
         return Err(ClassifierError::CatalogueMismatch { path: associations }.into());
     }
-    Ok(json!({"status":"classifier_catalogue_matches_source", "catalogue":actual, "raw_source_sha256_matches":raw_source_sha256_matches, "canonical_written":false}))
+    Ok(
+        json!({"status":"classifier_catalogue_matches_source", "catalogue":actual, "raw_source_sha256_matches":raw_source_sha256_matches, "canonical_written":false}),
+    )
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -181,25 +255,71 @@ struct ReviewManifest {
 fn write_indices(dictionary: &Dictionary, output: &Path) -> Result<usize> {
     let mut rows = index_rows(dictionary)?;
     rows.sort_by(|left, right| {
-        (&left.noun_simplified, &left.noun_pinyin, left.noun_entry_id, left.noun_sense_id, left.classifier_entry_id, left.classifier_sense_id)
-            .cmp(&(&right.noun_simplified, &right.noun_pinyin, right.noun_entry_id, right.noun_sense_id, right.classifier_entry_id, right.classifier_sense_id))
+        (
+            &left.noun_simplified,
+            &left.noun_pinyin,
+            left.noun_entry_id,
+            left.noun_sense_id,
+            left.classifier_entry_id,
+            left.classifier_sense_id,
+        )
+            .cmp(&(
+                &right.noun_simplified,
+                &right.noun_pinyin,
+                right.noun_entry_id,
+                right.noun_sense_id,
+                right.classifier_entry_id,
+                right.classifier_sense_id,
+            ))
     });
     csv_io::write(&output.join("forward.csv"), INDEX_HEADERS, &rows)?;
     rows.sort_by(|left, right| {
-        (&left.classifier_simplified, &left.classifier_pinyin, left.classifier_entry_id, left.classifier_sense_id, left.noun_entry_id, left.noun_sense_id)
-            .cmp(&(&right.classifier_simplified, &right.classifier_pinyin, right.classifier_entry_id, right.classifier_sense_id, right.noun_entry_id, right.noun_sense_id))
+        (
+            &left.classifier_simplified,
+            &left.classifier_pinyin,
+            left.classifier_entry_id,
+            left.classifier_sense_id,
+            left.noun_entry_id,
+            left.noun_sense_id,
+        )
+            .cmp(&(
+                &right.classifier_simplified,
+                &right.classifier_pinyin,
+                right.classifier_entry_id,
+                right.classifier_sense_id,
+                right.noun_entry_id,
+                right.noun_sense_id,
+            ))
     });
     csv_io::write(&output.join("reverse.csv"), INDEX_HEADERS, &rows)?;
     Ok(rows.len())
 }
 
-pub fn create_review(index: &SourceIndex, data: &Path, sources: &Path, output: &Path) -> Result<Value> {
+pub fn create_review(
+    index: &SourceIndex,
+    data: &Path,
+    sources: &Path,
+    output: &Path,
+) -> Result<Value> {
     let catalogue = catalogue(index)?;
     let lexicon = Lexicon::new(&index.dictionary);
-    let rows: Vec<_> = catalogue.associations.iter().map(|row| ReviewRow::from_source(row, &lexicon)).collect();
-    let resolvable = rows.iter().filter(|row| row.noun_sense_id.is_some() && row.classifier_sense_id.is_some()).count();
-    let missing_noun = rows.iter().filter(|row| row.noun_candidates.is_empty()).count();
-    let missing_classifier = rows.iter().filter(|row| row.classifier_candidates.is_empty()).count();
+    let rows: Vec<_> = catalogue
+        .associations
+        .iter()
+        .map(|row| ReviewRow::from_source(row, &lexicon))
+        .collect();
+    let resolvable = rows
+        .iter()
+        .filter(|row| row.noun_sense_id.is_some() && row.classifier_sense_id.is_some())
+        .count();
+    let missing_noun = rows
+        .iter()
+        .filter(|row| row.noun_candidates.is_empty())
+        .count();
+    let missing_classifier = rows
+        .iter()
+        .filter(|row| row.classifier_candidates.is_empty())
+        .count();
     protect_output(output, &[data, sources])?;
     index.ensure_current(data, sources)?;
     let existing_links = new_output(output, || {
@@ -207,12 +327,20 @@ pub fn create_review(index: &SourceIndex, data: &Path, sources: &Path, output: &
         publish_new(&output.join("NOTICE.md"), SOURCE_NOTICE.as_bytes())?;
         let count = write_indices(&index.dictionary, output)?;
         index.ensure_current(data, sources)?;
-        write_json(&output.join("manifest.json"), &ReviewManifest { version: VERSION, baseline: index.baseline.clone() })?;
+        write_json(
+            &output.join("manifest.json"),
+            &ReviewManifest {
+                version: VERSION,
+                baseline: index.baseline.clone(),
+            },
+        )?;
         Ok(count)
     })?;
-    Ok(json!({"status":"classifier_review_pending", "output":output, "source_associations":rows.len(),
+    Ok(
+        json!({"status":"classifier_review_pending", "output":output, "source_associations":rows.len(),
         "unique_sense_pairs":resolvable, "missing_noun":missing_noun, "missing_classifier":missing_classifier,
-        "existing_links":existing_links, "canonical_written":false}))
+        "existing_links":existing_links, "canonical_written":false}),
+    )
 }
 
 struct PreparedReview {
@@ -227,7 +355,10 @@ struct PreparedReview {
 fn prepare(index: &SourceIndex, directory: &Path) -> Result<PreparedReview> {
     let manifest: ReviewManifest = read_json(&directory.join("manifest.json"))?;
     if manifest.version != VERSION || manifest.baseline != index.baseline {
-        return Err(ClassifierError::BaselineMismatch { path: directory.into() }.into());
+        return Err(ClassifierError::BaselineMismatch {
+            path: directory.into(),
+        }
+        .into());
     }
     let path = directory.join("review.csv");
     let bytes = fs::read(&path).map_err(|source| io_error(&path, source))?;
@@ -242,7 +373,14 @@ fn prepare(index: &SourceIndex, directory: &Path) -> Result<PreparedReview> {
     digest_input.push(0);
     digest_input.extend_from_slice(&bytes);
     let digest = sha256_hex(&digest_input);
-    Ok(PreparedReview { manifest, bytes, digest, reviewed, dictionary, added })
+    Ok(PreparedReview {
+        manifest,
+        bytes,
+        digest,
+        reviewed,
+        dictionary,
+        added,
+    })
 }
 
 impl PreparedReview {
@@ -254,16 +392,31 @@ impl PreparedReview {
     }
 }
 
-pub fn validate_review(index: &SourceIndex, data: &Path, sources: &Path, directory: &Path) -> Result<Value> {
+pub fn validate_review(
+    index: &SourceIndex,
+    data: &Path,
+    sources: &Path,
+    directory: &Path,
+) -> Result<Value> {
     let prepared = prepare(index, directory)?;
     index.ensure_current(data, sources)?;
     Ok(prepared.summary())
 }
 
-pub fn accept_review(index: &SourceIndex, data: &Path, sources: &Path, review_directory: &Path, output: &Path, reviewed_digest: &str) -> Result<Value> {
+pub fn accept_review(
+    index: &SourceIndex,
+    data: &Path,
+    sources: &Path,
+    review_directory: &Path,
+    output: &Path,
+    reviewed_digest: &str,
+) -> Result<Value> {
     let prepared = prepare(index, review_directory)?;
     if prepared.digest != reviewed_digest {
-        return Err(ClassifierError::DigestMismatch { expected: prepared.digest }.into());
+        return Err(ClassifierError::DigestMismatch {
+            expected: prepared.digest,
+        }
+        .into());
     }
     if prepared.reviewed.accepted == 0 {
         return Err(ClassifierError::NoAcceptedRows.into());
@@ -283,21 +436,35 @@ pub fn accept_review(index: &SourceIndex, data: &Path, sources: &Path, review_di
         write_indices(&dictionary, &sidecar)?;
         for (name, destination) in [
             ("identity-review.json", output.join("identity-review.json")),
-            ("candidate-review.json", sidecar.join("prior-candidate-review.json")),
+            (
+                "candidate-review.json",
+                sidecar.join("prior-candidate-review.json"),
+            ),
         ] {
             let original = data.join(name);
-            if original.try_exists().map_err(|source| io_error(&original, source))? {
+            if original
+                .try_exists()
+                .map_err(|source| io_error(&original, source))?
+            {
                 let bytes = fs::read(&original).map_err(|source| io_error(&original, source))?;
                 publish_new(&destination, &bytes)?;
             }
         }
         if load(output, None)? != dictionary {
-            return Err(ClassifierError::ExportMismatch { path: output.into() }.into());
+            return Err(ClassifierError::ExportMismatch {
+                path: output.into(),
+            }
+            .into());
         }
         index.ensure_current(data, sources)?;
-        write_json(&sidecar.join("acceptance.json"), &json!({"status":"detached_classifier_candidate", "review":summary,
-            "active_installation_authorized":false}))
+        write_json(
+            &sidecar.join("acceptance.json"),
+            &json!({"status":"detached_classifier_candidate", "review":summary,
+            "active_installation_authorized":false}),
+        )
     })?;
-    Ok(json!({"status":"detached_classifier_candidate", "output":output, "review":summary,
-        "active_installation_authorized":false}))
+    Ok(
+        json!({"status":"detached_classifier_candidate", "output":output, "review":summary,
+        "active_installation_authorized":false}),
+    )
 }

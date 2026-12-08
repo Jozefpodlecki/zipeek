@@ -102,8 +102,9 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                 ids,
                 state.submitted.clone(),
                 source_ready,
+                state.retry_generation,
             ),
-            move |(mode, selected_set, ids, submitted, source_ready)| {
+            move |(mode, selected_set, ids, submitted, source_ready, _)| {
                 let alive = Rc::new(Cell::new(true));
                 let pending = alive.clone();
                 let source_mode = *mode;

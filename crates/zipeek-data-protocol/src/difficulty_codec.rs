@@ -1,7 +1,10 @@
 //! Fieldwise codec for the canonical difficulty envelope.
 use std::collections::BTreeMap;
 
-use crate::{CodecError, GrammarPatternId, LexicalEntryId, ModelProvenance, SenseId, difficulty as model, wire};
+use crate::{
+    CodecError, GrammarPatternId, LexicalEntryId, ModelProvenance, SenseId, difficulty as model,
+    wire,
+};
 
 fn small(value: u32) -> Result<u8, CodecError> {
     u8::try_from(value).map_err(|_| CodecError::Difficulty("integer exceeds metric range"))
@@ -25,13 +28,28 @@ macro_rules! difficulty_enum {
 
 difficulty_enum!(DifficultyEntity, Hanzi = 1, Vocabulary = 2, Grammar = 3);
 difficulty_enum!(AssessmentMethod, Deterministic = 1, EditorialOrAi = 2);
-difficulty_enum!(DifficultyAssessmentOrigin, Deterministic = 1, Editorial = 2, AiAssisted = 3);
+difficulty_enum!(
+    DifficultyAssessmentOrigin,
+    Deterministic = 1,
+    Editorial = 2,
+    AiAssisted = 3
+);
 
-fn encode_values(scores: BTreeMap<String, Option<u8>>, mut rationale: BTreeMap<String, String>) -> Vec<wire::DifficultyValue> {
-    scores.into_iter().map(|(metric_id, score)| {
-        let rationale = rationale.remove(&metric_id);
-        wire::DifficultyValue { metric_id, score: score.map(u32::from), rationale }
-    }).collect()
+fn encode_values(
+    scores: BTreeMap<String, Option<u8>>,
+    mut rationale: BTreeMap<String, String>,
+) -> Vec<wire::DifficultyValue> {
+    scores
+        .into_iter()
+        .map(|(metric_id, score)| {
+            let rationale = rationale.remove(&metric_id);
+            wire::DifficultyValue {
+                metric_id,
+                score: score.map(u32::from),
+                rationale,
+            }
+        })
+        .collect()
 }
 
 struct Values {
@@ -151,7 +169,11 @@ impl TryFrom<wire::DifficultyMetric> for model::DifficultyMetric {
             weight: small(value.weight)?,
             assessment_method: value.assessment_method.try_into()?,
             description: value.description,
-            rubric: value.rubric.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            rubric: value
+                .rubric
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
         })
     }
 }
@@ -170,7 +192,11 @@ impl TryFrom<wire::DifficultyMetrics> for model::DifficultyMetrics {
     fn try_from(value: wire::DifficultyMetrics) -> Result<Self, Self::Error> {
         Ok(Self {
             entity_type: value.entity_type.try_into()?,
-            metrics: value.metrics.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            metrics: value
+                .metrics
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
         })
     }
 }
@@ -189,7 +215,11 @@ impl TryFrom<wire::DifficultyCalibration> for model::DifficultyCalibration {
     fn try_from(value: wire::DifficultyCalibration) -> Result<Self, Self::Error> {
         Ok(Self {
             status: value.status,
-            examples: value.examples.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            examples: value
+                .examples
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
         })
     }
 }
@@ -210,11 +240,29 @@ impl TryFrom<wire::DifficultyDataset> for model::DifficultyDataset {
     type Error = CodecError;
     fn try_from(value: wire::DifficultyDataset) -> Result<Self, Self::Error> {
         Ok(Self {
-            framework: value.framework.ok_or(CodecError::MissingField("difficulty.framework"))?.try_into()?,
-            levels: value.levels.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            definitions: value.definitions.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
-            calibration: value.calibration.ok_or(CodecError::MissingField("difficulty.calibration"))?.try_into()?,
-            assessments: value.assessments.into_iter().map(TryInto::try_into).collect::<Result<_, _>>()?,
+            framework: value
+                .framework
+                .ok_or(CodecError::MissingField("difficulty.framework"))?
+                .try_into()?,
+            levels: value
+                .levels
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            definitions: value
+                .definitions
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
+            calibration: value
+                .calibration
+                .ok_or(CodecError::MissingField("difficulty.calibration"))?
+                .try_into()?,
+            assessments: value
+                .assessments
+                .into_iter()
+                .map(TryInto::try_into)
+                .collect::<Result<_, _>>()?,
         })
     }
 }
@@ -236,7 +284,9 @@ impl TryFrom<wire::DifficultyExample> for model::DifficultyExample {
     fn try_from(value: wire::DifficultyExample) -> Result<Self, Self::Error> {
         let metrics = decode_values(value.values)?;
         if !metrics.rationale.is_empty() {
-            return Err(CodecError::Difficulty("unexpected calibration metric rationale"));
+            return Err(CodecError::Difficulty(
+                "unexpected calibration metric rationale",
+            ));
         }
         Ok(Self {
             entity_type: value.entity_type.try_into()?,
@@ -253,12 +303,19 @@ impl From<model::DifficultyTarget> for wire::DifficultyTarget {
         use wire::difficulty_target::Entity;
         let entity = match value {
             model::DifficultyTarget::Hanzi { character } => Entity::Hanzi(character.to_string()),
-            model::DifficultyTarget::Vocabulary { entry_id, sense_id } => Entity::Vocabulary(wire::VocabularyDifficultyTarget {
-                entry_id: entry_id.get(), sense_id: sense_id.map(SenseId::get),
-            }),
-            model::DifficultyTarget::Grammar { pattern_id } => Entity::GrammarPatternId(pattern_id.get()),
+            model::DifficultyTarget::Vocabulary { entry_id, sense_id } => {
+                Entity::Vocabulary(wire::VocabularyDifficultyTarget {
+                    entry_id: entry_id.get(),
+                    sense_id: sense_id.map(SenseId::get),
+                })
+            }
+            model::DifficultyTarget::Grammar { pattern_id } => {
+                Entity::GrammarPatternId(pattern_id.get())
+            }
         };
-        Self { entity: Some(entity) }
+        Self {
+            entity: Some(entity),
+        }
     }
 }
 
@@ -266,18 +323,27 @@ impl TryFrom<wire::DifficultyTarget> for model::DifficultyTarget {
     type Error = CodecError;
     fn try_from(value: wire::DifficultyTarget) -> Result<Self, Self::Error> {
         use wire::difficulty_target::Entity;
-        match value.entity.ok_or(CodecError::MissingField("difficulty.target.entity"))? {
+        match value
+            .entity
+            .ok_or(CodecError::MissingField("difficulty.target.entity"))?
+        {
             Entity::Hanzi(text) => {
                 let mut characters = text.chars();
-                let character = characters.next().ok_or(CodecError::Difficulty("empty Hanzi target"))?;
-                if characters.next().is_some() { return Err(CodecError::Difficulty("Hanzi target must be one character")); }
+                let character = characters
+                    .next()
+                    .ok_or(CodecError::Difficulty("empty Hanzi target"))?;
+                if characters.next().is_some() {
+                    return Err(CodecError::Difficulty("Hanzi target must be one character"));
+                }
                 Ok(Self::Hanzi { character })
             }
             Entity::Vocabulary(target) => Ok(Self::Vocabulary {
                 entry_id: LexicalEntryId::new(target.entry_id)?,
                 sense_id: target.sense_id.map(SenseId::new).transpose()?,
             }),
-            Entity::GrammarPatternId(pattern_id) => Ok(Self::Grammar { pattern_id: GrammarPatternId::new(pattern_id) }),
+            Entity::GrammarPatternId(pattern_id) => Ok(Self::Grammar {
+                pattern_id: GrammarPatternId::new(pattern_id),
+            }),
         }
     }
 }
@@ -290,7 +356,10 @@ impl From<model::DifficultyAssessment> for wire::DifficultyAssessment {
             version: value.version,
             values: encode_values(value.scores, value.rationale),
             origin: value.origin.into(),
-            model_provenance: value.model_provenance.map(|model| wire::ModelProvenance { provider: model.provider, model: model.model }),
+            model_provenance: value.model_provenance.map(|model| wire::ModelProvenance {
+                provider: model.provider,
+                model: model.model,
+            }),
             proposal_sha256: value.proposal_sha256,
             editorial_note: value.editorial_note,
             review_status: value.review_status.into(),
@@ -303,13 +372,19 @@ impl TryFrom<wire::DifficultyAssessment> for model::DifficultyAssessment {
     fn try_from(value: wire::DifficultyAssessment) -> Result<Self, Self::Error> {
         let metrics = decode_values(value.values)?;
         Ok(Self {
-            target: value.target.ok_or(CodecError::MissingField("difficulty.target"))?.try_into()?,
+            target: value
+                .target
+                .ok_or(CodecError::MissingField("difficulty.target"))?
+                .try_into()?,
             framework_id: value.framework_id,
             version: value.version,
             scores: metrics.scores,
             rationale: metrics.rationale,
             origin: value.origin.try_into()?,
-            model_provenance: value.model_provenance.map(|model| ModelProvenance { provider: model.provider, model: model.model }),
+            model_provenance: value.model_provenance.map(|model| ModelProvenance {
+                provider: model.provider,
+                model: model.model,
+            }),
             proposal_sha256: value.proposal_sha256,
             editorial_note: value.editorial_note,
             review_status: value.review_status.try_into()?,

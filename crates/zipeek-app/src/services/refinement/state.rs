@@ -3,7 +3,11 @@ use tokio::sync::watch;
 use zipeek_db::refinement::{WorkerEvent, WorkerPhase, WorkerStatus};
 
 pub fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |duration| duration.as_millis().min(u64::MAX as u128) as u64)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |duration| {
+            duration.as_millis().min(u64::MAX as u128) as u64
+        })
 }
 
 #[derive(Default)]
@@ -15,14 +19,22 @@ pub struct Control {
 
 impl Control {
     pub fn active(&self) -> bool {
-        matches!(self.status.phase, WorkerPhase::Starting | WorkerPhase::Running | WorkerPhase::Stopping)
+        matches!(
+            self.status.phase,
+            WorkerPhase::Starting | WorkerPhase::Running | WorkerPhase::Stopping
+        )
     }
 
     pub fn request_stop(&mut self) {
         if self.active() && self.status.phase != WorkerPhase::Stopping {
             self.status.phase = WorkerPhase::Stopping;
-            self.event("stopping", "Cancellation requested; settling current work".into());
-            if let Some(cancel) = &self.cancel { cancel.send_replace(true); }
+            self.event(
+                "stopping",
+                "Cancellation requested; settling current work".into(),
+            );
+            if let Some(cancel) = &self.cancel {
+                cancel.send_replace(true);
+            }
         }
     }
 
@@ -47,11 +59,22 @@ impl Control {
     pub fn event(&mut self, stage: &str, detail: String) {
         self.status.stage = Some(stage.into());
         let detail: String = detail.chars().take(2048).collect();
-        if self.status.events.last().is_some_and(|event| event.stage == stage && event.detail == detail) {
+        if self
+            .status
+            .events
+            .last()
+            .is_some_and(|event| event.stage == stage && event.detail == detail)
+        {
             return;
         }
-        self.status.events.push(WorkerEvent { timestamp_ms: now_ms(), stage: stage.into(), detail });
-        if self.status.events.len() > 32 { self.status.events.remove(0); }
+        self.status.events.push(WorkerEvent {
+            timestamp_ms: now_ms(),
+            stage: stage.into(),
+            detail,
+        });
+        if self.status.events.len() > 32 {
+            self.status.events.remove(0);
+        }
     }
 }
 
@@ -100,7 +123,14 @@ mod tests {
         assert!(control.status.ended_at_ms.is_some());
         assert!(control.status.target.is_none());
         assert!(control.status.headword.is_none());
-        assert_eq!(control.status.events.last().map(|event| event.stage.as_str()), Some("failed"));
+        assert_eq!(
+            control
+                .status
+                .events
+                .last()
+                .map(|event| event.stage.as_str()),
+            Some("failed")
+        );
     }
 
     #[test]
@@ -111,13 +141,22 @@ mod tests {
         assert_eq!(control.status.phase, WorkerPhase::Stopped);
         assert!(control.status.error.is_none());
         assert!(control.status.ended_at_ms.is_some());
-        assert_eq!(control.status.events.last().map(|event| event.stage.as_str()), Some("stopped"));
+        assert_eq!(
+            control
+                .status
+                .events
+                .last()
+                .map(|event| event.stage.as_str()),
+            Some("stopped")
+        );
     }
 
     #[test]
     fn event_history_is_bounded() {
         let mut control = Control::default();
-        for index in 0..40 { control.event("lookup", index.to_string()); }
+        for index in 0..40 {
+            control.event("lookup", index.to_string());
+        }
         assert_eq!(control.status.events.len(), 32);
         assert_eq!(control.status.events[0].detail, "8");
     }

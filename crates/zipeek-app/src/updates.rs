@@ -267,7 +267,10 @@ impl NativeUpdates {
         services.begin_shutdown();
         let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
         #[cfg(debug_assertions)]
-        let refinement = app.state::<crate::services::refinement::NativeRefinement>().inner().clone();
+        let refinement = app
+            .state::<crate::services::refinement::NativeRefinement>()
+            .inner()
+            .clone();
         #[cfg(debug_assertions)]
         refinement.begin_shutdown();
         let mut cleanup_pending = false;

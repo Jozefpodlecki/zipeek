@@ -2,8 +2,10 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use zipeek_data_protocol::{CategoryId, EntryKind, ExpressionSubtype, GrammarLink, GrammaticalClass, UsageQualifier};
 use zipeek_data_protocol::difficulty::DifficultyMetric;
+use zipeek_data_protocol::{
+    CategoryId, EntryKind, ExpressionSubtype, GrammarLink, GrammaticalClass, UsageQualifier,
+};
 
 #[derive(Debug, serde::Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -59,21 +61,38 @@ pub struct LexicalProposalDraft {
 }
 
 const KIND_NAMES: &[&str] = &[
-    "word", "term", "idiom", "proverb", "saying", "fixed_phrase", "named_entity",
-    "interjection_expression", "symbol", "morpheme",
+    "word",
+    "term",
+    "idiom",
+    "proverb",
+    "saying",
+    "fixed_phrase",
+    "named_entity",
+    "interjection_expression",
+    "symbol",
+    "morpheme",
 ];
 const EXPRESSION_KINDS: &[&str] = &["idiom", "proverb", "saying", "fixed_phrase"];
 const EXPRESSION_SUBTYPES: &[&str] = &["chengyu", "yanyu", "xiehouyu", "guanyongyu", "suyu"];
 
 fn classification_names() -> Vec<String> {
-    let mut names = KIND_NAMES.iter().map(|kind| (*kind).to_owned()).collect::<Vec<_>>();
+    let mut names = KIND_NAMES
+        .iter()
+        .map(|kind| (*kind).to_owned())
+        .collect::<Vec<_>>();
     for kind in EXPRESSION_KINDS {
-        names.extend(EXPRESSION_SUBTYPES.iter().map(|subtype| format!("{kind}:{subtype}")));
+        names.extend(
+            EXPRESSION_SUBTYPES
+                .iter()
+                .map(|subtype| format!("{kind}:{subtype}")),
+        );
     }
     names
 }
 
-pub fn classification_parts(classification: &str) -> Option<(EntryKind, Option<ExpressionSubtype>)> {
+pub fn classification_parts(
+    classification: &str,
+) -> Option<(EntryKind, Option<ExpressionSubtype>)> {
     let (kind, subtype) = match classification.split_once(':') {
         Some((kind, subtype)) => {
             if !EXPRESSION_KINDS.contains(&kind) || !EXPRESSION_SUBTYPES.contains(&subtype) {
@@ -113,7 +132,10 @@ pub struct MetricDraft {
 pub type MetricDrafts = BTreeMap<String, MetricDraft>;
 
 fn object(properties: Value) -> Value {
-    let required = properties.as_object().map(|fields| fields.keys().cloned().collect::<Vec<_>>()).unwrap_or_default();
+    let required = properties
+        .as_object()
+        .map(|fields| fields.keys().cloned().collect::<Vec<_>>())
+        .unwrap_or_default();
     json!({"type":"object", "properties":properties, "required":required, "additionalProperties":false})
 }
 
@@ -175,7 +197,12 @@ pub fn lexical() -> Value {
     }))
 }
 
-pub fn lexical_scoped(categories: &[u32], grammar: &[u32], snapshots: &[u32], records: &[u32]) -> Value {
+pub fn lexical_scoped(
+    categories: &[u32],
+    grammar: &[u32],
+    snapshots: &[u32],
+    records: &[u32],
+) -> Value {
     let mut schema = lexical();
     let sense = &mut schema["properties"]["senses"]["items"]["properties"];
     if categories.is_empty() {
@@ -232,12 +259,18 @@ pub fn examples() -> Value {
 }
 
 pub fn metrics(metrics: &[&DifficultyMetric]) -> Value {
-    let properties: Map<String, Value> = metrics.iter().map(|metric| {
-        (metric.id.clone(), object(json!({
-            "score":{"type":["integer","null"],"minimum":1,"maximum":10},
-            "rationale":text(400)
-        })))
-    }).collect();
+    let properties: Map<String, Value> = metrics
+        .iter()
+        .map(|metric| {
+            (
+                metric.id.clone(),
+                object(json!({
+                    "score":{"type":["integer","null"],"minimum":1,"maximum":10},
+                    "rationale":text(400)
+                })),
+            )
+        })
+        .collect();
     object(Value::Object(properties))
 }
 
@@ -252,11 +285,22 @@ mod tests {
         assert_eq!(names.len(), 30);
         for name in names {
             let (kind, subtype) = classification_parts(&name).unwrap();
-            assert!(subtype.is_none() || matches!(kind,
-                EntryKind::Idiom | EntryKind::Proverb | EntryKind::Saying | EntryKind::FixedPhrase));
+            assert!(
+                subtype.is_none()
+                    || matches!(
+                        kind,
+                        EntryKind::Idiom
+                            | EntryKind::Proverb
+                            | EntryKind::Saying
+                            | EntryKind::FixedPhrase
+                    )
+            );
         }
         assert_eq!(classification_parts("word"), Some((EntryKind::Word, None)));
-        assert_eq!(classification_parts("idiom:chengyu"), Some((EntryKind::Idiom, Some(ExpressionSubtype::Chengyu))));
+        assert_eq!(
+            classification_parts("idiom:chengyu"),
+            Some((EntryKind::Idiom, Some(ExpressionSubtype::Chengyu)))
+        );
         assert!(classification_parts("word:chengyu").is_none());
         assert!(classification_parts("idiom:unknown").is_none());
     }

@@ -16,4 +16,3 @@ pub struct SourceStatus {
     pub kaikki: IndexStatus,
     pub baidu_mode: BaiduMode,
 }
-

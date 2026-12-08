@@ -55,7 +55,7 @@ pub fn practice_launch_notice(props: &LaunchProps) -> Html {
                 </div>
             }
             if let Some(error) = &props.start_error {
-                <p role="alert" class="text-sm text-red-500">{format!("Could not start practice: {error}")}</p>
+                <p role="alert" class="text-sm text-danger">{format!("Could not start practice: {error}")}</p>
             }
         </div>
     }

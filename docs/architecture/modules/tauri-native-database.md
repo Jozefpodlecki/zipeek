@@ -30,3 +30,9 @@ The application environment initializes `AppServices` once; the Yew dictionary p
 The database actor uses a bounded Tokio request queue with one-shot responses. Its client, connections, query execution, worker, reset and debug refinement contracts are separated into private modules. Generic dictionary SQL binds values using native parameters; the read-only statement guard remains defense in depth, not a security sandbox. Debug refinement writes directly to the native dictionary. The staging task may overwrite generated refinement results on a new desktop launch.
 
 Remaining verification: Rustfmt, debug/release builds, Clippy, native and browser tests, runtime model downloads, shutdown and live refinement. HTTP transport consolidation and complete asynchronous task ownership are not finished.
+
+## Required search extension
+
+The native worker explicitly loads the signed, engine- and platform-matched `extensions/fts.duckdb_extension` packaged resource (or staged development resource) before attaching the dictionary and disabling external access. Automatic extension installation and loading are disabled and configuration is locked. Schema and persisted BM25 probes must pass before readiness. An installed extension binary is not stored in the dictionary file. Missing or incompatible binaries are startup failures, not deferred query failures.
+
+Debug-only FTS maintenance is serialized by the database actor. Explicit index rebuild validates the replacement index before clearing `lexical_search_updates` in the same transaction. No automatic rebuild is performed. Transactional rebuild and packaged loading require native acceptance testing.

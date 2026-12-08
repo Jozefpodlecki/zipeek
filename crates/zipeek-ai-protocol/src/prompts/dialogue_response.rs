@@ -22,8 +22,17 @@ impl DialogueResponsePlan {
         if !matches!(choice_count, 2 | 3) {
             return Err("Complete the Chat requires two or three replies".to_owned());
         }
-        let vocabulary = available.iter().filter(|word| !word.trim().is_empty() && !word.chars().any(char::is_control)).take(18).cloned().collect();
-        Ok(Self { choice_count, vocabulary, seed })
+        let vocabulary = available
+            .iter()
+            .filter(|word| !word.trim().is_empty() && !word.chars().any(char::is_control))
+            .take(18)
+            .cloned()
+            .collect();
+        Ok(Self {
+            choice_count,
+            vocabulary,
+            seed,
+        })
     }
 
     pub fn messages(&self, grammar_focus: &str) -> Vec<serde_json::Value> {
@@ -49,7 +58,9 @@ impl DialogueResponsePlan {
             correct_translation: draft.correct_translation,
             explanation: draft.explanation,
         };
-        exercise.validate(self.choice_count).map_err(str::to_owned)?;
+        exercise
+            .validate(self.choice_count)
+            .map_err(str::to_owned)?;
         Ok(exercise)
     }
 }
@@ -60,9 +71,11 @@ mod tests {
 
     fn draft() -> DialogueResponseDraft {
         DialogueResponseDraft {
-            speaker_text: "你想喝什么？".into(), correct_response: "我想喝茶。".into(),
+            speaker_text: "你想喝什么？".into(),
+            correct_response: "我想喝茶。".into(),
             distractors: vec!["我昨天去学校。".into(), "苹果很甜。".into()],
-            correct_translation: "I would like tea.".into(), explanation: "The question asks what to drink.".into(),
+            correct_translation: "I would like tea.".into(),
+            explanation: "The question asks what to drink.".into(),
         }
     }
 
@@ -75,7 +88,10 @@ mod tests {
                 input.distractors.truncate(usize::from(count - 1));
                 let exercise = plan.build(input).unwrap();
                 assert_eq!(exercise.choices.len(), usize::from(count));
-                assert_eq!(exercise.choices[usize::from(exercise.correct_index)], "我想喝茶。");
+                assert_eq!(
+                    exercise.choices[usize::from(exercise.correct_index)],
+                    "我想喝茶。"
+                );
             }
         }
     }
@@ -99,7 +115,17 @@ mod tests {
         let plan = DialogueResponsePlan::new(2, &["电影".into()], 1).unwrap();
         let messages = plan.messages("打算 + verb");
         assert!(messages[1]["content"].as_str().unwrap().contains("电影"));
-        assert!(messages[1]["content"].as_str().unwrap().contains("打算 + verb"));
-        assert!(messages[1]["content"].as_str().unwrap().contains("exactly 1 distinct distractors"));
+        assert!(
+            messages[1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("打算 + verb")
+        );
+        assert!(
+            messages[1]["content"]
+                .as_str()
+                .unwrap()
+                .contains("exactly 1 distinct distractors")
+        );
     }
 }

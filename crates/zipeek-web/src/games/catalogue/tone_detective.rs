@@ -281,7 +281,7 @@ pub fn tone_detective_page() -> Html {
                             html! {
                                 <p
                                     role="alert"
-                                    class="text-sm text-red-400"
+                                    class="text-sm text-danger"
                                 >
                                     {error}
                                 </p>

@@ -1,5 +1,5 @@
-use serde_json::Value;
 use crate::tool_calling::{MAX_TOOL_ARGUMENT_BYTES, ToolContractError};
+use serde_json::Value;
 
 const KEYS: &[&str] = &[
     "type",

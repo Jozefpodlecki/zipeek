@@ -1,13 +1,13 @@
 mod database_tests {
     use super::super::*;
-    use zipeek_db::native::{Environment, Parameters, StorageLocation};
-    use zipeek_db::native::learning::NativeLearningRepository;
     use serde_json::Value;
     use std::env::temp_dir;
     use std::fs::remove_file;
     use std::process::id;
     use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
+    use zipeek_db::native::learning::NativeLearningRepository;
+    use zipeek_db::native::{Environment, Parameters, StorageLocation};
     #[test]
     fn parses_actual_dictionary_storage_tags() {
         assert_eq!(
@@ -25,7 +25,12 @@ mod database_tests {
     fn parameters_are_bound_as_data_and_reject_mismatch() {
         let connection = memory_connection().unwrap();
         let value = "a'b; -- ?";
-        let rows = execute_json(&connection, "SELECT ? AS value", &[Value::String(value.into())]).unwrap();
+        let rows = execute_json(
+            &connection,
+            "SELECT ? AS value",
+            &[Value::String(value.into())],
+        )
+        .unwrap();
         assert_eq!(rows[0]["value"].as_str(), Some(value));
         assert!(execute_json(&connection, "SELECT ?", &[]).is_err());
         assert!(execute_json(&connection, "SELECT 1", &[Value::Null]).is_err());
@@ -58,7 +63,7 @@ mod database_tests {
                 .as_nanos()
         ));
         {
-            let dictionary = open_dictionary_connection(&path, true).unwrap();
+            let dictionary = attach_dictionary(memory_connection().unwrap(), &path, true).unwrap();
             dictionary
                 .execute("CREATE TABLE access_probe(value INTEGER)", Parameters::None)
                 .unwrap();
@@ -66,14 +71,11 @@ mod database_tests {
                 .execute("INSERT INTO access_probe VALUES (42)", Parameters::None)
                 .unwrap();
             assert!(execute_json(&dictionary, "DELETE FROM access_probe", &[]).is_err());
-            dictionary
-                .execute("CHECKPOINT", Parameters::None)
-                .unwrap();
+            dictionary.execute("CHECKPOINT", Parameters::None).unwrap();
         }
         {
-            let dictionary = open_dictionary_connection(&path, false).unwrap();
-            let rows = execute_json(&dictionary, "SELECT value FROM access_probe", &[])
-                .unwrap();
+            let dictionary = attach_dictionary(memory_connection().unwrap(), &path, false).unwrap();
+            let rows = execute_json(&dictionary, "SELECT value FROM access_probe", &[]).unwrap();
             assert_eq!(rows[0]["value"].as_u64(), Some(42));
             assert!(
                 dictionary
@@ -235,6 +237,70 @@ mod database_tests {
     }
 
     #[test]
+    #[ignore = "requires the pinned signed FTS resource; run cargo make prepare-native-duckdb first"]
+    fn packaged_fts_works_after_dictionary_reopen_with_external_access_disabled() {
+        use super::super::{connections::open_dictionary_connection, fts};
+        use std::path::PathBuf;
+        let extension = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("binaries/extensions/fts.duckdb_extension");
+        assert!(
+            extension.is_file(),
+            "Prepare the native FTS resource before this test"
+        );
+        let path = temp_dir().join(format!(
+            "zipeek-fts-{}-{}.duckdb",
+            id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+        ));
+        {
+            let dictionary = open_dictionary_connection(&path, true, Some(&extension)).unwrap();
+            for sql in [
+                "CREATE TABLE word_search_documents (word_id INTEGER PRIMARY KEY, english_text VARCHAR NOT NULL)",
+                "CREATE TABLE lexical_search_updates (word_id INTEGER PRIMARY KEY)",
+                "INSERT INTO word_search_documents VALUES (1, 'language learning'), (2, 'blood pressure')",
+                "PRAGMA create_fts_index('word_search_documents', 'word_id', 'english_text', stemmer = 'english', stopwords = 'none')",
+                "CHECKPOINT",
+            ] {
+                dictionary.execute(sql, Parameters::None).unwrap();
+            }
+        }
+        {
+            let dictionary = open_dictionary_connection(&path, false, Some(&extension)).unwrap();
+            fts::validate(&dictionary).unwrap();
+            let rows = execute_json(&dictionary, "SELECT fts_main_word_search_documents.match_bm25(1, 'language') IS NOT NULL AS matched", &[]).unwrap();
+            assert_eq!(rows[0]["matched"].as_bool(), Some(true));
+            let settings = execute_json(&dictionary, "SELECT current_setting('enable_external_access') AS external_access, current_setting('autoinstall_known_extensions') AS autoinstall, current_setting('autoload_known_extensions') AS autoload", &[]).unwrap();
+            for key in ["external_access", "autoinstall", "autoload"] {
+                assert_eq!(settings[0][key].as_bool(), Some(false));
+            }
+            assert!(
+                dictionary
+                    .execute("SET enable_external_access = true", Parameters::None)
+                    .is_err()
+            );
+        }
+        #[cfg(debug_assertions)]
+        {
+            let dictionary = open_dictionary_connection(&path, true, Some(&extension)).unwrap();
+            dictionary.execute("UPDATE word_search_documents SET english_text = 'mandarin vocabulary' WHERE word_id = 1", Parameters::None).unwrap();
+            dictionary
+                .execute(
+                    "INSERT INTO lexical_search_updates VALUES (1)",
+                    Parameters::None,
+                )
+                .unwrap();
+            fts::rebuild(&dictionary).unwrap();
+            let rows = execute_json(&dictionary, "SELECT fts_main_word_search_documents.match_bm25(1, 'mandarin') IS NOT NULL AS matched, (SELECT count(*) FROM lexical_search_updates) AS dirty", &[]).unwrap();
+            assert_eq!(rows[0]["matched"].as_bool(), Some(true));
+            assert_eq!(rows[0]["dirty"].as_u64(), Some(0));
+        }
+        remove_file(path).unwrap();
+    }
+
+    #[test]
     fn rejects_non_select_sql() {
         assert!(read_only_query("DELETE FROM lexical_entries").is_err());
         assert!(read_only_query("SELECT 1; DROP TABLE lexical_entries").is_err());
@@ -270,6 +336,13 @@ mod ipc_error_tests {
 
     #[test]
     fn database_errors_serialize_as_structured_rejections() {
+        assert_eq!(
+            serde_json::to_value(DatabaseError::ExtensionUnavailable(
+                "missing signed FTS".into()
+            ))
+            .unwrap(),
+            serde_json::json!({"kind":"extension_unavailable","details":"missing signed FTS"}),
+        );
         assert_eq!(
             serde_json::to_value(DatabaseError::WorkerUnavailable).expect("serialize"),
             serde_json::json!({"kind": "worker_unavailable"}),

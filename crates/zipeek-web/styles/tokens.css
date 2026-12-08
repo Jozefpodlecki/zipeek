@@ -22,6 +22,13 @@
     --color-raised: var(--raised);
     --color-line: var(--border);
     --color-ink: var(--text);
+    --color-danger: var(--feedback-danger);
+    --color-danger-surface: color-mix(in srgb, var(--feedback-danger) 7%, var(--surface));
+    --color-danger-border: color-mix(in srgb, var(--feedback-danger) 30%, var(--border));
+    --color-warning: var(--feedback-warning);
+    --color-warning-surface: color-mix(in srgb, var(--feedback-warning) 8%, var(--surface));
+    --color-success: var(--feedback-success);
+    --color-info: var(--accent);
     --color-muted: var(--muted);
     --color-ui-secondary: var(--text-secondary);
     --color-ui-tertiary: var(--text-tertiary);
@@ -42,6 +49,9 @@
 
 :root {
     color-scheme: light;
+    --feedback-danger: #a13d4b;
+    --feedback-warning: #8a5b19;
+    --feedback-success: #28704c;
     --practice-exercise-rest: var(--raised);
     --practice-exercise-hover: color-mix(in srgb, var(--raised) 82%, var(--brand-action) 18%);
     --mosaic-cover: #e8eff2;
@@ -86,6 +96,9 @@
 
 :root.dark {
     color-scheme: dark;
+    --feedback-danger: #e7a2ac;
+    --feedback-warning: #e8c17a;
+    --feedback-success: #8ad5af;
     --hanzi-board-guide: color-mix(in srgb, var(--text) 20%, transparent);
     --hanzi-board-cue: color-mix(in srgb, var(--accent) 76%, var(--text) 24%);
     --practice-exercise-rest: var(--raised);

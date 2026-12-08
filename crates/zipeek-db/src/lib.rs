@@ -5,9 +5,9 @@
 
 pub mod contracts;
 pub mod dictionary;
-pub mod refinement;
 mod evidence_summary;
 pub mod query_export;
+pub mod refinement;
 
 pub use evidence_summary::{EvidenceError, PracticeOutcomeSummary};
 

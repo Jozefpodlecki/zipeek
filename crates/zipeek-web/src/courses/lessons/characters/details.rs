@@ -86,10 +86,10 @@ pub fn character_details(props: &DetailsProps) -> Html {
                     <p role="status" class="text-sm text-muted">{message}</p>
                 }
                 if let Some(message) = props.state.error() {
-                    <p role="alert" class="text-sm text-red-500">{message}</p>
+                    <p role="alert" class="text-sm text-danger">{message}</p>
                 }
                 if let Err(message) = &props.state.sets {
-                    <p role="alert" class="text-sm text-red-500">{message}</p>
+                    <p role="alert" class="text-sm text-danger">{message}</p>
                 }
             </div>
         </aside>

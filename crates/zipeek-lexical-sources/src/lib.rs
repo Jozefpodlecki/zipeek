@@ -6,11 +6,9 @@ mod kaikki;
 mod provider;
 mod tools;
 
-use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicBool, AtomicU64, Ordering},
-    },
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, AtomicU64, Ordering},
 };
 
 use tokio::sync::{Mutex, Semaphore};
@@ -18,12 +16,12 @@ use tokio::sync::{Mutex, Semaphore};
 pub use baidu::BaiduMode;
 pub use config::{SourceConfig, SourceStatus};
 pub use error::SourceError;
-pub use provider::{LookupRequest, Provider};
 pub use evidence::{
-    BaiduEvidence, Evidence, EvidenceEntry, ExampleEvidence, KaikkiEvidence,
-    KaikkiSenseEvidence, LanguageScope, LookupOrigin, MatchKind, ReadingEvidence, RelationEvidence,
+    BaiduEvidence, Evidence, EvidenceEntry, ExampleEvidence, KaikkiEvidence, KaikkiSenseEvidence,
+    LanguageScope, LookupOrigin, MatchKind, ReadingEvidence, RelationEvidence,
 };
 pub use kaikki::{IndexManifest, IndexStatus};
+pub use provider::{LookupRequest, Provider};
 pub use tools::{register_lookup_tool, register_observed_lookup_tool};
 
 use baidu::BaiduSource;
@@ -60,7 +58,13 @@ impl LexicalSources {
             let kaikki = if this.0.indexing.load(Ordering::Relaxed) {
                 IndexStatus::Indexing {
                     bytes_indexed: this.0.bytes_indexed.load(Ordering::Relaxed),
-                    source_bytes: this.0.config.kaikki_path.as_ref().and_then(|path| std::fs::metadata(path).ok()).map(|metadata| metadata.len()),
+                    source_bytes: this
+                        .0
+                        .config
+                        .kaikki_path
+                        .as_ref()
+                        .and_then(|path| std::fs::metadata(path).ok())
+                        .map(|metadata| metadata.len()),
                 }
             } else if let Some(path) = &this.0.config.kaikki_path {
                 KaikkiIndex::status(path, &this.0.config.cache_dir.join("kaikki"))?
@@ -81,7 +85,12 @@ impl LexicalSources {
         let this = self.clone();
         tokio::task::spawn_blocking(move || {
             let _guard = guard;
-            let path = this.0.config.kaikki_path.as_ref().ok_or(SourceError::MissingSource)?;
+            let path = this
+                .0
+                .config
+                .kaikki_path
+                .as_ref()
+                .ok_or(SourceError::MissingSource)?;
             this.0.bytes_indexed.store(0, Ordering::Relaxed);
             this.0.indexing.store(true, Ordering::Relaxed);
             let _active = IndexingGuard(&this.0.indexing);
@@ -101,12 +110,22 @@ impl LexicalSources {
         match request.provider {
             Provider::BaiduHanyu => self.0.baidu.lookup(&query).await,
             Provider::Kaikki => {
-                let permit = self.0.lookup_gate.clone().acquire_owned().await
+                let permit = self
+                    .0
+                    .lookup_gate
+                    .clone()
+                    .acquire_owned()
+                    .await
                     .map_err(|error| SourceError::Worker(error.to_string()))?;
                 let this = self.clone();
                 tokio::task::spawn_blocking(move || {
                     let _permit = permit;
-                    let path = this.0.config.kaikki_path.as_ref().ok_or(SourceError::MissingSource)?;
+                    let path = this
+                        .0
+                        .config
+                        .kaikki_path
+                        .as_ref()
+                        .ok_or(SourceError::MissingSource)?;
                     let index = KaikkiIndex::open(path, &this.0.config.cache_dir.join("kaikki"))?;
                     index.lookup(&query)
                 })

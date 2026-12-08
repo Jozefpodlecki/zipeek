@@ -165,9 +165,7 @@ impl PreparationRequest {
             | ExerciseConfiguration::StoryBuilder(_)
             | ExerciseConfiguration::ReadingComprehension(_)
             | ExerciseConfiguration::ConversationPractice(_)
-            | ExerciseConfiguration::DialogueResponse(_) => {
-                Self::Direct(DirectExercise::Generated)
-            }
+            | ExerciseConfiguration::DialogueResponse(_) => Self::Direct(DirectExercise::Generated),
             ExerciseConfiguration::WriteHanzi(_) => Self::Direct(DirectExercise::WriteHanzi),
             ExerciseConfiguration::BuildHanzi(_) => Self::Direct(DirectExercise::BuildHanzi),
             ExerciseConfiguration::ListeningChoice(options) => {

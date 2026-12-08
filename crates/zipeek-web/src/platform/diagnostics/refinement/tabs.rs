@@ -1,6 +1,6 @@
+use super::BUTTON;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use super::BUTTON;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {

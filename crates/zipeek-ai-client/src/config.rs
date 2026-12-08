@@ -3,8 +3,9 @@ use reqwest::Url;
 use crate::AiClientError;
 
 pub(super) fn chat_url(endpoint: &str, api_key: &str) -> Result<Url, AiClientError> {
-    let mut url = Url::parse(endpoint.trim())
-        .map_err(|_| AiClientError::Message("Enter a valid AI endpoint URL in Settings".to_owned()))?;
+    let mut url = Url::parse(endpoint.trim()).map_err(|_| {
+        AiClientError::Message("Enter a valid AI endpoint URL in Settings".to_owned())
+    })?;
     if !matches!(url.scheme(), "http" | "https") {
         return Err(AiClientError::Message(
             "AI endpoint must use HTTP or HTTPS".to_owned(),

@@ -46,7 +46,8 @@
     "active": true,
     "resources": {
       "binaries/duckdb.dll": "duckdb.dll",
-      "binaries/dictionary/hanzi.duckdb": "dictionary/hanzi.duckdb"
+      "binaries/dictionary/hanzi.duckdb": "dictionary/hanzi.duckdb",
+      "binaries/extensions/fts.duckdb_extension": "extensions/fts.duckdb_extension"
     },
     "targets": [
       "nsis"

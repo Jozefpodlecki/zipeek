@@ -40,7 +40,7 @@ pub fn character_explorer(props: &ExplorerProps) -> Html {
                 </div>
             </div>
             if let Some(message) = state.error() {
-                <p role="alert" class="mt-3 text-sm text-red-500">{message}</p>
+                <p role="alert" class="mt-3 text-sm text-danger">{message}</p>
             } else if let Some(page) = data {
                 <div class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(2.25rem,1fr))] gap-1" aria-label="Characters in selected collection">
                     {for page.characters.iter().map(|item| html! {

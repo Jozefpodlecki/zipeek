@@ -168,7 +168,9 @@ impl ExerciseConfiguration {
         match self {
             Self::StoryBuilder(settings) => Some(settings.0),
             Self::ReadingComprehension(settings) => Some(settings.0),
-            Self::ConversationPractice(settings) | Self::DialogueResponse(settings) => Some(settings.0),
+            Self::ConversationPractice(settings) | Self::DialogueResponse(settings) => {
+                Some(settings.0)
+            }
             _ => None,
         }
     }
@@ -196,9 +198,10 @@ impl ExerciseConfiguration {
             "reading-comprehension" => Self::ReadingComprehension(
                 ReadingComprehensionConfiguration(NarrativeSettings::default(), Default::default()),
             ),
-            "dialogue-response" => Self::DialogueResponse(
-                ConversationPracticeConfiguration(NarrativeSettings::default(), Default::default()),
-            ),
+            "dialogue-response" => Self::DialogueResponse(ConversationPracticeConfiguration(
+                NarrativeSettings::default(),
+                Default::default(),
+            )),
             "conversation-practice" => Self::ConversationPractice(
                 ConversationPracticeConfiguration(NarrativeSettings::default(), Default::default()),
             ),

@@ -223,3 +223,7 @@ Specific user-reported issues remain in the [issue library](../issues/OPEN.md). 
 R816 WIP follow-up on the user-formatted source snapshot: Simulator Timing controls virtual session spacing and optional rehearsal revisit bounds; default historical scheduling remains unchanged. Execution report retains failed progress and exposes failure code and technical detail. Bulk insert parameter/payload limits mitigate a reported DuckDB WASM trap; actual root cause and recovery are unverified. Knowledge Points durable integration and the deferred Chinese Map work remain outstanding.
 
 Historical verification checkpoint (superseded by Simulator consolidation): the preceding browser audit reused a single history-lock-owned session for grouped exact readback. That exhaustive audit is no longer part of normal execution.
+
+## Latest R816 WIP: FTS readiness and feedback
+
+`zipeek-R816-WIP-fts-readiness-feedback-20261208-174710.zip` adds packaged FTS initialization, typed search readiness failures, semantic feedback, and debug index diagnostics/rebuild. Native and WASM compilation, offline startup, index rebuild and UI acceptance are pending; see root RELEASE_NOTES.md.

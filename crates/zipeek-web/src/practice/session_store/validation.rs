@@ -83,7 +83,10 @@ impl PracticeSession {
                                 "reading-comprehension",
                                 ExerciseConfiguration::ReadingComprehension(options),
                             ) => options.0.validate().is_err() || !options.1.valid(),
-                            ("dialogue-response", ExerciseConfiguration::DialogueResponse(options)) => options.0.validate().is_err() || !options.1.valid(),
+                            (
+                                "dialogue-response",
+                                ExerciseConfiguration::DialogueResponse(options),
+                            ) => options.0.validate().is_err() || !options.1.valid(),
                             (
                                 "conversation-practice",
                                 ExerciseConfiguration::ConversationPractice(options),
@@ -251,7 +254,9 @@ impl PracticeSession {
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|configuration| match configuration {
-                                ExerciseConfiguration::DialogueResponse(options) => content.validate(options.0.chat_choices).is_err(),
+                                ExerciseConfiguration::DialogueResponse(options) => {
+                                    content.validate(options.0.chat_choices).is_err()
+                                }
                                 _ => true,
                             }),
                         Ok(GeneratedInstance::ConversationPractice { content }) => self

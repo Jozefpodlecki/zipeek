@@ -18,6 +18,12 @@ pub enum TauriError {
         command: &'static str,
         details: String,
     },
+    #[error("Tauri command {command} failed ({kind}): {details}")]
+    Rejected {
+        command: &'static str,
+        kind: String,
+        details: String,
+    },
     #[error("Tauri IPC returned an unexpected response for {0}")]
     InvalidResponse(&'static str),
     #[error("Tauri response decoding failed: {0}")]
@@ -28,6 +34,24 @@ pub enum TauriError {
 struct IpcError {
     kind: String,
     details: Option<String>,
+}
+
+impl TauriError {
+    pub fn rejection(command: &'static str, value: JsValue) -> Self {
+        if let Ok(error) = serde_wasm_bindgen::from_value::<IpcError>(value.clone()) {
+            return Self::Rejected {
+                command,
+                details: error
+                    .details
+                    .unwrap_or_else(|| error.kind.replace('_', " ")),
+                kind: error.kind,
+            };
+        }
+        Self::Invocation {
+            command,
+            details: message(value),
+        }
+    }
 }
 
 pub fn message(value: JsValue) -> String {

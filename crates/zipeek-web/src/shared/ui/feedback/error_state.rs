@@ -29,7 +29,7 @@ pub fn error_state(props: &ErrorStateProps) -> Html {
             data-error-code={error.code}
         >
             <div
-                class="flex size-12 items-center justify-center rounded-full bg-raised text-accent"
+                class="flex size-12 items-center justify-center rounded-full bg-danger-surface text-danger"
                 aria-hidden="true"
             >
                 <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="26px" height="26px" />

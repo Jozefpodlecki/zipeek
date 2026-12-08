@@ -39,4 +39,3 @@ impl From<reqwest::Error> for SourceError {
         Self::Transport(error.without_url())
     }
 }
-

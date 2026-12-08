@@ -3,11 +3,23 @@ mod session;
 mod state;
 mod tools;
 
-use std::{sync::{Arc, Condvar, Mutex}, thread};
+use std::{
+    sync::{Arc, Condvar, Mutex},
+    thread,
+};
 use tokio::sync::watch;
-use zipeek_db::refinement::{EnqueueResult, HistoryRequest, RefinementError, RefinementHistory, RefinementStatus, WorkerConfig, WorkerPhase, WorkerStatus};
+use zipeek_db::refinement::{
+    EnqueueResult, HistoryRequest, RefinementError, RefinementHistory, RefinementStatus,
+    WorkerConfig, WorkerPhase, WorkerStatus,
+};
 
-use crate::{database::NativeDatabase, services::{ai::{NativeAi, InferenceGate}, lexical_sources::NativeLexicalSources}};
+use crate::{
+    database::NativeDatabase,
+    services::{
+        ai::{InferenceGate, NativeAi},
+        lexical_sources::NativeLexicalSources,
+    },
+};
 use state::Control;
 
 #[derive(Clone)]
@@ -22,25 +34,44 @@ struct Inner {
 }
 
 impl NativeRefinement {
-    pub fn new(database: NativeDatabase, sources: NativeLexicalSources, gate: Arc<InferenceGate>) -> Self {
+    pub fn new(
+        database: NativeDatabase,
+        sources: NativeLexicalSources,
+        gate: Arc<InferenceGate>,
+    ) -> Self {
         Self(Arc::new(Inner {
-            database, sources, gate,
+            database,
+            sources,
+            gate,
             control: Mutex::new(Control::default()),
             stopped: Condvar::new(),
         }))
     }
 
     fn control(&self) -> std::sync::MutexGuard<'_, Control> {
-        self.0.control.lock().unwrap_or_else(|error| error.into_inner())
+        self.0
+            .control
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
     }
 
     pub fn start(&self, config: WorkerConfig) -> Result<WorkerStatus, RefinementError> {
         let mut control = self.control();
-        if control.closing { return Err(RefinementError::Unavailable); }
-        if control.active() { return Ok(control.status.clone()); }
-        NativeAi::validate_refinement_endpoint(&config.endpoint, &config.key).map_err(|error| RefinementError::Invalid(error.to_string()))?;
-        if config.model.trim().is_empty() || config.model.len() > 256 || !(4096..=131072).contains(&config.context_tokens) {
-            return Err(RefinementError::Invalid("Configure an AI model and a context window between 4096 and 131072 tokens".into()));
+        if control.closing {
+            return Err(RefinementError::Unavailable);
+        }
+        if control.active() {
+            return Ok(control.status.clone());
+        }
+        NativeAi::validate_refinement_endpoint(&config.endpoint, &config.key)
+            .map_err(|error| RefinementError::Invalid(error.to_string()))?;
+        if config.model.trim().is_empty()
+            || config.model.len() > 256
+            || !(4096..=131072).contains(&config.context_tokens)
+        {
+            return Err(RefinementError::Invalid(
+                "Configure an AI model and a context window between 4096 and 131072 tokens".into(),
+            ));
         }
         let (cancel, receiver) = watch::channel(false);
         control.status = WorkerStatus {
@@ -86,7 +117,11 @@ impl NativeRefinement {
     }
 
     pub fn wait_stopped(&self) {
-        let _guard = self.0.stopped.wait_while(self.control(), |control| control.active()).unwrap_or_else(|error| error.into_inner());
+        let _guard = self
+            .0
+            .stopped
+            .wait_while(self.control(), |control| control.active())
+            .unwrap_or_else(|error| error.into_inner());
     }
 
     pub fn worker_status(&self) -> WorkerStatus {
@@ -97,20 +132,37 @@ impl NativeRefinement {
         let queue = self.0.database.refinement_queue().await;
         let worker = self.control().status.clone();
         match queue {
-            Ok(queue) => RefinementStatus { worker, queue: Some(queue), queue_error: None },
-            Err(error) => RefinementStatus { worker, queue: None, queue_error: Some(error.to_string()) },
+            Ok(queue) => RefinementStatus {
+                worker,
+                queue: Some(queue),
+                queue_error: None,
+            },
+            Err(error) => RefinementStatus {
+                worker,
+                queue: None,
+                queue_error: Some(error.to_string()),
+            },
         }
     }
 
     pub async fn enqueue(&self, entry_id: u32) -> Result<EnqueueResult, RefinementError> {
-        if self.control().closing { return Err(RefinementError::Unavailable); }
+        if self.control().closing {
+            return Err(RefinementError::Unavailable);
+        }
         self.0.database.enqueue_refinement(entry_id, 100).await
     }
 
-    pub async fn history(&self, request: HistoryRequest) -> Result<RefinementHistory, RefinementError> {
+    pub async fn history(
+        &self,
+        request: HistoryRequest,
+    ) -> Result<RefinementHistory, RefinementError> {
         let status = self.0.database.refinement_queue().await?;
-        if !status.available { return Err(RefinementError::Unavailable); }
-        if !status.initialized { return Ok(RefinementHistory::default()); }
+        if !status.available {
+            return Err(RefinementError::Unavailable);
+        }
+        if !status.initialized {
+            return Ok(RefinementHistory::default());
+        }
         self.0.database.refinement_history(request).await
     }
 
@@ -118,4 +170,3 @@ impl NativeRefinement {
         self.control().event(stage, detail.into());
     }
 }
-

@@ -91,3 +91,7 @@ For WASM binary-size impact, retain the previous release's optimized `crates/zip
 CourseRepository, HanziRepository, PracticeRepository and SimulatorRepository own cheap Database clones. Focused domain hooks acquire the current ready database through the existing readiness provider. They do not introduce duplicate database contexts or borrowed repositories across asynchronous work. Dictionary-only consumers use the Dictionary service; generated grammar operations receive CourseRepository explicitly, vocabulary preparation receives PracticeRepository, and Simulator identity resolution receives both SimulatorRepository and CourseRepository.
 
 Diagnostics retain the bounded SELECT guard, validated identifiers and streaming export limits. Query-export and UTF-8 failures retain their typed causes. Column ordinals must decode to positive supported integers. Dictionary row conversions preserve typed ID, HSK, frequency and part-of-speech errors through the adapter.
+
+## Search readiness
+
+The browser dictionary readiness check also executes a bounded BM25 probe, so a failed FTS initialization is reported before ordinary dictionary searches. Native resource preparation is separate from browser extension loading.

@@ -14,7 +14,9 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn StdError>> {
     app.manage(NativeAi::new());
     #[cfg(debug_assertions)]
     {
-        use crate::services::{lexical_sources::NativeLexicalSources, refinement::NativeRefinement};
+        use crate::services::{
+            lexical_sources::NativeLexicalSources, refinement::NativeRefinement,
+        };
         let sources = NativeLexicalSources::new(app.handle());
         sources.start_optional_indexing();
         app.manage(NativeRefinement::new(

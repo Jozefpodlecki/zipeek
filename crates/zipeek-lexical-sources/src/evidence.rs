@@ -159,5 +159,9 @@ pub fn bounded_optional(value: Option<&str>) -> Option<String> {
 }
 
 pub fn bounded_strings(values: &[String], limit: usize) -> Vec<String> {
-    values.iter().take(limit).map(|value| bounded_text(value)).collect()
+    values
+        .iter()
+        .take(limit)
+        .map(|value| bounded_text(value))
+        .collect()
 }

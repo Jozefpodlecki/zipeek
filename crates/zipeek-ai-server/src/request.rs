@@ -110,12 +110,16 @@ pub(super) fn validate_request(
             } else {
                 // Custom schemas are owned by the calling application, not the inference server.
                 // Preserve exact contracts for all reserved built-in names.
-                if name.is_empty() || name.len() > 64 || !name.bytes().all(|byte| {
-                    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')
-                }) {
+                if name.is_empty()
+                    || name.len() > 64
+                    || !name
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+                {
                     return Err("invalid response_format schema name".into());
                 }
-                let schema = value.get("json_schema")
+                let schema = value
+                    .get("json_schema")
                     .and_then(|format| format.get("schema"))
                     .ok_or_else(|| "response_format requires a schema".to_owned())?;
                 if !valid_structured_format(value, name, schema)
@@ -221,9 +225,11 @@ mod tests {
         let schema = json!({"type":"object","properties":{
             "score":{"type":["integer","null"],"minimum":1,"maximum":10}
         },"required":["score"],"additionalProperties":false});
-        let format = |name: &str, schema: Value| json!({"type":"json_schema","json_schema":{
-            "name":name,"strict":true,"schema":schema
-        }});
+        let format = |name: &str, schema: Value| {
+            json!({"type":"json_schema","json_schema":{
+                "name":name,"strict":true,"schema":schema
+            }})
+        };
         let mut raw = completion("fixture");
         raw.response_format = Some(format("vocabulary_difficulty", schema.clone()));
         let (parsed, _) = validate_request(raw, "fixture").unwrap();
@@ -233,7 +239,10 @@ mod tests {
         raw.response_format = Some(format("matching", schema));
         assert!(validate_request(raw, "fixture").is_err());
         let mut raw = completion("fixture");
-        raw.response_format = Some(format("custom", json!({"type":"object","$ref":"https://example.invalid/schema"})));
+        raw.response_format = Some(format(
+            "custom",
+            json!({"type":"object","$ref":"https://example.invalid/schema"}),
+        ));
         assert!(validate_request(raw, "fixture").is_err());
     }
 

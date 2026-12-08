@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use crate::shared::ui::InlineError;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlInputElement, Node};
@@ -226,10 +227,7 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                             </div>
                         },
                         Some(Err(error)) => html! {
-                            <div class="space-y-2 p-2 text-sm" role="alert">
-                                <p>{error.to_string()}</p>
-                                <button type="button" onclick={retry.clone()} class="text-accent">{"Retry"}</button>
-                            </div>
+                            <InlineError message="Dictionary filters unavailable" code="DICTIONARY_FILTERS" details={error.to_string()} on_retry={Some(retry.clone())} />
                         },
                         Some(Ok(_)) if choices.is_empty() => html! { <p role="status" class="p-2 text-xs text-muted">{"No matching filters"}</p> },
                         Some(Ok(_)) => html! {

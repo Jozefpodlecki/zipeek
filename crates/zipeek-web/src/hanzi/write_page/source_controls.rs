@@ -31,7 +31,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                 None => html! {
                 <p
                     role="alert"
-                    class="text-sm text-red-500"
+                    class="text-sm text-danger"
                 >
                     {"Saved Word Sets could not be read."}
                 </p>},

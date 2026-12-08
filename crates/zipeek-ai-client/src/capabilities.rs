@@ -27,7 +27,10 @@ pub struct ProviderCapabilities {
 }
 
 impl ProviderCapabilities {
-    pub fn configured(budget: ContextBudget, output_tokens: Option<u32>) -> Result<Self, AiClientError> {
+    pub fn configured(
+        budget: ContextBudget,
+        output_tokens: Option<u32>,
+    ) -> Result<Self, AiClientError> {
         budget.measure(&(), output_tokens.unwrap_or(2048))?;
         Ok(Self {
             configured_context_tokens: budget.window_tokens,

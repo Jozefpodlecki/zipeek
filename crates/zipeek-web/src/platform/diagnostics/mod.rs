@@ -1,7 +1,7 @@
 mod database_diagnostics;
+mod hooks;
 #[cfg(debug_assertions)]
 mod refinement;
-mod hooks;
 mod repository;
 
 use crate::platform::ai::use_ai_runtime;
@@ -89,7 +89,11 @@ pub fn debug_page() -> Html {
         .is_some();
 
     #[cfg(debug_assertions)]
-    let refinement = if desktop && *tab == DebugTab::Refinement { html! { <refinement::RefinementDiagnostics /> } } else { Html::default() };
+    let refinement = if desktop && *tab == DebugTab::Refinement {
+        html! { <refinement::RefinementDiagnostics /> }
+    } else {
+        Html::default()
+    };
     #[cfg(not(debug_assertions))]
     let refinement = Html::default();
     html! {

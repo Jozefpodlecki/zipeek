@@ -82,7 +82,7 @@ pub fn word_sets_page() -> Html {
                 Some(Err(error)) => html! {
                 <p
                     role="alert"
-                    class="text-sm text-red-500"
+                    class="text-sm text-danger"
                 >
                     {error}
                 </p>},

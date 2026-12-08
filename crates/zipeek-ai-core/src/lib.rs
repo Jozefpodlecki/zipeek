@@ -72,7 +72,10 @@ pub enum GenerationFormat {
     ReadingComprehension,
     ConversationPractice,
     DialogueResponse,
-    JsonSchema { name: String, schema_json: String },
+    JsonSchema {
+        name: String,
+        schema_json: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]

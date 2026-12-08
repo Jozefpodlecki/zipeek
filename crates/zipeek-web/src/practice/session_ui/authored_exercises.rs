@@ -189,7 +189,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                                 <Icon data={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
                             </button>
                             {if !answer.audio_error.is_empty() {
-                                html! { <p role="alert" class="text-sm text-red-600">{answer.audio_error.clone()}</p> }
+                                html! { <p role="alert" class="text-sm text-danger">{answer.audio_error.clone()}</p> }
                             } else { Html::default() }}
                         </div>
                     }

@@ -30,7 +30,12 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
         let text = props.content.speaker_text.clone();
         let audio_error = audio_error.clone();
         Callback::from(move |_: MouseEvent| {
-            audio_error.set(speech.speak_mandarin(&text).err().map(|error| error.to_string()));
+            audio_error.set(
+                speech
+                    .speak_mandarin(&text)
+                    .err()
+                    .map(|error| error.to_string()),
+            );
         })
     };
     let on_check = {
@@ -62,7 +67,12 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
         let text = props.content.choices[correct].clone();
         let audio_error = audio_error.clone();
         Callback::from(move |_: MouseEvent| {
-            audio_error.set(speech.speak_mandarin(&text).err().map(|error| error.to_string()));
+            audio_error.set(
+                speech
+                    .speak_mandarin(&text)
+                    .err()
+                    .map(|error| error.to_string()),
+            );
         })
     };
     html! {

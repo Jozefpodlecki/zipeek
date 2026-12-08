@@ -37,7 +37,9 @@ pub struct ToolCallAccumulator {
 impl ToolCallAccumulator {
     pub fn push(&mut self, delta: ToolCallDelta) -> Result<(), AiClientError> {
         if delta.index >= MAX_TOOL_CALLS {
-            return Err(AiClientError::Message("AI returned too many tool calls".into()));
+            return Err(AiClientError::Message(
+                "AI returned too many tool calls".into(),
+            ));
         }
         let call = self.calls.entry(delta.index).or_default();
         if let Some(id) = delta.id {
@@ -54,13 +56,17 @@ impl ToolCallAccumulator {
         }
         if let Some(name) = delta.function.name {
             if call.name.len().saturating_add(name.len()) > 64 {
-                return Err(AiClientError::Message("AI streamed an oversized tool name".into()));
+                return Err(AiClientError::Message(
+                    "AI streamed an oversized tool name".into(),
+                ));
             }
             call.name.push_str(&name);
         }
         if let Some(arguments) = delta.function.arguments {
             if call.arguments.len().saturating_add(arguments.len()) > MAX_TOOL_ARGUMENT_BYTES {
-                return Err(AiClientError::Message("AI streamed oversized tool arguments".into()));
+                return Err(AiClientError::Message(
+                    "AI streamed oversized tool arguments".into(),
+                ));
             }
             call.arguments.push_str(&arguments);
         }
@@ -78,12 +84,12 @@ impl ToolCallAccumulator {
                     ));
                 }
                 Ok(ToolCall {
-                    id: call
-                        .id
-                        .ok_or_else(|| AiClientError::Message("AI omitted a tool-call ID".into()))?,
-                    kind: call
-                        .kind
-                        .ok_or_else(|| AiClientError::Message("AI omitted the function tool type".into()))?,
+                    id: call.id.ok_or_else(|| {
+                        AiClientError::Message("AI omitted a tool-call ID".into())
+                    })?,
+                    kind: call.kind.ok_or_else(|| {
+                        AiClientError::Message("AI omitted the function tool type".into())
+                    })?,
                     function: CalledFunction {
                         name: call.name,
                         arguments: call.arguments,

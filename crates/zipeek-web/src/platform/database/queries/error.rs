@@ -12,6 +12,8 @@ pub enum DbError {
     Native(#[from] zipeek_services::ServiceError),
     #[error(transparent)]
     Bundle(#[from] zipeek_db::wasm::BaseBundleError),
+    #[error("Dictionary full-text search unavailable: {0}")]
+    SearchUnavailable(String),
     #[error("Dictionary is not ready; wait for readiness or retry initialization")]
     NotReady,
     #[error("{operation}: {message}")]

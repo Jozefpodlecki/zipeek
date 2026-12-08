@@ -21,10 +21,11 @@ pub fn technical_details(props: &Props) -> Html {
             let details = details.clone();
             let result = result.clone();
             spawn_local(async move {
-                let message = match zipeek_browser::clipboard::copy_hanzi(&clipboard, &details).await {
-                    Ok(_) => "Diagnostics copied",
-                    Err(_) => "Could not copy diagnostics",
-                };
+                let message =
+                    match zipeek_browser::clipboard::copy_hanzi(&clipboard, &details).await {
+                        Ok(_) => "Diagnostics copied",
+                        Err(_) => "Could not copy diagnostics",
+                    };
                 result.set(Some(message.into()));
             });
         })

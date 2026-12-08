@@ -112,79 +112,135 @@ impl NativeDatabase {
     }
 
     pub async fn initialize_refinement(&self) -> Result<(), RefinementError> {
-        self.refinement(RefinementRequest::Initialize).await.map(|_| ())
+        self.refinement(RefinementRequest::Initialize)
+            .await
+            .map(|_| ())
     }
 
     pub async fn refinement_queue(&self) -> Result<QueueStatus, RefinementError> {
         self.refinement_result(RefinementRequest::Status).await
     }
 
-    pub async fn claim_refinement(&self, max_attempts: u32) -> Result<Option<Claim>, RefinementError> {
-        self.refinement_result(RefinementRequest::Claim { max_attempts }).await
+    pub async fn claim_refinement(
+        &self,
+        max_attempts: u32,
+    ) -> Result<Option<Claim>, RefinementError> {
+        self.refinement_result(RefinementRequest::Claim { max_attempts })
+            .await
     }
 
     pub async fn refinement_entry(&self, entry_id: u32) -> Result<EntryEvidence, RefinementError> {
-        self.refinement_result(RefinementRequest::Entry { entry_id }).await
+        self.refinement_result(RefinementRequest::Entry { entry_id })
+            .await
     }
 
-    pub async fn enqueue_refinement(&self, entry_id: u32, priority: i32) -> Result<EnqueueResult, RefinementError> {
+    pub async fn enqueue_refinement(
+        &self,
+        entry_id: u32,
+        priority: i32,
+    ) -> Result<EnqueueResult, RefinementError> {
         self.refinement(RefinementRequest::Prepare).await?;
-        self.refinement_result(RefinementRequest::Enqueue { entry_id, priority }).await
+        self.refinement_result(RefinementRequest::Enqueue { entry_id, priority })
+            .await
     }
 
-    pub async fn refinement_history(&self, request: HistoryRequest) -> Result<RefinementHistory, RefinementError> {
+    pub async fn refinement_history(
+        &self,
+        request: HistoryRequest,
+    ) -> Result<RefinementHistory, RefinementError> {
         self.refinement_result(RefinementRequest::History {
             query: request.query,
             state: request.state,
             limit: request.limit,
             offset: request.offset,
-        }).await
+        })
+        .await
     }
 
-    pub async fn record_refinement_event(&self, claim: &Claim, stage: &str, payload: String) -> Result<(), RefinementError> {
+    pub async fn record_refinement_event(
+        &self,
+        claim: &Claim,
+        stage: &str,
+        payload: String,
+    ) -> Result<(), RefinementError> {
         self.refinement(RefinementRequest::Event {
             claim: claim.clone(),
             stage: stage.into(),
             payload,
-        }).await.map(|_| ())
+        })
+        .await
+        .map(|_| ())
     }
 
-    pub async fn commit_refinement(&self, claim: &Claim, changes: LexicalChangeSet, attribution: Attribution, latency_ms: u64) -> Result<(), RefinementError> {
+    pub async fn commit_refinement(
+        &self,
+        claim: &Claim,
+        changes: LexicalChangeSet,
+        attribution: Attribution,
+        latency_ms: u64,
+    ) -> Result<(), RefinementError> {
         self.refinement(RefinementRequest::Commit {
             claim: claim.clone(),
             changes,
             attribution,
             latency_ms,
-        }).await.map(|_| ())
+        })
+        .await
+        .map(|_| ())
     }
 
-    pub async fn finish_refinement(&self, claim: &Claim, state: JobOutcome, error: Option<String>, retry_after_ms: u64, latency_ms: u64) -> Result<(), RefinementError> {
+    pub async fn finish_refinement(
+        &self,
+        claim: &Claim,
+        state: JobOutcome,
+        error: Option<String>,
+        retry_after_ms: u64,
+        latency_ms: u64,
+    ) -> Result<(), RefinementError> {
         self.refinement(RefinementRequest::Finish {
             claim: claim.clone(),
             state,
             error,
             retry_after_ms,
             latency_ms,
-        }).await.map(|_| ())
+        })
+        .await
+        .map(|_| ())
     }
 
-    pub async fn research_dictionary(&self, kind: ResearchQuery, query: String) -> Result<Value, RefinementError> {
-        if query.trim().is_empty() || query.chars().count() > 128 || query.chars().any(char::is_control) {
-            return Err(RefinementError::Invalid("Research query must contain 1–128 characters without control characters".into()));
+    pub async fn research_dictionary(
+        &self,
+        kind: ResearchQuery,
+        query: String,
+    ) -> Result<Value, RefinementError> {
+        if query.trim().is_empty()
+            || query.chars().count() > 128
+            || query.chars().any(char::is_control)
+        {
+            return Err(RefinementError::Invalid(
+                "Research query must contain 1–128 characters without control characters".into(),
+            ));
         }
         match kind {
             ResearchQuery::Entries => {
-                let rows: Vec<LexicalSearchResult> = self.refinement_result(RefinementRequest::Search { query }).await?;
+                let rows: Vec<LexicalSearchResult> = self
+                    .refinement_result(RefinementRequest::Search { query })
+                    .await?;
                 serde_json::to_value(rows)
             }
             ResearchQuery::Categories => {
-                let rows: Vec<CategorySearchResult> = self.refinement_result(RefinementRequest::Categories { query }).await?;
+                let rows: Vec<CategorySearchResult> = self
+                    .refinement_result(RefinementRequest::Categories { query })
+                    .await?;
                 serde_json::to_value(rows)
             }
             ResearchQuery::Grammar => {
-                let rows: Vec<GrammarSearchResult> = self.refinement_result(RefinementRequest::Grammar { query }).await?;
+                let rows: Vec<GrammarSearchResult> = self
+                    .refinement_result(RefinementRequest::Grammar { query })
+                    .await?;
                 serde_json::to_value(rows)
             }
-        }.map_err(|error| RefinementError::Database(error.to_string()))
+        }
+        .map_err(|error| RefinementError::Database(error.to_string()))
     }
 }

@@ -31,14 +31,24 @@ pub(crate) fn read_dataset(directory: &Path) -> Result<DifficultyDataset> {
     }
     let calibration: DifficultyCalibration = read_json(&directory.join("calibration.json"))?;
     let assessments_path = directory.join("assessments.jsonl");
-    let assessments = if assessments_path.try_exists().map_err(|error| io_error(&assessments_path, error))? {
+    let assessments = if assessments_path
+        .try_exists()
+        .map_err(|error| io_error(&assessments_path, error))?
+    {
         read_records(&assessments_path)?
     } else {
         Vec::new()
     };
-    let dataset = DifficultyDataset { framework, levels, definitions, calibration, assessments };
+    let dataset = DifficultyDataset {
+        framework,
+        levels,
+        definitions,
+        calibration,
+        assessments,
+    };
     dataset.validate().map_err(|error| CompilerError::Input {
-        path: directory.to_path_buf(), reason: error.to_string(),
+        path: directory.to_path_buf(),
+        reason: error.to_string(),
     })?;
     Ok(dataset)
 }
@@ -52,9 +62,12 @@ pub(crate) fn write_dataset(directory: &Path, dataset: &DifficultyDataset) -> Re
         ("vocabulary.json", DifficultyEntity::Vocabulary),
         ("grammar.json", DifficultyEntity::Grammar),
     ] {
-        let definition = dataset.definition(entity).map_err(|error| CompilerError::Input {
-            path: directory.to_path_buf(), reason: error.to_string(),
-        })?;
+        let definition = dataset
+            .definition(entity)
+            .map_err(|error| CompilerError::Input {
+                path: directory.to_path_buf(),
+                reason: error.to_string(),
+            })?;
         write_json(&directory.join(name), definition)?;
     }
     write_json(&directory.join("calibration.json"), &dataset.calibration)?;
@@ -69,7 +82,11 @@ pub(crate) fn validate(directory: &Path) -> Result<()> {
     println!(
         "Difficulty methodology v{}: {} metrics, {} illustrative examples, {} assessments",
         dataset.framework.version,
-        dataset.definitions.iter().map(|definition| definition.metrics.len()).sum::<usize>(),
+        dataset
+            .definitions
+            .iter()
+            .map(|definition| definition.metrics.len())
+            .sum::<usize>(),
         dataset.calibration.examples.len(),
         dataset.assessments.len(),
     );

@@ -121,8 +121,12 @@ fn create_glyph(field: &Element, mode: AmbientMode, glyph: &Glyph) -> Result<Ele
         .ok_or_else(|| JsValue::from_str("Ambient field has no document"))?;
     let node = document.create_element("span")?;
     let class = match mode {
-        AmbientMode::Welcome => "absolute pointer-events-none font-welcome-hanzi whitespace-nowrap text-white select-none leading-none text-(length:--glyph-size) text-shadow-ambient opacity-0 motion-safe:animate-ambient-cycle motion-reduce:opacity-15 motion-reduce:-translate-x-1/2 motion-reduce:-translate-y-1/2",
-        AmbientMode::Practice => "absolute pointer-events-none font-welcome-hanzi whitespace-nowrap text-ink select-none leading-none text-(length:--glyph-size) [writing-mode:vertical-rl] opacity-0 motion-safe:animate-ambient-cycle motion-reduce:hidden",
+        AmbientMode::Welcome => {
+            "absolute pointer-events-none font-welcome-hanzi whitespace-nowrap text-white select-none leading-none text-(length:--glyph-size) text-shadow-ambient opacity-0 motion-safe:animate-ambient-cycle motion-reduce:opacity-15 motion-reduce:-translate-x-1/2 motion-reduce:-translate-y-1/2"
+        }
+        AmbientMode::Practice => {
+            "absolute pointer-events-none font-welcome-hanzi whitespace-nowrap text-ink select-none leading-none text-(length:--glyph-size) [writing-mode:vertical-rl] opacity-0 motion-safe:animate-ambient-cycle motion-reduce:hidden"
+        }
     };
     node.set_class_name(class);
     node.set_attribute("data-ambient-glyph", "")?;

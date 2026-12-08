@@ -183,7 +183,7 @@ pub fn listening_choice_page() -> Html {
                 <Icon data={if state.question.is_some() {IconData::LUCIDE_ARROW_RIGHT} else {IconData::LUCIDE_PLAY}} width="20" height="20" />
             </button>
             {if let Some(error) = &state.error {
-                html! { <p role="alert" class="text-sm text-red-400">{error}</p> }
+                html! { <p role="alert" class="text-sm text-danger">{error}</p> }
             } else { Html::default() }}
         </section>
     }

@@ -1,11 +1,15 @@
-use std::{env::var_os, fs::{create_dir_all, metadata}, path::{Path, PathBuf}};
+use super::query::execute_json;
 use serde::Deserialize;
+use std::{
+    env::var_os,
+    fs::{create_dir_all, metadata},
+    path::{Path, PathBuf},
+};
 use zipeek_db::contracts::validate_learning_snapshot_size;
 use zipeek_db::dictionary::DictionarySchema;
 use zipeek_db::learning::schema;
-use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
 use zipeek_db::native::learning::NativeLearningRepository;
-use super::query::execute_json;
+use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
 
 pub fn extract_storage_version(tags: &str) -> Option<&str> {
     let offset = tags.find("storage_version")?;
@@ -79,13 +83,17 @@ struct SchemaCheck {
 }
 
 pub fn validate_dictionary_schema(connection: &Connection) -> Result<(), String> {
-    for sql in [DictionarySchema::structure_query(), DictionarySchema::version_query()] {
+    for sql in [
+        DictionarySchema::structure_query(),
+        DictionarySchema::version_query(),
+    ] {
         let mut rows = execute_json(connection, &sql, &[])?;
         if rows.len() != 1 {
             return Err("Expected one dictionary schema validation result".into());
         }
         let result: SchemaCheck = serde_json::from_value(
-            rows.pop().ok_or("Dictionary schema validation result is missing")?,
+            rows.pop()
+                .ok_or("Dictionary schema validation result is missing")?,
         )
         .map_err(|error| error.to_string())?;
         DictionarySchema::validate(result.mismatches).map_err(|error| error.to_string())?;
@@ -93,8 +101,26 @@ pub fn validate_dictionary_schema(connection: &Connection) -> Result<(), String>
     Ok(())
 }
 
-pub fn open_dictionary_connection(path: &Path, writable: bool) -> Result<Connection, String> {
+pub fn open_dictionary_connection(
+    path: &Path,
+    writable: bool,
+    extension: Option<&Path>,
+) -> Result<Connection, super::DatabaseError> {
     let connection = memory_connection()?;
+    super::fts::load(&connection, extension)?;
+    let connection =
+        attach_dictionary(connection, path, writable).map_err(super::DatabaseError::Operation)?;
+    connection
+        .execute("SET lock_configuration = true", Parameters::None)
+        .map_err(|error| super::DatabaseError::Operation(error.to_string()))?;
+    Ok(connection)
+}
+
+pub(super) fn attach_dictionary(
+    connection: Connection,
+    path: &Path,
+    writable: bool,
+) -> Result<Connection, String> {
     let escaped = path.to_string_lossy().replace('\'', "''");
     let access = if writable { "" } else { "(READ_ONLY)" };
     connection
@@ -114,8 +140,12 @@ pub fn open_dictionary_connection(path: &Path, writable: bool) -> Result<Connect
 
 pub fn open_personal_connection(path: &Path) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
-        create_dir_all(parent)
-            .map_err(|error| format!("Create personal database directory {}: {error}", parent.display()))?;
+        create_dir_all(parent).map_err(|error| {
+            format!(
+                "Create personal database directory {}: {error}",
+                parent.display()
+            )
+        })?;
     }
     let connection = memory_connection()?;
     let escaped = path.to_string_lossy().replace('\'', "''");
@@ -148,4 +178,3 @@ pub fn checkpoint_personal(connection: &Connection) -> Result<(), String> {
         .map(|_| ())
         .map_err(|error| error.to_string())
 }
-

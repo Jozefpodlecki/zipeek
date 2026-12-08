@@ -496,7 +496,10 @@ fn resolve_references(
         .iter()
         .filter(|record| record.entry.is_none() && record.status != "invalid")
         .count();
-    summary.ambiguous_matches = raw.iter().filter(|record| record.status == "ambiguous").count();
+    summary.ambiguous_matches = raw
+        .iter()
+        .filter(|record| record.status == "ambiguous")
+        .count();
     Ok(())
 }
 

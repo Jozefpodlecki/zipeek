@@ -1,5 +1,5 @@
-use std::collections::BTreeSet;
 use serde::Deserialize;
+use std::collections::BTreeSet;
 
 #[derive(Deserialize)]
 pub struct RecordDto {
@@ -83,13 +83,18 @@ impl IndexRecord {
             keys.insert(self.word.as_str());
         }
         for form in &self.forms {
-            let script = form.tags.iter().any(|tag| {
-                matches!(tag.as_str(), "Traditional-Chinese" | "Simplified-Chinese")
-            });
+            let script = form
+                .tags
+                .iter()
+                .any(|tag| matches!(tag.as_str(), "Traditional-Chinese" | "Simplified-Chinese"));
             let only_orthographic = form.tags.iter().all(|tag| {
-                matches!(tag.as_str(), "Traditional-Chinese" | "Simplified-Chinese" | "alternative")
+                matches!(
+                    tag.as_str(),
+                    "Traditional-Chinese" | "Simplified-Chinese" | "alternative"
+                )
             });
-            if script && only_orthographic
+            if script
+                && only_orthographic
                 && crate::validated_query(&form.form).is_ok_and(|query| query == form.form.as_str())
             {
                 keys.insert(form.form.as_str());
@@ -98,4 +103,3 @@ impl IndexRecord {
         keys
     }
 }
-

@@ -4,8 +4,11 @@ use zipeek_ai_client::{CompletionOptions, ContextBudget, RealtimeReasoningMode};
 use zipeek_ai_tools::{ToolExecutionLimits, ToolSessionOptions};
 use zipeek_data_protocol::ModelProvenance;
 
-use crate::{digest::sha256_hex, error::{CompilerError, Result}};
 use super::super::{proposal::invalid, workflow::Stage};
+use crate::{
+    digest::sha256_hex,
+    error::{CompilerError, Result},
+};
 
 const PROVIDER: &str = "openai_compatible";
 
@@ -63,10 +66,15 @@ fn required(name: &str) -> Result<String> {
 }
 
 fn bounded(name: &str, min: u32, max: u32) -> Result<Option<u32>> {
-    optional(name)?.map(|value| {
-        value.parse::<u32>().ok().filter(|value| (min..=max).contains(value))
-            .ok_or_else(|| invalid(format!("{name} must be an integer from {min} to {max}")))
-    }).transpose()
+    optional(name)?
+        .map(|value| {
+            value
+                .parse::<u32>()
+                .ok()
+                .filter(|value| (min..=max).contains(value))
+                .ok_or_else(|| invalid(format!("{name} must be an integer from {min} to {max}")))
+        })
+        .transpose()
 }
 
 fn stage_model(name: &str) -> Result<Option<String>> {
@@ -79,7 +87,10 @@ fn stage_model(name: &str) -> Result<Option<String>> {
     Ok(model)
 }
 
-fn reasoning_mode(name: &str, inherited: Option<RealtimeReasoningMode>) -> Result<Option<RealtimeReasoningMode>> {
+fn reasoning_mode(
+    name: &str,
+    inherited: Option<RealtimeReasoningMode>,
+) -> Result<Option<RealtimeReasoningMode>> {
     match optional(name)?.as_deref() {
         None => Ok(inherited),
         Some("auto") => Ok(None),
@@ -110,7 +121,11 @@ impl ModelConfig {
         let enrichment_mode = match optional("ZIPEEK_REFINEMENT_ENRICHMENT")?.as_deref() {
             None | Some("deferred") => EnrichmentMode::Deferred,
             Some("inline") => EnrichmentMode::Inline,
-            _ => return Err(invalid("ZIPEEK_REFINEMENT_ENRICHMENT must be deferred or inline")),
+            _ => {
+                return Err(invalid(
+                    "ZIPEEK_REFINEMENT_ENRICHMENT must be deferred or inline",
+                ));
+            }
         };
         let concurrency = bounded("ZIPEEK_AI_CONCURRENCY", 1, 32)?.unwrap_or(4) as usize;
         let streaming = match optional("ZIPEEK_AI_STREAMING")?.as_deref() {
@@ -129,10 +144,12 @@ impl ModelConfig {
         };
         let max_total_bytes = bounded("ZIPEEK_AI_RESEARCH_CONTEXT_BYTES", 2048, 262144)?
             .unwrap_or(64 * 1024) as usize;
-        let max_result_bytes = bounded("ZIPEEK_AI_TOOL_RESULT_BYTES", 256, 65536)?
-            .unwrap_or(4 * 1024) as usize;
+        let max_result_bytes =
+            bounded("ZIPEEK_AI_TOOL_RESULT_BYTES", 256, 65536)?.unwrap_or(4 * 1024) as usize;
         if max_result_bytes > max_total_bytes {
-            return Err(invalid("ZIPEEK_AI_TOOL_RESULT_BYTES exceeds the research context byte budget"));
+            return Err(invalid(
+                "ZIPEEK_AI_TOOL_RESULT_BYTES exceeds the research context byte budget",
+            ));
         }
         let api_key = match env::var("ZIPEEK_AI_KEY") {
             Ok(value) => value,
@@ -154,10 +171,16 @@ impl ModelConfig {
             model,
             api_key,
             tool_limits: ToolExecutionLimits {
-                max_rounds: 6, max_calls: 8, max_result_bytes, max_total_bytes,
+                max_rounds: 6,
+                max_calls: 8,
+                max_result_bytes,
+                max_total_bytes,
             },
             tool_options: ToolSessionOptions {
-                streaming, reasoning, require_initial_tool, retry_empty_turn: true,
+                streaming,
+                reasoning,
+                require_initial_tool,
+                retry_empty_turn: true,
                 context_budget: Some(context_budget),
                 max_completion_tokens: tool_tokens,
             },
@@ -195,7 +218,10 @@ impl ModelConfig {
     }
 
     pub fn provenance_for(&self, stage: Stage) -> ModelProvenance {
-        ModelProvenance { provider: PROVIDER.into(), model: self.model_for(stage).to_owned() }
+        ModelProvenance {
+            provider: PROVIDER.into(),
+            model: self.model_for(stage).to_owned(),
+        }
     }
 
     pub fn provenance(&self) -> ModelProvenance {

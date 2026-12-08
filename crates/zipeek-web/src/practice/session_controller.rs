@@ -433,7 +433,10 @@ impl SessionController {
                     options.0 = exercise_options.narrative;
                     options.1 = exercise_options.narrative_patterns;
                 }
-                Some(ExerciseConfiguration::ConversationPractice(options) | ExerciseConfiguration::DialogueResponse(options)) => {
+                Some(
+                    ExerciseConfiguration::ConversationPractice(options)
+                    | ExerciseConfiguration::DialogueResponse(options),
+                ) => {
                     options.0 = exercise_options.narrative;
                     options.1 = exercise_options.narrative_patterns;
                 }

@@ -233,10 +233,14 @@ pub fn dialogue_response_draft() -> Value {
     JsonShape::object([
         ("speaker_text", JsonShape::string()),
         ("correct_response", JsonShape::string()),
-        ("distractors", JsonShape::bounded_array(JsonShape::string(), 1, 2)),
+        (
+            "distractors",
+            JsonShape::bounded_array(JsonShape::string(), 1, 2),
+        ),
         ("correct_translation", JsonShape::string()),
         ("explanation", JsonShape::string()),
-    ]).as_value()
+    ])
+    .as_value()
 }
 
 pub fn conversation_practice() -> Value {

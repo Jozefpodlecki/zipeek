@@ -89,8 +89,9 @@ impl SseDecoder {
             if line.last() == Some(&b'\r') {
                 line.pop();
             }
-            let line = from_utf8(&line)
-                .map_err(|_| AiClientError::Message("AI stream contains invalid UTF-8".to_owned()))?;
+            let line = from_utf8(&line).map_err(|_| {
+                AiClientError::Message("AI stream contains invalid UTF-8".to_owned())
+            })?;
             if line.is_empty() {
                 self.dispatch(on_delta)?;
             } else if let Some(data) = line.strip_prefix("data:") {
@@ -128,19 +129,24 @@ impl SseDecoder {
             self.done = true;
             return Ok(());
         }
-        let event: StreamEvent = serde_json::from_str(&data)
-            .map_err(AiClientError::Json)?;
+        let event: StreamEvent = serde_json::from_str(&data).map_err(AiClientError::Json)?;
         if let Some(usage) = event.usage {
             self.usage = Some(usage);
         }
         if let Some(error) = event.error {
             let category = stream_error_category(&error);
-            tracing::warn!(category, content_bytes = self.content.len(),
-                reasoning_chars = self.reasoning_chars, "Provider stream error");
+            tracing::warn!(
+                category,
+                content_bytes = self.content.len(),
+                reasoning_chars = self.reasoning_chars,
+                "Provider stream error"
+            );
             if category == "empty_response" && self.tool_mode {
                 return Err(AiClientError::empty_tool_completion());
             }
-            return Err(AiClientError::Message(format!("AI provider stream error ({category})")));
+            return Err(AiClientError::Message(format!(
+                "AI provider stream error ({category})"
+            )));
         }
         if self.tool_mode && event.choices.len() > 1 {
             return Err(AiClientError::Message(
@@ -156,16 +162,21 @@ impl SseDecoder {
             ));
         }
         if let Some(reason) = &choice.finish_reason {
-            tracing::debug!(finish_reason = finish_reason(Some(reason.as_str())),
-                "Provider sent finish reason");
+            tracing::debug!(
+                finish_reason = finish_reason(Some(reason.as_str())),
+                "Provider sent finish reason"
+            );
             if !self.tool_mode && reason == "tool_calls" {
                 return Err(AiClientError::Message(
                     "AI returned a tool completion to a text-only request".into(),
                 ));
             }
             if reason == "length" {
-                tracing::warn!(content_bytes = self.content.len(), reasoning_chars = self.reasoning_chars,
-                    "Provider exhausted output token budget");
+                tracing::warn!(
+                    content_bytes = self.content.len(),
+                    reasoning_chars = self.reasoning_chars,
+                    "Provider exhausted output token budget"
+                );
                 log_usage(self.usage.as_ref());
                 return Err(AiClientError::OutputLimit);
             }
@@ -242,10 +253,7 @@ impl SseDecoder {
         })
     }
 
-    pub fn finish<F: FnMut(StreamUpdate)>(
-        self,
-        on_delta: &mut F,
-    ) -> Result<String, AiClientError> {
+    pub fn finish<F: FnMut(StreamUpdate)>(self, on_delta: &mut F) -> Result<String, AiClientError> {
         self.finish_text_outcome(on_delta)?.into_text()
     }
 
@@ -264,20 +272,28 @@ impl SseDecoder {
                 "AI stream ended before completion".to_owned(),
             ));
         }
-        tracing::info!(finish_reason = finish_reason(self.finish_reason.as_deref()),
-            content_bytes = self.content.len(), reasoning_chars = self.reasoning_chars,
-            "Streamed text completion finished");
+        tracing::info!(
+            finish_reason = finish_reason(self.finish_reason.as_deref()),
+            content_bytes = self.content.len(),
+            reasoning_chars = self.reasoning_chars,
+            "Streamed text completion finished"
+        );
         log_usage(self.usage.as_ref());
         if self.content.trim().is_empty() {
             if self.finish_reason.as_deref() == Some("stop") {
-                return Ok(crate::TextCompletionOutcome::EmptyStop { reasoning_chars: self.reasoning_chars });
+                return Ok(crate::TextCompletionOutcome::EmptyStop {
+                    reasoning_chars: self.reasoning_chars,
+                });
             }
             return Err(AiClientError::Message(format!(
                 "AI returned no text response (finish_reason={}, reasoning_chars={})",
-                finish_reason(self.finish_reason.as_deref()), self.reasoning_chars
+                finish_reason(self.finish_reason.as_deref()),
+                self.reasoning_chars
             )));
         }
-        Ok(crate::TextCompletionOutcome::Completed(self.content.trim().to_owned()))
+        Ok(crate::TextCompletionOutcome::Completed(
+            self.content.trim().to_owned(),
+        ))
     }
 }
 
@@ -443,11 +459,13 @@ mod tests {
         let data = b"data: {\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"abc\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n";
         decoder.push(data, &mut |_| {}).unwrap();
         let outcome = decoder.finish_text_outcome(&mut |_| {}).unwrap();
-        assert_eq!(outcome, crate::TextCompletionOutcome::EmptyStop { reasoning_chars: 3 });
+        assert_eq!(
+            outcome,
+            crate::TextCompletionOutcome::EmptyStop { reasoning_chars: 3 }
+        );
         assert!(outcome.into_text().is_err());
         let mut decoder = SseDecoder::default();
         decoder.push(b"data: [DONE]\n\n", &mut |_| {}).unwrap();
         assert!(decoder.finish_text_outcome(&mut |_| {}).is_err());
     }
-
 }

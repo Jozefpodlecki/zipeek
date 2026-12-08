@@ -107,7 +107,11 @@ fn metadata() -> Dictionary {
 #[test]
 fn surname_glosses_keep_classification_and_origin_when_compiled() {
     let mut dictionary = metadata();
-    dictionary.entries = include_str!("../../zipeek-db-gen/tests/fixtures/canonical-regression.jsonl").lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+    dictionary.entries =
+        include_str!("../../zipeek-db-gen/tests/fixtures/canonical-regression.jsonl")
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
     dictionary.entry_id_high_water = 2854;
     dictionary.sense_id_high_water = 3808;
     let bytes = zipeek_data_protocol::encode_dictionary(dictionary).unwrap();
@@ -397,7 +401,10 @@ fn oversized_lexical_batch_is_rejected() {
     .unwrap();
     assert!(matches!(
         editorial::load(&directory.0, None),
-        Err(CompilerError::BatchTooLarge { limit: editorial::BATCH_SIZE, .. })
+        Err(CompilerError::BatchTooLarge {
+            limit: editorial::BATCH_SIZE,
+            ..
+        })
     ));
 }
 

@@ -1,11 +1,11 @@
+use super::{BUTTON, FIELD, field_change};
+use crate::platform::service_hooks::use_refinement_service;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{HistoryRequest, RefinementHistory};
-use crate::platform::service_hooks::use_refinement_service;
-use super::{BUTTON, FIELD, field_change};
 
 const PAGE_SIZE: u32 = 20;
 
@@ -44,7 +44,9 @@ pub fn history_panel() -> Html {
             data.set(None);
             spawn_local(async move {
                 let result = service.history(request).await;
-                if active.get() { return; }
+                if active.get() {
+                    return;
+                }
                 match result {
                     Ok(value) => data.set(Some(value)),
                     Err(value) => error.set(Some(value.to_string())),
@@ -60,18 +62,29 @@ pub fn history_panel() -> Html {
         let filter = filter.clone();
         Callback::from(move |event: SubmitEvent| {
             event.prevent_default();
-            search.set(Search { query: query.trim().to_owned(), state: (*filter).clone(), offset: 0, revision: search.revision.wrapping_add(1) });
+            search.set(Search {
+                query: query.trim().to_owned(),
+                state: (*filter).clone(),
+                offset: 0,
+                revision: search.revision.wrapping_add(1),
+            });
         })
     };
     let onfilter = {
         let filter = filter.clone();
-        Callback::from(move |event: Event| filter.set(event.target_unchecked_into::<HtmlSelectElement>().value()))
+        Callback::from(move |event: Event| {
+            filter.set(event.target_unchecked_into::<HtmlSelectElement>().value())
+        })
     };
     let page = |next: bool| {
         let search = search.clone();
         Callback::from(move |_: MouseEvent| {
             let mut request = (*search).clone();
-            request.offset = if next { request.offset.saturating_add(PAGE_SIZE) } else { request.offset.saturating_sub(PAGE_SIZE) };
+            request.offset = if next {
+                request.offset.saturating_add(PAGE_SIZE)
+            } else {
+                request.offset.saturating_sub(PAGE_SIZE)
+            };
             search.set(request);
         })
     };

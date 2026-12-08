@@ -1,9 +1,12 @@
+use super::{BUTTON, FIELD, field_change};
+use crate::platform::{
+    performance_clock::use_performance_clock, service_hooks::use_refinement_service,
+};
+use crate::shared::ui::InlineError;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::refinement::{EvidenceLookup, EvidenceOrigin, EvidenceProvider};
-use crate::platform::{performance_clock::use_performance_clock, service_hooks::use_refinement_service};
-use super::{BUTTON, FIELD, field_change};
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -15,8 +18,14 @@ pub struct Props {
 enum TestState {
     NotChecked,
     Checking(String),
-    Finished { evidence: EvidenceLookup, elapsed_ms: u64 },
-    Failed { query: String, error: String },
+    Finished {
+        evidence: EvidenceLookup,
+        elapsed_ms: u64,
+    },
+    Failed {
+        query: String,
+        error: String,
+    },
 }
 
 #[function_component(LookupTest)]
@@ -26,14 +35,18 @@ pub fn lookup_test(props: &Props) -> Html {
     let query = use_state_eq(|| "学习".to_owned());
     let state = use_state(|| TestState::NotChecked);
     let busy = matches!(&*state, TestState::Checking(_));
-    let valid = !query.trim().is_empty() && query.trim().chars().count() <= 128 && !query.chars().any(char::is_control);
+    let valid = !query.trim().is_empty()
+        && query.trim().chars().count() <= 128
+        && !query.chars().any(char::is_control);
     let lookup = {
         let query = query.clone();
         let state = state.clone();
         let provider = props.provider;
         let enabled = props.enabled;
         Callback::from(move |_: MouseEvent| {
-            if !enabled || !valid || matches!(&*state, TestState::Checking(_)) { return; }
+            if !enabled || !valid || matches!(&*state, TestState::Checking(_)) {
+                return;
+            }
             let query = query.trim().to_owned();
             let state = state.clone();
             let service = service.clone();
@@ -44,8 +57,14 @@ pub fn lookup_test(props: &Props) -> Html {
                 let result = service.lookup_source(provider, query.clone()).await;
                 let elapsed_ms = (clock.now_ms() - started).max(0.0) as u64;
                 state.set(match result {
-                    Ok(evidence) => TestState::Finished { evidence, elapsed_ms },
-                    Err(error) => TestState::Failed { query, error: error.to_string() },
+                    Ok(evidence) => TestState::Finished {
+                        evidence,
+                        elapsed_ms,
+                    },
+                    Err(error) => TestState::Failed {
+                        query,
+                        error: error.to_string(),
+                    },
                 });
             });
         })
@@ -55,7 +74,7 @@ pub fn lookup_test(props: &Props) -> Html {
             <label class="block text-xs text-muted">{"Functional lookup test"}</label>
             <div class="flex flex-wrap gap-2">
                 <input class={FIELD} aria-label="Provider lookup query" value={(*query).clone()} oninput={field_change(query.clone())} disabled={busy} />
-                <button type="button" class={BUTTON} onclick={lookup} disabled={!props.enabled || !valid || busy}>
+                <button type="button" class={BUTTON} onclick={lookup.clone()} disabled={!props.enabled || !valid || busy}>
                     <Icon data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_SEARCH }} width="16" height="16" class={classes!(busy.then_some("motion-safe:animate-spin"))} />
                     {if busy { "Checking" } else { "Test lookup" }}
                 </button>
@@ -63,7 +82,7 @@ pub fn lookup_test(props: &Props) -> Html {
             {match &*state {
                 TestState::NotChecked => html! { <p class="text-xs text-muted">{"Not tested. No automatic external requests."}</p> },
                 TestState::Checking(query) => html! { <p role="status" class="text-sm">{format!("Looking up {query}…")}</p> },
-                TestState::Failed { query, error } => html! { <p role="alert" class="text-sm text-danger">{format!("{query}: {error}")}</p> },
+                TestState::Failed { query, error } => html! { <InlineError message="Provider lookup failed" code="PROVIDER_LOOKUP" details={format!("{query}: {error}")} on_retry={Some(lookup.clone())} /> },
                 TestState::Finished { evidence, elapsed_ms } => {
                     let origin = match evidence.origin {
                         EvidenceOrigin::LocalIndex => "Local index",

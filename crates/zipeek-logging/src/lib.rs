@@ -61,21 +61,31 @@ fn invalid(message: &'static str) -> io::Error {
 fn optional_text(name: &str) -> Result<Option<String>> {
     match env::var(name) {
         Ok(value) if !value.trim().is_empty() => Ok(Some(value)),
-        Ok(_) => Err(io::Error::new(io::ErrorKind::InvalidInput, format!("{name} is empty")).into()),
+        Ok(_) => {
+            Err(io::Error::new(io::ErrorKind::InvalidInput, format!("{name} is empty")).into())
+        }
         Err(env::VarError::NotPresent) => Ok(None),
         Err(error) => Err(error.into()),
     }
 }
 
 fn file_writer(path: &Path, rotation: FileRotation) -> Result<Box<dyn Write + Send>> {
-    let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty())
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    let name = path.file_name().ok_or_else(|| invalid("ZIPEEK_LOG_FILE requires a filename"))?;
+    let name = path
+        .file_name()
+        .ok_or_else(|| invalid("ZIPEEK_LOG_FILE requires a filename"))?;
     fs::create_dir_all(parent)?;
     if rotation == FileRotation::Never {
-        return Ok(Box::new(OpenOptions::new().create(true).append(true).open(path)?));
+        return Ok(Box::new(
+            OpenOptions::new().create(true).append(true).open(path)?,
+        ));
     }
-    let prefix = name.to_str().ok_or_else(|| invalid("Rotating log filename must be UTF-8"))?;
+    let prefix = name
+        .to_str()
+        .ok_or_else(|| invalid("Rotating log filename must be UTF-8"))?;
     let rotation = match rotation {
         FileRotation::Hourly => Rotation::HOURLY,
         FileRotation::Daily => Rotation::DAILY,
@@ -115,7 +125,9 @@ fn per_run_path(path: &Path, timestamp: SystemTime, process_id: u32) -> Result<P
 }
 
 fn exclusive_file_writer(path: &Path) -> Result<Box<dyn Write + Send>> {
-    let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty())
+    let parent = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     fs::create_dir_all(parent)?;
     Ok(Box::new(
@@ -141,7 +153,8 @@ pub fn init(default_filter: &str) -> Result<LoggingGuard> {
     let path = PathBuf::from(path);
     let format = FileFormat::parse(optional_text("ZIPEEK_LOG_FORMAT")?.as_deref())?;
     let rotation = FileRotation::parse(optional_text("ZIPEEK_LOG_ROTATION")?.as_deref())?;
-    let file_filter = EnvFilter::try_new(optional_text("ZIPEEK_LOG_FILTER")?.unwrap_or(console_filter))?;
+    let file_filter =
+        EnvFilter::try_new(optional_text("ZIPEEK_LOG_FILTER")?.unwrap_or(console_filter))?;
     let per_run = per_run_enabled(optional_text("ZIPEEK_LOG_PER_RUN")?.as_deref())?;
     let (path, sink) = if per_run {
         if rotation != FileRotation::Never {
@@ -159,20 +172,30 @@ pub fn init(default_filter: &str) -> Result<LoggingGuard> {
         .lossy(false)
         .finish(sink);
     match format {
-        FileFormat::Text => registry.with(tracing_subscriber::fmt::layer()
-            .with_writer(writer)
-            .with_ansi(false)
-            .with_filter(file_filter)).try_init()?,
-        FileFormat::Json => registry.with(tracing_subscriber::fmt::layer()
-            .json()
-            .with_writer(writer)
-            .with_ansi(false)
-            .with_filter(file_filter)).try_init()?,
+        FileFormat::Text => registry
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .with_writer(writer)
+                    .with_ansi(false)
+                    .with_filter(file_filter),
+            )
+            .try_init()?,
+        FileFormat::Json => registry
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .json()
+                    .with_writer(writer)
+                    .with_ansi(false)
+                    .with_filter(file_filter),
+            )
+            .try_init()?,
     }
     if per_run {
         eprintln!("Run log: {}", path.display());
     }
-    Ok(LoggingGuard { _file_guard: Some(guard) })
+    Ok(LoggingGuard {
+        _file_guard: Some(guard),
+    })
 }
 
 #[cfg(test)]
@@ -208,8 +231,12 @@ mod tests {
 
     #[test]
     fn per_run_file_cannot_overwrite_existing_history() {
-        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let root = env::temp_dir().join(format!("zipeek-logging-per-run-{}-{unique}", process::id()));
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            env::temp_dir().join(format!("zipeek-logging-per-run-{}-{unique}", process::id()));
         let path = root.join("refinement.log");
         let mut writer = exclusive_file_writer(&path).unwrap();
         writer.write_all(b"original").unwrap();
@@ -221,7 +248,10 @@ mod tests {
 
     #[test]
     fn exact_file_is_utf8_and_append_only() {
-        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let root = env::temp_dir().join(format!("zipeek-logging-{}-{unique}", std::process::id()));
         let path = root.join("nested").join("refinement.log");
         for text in ["丏\n", "完成\n"] {
@@ -234,8 +264,14 @@ mod tests {
     }
     #[test]
     fn json_events_flush_with_utf8_fields_and_without_ansi() {
-        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let root = env::temp_dir().join(format!("zipeek-logging-json-{}-{unique}", std::process::id()));
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = env::temp_dir().join(format!(
+            "zipeek-logging-json-{}-{unique}",
+            std::process::id()
+        ));
         let path = root.join("events.jsonl");
         let (writer, guard) = NonBlockingBuilder::default()
             .lossy(false)
@@ -261,5 +297,4 @@ mod tests {
         assert_eq!(text.lines().count(), 1);
         fs::remove_dir_all(root).unwrap();
     }
-
 }

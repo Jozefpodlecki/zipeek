@@ -1,10 +1,24 @@
-use std::{path::PathBuf, time::{Duration, SystemTime}};
+use std::{
+    path::PathBuf,
+    time::{Duration, SystemTime},
+};
 
-use reqwest::{Client, Url, header::{ACCEPT, ACCEPT_LANGUAGE, RETRY_AFTER}};
-use tokio::{sync::Mutex, time::{Instant, sleep_until}};
+use reqwest::{
+    Client, Url,
+    header::{ACCEPT, ACCEPT_LANGUAGE, RETRY_AFTER},
+};
+use tokio::{
+    sync::Mutex,
+    time::{Instant, sleep_until},
+};
 
+use super::{
+    BaiduMode,
+    cache::{CacheEnvelope, cache_path, load_cached, store_cache, unix_seconds},
+    dto::RawResponse,
+    projection::project_response,
+};
 use crate::{Evidence, LookupOrigin, SourceError};
-use super::{BaiduMode, cache::{CacheEnvelope, cache_path, load_cached, store_cache, unix_seconds}, dto::RawResponse, projection::project_response};
 
 const ENDPOINT: &str = "https://hanyuapp.baidu.com/dictapp/swan/termdetail";
 const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
@@ -16,13 +30,19 @@ pub fn request_spacing() -> Duration {
 }
 
 pub fn retry_after_seconds(value: Option<&str>, now: SystemTime) -> u64 {
-    value.and_then(|value| {
-        value.parse::<u64>().ok().or_else(|| {
-            httpdate::parse_http_date(value).ok().map(|date| {
-                date.duration_since(now).unwrap_or_default().as_secs().saturating_add(1)
+    value
+        .and_then(|value| {
+            value.parse::<u64>().ok().or_else(|| {
+                httpdate::parse_http_date(value).ok().map(|date| {
+                    date.duration_since(now)
+                        .unwrap_or_default()
+                        .as_secs()
+                        .saturating_add(1)
+                })
             })
         })
-    }).unwrap_or(60).max(MIN_REQUEST_SPACING.as_secs())
+        .unwrap_or(60)
+        .max(MIN_REQUEST_SPACING.as_secs())
 }
 
 #[derive(Default)]
@@ -51,16 +71,23 @@ pub struct BaiduSource {
 impl BaiduSource {
     pub fn new(cache_dir: PathBuf, mode: BaiduMode) -> Result<Self, SourceError> {
         let client = if mode.requests_remote() {
-            Some(Client::builder()
-                .user_agent(concat!("Zipeek/", env!("CARGO_PKG_VERSION")))
-                .redirect(reqwest::redirect::Policy::none())
-                .connect_timeout(Duration::from_secs(10))
-                .timeout(Duration::from_secs(20))
-                .build()?)
+            Some(
+                Client::builder()
+                    .user_agent(concat!("Zipeek/", env!("CARGO_PKG_VERSION")))
+                    .redirect(reqwest::redirect::Policy::none())
+                    .connect_timeout(Duration::from_secs(10))
+                    .timeout(Duration::from_secs(20))
+                    .build()?,
+            )
         } else {
             None
         };
-        Ok(Self { cache_dir, mode, client, gate: Mutex::new(RequestGate::default()) })
+        Ok(Self {
+            cache_dir,
+            mode,
+            client,
+            gate: Mutex::new(RequestGate::default()),
+        })
     }
 
     pub async fn lookup(&self, query: &str) -> Result<Evidence, SourceError> {
@@ -91,21 +118,26 @@ impl BaiduSource {
             sleep_until(next).await;
         }
         gate.next_request = Some(Instant::now() + request_spacing());
-        let mut url = Url::parse(ENDPOINT)
-            .map_err(|error| SourceError::InvalidData(error.to_string()))?;
+        let mut url =
+            Url::parse(ENDPOINT).map_err(|error| SourceError::InvalidData(error.to_string()))?;
         url.query_pairs_mut()
             .append_pair("wd", query)
             .append_pair("client", "pc")
             .append_pair("source_tag", "2")
             .append_pair("lesson_from", "xiaodu");
-        let mut response = client.get(url)
+        let mut response = client
+            .get(url)
             .header(ACCEPT, "application/json")
             .header(ACCEPT_LANGUAGE, "zh-CN,zh;q=0.9,en;q=0.8")
-            .send().await?;
+            .send()
+            .await?;
         let status = response.status();
         if status.as_u16() == 429 {
             let seconds = retry_after_seconds(
-                response.headers().get(RETRY_AFTER).and_then(|value| value.to_str().ok()),
+                response
+                    .headers()
+                    .get(RETRY_AFTER)
+                    .and_then(|value| value.to_str().ok()),
                 SystemTime::now(),
             );
             gate.next_request = Instant::now().checked_add(Duration::from_secs(seconds));
@@ -120,7 +152,10 @@ impl BaiduSource {
         if !status.is_success() {
             return Err(SourceError::Http(status.as_u16()));
         }
-        if response.content_length().is_some_and(|n| n > MAX_RESPONSE_BYTES as u64) {
+        if response
+            .content_length()
+            .is_some_and(|n| n > MAX_RESPONSE_BYTES as u64)
+        {
             return Err(SourceError::Limit("Baidu response"));
         }
         let mut bytes = Vec::new();
@@ -136,9 +171,9 @@ impl BaiduSource {
         if self.mode == BaiduMode::RemoteCached {
             let envelope = CacheEnvelope::new(query, fetched, raw);
             tokio::task::spawn_blocking(move || store_cache(&path, &envelope))
-                .await.map_err(|error| SourceError::Worker(error.to_string()))??;
+                .await
+                .map_err(|error| SourceError::Worker(error.to_string()))??;
         }
         Ok(evidence)
     }
 }
-

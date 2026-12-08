@@ -2,6 +2,8 @@ use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_is_desktop;
 use wasm_bindgen_futures::spawn_local;
 
+#[cfg(debug_assertions)]
+mod fts;
 mod simulator;
 mod state;
 
@@ -143,6 +145,15 @@ pub fn database_diagnostics() -> Html {
         },
     };
 
+    #[cfg(debug_assertions)]
+    let fts_diagnostics = if cap_is_desktop {
+        html! { <fts::FtsDiagnostics /> }
+    } else {
+        Html::default()
+    };
+    #[cfg(not(debug_assertions))]
+    let fts_diagnostics = Html::default();
+
     html! {
         <section class="rounded-xl border border-line bg-raised p-4" data-duckdb-diagnostics="">
             <h3 class="font-semibold">{"Loaded dictionary storage"}</h3>
@@ -152,11 +163,12 @@ pub fn database_diagnostics() -> Html {
             {manifest_details}
             {storage_details}
             {if let Some(Err(error)) = &metadata.storage_tags { html! {
-                <p role="alert" class="mt-2 break-words text-sm text-red-300">{format!("Unable to query actual dictionary storage version: {error}")}</p>
+                <p role="alert" class="mt-2 break-words text-sm text-danger">{format!("Unable to query actual dictionary storage version: {error}")}</p>
             }} else { Html::default() }}
             {if let Some(Err(error)) = &*probe { html! {
-                <p role="alert" class="mt-2 break-words text-sm text-red-300">{format!("WASM storage check failed: {error}")}</p>
+                <p role="alert" class="mt-2 break-words text-sm text-danger">{format!("WASM storage check failed: {error}")}</p>
             }} else { Html::default() }}
+            {fts_diagnostics}
             <PersistenceSimulator disabled={cap_is_desktop} />
         </section>
     }

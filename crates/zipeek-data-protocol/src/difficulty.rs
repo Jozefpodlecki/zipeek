@@ -92,13 +92,17 @@ pub struct DifficultyExample {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "entity_type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum DifficultyTarget {
-    Hanzi { character: char },
+    Hanzi {
+        character: char,
+    },
     Vocabulary {
         entry_id: LexicalEntryId,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sense_id: Option<SenseId>,
     },
-    Grammar { pattern_id: GrammarPatternId },
+    Grammar {
+        pattern_id: GrammarPatternId,
+    },
 }
 
 impl DifficultyTarget {
@@ -152,39 +156,65 @@ pub struct DifficultyDataset {
 }
 
 impl DifficultyDataset {
-    pub fn definition(&self, entity: DifficultyEntity) -> Result<&DifficultyMetrics, DifficultyError> {
-        self.definitions.iter().find(|definition| definition.entity_type == entity)
+    pub fn definition(
+        &self,
+        entity: DifficultyEntity,
+    ) -> Result<&DifficultyMetrics, DifficultyError> {
+        self.definitions
+            .iter()
+            .find(|definition| definition.entity_type == entity)
             .ok_or(DifficultyError::Entity)
     }
 
-    pub fn assessment_score(&self, assessment: &DifficultyAssessment) -> Result<DifficultyScore, DifficultyError> {
-        if assessment.framework_id != self.framework.id || assessment.version != self.framework.version {
+    pub fn assessment_score(
+        &self,
+        assessment: &DifficultyAssessment,
+    ) -> Result<DifficultyScore, DifficultyError> {
+        if assessment.framework_id != self.framework.id
+            || assessment.version != self.framework.version
+        {
             return Err(DifficultyError::Framework);
         }
         let definition = self.definition(assessment.target.entity())?;
         if assessment.scores.len() != definition.metrics.len() {
-            return Err(DifficultyError::Assessment("every metric requires an explicit score or null"));
+            return Err(DifficultyError::Assessment(
+                "every metric requires an explicit score or null",
+            ));
         }
         let score = definition.score(&assessment.scores)?;
         for (id, value) in &assessment.scores {
-            if value.is_some() && assessment.rationale.get(id).is_none_or(|note| !nonempty(note)) {
+            if value.is_some()
+                && assessment
+                    .rationale
+                    .get(id)
+                    .is_none_or(|note| !nonempty(note))
+            {
                 return Err(DifficultyError::Assessment("missing metric rationale"));
             }
         }
-        if assessment.rationale.iter().any(|(id, note)| !assessment.scores.contains_key(id) || !nonempty(note))
+        if assessment
+            .rationale
+            .iter()
+            .any(|(id, note)| !assessment.scores.contains_key(id) || !nonempty(note))
             || !nonempty(&assessment.editorial_note)
         {
-            return Err(DifficultyError::Assessment("invalid rationale or editorial note"));
+            return Err(DifficultyError::Assessment(
+                "invalid rationale or editorial note",
+            ));
         }
         if let Some(provenance) = &assessment.model_provenance {
             if assessment.origin != DifficultyAssessmentOrigin::AiAssisted
-                || !nonempty(&provenance.provider) || !nonempty(&provenance.model)
+                || !nonempty(&provenance.provider)
+                || !nonempty(&provenance.model)
             {
                 return Err(DifficultyError::Assessment("invalid model provenance"));
             }
         }
         if assessment.proposal_sha256.as_ref().is_some_and(|digest| {
-            digest.len() != 64 || !digest.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            digest.len() != 64
+                || !digest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
         }) {
             return Err(DifficultyError::Assessment("invalid proposal digest"));
         }
@@ -192,7 +222,12 @@ impl DifficultyDataset {
     }
 
     pub fn validate(&self) -> Result<(), DifficultyError> {
-        validate_difficulty_methodology(&self.framework, &self.levels, &self.definitions, &self.calibration)?;
+        validate_difficulty_methodology(
+            &self.framework,
+            &self.levels,
+            &self.definitions,
+            &self.calibration,
+        )?;
         let mut targets = BTreeSet::new();
         for assessment in &self.assessments {
             if !targets.insert(&assessment.target) {
@@ -204,13 +239,18 @@ impl DifficultyDataset {
     }
 
     pub(crate) fn canonicalize(&mut self) {
-        self.definitions.sort_unstable_by_key(|definition| definition.entity_type);
-        self.assessments.sort_unstable_by(|left, right| left.target.cmp(&right.target));
+        self.definitions
+            .sort_unstable_by_key(|definition| definition.entity_type);
+        self.assessments
+            .sort_unstable_by(|left, right| left.target.cmp(&right.target));
     }
 
     pub(crate) fn is_canonical_order(&self) -> bool {
-        self.definitions.is_sorted_by_key(|definition| definition.entity_type)
-            && self.assessments.is_sorted_by(|left, right| left.target <= right.target)
+        self.definitions
+            .is_sorted_by_key(|definition| definition.entity_type)
+            && self
+                .assessments
+                .is_sorted_by(|left, right| left.target <= right.target)
     }
 }
 
@@ -283,7 +323,10 @@ impl DifficultyMetrics {
         let mut weight = 0_u32;
         for metric in &self.metrics {
             if !nonempty(&metric.id)
-                || !metric.id.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
+                || !metric
+                    .id
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b == b'_')
                 || !names.insert(&metric.id)
                 || metric.weight == 0
                 || !nonempty(&metric.description)
@@ -344,7 +387,9 @@ pub fn frequency_difficulty(
         return Ok(None);
     };
     if rank == 0 || population == 0 || rank > population {
-        return Err(DifficultyError::ObjectiveInput("frequency rank or population"));
+        return Err(DifficultyError::ObjectiveInput(
+            "frequency rank or population",
+        ));
     }
     let band = 10 * (u64::from(rank) - 1) / u64::from(population) + 1;
     Ok(Some(band as u8))
@@ -381,7 +426,10 @@ pub fn validate_difficulty_methodology(
     let mut entities = BTreeMap::new();
     for definition in definitions {
         definition.validate()?;
-        if entities.insert(definition.entity_type, definition).is_some() {
+        if entities
+            .insert(definition.entity_type, definition)
+            .is_some()
+        {
             return Err(DifficultyError::Entity);
         }
     }
@@ -393,7 +441,9 @@ pub fn validate_difficulty_methodology(
     }
     let mut covered = BTreeSet::new();
     for example in &calibration.examples {
-        let definition = entities.get(&example.entity_type).ok_or(DifficultyError::Entity)?;
+        let definition = entities
+            .get(&example.entity_type)
+            .ok_or(DifficultyError::Entity)?;
         if !nonempty(&example.display)
             || !nonempty(&example.meaning)
             || !nonempty(&example.rationale)
@@ -427,9 +477,27 @@ mod tests {
         assert!(frequency_difficulty(Some(101), 100).is_err());
         assert_eq!(stroke_difficulty(None).unwrap(), None);
         assert!(stroke_difficulty(Some(0)).is_err());
-        for (strokes, expected) in [(1, 1), (3, 1), (4, 2), (5, 2), (6, 3),
-            (7, 3), (8, 4), (9, 4), (10, 5), (11, 5), (12, 6), (13, 6),
-            (14, 7), (15, 7), (16, 8), (18, 8), (19, 9), (22, 9), (23, 10)] {
+        for (strokes, expected) in [
+            (1, 1),
+            (3, 1),
+            (4, 2),
+            (5, 2),
+            (6, 3),
+            (7, 3),
+            (8, 4),
+            (9, 4),
+            (10, 5),
+            (11, 5),
+            (12, 6),
+            (13, 6),
+            (14, 7),
+            (15, 7),
+            (16, 8),
+            (18, 8),
+            (19, 9),
+            (22, 9),
+            (23, 10),
+        ] {
             assert_eq!(stroke_difficulty(Some(strokes)).unwrap(), Some(expected));
         }
     }

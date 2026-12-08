@@ -38,7 +38,11 @@ pub fn landing_page(props: &LandingProps) -> Html {
         })
     };
     let show_onboarding = *configuring && ready;
-    let stage = if show_onboarding { "onboarding" } else { "landing" };
+    let stage = if show_onboarding {
+        "onboarding"
+    } else {
+        "landing"
+    };
 
     html! {
         <div class="relative isolate min-h-dvh overflow-hidden bg-[#20252c]">

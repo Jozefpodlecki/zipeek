@@ -211,7 +211,12 @@ pub fn audit_coverage(dictionary: &Dictionary) -> Result<CoverageAudit, Validati
         sources,
         pending_entries,
         pending_sentences,
-        pending_difficulty_assessments: dictionary.difficulty.as_ref().map_or(0, |data| data.assessments.iter().filter(|assessment| assessment.review_status != ReviewStatus::Reviewed).count()),
+        pending_difficulty_assessments: dictionary.difficulty.as_ref().map_or(0, |data| {
+            data.assessments
+                .iter()
+                .filter(|assessment| assessment.review_status != ReviewStatus::Reviewed)
+                .count()
+        }),
         sentences: dictionary.example_sentences.len(),
         example_associations: dictionary.entry_example_sentences.len(),
         entries_without_examples: dictionary

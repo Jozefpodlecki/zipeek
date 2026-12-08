@@ -25,7 +25,7 @@ pub fn generation_status(props: &GenerationStatusProps) -> Html {
                 </div>
             }
             if !props.error.is_empty() {
-                <p role="alert" class="rounded-xl border border-red-700 p-4 text-red-400">
+                <p role="alert" class="rounded-xl border border-danger-border bg-danger-surface p-4 text-danger">
                     {&props.error}
                 </p>
             }

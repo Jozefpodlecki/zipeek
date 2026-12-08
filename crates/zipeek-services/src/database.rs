@@ -93,6 +93,11 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    #[cfg(debug_assertions)]
+    pub async fn rebuild_fts(&self) -> Result<(), ServiceError> {
+        Ok(self.0.native()?.invoke("database_rebuild_fts", &()).await?)
+    }
+
     pub async fn query<T: DeserializeOwned>(
         &self,
         sql: &str,

@@ -1,6 +1,11 @@
-use super::{BaiduMode, BaiduSource, cache::{CacheEnvelope, CACHE_TTL_SECONDS, cache_path, read_cache, store_cache, unix_seconds}, dto::RawResponse, projection::project_response};
-use crate::{BaiduEvidence, EvidenceEntry, LookupOrigin, SourceError};
+use super::{
+    BaiduMode, BaiduSource,
+    cache::{CACHE_TTL_SECONDS, CacheEnvelope, cache_path, read_cache, store_cache, unix_seconds},
+    dto::RawResponse,
+    projection::project_response,
+};
 use crate::tests::Scratch;
+use crate::{BaiduEvidence, EvidenceEntry, LookupOrigin, SourceError};
 
 fn fixture() -> RawResponse {
     RawResponse::parse(include_bytes!("../../tests/fixtures/baidu-dongji.json")).unwrap()
@@ -13,13 +18,35 @@ fn payload(json: &str) -> RawResponse {
 #[test]
 fn projects_supplied_shape_without_audio_or_pos_function_confusion() {
     let evidence = project_response(&fixture(), "动机", 10, LookupOrigin::Remote).unwrap();
-    let EvidenceEntry::Baidu(BaiduEvidence::BasicSense { parts_of_speech_zh, syntactic_functions_zh, synonyms, .. }) = &evidence.entries[0] else { panic!("expected basic sense") };
+    let EvidenceEntry::Baidu(BaiduEvidence::BasicSense {
+        parts_of_speech_zh,
+        syntactic_functions_zh,
+        synonyms,
+        ..
+    }) = &evidence.entries[0]
+    else {
+        panic!("expected basic sense")
+    };
     assert_eq!(parts_of_speech_zh, &["名词"]);
     assert_eq!(syntactic_functions_zh, &["主语", "宾语"]);
     assert_eq!(synonyms, &["目的"]);
-    assert!(!serde_json::to_string(&evidence).unwrap().contains("example.invalid"));
-    assert!(project_response(&payload(r#"{"errno":3}"#), "动机", 10, LookupOrigin::Remote).is_err());
-    assert!(project_response(&payload(r#"{"errno":0,"data":{}}"#), "动机", 10, LookupOrigin::Remote).is_err());
+    assert!(
+        !serde_json::to_string(&evidence)
+            .unwrap()
+            .contains("example.invalid")
+    );
+    assert!(
+        project_response(&payload(r#"{"errno":3}"#), "动机", 10, LookupOrigin::Remote).is_err()
+    );
+    assert!(
+        project_response(
+            &payload(r#"{"errno":0,"data":{}}"#),
+            "动机",
+            10,
+            LookupOrigin::Remote
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -31,8 +58,15 @@ fn cache_identity_ttl_and_path_safety() {
     assert!(read_cache(&path, "../动机:？", 10).unwrap().is_none());
     let envelope = CacheEnvelope::new("../动机:？", 10, fixture());
     store_cache(&path, &envelope).unwrap();
-    assert_eq!(read_cache(&path, "../动机:？", 11).unwrap().unwrap().origin, LookupOrigin::Cache);
-    assert!(read_cache(&path, "../动机:？", 10+CACHE_TTL_SECONDS).unwrap().is_none());
+    assert_eq!(
+        read_cache(&path, "../动机:？", 11).unwrap().unwrap().origin,
+        LookupOrigin::Cache
+    );
+    assert!(
+        read_cache(&path, "../动机:？", 10 + CACHE_TTL_SECONDS)
+            .unwrap()
+            .is_none()
+    );
     assert!(read_cache(&path, "other", 11).is_err());
     assert!(read_cache(&path, "../动机:？", 9).is_err());
 }
@@ -41,26 +75,55 @@ fn cache_identity_ttl_and_path_safety() {
 async fn permission_modes_never_fetch_when_disabled_or_cache_only() {
     let root = Scratch::new();
     let disabled = BaiduSource::new(root.path().to_path_buf(), BaiduMode::Disabled).unwrap();
-    assert!(matches!(disabled.lookup("动机").await, Err(SourceError::Disabled)));
+    assert!(matches!(
+        disabled.lookup("动机").await,
+        Err(SourceError::Disabled)
+    ));
     let cache_only = BaiduSource::new(root.path().to_path_buf(), BaiduMode::CacheOnly).unwrap();
-    assert!(matches!(cache_only.lookup("动机").await, Err(SourceError::CacheMiss)));
-    store_cache(&cache_path(root.path(), "动机"), &CacheEnvelope::new("动机", unix_seconds().unwrap(), fixture())).unwrap();
-    assert_eq!(cache_only.lookup("动机").await.unwrap().origin, LookupOrigin::Cache);
+    assert!(matches!(
+        cache_only.lookup("动机").await,
+        Err(SourceError::CacheMiss)
+    ));
+    store_cache(
+        &cache_path(root.path(), "动机"),
+        &CacheEnvelope::new("动机", unix_seconds().unwrap(), fixture()),
+    )
+    .unwrap();
+    assert_eq!(
+        cache_only.lookup("动机").await.unwrap().origin,
+        LookupOrigin::Cache
+    );
 }
 
 #[test]
 fn typed_response_supports_documented_alternatives_and_rejects_invalid_types() {
-    let raw = payload(r#"{"errno":0,"data":{"name":"动机","comprehensiveDefinition":[{"basicDefinition":[{"definition":"念头","cixing":"名词","grammarStruct":null,"synonyms":["目的"]}],"detailDefinition":["详细解释"]}]}}"#);
+    let raw = payload(
+        r#"{"errno":0,"data":{"name":"动机","comprehensiveDefinition":[{"basicDefinition":[{"definition":"念头","cixing":"名词","grammarStruct":null,"synonyms":["目的"]}],"detailDefinition":["详细解释"]}]}}"#,
+    );
     let evidence = project_response(&raw, "动机", 10, LookupOrigin::Remote).unwrap();
-    let EvidenceEntry::Baidu(BaiduEvidence::BasicSense { parts_of_speech_zh, syntactic_functions_zh, synonyms, .. }) = &evidence.entries[0] else {
+    let EvidenceEntry::Baidu(BaiduEvidence::BasicSense {
+        parts_of_speech_zh,
+        syntactic_functions_zh,
+        synonyms,
+        ..
+    }) = &evidence.entries[0]
+    else {
         panic!("expected basic sense");
     };
     assert_eq!(parts_of_speech_zh, &["名词"]);
     assert!(syntactic_functions_zh.is_empty());
     assert_eq!(synonyms, &["目的"]);
-    assert!(matches!(&evidence.entries[1], EvidenceEntry::Baidu(BaiduEvidence::PronunciationDetail { .. })));
-    let invalid = payload(r#"{"errno":0,"data":{"name":"动机","comprehensiveDefinition":[{"basicDefinition":[{"definition":42}]}]}}"#);
-    assert!(matches!(project_response(&invalid, "动机", 10, LookupOrigin::Remote), Err(SourceError::Json(_))));
+    assert!(matches!(
+        &evidence.entries[1],
+        EvidenceEntry::Baidu(BaiduEvidence::PronunciationDetail { .. })
+    ));
+    let invalid = payload(
+        r#"{"errno":0,"data":{"name":"动机","comprehensiveDefinition":[{"basicDefinition":[{"definition":42}]}]}}"#,
+    );
+    assert!(matches!(
+        project_response(&invalid, "动机", 10, LookupOrigin::Remote),
+        Err(SourceError::Json(_))
+    ));
 }
 
 #[test]
@@ -74,7 +137,11 @@ fn cache_retains_unprojected_response_and_fingerprint() {
     assert!(contents.contains("https://example.invalid/private"));
     let restored = read_cache(&path, "动机", 11).unwrap().unwrap();
     assert_eq!(original.source_sha256, restored.source_sha256);
-    assert!(!serde_json::to_string(&restored).unwrap().contains("example.invalid"));
+    assert!(
+        !serde_json::to_string(&restored)
+            .unwrap()
+            .contains("example.invalid")
+    );
 }
 
 #[test]
@@ -120,7 +187,9 @@ fn oversized_optional_metadata_preserves_core_definition() {
     let raw = RawResponse::parse(&serde_json::to_vec(&fixture).unwrap()).unwrap();
     let evidence = project_response(&raw, "动机", 10, LookupOrigin::Remote).unwrap();
     assert!(evidence.truncated);
-    let EvidenceEntry::Baidu(BaiduEvidence::BasicSense { definition_zh, .. }) = &evidence.entries[0] else {
+    let EvidenceEntry::Baidu(BaiduEvidence::BasicSense { definition_zh, .. }) =
+        &evidence.entries[0]
+    else {
         panic!("expected basic sense");
     };
     assert_eq!(definition_zh, "推动人从事某种活动的念头。");
@@ -132,8 +201,8 @@ fn oversized_optional_metadata_preserves_core_definition() {
 
 #[test]
 fn request_spacing_stays_within_configured_bounds() {
-    use std::time::Duration;
     use super::client::request_spacing;
+    use std::time::Duration;
     for _ in 0..1000 {
         let spacing = request_spacing();
         assert!((Duration::from_secs(5)..=Duration::from_secs(10)).contains(&spacing));
@@ -142,8 +211,8 @@ fn request_spacing_stays_within_configured_bounds() {
 
 #[test]
 fn retry_after_accepts_numeric_and_http_date_values() {
-    use std::time::{Duration, UNIX_EPOCH};
     use super::client::retry_after_seconds;
+    use std::time::{Duration, UNIX_EPOCH};
     let now = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
     assert_eq!(retry_after_seconds(None, now), 60);
     assert_eq!(retry_after_seconds(Some("1"), now), 5);

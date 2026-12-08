@@ -103,7 +103,10 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
         dictionary.entry_example_sentences = read_records::<EntryExampleSentence>(&associations)?;
     }
     let difficulty = directory.join("difficulty");
-    if difficulty.try_exists().map_err(|error| io_error(&difficulty, error))? {
+    if difficulty
+        .try_exists()
+        .map_err(|error| io_error(&difficulty, error))?
+    {
         dictionary.difficulty = Some(crate::difficulty::read_dataset(&difficulty)?);
     }
     check_inventory(&dictionary)?;
@@ -125,8 +128,12 @@ pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
         audit.entries_without_examples
     );
     if let Some(difficulty) = &dictionary.difficulty {
-        println!("Difficulty methodology v{}: {} assessments ({} pending)", difficulty.framework.version,
-            difficulty.assessments.len(), audit.pending_difficulty_assessments);
+        println!(
+            "Difficulty methodology v{}: {} assessments ({} pending)",
+            difficulty.framework.version,
+            difficulty.assessments.len(),
+            audit.pending_difficulty_assessments
+        );
     }
     println!(
         "Sentence high-water: {}; next ID: {:?}",

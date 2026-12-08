@@ -1,8 +1,6 @@
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::{WebElementQueryActions, selectors};
-pub async fn first_visit_waits_for_database_readiness(
-    ctx: ScenarioContext,
-) -> HarnessResult<()> {
+pub async fn first_visit_waits_for_database_readiness(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.viewport().responsive(1640, 900, false).await?;
     driver.goto(ctx.url("/")).await?;
@@ -21,18 +19,43 @@ pub async fn first_visit_waits_for_database_readiness(
         "First visit must display the entry action"
     );
     let enter = driver.query_single("[data-welcome-enter]:enabled").await?;
-    zipeek_e2e::e2e_ensure!(enter.is_enabled().await?, "The entry action must become available only after dictionary validation");
-    driver.query_first("[data-welcome-ambient-hanzi] [data-ambient-glyph]").await?;
     zipeek_e2e::e2e_ensure!(
-        driver.execute(zipeek_e2e::js_scripts::platform::WELCOME_AMBIENT_GEOMETRY, vec![]).await?.convert::<bool>()?,
+        enter.is_enabled().await?,
+        "The entry action must become available only after dictionary validation"
+    );
+    driver
+        .query_first("[data-welcome-ambient-hanzi] [data-ambient-glyph]")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .execute(
+                zipeek_e2e::js_scripts::platform::WELCOME_AMBIENT_GEOMETRY,
+                vec![]
+            )
+            .await?
+            .convert::<bool>()?,
         "Welcome glyphs must occupy all eight regions without overlapping the foreground panel"
     );
     zipeek_e2e::e2e_ensure!(
-        driver.execute(include_str!("../../../fixtures/browser_probes/platform/ambient_dom_respawn.js"), vec![]).await?.convert::<bool>()?,
+        driver
+            .execute(
+                include_str!("../../../fixtures/browser_probes/platform/ambient_dom_respawn.js"),
+                vec![]
+            )
+            .await?
+            .convert::<bool>()?,
         "Ambient respawn must replace only the completed DOM glyph"
     );
     zipeek_e2e::e2e_ensure!(
-        driver.execute_async(include_str!("../../../fixtures/browser_probes/platform/ambient_animation_completion.js"), vec![]).await?.convert::<bool>()?,
+        driver
+            .execute_async(
+                include_str!(
+                    "../../../fixtures/browser_probes/platform/ambient_animation_completion.js"
+                ),
+                vec![]
+            )
+            .await?
+            .convert::<bool>()?,
         "A real CSS animation completion must respawn the glyph"
     );
     if ctx.browser.supports_cdp() {
@@ -40,7 +63,15 @@ pub async fn first_visit_waits_for_database_readiness(
         for reduced in [true, false] {
             devtools.reduced_motion(reduced).await?;
             zipeek_e2e::e2e_ensure!(
-                driver.execute_async(include_str!("../../../fixtures/browser_probes/platform/ambient_motion_preference.js"), vec![reduced.into()]).await?.convert::<bool>()?,
+                driver
+                    .execute_async(
+                        include_str!(
+                            "../../../fixtures/browser_probes/platform/ambient_motion_preference.js"
+                        ),
+                        vec![reduced.into()]
+                    )
+                    .await?
+                    .convert::<bool>()?,
                 "Ambient field must react to live changes in the reduced-motion preference"
             );
         }
@@ -49,7 +80,9 @@ pub async fn first_visit_waits_for_database_readiness(
         .await?;
     enter.click().await?;
     driver.query_single("[data-onboarding-form]").await?;
-    driver.query_single("[data-onboarding-form] [data-welcome-panel]").await?;
+    driver
+        .query_single("[data-onboarding-form] [data-welcome-panel]")
+        .await?;
     let consent = driver.query_single("[data-onboarding-recording]").await?;
     zipeek_e2e::e2e_ensure!(
         !consent.is_selected().await?,
@@ -62,13 +95,33 @@ pub async fn first_visit_waits_for_database_readiness(
     driver
         .query_single("[data-onboarding-theme='jade'][aria-pressed='true']")
         .await?;
-    driver.query_single("html[data-theme-preset='jade']").await?;
-    driver.query_single("[data-onboarding-theme='midnight']").await?.click().await?;
-    driver.query_single("html[data-theme-preset='midnight']").await?;
-    driver.query_single("[data-onboarding-theme='jade']").await?.click().await?;
-    driver.query_single("html[data-theme-preset='jade']").await?;
+    driver
+        .query_single("html[data-theme-preset='jade']")
+        .await?;
+    driver
+        .query_single("[data-onboarding-theme='midnight']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("html[data-theme-preset='midnight']")
+        .await?;
+    driver
+        .query_single("[data-onboarding-theme='jade']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("html[data-theme-preset='jade']")
+        .await?;
     zipeek_e2e::e2e_ensure!(
-        driver.execute(zipeek_e2e::js_scripts::platform::WELCOME_AMBIENT_GEOMETRY, vec![]).await?.convert::<bool>()?,
+        driver
+            .execute(
+                zipeek_e2e::js_scripts::platform::WELCOME_AMBIENT_GEOMETRY,
+                vec![]
+            )
+            .await?
+            .convert::<bool>()?,
         "Onboarding must reflow the ambient field around its larger foreground panel"
     );
     zipeek_e2e::e2e_ensure!(
@@ -517,11 +570,17 @@ pub async fn drawer_collapses_and_compact_desktop_has_no_unnecessary_scrollbar(
     Ok(())
 }
 
-
-pub async fn first_visit_dictionary_failure_blocks_onboarding(ctx: ScenarioContext) -> HarnessResult<()> {
+pub async fn first_visit_dictionary_failure_blocks_onboarding(
+    ctx: ScenarioContext,
+) -> HarnessResult<()> {
     let driver = &ctx.driver;
     driver.goto(ctx.url("/")).await?;
-    for key in ["zipeek.preferences.v1", "zipeek.user_word_sets.v1", "zipeek.excluded_words", "zipeek.courses.progress.v1"] {
+    for key in [
+        "zipeek.preferences.v1",
+        "zipeek.user_word_sets.v1",
+        "zipeek.excluded_words",
+        "zipeek.courses.progress.v1",
+    ] {
         zipeek_e2e::page_objects::browser::remove_local_storage(driver, key).await?;
     }
     let blocked = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_01, vec![]).await?;
@@ -529,19 +588,48 @@ pub async fn first_visit_dictionary_failure_blocks_onboarding(ctx: ScenarioConte
     devtools.network_enabled().await?;
     devtools.blocked_urls(blocked.json()).await?;
     driver.refresh().await?;
-    driver.query_single("[data-welcome-database-state='failed']").await?;
+    driver
+        .query_single("[data-welcome-database-state='failed']")
+        .await?;
     let entry = driver.query_single("[data-welcome-enter]").await?;
-    zipeek_e2e::e2e_ensure!(!entry.is_enabled().await?, "Dictionary failure must prevent first-visit progression");
-    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-onboarding-form]").await?.is_empty());
+    zipeek_e2e::e2e_ensure!(
+        !entry.is_enabled().await?,
+        "Dictionary failure must prevent first-visit progression"
+    );
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-onboarding-form]")
+            .await?
+            .is_empty()
+    );
     zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-home]").await?.is_empty());
-    zipeek_e2e::e2e_ensure!(zipeek_e2e::page_objects::browser::local_storage(driver, "zipeek.preferences.v1").await?.is_none());
+    zipeek_e2e::e2e_ensure!(
+        zipeek_e2e::page_objects::browser::local_storage(driver, "zipeek.preferences.v1")
+            .await?
+            .is_none()
+    );
     let clear = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_02, vec![]).await?;
     devtools.blocked_urls(clear.json()).await?;
-    driver.query_single("[data-database-retry]").await?.click().await?;
-    driver.query_single("[data-welcome-enter]:enabled").await?.click().await?;
+    driver
+        .query_single("[data-database-retry]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-welcome-enter]:enabled")
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-onboarding-form]").await?;
-    driver.query_single("[data-onboarding-finish]:enabled").await?.click().await?;
-    driver.query_single("[data-database-state='ready'] [data-home]").await?;
-    ctx.checkpoint("onboarding-readiness-gate-recovered").await?;
+    driver
+        .query_single("[data-onboarding-finish]:enabled")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-database-state='ready'] [data-home]")
+        .await?;
+    ctx.checkpoint("onboarding-readiness-gate-recovered")
+        .await?;
     Ok(())
 }

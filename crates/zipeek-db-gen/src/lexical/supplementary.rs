@@ -181,7 +181,9 @@ fn create(
     let mut senses = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
     for gloss in &record.glosses {
-        if !seen.insert(gloss) { continue; }
+        if !seen.insert(gloss) {
+            continue;
+        }
         let sense_id = allocate(
             allocation.senses,
             format!("{key}\t{gloss}"),
@@ -270,7 +272,11 @@ fn hsk(
                         .into_iter()
                         .flatten()
                         .filter_map(Value::as_str)
-                        .filter(|gloss| !gloss.trim().is_empty() && super::ingestion::reference(gloss).is_none() && !gloss.starts_with("CL:"))
+                        .filter(|gloss| {
+                            !gloss.trim().is_empty()
+                                && super::ingestion::reference(gloss).is_none()
+                                && !gloss.starts_with("CL:")
+                        })
                         .map(str::to_owned)
                         .collect();
                     if glosses.is_empty() {
@@ -303,13 +309,37 @@ fn hsk(
                 }
             };
             let entry = &mut dictionary.entries[owner];
-            if entry.simplified != simple || entry.traditional != traditional || normalize_for_comparison(&entry.pinyin) != normalize_for_comparison(reading) {
-                if let Some(form) = entry.forms.iter_mut().find(|form| form.simplified == simple && form.traditional == traditional && normalize_for_comparison(&form.pinyin) == normalize_for_comparison(reading)) {
-                    let existing = form.hsk.get_or_insert(HskMembership {hsk2:None,hsk3:None});
-                    if existing.hsk2.zip(membership.hsk2).is_some_and(|(old,new)| old != new) || existing.hsk3.zip(membership.hsk3).is_some_and(|(old,new)| old != new) { summary.hsk_ambiguous += 1; continue; }
+            if entry.simplified != simple
+                || entry.traditional != traditional
+                || normalize_for_comparison(&entry.pinyin) != normalize_for_comparison(reading)
+            {
+                if let Some(form) = entry.forms.iter_mut().find(|form| {
+                    form.simplified == simple
+                        && form.traditional == traditional
+                        && normalize_for_comparison(&form.pinyin)
+                            == normalize_for_comparison(reading)
+                }) {
+                    let existing = form.hsk.get_or_insert(HskMembership {
+                        hsk2: None,
+                        hsk3: None,
+                    });
+                    if existing
+                        .hsk2
+                        .zip(membership.hsk2)
+                        .is_some_and(|(old, new)| old != new)
+                        || existing
+                            .hsk3
+                            .zip(membership.hsk3)
+                            .is_some_and(|(old, new)| old != new)
+                    {
+                        summary.hsk_ambiguous += 1;
+                        continue;
+                    }
                     existing.hsk2 = existing.hsk2.or(membership.hsk2);
                     existing.hsk3 = existing.hsk3.or(membership.hsk3);
-                    if !form.sources.contains(&evidence) { form.sources.push(evidence.clone()); }
+                    if !form.sources.contains(&evidence) {
+                        form.sources.push(evidence.clone());
+                    }
                 }
                 owners.push(entry.id.get());
                 continue;

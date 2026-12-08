@@ -92,7 +92,7 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
                 }
             } else { Html::default() }}
             {if let Some(error) = &props.profile_error {
-                html! { <p role="alert" data-practice-profile-error="" class="text-sm text-red-400">{error.clone()}</p> }
+                html! { <p role="alert" data-practice-profile-error="" class="text-sm text-danger">{error.clone()}</p> }
             } else { Html::default() }}
             {if let Some(notice) = props.profile_saved_notice.as_ref().filter(|_| unchanged) {
                 html! {

@@ -16,13 +16,18 @@ pub struct ContextUsage {
 }
 
 impl ContextBudget {
-    pub fn measure<T: Serialize>(self, input: &T, output_tokens: u32) -> Result<ContextUsage, AiClientError> {
-        let input_limit = self.window_tokens.checked_sub(self.reserve_tokens)
+    pub fn measure<T: Serialize>(
+        self,
+        input: &T,
+        output_tokens: u32,
+    ) -> Result<ContextUsage, AiClientError> {
+        let input_limit = self
+            .window_tokens
+            .checked_sub(self.reserve_tokens)
             .and_then(|remaining| remaining.checked_sub(output_tokens))
             .filter(|remaining| *remaining > 0)
             .ok_or(AiClientError::ContextBudget)? as usize;
-        let serialized = serde_json::to_vec(input)
-            .map_err(AiClientError::Json)?;
+        let serialized = serde_json::to_vec(input).map_err(AiClientError::Json)?;
         Ok(ContextUsage {
             estimated_input_tokens: estimate_tokens(&serialized),
             input_limit,
@@ -58,7 +63,10 @@ mod tests {
 
     #[test]
     fn budgets_reserve_output_and_template_overhead() {
-        let budget = ContextBudget { window_tokens: 20_000, reserve_tokens: 1024 };
+        let budget = ContextBudget {
+            window_tokens: 20_000,
+            reserve_tokens: 1024,
+        };
         let usage = budget.measure(&"你好", 2048).unwrap();
         assert_eq!(usage.input_limit, 16_928);
         assert_eq!(usage.estimated_input_tokens, 8);

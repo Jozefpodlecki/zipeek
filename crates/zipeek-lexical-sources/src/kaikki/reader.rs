@@ -1,18 +1,35 @@
-use std::{collections::BTreeSet, fs::File, io::{Read, Seek, SeekFrom}, path::Path};
+use std::{
+    collections::BTreeSet,
+    fs::File,
+    io::{Read, Seek, SeekFrom},
+    path::Path,
+};
 
+use super::{
+    dto::{IndexRecord, RecordDto},
+    pointer::{MAX_SHARD_BYTES, POINTER_BYTES, key_for, read_pointer, shard_path},
+    projection::project,
+};
 use crate::{Evidence, EvidenceEntry, LookupOrigin, Provider, SourceError};
-use super::{dto::{IndexRecord, RecordDto}, pointer::{MAX_SHARD_BYTES, POINTER_BYTES, key_for, read_pointer, shard_path}, projection::project};
 
 pub const MAX_LINE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_LOOKUP_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_MATCHES: usize = 256;
 
-pub fn lookup(directory: &Path, source: &mut File, source_bytes: u64, source_sha256: &str, query: &str) -> Result<Evidence, SourceError> {
+pub fn lookup(
+    directory: &Path,
+    source: &mut File,
+    source_bytes: u64,
+    source_sha256: &str,
+    query: &str,
+) -> Result<Evidence, SourceError> {
     let key = key_for(query);
     let mut shard = File::open(shard_path(directory, key[0] as usize))?;
     let bytes = shard.metadata()?.len();
     if bytes % POINTER_BYTES as u64 != 0 || bytes > MAX_SHARD_BYTES {
-        return Err(SourceError::InvalidData("invalid Kaikki index shard length".into()));
+        return Err(SourceError::InvalidData(
+            "invalid Kaikki index shard length".into(),
+        ));
     }
     let count = bytes / POINTER_BYTES as u64;
     let mut low = 0;
@@ -44,10 +61,16 @@ pub fn lookup(directory: &Path, source: &mut File, source_bytes: u64, source_sha
             continue;
         }
         let length = u64::from(pointer.length);
-        if length == 0 || length > MAX_LINE_BYTES as u64
-            || pointer.offset.checked_add(length).is_none_or(|end| end > source_bytes)
+        if length == 0
+            || length > MAX_LINE_BYTES as u64
+            || pointer
+                .offset
+                .checked_add(length)
+                .is_none_or(|end| end > source_bytes)
         {
-            return Err(SourceError::InvalidData("invalid Kaikki source offset".into()));
+            return Err(SourceError::InvalidData(
+                "invalid Kaikki source offset".into(),
+            ));
         }
         read_bytes += length;
         if read_bytes > MAX_LOOKUP_BYTES {

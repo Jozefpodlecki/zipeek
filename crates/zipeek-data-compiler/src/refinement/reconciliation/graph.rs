@@ -31,7 +31,10 @@ enum Disposition {
 #[derive(Debug)]
 enum Node {
     Definition,
-    Redirect { target: RecordId, abbreviation: bool },
+    Redirect {
+        target: RecordId,
+        abbreviation: bool,
+    },
     Unresolved(ReconciliationIssue),
 }
 
@@ -45,7 +48,9 @@ pub struct Reconciliation {
 }
 
 fn identity(record: &SourceRecord) -> Result<(&str, &str, &str), ReconciliationError> {
-    let missing = || ReconciliationError::InvalidRecord { record_id: record.record_id };
+    let missing = || ReconciliationError::InvalidRecord {
+        record_id: record.record_id,
+    };
     let simplified = record.value["simplified"].as_str().ok_or_else(missing)?;
     let traditional = record.value["traditional"].as_str().ok_or_else(missing)?;
     let reading = record.pinyin.first().ok_or_else(missing)?;
@@ -57,15 +62,25 @@ fn identity(record: &SourceRecord) -> Result<(&str, &str, &str), ReconciliationE
 
 fn duplicate_key(record: &SourceRecord) -> Result<DuplicateKey, ReconciliationError> {
     let (simplified, traditional, reading) = identity(record)?;
-    let mut glosses = record.value["glosses"].as_array()
+    let mut glosses = record.value["glosses"]
+        .as_array()
         .and_then(|values| values.iter().map(Value::as_str).collect::<Option<Vec<_>>>())
-        .ok_or(ReconciliationError::InvalidRecord { record_id: record.record_id })?;
+        .ok_or(ReconciliationError::InvalidRecord {
+            record_id: record.record_id,
+        })?;
     if glosses.is_empty() || glosses.iter().any(|gloss| gloss.trim().is_empty()) {
-        return Err(ReconciliationError::InvalidRecord { record_id: record.record_id });
+        return Err(ReconciliationError::InvalidRecord {
+            record_id: record.record_id,
+        });
     }
     glosses.sort_unstable();
     glosses.dedup();
-    Ok((simplified.to_owned(), traditional.to_owned(), reading.to_owned(), glosses.into_iter().map(str::to_owned).collect()))
+    Ok((
+        simplified.to_owned(),
+        traditional.to_owned(),
+        reading.to_owned(),
+        glosses.into_iter().map(str::to_owned).collect(),
+    ))
 }
 
 fn resolve_node(
@@ -79,10 +94,17 @@ fn resolve_node(
     // These directional assertions do not establish shared lexical identity.
     // A definition-bearing record remains independently schedulable, even if
     // the optional relation target is unresolved. Never import target senses.
-    if record.meaning_glosses().next().is_some() && relationships.iter().all(|reference| {
-        matches!(reference.kind, ReferenceKind::AbbreviatedTo | ReferenceKind::SeeAlso
-            | ReferenceKind::Pronunciation | ReferenceKind::TaiwanPronunciation)
-    }) {
+    if record.meaning_glosses().next().is_some()
+        && relationships.iter().all(|reference| {
+            matches!(
+                reference.kind,
+                ReferenceKind::AbbreviatedTo
+                    | ReferenceKind::SeeAlso
+                    | ReferenceKind::Pronunciation
+                    | ReferenceKind::TaiwanPronunciation
+            )
+        })
+    {
         return Node::Definition;
     }
     let [reference] = relationships else {
@@ -109,14 +131,23 @@ fn resolve_node(
         if target == record.record_id {
             return Node::Unresolved(ReconciliationIssue::Cycle { record_id: target });
         }
-        if record.forms.iter().any(|form| definition.forms.contains(form)) {
+        if record
+            .forms
+            .iter()
+            .any(|form| definition.forms.contains(form))
+        {
             return Node::Unresolved(ReconciliationIssue::AbbreviationScope);
         }
     }
-    Node::Redirect { target, abbreviation }
+    Node::Redirect {
+        target,
+        abbreviation,
+    }
 }
 
-fn terminals(nodes: &BTreeMap<RecordId, Node>) -> Result<(BTreeMap<RecordId, Disposition>, BTreeSet<RecordId>), ReconciliationError> {
+fn terminals(
+    nodes: &BTreeMap<RecordId, Node>,
+) -> Result<(BTreeMap<RecordId, Disposition>, BTreeSet<RecordId>), ReconciliationError> {
     let mut resolved = BTreeMap::new();
     let mut abbreviations = BTreeSet::new();
     for &start in nodes.keys() {
@@ -130,14 +161,21 @@ fn terminals(nodes: &BTreeMap<RecordId, Node>) -> Result<(BTreeMap<RecordId, Dis
             if let Some(outcome) = resolved.get(&cursor) {
                 break match outcome {
                     Disposition::Group(root) => Disposition::Group(*root),
-                    Disposition::Unresolved(_) => Disposition::Unresolved(ReconciliationIssue::UnresolvedTarget { record_id: cursor }),
+                    Disposition::Unresolved(_) => {
+                        Disposition::Unresolved(ReconciliationIssue::UnresolvedTarget {
+                            record_id: cursor,
+                        })
+                    }
                 };
             }
             if !seen.insert(cursor) {
                 break Disposition::Unresolved(ReconciliationIssue::Cycle { record_id: cursor });
             }
             path.push(cursor);
-            match nodes.get(&cursor).ok_or(ReconciliationError::MissingDisposition { record_id: cursor })? {
+            match nodes
+                .get(&cursor)
+                .ok_or(ReconciliationError::MissingDisposition { record_id: cursor })?
+            {
                 Node::Definition => break Disposition::Group(cursor),
                 Node::Redirect { target, .. } => cursor = *target,
                 Node::Unresolved(issue) => break Disposition::Unresolved(issue.clone()),
@@ -165,7 +203,8 @@ fn collapse_equivalent_targets(
         let (resolved, abbreviations) = terminals(nodes)?;
         let mut promotions = BTreeMap::new();
         for (&id, node) in nodes.iter() {
-            let Node::Unresolved(ReconciliationIssue::AmbiguousTarget { candidates, .. }) = node else {
+            let Node::Unresolved(ReconciliationIssue::AmbiguousTarget { candidates, .. }) = node
+            else {
                 continue;
             };
             let Some([reference]) = relationships.get(&id).map(Vec::as_slice) else {
@@ -196,7 +235,13 @@ fn collapse_equivalent_targets(
             return Ok((resolved, abbreviations));
         }
         for (&id, &target) in &promotions {
-            nodes.insert(id, Node::Redirect { target, abbreviation: false });
+            nodes.insert(
+                id,
+                Node::Redirect {
+                    target,
+                    abbreviation: false,
+                },
+            );
         }
         for (&id, references) in relationships.iter_mut() {
             if let Some(&target_record) = representatives.get(&id).and_then(|id| promotions.get(id))
@@ -218,7 +263,9 @@ fn block_unsafe_abbreviations(
     let mut blocked = BTreeMap::new();
     for &id in abbreviations {
         if let Some(Disposition::Group(root)) = resolved.get(&id)
-            && records.get(root).is_none_or(|record| record.meaning_glosses().count() != 1)
+            && records
+                .get(root)
+                .is_none_or(|record| record.meaning_glosses().count() != 1)
         {
             blocked.insert(id, ReconciliationIssue::AbbreviationScope);
         }
@@ -227,17 +274,23 @@ fn block_unsafe_abbreviations(
         if !ids.iter().any(|id| abbreviations.contains(id)) {
             continue;
         }
-        let roots: BTreeSet<_> = ids.iter().map(|id| match resolved.get(id) {
-            Some(Disposition::Group(root)) => *root,
-            _ => *id,
-        }).collect();
+        let roots: BTreeSet<_> = ids
+            .iter()
+            .map(|id| match resolved.get(id) {
+                Some(Disposition::Group(root)) => *root,
+                _ => *id,
+            })
+            .collect();
         if roots.len() > 1 || ids.iter().any(|id| !abbreviations.contains(id)) {
             // Remove uncertain alias edges before ordinary spelling-conflict
             // propagation, so an alias cannot poison an unrelated full form.
             for &id in ids.iter().filter(|id| abbreviations.contains(*id)) {
-                blocked.entry(id).or_insert_with(|| ReconciliationIssue::SpellingConflict {
-                    form: form.clone(), reading: reading.clone(),
-                });
+                blocked
+                    .entry(id)
+                    .or_insert_with(|| ReconciliationIssue::SpellingConflict {
+                        form: form.clone(),
+                        reading: reading.clone(),
+                    });
             }
         }
     }
@@ -267,18 +320,36 @@ impl Reconciliation {
             let representative = *duplicates.entry(key).or_insert(record.record_id);
             representatives.insert(record.record_id, representative);
             if by_id.insert(record.record_id, record).is_some() {
-                return Err(ReconciliationError::InvalidRecord { record_id: record.record_id });
+                return Err(ReconciliationError::InvalidRecord {
+                    record_id: record.record_id,
+                });
             }
             for form in [simplified, traditional] {
-                by_spelling.entry((form.to_owned(), numeric(reading))).or_default().insert(representative);
-                by_form.entry(form.to_owned()).or_default().insert(representative);
+                by_spelling
+                    .entry((form.to_owned(), numeric(reading)))
+                    .or_default()
+                    .insert(representative);
+                by_form
+                    .entry(form.to_owned())
+                    .or_default()
+                    .insert(representative);
             }
         }
         let mut relationships = BTreeMap::new();
         let mut nodes = BTreeMap::new();
         for &record in &records {
-            let references: Vec<_> = record.references.iter()
-                .map(|reference| relationships::resolve(record, reference, representatives[&record.record_id], &by_form, &by_id))
+            let references: Vec<_> = record
+                .references
+                .iter()
+                .map(|reference| {
+                    relationships::resolve(
+                        record,
+                        reference,
+                        representatives[&record.record_id],
+                        &by_form,
+                        &by_id,
+                    )
+                })
                 .collect();
             if representatives.get(&record.record_id) == Some(&record.record_id) {
                 nodes.insert(record.record_id, resolve_node(record, &references, &by_id));
@@ -287,19 +358,34 @@ impl Reconciliation {
                 relationships.insert(record.record_id, references);
             }
         }
-        let (mut resolved, mut abbreviation_nodes) = collapse_equivalent_targets(&mut nodes, &mut relationships, &representatives)?;
-        if block_unsafe_abbreviations(&mut nodes, &resolved, &abbreviation_nodes, &by_spelling, &by_id) {
+        let (mut resolved, mut abbreviation_nodes) =
+            collapse_equivalent_targets(&mut nodes, &mut relationships, &representatives)?;
+        if block_unsafe_abbreviations(
+            &mut nodes,
+            &resolved,
+            &abbreviation_nodes,
+            &by_spelling,
+            &by_id,
+        ) {
             (resolved, abbreviation_nodes) = terminals(&nodes)?;
         }
         let mut conflicts = BTreeMap::new();
         for ((form, reading), ids) in &by_spelling {
-            let roots: BTreeSet<_> = ids.iter().map(|id| match resolved.get(id) {
-                Some(Disposition::Group(root)) => *root,
-                _ => *id,
-            }).collect();
+            let roots: BTreeSet<_> = ids
+                .iter()
+                .map(|id| match resolved.get(id) {
+                    Some(Disposition::Group(root)) => *root,
+                    _ => *id,
+                })
+                .collect();
             if roots.len() > 1 {
                 for root in roots {
-                    conflicts.entry(root).or_insert_with(|| ReconciliationIssue::SpellingConflict { form: form.clone(), reading: reading.clone() });
+                    conflicts.entry(root).or_insert_with(|| {
+                        ReconciliationIssue::SpellingConflict {
+                            form: form.clone(),
+                            reading: reading.clone(),
+                        }
+                    });
                 }
             }
         }
@@ -314,42 +400,69 @@ impl Reconciliation {
         let mut dispositions = BTreeMap::new();
         let mut abbreviations = BTreeSet::new();
         for (id, representative) in representatives {
-            match resolved.get(&representative).ok_or(ReconciliationError::MissingDisposition { record_id: id })? {
+            match resolved
+                .get(&representative)
+                .ok_or(ReconciliationError::MissingDisposition { record_id: id })?
+            {
                 Disposition::Group(root) => {
                     members.entry(*root).or_default().push(id);
                     if abbreviation_nodes.contains(&representative) {
                         abbreviations.insert(id);
                     }
                 }
-                Disposition::Unresolved(issue) => { dispositions.insert(id, Disposition::Unresolved(issue.clone())); }
+                Disposition::Unresolved(issue) => {
+                    dispositions.insert(id, Disposition::Unresolved(issue.clone()));
+                }
             }
         }
         let mut groups = BTreeMap::new();
         for (preferred, members) in members {
-            let owner = *members.first().ok_or(ReconciliationError::MissingDisposition { record_id: preferred })?;
+            let owner = *members
+                .first()
+                .ok_or(ReconciliationError::MissingDisposition {
+                    record_id: preferred,
+                })?;
             for &id in &members {
                 dispositions.insert(id, Disposition::Group(owner));
             }
-            groups.insert(owner, EntityGroup { owner, preferred, members });
+            groups.insert(
+                owner,
+                EntityGroup {
+                    owner,
+                    preferred,
+                    members,
+                },
+            );
         }
-        let plan = Self { groups, dispositions, relationships, abbreviations };
+        let plan = Self {
+            groups,
+            dispositions,
+            relationships,
+            abbreviations,
+        };
         plan.log_summary();
         Ok(plan)
     }
 
     pub fn validate_structure(&self, record_count: u32) -> Result<(), ReconciliationError> {
         if self.dispositions.len() != record_count as usize {
-            return Err(ReconciliationError::RecordCount { expected: record_count, actual: self.dispositions.len() });
+            return Err(ReconciliationError::RecordCount {
+                expected: record_count,
+                actual: self.dispositions.len(),
+            });
         }
         let mut member_count = 0usize;
         for (&owner, group) in &self.groups {
-            if group.owner != owner || group.members.first() != Some(&owner)
+            if group.owner != owner
+                || group.members.first() != Some(&owner)
                 || group.members.binary_search(&group.preferred).is_err()
-                || !group.members.windows(2).all(|pair| pair[0] < pair[1]) {
+                || !group.members.windows(2).all(|pair| pair[0] < pair[1])
+            {
                 return Err(ReconciliationError::InvalidGroup { owner });
             }
             for &member in &group.members {
-                if !matches!(self.dispositions.get(&member), Some(Disposition::Group(actual)) if *actual == owner) {
+                if !matches!(self.dispositions.get(&member), Some(Disposition::Group(actual)) if *actual == owner)
+                {
                     return Err(ReconciliationError::InvalidGroup { owner });
                 }
             }
@@ -373,12 +486,17 @@ impl Reconciliation {
                 if let Resolution::Resolved { target_record } = &reference.resolution
                     && !self.dispositions.contains_key(target_record)
                 {
-                    return Err(ReconciliationError::MissingDisposition { record_id: *target_record });
+                    return Err(ReconciliationError::MissingDisposition {
+                        record_id: *target_record,
+                    });
                 }
             }
         }
         if member_count + self.unresolved_count() != record_count as usize {
-            return Err(ReconciliationError::RecordCount { expected: record_count, actual: member_count + self.unresolved_count() });
+            return Err(ReconciliationError::RecordCount {
+                expected: record_count,
+                actual: member_count + self.unresolved_count(),
+            });
         }
         Ok(())
     }
@@ -393,24 +511,35 @@ impl Reconciliation {
     }
 
     pub fn linked_count(&self) -> usize {
-        self.groups.values().map(|group| group.members.len().saturating_sub(1)).sum()
+        self.groups
+            .values()
+            .map(|group| group.members.len().saturating_sub(1))
+            .sum()
     }
 
     pub fn unresolved_count(&self) -> usize {
-        self.dispositions.values().filter(|outcome| matches!(outcome, Disposition::Unresolved(_))).count()
+        self.dispositions
+            .values()
+            .filter(|outcome| matches!(outcome, Disposition::Unresolved(_)))
+            .count()
     }
 
     pub fn is_abbreviation(&self, record_id: RecordId) -> bool {
         self.abbreviations.contains(&record_id)
     }
 
-    pub fn related_target_records(&self, record_id: RecordId) -> impl Iterator<Item = RecordId> + '_ {
-        self.relationships.get(&record_id).into_iter().flatten().filter_map(|reference| {
-            match &reference.resolution {
+    pub fn related_target_records(
+        &self,
+        record_id: RecordId,
+    ) -> impl Iterator<Item = RecordId> + '_ {
+        self.relationships
+            .get(&record_id)
+            .into_iter()
+            .flatten()
+            .filter_map(|reference| match &reference.resolution {
                 Resolution::Resolved { target_record } => Some(*target_record),
                 Resolution::Unresolved { .. } => None,
-            }
-        })
+            })
     }
 
     pub fn abbreviation_count(&self) -> usize {
@@ -435,7 +564,11 @@ impl Reconciliation {
                     Resolution::Resolved { .. } => "resolved_target",
                     Resolution::Unresolved { issue } => issue.code(),
                 };
-                *counts.entry(reference.kind.code()).or_insert_with(BTreeMap::new).entry(outcome).or_insert(0) += 1;
+                *counts
+                    .entry(reference.kind.code())
+                    .or_insert_with(BTreeMap::new)
+                    .entry(outcome)
+                    .or_insert(0) += 1;
             }
         }
         counts
@@ -449,15 +582,32 @@ impl Reconciliation {
             "Lexical reconciliation plan ready");
     }
 
-    pub fn group(&self, record_id: RecordId) -> Result<Result<&EntityGroup, &ReconciliationIssue>, ReconciliationError> {
-        match self.dispositions.get(&record_id).ok_or(ReconciliationError::MissingDisposition { record_id })? {
-            Disposition::Group(owner) => Ok(Ok(self.groups.get(owner).ok_or(ReconciliationError::MissingDisposition { record_id })?)),
+    pub fn group(
+        &self,
+        record_id: RecordId,
+    ) -> Result<Result<&EntityGroup, &ReconciliationIssue>, ReconciliationError> {
+        match self
+            .dispositions
+            .get(&record_id)
+            .ok_or(ReconciliationError::MissingDisposition { record_id })?
+        {
+            Disposition::Group(owner) => Ok(Ok(self
+                .groups
+                .get(owner)
+                .ok_or(ReconciliationError::MissingDisposition { record_id })?)),
             Disposition::Unresolved(issue) => Ok(Err(issue)),
         }
     }
 
-    pub fn validate_link(&self, record_id: RecordId, owner: RecordId) -> Result<(), ReconciliationError> {
-        if self.group(record_id)?.is_ok_and(|group| group.owner == owner && record_id != owner) {
+    pub fn validate_link(
+        &self,
+        record_id: RecordId,
+        owner: RecordId,
+    ) -> Result<(), ReconciliationError> {
+        if self
+            .group(record_id)?
+            .is_ok_and(|group| group.owner == owner && record_id != owner)
+        {
             Ok(())
         } else {
             Err(ReconciliationError::OutcomeMismatch { record_id })
@@ -465,40 +615,97 @@ impl Reconciliation {
     }
 
     pub fn proposal_sources(entry: &Value) -> BTreeSet<RecordId> {
-        entry["sources"].as_array().into_iter().flatten()
-            .chain(entry["forms"].as_array().into_iter().flatten().flat_map(|form| form["sources"].as_array().into_iter().flatten()))
+        entry["sources"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .chain(
+                entry["forms"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .flat_map(|form| form["sources"].as_array().into_iter().flatten()),
+            )
             .filter(|source| source["snapshot_id"].as_u64() == Some(1))
-            .filter_map(|source| source["record_id"].as_u64().and_then(|id| u32::try_from(id).ok())).collect()
+            .filter_map(|source| {
+                source["record_id"]
+                    .as_u64()
+                    .and_then(|id| u32::try_from(id).ok())
+            })
+            .collect()
     }
 
-    pub fn validate_member_forms(&self, index: &SourceIndex, owner: RecordId, entry: &Value) -> Result<(), ReconciliationError> {
+    pub fn validate_member_forms(
+        &self,
+        index: &SourceIndex,
+        owner: RecordId,
+        entry: &Value,
+    ) -> Result<(), ReconciliationError> {
         self.validate_provenance(owner, entry)?;
-        let group = self.groups.get(&owner).ok_or(ReconciliationError::OutcomeMismatch { record_id: owner })?;
+        let group = self
+            .groups
+            .get(&owner)
+            .ok_or(ReconciliationError::OutcomeMismatch { record_id: owner })?;
         let mut seen = BTreeSet::new();
         let mut preferred_present = false;
-        for (position, form) in std::iter::once(entry).chain(entry["forms"].as_array().into_iter().flatten()).enumerate() {
+        for (position, form) in std::iter::once(entry)
+            .chain(entry["forms"].as_array().into_iter().flatten())
+            .enumerate()
+        {
             let primary = position == 0;
-            let ids: Vec<_> = form["sources"].as_array().into_iter().flatten()
+            let ids: Vec<_> = form["sources"]
+                .as_array()
+                .into_iter()
+                .flatten()
                 .filter(|source| source["snapshot_id"].as_u64() == Some(1))
-                .filter_map(|source| source["record_id"].as_u64().and_then(|id| u32::try_from(id).ok())).collect();
+                .filter_map(|source| {
+                    source["record_id"]
+                        .as_u64()
+                        .and_then(|id| u32::try_from(id).ok())
+                })
+                .collect();
             if ids.is_empty() {
-                return Err(ReconciliationError::FormProvenanceMismatch { owner, record_id: group.preferred });
+                return Err(ReconciliationError::FormProvenanceMismatch {
+                    owner,
+                    record_id: group.preferred,
+                });
             }
             for id in ids {
-                let source = index.record(1, id).ok_or(ReconciliationError::InvalidRecord { record_id: id })?;
+                let source = index
+                    .record(1, id)
+                    .ok_or(ReconciliationError::InvalidRecord { record_id: id })?;
                 let (simplified, traditional, reading) = identity(source)?;
                 let abbreviation = self.is_abbreviation(id);
-                let expected_kind = if abbreviation { "abbreviation" } else { "variant" };
-                if (primary && abbreviation) || (!primary && form["kind"].as_str() != Some(expected_kind)) {
-                    return Err(ReconciliationError::FormProvenanceMismatch { owner, record_id: id });
+                let expected_kind = if abbreviation {
+                    "abbreviation"
+                } else {
+                    "variant"
+                };
+                if (primary && abbreviation)
+                    || (!primary && form["kind"].as_str() != Some(expected_kind))
+                {
+                    return Err(ReconciliationError::FormProvenanceMismatch {
+                        owner,
+                        record_id: id,
+                    });
                 }
                 if abbreviation && entry["senses"].as_array().map(Vec::len) != Some(1) {
-                    return Err(ReconciliationError::FormProvenanceMismatch { owner, record_id: id });
+                    return Err(ReconciliationError::FormProvenanceMismatch {
+                        owner,
+                        record_id: id,
+                    });
                 }
-                if !seen.insert(id) || form["simplified"].as_str() != Some(simplified)
+                if !seen.insert(id)
+                    || form["simplified"].as_str() != Some(simplified)
                     || form["traditional"].as_str() != Some(traditional)
-                    || form["pinyin"].as_str().is_none_or(|pinyin| numeric(pinyin) != numeric(reading)) {
-                    return Err(ReconciliationError::FormProvenanceMismatch { owner, record_id: id });
+                    || form["pinyin"]
+                        .as_str()
+                        .is_none_or(|pinyin| numeric(pinyin) != numeric(reading))
+                {
+                    return Err(ReconciliationError::FormProvenanceMismatch {
+                        owner,
+                        record_id: id,
+                    });
                 }
                 if id == group.preferred {
                     preferred_present = primary;
@@ -506,18 +713,32 @@ impl Reconciliation {
             }
         }
         if !preferred_present {
-            return Err(ReconciliationError::FormProvenanceMismatch { owner, record_id: group.preferred });
+            return Err(ReconciliationError::FormProvenanceMismatch {
+                owner,
+                record_id: group.preferred,
+            });
         }
         Ok(())
     }
 
-    pub fn validate_provenance(&self, owner: RecordId, entry: &Value) -> Result<(), ReconciliationError> {
-        let group = self.groups.get(&owner).ok_or(ReconciliationError::OutcomeMismatch { record_id: owner })?;
+    pub fn validate_provenance(
+        &self,
+        owner: RecordId,
+        entry: &Value,
+    ) -> Result<(), ReconciliationError> {
+        let group = self
+            .groups
+            .get(&owner)
+            .ok_or(ReconciliationError::OutcomeMismatch { record_id: owner })?;
         let actual = Self::proposal_sources(entry);
         if actual.iter().copied().eq(group.members.iter().copied()) {
             Ok(())
         } else {
-            Err(ReconciliationError::ProvenanceMismatch { owner, expected: group.members.clone(), actual: actual.into_iter().collect() })
+            Err(ReconciliationError::ProvenanceMismatch {
+                owner,
+                expected: group.members.clone(),
+                actual: actual.into_iter().collect(),
+            })
         }
     }
 }

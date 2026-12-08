@@ -4,11 +4,11 @@ mod health;
 pub mod image;
 #[cfg(debug_assertions)]
 pub mod lexical_sources;
-#[cfg(debug_assertions)]
-pub mod refinement;
 pub mod native_http;
 mod ownership;
 mod process;
+#[cfg(debug_assertions)]
+pub mod refinement;
 mod registry;
 pub mod speech;
 

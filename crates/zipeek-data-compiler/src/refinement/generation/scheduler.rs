@@ -1,4 +1,9 @@
-use std::{collections::VecDeque, future::{Future, poll_fn}, pin::Pin, task::Poll};
+use std::{
+    collections::VecDeque,
+    future::{Future, poll_fn},
+    pin::Pin,
+    task::Poll,
+};
 
 struct Slot<F: Future> {
     future: Option<Pin<Box<F>>>,
@@ -40,14 +45,24 @@ where
     pub async fn next(&mut self) -> Option<<I::Item as Future>::Output> {
         poll_fn(|context| {
             loop {
-                let mut active = self.slots.iter().filter(|slot| slot.future.is_some()).count();
+                let mut active = self
+                    .slots
+                    .iter()
+                    .filter(|slot| slot.future.is_some())
+                    .count();
                 let buffer_limit = self.concurrency.saturating_mul(2);
-                while self.scheduling && active < self.concurrency && self.slots.len() < buffer_limit {
+                while self.scheduling
+                    && active < self.concurrency
+                    && self.slots.len() < buffer_limit
+                {
                     let Some(future) = self.input.next() else {
                         self.scheduling = false;
                         break;
                     };
-                    self.slots.push_back(Slot { future: Some(Box::pin(future)), output: None });
+                    self.slots.push_back(Slot {
+                        future: Some(Box::pin(future)),
+                        output: None,
+                    });
                     active += 1;
                 }
                 let mut completed = false;
@@ -72,30 +87,37 @@ where
                     Some(_) => return Poll::Pending,
                 }
             }
-        }).await
+        })
+        .await
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::{cell::{Cell, RefCell}, time::Duration};
     use super::OrderedBatch;
+    use std::{
+        cell::{Cell, RefCell},
+        time::Duration,
+    };
 
     #[tokio::test]
     async fn limits_in_flight_work() {
         let active = Cell::new(0usize);
         let peak = Cell::new(0usize);
-        let mut batch = OrderedBatch::new((0..8).map(|ordinal| {
-            let active = &active;
-            let peak = &peak;
-            async move {
-                active.set(active.get() + 1);
-                peak.set(peak.get().max(active.get()));
-                tokio::task::yield_now().await;
-                active.set(active.get() - 1);
-                ordinal
-            }
-        }), 2);
+        let mut batch = OrderedBatch::new(
+            (0..8).map(|ordinal| {
+                let active = &active;
+                let peak = &peak;
+                async move {
+                    active.set(active.get() + 1);
+                    peak.set(peak.get().max(active.get()));
+                    tokio::task::yield_now().await;
+                    active.set(active.get() - 1);
+                    ordinal
+                }
+            }),
+            2,
+        );
         for ordinal in 0..8 {
             assert_eq!(batch.next().await, Some(ordinal));
         }
@@ -106,14 +128,17 @@ mod tests {
     #[tokio::test]
     async fn polls_concurrently_but_returns_in_source_order() {
         let finished = RefCell::new(Vec::new());
-        let mut batch = OrderedBatch::new([30, 1, 2].into_iter().enumerate().map(|(id, delay)| {
-            let finished = &finished;
-            async move {
-                tokio::time::sleep(Duration::from_millis(delay)).await;
-                finished.borrow_mut().push(id);
-                id
-            }
-        }), 3);
+        let mut batch = OrderedBatch::new(
+            [30, 1, 2].into_iter().enumerate().map(|(id, delay)| {
+                let finished = &finished;
+                async move {
+                    tokio::time::sleep(Duration::from_millis(delay)).await;
+                    finished.borrow_mut().push(id);
+                    id
+                }
+            }),
+            3,
+        );
         assert_eq!(batch.next().await, Some(0));
         assert_eq!(finished.borrow().last(), Some(&0));
         assert_eq!(finished.borrow().len(), 3);
@@ -126,21 +151,29 @@ mod tests {
     async fn completed_later_jobs_release_worker_capacity_before_ordered_publication() {
         let completed = RefCell::new(Vec::new());
         let release_first = tokio::sync::Notify::new();
-        let mut jobs = OrderedBatch::new((0..6).map(|ordinal| {
-            let completed = &completed;
-            let release_first = &release_first;
-            async move {
-                if ordinal == 0 {
-                    release_first.notified().await;
+        let mut jobs = OrderedBatch::new(
+            (0..6).map(|ordinal| {
+                let completed = &completed;
+                let release_first = &release_first;
+                async move {
+                    if ordinal == 0 {
+                        release_first.notified().await;
+                    }
+                    completed.borrow_mut().push(ordinal);
+                    if ordinal == 3 {
+                        release_first.notify_one();
+                    }
+                    ordinal
                 }
-                completed.borrow_mut().push(ordinal);
-                if ordinal == 3 {
-                    release_first.notify_one();
-                }
-                ordinal
-            }
-        }), 2);
-        assert_eq!(tokio::time::timeout(Duration::from_secs(1), jobs.next()).await.unwrap(), Some(0));
+            }),
+            2,
+        );
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(1), jobs.next())
+                .await
+                .unwrap(),
+            Some(0)
+        );
         assert_eq!(*completed.borrow(), vec![1, 2, 3, 0]);
         for ordinal in 1..6 {
             assert_eq!(jobs.next().await, Some(ordinal));
@@ -152,18 +185,21 @@ mod tests {
     async fn draining_finishes_only_started_jobs() {
         let started = RefCell::new(Vec::new());
         let finished = RefCell::new(Vec::new());
-        let mut batch = OrderedBatch::new((0..8).map(|ordinal| {
-            let started = &started;
-            let finished = &finished;
-            async move {
-                started.borrow_mut().push(ordinal);
-                if ordinal != 0 {
-                    tokio::task::yield_now().await;
+        let mut batch = OrderedBatch::new(
+            (0..8).map(|ordinal| {
+                let started = &started;
+                let finished = &finished;
+                async move {
+                    started.borrow_mut().push(ordinal);
+                    if ordinal != 0 {
+                        tokio::task::yield_now().await;
+                    }
+                    finished.borrow_mut().push(ordinal);
+                    ordinal
                 }
-                finished.borrow_mut().push(ordinal);
-                ordinal
-            }
-        }), 3);
+            }),
+            3,
+        );
         assert_eq!(batch.next().await, Some(0));
         assert_eq!(batch.finish_in_flight().await, vec![1, 2]);
         assert_eq!(*started.borrow(), vec![0, 1, 2]);
@@ -179,25 +215,28 @@ mod tests {
             cedict("甲 甲 [jia3] /abbr. for 乙[yi3]/", 1).unwrap(),
             cedict("丙 丙 [bing3] /independent definition/", 2).unwrap(),
             cedict("乙 乙 [yi3] /definition/", 51).unwrap(),
-        ]).unwrap();
+        ])
+        .unwrap();
         let calls = RefCell::new(Vec::new());
-        let mut jobs = OrderedBatch::new([1, 2, 51].into_iter().map(|ordinal| {
-            let graph = &graph;
-            let calls = &calls;
-            async move {
-                let group = graph.group(ordinal).unwrap().unwrap();
-                if group.owner == ordinal {
-                    calls.borrow_mut().push(group.preferred);
-                    tokio::task::yield_now().await;
+        let mut jobs = OrderedBatch::new(
+            [1, 2, 51].into_iter().map(|ordinal| {
+                let graph = &graph;
+                let calls = &calls;
+                async move {
+                    let group = graph.group(ordinal).unwrap().unwrap();
+                    if group.owner == ordinal {
+                        calls.borrow_mut().push(group.preferred);
+                        tokio::task::yield_now().await;
+                    }
+                    (ordinal, group.owner)
                 }
-                (ordinal, group.owner)
-            }
-        }), 2);
+            }),
+            2,
+        );
         assert_eq!(jobs.next().await, Some((1, 1)));
         assert_eq!(jobs.next().await, Some((2, 2)));
         assert_eq!(jobs.next().await, Some((51, 1)));
         assert_eq!(jobs.next().await, None);
         assert_eq!(*calls.borrow(), vec![51, 2]);
     }
-
 }

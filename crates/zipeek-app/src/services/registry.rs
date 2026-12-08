@@ -217,8 +217,7 @@ impl NativeServices {
     }
 
     pub fn probe_health(&self) {
-        for kind in ServiceKey::ALL
-        {
+        for kind in ServiceKey::ALL {
             let ready = health_ready(kind);
             if let Ok(mut registry) = self.lock() {
                 registry.health.insert(kind, ready);
@@ -423,7 +422,11 @@ impl Drop for ServicesInner {
     fn drop(&mut self) {
         if let Ok(mut registry) = self.registry.lock() {
             for (kind, mut process) in registry.processes.drain() {
-                if process.child.kill().and_then(|_| process.child.wait()).is_ok()
+                if process
+                    .child
+                    .kill()
+                    .and_then(|_| process.child.wait())
+                    .is_ok()
                     || matches!(process.child.try_wait(), Ok(Some(_)))
                 {
                     ownership::forget(kind);

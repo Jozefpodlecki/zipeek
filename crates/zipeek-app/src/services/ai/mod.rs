@@ -1,8 +1,8 @@
 mod client;
 mod error;
-mod model;
 #[cfg(debug_assertions)]
 mod inference_gate;
+mod model;
 #[cfg(debug_assertions)]
 pub use inference_gate::InferenceGate;
 
@@ -75,7 +75,11 @@ impl NativeAi {
         max_tokens: Option<u32>,
     ) -> Result<String, AiError> {
         #[cfg(debug_assertions)]
-        let _permit = self.gate.foreground().await.map_err(|_| AiError::TaskFailed("inference"))?;
+        let _permit = self
+            .gate
+            .foreground()
+            .await
+            .map_err(|_| AiError::TaskFailed("inference"))?;
         client::complete(endpoint, model, messages, key, schema, max_tokens).await
     }
 }

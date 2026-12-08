@@ -1,4 +1,8 @@
-use std::{fs::File, io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write}, path::{Path, PathBuf}};
+use std::{
+    fs::File,
+    io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write},
+    path::{Path, PathBuf},
+};
 
 use sha2::{Digest, Sha256};
 
@@ -63,4 +67,3 @@ pub fn read_pointer(file: &mut File, position: u64) -> Result<Pointer, SourceErr
         length: u32::from_be_bytes(length),
     })
 }
-

@@ -1,27 +1,34 @@
-use std::{fs::File, io::BufWriter};
 use serde_json::Value;
+use std::{fs::File, io::BufWriter};
 use zipeek_db::native::{Connection, Parameters, QueryParameter};
 use zipeek_db::query_export::{MAX_NATIVE_QUERY_EXPORT_BYTES, QueryExportWriter, QueryFileRequest};
 
 fn owned_parameters(values: &[Value]) -> Result<Vec<Box<dyn QueryParameter>>, String> {
-    values.iter().map(|value| {
-        let parameter: Box<dyn QueryParameter> = match value {
-            Value::Null => Box::new(None::<String>),
-            Value::Bool(value) => Box::new(*value),
-            Value::String(value) => Box::new(value.clone()),
-            Value::Number(value) => {
-                if let Some(integer) = value.as_i64() {
-                    Box::new(integer)
-                } else if let Some(integer) = value.as_u64() {
-                    Box::new(integer)
-                } else {
-                    Box::new(value.as_f64().ok_or("Invalid numeric dictionary parameter")?)
+    values
+        .iter()
+        .map(|value| {
+            let parameter: Box<dyn QueryParameter> = match value {
+                Value::Null => Box::new(None::<String>),
+                Value::Bool(value) => Box::new(*value),
+                Value::String(value) => Box::new(value.clone()),
+                Value::Number(value) => {
+                    if let Some(integer) = value.as_i64() {
+                        Box::new(integer)
+                    } else if let Some(integer) = value.as_u64() {
+                        Box::new(integer)
+                    } else {
+                        Box::new(
+                            value
+                                .as_f64()
+                                .ok_or("Invalid numeric dictionary parameter")?,
+                        )
+                    }
                 }
-            }
-            _ => return Err("Dictionary parameter must be a scalar".into()),
-        };
-        Ok(parameter)
-    }).collect()
+                _ => return Err("Dictionary parameter must be a scalar".into()),
+            };
+            Ok(parameter)
+        })
+        .collect()
 }
 
 fn semicolons_are_literal(sql: &str) -> bool {
@@ -141,4 +148,3 @@ pub fn export_query_file(
         .sync_all()
         .map_err(|error| error.to_string())
 }
-

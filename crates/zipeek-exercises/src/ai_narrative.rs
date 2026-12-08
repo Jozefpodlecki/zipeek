@@ -185,12 +185,21 @@ impl DialogueResponse {
 
     pub fn validate_playable(&self) -> Result<(), &'static str> {
         let valid_utterance = |text: &str| {
-            valid_text(text, 200) && text.trim() == text && hanzi_count(text) > 0 && !text.contains('_')
+            valid_text(text, 200)
+                && text.trim() == text
+                && hanzi_count(text) > 0
+                && !text.contains('_')
         };
         let normalize = |text: &str| {
-            text.chars().filter(|ch| ch.is_alphanumeric()).collect::<String>()
+            text.chars()
+                .filter(|ch| ch.is_alphanumeric())
+                .collect::<String>()
         };
-        let distinct = self.choices.iter().map(|text| normalize(text)).collect::<std::collections::BTreeSet<_>>();
+        let distinct = self
+            .choices
+            .iter()
+            .map(|text| normalize(text))
+            .collect::<std::collections::BTreeSet<_>>();
         if !valid_utterance(&self.speaker_text)
             || !(2..=3).contains(&self.choices.len())
             || usize::from(self.correct_index) >= self.choices.len()
@@ -198,7 +207,8 @@ impl DialogueResponse {
             || distinct.len() != self.choices.len()
             || !valid_text(&self.correct_translation, 400)
             || !valid_text(&self.explanation, 600)
-            || (!self.speaker_pinyin.is_empty() && !valid_story_pinyin(&self.speaker_text, &self.speaker_pinyin))
+            || (!self.speaker_pinyin.is_empty()
+                && !valid_story_pinyin(&self.speaker_text, &self.speaker_pinyin))
         {
             return Err("Invalid Complete the Chat exchange");
         }

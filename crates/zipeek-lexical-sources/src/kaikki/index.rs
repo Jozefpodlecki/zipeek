@@ -9,8 +9,12 @@ use std::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use super::{
+    dto::IndexRecord,
+    pointer::{MAX_SHARD_BYTES, POINTER_BYTES, SHARDS, key_for, shard_path, sort_shard},
+    reader::{self, MAX_LINE_BYTES},
+};
 use crate::{Evidence, SourceError, hex};
-use super::{dto::IndexRecord, pointer::{MAX_SHARD_BYTES, POINTER_BYTES, SHARDS, key_for, shard_path, sort_shard}, reader::{self, MAX_LINE_BYTES}};
 
 const VERSION: u32 = 1;
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
@@ -39,7 +43,9 @@ impl SourceStamp {
         if !metadata.is_file() {
             return Err(SourceError::MissingSource);
         }
-        let modified = metadata.modified()?.duration_since(UNIX_EPOCH)
+        let modified = metadata
+            .modified()?
+            .duration_since(UNIX_EPOCH)
             .map_err(|error| SourceError::InvalidData(error.to_string()))?;
         Ok(Self {
             path,
@@ -81,9 +87,16 @@ pub struct IndexManifest {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum IndexStatus {
     Unavailable,
-    Unindexed { source_bytes: u64 },
-    Indexing { bytes_indexed: u64, source_bytes: Option<u64> },
-    Ready { manifest: IndexManifest },
+    Unindexed {
+        source_bytes: u64,
+    },
+    Indexing {
+        bytes_indexed: u64,
+        source_bytes: Option<u64>,
+    },
+    Ready {
+        manifest: IndexManifest,
+    },
 }
 
 pub struct KaikkiIndex {
@@ -98,7 +111,9 @@ impl KaikkiIndex {
 
     pub fn status(source: &Path, root: &Path) -> Result<IndexStatus, SourceError> {
         match Self::open(source, root) {
-            Ok(index) => Ok(IndexStatus::Ready { manifest: index.manifest }),
+            Ok(index) => Ok(IndexStatus::Ready {
+                manifest: index.manifest,
+            }),
             Err(SourceError::MissingSource) => Ok(IndexStatus::Unavailable),
             Err(SourceError::MissingIndex) => Ok(IndexStatus::Unindexed {
                 source_bytes: SourceStamp::read(source)?.bytes,
@@ -118,17 +133,23 @@ impl KaikkiIndex {
             }
         })?;
         let mut bytes = Vec::new();
-        manifest_file.take(MAX_MANIFEST_BYTES + 1).read_to_end(&mut bytes)?;
+        manifest_file
+            .take(MAX_MANIFEST_BYTES + 1)
+            .read_to_end(&mut bytes)?;
         if bytes.len() as u64 > MAX_MANIFEST_BYTES {
             return Err(SourceError::Limit("Kaikki manifest"));
         }
         let manifest: IndexManifest = serde_json::from_slice(&bytes)?;
-        if manifest.version != VERSION || manifest.source != stamp
+        if manifest.version != VERSION
+            || manifest.source != stamp
             || manifest.source_bytes != stamp.bytes
         {
             return Err(SourceError::SourceChanged);
         }
-        Ok(Self { directory, manifest })
+        Ok(Self {
+            directory,
+            manifest,
+        })
     }
 
     pub fn open_or_build(
@@ -138,22 +159,28 @@ impl KaikkiIndex {
     ) -> Result<Self, SourceError> {
         match Self::open(source, root) {
             Ok(index) => return Ok(index),
-            Err(SourceError::MissingIndex) => {},
+            Err(SourceError::MissingIndex) => {}
             Err(error) => return Err(error),
         }
         fs::create_dir_all(root)?;
-        let lock = OpenOptions::new().create(true).truncate(false).read(true).write(true)
+        let lock = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .read(true)
+            .write(true)
             .open(root.join("index.lock"))?;
         lock.try_lock().map_err(|_| SourceError::Busy)?;
         match Self::open(source, root) {
             Ok(index) => return Ok(index),
-            Err(SourceError::MissingIndex) => {},
+            Err(SourceError::MissingIndex) => {}
             Err(error) => return Err(error),
         }
         let stamp = SourceStamp::read(source)?;
         let directory = stamp.directory(root)?;
-        let nonce = SystemTime::now().duration_since(UNIX_EPOCH)
-            .map_err(|error| SourceError::InvalidData(error.to_string()))?.as_nanos();
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|error| SourceError::InvalidData(error.to_string()))?
+            .as_nanos();
         let stage = root.join(format!(".building-{}-{nonce}", std::process::id()));
         fs::create_dir(&stage)?;
         let mut cleanup = StageCleanup(Some(stage.clone()));
@@ -167,7 +194,10 @@ impl KaikkiIndex {
         }
         fs::rename(&stage, &directory)?;
         cleanup.0 = None;
-        Ok(Self { directory, manifest })
+        Ok(Self {
+            directory,
+            manifest,
+        })
     }
 
     pub fn lookup(&self, query: &str) -> Result<Evidence, SourceError> {
@@ -186,13 +216,20 @@ impl KaikkiIndex {
     }
 }
 
-fn build(stamp: &SourceStamp, stage: &Path, progress: &AtomicU64) -> Result<IndexManifest, SourceError> {
+fn build(
+    stamp: &SourceStamp,
+    stage: &Path,
+    progress: &AtomicU64,
+) -> Result<IndexManifest, SourceError> {
     let source = File::open(&stamp.path)?;
     stamp.check(&source)?;
     let mut reader = BufReader::with_capacity(256 * 1024, source);
-    let mut writers = (0..SHARDS).map(|shard| {
-        File::create(shard_path(stage, shard)).map(|file| BufWriter::with_capacity(16 * 1024, file))
-    }).collect::<Result<Vec<_>, _>>()?;
+    let mut writers = (0..SHARDS)
+        .map(|shard| {
+            File::create(shard_path(stage, shard))
+                .map(|file| BufWriter::with_capacity(16 * 1024, file))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let mut digest = Sha256::new();
     let mut line = Vec::new();
     let mut offset = 0_u64;
@@ -203,7 +240,9 @@ fn build(stamp: &SourceStamp, stage: &Path, progress: &AtomicU64) -> Result<Inde
     let mut shard_sizes = [0_u64; SHARDS];
     loop {
         line.clear();
-        let length = reader.by_ref().take((MAX_LINE_BYTES + 1) as u64)
+        let length = reader
+            .by_ref()
+            .take((MAX_LINE_BYTES + 1) as u64)
             .read_until(b'\n', &mut line)?;
         if length == 0 {
             break;

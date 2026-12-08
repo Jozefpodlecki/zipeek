@@ -1,20 +1,24 @@
-use std::{fs::File, path::PathBuf};
+use super::connections::{
+    NativeConnections, checkpoint_personal, commit_history, dictionary_path,
+    export_learning_snapshot, extract_storage_version, open_dictionary_connection,
+    open_personal_connection, personal_connection, validate_dictionary_schema,
+};
+use super::query::{execute_json, export_query_file};
+use super::{DatabaseError, fts, reset};
 use serde::Deserialize;
 use serde_json::Value;
+use std::{fs::File, path::PathBuf};
 use tokio::sync::{mpsc, oneshot};
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
-use zipeek_db::query_export::QueryFileRequest;
-use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
-use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
-#[cfg(debug_assertions)]
-use zipeek_db::refinement::{RefinementError, RefinementRequest};
 use zipeek_db::native::Parameters;
 use zipeek_db::native::learning::NativeLearningRepository;
 use zipeek_db::native::sentence_bank::NativeSentenceBank;
-use super::connections::{NativeConnections, dictionary_path, open_dictionary_connection, open_personal_connection, validate_dictionary_schema, extract_storage_version, personal_connection, checkpoint_personal, commit_history, export_learning_snapshot};
-use super::query::{execute_json, export_query_file};
-use super::reset;
+use zipeek_db::query_export::QueryFileRequest;
+#[cfg(debug_assertions)]
+use zipeek_db::refinement::{RefinementError, RefinementRequest};
+use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
+use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 #[derive(Deserialize)]
 struct DictionaryMetadata {
@@ -34,8 +38,14 @@ pub enum Request {
         oneshot::Sender<Result<Value, RefinementError>>,
     ),
     Checkpoint(oneshot::Sender<Result<(), String>>),
-    Open(oneshot::Sender<Result<DatabaseInfo, String>>),
-    Query(String, Vec<Value>, oneshot::Sender<Result<Vec<Value>, String>>),
+    Open(oneshot::Sender<Result<DatabaseInfo, DatabaseError>>),
+    #[cfg(debug_assertions)]
+    RebuildFts(oneshot::Sender<Result<(), String>>),
+    Query(
+        String,
+        Vec<Value>,
+        oneshot::Sender<Result<Vec<Value>, String>>,
+    ),
     ExportQuery(QueryFileRequest, File, oneshot::Sender<Result<(), String>>),
     CommitHistory(String, String, oneshot::Sender<Result<(), String>>),
     ImportSimulationBatch(Vec<HistoryRow>, oneshot::Sender<Result<(), String>>),
@@ -55,7 +65,12 @@ pub enum Request {
     ResetPersonal(oneshot::Sender<Result<(), String>>),
 }
 
-pub fn worker(mut rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Option<PathBuf>) {
+pub fn worker(
+    mut rx: mpsc::Receiver<Request>,
+    resource: Option<PathBuf>,
+    personal: Option<PathBuf>,
+    extension: Option<PathBuf>,
+) {
     let mut connections: Option<NativeConnections> = None;
     while let Some(request) = rx.blocking_recv() {
         match request {
@@ -77,18 +92,27 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, person
                 let _ = reply.send(result);
             }
             Request::Open(reply) => {
-                let result = (|| {
+                let result = (|| -> Result<DatabaseInfo, DatabaseError> {
                     if let Some(existing) = &connections
                         && let Err(error) = validate_dictionary_schema(&existing.dictionary)
+                            .and_then(|_| {
+                                fts::validate(&existing.dictionary)
+                                    .map_err(|error| error.to_string())
+                            })
                     {
                         eprintln!("Reopening incompatible native dictionary: {error}");
                         connections = None;
                     }
                     if connections.is_none() {
                         let path = dictionary_path(resource.as_deref())?;
-                        let dictionary =
-                            open_dictionary_connection(&path, cfg!(debug_assertions))?;
-                        validate_dictionary_schema(&dictionary)?;
+                        let dictionary = open_dictionary_connection(
+                            &path,
+                            cfg!(debug_assertions),
+                            extension.as_deref(),
+                        )?;
+                        validate_dictionary_schema(&dictionary)
+                            .map_err(DatabaseError::SchemaMismatch)?;
+                        fts::validate(&dictionary)?;
                         let personal = personal
                             .as_deref()
                             .map(open_personal_connection)
@@ -107,17 +131,20 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, person
                         "SELECT version() AS engine, CAST(count(*) AS INTEGER) AS row_count FROM lexical_entries",
                         &[],
                     )?;
-                    let metadata: DictionaryMetadata = serde_json::from_value(
-                        rows.pop().ok_or("Dictionary metadata is missing")?,
-                    ).map_err(|error| error.to_string())?;
+                    let metadata: DictionaryMetadata =
+                        serde_json::from_value(rows.pop().ok_or("Dictionary metadata is missing")?)
+                            .map_err(|error| error.to_string())?;
                     let mut version_rows = execute_json(
                         dictionary,
                         "SELECT CAST(tags AS VARCHAR) AS tags FROM duckdb_databases() WHERE database_name = current_database()",
                         &[],
                     )?;
                     let tags: StorageTags = serde_json::from_value(
-                        version_rows.pop().ok_or("Dictionary storage tags are missing")?,
-                    ).map_err(|error| error.to_string())?;
+                        version_rows
+                            .pop()
+                            .ok_or("Dictionary storage tags are missing")?,
+                    )
+                    .map_err(|error| error.to_string())?;
                     let storage_version = extract_storage_version(&tags.tags)
                         .ok_or("DuckDB did not report an actual dictionary storage version")?;
                     Ok(DatabaseInfo {
@@ -127,6 +154,14 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, person
                         row_count: metadata.row_count,
                     })
                 })();
+                let _ = reply.send(result);
+            }
+            #[cfg(debug_assertions)]
+            Request::RebuildFts(reply) => {
+                let result = connections
+                    .as_ref()
+                    .ok_or_else(|| "Dictionary unavailable".to_owned())
+                    .and_then(|connections| fts::rebuild(&connections.dictionary));
                 let _ = reply.send(result);
             }
             Request::Checkpoint(reply) => {
@@ -267,4 +302,3 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, person
         }
     }
 }
-
