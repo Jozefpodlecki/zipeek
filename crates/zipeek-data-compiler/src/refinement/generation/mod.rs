@@ -9,10 +9,12 @@ mod preflight;
 
 pub use preflight::refine_check;
 mod schema;
+mod scheduler;
 
-use std::{cell::{Cell, RefCell}, collections::BTreeSet, fs, ops::RangeInclusive, path::{Path, PathBuf}, rc::Rc};
+use std::{cell::{Cell, RefCell}, collections::BTreeSet, fs, ops::RangeInclusive, path::{Path, PathBuf}, rc::Rc, time::Instant};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use zipeek_ai_client::{AiFailureClass, ToolMessage};
 
 use serde_json::Value;
 use zipeek_data_protocol::ModelProvenance;
@@ -21,11 +23,14 @@ use crate::{digest::sha256_hex, error::{CompilerError, Result}, jsonl::io_error,
 
 use super::proposal::{Batch, MAX_PROPOSALS_PER_BATCH, Proposal, invalid, prepare_bytes};
 use checkpoint::{Checkpoints, Manifest, Outcome, encode_json};
-use config::ModelConfig;
+pub use checkpoint::{WindowActivity, window_activity};
+use scheduler::OrderedBatch;
+pub use config::ModelConfig;
 use inference::{Generated, Inference};
+use tokio::runtime::Builder;
 use tracing::Instrument;
 use plan::{DeferralReason, Plan, plan};
-use super::reconciliation::{Reconciliation, ReconciliationError};
+use super::reconciliation::{Reconciliation, ReconciliationError, ReconciliationIssue};
 use super::materialization::CandidateStore;
 use super::workflow::{Stage, lexical_rejection_reason};
 use super::revisions::{load_enrichment, publish_enrichment};
@@ -59,6 +64,8 @@ pub struct RunReport {
     pub deferred: Vec<DeferredRecord>,
     pub linked: Vec<LinkedRecord>,
     resumed_records: usize,
+    pub fresh_records: usize,
+    pub fresh_candidates: usize,
     research_tool_calls: usize,
     validation: Option<Value>,
     active_canonical_written: bool,
@@ -74,6 +81,21 @@ pub struct Runner {
     endpoint_sha256: String,
     consecutive_model_rejections: Cell<usize>,
     candidate_store: RefCell<Option<CandidateStore>>,
+}
+
+pub fn classifier_inference<T: DeserializeOwned>(
+    index: Rc<SourceIndex>,
+    config: ModelConfig,
+    schema: Value,
+    messages: Vec<ToolMessage>,
+    validate: impl Fn(&T) -> Result<()>,
+) -> Result<T> {
+    let inference = Inference::new(config, index)?;
+    let runtime = Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|source| CompilerError::RefinementRuntime { source })?;
+    runtime.block_on(inference.structured_validated(Stage::Classifiers, schema, messages, 1800, validate))
 }
 
 pub fn refine(
@@ -105,14 +127,25 @@ impl Runner {
         self.runtime.block_on(async {
             tokio::select! {
                 result = async {
+                    {
+                        let checkpoints = &checkpoints;
+                        let mut jobs = OrderedBatch::new(batch.entries.iter_mut().map(|proposal| async move {
+                            let owner = Reconciliation::proposal_sources(&proposal.entry).first().copied()
+                                .ok_or_else(|| invalid("candidate lacks source owner"))?;
+                            self.inference.enrich_difficulty(&self.index, &checkpoints.stages(owner), proposal).await
+                        }), self.inference.concurrency());
+                        while let Some(result) = jobs.next().await {
+                            result?;
+                        }
+                    }
                     for (position, proposal) in batch.entries.iter_mut().enumerate() {
-                        if !proposal.pending_enrichment() {
+                        if !proposal.examples.is_pending() {
                             continue;
                         }
                         let owner = Reconciliation::proposal_sources(&proposal.entry).first().copied()
                             .ok_or_else(|| invalid("candidate lacks source owner"))?;
                         let history = previous.enrichment_history(reservations, owner);
-                        self.inference.enrich(&self.index, &checkpoints.stages(owner), &original[..position], history, proposal).await?;
+                        self.inference.enrich_examples(&self.index, &checkpoints.stages(owner), &original[..position], history, proposal).await?;
                         reservations.reserve(owner, proposal.examples());
                     }
                     Ok::<(), CompilerError>(())
@@ -135,15 +168,18 @@ impl Runner {
         let model = config.provenance();
         let endpoint_sha256 = config.endpoint_digest();
         tracing::info!(model = %config.model, endpoint_sha256 = %endpoint_sha256,
+            reconciliation_sha256 = %reconciliation_sha256,
             streaming = config.tool_options.streaming, reasoning = ?config.tool_options.reasoning,
             require_initial_tool = config.tool_options.require_initial_tool,
-            tool_tokens = config.tool_options.max_completion_tokens,
+            tool_tokens = ?config.tool_options.max_completion_tokens,
+            concurrency = config.concurrency, research_mode = ?config.research_mode,
+            enrichment_mode = ?config.enrichment_mode,
             structured_tokens_override = ?config.output_tokens,
             context_window_tokens = config.context_budget.window_tokens,
             context_reserve_tokens = config.context_budget.reserve_tokens,
             "Starting dictionary refinement");
         let inference = Inference::new(config, Rc::clone(&index))?;
-        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()
+        let runtime = Builder::new_current_thread().enable_all().build()
             .map_err(|source| CompilerError::RefinementRuntime { source })?;
         Ok(Self { index, reconciliation, reconciliation_sha256, inference, runtime, model, endpoint_sha256, consecutive_model_rejections: Cell::new(0), candidate_store: RefCell::new(candidate_store) })
     }
@@ -203,49 +239,63 @@ async fn run(
     let mut linked = Vec::new();
     let mut tool_calls = 0usize;
     let mut resumed = 0usize;
-    for ordinal in ordinals {
-        let previous = checkpoints.read(ordinal)?;
-        let is_resumed = previous.is_some();
-        let outcome = if let Some(previous) = previous {
-            resumed += 1;
-            previous
-        } else {
-            tracing::info!(record_id = ordinal, "Planning CC-CEDICT record");
-            match plan(index, reconciliation, ordinal).map_err(|source| CompilerError::RecordPlanning { record_id: ordinal, source: Box::new(source) })? {
-                Plan::Accounted => Outcome::Accounted { record_id: ordinal },
-                Plan::Linked { owner } => Outcome::Linked { record_id: ordinal, owner },
-                Plan::Deferred(reason) => Outcome::Deferred { record_id: ordinal, reason },
-                Plan::Generate(seed) => match inference.generate(index, &seed, &checkpoints.stages(ordinal), &batch.entries, previous_examples, |proposal| {
-                    reconciliation.validate_member_forms(index, ordinal, &proposal.entry)?;
-                    store.publish(ordinal, proposal)
-                })
-                    .instrument(tracing::info_span!("refine_record", record_id = ordinal))
-                    .await {
-                    Ok(Generated::Deferred(reason)) => {
-                        consecutive_model_rejections.set(0);
-                        Outcome::Deferred { record_id: ordinal, reason: DeferralReason::ModelDecision { note: reason } }
-                    }
-                    Ok(Generated::Proposed { proposal, tool_calls, tools }) => {
-                        consecutive_model_rejections.set(0);
-                        Outcome::Proposed { record_id: ordinal, proposal, tool_calls, tools }
-                    }
-                    Err(error) if lexical_rejection_reason(&error).is_some() => {
-                        let count = consecutive_model_rejections.get().saturating_add(1);
-                        consecutive_model_rejections.set(count);
-                        if count >= MAX_CONSECUTIVE_MODEL_REJECTIONS {
-                            return Err(CompilerError::RecordInference { record_id: ordinal, source: Box::new(
-                                CompilerError::RepeatedModelRejections { count, source: Box::new(error) },
-                            ) });
+    let started = Instant::now();
+    let mut fresh_records = 0usize;
+    let mut fresh_candidates = 0usize;
+    let mut prepared = OrderedBatch::new(ordinals.map(|ordinal| async move {
+        (ordinal, prepare_record(index, reconciliation, inference, checkpoints, ordinal).await)
+    }), inference.concurrency());
+    while let Some((ordinal, result)) = prepared.next().await {
+        let (mut outcome, is_resumed) = match result {
+            Ok((outcome, is_resumed)) => {
+                if is_resumed {
+                    resumed += 1;
+                } else if matches!(&outcome, Outcome::Proposed { .. } | Outcome::Deferred { reason: DeferralReason::ModelDecision { .. } | DeferralReason::GroupReview { issue: ReconciliationIssue::AbbreviationScope }, .. }) {
+                    consecutive_model_rejections.set(0);
+                }
+                (outcome, is_resumed)
+            }
+            Err(error) if lexical_rejection_reason(&error).is_some() => {
+                let count = consecutive_model_rejections.get().saturating_add(1);
+                consecutive_model_rejections.set(count);
+                if count >= MAX_CONSECUTIVE_MODEL_REJECTIONS {
+                    return Err(CompilerError::RecordInference { record_id: ordinal, source: Box::new(
+                        CompilerError::RepeatedModelRejections { count, source: Box::new(error) },
+                    ) });
+                }
+                tracing::warn!(record_id = ordinal, consecutive_model_rejections = count, error = %error,
+                    "Record deferred after bounded model-output repair; no proposal accepted");
+                let reason = lexical_rejection_reason(&error).ok_or_else(|| invalid("classified lexical rejection lacks reason"))?;
+                (Outcome::Deferred { record_id: ordinal, reason: DeferralReason::ModelRepairExhausted { stage: Stage::Lexical, reason } }, false)
+            }
+            Err(source) => {
+                if matches!(&source, CompilerError::StructuredDeadline { .. })
+                    || matches!(&source, CompilerError::StructuredInference { source, .. }
+                        | CompilerError::SupplementaryResearch { source }
+                        if matches!(source.class(), AiFailureClass::Transient | AiFailureClass::Deadline))
+                {
+                    tracing::warn!(record_id = ordinal,
+                        "Stopping new scheduling; finishing in-flight stage checkpoints before exit");
+                    for (in_flight_record, result) in prepared.finish_in_flight().await {
+                        match result {
+                            Ok(_) => tracing::info!(record_id = in_flight_record,
+                                "In-flight preparation finished; ordered publication awaits resume"),
+                            Err(error) => tracing::warn!(record_id = in_flight_record, error = %error,
+                                "Additional in-flight record failed during controlled shutdown"),
                         }
-                        tracing::warn!(record_id = ordinal, consecutive_model_rejections = count, error = %error,
-                            "Record deferred after bounded model-output repair; no proposal accepted");
-                        let reason = lexical_rejection_reason(&error).ok_or_else(|| invalid("classified lexical rejection lacks reason"))?;
-                        Outcome::Deferred { record_id: ordinal, reason: DeferralReason::ModelRepairExhausted { stage: Stage::Lexical, reason } }
                     }
-                    Err(source) => return Err(CompilerError::RecordInference { record_id: ordinal, source: Box::new(source) }),
-                },
+                }
+                return Err(CompilerError::RecordInference { record_id: ordinal, source: Box::new(source) });
             }
         };
+        if !is_resumed && let Outcome::Proposed { proposal, .. } = &mut outcome {
+            reconciliation.validate_member_forms(index, ordinal, &proposal.entry)?;
+            store.publish(ordinal, proposal)?;
+            let stages = checkpoints.stages(ordinal);
+            if inference.inline_enrichment() || stages.has_enrichment()? {
+                inference.enrich(index, &stages, &batch.entries, previous_examples.history(), proposal).await?;
+            }
+        }
         match &outcome {
             Outcome::Accounted { record_id } => {
                 if !index.accounted_cedict().contains(record_id) {
@@ -260,7 +310,7 @@ async fn run(
                 linked.push(LinkedRecord { record_id: *record_id, owner: *owner });
             }
             Outcome::Deferred { record_id, reason } => {
-                if !reason.is_valid() {
+                if !reason.matches_group_owner(reconciliation, *record_id)? {
                     return Err(ReconciliationError::OutcomeMismatch { record_id: *record_id }.into());
                 }
                 tracing::info!(record_id, reason = %reason, "Record deferred for editorial resolution");
@@ -271,18 +321,29 @@ async fn run(
                 if !valid_research_metadata(*calls, tools) {
                     return Err(invalid("generated checkpoint contains inconsistent supplementary tool metadata"));
                 }
-                batch.entries.push(proposal.as_ref().clone());
-                tracing::info!(record_id, proposed_entries = batch.entries.len(), "Validating staged batch");
-                prepare_bytes(&encode_json(&batch)?, index)
+                let single = Batch { baseline: index.baseline.clone(), entries: vec![proposal.as_ref().clone()] };
+                prepare_bytes(&encode_json(&single)?, index)
                     .map_err(|source| CompilerError::RecordProposalValidation { record_id: *record_id, source: Box::new(source) })?;
                 store.publish(*record_id, proposal)?;
+                batch.entries.push(proposal.as_ref().clone());
                 tool_calls += *calls;
             }
         }
         if !is_resumed {
             checkpoints.write(&outcome)?;
+            fresh_records += 1;
+            fresh_candidates += usize::from(matches!(&outcome, Outcome::Proposed { .. }));
         }
-        tracing::info!(record_id = ordinal, resumed = is_resumed, "Refinement checkpoint recorded");
+        let elapsed = started.elapsed().as_secs_f64().max(0.001);
+        let records_per_second = fresh_records as f64 / elapsed;
+        let entities_per_second = fresh_candidates as f64 / elapsed;
+        let estimated_remaining_seconds = (records_per_second > 0.0).then(|| {
+            index.cedict_records().len().saturating_sub(ordinal as usize) as f64 / records_per_second
+        });
+        tracing::info!(record_id = ordinal, resumed = is_resumed,
+            window_proposed = batch.entries.len(), window_deferred = deferred.len(),
+            window_linked = linked.len(), records_per_second, entities_per_second,
+            estimated_remaining_seconds = ?estimated_remaining_seconds, "Refinement checkpoint recorded");
     }
     tracing::info!(proposed_entries = batch.entries.len(), resumed_records = resumed,
         research_tool_calls = tool_calls, "Finalizing staged batch");
@@ -303,10 +364,39 @@ async fn run(
         deferred,
         linked,
         resumed_records: resumed,
+        fresh_records,
+        fresh_candidates,
         research_tool_calls: tool_calls,
         validation,
         active_canonical_written: false,
     })
+}
+
+async fn prepare_record(
+    index: &SourceIndex,
+    reconciliation: &Reconciliation,
+    inference: &Inference,
+    checkpoints: &Checkpoints,
+    ordinal: u32,
+) -> Result<(Outcome, bool)> {
+    if let Some(outcome) = checkpoints.read(ordinal)? {
+        return Ok((outcome, true));
+    }
+    tracing::info!(record_id = ordinal, "Planning CC-CEDICT record");
+    let outcome = match plan(index, reconciliation, ordinal)
+        .map_err(|source| CompilerError::RecordPlanning { record_id: ordinal, source: Box::new(source) })? {
+        Plan::Accounted => Outcome::Accounted { record_id: ordinal },
+        Plan::Linked { owner } => Outcome::Linked { record_id: ordinal, owner },
+        Plan::Deferred(reason) => Outcome::Deferred { record_id: ordinal, reason },
+        Plan::Generate(seed) => match inference.generate(index, &seed, &checkpoints.stages(ordinal))
+            .instrument(tracing::info_span!("refine_record", record_id = ordinal)).await? {
+            Generated::Deferred(reason) => Outcome::Deferred { record_id: ordinal, reason: DeferralReason::ModelDecision { note: reason } },
+            Generated::AbbreviationScope => Outcome::Deferred { record_id: ordinal,
+                reason: DeferralReason::GroupReview { issue: ReconciliationIssue::AbbreviationScope } },
+            Generated::Proposed { proposal, tool_calls, tools } => Outcome::Proposed { record_id: ordinal, proposal, tool_calls, tools },
+        },
+    };
+    Ok((outcome, false))
 }
 
 fn valid_research_metadata(calls: usize, tools: &[String]) -> bool {

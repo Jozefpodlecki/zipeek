@@ -47,6 +47,7 @@ impl PreparedGeneration {
 
 #[derive(Debug)]
 pub struct GenerationSummary {
+    pub ingestion: crate::lexical::IngestionSummary,
     pub entries: usize,
     pub senses: usize,
     pub pending: usize,
@@ -65,7 +66,8 @@ pub async fn import_primary(
     prepared: &PreparedGeneration,
     dictionary_path: &Path,
 ) -> Result<GenerationSummary, GeneratorError> {
-    let compiled = CompiledDictionary::read(dictionary_path)?;
+    let mut compiled = CompiledDictionary::read(dictionary_path)?;
+    let authored: Vec<_> = compiled.dictionary.entries.iter().map(|entry| entry.id.get()).collect();
     let connection = prepared.database.connection();
     let inputs = &prepared.inputs;
     let reference_data = crate::reference_data::import_reference_data(connection, inputs)?;
@@ -74,7 +76,9 @@ pub async fn import_primary(
     tracing::info!(?grammar, "Grammar catalogue imported");
     crate::courses::import_courses(connection, inputs)?;
     tracing::info!("Authored course catalogue imported");
-    lexical::import(connection, &compiled, inputs)?;
+    let (records, summary) = lexical::ingest(&mut compiled, inputs)?;
+    tracing::info!(?summary, "Comprehensive source reconciliation complete");
+    lexical::import_reconciled(connection, &compiled, inputs, &records, &authored)?;
     unicode::import_unicode(connection, inputs).await?;
     let strokes = strokes::import_strokes(connection, inputs)?;
     tracing::info!(strokes, "Hanzi Writer geometry imported");
@@ -86,6 +90,7 @@ pub async fn import_primary(
     );
     lexical::import_difficulty(connection, &compiled.dictionary)?;
     Ok(GenerationSummary {
+        ingestion: summary,
         entries: compiled.dictionary.entries.len(),
         senses: compiled
             .dictionary

@@ -36,6 +36,9 @@ zipeek-image-server = { path = "../zipeek-image-server" }
 zipeek-static-server = { path = "../zipeek-static-server" }
 zipeek-ai-server = { path = "../zipeek-ai-server" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
+zipeek-lexical-sources = { path = "../zipeek-lexical-sources" }
+zipeek-ai-client = { path = "../zipeek-ai-client" }
+zipeek-ai-tools = { path = "../zipeek-ai-tools" }
 
 [target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
 tauri-plugin-updater = "=2.14.1"

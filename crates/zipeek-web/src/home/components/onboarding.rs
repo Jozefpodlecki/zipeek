@@ -15,6 +15,9 @@ pub struct Props {
 
 #[function_component(OnboardingForm)]
 pub fn onboarding_form(props: &Props) -> Html {
+    let database_status = crate::platform::database::hooks::use_database_status();
+    let ready = matches!(database_status, crate::platform::database::context::DatabaseStatus::Ready(_));
+    let dictionary = crate::platform::database::hooks::use_dictionary();
     let cap_preferences = use_preferences_service();
     let cap_word_sets = use_word_set_repository();
     let appearance = use_appearance();
@@ -45,7 +48,7 @@ pub fn onboarding_form(props: &Props) -> Html {
         let saving = saving.clone();
         let in_flight = in_flight.clone();
         Callback::from(move |event: MouseEvent| {
-            if *in_flight.borrow() {
+            if !ready || dictionary.database().is_err() || *in_flight.borrow() {
                 return;
             }
             *in_flight.borrow_mut() = true;
@@ -60,6 +63,7 @@ pub fn onboarding_form(props: &Props) -> Html {
             let error = error.clone();
             let saving = saving.clone();
             let in_flight = in_flight.clone();
+            let dictionary = dictionary.clone();
             spawn_local(async move {
                 let result = repository.set_learning(enabled).await.and_then(|()| {
                     preferences.update(|settings| settings.preset = chosen.key().to_owned())
@@ -69,7 +73,8 @@ pub fn onboarding_form(props: &Props) -> Html {
                 match result {
                     Ok(()) => {
                         preview_preset.emit(chosen);
-                        on_enter.emit(event);
+                        if dictionary.database().is_ok() { on_enter.emit(event); }
+                        else { error.set(Some("Dictionary is no longer ready. Retry after it is available.".into())); }
                     }
                     Err(message) => error.set(Some(message)),
                 }
@@ -134,7 +139,7 @@ pub fn onboarding_form(props: &Props) -> Html {
                     html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{message.clone()}</p> }
                 } else { Html::default() }}
                 <div class="flex justify-center">
-                    <button type="button" data-onboarding-finish="" disabled={*saving} onclick={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4f2ed] px-8 font-semibold text-[#242930] transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none">
+                    <button type="button" data-onboarding-finish="" disabled={*saving || !ready} onclick={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4f2ed] px-8 font-semibold text-[#242930] transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none">
                         {if *saving { "Saving…" } else { "Start" }}
                         <span aria-hidden="true"><Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" /></span>
                     </button>

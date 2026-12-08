@@ -11,7 +11,7 @@ use crate::{
 };
 
 use super::{CorpusError, error::CoverageError, workspace::Workspace};
-use super::super::{generation::{DeferredRecord, LinkedRecord, PreviousExamples, RunReport}, proposal::{Batch, ReviewedBatch}, reconciliation::Reconciliation};
+use super::super::{generation::{DeferredRecord, LinkedRecord, PreviousExamples, RunReport, WindowActivity, window_activity}, proposal::{Batch, ReviewedBatch}, reconciliation::Reconciliation};
 use super::super::revisions::load_enrichment;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -74,6 +74,7 @@ pub struct Progress {
     pub deferred_records: usize,
     pub next: Option<Range>,
     pub partial_checkpoint_files: usize,
+    activity: WindowActivity,
 }
 
 fn regular_bytes(path: &Path) -> Result<Option<Vec<u8>>> {
@@ -102,7 +103,7 @@ impl Progress {
             pending_enrichment: 0,
             previous: PreviousExamples::default(), files: Vec::new(), completed_digests: Vec::new(),
             spellings: BTreeSet::new(), owners: BTreeMap::new(), proposed_source_records: 0, linked_records: 0, linked_to_deferred: 0, completed_records: 0, proposed_entries: 0, deferred_records: 0,
-            next: None, partial_checkpoint_files: 0,
+            next: None, partial_checkpoint_files: 0, activity: WindowActivity::default(),
         };
         for range in workspace.ranges() {
             let directory = range.path(workspace);
@@ -121,11 +122,8 @@ impl Progress {
                 progress.register(workspace, reconciliation, range, completion, sha256_hex(&bytes))?;
             } else {
                 progress.next = Some(range);
-                for record in range.first..=range.last() {
-                    if regular_bytes(&directory.join(format!("record-{record:08}.json")))?.is_some() {
-                        progress.partial_checkpoint_files += 1;
-                    }
-                }
+                progress.activity = window_activity(&directory, range.first..=range.last())?;
+                progress.partial_checkpoint_files = progress.activity.processed_records;
             }
         }
         Ok(progress)
@@ -149,6 +147,7 @@ impl Progress {
         self.register(workspace, reconciliation, range, completion, sha256_hex(&bytes))?;
         publish_new(&path, &bytes)?;
         self.partial_checkpoint_files = 0;
+        self.activity = WindowActivity::default();
         self.next = if range.last() < workspace.manifest.record_count {
             let first = range.last() + 1;
             Some(Range { first, count: workspace.manifest.window_records.min(workspace.manifest.record_count - first + 1) })
@@ -258,6 +257,9 @@ impl Progress {
             "planned_entities":workspace.reconciliation.group_count(),
             "planned_linked_records":workspace.reconciliation.linked_count(),
             "planned_unresolved_records":workspace.reconciliation.unresolved_count(),
+            "planned_abbreviation_records":workspace.reconciliation.abbreviation_count(),
+            "planned_unresolved_reasons":workspace.reconciliation.unresolved_breakdown(),
+            "reference_targets_by_kind":workspace.reconciliation.reference_breakdown(),
             "completed_window_records":self.completed_records,
             "completed_windows":self.completed_digests.len(),
             "proposed_entries":self.proposed_entries,
@@ -268,6 +270,11 @@ impl Progress {
             "deferred_records":self.deferred_records,
             "next_window":self.next,
             "partial_record_checkpoint_files":self.partial_checkpoint_files,
+            "partial_window":self.activity,
+            "processed_source_records":self.completed_records as usize + self.activity.processed_records,
+            "checkpointed_proposed_entries":self.proposed_entries + self.activity.proposed_entries,
+            "checkpointed_pending_enrichment_entries":self.pending_enrichment + self.activity.pending_enrichment_entries,
+            "checkpointed_deferred_records":self.deferred_records + self.activity.deferred_records,
             "staging_complete":self.next.is_none(),
             "numbered_jsonl_capacity":crate::editorial::BATCH_SIZE,
             "active_canonical_written":false,
@@ -296,7 +303,7 @@ mod tests {
         ]).unwrap());
         let workspace = Workspace {
             root: root.clone(),
-            manifest: Manifest { version: 2, record_count: 2, window_records: 1,
+            manifest: Manifest { version: 6, record_count: 2, window_records: 1,
                 legacy_canonical_sha256: "fixture".into(),
                 baseline: Baseline { canonical_sha256: "fixture".into(), source_sha256: BTreeMap::new() },
                 catalogue_sha256: BTreeMap::new(), reconciliation_sha256: reconciliation.digest().unwrap() },
@@ -309,6 +316,48 @@ mod tests {
             fs::write(path.join("run.json"), run).unwrap();
             let deferred = if range.first == 1 {
                 json!([{"record_id":1,"reason":{"kind":"model_decision","note":"needs review"}}])
+            } else { json!([]) };
+            let linked = if range.first == 2 { json!([{"record_id":2,"owner":1}]) } else { json!([]) };
+            let completion = json!({"version":2,"range":range,"run_sha256":sha256_hex(run),
+                "batch_sha256":null,"proposed_entries":0,"deferred":deferred,"linked":linked});
+            fs::write(path.join("complete.json"), serde_json::to_vec(&completion).unwrap()).unwrap();
+        }
+        let progress = Progress::scan(&workspace, &workspace.reconciliation).unwrap();
+        assert_eq!(progress.completed_records, 2);
+        assert_eq!(progress.proposed_entries, 0);
+        assert_eq!(progress.linked_records, 1);
+        assert_eq!(progress.linked_to_deferred, 1);
+        assert_eq!(progress.deferred_records, 2);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn abbreviation_in_later_window_inherits_typed_scope_deferral() {
+        use std::rc::Rc;
+        use crate::lookup::{Baseline, cedict};
+        use super::super::workspace::Manifest;
+
+        let root = std::env::temp_dir().join(format!("zipeek-abbreviation-window-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        fs::create_dir_all(root.join("windows")).unwrap();
+        let reconciliation = Rc::new(Reconciliation::from_records(&[
+            cedict("甲 甲 [jia3] /definition/", 1).unwrap(),
+            cedict("乙 乙 [yi3] /abbr. of 甲[jia3]/", 2).unwrap(),
+        ]).unwrap());
+        let workspace = Workspace {
+            root: root.clone(),
+            manifest: Manifest { version: 6, record_count: 2, window_records: 1,
+                legacy_canonical_sha256: "fixture".into(),
+                baseline: Baseline { canonical_sha256: "fixture".into(), source_sha256: BTreeMap::new() },
+                catalogue_sha256: BTreeMap::new(), reconciliation_sha256: reconciliation.digest().unwrap() },
+            reconciliation,
+        };
+        for range in workspace.ranges() {
+            let path = range.path(&workspace);
+            fs::create_dir(&path).unwrap();
+            let run = b"fixture manifest";
+            fs::write(path.join("run.json"), run).unwrap();
+            let deferred = if range.first == 1 {
+                json!([{"record_id":1,"reason":{"kind":"group_review","issue":{"kind":"abbreviation_scope"}}}])
             } else { json!([]) };
             let linked = if range.first == 2 { json!([{"record_id":2,"owner":1}]) } else { json!([]) };
             let completion = json!({"version":2,"range":range,"run_sha256":sha256_hex(run),

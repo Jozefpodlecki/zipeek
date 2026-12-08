@@ -10,6 +10,7 @@ use crate::refinement::materialization::MaterializationError;
 use std::fs::TryLockError;
 use zipeek_data_protocol::difficulty::DifficultyError;
 use crate::lookup::HskError;
+use crate::classifiers::{ClassifierDraftError, ClassifierError};
 
 #[derive(Debug, Error)]
 pub enum LexicalDraftError {
@@ -53,6 +54,8 @@ pub enum ModelDraftError {
     Decode(#[source] serde_json::Error),
     #[error(transparent)]
     Lexical(LexicalDraftError),
+    #[error(transparent)]
+    Classifier(ClassifierDraftError),
     #[error("missing or blank rationale for metric {metric}")]
     Difficulty { metric: String },
     #[error("invalid example at position {position}: {reason}")]
@@ -68,6 +71,7 @@ impl TryFrom<CompilerError> for ModelDraftError {
             CompilerError::StructuredSchema(source) => Ok(Self::Schema(source)),
             CompilerError::StructuredDecode(source) => Ok(Self::Decode(source)),
             CompilerError::LexicalDraft(source) => Ok(Self::Lexical(source)),
+            CompilerError::ClassifierDraft(source) => Ok(Self::Classifier(source)),
             CompilerError::DifficultyDraft { metric } => Ok(Self::Difficulty { metric }),
             CompilerError::ExampleDraft { position, reason } => Ok(Self::Example { position, reason }),
             other => Err(other),
@@ -77,6 +81,10 @@ impl TryFrom<CompilerError> for ModelDraftError {
 
 #[derive(Debug, Error)]
 pub(crate) enum CompilerError {
+    #[error(transparent)]
+    Classifier(#[from] ClassifierError),
+    #[error(transparent)]
+    ClassifierDraft(#[from] ClassifierDraftError),
     #[error("ZIPEEK_AI_MODEL exceeds the canonical 256-byte model provenance limit ({bytes} bytes)")]
     InvalidModelIdentifier { bytes: usize },
     #[error(transparent)]

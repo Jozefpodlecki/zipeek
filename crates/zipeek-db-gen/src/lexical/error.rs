@@ -4,6 +4,8 @@ use zipeek_db::native::Error as DbError;
 
 #[derive(Debug, Error)]
 pub enum LexicalImportError {
+    #[error("invalid lexical source: {0}")]
+    Source(String),
     #[error("cannot read compiled dictionary {path}: {source}")]
     Read {
         path: std::path::PathBuf,

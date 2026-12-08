@@ -2,6 +2,10 @@ pub(crate) mod ai;
 mod error;
 mod health;
 pub(crate) mod image;
+#[cfg(debug_assertions)]
+pub mod lexical_sources;
+#[cfg(debug_assertions)]
+pub mod refinement;
 pub(crate) mod native_http;
 mod ownership;
 mod process;

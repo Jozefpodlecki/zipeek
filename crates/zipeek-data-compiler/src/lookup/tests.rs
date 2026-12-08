@@ -35,3 +35,24 @@ fn pinned_lookup_registry() {
     let rubric = tools::invoke(&index,"get_difficulty_rubric",json!({"entity":"vocabulary","metric":"frequency"})).unwrap();
     assert_eq!(rubric["metric"]["rubric"].as_array().unwrap().len(),10);
 }
+
+#[test]
+fn reference_aliases_preserve_direction_and_original_gloss() {
+    use super::records::ReferenceKind;
+
+    for prefix in ["abbr. for ", "abbr. of ", "abbr for ", "abbr of ", "abbreviation of ", "abbreviation for "] {
+        let annotation = format!("{prefix}人力資源|人力资源[ren2 li4 zi1 yuan2]");
+        let line = format!("人資 人资 [ren2 zi1] /{annotation}/");
+        let record = cedict(&line, 1).unwrap();
+        assert_eq!(record.references[0].kind, ReferenceKind::Abbreviation);
+        assert_eq!(record.references[0].annotation, annotation);
+        assert_eq!(record.references[0].target, "人力资源");
+        assert_eq!(record.meaning_glosses().count(), 0);
+    }
+    let record = cedict("人力資源 人力资源 [ren2 li4 zi1 yuan2] /human resources/abbr. to 人資|人资[ren2 zi1]/", 2).unwrap();
+    assert_eq!(record.references[0].kind, ReferenceKind::AbbreviatedTo);
+    assert_eq!(record.meaning_glosses().collect::<Vec<_>>(), vec!["human resources"]);
+    let record = cedict("甲 甲 [jia3] /a definition/see also 乙[yi3]/", 3).unwrap();
+    assert_eq!(record.references[0].target, "乙");
+    assert_eq!(record.references[0].kind, ReferenceKind::SeeAlso);
+}

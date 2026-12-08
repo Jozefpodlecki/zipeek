@@ -2,8 +2,13 @@ INSERT INTO characters (character, unicode_scalar)
 SELECT DISTINCT
     c,
     UNICODE(c)
-FROM lexical_entries,
-    UNNEST(STRING_SPLIT(simplified, '')) AS t(c)
+FROM (
+    SELECT simplified AS written FROM lexical_entries
+    UNION SELECT traditional FROM lexical_entries
+    UNION SELECT simplified FROM lexical_forms
+    UNION SELECT traditional FROM lexical_forms
+) AS forms,
+    UNNEST(STRING_SPLIT(written, '')) AS t(c)
 WHERE REGEXP_FULL_MATCH(c, '[〇㐀-䶿一-鿿豈-﫿𠀀-𪛟𪜀-𫜿𫝀-𫠟𫠠-𬺯𬺰-𮯯𮯰-𮹟丽-𯨟𰀀-𱍏𱍐-𲎯𲎰-𳑿]');
 
 INSERT INTO word_characters (word_id, character_position, character)

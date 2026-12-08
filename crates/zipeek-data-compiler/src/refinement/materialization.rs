@@ -136,7 +136,7 @@ impl CandidateStore {
         Ok(store)
     }
 
-    pub fn publish(&mut self, owner: u32, proposal: &Proposal) -> Result<()> {
+    pub(super) fn publish(&mut self, owner: u32, proposal: &Proposal) -> Result<()> {
         let lexical_sha256 = sha256_hex(&serde_json::to_vec(&proposal.entry).map_err(CompilerError::Serialization)?);
         if let Some(previous) = self.owners.get(&owner) {
             return if *previous == lexical_sha256 { Ok(()) } else { Err(MaterializationError::ChangedEntity { owner }.into()) };

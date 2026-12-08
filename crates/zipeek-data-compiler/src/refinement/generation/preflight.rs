@@ -3,12 +3,13 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use zipeek_ai_client::{AiClient, FunctionDefinition, ResponseFormat,
-    CapabilitySupport, ProviderCapabilities, ToolDefinition, ToolMessage, ToolRole, ToolType};
+    CapabilitySupport, ProviderCapabilities, RealtimeReasoningMode, StreamUpdate, ToolDefinition, ToolMessage, ToolRole, ToolType};
 use zipeek_ai_tools::{ToolCancellation, ToolExecutor, ToolRegistry, ToolSessionRequest,
     ToolRejection, validate_value};
+use zipeek_data_protocol::{EntryKind, ExpressionSubtype};
 
 use crate::error::{CompilerError, Result};
-use super::{config::ModelConfig, super::proposal::invalid};
+use super::{config::ModelConfig, lexical::LexicalScope, schema::{Decision, LexicalResponse}, super::proposal::invalid};
 use super::super::workflow::Stage;
 
 const DEADLINE: Duration = Duration::from_secs(300);
@@ -47,7 +48,7 @@ async fn check(client: &AiClient, config: &ModelConfig) -> Result<Value> {
             strict: Some(true),
         },
     }, |_| async { Ok(json!({"probe":PROBE})) })?;
-    let executor = ToolExecutor::new(client.clone());
+    let executor = ToolExecutor::new(client.with_model(config.model_for(Stage::Research))?);
     let (_, registration) = ToolCancellation::new();
     let started = Instant::now();
     tracing::info!(stage = "tool_round_trip", "Checking native tool calls and correlated results");
@@ -90,7 +91,7 @@ async fn check(client: &AiClient, config: &ModelConfig) -> Result<Value> {
         "evidence": evidence,
         "task": "Return a JSON object whose value is exactly the probe string in evidence, eligible_reference_ids is [17], and unsupported_reference_ids is []. The reference identity is synthetic, for checking schema compatibility only."
     }).to_string())];
-    let options = config.completion_options(512);
+    let options = config.completion_options(Stage::Lexical);
     let usage = config.context_budget.measure(&(&messages, &format), options.max_completion_tokens.unwrap_or(512))?;
     if !usage.fits() {
         return Err(invalid("preflight structured request exceeds configured context budget"));
@@ -110,12 +111,69 @@ async fn check(client: &AiClient, config: &ModelConfig) -> Result<Value> {
     }
     tracing::info!(stage = "custom_schema", elapsed_ms = started.elapsed().as_millis() as u64,
         "Custom schema, scoped references and evidence handoff passed");
+    check_lexical_contract(client, config).await?;
     capabilities.native_tools = CapabilitySupport::Observed;
     capabilities.strict_structured_output = CapabilitySupport::Observed;
     Ok(json!({"status":"passed","tool_round_trip":true,
         "research_termination":format!("{:?}", outcome.termination),
         "custom_schema":true,"scoped_reference_schema":true,"evidence_handoff":true,
+        "lexical_response_schema":true,"lexical_word_probe":true,"lexical_expression_probe":true,
         "configured_context_tokens":config.context_budget.window_tokens,"capabilities":capabilities,
         "context_reserve_tokens":config.context_budget.reserve_tokens,
         "token_counting":"estimated","tool_calls":outcome.tool_calls,"rejected_calls":outcome.rejected_calls,"canonical_written":false}))
+}
+
+async fn check_lexical_contract(client: &AiClient, config: &ModelConfig) -> Result<()> {
+    let scope = LexicalScope::readiness_probe();
+    let schema = scope.response_schema();
+    let format = ResponseFormat::strict_schema(Stage::Lexical.schema_name(), schema.clone());
+    let mut options = config.completion_options(Stage::Lexical);
+    options.max_completion_tokens = Some(options.max_completion_tokens.unwrap_or(2048).min(2048));
+    for (headword, gloss, classification, kind, subtype, selectors) in [
+        ("学习", "to study; to learn", "word", EntryKind::Word, None, vec![1]),
+        ("画蛇添足", "to ruin something by adding unnecessary details", "idiom:chengyu", EntryKind::Idiom,
+            Some(ExpressionSubtype::Chengyu), vec![]),
+    ] {
+        let messages = vec![ToolMessage::text(ToolRole::User, json!({
+            "headword":headword,
+            "source_gloss":gloss,
+            "compiler_owned_reference_scope":scope.prompt_data(),
+            "task":"This is a synthetic lexical contract readiness test, not a dictionary proposal. Return one proposal with one valid sense based on source_gloss. Use the exact supplied classification and related_source_indices. All category and grammar arrays must be empty. Complete every required field. Return only JSON.",
+            "classification":classification,
+            "related_source_indices":selectors
+        }).to_string())];
+        let usage = config.context_budget.measure(&(&messages, &format), options.max_completion_tokens.unwrap_or(2048))?;
+        if !usage.fits() {
+            return Err(invalid("preflight lexical request exceeds configured context budget"));
+        }
+        let started = Instant::now();
+        let mut reasoning_chars = 0;
+        let result = tokio::time::timeout(DEADLINE, client.complete_with_options(
+            messages, &config.api_key, Some(&format), options, |update| {
+                if let StreamUpdate::Reasoning { received_chars } = update {
+                    reasoning_chars = reasoning_chars.max(received_chars);
+                }
+            },
+        )).await.map_err(|_| CompilerError::StructuredDeadline { stage: Stage::Preflight })?;
+        if options.reasoning == Some(RealtimeReasoningMode::Disabled) && reasoning_chars > 0 {
+            return Err(invalid(format!("provider returned {reasoning_chars} reasoning characters despite disabled reasoning in lexical preflight; disable thinking in the loaded model")));
+        }
+        let text = result?;
+        let value: Value = serde_json::from_str(&text).map_err(CompilerError::StructuredJson)?;
+        validate_value(&schema, &value).map_err(CompilerError::EvidenceContract)?;
+        let response: LexicalResponse = serde_json::from_value(value).map_err(CompilerError::StructuredDecode)?;
+        let draft = scope.draft_from_response(&response)?;
+        scope.validate(&draft)?;
+        let source_pairs = draft.related_sources.iter().map(|source| (source.snapshot_id, source.record_id)).collect::<Vec<_>>();
+        let expected_sources = if selectors.is_empty() { vec![] } else { vec![(2, 7)] };
+        if draft.decision != Decision::Propose || draft.kind != Some(kind)
+            || draft.expression_subtype != subtype || draft.senses.len() != 1
+            || source_pairs != expected_sources
+        {
+            return Err(invalid(format!("preflight lexical classification or source selection failed for {headword}")));
+        }
+        tracing::info!(headword, classification, reasoning_chars, elapsed_ms = started.elapsed().as_millis() as u64,
+            "Lexical response contract probe passed");
+    }
+    Ok(())
 }

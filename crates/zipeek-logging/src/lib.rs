@@ -4,6 +4,8 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, IsTerminal, Write},
     path::{Path, PathBuf},
+    process,
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use tracing_appender::{
@@ -86,6 +88,41 @@ fn file_writer(path: &Path, rotation: FileRotation) -> Result<Box<dyn Write + Se
     Ok(Box::new(writer))
 }
 
+fn per_run_enabled(value: Option<&str>) -> Result<bool> {
+    match value {
+        None | Some("false") => Ok(false),
+        Some("true") => Ok(true),
+        _ => Err(invalid("ZIPEEK_LOG_PER_RUN must be true or false").into()),
+    }
+}
+
+fn per_run_path(path: &Path, timestamp: SystemTime, process_id: u32) -> Result<PathBuf> {
+    let stem = path
+        .file_stem()
+        .ok_or_else(|| invalid("ZIPEEK_LOG_FILE requires a filename"))?;
+    let elapsed = timestamp.duration_since(UNIX_EPOCH)?;
+    let mut name = stem.to_os_string();
+    name.push(format!(
+        "-{}.{:09}-{process_id}",
+        elapsed.as_secs(),
+        elapsed.subsec_nanos()
+    ));
+    if let Some(extension) = path.extension() {
+        name.push(".");
+        name.push(extension);
+    }
+    Ok(path.with_file_name(name))
+}
+
+fn exclusive_file_writer(path: &Path) -> Result<Box<dyn Write + Send>> {
+    let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+    Ok(Box::new(
+        OpenOptions::new().write(true).create_new(true).open(path)?,
+    ))
+}
+
 #[must_use = "keep the logging guard alive until shutdown to flush the file writer"]
 pub fn init(default_filter: &str) -> Result<LoggingGuard> {
     let console_filter = optional_text("RUST_LOG")?.unwrap_or_else(|| default_filter.to_owned());
@@ -105,10 +142,22 @@ pub fn init(default_filter: &str) -> Result<LoggingGuard> {
     let format = FileFormat::parse(optional_text("ZIPEEK_LOG_FORMAT")?.as_deref())?;
     let rotation = FileRotation::parse(optional_text("ZIPEEK_LOG_ROTATION")?.as_deref())?;
     let file_filter = EnvFilter::try_new(optional_text("ZIPEEK_LOG_FILTER")?.unwrap_or(console_filter))?;
+    let per_run = per_run_enabled(optional_text("ZIPEEK_LOG_PER_RUN")?.as_deref())?;
+    let (path, sink) = if per_run {
+        if rotation != FileRotation::Never {
+            return Err(invalid("ZIPEEK_LOG_PER_RUN requires ZIPEEK_LOG_ROTATION=never").into());
+        }
+        let path = per_run_path(&path, SystemTime::now(), process::id())?;
+        let sink = exclusive_file_writer(&path)?;
+        (path, sink)
+    } else {
+        let sink = file_writer(&path, rotation)?;
+        (path, sink)
+    };
     let (writer, guard) = NonBlockingBuilder::default()
         .buffered_lines_limit(8192)
         .lossy(false)
-        .finish(file_writer(&path, rotation)?);
+        .finish(sink);
     match format {
         FileFormat::Text => registry.with(tracing_subscriber::fmt::layer()
             .with_writer(writer)
@@ -120,13 +169,16 @@ pub fn init(default_filter: &str) -> Result<LoggingGuard> {
             .with_ansi(false)
             .with_filter(file_filter)).try_init()?,
     }
+    if per_run {
+        eprintln!("Run log: {}", path.display());
+    }
     Ok(LoggingGuard { _file_guard: Some(guard) })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use std::time::Duration;
 
     #[test]
     fn invalid_formats_and_rotations_are_rejected() {
@@ -135,6 +187,36 @@ mod tests {
         assert!(FileFormat::parse(Some("xml")).is_err());
         assert_eq!(FileRotation::parse(None).unwrap(), FileRotation::Never);
         assert!(FileRotation::parse(Some("weekly")).is_err());
+    }
+
+    #[test]
+    fn per_run_path_preserves_extension_and_uses_timestamp_and_pid() {
+        let timestamp = UNIX_EPOCH + Duration::new(123, 456);
+        let path = Path::new("target/logs/refinement/refinement.log");
+        assert_eq!(
+            per_run_path(path, timestamp, 42).unwrap(),
+            PathBuf::from("target/logs/refinement/refinement-123.000000456-42.log"),
+        );
+        assert_ne!(
+            per_run_path(path, timestamp, 42).unwrap(),
+            per_run_path(path, timestamp, 43).unwrap()
+        );
+        assert!(!per_run_enabled(None).unwrap());
+        assert!(per_run_enabled(Some("true")).unwrap());
+        assert!(per_run_enabled(Some("yes")).is_err());
+    }
+
+    #[test]
+    fn per_run_file_cannot_overwrite_existing_history() {
+        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let root = env::temp_dir().join(format!("zipeek-logging-per-run-{}-{unique}", process::id()));
+        let path = root.join("refinement.log");
+        let mut writer = exclusive_file_writer(&path).unwrap();
+        writer.write_all(b"original").unwrap();
+        drop(writer);
+        assert!(exclusive_file_writer(&path).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"original");
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

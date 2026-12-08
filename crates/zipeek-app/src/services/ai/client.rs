@@ -8,7 +8,7 @@ use super::{error::AiError, model::ChatRequest};
 
 const MAX_AI_BODY: usize = 4 * 1024 * 1024;
 
-fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
+pub fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
     let authority = endpoint.trim().strip_prefix("http://").ok_or_else(|| {
         AiError::InvalidEndpoint("Native AI supports HTTP private-network endpoints only".into())
     })?;

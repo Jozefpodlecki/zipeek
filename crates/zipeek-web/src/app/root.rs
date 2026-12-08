@@ -110,6 +110,9 @@ struct EntryProps {
 #[function_component(EntryBoundary)]
 fn entry_boundary(props: &EntryProps) -> Html {
     let storage = use_local_storage();
+    let database_status = crate::platform::database::hooks::use_database_status();
+    let ready = matches!(database_status, crate::platform::database::context::DatabaseStatus::Ready(_));
+    let dictionary = crate::platform::database::hooks::use_dictionary();
     let route = use_route::<Route>();
     let forced = use_state_eq(|| props.environment.reset_onboarding);
     let entered = use_state_eq(move || {
@@ -136,6 +139,7 @@ fn entry_boundary(props: &EntryProps) -> Html {
         let forced = forced.clone();
         let window = props.environment.window.clone();
         Callback::from(move |_: MouseEvent| {
+            if !ready || dictionary.database().is_err() { return; }
             if *forced {
                 if let Err(error) = finish_reset_onboarding(&window) {
                     log::error!("Could not complete reset onboarding: {error}");

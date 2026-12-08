@@ -258,7 +258,7 @@ impl ScenarioContext {
     }
 
     async fn enter_application(&self) -> HarnessResult<()> {
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(45);
         loop {
             if !self
                 .driver
@@ -270,8 +270,14 @@ impl ScenarioContext {
             }
             let entry = self.driver.find_all_css("[data-welcome-enter]").await?;
             if let Some(button) = entry.into_iter().next() {
-                button.click().await?;
-                return Ok(());
+                if button.is_enabled().await? {
+                    button.click().await?;
+                    self.driver.query_single("[data-onboarding-finish]:enabled").await?.click().await?;
+                    return Ok(());
+                }
+                if !self.driver.find_all_css("[data-welcome-database-state='failed']").await?.is_empty() {
+                    return Err("Dictionary failed before onboarding".into());
+                }
             }
             if tokio::time::Instant::now() >= deadline {
                 let address = self
@@ -280,7 +286,7 @@ impl ScenarioContext {
                     .await
                     .map(|value| value.to_string())
                     .unwrap_or_else(|_| "unknown".into());
-                return Err(format!("Neither landing entry nor database boundary appeared within 15 seconds at {address}").into());
+                return Err(format!("Neither enabled landing entry nor database boundary appeared within 45 seconds at {address}").into());
             }
             tokio::time::sleep(Duration::from_millis(200)).await;
         }

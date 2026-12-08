@@ -102,6 +102,8 @@ fn request(app: &AppHandle) {
     app.state::<crate::downloads::NativeDownloads>()
         .cancel_all();
     let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
+    #[cfg(debug_assertions)]
+    app.state::<crate::services::refinement::NativeRefinement>().begin_shutdown();
     services.begin_shutdown();
     if let Err(error) = app.emit(SHUTDOWN_EVENT, ShutdownPhase::Closing) {
         eprintln!("Unable to show shutdown screen: {error}");
@@ -112,7 +114,11 @@ fn request(app: &AppHandle) {
             eprintln!("Multiplayer shutdown failed: {error}");
         }
         let (sender, receiver) = mpsc::sync_channel(1);
+        #[cfg(debug_assertions)]
+        let refinement = app.state::<crate::services::refinement::NativeRefinement>().inner().clone();
         thread::spawn(move || {
+            #[cfg(debug_assertions)]
+            refinement.wait_stopped();
             let _ = sender.send(services.shutdown());
         });
         match wait_for_cleanup(receiver, SHUTDOWN_TIMEOUT) {

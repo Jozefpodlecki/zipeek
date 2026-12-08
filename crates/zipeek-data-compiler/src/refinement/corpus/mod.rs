@@ -109,6 +109,11 @@ pub fn init(root: &Path, data: &Path, sources: &Path) -> Result<Value> {
     Ok(Progress::scan(&workspace, &workspace.reconciliation)?.summary(&workspace))
 }
 
+pub fn reset(root: &Path, data: &Path, sources: &Path) -> Result<Value> {
+    let workspace = Workspace::reset(root, data, sources)?;
+    Ok(Progress::scan(&workspace, &workspace.reconciliation)?.summary(&workspace))
+}
+
 pub fn status(root: &Path, data: &Path, sources: &Path) -> Result<Value> {
     let workspace = Workspace::open(root, data, sources)?;
     let mut summary = Progress::scan(&workspace, &workspace.reconciliation)?.summary(&workspace);
@@ -132,8 +137,8 @@ pub fn refine(root: &Path, data: &Path, sources: &Path) -> Result<Value> {
     let runner = Runner::new(Rc::clone(&index), Rc::clone(&reconciliation), Some(store))?;
     let baseline = workspace.baseline();
     let started = Instant::now();
-    let initial_records = progress.completed_records;
-    let initial_entities = progress.proposed_entries;
+    let mut fresh_records = 0usize;
+    let mut fresh_candidates = 0usize;
     while let Some(range) = progress.next {
         workspace.ensure_active(data)?;
         tracing::info!(first = range.first, last = range.last(), completed = progress.completed_records,
@@ -144,15 +149,20 @@ pub fn refine(root: &Path, data: &Path, sources: &Path) -> Result<Value> {
                 CompilerError::RefinementCancelled => CompilerError::RefinementCancelled,
                 source => CorpusError::WindowFailed { first: range.first, last: range.last(), source: Box::new(source) }.into(),
             })?;
+        fresh_records += report.fresh_records;
+        fresh_candidates += report.fresh_candidates;
         progress.complete(&workspace, &reconciliation, range, report)?;
         let elapsed = started.elapsed().as_secs_f64().max(0.001);
-        let source_records_per_second = f64::from(progress.completed_records - initial_records) / elapsed;
-        let entities_per_second = (progress.proposed_entries - initial_entities) as f64 / elapsed;
-        let estimated_remaining_seconds = f64::from(workspace.manifest.record_count - progress.completed_records) / source_records_per_second;
+        let source_records_per_second = fresh_records as f64 / elapsed;
+        let entities_per_second = fresh_candidates as f64 / elapsed;
+        let estimated_remaining_seconds = (source_records_per_second > 0.0).then(|| {
+            f64::from(workspace.manifest.record_count - progress.completed_records) / source_records_per_second
+        });
         tracing::info!(completed = progress.completed_records, total = workspace.manifest.record_count,
             proposed = progress.proposed_entries, deferred = progress.deferred_records,
             pending_enrichment = progress.pending_enrichment, source_records_per_second, entities_per_second,
-            estimated_remaining_seconds, "Fresh-corpus window checkpoint committed");
+            fresh_records, fresh_candidates, estimated_remaining_seconds = ?estimated_remaining_seconds,
+            "Fresh-corpus window checkpoint committed");
     }
     workspace.ensure_active(data)?;
     Ok(progress.summary(&workspace))

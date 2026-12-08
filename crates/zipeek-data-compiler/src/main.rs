@@ -1,3 +1,4 @@
+mod classifiers;
 mod difficulty;
 mod digest;
 mod editorial;
@@ -7,7 +8,7 @@ mod sources;
 mod lookup;
 mod refinement;
 
-use std::{env, ffi::OsString, path::PathBuf, process::ExitCode};
+use std::{env, ffi::OsString, path::PathBuf, process::ExitCode, rc::Rc, time::Instant};
 
 use zipeek_data_protocol::LexicalEntryId;
 
@@ -18,10 +19,13 @@ zipeek-data-compiler compile OUTPUT.pb [--data DIR] [--source-root DIR | --offli
 zipeek-data-compiler export INPUT.pb NEW_DIRECTORY\n\
 zipeek-data-compiler inspect INPUT.pb [ENTRY_ID]\n\
 zipeek-data-compiler difficulty-validate [DIRECTORY]\n\
+zipeek-data-compiler classifiers-export|classifiers-check|classifiers-review|classifiers-validate DIRECTORY [--data DIR] [--source-root DIR]\n\
+zipeek-data-compiler classifiers-suggest OUTPUT_ROOT ENTRY_ID [--data DIR] [--source-root DIR]\n\
+zipeek-data-compiler classifiers-accept REVIEW_DIRECTORY NEW_DIRECTORY [--data DIR] [--source-root DIR] (requires ZIPEEK_CLASSIFIER_REVIEWED_SHA256)\n\
 zipeek-data-compiler lookup TOOL JSON [--data DIR] [--source-root DIR]\n\
 zipeek-data-compiler lookup-tools [--data DIR] [--source-root DIR]\n\
 zipeek-data-compiler refine-check\n\
-zipeek-data-compiler corpus-init|corpus-refine|corpus-enrich|corpus-materialize|corpus-status|corpus-validate WORKSPACE [--data DIR] [--source-root DIR]\n\
+zipeek-data-compiler corpus-init|corpus-reset|corpus-refine|corpus-enrich|corpus-materialize|corpus-status|corpus-validate WORKSPACE [--data DIR] [--source-root DIR]\n\
 zipeek-data-compiler corpus-upgrade WORKSPACE NEW_WORKSPACE [--data DIR] [--source-root DIR]\n\
 zipeek-data-compiler corpus-accept WORKSPACE NEW_DIRECTORY [--data DIR] [--source-root DIR] (requires ZIPEEK_REVIEWED_SHA256)\n\
 zipeek-data-compiler refine OUTPUT_DIRECTORY START_RECORD COUNT [--data DIR] [--source-root DIR]\n\
@@ -82,6 +86,42 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
             }
             println!("{USAGE}");
         }
+        Some("classifiers-suggest") => {
+            let output = PathBuf::from(args.next().ok_or_else(usage)?);
+            let id = args.next().and_then(|value| value.to_str().and_then(|value| value.parse::<u32>().ok())).ok_or_else(usage)?;
+            let entry_id = LexicalEntryId::new(id)?;
+            let options = editorial_options(args, false)?;
+            let sources = options.source_root.ok_or_else(usage)?;
+            let index = Rc::new(lookup::SourceIndex::load(&options.directory, &sources)?);
+            let report = classifiers::suggest(index, &options.directory, &sources, &output, entry_id)?;
+            println!("{}", serde_json::to_string_pretty(&report).map_err(CompilerError::Serialization)?);
+        }
+        Some("classifiers-export" | "classifiers-check" | "classifiers-review" | "classifiers-validate" | "classifiers-accept") => {
+            let directory = PathBuf::from(args.next().ok_or_else(usage)?);
+            let output = if command == "classifiers-accept" {
+                Some(PathBuf::from(args.next().ok_or_else(usage)?))
+            } else {
+                None
+            };
+            let options = editorial_options(args, false)?;
+            let sources = options.source_root.ok_or_else(usage)?;
+            let data = &options.directory;
+            let index = lookup::SourceIndex::load(data, &sources)?;
+            let report = match command.to_str() {
+                Some("classifiers-export") => classifiers::export_sources(&index, data, &sources, &directory)?,
+                Some("classifiers-check") => classifiers::check_sources(&index, &directory)?,
+                Some("classifiers-review") => classifiers::create_review(&index, data, &sources, &directory)?,
+                Some("classifiers-validate") => classifiers::validate_review(&index, data, &sources, &directory)?,
+                Some("classifiers-accept") => {
+                    let digest = env::var("ZIPEEK_CLASSIFIER_REVIEWED_SHA256").map_err(|_| {
+                        CompilerError::Usage("Set ZIPEEK_CLASSIFIER_REVIEWED_SHA256 to the explicitly reviewed classifier digest".into())
+                    })?;
+                    classifiers::accept_review(&index, data, &sources, &directory, &output.ok_or_else(usage)?, &digest)?
+                }
+                _ => return Err(usage()),
+            };
+            println!("{}", serde_json::to_string_pretty(&report).map_err(CompilerError::Serialization)?);
+        }
         Some("lookup" | "lookup-tools") => {
             let invocation = if command == "lookup" {
                 let name = args.next().ok_or_else(usage)?.into_string().map_err(|_| usage())?;
@@ -93,11 +133,11 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
             };
             let options = editorial_options(args, false)?;
             let source_root = options.source_root.ok_or_else(usage)?;
-            let index = std::rc::Rc::new(lookup::SourceIndex::load(&options.directory, &source_root)?);
+            let index = Rc::new(lookup::SourceIndex::load(&options.directory, &source_root)?);
             let output = if let Some((name, value)) = invocation {
                 lookup::invoke(&index, &name, value).map_err(|error| CompilerError::Usage(error.to_string()))?
             } else {
-                let registry = lookup::registry(std::rc::Rc::clone(&index)).map_err(|error| CompilerError::Usage(error.to_string()))?;
+                let registry = lookup::registry(Rc::clone(&index)).map_err(|error| CompilerError::Usage(error.to_string()))?;
                 serde_json::json!({"baseline":index.baseline,"tools":registry.definitions()})
             };
             println!("{}", serde_json::to_string_pretty(&output).map_err(|error| CompilerError::Usage(error.to_string()))?);
@@ -108,7 +148,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&result)
                 .map_err(|error| CompilerError::Usage(error.to_string()))?);
         }
-        Some("corpus-init" | "corpus-refine" | "corpus-upgrade" | "corpus-materialize" | "corpus-enrich" | "corpus-status" | "corpus-validate" | "corpus-accept") => {
+        Some("corpus-init" | "corpus-reset" | "corpus-refine" | "corpus-upgrade" | "corpus-materialize" | "corpus-enrich" | "corpus-status" | "corpus-validate" | "corpus-accept") => {
             let workspace = PathBuf::from(args.next().ok_or_else(usage)?);
             let acceptance_output = if command == "corpus-accept" || command == "corpus-upgrade" {
                 Some(PathBuf::from(args.next().ok_or_else(usage)?))
@@ -120,6 +160,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
             let data = &options.directory;
             let result = match command.to_str() {
                 Some("corpus-init") => refinement::corpus_init(&workspace, data, &source_root)?,
+                Some("corpus-reset") => refinement::corpus_reset(&workspace, data, &source_root)?,
                 Some("corpus-refine") => refinement::corpus_refine(&workspace, data, &source_root)?,
                 Some("corpus-enrich") => refinement::corpus_enrich(&workspace, data, &source_root)?,
                 Some("corpus-materialize") => refinement::corpus_materialize(&workspace, data, &source_root)?,
@@ -148,7 +189,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
             let source_root = options.source_root.ok_or_else(usage)?;
             let started = std::time::Instant::now();
             tracing::info!(stage = "source_index", "Loading pinned sources and canonical index");
-            let index = std::rc::Rc::new(lookup::SourceIndex::load(&options.directory, &source_root)?);
+            let index = Rc::new(lookup::SourceIndex::load(&options.directory, &source_root)?);
             tracing::info!(stage = "source_index", elapsed_ms = started.elapsed().as_millis() as u64,
                 "Source index ready");
             let result = refinement::refine(index, &options.directory, &source_root, &output, start, count)?;
@@ -256,10 +297,29 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match run(env::args_os().skip(1)) {
-        Ok(()) => ExitCode::SUCCESS,
+    let args: Vec<_> = env::args_os().skip(1).collect();
+    let command = args.first().and_then(|arg| arg.to_str()).unwrap_or("");
+    let refinement_run = matches!(command, "corpus-refine" | "corpus-enrich" | "corpus-reset" | "refine-check");
+    let started = Instant::now();
+    if refinement_run {
+        tracing::info!(command, "Compiler refinement command started");
+    }
+    match run(args) {
+        Ok(()) => {
+            if refinement_run {
+                tracing::info!(
+                    elapsed_ms = started.elapsed().as_millis() as u64,
+                    "Compiler refinement command completed"
+                );
+            }
+            ExitCode::SUCCESS
+        }
         Err(error) => {
-            tracing::error!(%error, "Compiler command failed");
+            tracing::error!(
+                %error,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "Compiler command failed"
+            );
             ExitCode::FAILURE
         }
     }

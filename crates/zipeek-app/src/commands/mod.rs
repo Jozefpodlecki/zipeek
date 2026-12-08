@@ -5,13 +5,20 @@ mod database;
 mod error;
 pub(crate) mod file_export;
 mod image;
+#[cfg(debug_assertions)]
+mod lexical_sources;
+#[cfg(debug_assertions)]
+mod refinement;
 mod multiplayer;
 mod services;
 mod speech;
 
 pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static
 {
+    macro_rules! handlers {
+        ($($module:ident::$command:ident),* $(,)?) => {
     tauri::generate_handler![
+        $($module::$command,)*
         crate::updates::update_status,
         crate::updates::update_check,
         crate::updates::update_download,
@@ -59,4 +66,19 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         database::sentence_bank_mutate,
         database::personal_data_reset,
     ]
+        };
+    }
+    #[cfg(debug_assertions)]
+    { handlers![
+        lexical_sources::lexical_sources_status,
+        lexical_sources::lexical_sources_prepare_kaikki,
+        lexical_sources::lexical_sources_lookup,
+        refinement::refinement_start,
+        refinement::refinement_stop,
+        refinement::refinement_status,
+        refinement::refinement_enqueue,
+        refinement::refinement_history,
+    ] }
+    #[cfg(not(debug_assertions))]
+    { handlers![] }
 }

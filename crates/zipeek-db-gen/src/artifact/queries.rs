@@ -182,6 +182,10 @@ macro_rules! lexical_queries {
 pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
     "lexical_metadata",
     "lexical_source_snapshots",
+    "lexical_search_updates",
+    "lexical_authored_entries",
+    "lexical_raw_records",
+    "lexical_source_resolutions",
     "lexical_retired_ids",
     "lexical_source_omissions",
     "lexical_senses",

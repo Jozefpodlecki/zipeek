@@ -74,6 +74,9 @@ mod tests {
         let mut connections = Some(NativeConnections {
             dictionary: memory_connection().unwrap(),
             personal: Some(personal),
+            dictionary_writable: false,
+            dictionary_lock: None,
+            dictionary_notice: None,
         });
         reset_personal_database(&mut connections, Some(&path)).unwrap();
         assert!(connections.is_none());

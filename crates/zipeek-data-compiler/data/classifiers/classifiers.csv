@@ -1,0 +1,521 @@
+simplified,traditional,pinyin,association_count,classification,usage,evidence,review_status,source,license
+安培,安培,an1 pei2,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+安匝,安匝,an1 za1,0,measurement_other,ampere-turn (unit of magnetomotive force),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+盎司,盎司,ang4 si1,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+巴,巴,ba1,0,measurement_time,"Ba, a state during the Zhou dynasty (in present-day Chongqing and the eastern part of Sichuan)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+巴掌,巴掌,ba1 zhang5,0,unclassified,classifier: slap,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+把,把,ba3,65,collective;verbal;nominal,"classifier: handful, bundle, bunch; classifier for things with handles",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+百分点,百分點,bai3 fen1 dian3,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+百帕,百帕,bai3 pa4,0,measurement_other,"hectopascal (hPa), unit of atmospheric pressure",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+班,班,ban1,3,nominal,classifier for groups of people and scheduled transport vehicles,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+板,板,ban3,0,nominal,一板药 — a blister pack of medicine,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+版,版,ban3,0,nominal,一版邮票 — a sheet of stamps,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+瓣,瓣,ban4,3,nominal,"classifier for pieces, segments etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+帮,幇,bang1,0,collective,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+棒,棒,bang4,0,verbal,classifier for legs of a relay race,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+磅,磅,bang4,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+包,包,bao1,4,container;collective,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+杯,杯,bei1,12,container,"classifier for certain containers of liquids: glass, cup",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+杯,盃,bei1,0,container,"classifier for certain containers of liquids: glass, cup",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+背篓,背簍,bei1 lou3,0,container,一背篓柴火 — a basketful of firewood,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+倍,倍,bei4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+辈,輩,bei4,0,unclassified,classifier for generations; (literary) classifier for people,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+贝克,貝克,bei4 ke4,0,measurement_other,"becquerel (unit of radioactivity, symbol Bq) (abbr. for 貝克勒爾|贝克勒尔[bei4 ke4 le4 er3])",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+贝克勒尔,貝克勒爾,bei4 ke4 le4 er3,0,measurement_other,"becquerel (unit of radioactivity, symbol Bq)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+本,本,ben3,35,nominal,"classifier for books, periodicals, files etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+笔,筆,bi3,21,nominal,(classifier) stroke of a Chinese character; (classifier) sum of money; financial transaction; piece of business,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+比特,比特,bi3 te4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+遍,遍,bian4,0,verbal,classifier for actions: one time,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+彪,彪,biao1,0,unclassified,(old) classifier for troops,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+标,標,biao1,0,unclassified,classifier for military units,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+柄,柄,bing3,2,nominal,classifier for knives or blades,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+拨,撥,bo1,0,unclassified,"classifier: group, batch",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+波,波,bo1,1,nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+步,步,bu4,0,verbal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+蔀,蔀,bu4,0,measurement_volume,(literary) 76 years (unit of time in ancient calendars),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+部,部,bu4,35,nominal,"classifier for works of literature, films, machines etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+布袋,布袋,bu4 dai4,0,container,一布袋面粉 — a cloth bag of flour,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+餐,餐,can1,3,nominal,classifier for meals,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+册,冊,ce4,4,nominal,classifier for books,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+层,層,ceng2,5,nominal,classifier for layers,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+茬,茬,cha2,0,unclassified,classifier for a batch of sth produced during a particular cycle: a crop,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+茶匙,茶匙,cha2 chi2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+场,場,chang2,18,verbal,"classifier for events and happenings: spell, episode, bout",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+场,場,chang3,27,verbal,classifier for sporting or recreational activities; classifier for number of exams,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+车,車,che1,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+车厢,車廂,che1 xiang1,0,container,一车厢货物 — a carriage full of goods,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+成,成,cheng2,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+匙,匙,chi2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+呎,呎,chi3,0,measurement_length,foot (unit of length equal to 0.3048 m),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+尺,尺,chi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+重,重,chong2,0,unclassified,classifier: layer,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+抽,抽,chou1,0,unclassified,"classifier for sheets (of tissues, wet wipes etc)",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+抽屉,抽屜,chou1 ti5,0,container,一抽屉文件 — a drawer full of documents,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+出,出,chu1,0,nominal,"classifier for dramas, plays, operas etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+出,齣,chu1,7,nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+处,處,chu4,12,nominal,"classifier for locations: spot, point",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+椽,椽,chuan2,0,unclassified,classifier for rooms,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+船,舩,chuan2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+串,串,chuan4,1,collective,"classifier for things that are strung together, or in a bunch, or in a row: string of, bunch of, series of",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+床,床,chuang2,6,nominal,"classifier for blankets, quilts etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+次,次,ci4,46,verbal,classifier for enumerated events: time,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+丛,叢,cong2,0,collective,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+簇,簇,cu4,1,collective,"classifier for bunches, clusters, piles etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+寸,寸,cun4,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+撮,撮,cuo1,0,collective,classifier: pinch,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+打,打,da2,2,collective,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+沓,沓,da2,1,collective,"classifier for sheets of papers etc: pile, pad",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+达因,達因,da2 yin1,0,measurement_other,(loanword) dyne,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+代,代,dai4,0,collective,三代人 — three generations of people,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+袋,袋,dai4,1,container;collective,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+担,擔,dan4,0,measurement_mass,classifier for loads carried on a shoulder pole,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+石,石,dan4,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+挡,擋,dang3,0,measurement_other,三挡风速 — three fan-speed settings,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+档,檔,dang4,1,unclassified,"classifier for shows; classifier for events, affairs etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+档子,檔子,dang4 zi5,0,unclassified,"classifier for affairs, events etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+刀,刀,dao1,0,verbal,classifier for sets of one hundred sheets (of paper); classifier for knife cuts or stabs,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+道,道,dao4,29,nominal,"classifier for long thin things (rivers, cracks, shadows etc), barriers (walls, doors etc), questions (in an exam etc), commands, courses in a meal, steps in a process",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+滴,滴,di1,3,nominal,classifier for drops of liquid,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+点,點,dian3,5,nominal,classifier for small amounts,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+电子伏,電子伏,dian4 zi3 fu2,0,measurement_other,electron volt (eV),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+电子伏特,電子伏特,dian4 zi3 fu2 te4,0,measurement_other,electron volt (eV),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+吊,吊,diao4,0,measurement_currency,一吊钱 — one string of cash (historical),editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+叠,疊,die2,0,collective,"classifier: stack, pile (of thin objects); classifier for repeated sections in a musical composition",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+碟,碟,die2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+碟子,碟子,die2 zi5,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+顶,頂,ding3,6,nominal,"classifier for headwear, hats, veils etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+锭,錠,ding4,0,unclassified,"classifier for: gold and silver ingots, ink sticks",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+栋,棟,dong4,6,nominal,classifier for houses or buildings,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+兜,兜,dou1,0,container,一兜苹果 — a bagful of apples,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+蔸,蔸,dou1,0,unclassified,classifier for pieces and clumps,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+斗,斗,dou3,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+嘟噜,嘟嚕,du1 lu5,0,unclassified,classifier for bunched objects,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+堵,堵,du3,1,nominal,(classifier for walls),explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+度,度,du4,0,verbal;measurement_other,classifier for events and occurrences,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+肚子,肚子,du4 zi5,0,container,一肚子气 — a bellyful of anger,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+端,端,duan1,0,measurement_other,两端电线 — two ends of a wire,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+段,段,duan4,8,nominal,"classifier for stories, periods of time, lengths of thread etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+堆,堆,dui1,2,collective,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+对,對,dui4,8,collective,classifier: couple; pair,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+队,隊,dui4,1,collective,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+吨,噸,dun1,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+墩,墩,dun1,0,unclassified,classifier for clusters of plants; classifier for rounds in a card game: trick,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+吨公里,噸公里,dun1 gong1 li3,0,measurement_mass,ton-kilometer (unit of capacity of transport system),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+盾,盾,dun4,0,measurement_currency,"(currency) Vietnamese dong; currency unit of several countries (Indonesian rupiah, Dutch gulden etc)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+顿,頓,dun4,15,verbal,"classifier for meals, beatings, scoldings etc: time, bout, spell, meal",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+垛,垛,duo3,0,collective,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+朵,朵,duo3,8,nominal,"classifier for flowers, clouds etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+发,發,fa1,1,unclassified,classifier for gunshots (rounds),explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+法拉,法拉,fa3 la1,0,measurement_other,"farad, SI unit of electrical capacitance (loanword)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+番,番,fan1,4,verbal,"classifier for processes or actions that take time and effort; (classifier) a kind; a sort; (classifier) (used after the verb 翻[fan1] to indicate how many times a quantity doubles, as in 翻一番[fan1 yi1 fan1] ""to double"")",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+方,方,fang1,5,nominal,classifier for square things,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+方寸,方寸,fang1 cun4,0,measurement_area,"square cun (Chinese unit of area: 1 cun × 1 cun, or 3⅓ cm × 3⅓ cm)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+方丈,方丈,fang1 zhang5,0,measurement_area,square zhang (i.e. unit of area 10 feet square); monastic room 10 feet square,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+房,房,fang2,0,unclassified,classifier for family members (or concubines),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+分,分,fen1,1,currency,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+分贝,分貝,fen1 bei4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+分米,分米,fen1 mi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+分钟,分鐘,fen1 zhong1,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+份,份,fen4,38,nominal,"classifier for gifts, newspaper, magazine, papers, reports, contracts etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+封,封,feng1,5,nominal,"classifier for sealed objects, esp. letters",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+峰,峰,feng1,1,nominal,classifier for camels,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+伏,伏,fu2,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+幅,幅,fu2,4,nominal,classifier for textiles or pictures,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+伏特,伏特,fu2 te4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+付,付,fu4,0,nominal,classifier for pairs or sets of things,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+副,副,fu4,19,nominal,"classifier for pairs, sets of things & facial expressions",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+服,服,fu4,2,nominal,classifier for medicine: dose,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+褔,褔,fu4,0,unclassified,classifier for items of clothing (old),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+杆,桿,gan3,2,nominal,classifier for long objects such as guns,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+缸,缸,gang1,2,container,classifier for loads of laundry,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+港元,港元,gang3 yuan2,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+高斯,高斯,gao1 si1,0,measurement_other,"Carl Friedrich Gauss (1777-1855), German mathematician",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+戈比,戈比,ge1 bi3,0,measurement_currency,"kopeck (unit of money, one hundredth of ruble) (loanword)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+戈雷,戈雷,ge1 lei2,0,measurement_other,gray (unit of absorbed dose of ionizing radiation) (loanword) (Tw),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+戈瑞,戈瑞,ge1 rui4,0,measurement_other,gray (unit of absorbed dose of ionizing radiation) (loanword),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+格,格,ge2,0,unclassified,"classifier for compartments, slots or cells within a larger unit",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+合,合,ge3,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+个,個,ge4,431,nominal,(classifier used before a noun that has no specific classifier),explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+根,根,gen1,57,nominal,"classifier for long slender objects, e.g. cigarettes, guitar strings",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+公尺,公尺,gong1 chi3,0,measurement_length,(Tw) meter (unit of length),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+公吨,公噸,gong1 dun1,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+工分,工分,gong1 fen1,0,measurement_other,work point (measure of work completed in a rural commune in the PRC during the planned economy era),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+公斤,公斤,gong1 jin1,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+公里,公里,gong1 li3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+公亩,公畝,gong1 mu3,0,measurement_area,"are (1 are = 1⁄100 hectare, or 100 m²)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+公顷,公頃,gong1 qing3,0,measurement_area,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+公升,公升,gong1 sheng1,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+工时,工時,gong1 shi2,0,measurement_time,man-hour,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+股,股,gu3,13,nominal,"classifier for long winding things like ropes, rivers etc; classifier for smoke, smells etc: thread, puff, whiff; classifier for bands of people, gangs etc; classifier for sudden forceful actions",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+挂,掛,gua4,0,unclassified,classifier for sets or clusters of objects,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+管,管,guan3,3,unclassified,classifier for tube-shaped objects,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+罐,罐,guan4,5,container,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+光年,光年,guang1 nian2,0,measurement_time,light-year,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+桄,桄,guang4,0,unclassified,classifier for threads and strings,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+圭,圭,gui1,0,measurement_area,"jade tablet, square at the base and rounded or pointed at the top, held by the nobility at ceremonies; (ancient unit of volume) a tiny amount; a smidgen; a speck",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+棍,棍,gun4,0,verbal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+锅,鍋,guo1,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+海里,海里,hai3 li3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+行,行,hang2,1,collective;nominal,classifier for rows or lines,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+毫巴,毫巴,hao2 ba1,0,measurement_other,"millibar (mbar or mb), unit of pressure (equal to hectopascal)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+毫克,毫克,hao2 ke4,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+毫米,毫米,hao2 mi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+毫米汞柱,毫米汞柱,hao2 mi3 gong3 zhu4,0,measurement_length,millimeter of mercury; mmHg (unit of pressure),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+毫秒,毫秒,hao2 miao3,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+毫升,毫升,hao2 sheng1,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+号,號,hao4,0,unclassified,classifier for numbered people or items,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+盒,盒,he2,10,container,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+赫兹,赫茲,he4 zi1,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+亨,亨,heng1,0,measurement_other,henry (unit of inductance),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+亨利,亨利,heng1 li4,0,measurement_other,Henry (name); henry (unit of inductance),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+泓,泓,hong2,0,nominal,classifier for a body of clear water,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+壶,壺,hu2,3,container,classifier for bottled liquid,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+弧度,弧度,hu2 du4,0,measurement_other,radian,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+户,戶,hu4,2,unclassified,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+华里,華里,hua2 li3,0,measurement_length,li (Chinese unit of distance),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+华氏度,華氏度,hua2 shi4 du4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+环,環,huan2,0,unclassified,classifier for scores in archery etc,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+锾,鍰,huan2,0,measurement_mass,ancient unit of weight,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+回,回,hui2,1,verbal,"classifier for literary divisions (acts of a play, sections or chapters of a classic book); classifier for occurrences or times",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+伙,夥,huo3,0,collective,classifier for groups of people,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+火,火,huo3,0,unclassified,classifier for military units (old),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+和,和,huo4,0,verbal,classifier for rinses of clothes; classifier for boilings of medicinal herbs,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+击,擊,ji1,0,verbal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+级,級,ji2,0,unclassified,"classifier: step, level",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+集,集,ji2,1,nominal,classifier for sections of a TV series etc: episode,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+剂,劑,ji4,0,nominal,classifier for a dose of medicine,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+季,季,ji4,0,unclassified,classifier for seasonal crop yields,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+记,記,ji4,1,verbal,"classifier for blows, kicks, shots",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+季度,季度,ji4 du4,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+家,家,jia1,42,nominal,classifier for families or businesses,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+加仑,加侖,jia1 lun2,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+架,架,jia4,7,nominal,"classifier for planes, large vehicles, radios etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+间,間,jian1,31,nominal,classifier for rooms,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+件,件,jian4,42,nominal,"classifier for events, things, clothes etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+剑,劍,jian4,0,verbal,classifier for blows of a sword,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+焦耳,焦耳,jiao1 er3,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+绞,絞,jiao3,0,collective,classifier for skeins of yarn,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+脚,腳,jiao3,0,verbal,classifier for kicks,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+角,角,jiao3,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+觉,覺,jiao4,0,verbal,睡一觉 — sleep for a while,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+截,截,jie2,0,nominal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+节,節,jie2,6,nominal,"classifier for segments: lessons, train wagons, biblical verses etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+届,屆,jie4,6,nominal,"classifier for events, meetings, elections, sporting fixtures, years (of graduation)",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+斤,斤,jin1,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+进,進,jin4,0,unclassified,classifier for sections in a building or residential compound,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+掬,掬,ju1,0,collective,classifier for a double handful,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+居里,居里,ju1 li3,0,measurement_other,curie (Ci) (loanword),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+局,局,ju2,1,verbal,"classifier for games: match, set, round etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+具,具,ju4,1,nominal,"classifier for devices, coffins, dead bodies",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+句,句,ju4,2,nominal,classifier for phrases or lines of verse,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+犋,犋,ju4,0,measurement_other,"unit of animal power (sufficient to pull a plow, harrow etc)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+卷,卷,juan3,0,collective,"classifier for small rolled-up things (wad of paper money, movie reel etc)",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+卷,捲,juan3,0,collective,"classifier for rolls, spools etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+卷,卷,juan4,0,nominal,"classifier for books, paintings: volume, scroll",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+卡,卡,ka3,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+卡路里,卡路里,ka3 lu4 li3,0,measurement_other,(loanword) calorie,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+开尔文,開爾文,kai1 er3 wen2,0,measurement_other,"Lord Kelvin 1824-1907, British physicist (William Thomson); Kelvin (temperature scale)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+开间,開間,kai1 jian1,0,measurement_other,"unit for the width of a room, equal to the standard width of a room in an old-style house – about 10 chi 尺[chi3]",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+坎德拉,坎德拉,kan3 de2 la1,0,measurement_other,candela (unit of luminosity),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+棵,棵,ke1,19,nominal,"classifier for trees, cabbages, plants etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+颗,顆,ke1,30,nominal,"classifier for small spheres, pearls, corn grains, teeth, hearts, satellites etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+克,克,ke4,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+刻,刻,ke4,0,measurement_time,classifier for short time intervals,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+客,客,ke4,0,unclassified,classifier for servings or portions (when ordering food),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+克拉,克拉,ke4 la1,0,measurement_mass,carat (mass) (loanword),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+孔,孔,kong3,1,nominal,classifier for cave dwellings,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+口,口,kou3,7,container;verbal;nominal,"classifier for things with mouths (people, domestic animals, cannons, wells etc); classifier for bites or mouthfuls",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+口袋,口袋,kou3 dai4,0,container,一口袋糖 — a pocketful of sweets,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+口子,口子,kou3 zi5,0,unclassified,classifier for people (used for indicating the number of people in a family etc),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+库仑,庫侖,ku4 lun2,0,measurement_other,"Charles-Augustin de Coulomb (1736-1806), French physicist",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+块,塊,kuai4,42,currency;nominal,"classifier for pieces of cloth, cake, soap etc; (coll.) classifier for money and currency units",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+款,款,kuan3,0,nominal,classifier for versions or models (of a product),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+筐,筐,kuang1,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+捆,捆,kun3,0,collective,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+拉德,拉德,la1 de2,0,measurement_other,rad (unit of absorbed dose of ionizing radiation) (loanword),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+篮,籃,lan2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+篮子,籃子,lan2 zi5,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+勒克斯,勒克斯,le4 ke4 si1,0,measurement_other,lux (unit of illuminance) (loanword),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+类,類,lei4,0,nominal,(classifier) kind; type,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+喱,喱,li2,0,measurement_mass,"grain (unit of weight, approx. 0.065 grams)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+厘米,釐米,li2 mi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+里,裏,li3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+礼拜,禮拜,li3 bai4,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+粒,粒,li4,19,nominal,"classifier for small round objects (peas, bullets, peanuts, pills, grains etc); (Tw) classifier for larger round objects (watermelon etc)",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+立方厘米,立方釐米,li4 fang1 li2 mi3,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+立方米,立方米,li4 fang1 mi3,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+脸,臉,lian3,0,nominal,一脸汗 — a face covered in sweat,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+脸盆,臉盆,lian3 pen2,0,container,一脸盆水 — a basinful of water,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+链,鏈,lian4,0,measurement_length,"cable (unit of length: 100 fathoms, about 185 m); chain (unit of length: 66 feet, about 20 m)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+两,兩,liang3,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+辆,輛,liang4,13,nominal,classifier for vehicles,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+列,列,lie4,3,collective;nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+列弗,列弗,lie4 fu2,0,measurement_currency,lev (Bulgarian unit of currency),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+列克,列克,lie4 ke4,0,measurement_currency,lek (Albanian unit of currency),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+林吉特,林吉特,lin2 ji2 te4,0,measurement_currency,ringgit (monetary unit of Malaysia) (loanword),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+令,令,ling3,0,unclassified,classifier for a ream of paper,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+领,領,ling3,1,unclassified,"classifier for clothes, mats, screens etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+流明,流明,liu2 ming2,0,measurement_other,lumen (unit of light flux) (loanword),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+绺,綹,liu3,1,collective;nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+溜,溜,liu4,0,unclassified,"classifier for rows, lines etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+篓,簍,lou3,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+路,路,lu4,1,unclassified,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+缕,縷,lu:3,2,collective;nominal,"classifier for wisps (of smoke, mist or vapor), strands, locks (of hair)",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+锊,鋝,lu:e4,0,measurement_mass,(ancient unit of weight),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+轮,輪,lun2,3,verbal;nominal,"classifier for big round objects: disk, or recurring events: round, turn",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+轮次,輪次,lun2 ci4,0,unclassified,"classifier for laps, turns, rounds",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+箩,籮,luo2,0,collective,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+罗预,羅預,luo2 yu4,0,measurement_time,"(old) very short unit of time (loanword, from Sanskrit)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+摞,摞,luo4,0,collective,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+麻袋,麻袋,ma2 dai4,0,container,一麻袋土豆 — a sack of potatoes,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+码,碼,ma3,0,measurement_length,"classifier for matters, items, situations etc (esp. when indicating whether they are the same or different, as in 不是一碼事|不是一码事[bu4 shi4 yi1 ma3 shi4] ""not the same thing"")",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+马力,馬力,ma3 li4,0,measurement_other,horsepower,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+毛,毛,mao2,0,currency,"classifier for Chinese fractional monetary unit ( = 角[jiao3] , = one-tenth of a yuan or 10 fen 分[fen1])",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+枚,枚,mei2,15,nominal,"classifier for small objects: coins, badges, rings, carved seals, chess pieces, eggs, fingerprints etc (more formal than 個|个[ge4]); classifier for bombs, missiles, satellites etc; (on product packaging) classifier for flat items (from Japanese 枚 ""mai"")",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+美元,美元,mei3 yuan2,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+门,門,men2,16,nominal,"classifier for courses, fields of study, branches of technology, relatives by marriage, guns etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+门子,門子,men2 zi5,0,unclassified,"classifier for relatives, marriages etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+米,米,mi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+米突,米突,mi3 tu1,0,measurement_length,meter (unit of length) (loanword) (old),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+面,面,mian4,13,verbal;nominal,"classifier for objects with flat surfaces such as drums, mirrors, flags etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+秒,秒,miao3,1,measurement_time,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+秒差距,秒差距,miao3 cha1 ju4,0,measurement_length,parsec (astronomy),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+名,名,ming2,22,nominal,classifier for people,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+摩尔,摩爾,mo2 er3,0,measurement_other,mole (chemistry),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+抹,抹,mo3,0,nominal,"classifier for wisps of cloud, light-beams etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+亩,畂,mu3,0,measurement_area,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+幕,幕,mu4,1,nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+纳米,納米,na4 mi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+奈培,奈培,nai4 pei2,0,measurement_other,"neper (unit of ratio, Np)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+尼特,尼特,ni2 te4,0,measurement_other,"nit (symbol: nt), unit of luminance (loanword)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+年,年,nian2,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+牛顿,牛頓,niu2 dun4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+牛顿米,牛頓米,niu2 dun4 mi3,0,measurement_length,"newton meter, unit of torque (symbol: N⋅m)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+欧,歐,ou1,0,measurement_other,ohm (abbr. for 歐姆|欧姆[ou1 mu3]),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+欧姆,歐姆,ou1 mu3,0,measurement_other,(loanword) ohm,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+欧元,歐元,ou1 yuan2,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+帕,帕,pa4,0,measurement_other,pascal (SI unit),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+帕斯卡,帕斯卡,pa4 si1 ka3,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+拍,拍,pai1,0,verbal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+排,排,pai2,0,collective,classifier for rows or lines (of people or things),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+派,派,pai4,0,unclassified,"classifier for factions, groups etc; (preceded by 一[yi1]) classifier used in characterizing a scene, atmosphere, demeanor, sound, remark etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+爿,爿,pan2,0,unclassified,"classifier for strips of land or bamboo, shops, factories etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+盘,盤,pan2,10,container;verbal;nominal,"classifier for things resembling a plate or dish; classifier for coils; classifier for games or matches (chess, table tennis etc)",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+泡,泡,pao1,1,nominal,classifier for urine or feces,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+泡,泡,pao4,0,verbal,classifier for occurrences of an action; classifier for number of infusions,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+炮,炮,pao4,0,verbal,放一炮 — fire one shot,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+盆,盆,pen2,1,container,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+喷,噴,pen4,0,unclassified,"(classifier for the ordinal number of a crop, in the context of multiple harvests)",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+蓬,蓬,peng2,0,unclassified,"classifier for luxuriant plants, smoke, ashes, campfires: clump, puff",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+捧,捧,peng3,0,collective,classifier for what can be held in both hands,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+批,批,pi1,0,collective,"classifier for batches, lots, military flights",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+匹,匹,pi3,8,nominal,"classifier for horses, mules etc (Taiwan pr. [pi1]); classifier for cloth: bolt",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+匹,疋,pi3,0,nominal,classifier for cloth: bolt,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+篇,篇,pian1,13,nominal,"classifier for written items: chapter, article",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+片,片,pian4,32,nominal,"classifier for slices, tablets, tract of land, area of water; classifier for CDs, movies, DVDs etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+票,票,piao4,0,unclassified,"classifier for groups, batches, business transactions",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+撇,撇,pie3,0,nominal,一撇胡子 — a slanting tuft of moustache,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+榀,榀,pin3,0,unclassified,classifier for roof beams and trusses,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+品脱,品脫,pin3 tuo1,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+坪,坪,ping2,0,measurement_area,"ping, unit of area equal to approx. 3.3058 square meters (used in Japan and Taiwan)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+瓶,瓶,ping2,9,container,classifier for wine and liquids,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+平方公里,平方公里,ping2 fang1 gong1 li3,0,measurement_area,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+平方米,平方米,ping2 fang1 mi3,0,measurement_area,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+平方千米,平方千米,ping2 fang1 qian1 mi3,0,measurement_area,square kilometer,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+平方英尺,平方英尺,ping2 fang1 ying1 chi3,0,measurement_area,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+平米,平米,ping2 mi3,0,measurement_area,square meter (abbr. for 平方米[ping2 fang1 mi3]),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+期,期,qi1,3,nominal,"classifier for issues of a periodical, courses of study",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+骑,騎,qi2,0,unclassified,classifier for saddle horses,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+起,起,qi3,4,nominal,"classifier for occurrences or unpredictable events: case, instance; classifier for groups: batch, group",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+千卡,千卡,qian1 ka3,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+千克,千克,qian1 ke4,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+千米,千米,qian1 mi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+千帕,千帕,qian1 pa4,0,measurement_other,"kilopascal (kPa, unit of pressure)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+千瓦,千瓦,qian1 wa3,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+千瓦时,千瓦時,qian1 wa3 shi2,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+钱,錢,qian2,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+枪,槍,qiang1,0,verbal,classifier for rifle shots,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+腔,腔,qiang1,0,unclassified,(old) classifier for carcasses of slaughtered livestock,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+顷,頃,qing3,0,measurement_area,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+丘,丘,qiu1,0,unclassified,classifier for fields,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+曲,曲,qu3,1,nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+圈,圈,quan1,0,verbal;nominal,"classifier for loops, orbits, laps",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+拳,拳,quan2,0,verbal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+阕,闋,que4,0,nominal,classifier for songs or ci poems,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+群,群,qun2,3,collective,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+人次,人次,ren2 ci4,0,unclassified,classifier for number of people participating,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+仞,仞,ren4,0,measurement_length,"unit of length used in ancient times, equal to 7 or 8 Chinese feet 尺[chi3]",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+任,任,ren4,0,unclassified,"classifier for terms served in office, or for spouses, girlfriends etc (as in 前任男友)",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+日,日,ri4,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+日元,日元,ri4 yuan2,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+砂锅,砂鍋,sha1 guo1,0,container,一砂锅汤 — a clay potful of soup,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+扇,扇,shan4,3,nominal,"classifier for doors, windows etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+垧,垧,shang3,0,measurement_area,"unit of land area (equivalent to 10 or 15 mǔ 畝|亩[mu3] in parts of northeast China, but only 3 or 5 mǔ in northwest China)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+勺,勺,shao2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+舍,舍,she4,0,measurement_length,(archaic) unit of distance equal to 30 li 里[li3],dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+摄氏度,攝氏度,she4 shi4 du4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+身,身,shen1,2,unclassified,"classifier for sets of clothes: suit, twinset",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+升,升,sheng1,0,measurement_volume,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+声,聲,sheng1,2,verbal,classifier for sounds,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+市尺,市尺,shi4 chi3,0,measurement_length,chi (Chinese unit of length equal to ⅓ meter),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市寸,市寸,shi4 cun4,0,measurement_length,cun (Chinese unit of length equal to ⅓ decimeter),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市担,市擔,shi4 dan4,0,measurement_mass,Chinese unit of weight equal to 100 jin (or 50 kg),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市分,市分,shi4 fen1,0,measurement_length,fen (Chinese unit of length equal to ⅓ centimeter),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+世纪,世紀,shi4 ji4,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市斤,市斤,shi4 jin1,0,measurement_mass,Chinese unit of weight equal to 0.5 kg,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市厘,市厘,shi4 li2,0,measurement_length,li (Chinese unit of length equal to ⅓ millimeter),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市里,市里,shi4 li3,0,measurement_length,li (Chinese unit of length equal to 500 meters),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市两,市兩,shi4 liang3,0,measurement_mass,Chinese unit of weight equivalent to 50 grams,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市钱,市錢,shi4 qian2,0,measurement_mass,Chinese unit of weight equivalent to 5 grams,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市顷,市頃,shi4 qing3,0,measurement_area,unit of area equal to 100 畝|亩[mu3] or 6.67 hectares,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市引,市引,shi4 yin3,0,measurement_length,unit of distance equal to 33⅓ meters,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+市丈,市丈,shi4 zhang4,0,measurement_length,zhang (Chinese unit of length equal to 3⅓ meters),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+手,手,shou3,0,unclassified,classifier for skill,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+首,首,shou3,6,nominal,"classifier for poems, songs etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+束,束,shu4,1,collective,"classifier for bunches, bundles, beams of light etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+双,雙,shuang1,17,collective,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+水,水,shui3,0,verbal,classifier for washings of a garment,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+丝,絲,si1,2,nominal,"classifier: a trace (of smoke etc), a tiny bit etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+艘,艘,sou1,6,nominal,classifier for ships,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+岁,歲,sui4,0,measurement_time,classifier for years (of age),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+梭子,梭子,suo1 zi5,0,unclassified,classifier for bullet clips and bursts of gunfire,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+所,所,suo3,8,nominal,"classifier for houses, small buildings, institutions etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+胎,胎,tai1,0,unclassified,classifier for litters (of puppies etc),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+台,台,tai2,4,nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+台,臺,tai2,34,nominal,classifier for vehicles or machines,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+滩,灘,tan1,0,nominal,"classifier for liquids: pool, puddle",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+坛,壇,tan2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+汤匙,湯匙,tang1 chi2,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+堂,堂,tang2,2,nominal,"classifier for classes, lectures etc; classifier for sets of furniture",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+樘,樘,tang2,0,unclassified,classifier for doors or windows,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+趟,趟,tang4,3,verbal,"classifier for times, round trips or rows",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+套,套,tao4,12,collective,"classifier for sets, collections",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+特克斯,特克斯,te4 ke4 si1,0,measurement_mass,"(textiles) (loanword) tex, a unit for the linear mass density of a fiber",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+特斯拉,特斯拉,te4 si1 la1,0,measurement_other,"Nikola Tesla (1856–1943), Serbian inventor and engineer; Tesla, an American electric vehicle and clean energy company",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+天,天,tian1,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+条,條,tiao2,90,nominal,"classifier for long thin things (ribbon, river, road, trousers etc)",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+贴,貼,tie1,0,nominal,classifier for sticking plaster: strip,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+帖,帖,tie3,1,nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+听,聽,ting1,0,container,classifier for canned beverages,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+挺,挺,ting3,0,nominal,classifier for machine guns,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+通,通,tong1,1,unclassified,"classifier for letters, telegrams, phone calls etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+桶,桶,tong3,2,container,"classifier for bucketfuls, barrelfuls etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+甬,甬,tong3,0,unclassified,"(classifier) cubic dry measure (5 pecks 五斗, approx half-liter)",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+筒,筒,tong3,0,collective,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+通,通,tong4,4,verbal,"classifier for an activity, taken in its entirety (tirade of abuse, stint of music playing, bout of drinking etc)",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+头,頭,tou2,16,nominal,classifier for pigs or livestock,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+土方,土方,tu3 fang1,0,measurement_volume,cubic meter of earth (unit of measurement),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+团,團,tuan2,0,collective,"classifier for a lump or a soft mass: wad (of paper), ball (of wool), cloud (of smoke)",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+托,托,tuo1,0,measurement_other,torr (unit of pressure),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+拖拉,拖拉,tuo1 la1,0,measurement_mass,"(loanword) tola, unit of weight, approx. 11.664 grams",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+坨,坨,tuo2,0,unclassified,classifier for small mounds (e.g. animal scat deposits),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+坨儿,坨兒,tuo2 r5,0,unclassified,classifier for lumps of soft things (colloquial),dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+瓦,瓦,wa3,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+瓦特,瓦特,wa3 te4,0,measurement_other,(loanword) watt,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+晚,晚,wan3,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+碗,碗,wan3,2,container,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+汪,汪,wang1,0,nominal,"classifier for liquids: pool, puddle",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+微克,微克,wei1 ke4,0,measurement_mass,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+微米,微米,wei1 mi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+微秒,微秒,wei1 miao3,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+韦伯,韋伯,wei2 bo2,0,measurement_other,(surname) Weber; Webber; Webb,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+尾,尾,wei3,1,nominal,classifier for fish,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+位,位,wei4,45,measurement_other;nominal,classifier for people (honorific); classifier for binary bits (e.g. 十六位 16-bit or 2 bytes),explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+味,味,wei4,1,nominal,(TCM) classifier for ingredients of a medicine prescription,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+文,文,wen2,0,currency,(old) classifier for coins,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+窝,窩,wo1,0,collective,classifier for litters and broods,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+握,握,wo4,0,collective,classifier: a handful,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+屋子,屋子,wu1 zi5,0,container,一屋子人 — a roomful of people,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+西弗,西弗,xi1 fu2,0,measurement_other,"sievert (Sv), unit of radiation damage used in radiotherapy",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+熙提,熙提,xi1 ti2,0,measurement_other,"stilb, unit of luminance",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+希沃特,希沃特,xi1 wo4 te4,0,measurement_other,"sievert (Sv), unit of radiation damage used in radiotherapy",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+席,席,xi2,3,nominal,"classifier for banquets, conversations etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+袭,襲,xi2,0,unclassified,(literary) classifier for suits of clothing or sets of bedding,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+下,下,xia4,0,verbal,measure word to show the frequency of an action,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+箱,箱,xiang1,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+响,響,xiang3,0,verbal,classifier for noises,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+项,項,xiang4,26,nominal,"classifier for principles, items, clauses, tasks, research projects etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+像素,像素,xiang4 su4,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+小时,小時,xiao3 shi2,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+些,些,xie1,0,nominal,"classifier indicating a small amount or small number greater than 1: some, a few, several",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+星期,星期,xing1 qi1,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+宿,宿,xiu3,0,measurement_time,classifier for nights,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+学年,學年,xue2 nian2,0,measurement_time,academic year,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+学期,學期,xue2 qi1,0,measurement_time,semester,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+学时,學時,xue2 shi2,0,measurement_time,class hour,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+巡,巡,xun2,0,verbal,classifier for rounds of drinks,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+旬,旬,xun2,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+眼,眼,yan3,0,verbal;nominal,"classifier for wells, cave-dwellings etc",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+样,樣,yang4,1,nominal,"classifier: kind, type",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+叶,葉,ye4,1,unclassified,classifier for small boats,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+夜,亱,ye4,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+页,頁,ye4,1,nominal,,explicit_CL_annotation,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+衣柜,衣櫃,yi1 gui4,0,container,一衣柜衣服 — a wardrobe full of clothes,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+镒,鎰,yi4,0,measurement_mass,ancient unit of weight equal to 20 or 24 liang 兩|两[liang3],dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+引,引,yin3,0,measurement_length,"old unit of distance equal to 10 丈[zhang4], one-thirtieth of a km or 33.33 meters",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英镑,英鎊,ying1 bang4,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英尺,英尺,ying1 chi3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英寸,英寸,ying1 cun4,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英石,英石,ying1 dan4,0,measurement_mass,stone (British unit of mass equal to 14 pounds (about 6.3 kilograms)),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英吨,英噸,ying1 dun1,0,measurement_mass,"tonne; imperial or US tonne, equal to 2240 pounds or 1.016 metric tons",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英里,英里,ying1 li3,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英亩,英畝,ying1 mu3,0,measurement_area,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+英寻,英尋,ying1 xun2,0,measurement_length,fathom (1.83 meters),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+羽,羽,yu3,0,nominal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+浴缸,浴缸,yu4 gang1,0,container,一浴缸水 — a bathtubful of water,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+元,元,yuan2,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+员,員,yuan2,0,nominal,classifier for military generals,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+圆,圓,yuan2,0,currency,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+爰,爰,yuan2,0,measurement_mass,ancient unit of weight and money,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+院子,院子,yuan4 zi5,0,container,一院子花 — a courtyard full of flowers,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+月,月,yue4,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+龠,龠,yue4,0,measurement_volume,"ancient unit of volume (half a 合[ge3], equivalent to 50ml)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+匝,匝,za1,0,unclassified,(literary) classifier for a full circuit or a turn of a coil,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+扎,紮,za1,1,collective,"classifier for flowers, banknotes etc: bundle",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+遭,遭,zao1,0,verbal,"classifier for events: time, turn, incident",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+造,造,zao4,0,unclassified,classifier for crops,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+则,則,ze2,2,nominal,classifier for written items,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+拃,拃,zha3,0,measurement_length,span (unit of length based on the width of the expanded human hand); to span (measure with one's hand),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+盏,盞,zhan3,3,nominal,classifier for lamps,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+站,站,zhan4,0,measurement_other,坐三站 — travel three stops,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+张,張,zhang1,82,nominal,"classifier for flat objects, sheet; classifier for votes",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+章,章,zhang1,0,nominal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+掌,掌,zhang3,0,verbal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+丈,丈,zhang4,0,measurement_length,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+招,招,zhao1,0,verbal,使一招 — execute a move,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+着,着,zhao1,0,verbal,下一着棋 — make one chess move,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+折,折,zhe2,0,measurement_other;nominal,classifier for theatrical scenes,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+帧,幀,zhen1,0,nominal,classifier for paintings etc,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+针,針,zhen1,0,verbal,打一针 — give one injection,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+阵,陣,zhen4,9,verbal,classifier for events or states of short duration,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+只,隻,zhi1,87,nominal,"classifier for birds and certain animals, one of a pair, some utensils, vessels etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+支,支,zhi1,25,nominal,"classifier for rods such as pens and guns, for army divisions and for songs or compositions",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+枝,枝,zhi1,6,nominal,"classifier for sticks, rods, pencils etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+支光,支光,zhi1 guang1,0,measurement_other,"watt, unit of power used for electric bulbs",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+咫,咫,zhi3,0,measurement_length,8 in. length unit of Zhou dynasty,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+纸,紙,zhi3,1,unclassified,"classifier for documents, letters etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+纸箱,紙箱,zhi3 xiang1,0,container,一纸箱书 — a carton of books,editorial_contextual_measure_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+帙,袠,zhi4,0,unclassified,(classifier) ten years,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+盅,盅,zhong1,0,container,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+钟头,鐘頭,zhong1 tou2,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+种,種,zhong3,26,nominal,"classifier for types, kinds, sorts",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+周,周,zhou1,0,measurement_time,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+周年,週年,zhou1 nian2,0,measurement_time,anniversary,dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+周岁,週歲,zhou1 sui4,0,measurement_time,one full year (e.g. on child's first birthday),dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+轴,軸,zhou2,0,unclassified,classifier for calligraphy rolls etc,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+荮,葤,zhou4,0,unclassified,"classifier for a bundle (of bowls, dishes etc) tied with straw",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+株,株,zhu1,4,nominal,classifier for trees or plants,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+烛光,燭光,zhu2 guang1,0,measurement_other,"candela, unit of luminous intensity (cd)",dictionary_measurement_sense,source_attested,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+注,注,zhu4,0,unclassified,"classifier for stakes, sums of money, transactions or beams of light",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+炷,炷,zhu4,0,unclassified,classifier for lit incense sticks,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+转,轉,zhuan4,0,verbal,"classifier for revolutions (per minute etc): revs, rpm; classifier for repeated actions",dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+桩,樁,zhuang1,9,nominal,"classifier for events, cases, transactions, affairs etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+幢,幢,zhuang4,6,nominal,classifier for buildings (Taiwan pr. [chuang2]),explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+桌,桌,zhuo1,0,unclassified,classifier for tables of guests at a banquet etc,dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+字,字,zi4,0,nominal,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+字节,字節,zi4 jie2,0,measurement_other,,editorial_candidate_dictionary_headword,pending,CC-CEDICT 2026-10-26; editorial classification,CC BY-SA 4.0
+宗,宗,zong1,3,nominal,"classifier for batches, items, cases (medical or legal), reservoirs",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+组,組,zu3,2,collective,"classifier for sets, series, groups of people, batteries",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+尊,尊,zun1,5,nominal,classifier for cannons and statues,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+撮,撮,zuo3,2,unclassified,classifier for hair or grass: tuft,explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0
+座,座,zuo4,51,nominal,"classifier for large immovable objects such as buildings, mountains, bridges etc",explicit_CL_annotation;dictionary_definition,source_attested,CC-CEDICT 2026-10-26,CC BY-SA 4.0

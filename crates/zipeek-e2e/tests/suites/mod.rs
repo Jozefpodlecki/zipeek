@@ -266,8 +266,14 @@ pub async fn run(harness: &mut Harness) -> HarnessResult<()> {
         .await?;
     harness
         .run(
-            "first_visit_enters_app_before_database_readiness",
-            shell::first_visit_enters_app_before_database_readiness,
+            "first_visit_waits_for_database_readiness",
+            shell::first_visit_waits_for_database_readiness,
+        )
+        .await?;
+    harness
+        .run(
+            "first_visit_dictionary_failure_blocks_onboarding",
+            shell::first_visit_dictionary_failure_blocks_onboarding,
         )
         .await?;
     harness

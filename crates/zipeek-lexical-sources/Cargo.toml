@@ -1,0 +1,21 @@
+[package]
+name = "zipeek-lexical-sources"
+description = "Native indexed lexical evidence and permission-controlled remote dictionary providers"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+fastrand = "2.5.0"
+httpdate = "1.0.3"
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+zipeek-ai-client = { path = "../zipeek-ai-client" }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
+zipeek-ai-tools = { path = "../zipeek-ai-tools" }

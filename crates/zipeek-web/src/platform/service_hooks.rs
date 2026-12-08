@@ -67,3 +67,9 @@ pub fn use_native_maintenance() -> MaintenanceService {
 pub fn use_native_lifecycle() -> LifecycleService {
     use_native_services().lifecycle()
 }
+
+#[cfg(debug_assertions)]
+#[hook]
+pub fn use_refinement_service() -> zipeek_services::refinement::RefinementService {
+    use_native_services().refinement()
+}

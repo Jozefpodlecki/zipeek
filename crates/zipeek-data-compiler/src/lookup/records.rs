@@ -16,6 +16,17 @@ pub struct SourceRecord {
     pub references: Vec<CrossReference>,
 }
 
+impl SourceRecord {
+    /// Source glosses other than recognised cross-references and standalone
+    /// classifier annotations. Their semantic scope still requires review.
+    pub fn meaning_glosses(&self) -> impl Iterator<Item = &str> {
+        self.value["glosses"].as_array().into_iter().flatten()
+            .filter_map(Value::as_str)
+            .filter(move |gloss| !gloss.trim_start().starts_with("CL:")
+                && !self.references.iter().any(|reference| reference.annotation.as_str() == *gloss))
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CrossReference {
@@ -32,6 +43,7 @@ pub enum ReferenceKind {
     OldVariant,
     AlternativeSpelling,
     Abbreviation,
+    AbbreviatedTo,
     SeeAlso,
     Pronunciation,
     TaiwanPronunciation,
@@ -44,10 +56,36 @@ impl ReferenceKind {
             Self::OldVariant => "old variant of ",
             Self::AlternativeSpelling => "also written ",
             Self::Abbreviation => "abbr. for ",
+            Self::AbbreviatedTo => "abbr. to ",
             Self::SeeAlso => "see ",
             Self::Pronunciation => "also pr. ",
             Self::TaiwanPronunciation => "Taiwan pr. ",
         }
+    }
+
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Variant => "variant",
+            Self::OldVariant => "old_variant",
+            Self::AlternativeSpelling => "alternative_spelling",
+            Self::Abbreviation => "abbreviation",
+            Self::AbbreviatedTo => "abbreviated_to",
+            Self::SeeAlso => "see_also",
+            Self::Pronunciation => "pronunciation",
+            Self::TaiwanPronunciation => "taiwan_pronunciation",
+        }
+    }
+
+    /// Recognise the directional source annotation without treating a reference
+    /// as a lexical definition. The original annotation remains in the record.
+    pub fn annotation_target(self, annotation: &str) -> Option<&str> {
+        let prefixes: &[&str] = match self {
+            Self::Abbreviation => &["abbr. for ", "abbr. of ", "abbr for ", "abbr of ", "abbreviation of ", "abbreviation for "],
+            Self::AbbreviatedTo => &["abbr. to ", "abbr to ", "abbreviated to "],
+            Self::SeeAlso => &["see also ", "see "],
+            _ => return annotation.strip_prefix(self.prefix()),
+        };
+        prefixes.iter().find_map(|prefix| annotation.strip_prefix(*prefix))
     }
 
     pub const fn is_orthographic_variant(self) -> bool {
@@ -56,7 +94,7 @@ impl ReferenceKind {
 }
 
 pub fn numeric(value: &str) -> String {
-    value.split_whitespace().map(|syllable| {
+    let value = value.split_whitespace().map(|syllable| {
         let mut tone = None;
         let mut plain = String::new();
         for ch in syllable.to_lowercase().replace("u:", "v").chars() {
@@ -70,15 +108,16 @@ pub fn numeric(value: &str) -> String {
             plain.push(char::from(b'0' + tone.unwrap_or(5) as u8));
         }
         plain
-    }).collect::<Vec<_>>().join(" ")
+    }).collect::<Vec<_>>().join(" ");
+    zipeek_core::cedict::normalize_pronunciation(&value)
 }
 
 fn references(glosses: &[String], own: &str) -> Vec<CrossReference> {
     let mut result = Vec::new();
     for annotation in glosses {
         for kind in [ReferenceKind::OldVariant, ReferenceKind::Variant, ReferenceKind::AlternativeSpelling,
-            ReferenceKind::Abbreviation, ReferenceKind::SeeAlso, ReferenceKind::Pronunciation, ReferenceKind::TaiwanPronunciation] {
-            let Some(target) = annotation.strip_prefix(kind.prefix()) else {continue};
+            ReferenceKind::Abbreviation, ReferenceKind::AbbreviatedTo, ReferenceKind::SeeAlso, ReferenceKind::Pronunciation, ReferenceKind::TaiwanPronunciation] {
+            let Some(target) = kind.annotation_target(annotation) else {continue};
             let pinyin = target.split_once('[').and_then(|(_, rest)| rest.split_once(']')).map(|(reading, _)| numeric(reading));
             let head = target.split(['[',' ']).next().unwrap_or_default();
             let head = head.rsplit('|').next().unwrap_or_default();
@@ -90,13 +129,12 @@ fn references(glosses: &[String], own: &str) -> Vec<CrossReference> {
 }
 
 pub fn cedict(line: &str, record_id: u32) -> Result<SourceRecord, String> {
-    let (forms, rest) = line.split_once('[').ok_or("missing CEDICT reading")?;
-    let (pinyin, rest) = rest.split_once(']').ok_or("unterminated CEDICT reading")?;
-    let forms = forms.split_whitespace().map(str::to_owned).collect::<Vec<_>>();
-    if forms.len() != 2 {return Err("CEDICT requires traditional and simplified forms".into());}
-    let glosses = rest.trim().trim_matches('/').split('/').map(str::to_owned).collect::<Vec<_>>();
+    let parsed = zipeek_core::cedict::parse(line).map_err(|error| error.to_string())?;
+    let forms = vec![parsed.traditional, parsed.simplified];
+    let pinyin = parsed.pronunciation;
+    let glosses = parsed.glosses;
     let refs = references(&glosses, &forms[1]);
-    Ok(SourceRecord {snapshot_id:1,record_id,forms:forms.clone(),pinyin:vec![pinyin.into()],value:serde_json::json!({"traditional":forms[0],"simplified":forms[1],"pinyin":pinyin,"glosses":glosses}),references:refs})
+    Ok(SourceRecord {snapshot_id:1,record_id,forms:forms.clone(),pinyin:vec![pinyin.clone()],value:serde_json::json!({"traditional":forms[0],"simplified":forms[1],"pinyin":pinyin,"glosses":glosses}),references:refs})
 }
 
 pub fn json_record(snapshot_id: u32, record_id: u32, name: Option<String>, value: Value) -> SourceRecord {
@@ -174,7 +212,7 @@ pub fn parse_source(kind: SourceKind, id: u32, path: &Path, bytes: &[u8]) -> Com
                 Ok(json_record(id, ordinal(position, path)?, None, serde_json::json!(row)))
             }).collect()
         }
-        SourceKind::HistoricalClassification | SourceKind::Hsk => {
+        SourceKind::Hsk => {
             let rows: Vec<Value> = serde_json::from_slice(bytes).map_err(|error| json_error(path, error))?;
             rows.into_iter().enumerate().map(|(position, value)| {
                 Ok(json_record(id, ordinal(position, path)?, None, value))

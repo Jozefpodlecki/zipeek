@@ -164,7 +164,6 @@ enum_conversion!(SourceKind {
     CcCedict = 1,
     Proverbs = 2,
     Idioms = 3,
-    HistoricalClassification = 4,
     Hsk = 5,
 });
 

@@ -13,6 +13,7 @@ members = [
     "crates/zipeek-ai-server",
     "crates/zipeek-ai-client",
     "crates/zipeek-ai-tools",
+    "crates/zipeek-lexical-sources",
     "crates/zipeek-logging",
     "crates/zipeek-ui",
     "crates/zipeek-browser",
@@ -48,6 +49,7 @@ default-members = [
     "crates/zipeek-ai-server",
     "crates/zipeek-ai-client",
     "crates/zipeek-ai-tools",
+    "crates/zipeek-lexical-sources",
     "crates/zipeek-logging",
     "crates/zipeek-ui",
     "crates/zipeek-themes",
@@ -71,6 +73,7 @@ license = "PolyForm-Noncommercial-1.0.0"
 rust-version = "1.100.1"
 
 [workspace.dependencies]
+gloo = "0.13"
 clap = { version = "4.6.7", features = ["derive"] }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 uuid = "1.29.2"

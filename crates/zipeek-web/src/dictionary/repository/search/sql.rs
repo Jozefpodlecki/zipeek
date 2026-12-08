@@ -3,8 +3,12 @@ SELECT w.*
 FROM (
     SELECT
         word_id AS id,
-        fts_main_word_search_documents.match_bm25(word_id, ?) AS score
+        CASE WHEN word_id IN (SELECT word_id FROM lexical_search_updates)
+            THEN CASE WHEN list_has_any(regexp_split_to_array(lower(english_text), '[^a-z0-9]+'), regexp_split_to_array(lower(query.text), '[^a-z0-9]+')) THEN 1.0 ELSE NULL END
+            ELSE fts_main_word_search_documents.match_bm25(word_id, query.text)
+        END AS score
     FROM word_search_documents
+    CROSS JOIN (SELECT ? AS text) AS query
 ) AS matches
 JOIN lexical_entries AS w ON w.id = matches.id
 WHERE matches.score IS NOT NULL
@@ -16,8 +20,12 @@ pub const RELEVANCE: &str = r#"
 LEFT JOIN (
     SELECT
         word_id AS id,
-        fts_main_word_search_documents.match_bm25(word_id, ?) AS score
+        CASE WHEN word_id IN (SELECT word_id FROM lexical_search_updates)
+            THEN CASE WHEN list_has_any(regexp_split_to_array(lower(english_text), '[^a-z0-9]+'), regexp_split_to_array(lower(query.text), '[^a-z0-9]+')) THEN 1.0 ELSE NULL END
+            ELSE fts_main_word_search_documents.match_bm25(word_id, query.text)
+        END AS score
     FROM word_search_documents
+    CROSS JOIN (SELECT ? AS text) AS query
 ) AS relevance ON relevance.id = w.id
 "#;
 

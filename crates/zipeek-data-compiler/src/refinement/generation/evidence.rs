@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde_json::Value;
-use zipeek_ai_client::{ToolMessage, ToolRole};
+use serde_json::{Value, json};
+use zipeek_ai_client::{CalledFunction, ToolCall, ToolMessage, ToolRole, ToolType};
 use zipeek_ai_tools::ToolRejection;
 
-use crate::error::Result;
+use crate::{error::Result, lookup::SourceIndex};
+use super::plan::Seed;
 use super::super::proposal::invalid;
 
 #[derive(serde::Serialize)]
@@ -29,6 +30,61 @@ fn id(value: &Value) -> Option<u32> {
 }
 
 impl Evidence {
+    pub fn local_history(index: &SourceIndex, seed: &Seed, max_result_bytes: usize) -> Result<Vec<ToolMessage>> {
+        let mut history = Vec::new();
+        let mut bytes = 0usize;
+        let mut retain = |tool: &str, args: Value, result: Value| {
+            let content = result.to_string();
+            if history.len() / 2 >= 8 || content.len() > max_result_bytes || bytes + content.len() > 4096 {
+                tracing::debug!(tool, "Omitting oversized optional local evidence");
+                return;
+            }
+            bytes += content.len();
+            let id = format!("compiler-{}", history.len() / 2 + 1);
+            let mut call = ToolMessage::text(ToolRole::Assistant, "");
+            call.content = None;
+            call.tool_calls.push(ToolCall {
+                id: id.clone(),
+                kind: ToolType::Function,
+                function: CalledFunction { name: tool.into(), arguments: args.to_string() },
+            });
+            history.push(call);
+            history.push(ToolMessage::result(id, content));
+        };
+        for snapshot in 2..=4 {
+            if let Some(matches) = seed.matches.get(&snapshot) {
+                for &ordinal in matches.first_record_ids.iter().take(2) {
+                    let record = index.record(snapshot, ordinal)
+                        .ok_or_else(|| invalid("planned supplementary source record is missing"))?;
+                    retain("get_source_record", json!({"snapshot_id":snapshot,"record_id":ordinal}),
+                        json!({"record":record}));
+                }
+            }
+        }
+        let forms: BTreeSet<_> = [seed.simplified.as_str(), seed.traditional.as_str()].into_iter()
+            .chain(seed.forms.iter().flat_map(|form| [form.simplified.as_str(), form.traditional.as_str()]))
+            .collect();
+        for form in forms {
+            let curated = index.curated(form);
+            if !curated.is_empty() {
+                retain("lookup_curated_entry", json!({"query":form,"limit":2}),
+                    json!({"total":curated.len(),"items":curated.iter().take(2).collect::<Vec<_>>()}));
+            }
+            if !form.chars().any(|character| !character.is_ascii()) {
+                continue;
+            }
+            let patterns: Vec<_> = index.grammar.iter().filter(|row| {
+                row.as_object().is_some_and(|fields| fields.values().any(|value| {
+                    value.as_str().is_some_and(|text| text.contains(form))
+                }))
+            }).take(2).collect();
+            if !patterns.is_empty() {
+                retain("query_grammar_patterns", json!({"query":form,"limit":2}), json!({"items":patterns}));
+            }
+        }
+        Ok(history)
+    }
+
     pub fn from_history(history: &[ToolMessage]) -> Result<Self> {
         let mut evidence = Self::default();
         let mut calls = BTreeMap::new();
@@ -83,7 +139,7 @@ impl Evidence {
         if !calls.is_empty() {
             return Err(invalid("unfinished editorial tool evidence"));
         }
-        if evidence.results.is_empty() {
+        if evidence.results.is_empty() && evidence.rejected_calls == 0 {
             return Err(invalid("editorial research returned no correlated tool evidence"));
         }
         Ok(evidence)

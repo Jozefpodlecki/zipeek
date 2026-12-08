@@ -25,7 +25,7 @@ console_error_panic_hook = "0.1.7"
 futures = { workspace = true }
 log = { workspace = true }
 wasm-logger = "0.2.0"
-gloo = "0.12"
+gloo = { workspace = true, features = ["futures"] }
 getrandom = { version = "0.4.3", features = ["wasm_js"] }
 chrono = { version = "0.4.44", features = ["serde"] }
 uuid = { workspace = true, features = ["v7", "js"] }

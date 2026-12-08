@@ -3,6 +3,7 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
+pub mod cedict;
 pub mod hanzi_composition;
 mod hsk;
 pub mod material;

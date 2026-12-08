@@ -15,6 +15,7 @@ pub(super) fn ignored(name: &str) -> bool {
             | ".desktop-assets"
             | "index.desktop.html"
             | "index.web.html"
+            | "kaikki.org-dictionary-Chinese-words.jsonl"
             | ".unpack-backups"
             | "__pycache__"
             | ".venv"

@@ -13,6 +13,7 @@ pub enum Stage {
     Candidate,
     ExamplesProgress,
     Preflight,
+    Classifiers,
 }
 
 impl Stage {
@@ -25,6 +26,7 @@ impl Stage {
             Self::Candidate => "candidate",
             Self::ExamplesProgress => "examples_progress",
             Self::Preflight => "preflight",
+            Self::Classifiers => "classifiers",
         }
     }
 
@@ -37,6 +39,7 @@ impl Stage {
             Self::Candidate => "lexical_candidate",
             Self::ExamplesProgress => "lexical_examples_progress",
             Self::Preflight => "refinement_preflight",
+            Self::Classifiers => "classifier_suggestions",
         }
     }
 }

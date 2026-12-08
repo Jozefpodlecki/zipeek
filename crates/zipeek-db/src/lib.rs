@@ -5,6 +5,7 @@
 
 pub mod contracts;
 pub mod dictionary;
+pub mod refinement;
 mod evidence_summary;
 pub mod query_export;
 

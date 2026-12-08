@@ -228,7 +228,7 @@ pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
 }
 
 pub(crate) fn compile(dictionary: Dictionary, output: &Path, wip: bool) -> Result<()> {
-    if dictionary.entries.is_empty() {
+    if dictionary.entries.is_empty() && !wip {
         return Err(CompilerError::EmptyDictionary);
     }
     if !wip && !audit_coverage(&dictionary)?.is_publishable() {
@@ -257,8 +257,12 @@ pub(crate) fn read_binary(path: &Path) -> Result<Dictionary> {
     Ok(dictionary)
 }
 
-pub(crate) fn export(mut dictionary: Dictionary, directory: &Path) -> Result<()> {
+pub(crate) fn export(dictionary: Dictionary, directory: &Path) -> Result<()> {
     fs::create_dir(directory).map_err(|source| io_error(directory, source))?;
+    write_export(dictionary, directory)
+}
+
+pub fn write_export(mut dictionary: Dictionary, directory: &Path) -> Result<()> {
     dictionary.canonicalize();
     let entries = std::mem::take(&mut dictionary.entries);
     let omissions = std::mem::take(&mut dictionary.omissions);

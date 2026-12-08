@@ -6,17 +6,19 @@ use thiserror::Error;
 pub enum ReconciliationIssue {
     #[error("cross-reference or mixed definition requires editorial resolution")]
     UnsupportedReference,
-    #[error("variant target is missing or has an unsupported annotation")]
+    #[error("abbreviation target or sense scope requires editorial resolution")]
+    AbbreviationScope,
+    #[error("reference target is missing or has an unsupported annotation")]
     InvalidTarget,
-    #[error("variant target {target} has no matching record for reading {reading}")]
+    #[error("reference target {target} has no matching record for reading {reading}")]
     MissingTarget { target: String, reading: String },
-    #[error("variant target {target} {reading} has multiple distinct candidates: {candidates:?}")]
+    #[error("reference target {target} {reading} has multiple distinct candidates: {candidates:?}")]
     AmbiguousTarget { target: String, reading: String, candidates: Vec<u32> },
     #[error("variant changes pronunciation from {reading} to {target_reading}")]
     DifferentReading { reading: String, target_reading: String },
-    #[error("variant chain is cyclic (record {record_id})")]
+    #[error("reference chain is cyclic (record {record_id})")]
     Cycle { record_id: u32 },
-    #[error("variant chain reaches unresolved record {record_id}")]
+    #[error("reference chain reaches unresolved record {record_id}")]
     UnresolvedTarget { record_id: u32 },
     #[error("spelling {form} {reading} belongs to multiple independently defined or unresolved source groups")]
     SpellingConflict { form: String, reading: String },
@@ -24,6 +26,24 @@ pub enum ReconciliationIssue {
     ExistingCoverage,
     #[error("existing canonical headword and reading require an explicit merge or homograph decision")]
     ExistingCanonical,
+}
+
+impl ReconciliationIssue {
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::UnsupportedReference => "unsupported_reference",
+            Self::AbbreviationScope => "abbreviation_scope",
+            Self::InvalidTarget => "invalid_target",
+            Self::MissingTarget { .. } => "missing_target",
+            Self::AmbiguousTarget { .. } => "ambiguous_target",
+            Self::DifferentReading { .. } => "different_reading",
+            Self::Cycle { .. } => "cycle",
+            Self::UnresolvedTarget { .. } => "unresolved_target",
+            Self::SpellingConflict { .. } => "spelling_conflict",
+            Self::ExistingCoverage => "existing_coverage",
+            Self::ExistingCanonical => "existing_canonical",
+        }
+    }
 }
 
 #[derive(Debug, Error)]
@@ -40,7 +60,7 @@ pub enum ReconciliationError {
     MissingDisposition { record_id: u32 },
     #[error("checkpoint outcome for source record {record_id} contradicts its reconciliation group")]
     OutcomeMismatch { record_id: u32 },
-    #[error("proposal for group {owner} has incorrect preferred or variant form provenance for source {record_id}")]
+    #[error("proposal for group {owner} has incorrect preferred or related form provenance for source {record_id}")]
     FormProvenanceMismatch { owner: u32, record_id: u32 },
     #[error("proposal for group {owner} has incorrect CEDICT provenance: expected {expected:?}, found {actual:?}")]
     ProvenanceMismatch { owner: u32, expected: Vec<u32>, actual: Vec<u32> },

@@ -28,6 +28,10 @@ CREATE TABLE word_search_documents (
     english_text VARCHAR NOT NULL
 );
 
+CREATE TABLE lexical_authored_entries (
+    entry_id UINTEGER PRIMARY KEY REFERENCES lexical_entries(id)
+);
+
 CREATE TABLE word_search_keys (
     word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
     form_order INTEGER NOT NULL DEFAULT 0,
@@ -36,6 +40,10 @@ CREATE TABLE word_search_keys (
     pinyin_plain VARCHAR NOT NULL,
     pinyin_numeric VARCHAR NOT NULL,
     PRIMARY KEY (word_id, form_order)
+);
+
+CREATE TABLE lexical_search_updates (
+    word_id UINTEGER PRIMARY KEY REFERENCES lexical_entries(id)
 );
 
 CREATE INDEX idx_word_search_keys_simplified ON word_search_keys (simplified);
@@ -228,6 +236,25 @@ CREATE TABLE lexical_retired_ids (
     kind VARCHAR NOT NULL,
     id UINTEGER NOT NULL,
     PRIMARY KEY (kind, id)
+);
+
+CREATE TABLE lexical_raw_records (
+    snapshot_id UINTEGER NOT NULL REFERENCES lexical_source_snapshots(id),
+    record_id UINTEGER NOT NULL,
+    source_line_number UINTEGER,
+    raw_content VARCHAR NOT NULL,
+    content_sha256 VARCHAR NOT NULL,
+    PRIMARY KEY (snapshot_id, record_id)
+);
+
+CREATE TABLE lexical_source_resolutions (
+    snapshot_id UINTEGER NOT NULL,
+    record_id UINTEGER NOT NULL,
+    status VARCHAR NOT NULL,
+    entry_id UINTEGER REFERENCES lexical_entries(id),
+    detail VARCHAR,
+    PRIMARY KEY (snapshot_id, record_id),
+    FOREIGN KEY (snapshot_id, record_id) REFERENCES lexical_raw_records(snapshot_id, record_id)
 );
 
 CREATE TABLE lexical_source_omissions (

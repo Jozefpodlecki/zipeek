@@ -94,6 +94,16 @@ impl AiClient {
         }))
     }
 
+    pub fn with_model(&self, model: &str) -> Result<Self, AiClientError> {
+        let model = model.trim();
+        if model.is_empty() {
+            return Err(AiClientError::Message("AI model must not be blank".into()));
+        }
+        let mut client = self.clone();
+        client.0.model = model.to_owned();
+        Ok(client)
+    }
+
     pub async fn complete_with_updates<F, M>(
         &self,
         messages: Vec<M>,
@@ -176,9 +186,9 @@ impl AiClient {
             on_update(update);
         };
         let max_completion_tokens = options.max_completion_tokens;
-        if max_completion_tokens.is_some_and(|limit| !(64..=16_384).contains(&limit)) {
+        if max_completion_tokens == Some(0) {
             return Err(AiClientError::Message(
-                "AI output token budget must be between 64 and 16384".to_owned(),
+                "AI output token budget must be positive when configured".to_owned(),
             ));
         }
         if messages.is_empty() {

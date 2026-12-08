@@ -41,6 +41,70 @@ fn numbered_pinyin(value: &str) -> bool {
     })
 }
 
+fn normalise_token(token: &str) -> Option<String> {
+    let marked = "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ";
+    let lower = token.to_lowercase().replace("u:", "v").replace('ü', "v");
+    let mut plain = String::new();
+    let mut tone = None;
+    for character in lower.chars() {
+        if let Some(position) = marked.chars().position(|candidate| candidate == character) {
+            if tone.is_some() {
+                return None;
+            }
+            tone = Some(position % 4 + 1);
+            plain.push(['a', 'e', 'i', 'o', 'u', 'v'][position / 4]);
+        } else if character.is_ascii_alphabetic() {
+            plain.push(character);
+        } else {
+            plain.clear();
+            break;
+        }
+    }
+    if let Some(tone) = tone
+        && !plain.is_empty()
+    {
+        plain.push(char::from(b'0' + tone as u8));
+        if numbered_pinyin(&plain) {
+            return Some(plain);
+        }
+    }
+    let mut syllables = Vec::new();
+    let mut start = 0;
+    for (position, character) in lower.char_indices() {
+        if matches!(character, '1'..='5') {
+            let end = position + 1;
+            let syllable = &lower[start..end];
+            if !numbered_pinyin(syllable) {
+                return None;
+            }
+            syllables.push(syllable);
+            start = end;
+        } else if !character.is_ascii_alphabetic() {
+            return None;
+        }
+    }
+    if start == lower.len() && !syllables.is_empty() {
+        Some(syllables.join(" "))
+    } else {
+        None
+    }
+}
+
+pub fn normalise_draft_readings(pairs: &[TargetPair], draft: &mut ExamplesDraft) {
+    for example in &mut draft.examples {
+        let reading = example.pinyin.split_whitespace().map(|token| {
+            if valid_reading(token, pairs) {
+                token.to_owned()
+            } else {
+                normalise_token(token).unwrap_or_else(|| token.to_owned())
+            }
+        }).collect::<Vec<_>>().join(" ");
+        if reading.chars().count() <= 600 && valid_reading(&reading, pairs) {
+            example.pinyin = reading;
+        }
+    }
+}
+
 fn valid_reading(value: &str, pairs: &[TargetPair]) -> bool {
     !value.trim().is_empty() && value.split_whitespace().all(|token| {
         numbered_pinyin(token) || pairs.iter().flat_map(|pair| pair.pinyin.split_whitespace())
@@ -185,8 +249,19 @@ pub fn validate_checkpoint(index: &SourceIndex, entry: &Value, prior: &[Proposal
 mod tests {
     use std::collections::BTreeSet;
     use serde_json::json;
-    use super::{ExampleReservations, ExampleScope, PreviousExamples, TargetPair, numbered_pinyin, permitted_pairs, target_matches, valid_reading};
+    use super::{ExampleReservations, ExampleScope, PreviousExamples, TargetPair, normalise_token, numbered_pinyin, permitted_pairs, target_matches, valid_reading};
     use super::super::super::proposal::Example;
+
+    #[test]
+    fn only_explicit_tone_notation_is_normalised() {
+        assert_eq!(normalise_token("wǒ").as_deref(), Some("wo3"));
+        assert_eq!(normalise_token("nǚ").as_deref(), Some("nv3"));
+        assert_eq!(normalise_token("wo3xi3").as_deref(), Some("wo3 xi3"));
+        assert_eq!(normalise_token("lü4").as_deref(), Some("lv4"));
+        for invalid in ["wo", "wo0", "wo6", "wǒ3", "wǒǒ", "110", "ni3,"] {
+            assert_eq!(normalise_token(invalid), None, "{invalid}");
+        }
+    }
 
     #[test]
     fn example_readings_require_separate_numbered_syllables() {

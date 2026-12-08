@@ -26,6 +26,8 @@ use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, Sentence
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 mod reset;
+mod operational;
+use zipeek_db::refinement::{RefinementRequest, RefinementError};
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery, schema};
 use zipeek_db::native::learning::NativeLearningRepository;
 
@@ -49,6 +51,8 @@ impl Display for DatabaseError {
 impl StdError for DatabaseError {}
 
 enum Request {
+    #[cfg(debug_assertions)]
+    Refinement(RefinementRequest, mpsc::Sender<Result<Value, RefinementError>>),
     Checkpoint(mpsc::Sender<Result<(), String>>),
     Open(mpsc::Sender<Result<DatabaseInfo, String>>),
     Query(String, Vec<Value>, mpsc::Sender<Result<Vec<Value>, String>>),
@@ -79,12 +83,19 @@ pub struct PersonalStorageInfo {
     pub size_bytes: Option<u64>,
 }
 
+#[derive(Clone)]
 pub struct NativeDatabase {
     tx: mpsc::Sender<Request>,
     personal_path: Option<PathBuf>,
 }
 
 impl NativeDatabase {
+    #[cfg(debug_assertions)]
+    pub async fn refinement(&self, request: RefinementRequest) -> Result<Value, RefinementError> {
+        let (sender, receiver) = mpsc::channel();
+        self.tx.send(Request::Refinement(request,sender)).map_err(|_| RefinementError::Unavailable)?;
+        tauri::async_runtime::spawn_blocking(move || receiver.recv()).await.map_err(|error| RefinementError::Database(error.to_string()))?.map_err(|_| RefinementError::Unavailable)?
+    }
     pub async fn checkpoint(&self) -> Result<(), DatabaseError> {
         let (tx, rx) = mpsc::channel();
         self.tx
@@ -419,24 +430,54 @@ fn dictionary_path(resource: Option<&Path>) -> Result<PathBuf, String> {
 struct NativeConnections {
     dictionary: Connection,
     personal: Option<Connection>,
+    dictionary_writable: bool,
+    dictionary_lock: Option<File>,
+    dictionary_notice: Option<String>,
 }
 
 fn worker(rx: mpsc::Receiver<Request>, resource: Option<PathBuf>, personal: Option<PathBuf>) {
     let mut connections: Option<NativeConnections> = None;
     for request in rx {
         match request {
+            #[cfg(debug_assertions)]
+            Request::Refinement(request, reply) => {
+                let result = connections.as_ref().ok_or(RefinementError::Unavailable).and_then(|connections| {
+                    if !connections.dictionary_writable {
+                        if matches!(request,RefinementRequest::Status) {
+                            return serde_json::to_value(zipeek_db::refinement::QueueStatus { available: false, notice: connections.dictionary_notice.clone(), ..Default::default() }).map_err(|error| RefinementError::Database(error.to_string()));
+                        }
+                        return Err(RefinementError::Unavailable);
+                    }
+                    if matches!(request, RefinementRequest::Initialize | RefinementRequest::Prepare) {
+                        use zipeek_db::dictionary::DictionarySchema;
+                        for sql in [DictionarySchema::structure_query(), DictionarySchema::version_query()] {
+                            let rows = execute_json(&connections.dictionary, &sql, &[]).map_err(RefinementError::Database)?;
+                            let mismatches = rows.first().and_then(|row| row["mismatches"].as_u64())
+                                .and_then(|count| u32::try_from(count).ok()).ok_or_else(|| RefinementError::Database("Invalid dictionary schema result".into()))?;
+                            DictionarySchema::validate(mismatches).map_err(|error| RefinementError::Database(error.to_string()))?;
+                        }
+                    }
+                    zipeek_db::native::refinement::handle(&connections.dictionary,request)
+                });
+                let _ = reply.send(result);
+            }
             Request::Open(reply) => {
                 let result = (|| {
+                    if connections.as_ref().is_some_and(|existing| !existing.dictionary_writable && !operational::contract_valid(&existing.dictionary)) {
+                        connections = None;
+                    }
                     if connections.is_none() {
-                        let dictionary =
-                            open_dictionary_connection(&dictionary_path(resource.as_deref())?)?;
+                        let dictionary = operational::open(&dictionary_path(resource.as_deref())?)?;
                         let personal = personal
                             .as_deref()
                             .map(open_personal_connection)
                             .transpose()?;
                         connections = Some(NativeConnections {
-                            dictionary,
+                            dictionary: dictionary.connection,
                             personal,
+                            dictionary_writable: dictionary.writable,
+                            dictionary_lock: dictionary.lock,
+                            dictionary_notice: dictionary.notice,
                         });
                     }
                     let dictionary = &connections
@@ -646,12 +687,12 @@ fn memory_connection() -> Result<Connection, String> {
     database.connect().map_err(|error| error.to_string())
 }
 
-fn open_dictionary_connection(path: &Path) -> Result<Connection, String> {
+fn open_dictionary_connection(path: &Path, writable: bool) -> Result<Connection, String> {
     let connection = memory_connection()?;
     let escaped = path.to_string_lossy().replace('\'', "''");
     connection
         .execute(
-            &format!("ATTACH '{escaped}' AS dictionary (READ_ONLY)"),
+            &format!("ATTACH '{escaped}' AS dictionary {}", if writable { "" } else { "(READ_ONLY)" }),
             Parameters::None,
         )
         .map_err(|error| error.to_string())?;

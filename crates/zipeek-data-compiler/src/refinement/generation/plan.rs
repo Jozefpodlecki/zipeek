@@ -15,6 +15,8 @@ pub enum DeferralReason {
     UnclassifiedModelRejection,
     #[error("lexical reconciliation: {issue}")]
     Reconciliation { issue: ReconciliationIssue },
+    #[error("planned lexical group requires editorial review: {issue}")]
+    GroupReview { issue: ReconciliationIssue },
     #[error("conflicting HSK evidence needs review for records {records:?}")]
     HskEvidence { records: Vec<u32> },
     #[error("editorial model decision: {note}")]
@@ -27,7 +29,13 @@ impl DeferralReason {
     pub fn matches_group_owner(&self, reconciliation: &Reconciliation, record_id: u32) -> Result<bool> {
         let valid = match reconciliation.group(record_id)? {
             Err(expected) => matches!(self, Self::Reconciliation { issue } if issue == expected),
-            Ok(group) if group.owner == record_id => !matches!(self, Self::Reconciliation { .. }),
+            Ok(group) if group.owner == record_id => match self {
+                Self::Reconciliation { .. } => false,
+                Self::GroupReview { issue: ReconciliationIssue::AbbreviationScope } => {
+                    group.members.iter().any(|id| reconciliation.is_abbreviation(*id))
+                }
+                _ => true,
+            },
             Ok(_) => false,
         };
         Ok(valid && self.is_valid())
@@ -36,6 +44,8 @@ impl DeferralReason {
     pub fn is_valid(&self) -> bool {
         match self {
             Self::Reconciliation { .. } | Self::UnclassifiedModelRejection => true,
+            Self::GroupReview { issue } => matches!(issue, ReconciliationIssue::AbbreviationScope
+                | ReconciliationIssue::ExistingCoverage | ReconciliationIssue::ExistingCanonical),
             Self::ModelRepairExhausted { stage, reason } => *stage == Stage::Lexical && matches!(reason, PendingReason::ModelRepairExhausted | PendingReason::EmptyCompletion | PendingReason::OutputLimit),
             Self::HskEvidence { records } => records.len() > 1 && records.iter().all(|record| *record > 0),
             Self::ModelDecision { note } => !note.trim().is_empty(),
@@ -67,6 +77,7 @@ pub struct SourceMatches {
 pub struct Seed {
     pub record: SourceRecord,
     pub group_records: Vec<SourceRecord>,
+    pub reference_targets: Vec<SourceRecord>,
     pub simplified: String,
     pub traditional: String,
     pub pinyin: String,
@@ -99,11 +110,11 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
         Ok(group) => group,
         Err(issue) => return Ok(Plan::Deferred(issue.clone().into())),
     };
-    if group.members.iter().any(|id| index.accounted_cedict().contains(id)) {
-        return Ok(Plan::Deferred(ReconciliationIssue::ExistingCoverage.into()));
-    }
     if group.owner != ordinal {
         return Ok(Plan::Linked { owner: group.owner });
+    }
+    if group.members.iter().any(|id| index.accounted_cedict().contains(id)) {
+        return Ok(Plan::Deferred(DeferralReason::GroupReview { issue: ReconciliationIssue::ExistingCoverage }));
     }
     tracing::info!(owner = group.owner, preferred_record = group.preferred,
         source_members = group.members.len(), "Planning reconciled lexical entity");
@@ -124,14 +135,15 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
                     .any(|(a, b, pronunciation)| [simplified, traditional].iter().any(|name| *name == a.as_str() || *name == b.as_str()) && numeric(pronunciation) == reading)
             })
         }) {
-            return Ok(Plan::Deferred(ReconciliationIssue::ExistingCanonical.into()));
+            return Ok(Plan::Deferred(DeferralReason::GroupReview { issue: ReconciliationIssue::ExistingCanonical }));
         }
         let source = source_reference(member)?;
         if (simplified, traditional, &reading) == (preferred_key.0, preferred_key.1, &preferred_key.2) {
             primary_sources.push(source);
         } else {
+            let kind = if reconciliation.is_abbreviation(id) { FormKind::Abbreviation } else { FormKind::Variant };
             let form = variants.entry((simplified.to_owned(), traditional.to_owned(), reading)).or_insert_with(|| LexicalForm {
-                kind: FormKind::Variant,
+                kind,
                 simplified: simplified.to_owned(),
                 traditional: traditional.to_owned(),
                 pinyin: pinyin.to_owned(),
@@ -139,6 +151,9 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
                 sources: Vec::new(),
                 hsk: None,
             });
+            if form.kind != kind {
+                return Ok(Plan::Deferred(DeferralReason::GroupReview { issue: ReconciliationIssue::AbbreviationScope }));
+            }
             form.sources.push(source);
         }
         if id != group.preferred {
@@ -175,8 +190,17 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
         }).collect();
         matches.insert(snapshot, SourceMatches { count: keys.len(), first_record_ids: keys.into_iter().take(5).collect() });
     }
+    // Source-record dependencies are satisfied by the pinned index, even if
+    // the referenced lexical owner belongs to a later scheduling window.
+    // These records are editorial context, never additional owned provenance.
+    let target_ids: BTreeSet<_> = group.members.iter()
+        .flat_map(|id| reconciliation.related_target_records(*id))
+        .filter(|id| group.members.binary_search(id).is_err()).collect();
+    let reference_targets = target_ids.into_iter().take(8).map(|id| {
+        index.record(1, id).cloned().ok_or(ReconciliationError::InvalidRecord { record_id: id })
+    }).collect::<std::result::Result<Vec<_>, _>>()?;
     Ok(Plan::Generate(Box::new(Seed {
-        record: record.clone(), group_records, simplified: simplified.to_owned(), traditional: traditional.to_owned(),
+        record: record.clone(), group_records, reference_targets, simplified: simplified.to_owned(), traditional: traditional.to_owned(),
         pinyin: pinyin.to_owned(), forms, primary_sources, hsk, matches,
     })))
 }

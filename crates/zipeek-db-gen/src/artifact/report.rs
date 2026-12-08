@@ -37,6 +37,7 @@ impl FileChecksum {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArtifactReport {
+    pub ingestion: crate::lexical::IngestionSummary,
     pub stroke_reference_count: usize,
     pub decomposition_record_count: usize,
     pub decomposition_component_count: usize,
@@ -87,8 +88,9 @@ impl ArtifactReport {
             "hanzi.duckdb".to_owned(),
             &directory.join("hanzi.duckdb"),
         )?);
-        let diagnostics =
-            serde_json::to_vec_pretty(&serde_json::json!({"pending_entries": imported.pending}))?;
+        let diagnostics = serde_json::to_vec_pretty(
+            &serde_json::json!({"pending_entries": imported.pending, "ingestion": imported.ingestion}),
+        )?;
         for (name, bytes) in [
             ("hanzi.diagnostics.json", diagnostics.as_slice()),
             ("INPUTS.toml", prepared.inputs().manifest_bytes()),
@@ -122,6 +124,7 @@ impl ArtifactReport {
             checksums.push(FileChecksum::new(format!("notices/{name}"), notice.bytes()));
         }
         let report = Self {
+            ingestion: imported.ingestion.clone(),
             stroke_reference_count: snapshot.stroke_references.len(),
             decomposition_record_count: snapshot.character_decompositions.len(),
             decomposition_component_count: snapshot.character_components.len(),

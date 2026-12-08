@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "source_snapshot_id": 1,
+  "source_filename": "cedict_ts.u8",
+  "source_sha256": "10cc9ea43bddd86a95a2014c35754de801bff7bc50d27085501588a3e83746f1",
+  "source_record_count": 125492,
+  "annotated_records": 1538,
+  "classifier_count": 147,
+  "association_count": 2074,
+  "license": "CC-BY-SA-4.0",
+  "attribution": "CC-CEDICT community; MDBG; CEDICT copyright Paul Andrew Denisowski (1997, 1998). See db-gen/data/ATTRIBUTION.md."
+}

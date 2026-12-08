@@ -6,6 +6,12 @@ skip_core_tasks = true
 ZIPEEK_REFINEMENT_WORKSPACE = { value = "target/dictionary-refinement-reconciled", condition = { env_not_set = ["ZIPEEK_REFINEMENT_WORKSPACE"] } }
 ZIPEEK_REFINEMENT_UPGRADE_OUTPUT = { value = "target/dictionary-refinement-reconciled-upgraded", condition = { env_not_set = ["ZIPEEK_REFINEMENT_UPGRADE_OUTPUT"] } }
 
+ZIPEEK_CLASSIFIER_DATA = { value = "crates/zipeek-data-compiler/data", condition = { env_not_set = ["ZIPEEK_CLASSIFIER_DATA"] } }
+ZIPEEK_CLASSIFIER_SOURCE_OUTPUT = { value = "target/classifier-source", condition = { env_not_set = ["ZIPEEK_CLASSIFIER_SOURCE_OUTPUT"] } }
+ZIPEEK_CLASSIFIER_REVIEW_WORKSPACE = { value = "target/classifier-review", condition = { env_not_set = ["ZIPEEK_CLASSIFIER_REVIEW_WORKSPACE"] } }
+ZIPEEK_CLASSIFIER_SUGGESTIONS = { value = "target/classifier-suggestions", condition = { env_not_set = ["ZIPEEK_CLASSIFIER_SUGGESTIONS"] } }
+ZIPEEK_CLASSIFIER_OUTPUT = { value = "target/dictionary-classifiers-candidate", condition = { env_not_set = ["ZIPEEK_CLASSIFIER_OUTPUT"] } }
+
 [tasks.default]
 description = "List the explicit database and development tasks"
 command = "cargo"
@@ -30,18 +36,24 @@ args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "com
 description = "Check the configured local or remote inference provider before dictionary refinement"
 command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "refine-check"]
-env = { ZIPEEK_LOG_FILE = "target/dictionary-refinement-check.log", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
+env = { ZIPEEK_LOG_FILE = "target/logs/refinement/check.log", ZIPEEK_LOG_PER_RUN = "true", ZIPEEK_LOG_ROTATION = "never", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
 
 [tasks.db-refine-init]
 description = "Create or reopen the detached dictionary baseline and deterministic reconciliation plan"
 command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-init", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
 
+[tasks.db-refine-reset]
+description = "Discard the configured detached refinement workspace and initialise a fresh baseline; stop refinement first"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-reset", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
+env = { ZIPEEK_LOG_FILE = "target/logs/refinement/reset.log", ZIPEEK_LOG_PER_RUN = "true", ZIPEEK_LOG_ROTATION = "never", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug" }
+
 [tasks.db-refine]
 description = "Refine reconciled CC-CEDICT entity groups from record 1, resuming bounded staged windows"
 command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-refine", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
-env = { ZIPEEK_LOG_FILE = "target/dictionary-refinement-reconciled.log", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
+env = { ZIPEEK_LOG_FILE = "target/logs/refinement/refinement.log", ZIPEEK_LOG_PER_RUN = "true", ZIPEEK_LOG_ROTATION = "never", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
 
 [tasks.db-refine-status]
 description = "Inspect the completed fresh-corpus prefix and partial record checkpoints without inference"
@@ -52,7 +64,7 @@ args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "cor
 description = "Resume independently pending difficulty and example stages in completed lexical windows"
 command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-enrich", "${ZIPEEK_REFINEMENT_WORKSPACE}"]
-env = { ZIPEEK_LOG_FILE = "target/dictionary-refinement-enrichment.log", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
+env = { ZIPEEK_LOG_FILE = "target/logs/refinement/enrichment.log", ZIPEEK_LOG_PER_RUN = "true", ZIPEEK_LOG_ROTATION = "never", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info,zipeek_ai_tools=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug,zipeek_ai_tools=debug" }
 
 [tasks.db-refine-materialize]
 description = "Recover incremental candidate JSONL from completed windows without inference"
@@ -73,6 +85,37 @@ args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "cor
 description = "Export the explicitly reviewed staged prefix as a new detached canonical directory"
 command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "corpus-accept", "${ZIPEEK_REFINEMENT_WORKSPACE}", "${ZIPEEK_REFINEMENT_WORKSPACE}/canonical"]
+
+[tasks.db-classifiers-check]
+description = "Check the tracked classifier CSV catalogue against pinned CC-CEDICT annotations"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "classifiers-check", "crates/zipeek-data-compiler/data/classifiers", "--data", "${ZIPEEK_CLASSIFIER_DATA}"]
+
+[tasks.db-classifiers-export]
+description = "Export all explicit classifier annotations to a new detached CSV directory"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "classifiers-export", "${ZIPEEK_CLASSIFIER_SOURCE_OUTPUT}", "--data", "${ZIPEEK_CLASSIFIER_DATA}"]
+
+[tasks.db-classifiers-review]
+description = "Resolve classifier CSV evidence against lexical entries and senses for editorial review"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "classifiers-review", "${ZIPEEK_CLASSIFIER_REVIEW_WORKSPACE}", "--data", "${ZIPEEK_CLASSIFIER_DATA}"]
+
+[tasks.db-classifiers-suggest]
+description = "Generate or resume pending classifier proposals for ZIPEEK_CLASSIFIER_ENTRY_ID"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "classifiers-suggest", "${ZIPEEK_CLASSIFIER_SUGGESTIONS}", "${ZIPEEK_CLASSIFIER_ENTRY_ID}", "--data", "${ZIPEEK_CLASSIFIER_DATA}"]
+env = { ZIPEEK_LOG_FILE = "target/classifier-suggestions.log", ZIPEEK_LOG_FORMAT = "text", RUST_LOG = "warn,zipeek_data_compiler=info,zipeek_ai_client=info", ZIPEEK_LOG_FILTER = "warn,zipeek_data_compiler=debug,zipeek_ai_client=debug" }
+
+[tasks.db-classifiers-validate]
+description = "Validate accepted CSV rows and calculate the classifier review digest"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "classifiers-validate", "${ZIPEEK_CLASSIFIER_REVIEW_WORKSPACE}", "--data", "${ZIPEEK_CLASSIFIER_DATA}"]
+
+[tasks.db-classifiers-accept]
+description = "Export an explicitly reviewed classifier map as detached lexical references and CSV indexes"
+command = "cargo"
+args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "classifiers-accept", "${ZIPEEK_CLASSIFIER_REVIEW_WORKSPACE}", "${ZIPEEK_CLASSIFIER_OUTPUT}", "--data", "${ZIPEEK_CLASSIFIER_DATA}"]
 
 [tasks.db-check]
 dependencies = ["db-compile", "db-generator-build", "prepare-decompositions"]

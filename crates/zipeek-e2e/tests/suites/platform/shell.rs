@@ -1,6 +1,6 @@
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::{WebElementQueryActions, selectors};
-pub async fn first_visit_enters_app_before_database_readiness(
+pub async fn first_visit_waits_for_database_readiness(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
@@ -19,13 +19,8 @@ pub async fn first_visit_enters_app_before_database_readiness(
         enter.is_displayed().await?,
         "First visit must display the entry action"
     );
-    zipeek_e2e::e2e_ensure!(
-        driver
-            .find_all_css("[data-database-state]")
-            .await?
-            .is_empty(),
-        "Dictionary readiness cannot be assumed while landing is visible"
-    );
+    let enter = driver.query_single("[data-welcome-enter]:enabled").await?;
+    zipeek_e2e::e2e_ensure!(enter.is_enabled().await?, "The entry action must become available only after dictionary validation");
     ctx.checkpoint_visible("landing-entry-present", "[data-welcome-enter]")
         .await?;
     enter.click().await?;
@@ -97,7 +92,7 @@ pub async fn onboarding_opt_in_persists_and_updates_header(
         .await?;
     driver.refresh().await?;
     driver
-        .query_single("[data-welcome-enter]")
+        .query_single("[data-welcome-enter]:enabled")
         .await?
         .click()
         .await?;
@@ -485,5 +480,34 @@ pub async fn drawer_collapses_and_compact_desktop_has_no_unnecessary_scrollbar(
         "[data-navigation-link][aria-current='page'][href='#/browse']",
     )
     .await?;
+    Ok(())
+}
+
+
+pub async fn first_visit_dictionary_failure_blocks_onboarding(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    driver.goto(ctx.url("/")).await?;
+    for key in ["zipeek.preferences.v1", "zipeek.user_word_sets.v1", "zipeek.excluded_words", "zipeek.courses.progress.v1"] {
+        zipeek_e2e::page_objects::browser::remove_local_storage(driver, key).await?;
+    }
+    let blocked = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_01, vec![]).await?;
+    let devtools = zipeek_e2e::ChromeDevTools::new(driver);
+    devtools.network_enabled().await?;
+    devtools.blocked_urls(blocked.json()).await?;
+    driver.refresh().await?;
+    driver.query_single("[data-welcome-database-state='failed']").await?;
+    let entry = driver.query_single("[data-welcome-enter]").await?;
+    zipeek_e2e::e2e_ensure!(!entry.is_enabled().await?, "Dictionary failure must prevent first-visit progression");
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-onboarding-form]").await?.is_empty());
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-home]").await?.is_empty());
+    zipeek_e2e::e2e_ensure!(zipeek_e2e::page_objects::browser::local_storage(driver, "zipeek.preferences.v1").await?.is_none());
+    let clear = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_02, vec![]).await?;
+    devtools.blocked_urls(clear.json()).await?;
+    driver.query_single("[data-database-retry]").await?.click().await?;
+    driver.query_single("[data-welcome-enter]:enabled").await?.click().await?;
+    driver.query_single("[data-onboarding-form]").await?;
+    driver.query_single("[data-onboarding-finish]:enabled").await?.click().await?;
+    driver.query_single("[data-database-state='ready'] [data-home]").await?;
+    ctx.checkpoint("onboarding-readiness-gate-recovered").await?;
     Ok(())
 }

@@ -21,7 +21,7 @@ pub use super::super::workflow::Stage;
 
 use super::{examples::ExampleReservations, plan::DeferralReason};
 
-const RUN_VERSION: u32 = 2;
+const RUN_VERSION: u32 = 4;
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -123,6 +123,15 @@ impl RecordStages<'_> {
         self.checkpoints.root.join(format!("record-{:08}-{}.json", self.record_id, stage.name()))
     }
 
+    pub fn has_enrichment(&self) -> Result<bool> {
+        for stage in [Stage::Difficulty, Stage::Examples, Stage::ExamplesProgress] {
+            if read_stage_record(&self.path(stage), self.record_id, stage, None)?.is_some() {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     pub fn read<T: serde::de::DeserializeOwned>(&self, stage: Stage, fingerprint: &str) -> Result<Option<T>> {
         let path = self.path(stage);
         let Some(record) = read_stage_record(&path, self.record_id, stage, Some(fingerprint))? else {
@@ -213,6 +222,39 @@ fn read_outcome(path: &Path, ordinal: u32) -> Result<Option<Outcome>> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(io_error(path, error)),
     }
+}
+
+#[derive(Default, Serialize)]
+pub struct WindowActivity {
+    pub processed_records: usize,
+    pub proposed_entries: usize,
+    pub deferred_records: usize,
+    pub linked_records: usize,
+    pub pending_enrichment_entries: usize,
+    pub staged_lexical_candidates: usize,
+}
+
+pub fn window_activity(directory: &Path, ordinals: RangeInclusive<u32>) -> Result<WindowActivity> {
+    let mut activity = WindowActivity::default();
+    for ordinal in ordinals {
+        if let Some(outcome) = read_outcome(&directory.join(format!("record-{ordinal:08}.json")), ordinal)? {
+            activity.processed_records += 1;
+            match outcome {
+                Outcome::Proposed { proposal, .. } => {
+                    activity.proposed_entries += 1;
+                    activity.pending_enrichment_entries += usize::from(proposal.pending_enrichment());
+                }
+                Outcome::Deferred { .. } => activity.deferred_records += 1,
+                Outcome::Linked { .. } => activity.linked_records += 1,
+                Outcome::Accounted { .. } => {}
+            }
+        }
+        let path = directory.join(format!("record-{ordinal:08}-candidate.json"));
+        if read_stage_record(&path, ordinal, Stage::Candidate, None)?.is_some() {
+            activity.staged_lexical_candidates += 1;
+        }
+    }
+    Ok(activity)
 }
 
 fn value_digest<T: Serialize>(value: &T) -> Result<String> {

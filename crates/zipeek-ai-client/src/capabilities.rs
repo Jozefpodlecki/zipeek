@@ -14,7 +14,7 @@ pub enum CapabilitySupport {
 pub struct ProviderCapabilities {
     pub configured_context_tokens: u32,
     pub provider_context_tokens: Option<u32>,
-    pub configured_output_tokens: u32,
+    pub configured_output_tokens: Option<u32>,
     pub native_tools: CapabilitySupport,
     pub parallel_tool_calls: CapabilitySupport,
     pub strict_structured_output: CapabilitySupport,
@@ -27,8 +27,8 @@ pub struct ProviderCapabilities {
 }
 
 impl ProviderCapabilities {
-    pub fn configured(budget: ContextBudget, output_tokens: u32) -> Result<Self, AiClientError> {
-        budget.measure(&(), output_tokens)?;
+    pub fn configured(budget: ContextBudget, output_tokens: Option<u32>) -> Result<Self, AiClientError> {
+        budget.measure(&(), output_tokens.unwrap_or(2048))?;
         Ok(Self {
             configured_context_tokens: budget.window_tokens,
             provider_context_tokens: None,

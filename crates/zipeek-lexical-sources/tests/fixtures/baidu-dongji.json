@@ -1,0 +1,21 @@
+{
+  "errno": 0,
+  "data": {
+    "name": "动机",
+    "modifier": [{"name": "强烈的动机"}],
+    "comprehensiveDefinition": [{
+      "pinyin": "dòng jī",
+      "voice": "https://example.invalid/private",
+      "basicDefinition": [{
+        "definition": "推动人从事某种活动的念头。",
+        "cixing": ["名词"],
+        "grammarStruct": ["主语", "宾语"],
+        "synonyms": [{"name": "目的"}],
+        "antonym": [],
+        "zuci": [{"name": "犯罪动机"}],
+        "liju": [{"name": "他的动机是什么？"}]
+      }],
+      "detailDefinition": [{"definition": "引起行动的原因。", "citeList": ["示例引文"]}]
+    }]
+  }
+}

@@ -21,7 +21,8 @@ struct ToolRequest<'a> {
     tool_choice: &'a ToolChoice,
     stream: bool,
     temperature: f32,
-    max_completion_tokens: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    max_completion_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reasoning: Option<RealtimeReasoningMode>,
 }
@@ -46,7 +47,7 @@ pub struct ToolTurnRequest<'a> {
     pub tools: &'a [ToolDefinition],
     pub tool_choice: ToolChoice,
     pub streaming: bool,
-    pub max_completion_tokens: u32,
+    pub max_completion_tokens: Option<u32>,
     pub temperature: f32,
     pub reasoning: Option<RealtimeReasoningMode>,
 }
@@ -58,7 +59,7 @@ impl<'a> ToolTurnRequest<'a> {
             tools,
             tool_choice: ToolChoice::default(),
             streaming: true,
-            max_completion_tokens: 2048,
+            max_completion_tokens: Some(2048),
             temperature: 0.2,
             reasoning: None,
         }
@@ -104,7 +105,7 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
     let tools = input.tools;
     let choice = &input.tool_choice;
     let streaming = input.streaming;
-    if !(64..=16_384).contains(&input.max_completion_tokens)
+    if input.max_completion_tokens.is_some_and(|limit| limit == 0)
         || !input.temperature.is_finite()
         || !(0.0..=2.0).contains(&input.temperature)
     {
@@ -129,7 +130,7 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
     let request_bytes = serde_json::to_vec(&body)
         .map_err(|_| AiClientError::Message("Cannot encode AI tool request".into()))?.len();
     tracing::info!(model, message_count = messages.len(), tool_count = tools.len(),
-        request_bytes, output_tokens = input.max_completion_tokens, streaming,
+        request_bytes, output_tokens = ?input.max_completion_tokens, streaming,
         reasoning = ?input.reasoning, "Sending tool completion");
     let mut request = http
         .post(url.clone())
@@ -269,4 +270,24 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
         }
     }
     Ok(ToolTurnOutcome::Completed(turn))
+}
+
+#[cfg(test)]
+mod budget_tests {
+    use super::ToolRequest;
+    use zipeek_ai_protocol::tool_calling::ToolChoice;
+
+    #[test]
+    fn omitted_budget_is_not_sent_to_provider() {
+        let choice = ToolChoice::default();
+        let mut request = ToolRequest {
+            model: "fixture", messages: &[], tools: &[], tool_choice: &choice,
+            stream: true, temperature: 0.2, max_completion_tokens: None, reasoning: None,
+        };
+        let omitted = serde_json::to_value(&request).unwrap();
+        assert!(omitted.get("max_completion_tokens").is_none());
+        request.max_completion_tokens = Some(24_000);
+        let configured = serde_json::to_value(&request).unwrap();
+        assert_eq!(configured["max_completion_tokens"], 24_000);
+    }
 }

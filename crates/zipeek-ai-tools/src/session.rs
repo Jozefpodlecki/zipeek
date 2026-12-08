@@ -8,7 +8,7 @@ use std::{
     future::Future,
     rc::Rc,
 };
-use zipeek_ai_client::{AiClient, AiClientError, RealtimeReasoningMode, ToolTurnOutcome, ToolTurnRequest};
+use zipeek_ai_client::{AiClient, AiClientError, AiFailureClass, RealtimeReasoningMode, ToolTurnOutcome, ToolTurnRequest};
 use tracing::Instrument;
 use zipeek_ai_protocol::tool_calling::validate_tools;
 use zipeek_ai_protocol::tool_calling::{ToolChoice, ToolDefinition, ToolFinishReason, ToolMessage, ToolMode};
@@ -94,17 +94,23 @@ impl Default for ToolExecutionLimits {
 #[derive(Clone, Copy, Debug)]
 pub struct ToolSessionOptions {
     pub streaming: bool,
-    pub max_completion_tokens: u32,
+    pub max_completion_tokens: Option<u32>,
     pub reasoning: Option<RealtimeReasoningMode>,
     pub require_initial_tool: bool,
     pub retry_empty_turn: bool,
     pub context_budget: Option<zipeek_ai_client::ContextBudget>,
 }
 
+impl ToolSessionOptions {
+    pub fn reserved_output_tokens(self) -> u32 {
+        self.max_completion_tokens.unwrap_or(2048)
+    }
+}
+
 impl Default for ToolSessionOptions {
     fn default() -> Self {
         Self {
-            streaming: true, max_completion_tokens: 2048, reasoning: None,
+            streaming: true, max_completion_tokens: Some(2048), reasoning: None,
             require_initial_tool: false, retry_empty_turn: false, context_budget: None,
         }
     }
@@ -206,7 +212,7 @@ where
     tracing::info!(tool_count = definitions.len(), definition_bytes,
         max_rounds = limits.max_rounds, max_calls = limits.max_calls,
         max_result_bytes = limits.max_result_bytes, max_context_bytes = limits.max_total_bytes,
-        output_tokens = options.max_completion_tokens, completion_policy = ?policy,
+        output_tokens = ?options.max_completion_tokens, completion_policy = ?policy,
         "Starting tool session");
     let mut messages = request.messages;
     let initial_len = messages.len();
@@ -227,9 +233,9 @@ where
             });
         }
         let working = crate::context::prepare(&messages, initial_len, &definitions,
-            limits.max_total_bytes, options.context_budget, options.max_completion_tokens, compact)?;
+            limits.max_total_bytes, options.context_budget, options.reserved_output_tokens(), compact)?;
         let Some(mut working) = working else {
-            if compact && calls > 0 {
+            if compact && (calls > 0 || policy == CompletionPolicy::SupplementaryEvidence) {
                 tracing::info!(tool_calls = calls, "Evidence context budget reached; retaining completed lookups");
                 return Ok(ToolSessionResult {
                     value: validate_final("")?, tool_calls: calls, rejected_calls: rejected,
@@ -291,11 +297,20 @@ where
                         return Err(AiClientError::ContextBudget);
                     }
                     if let Some(budget) = options.context_budget {
-                        if !budget.measure(&(&working.messages, &definitions), options.max_completion_tokens)?.fits() {
+                        if !budget.measure(&(&working.messages, &definitions), options.reserved_output_tokens())?.fits() {
                             return Err(AiClientError::ContextBudget);
                         }
                     }
                     tracing::warn!(round = round + 1, "Correcting one empty tool completion; no handler executed for failed turn");
+                }
+                Err(error) if policy == CompletionPolicy::SupplementaryEvidence
+                    && matches!(error.class(), AiFailureClass::OutputLimit | AiFailureClass::ContextBudget | AiFailureClass::EmptyCompletion) => {
+                    tracing::warn!(round = round + 1, tool_calls = calls, rejected_calls = rejected,
+                        error = %error, "Supplementary research exhausted; retaining completed evidence");
+                    return Ok(ToolSessionResult {
+                        value: validate_final("")?, tool_calls: calls, rejected_calls: rejected,
+                        history: messages, termination: ToolSessionTermination::EvidenceBudgetReached,
+                    });
                 }
                 Err(source) => return Err(AiClientError::ToolRound { round: round + 1, source: Box::new(source) }),
             }

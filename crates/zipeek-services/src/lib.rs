@@ -9,6 +9,8 @@ pub mod lifecycle;
 pub mod maintenance;
 pub mod multiplayer;
 pub mod process;
+#[cfg(debug_assertions)]
+pub mod refinement;
 mod tauri;
 
 pub use tauri::{TauriError, message};
@@ -106,6 +108,8 @@ impl AppServices {
     fn native(&self) -> Result<Rc<tauri::TauriClient>, TauriError> {
         self.native.clone().ok_or(TauriError::BridgeUnavailable)
     }
+    #[cfg(debug_assertions)]
+    pub fn refinement(&self) -> refinement::RefinementService { refinement::RefinementService(self.clone()) }
     pub fn process(&self) -> process::ProcessService {
         process::ProcessService(self.clone())
     }

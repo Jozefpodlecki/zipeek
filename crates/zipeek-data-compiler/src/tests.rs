@@ -106,8 +106,10 @@ fn metadata() -> Dictionary {
 
 #[test]
 fn surname_glosses_keep_classification_and_origin_when_compiled() {
-    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("data");
-    let dictionary = editorial::load(&directory, None).unwrap();
+    let mut dictionary = metadata();
+    dictionary.entries = include_str!("../../zipeek-db-gen/tests/fixtures/canonical-regression.jsonl").lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+    dictionary.entry_id_high_water = 2854;
+    dictionary.sense_id_high_water = 3808;
     let bytes = zipeek_data_protocol::encode_dictionary(dictionary).unwrap();
     let decoded = zipeek_data_protocol::decode_dictionary(&bytes).unwrap();
     let ding = decoded
@@ -303,7 +305,7 @@ fn repository_source_counts_and_catalogues_match_metadata() {
             .iter()
             .map(|source| source.record_count)
             .sum::<u32>(),
-        370_031
+        170_408
     );
     sources::verify_sources(&root, &dictionary).unwrap();
 }

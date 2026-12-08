@@ -1,6 +1,10 @@
 mod client;
 mod error;
 mod model;
+#[cfg(debug_assertions)]
+mod inference_gate;
+#[cfg(debug_assertions)]
+pub use inference_gate::InferenceGate;
 
 pub use error::AiError;
 
@@ -17,12 +21,27 @@ pub enum AiHealthReport {
     InvalidConfiguration { message: String },
 }
 
-#[derive(Default)]
-pub struct NativeAi;
+pub struct NativeAi {
+    #[cfg(debug_assertions)]
+    gate: std::sync::Arc<InferenceGate>,
+}
 
 impl NativeAi {
     pub fn new() -> Self {
-        Self
+        Self {
+            #[cfg(debug_assertions)]
+            gate: std::sync::Arc::new(InferenceGate::new()),
+        }
+    }
+
+    #[cfg(debug_assertions)]
+    pub fn refinement_gate(&self) -> std::sync::Arc<InferenceGate> {
+        self.gate.clone()
+    }
+
+    #[cfg(debug_assertions)]
+    pub fn validate_refinement_endpoint(endpoint: &str) -> Result<(), AiError> {
+        client::validated_endpoint(endpoint).map(|_| ())
     }
 
     pub async fn models(&self, endpoint: String, key: String) -> Result<Vec<String>, AiError> {
@@ -55,6 +74,8 @@ impl NativeAi {
         schema: Option<serde_json::Value>,
         max_tokens: Option<u32>,
     ) -> Result<String, AiError> {
+        #[cfg(debug_assertions)]
+        let _permit = self.gate.foreground().await.map_err(|_| AiError::TaskFailed("inference"))?;
         client::complete(endpoint, model, messages, key, schema, max_tokens).await
     }
 }

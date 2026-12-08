@@ -13,15 +13,11 @@ use crate::{
     jsonl::{io_error, json_error},
 };
 
-const EXPECTED_SOURCES: [(SourceKind, &str); 5] = [
-    (SourceKind::CcCedict, "cedict_ts.u8"),
-    (SourceKind::Proverbs, "chinese_proverbs.csv"),
-    (SourceKind::Idioms, "成语及俗语词典.json"),
-    (
-        SourceKind::HistoricalClassification,
-        "classifications/cc-cedict-2026-10-26-classified.json",
-    ),
-    (SourceKind::Hsk, "hsk-complete-a66fd30.json"),
+const EXPECTED_SOURCES: [(u32, SourceKind, &str); 4] = [
+    (1, SourceKind::CcCedict, "cedict_ts.u8"),
+    (2, SourceKind::Proverbs, "chinese_proverbs.csv"),
+    (3, SourceKind::Idioms, "chinese_idioms_and_sayings.json"),
+    (5, SourceKind::Hsk, "hsk-complete-a66fd30.json"),
 ];
 
 pub(crate) fn check_inventory(dictionary: &Dictionary) -> Result<()> {
@@ -29,10 +25,9 @@ pub(crate) fn check_inventory(dictionary: &Dictionary) -> Result<()> {
         || dictionary.categories.is_empty()
         || !EXPECTED_SOURCES
             .iter()
-            .enumerate()
-            .all(|(index, (kind, filename))| {
+            .all(|(id, kind, filename)| {
                 dictionary.source_snapshots.iter().any(|snapshot| {
-                    snapshot.id.get() as usize == index + 1
+                    snapshot.id.get() == *id
                         && snapshot.kind == *kind
                         && snapshot.filename == *filename
                 })
@@ -133,7 +128,7 @@ pub(crate) fn count_records(kind: SourceKind, path: &Path, bytes: &[u8]) -> Resu
             }
             Ok(count)
         }
-        SourceKind::Idioms | SourceKind::HistoricalClassification | SourceKind::Hsk => {
+        SourceKind::Idioms | SourceKind::Hsk => {
             let mut deserializer = serde_json::Deserializer::from_slice(bytes);
             let count = if kind == SourceKind::Idioms {
                 (&mut deserializer).deserialize_map(ObjectCount)

@@ -33,5 +33,6 @@ hanzi-*.duckdb
 /crates/zipeek-web/static/audio-lookup.json
 /crates/zipeek-web/static/*.duckdb*
 /crates/zipeek-web/static/notices/
-
 /crates/zipeek-web/certs/
+
+kaikki.org-dictionary-Chinese-words.jsonl

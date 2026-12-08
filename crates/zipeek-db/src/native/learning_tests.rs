@@ -533,6 +533,8 @@ fn history_filters_and_calendar_preserve_cursor_and_provenance() {
                 ..filter
             },
             before: None,
+            at_or_before: None,
+            page_size: Default::default(),
         })
         .unwrap();
     assert!(literal.is_empty());

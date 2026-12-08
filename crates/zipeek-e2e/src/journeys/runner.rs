@@ -19,7 +19,7 @@ pub async fn run_journey(ctx: ScenarioContext, config: FullRunConfig) -> Harness
     capture_journey_step(&ctx, "01-landing", config.seed, variant).await?;
 
     driver
-        .query_single("[data-welcome-enter]")
+        .query_single("[data-welcome-enter]:enabled")
         .await?
         .click()
         .await?;

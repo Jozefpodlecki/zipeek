@@ -9,7 +9,7 @@ license.workspace = true
 
 [dependencies]
 yew = { workspace = true }
-gloo = "0.12"
+gloo = { workspace = true, features = ["futures"] }
 zipeek-core = { path = "../zipeek-core" }
 
 [dependencies.yew_icons]

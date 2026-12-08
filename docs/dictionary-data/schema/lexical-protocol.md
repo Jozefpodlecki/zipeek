@@ -33,17 +33,16 @@ Pending source material can preserve missing reading, translation or traditional
 
 | Snapshot ID | File | Records | Record ID convention |
 | --- | --- | ---: | --- |
-| 1 | `cedict_ts.u8` | 125,492 | Nonblank, non-comment data lines in physical file order, excluding the header |
+| 1 | `cedict_ts.u8` | 125,568 | Nonblank, non-comment data lines in physical file order, excluding the header |
 | 2 | `chinese_proverbs.csv` | 3,036 | Logical CSV data record order, excluding the header; include the empty historical placeholder |
 | 3 | `成语及俗语词典.json` | 30,310 | Top-level JSON object member order in the registered snapshot, not sorted key order |
-| 4 | `classifications/cc-cedict-2026-10-26-classified.json` | 199,699 | JSON array element order; historical gloss classification records, not current CC-CEDICT line numbers |
 | 5 | `hsk-complete-a66fd30.json` | 11,494 | JSON array element order |
 
-Total: 370,031 source records. Multiple sources may support one canonical entry; a single source record may contribute to several entries. No automatic merging, language classification, POS inference, HSK assignment, category assignment, translation correction or OCR correction is performed. Structural source counting does not constitute review.
+Total: 170,408 source records. Multiple sources may support one canonical entry; a single source record may contribute to several entries. No automatic merging, language classification, POS inference, HSK assignment, category assignment, translation correction or OCR correction is performed. Structural source counting does not constitute review.
 
 An explicitly authored source reference counts as included evidence. A source record is reviewed for coverage only when every entry referencing it is marked reviewed. A record not used in the dictionary must have an explicitly authored omission in `omissions.jsonl`, e.g. `{"snapshot_id":2,"record_id":123,"reason":"Reviewed source record; explain the actual omission here"}` (illustration only). The compiler rejects duplicate omissions, out-of-range source records and a record that is both referenced and omitted. References, omissions, source inventories and retired IDs survive in the Protobuf envelope; no redundant included-record ledger needs to be edited. `audit` reports reviewed, pending, omitted and unaccounted counts, first pending/unaccounted ordinal for each source and next identity allocations. Review status and omission reasons are editorial assertions, not proof that a linguistic decision is correct.
 
-The idiom source's redistribution rights are unresolved. The historical classification export declares CC BY-SA 4.0 but has not received separate redistribution review and is derived from the October snapshot. Both are marked `unverified` in initial metadata. CC-CEDICT, HSK and proverb status follow existing project decisions and notices. A final compilation refuses referenced content from any unverified source, incomplete coverage or pending entries. Do not change licence status without a documented decision. An explicit WIP compilation permits development generation, not public redistribution.
+The idiom source's redistribution rights are unresolved. It remains marked `unverified` in metadata. CC-CEDICT, HSK and proverb status follow existing project decisions and notices. A final compilation refuses referenced content from any unverified source, incomplete coverage or pending entries. Do not change licence status without a documented decision. An explicit WIP compilation permits development generation, not public redistribution.
 
 ## Editorial files and commands
 

@@ -36,7 +36,18 @@ impl Display for AiClientError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::Message(message) | Self::Http { detail: message, .. } => message.fmt(formatter),
-            Self::Transport(source) => write!(formatter, "AI transport failed: {source}"),
+            Self::Transport(source) => {
+                write!(formatter, "AI transport failed: {source} (timeout={}", source.is_timeout())?;
+                let mut cause = StdError::source(source);
+                while let Some(error) = cause {
+                    if let Some(io) = error.downcast_ref::<std::io::Error>() {
+                        write!(formatter, ", io_kind={:?}, os_error={:?}", io.kind(), io.raw_os_error())?;
+                        break;
+                    }
+                    cause = error.source();
+                }
+                formatter.write_str(")")
+            }
             Self::EmptyToolCompletion => formatter.write_str("AI tool completion returned no final text or tool calls"),
             Self::Cancelled => formatter.write_str("AI execution cancelled"),
             Self::Deadline => formatter.write_str("AI execution exceeded its deadline"),
@@ -75,6 +86,7 @@ impl AiClientError {
         match self {
             Self::Http { status: 408 | 429 | 500..=599, .. } => AiFailureClass::Transient,
             Self::Transport(source) if source.is_timeout() => AiFailureClass::Deadline,
+            Self::Transport(source) if source.is_builder() => AiFailureClass::Permanent,
             Self::Transport(_) => AiFailureClass::Transient,
             Self::Cancelled => AiFailureClass::Cancelled,
             Self::Deadline => AiFailureClass::Deadline,

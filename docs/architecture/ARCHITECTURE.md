@@ -17,7 +17,8 @@ The root Cargo workspace contains:
 | `zipeek-ai-server` | Inference-only local GGUF server with native tool calls over HTTP JSON/SSE and a separate binary realtime endpoint; restricted origins and bounded concurrency |
 | `zipeek-ai-client` | OpenAI-compatible JSON/SSE transport for native and WASM, including fragmented tool-call assembly |
 | `zipeek-ai-tools` | Application-owned tool registry, supported argument validation, bounded dispatch and multi-step execution through the AI client |
-| `zipeek-logging` | Native executable tracing setup, independent terminal and UTF-8 file sinks, configurable filters, rotation and scoped file-writer lifecycle; no inference or application policy |
+| `zipeek-lexical-sources` | Native read-only lexical evidence providers; typed Baidu DTOs and cache, disk-backed Kaikki index and projections, shared desktop/AI-tool adapter |
+| `zipeek-logging` | Native executable tracing setup, independent terminal and UTF-8 file sinks, configurable filters, rotation, exclusive per-run timestamped files and scoped file-writer lifecycle; no inference or application policy |
 | `zipeek-db` | Native/WASM database infrastructure, typed queries and personal-storage probe |
 | `zipeek-data-protocol` | Canonical lexical types, validation, Protobuf schema and Prost codec |
 | `zipeek-data-compiler` | Strict JSONL validation, source coverage audit, Protobuf compilation and export |
@@ -40,6 +41,10 @@ Other workspace members include `zipeek-services`, `zipeek-app`, `zipeek-simulat
 The generator consumes curated Protobuf and produces a read-only DuckDB artifact. Source snapshots do not contain the generated database; inspect the local manifest after generation. See [database schema](../dictionary-data/schema/db.md).
 
 The native data compiler separates mandatory lexical acquisition from independent difficulty and example enrichment. It owns deterministic source groups, durable lexical candidates, incremental 10,000-entry JSONL publication and digest-bound detached review. See [compiler architecture](modules/data-compiler.md) for state, identity, error and recovery contracts and current limitations.
+
+## Native lexical evidence boundary
+
+`zipeek-lexical-sources` owns typed remote/source DTOs, permission-controlled Baidu lookup/cache and bounded disk-backed Kaikki lookup. Kaikki index headers and matching record DTOs are separate: the index retains sorted headword hashes and byte offsets, not a second in-memory dictionary. Its lookup returns typed, bounded evidence and distinguishes explicit Mandarin from unqualified Mandarin candidates. Baidu keeps its complete cached response opaque and decodes known fields into typed DTOs; transport and cache persistence are separate from projection. The desktop service and existing AI tool adapter share the same read-only provider API. Neither the providers nor the lookup tool mutate lexical tables or learning data. Remote Baidu use is disabled by default and subject to provider permission. See [native lexical sources](../../crates/zipeek-lexical-sources/README.md) for configuration, cache and index contracts and verification limitations.
 
 ## Grammar learning ownership
 

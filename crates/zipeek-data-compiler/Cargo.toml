@@ -9,6 +9,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+zipeek-core = { path = "../zipeek-core" }
 zipeek-logging = { path = "../zipeek-logging" }
 tracing.workspace = true
 zipeek-data-protocol = { path = "../zipeek-data-protocol" }

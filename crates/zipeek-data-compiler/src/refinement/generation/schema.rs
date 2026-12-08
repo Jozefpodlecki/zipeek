@@ -19,7 +19,7 @@ pub struct SourceClaim {
     pub record_id: u32,
 }
 
-#[derive(Debug, serde::Serialize, Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SenseDraft {
     pub glosses: Vec<String>,
@@ -41,6 +41,50 @@ pub struct LexicalDraft {
     pub senses: Vec<SenseDraft>,
     pub related_sources: Vec<SourceClaim>,
     pub editorial_note: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LexicalResponse {
+    pub proposals: Vec<LexicalProposalDraft>,
+    pub editorial_note: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LexicalProposalDraft {
+    pub classification: String,
+    pub senses: Vec<SenseDraft>,
+    pub related_source_indices: Vec<usize>,
+}
+
+const KIND_NAMES: &[&str] = &[
+    "word", "term", "idiom", "proverb", "saying", "fixed_phrase", "named_entity",
+    "interjection_expression", "symbol", "morpheme",
+];
+const EXPRESSION_KINDS: &[&str] = &["idiom", "proverb", "saying", "fixed_phrase"];
+const EXPRESSION_SUBTYPES: &[&str] = &["chengyu", "yanyu", "xiehouyu", "guanyongyu", "suyu"];
+
+fn classification_names() -> Vec<String> {
+    let mut names = KIND_NAMES.iter().map(|kind| (*kind).to_owned()).collect::<Vec<_>>();
+    for kind in EXPRESSION_KINDS {
+        names.extend(EXPRESSION_SUBTYPES.iter().map(|subtype| format!("{kind}:{subtype}")));
+    }
+    names
+}
+
+pub fn classification_parts(classification: &str) -> Option<(EntryKind, Option<ExpressionSubtype>)> {
+    let (kind, subtype) = match classification.split_once(':') {
+        Some((kind, subtype)) => {
+            if !EXPRESSION_KINDS.contains(&kind) || !EXPRESSION_SUBTYPES.contains(&subtype) {
+                return None;
+            }
+            (kind, Some(serde_json::from_value(json!(subtype)).ok()?))
+        }
+        None => (classification, None),
+    };
+    let kind = serde_json::from_value(json!(kind)).ok()?;
+    Some((kind, subtype))
 }
 
 #[derive(Debug, Deserialize)]
@@ -123,8 +167,8 @@ pub fn lexical() -> Value {
     }));
     object(json!({
         "decision":choices(&["propose","defer"]),
-        "kind":nullable_choices(&["word","term","idiom","proverb","saying","fixed_phrase","named_entity","interjection_expression","symbol","morpheme"]),
-        "expression_subtype":nullable_choices(&["chengyu","yanyu","xiehouyu","guanyongyu","suyu"]),
+        "kind":nullable_choices(KIND_NAMES),
+        "expression_subtype":nullable_choices(EXPRESSION_SUBTYPES),
         "senses":array(sense,0,6),
         "related_sources":array(object(json!({"snapshot_id":integer(2,4),"record_id":integer(1,u32::MAX)})),0,8),
         "editorial_note":text(1000)
@@ -154,6 +198,27 @@ pub fn lexical_scoped(categories: &[u32], grammar: &[u32], snapshots: &[u32], re
     schema
 }
 
+pub fn lexical_response(categories: &[u32], grammar: &[u32], source_count: usize) -> Value {
+    let checkpoint = lexical_scoped(categories, grammar, &[], &[]);
+    let mut senses = checkpoint["properties"]["senses"].clone();
+    senses["minItems"] = json!(1);
+    let mut related = array(integer(1, u32::MAX), 0, 8);
+    if source_count == 0 {
+        related["maxItems"] = json!(0);
+    } else {
+        related["items"]["enum"] = json!((1..=source_count).collect::<Vec<_>>());
+    }
+    object(json!({
+        "proposals":array(object(json!({
+            "classification":{"type":"string","enum":classification_names(),
+                "description":"Choose one entry kind, or an expression kind:subtype when supported by the evidence."},
+            "senses":senses,
+            "related_source_indices":related
+        })),0,1),
+        "editorial_note":text(1000)
+    }))
+}
+
 pub fn examples() -> Value {
     object(json!({
         "examples":array(object(json!({
@@ -180,6 +245,33 @@ pub fn metrics(metrics: &[&DifficultyMetric]) -> Value {
 mod tests {
     use super::*;
     use zipeek_ai_tools::{validate_schema, validate_value};
+
+    #[test]
+    fn classification_enum_only_encodes_valid_kind_subtype_pairs() {
+        let names = classification_names();
+        assert_eq!(names.len(), 30);
+        for name in names {
+            let (kind, subtype) = classification_parts(&name).unwrap();
+            assert!(subtype.is_none() || matches!(kind,
+                EntryKind::Idiom | EntryKind::Proverb | EntryKind::Saying | EntryKind::FixedPhrase));
+        }
+        assert_eq!(classification_parts("word"), Some((EntryKind::Word, None)));
+        assert_eq!(classification_parts("idiom:chengyu"), Some((EntryKind::Idiom, Some(ExpressionSubtype::Chengyu))));
+        assert!(classification_parts("word:chengyu").is_none());
+        assert!(classification_parts("idiom:unknown").is_none());
+    }
+
+    #[test]
+    fn lexical_response_encodes_deferral_without_inapplicable_fields() {
+        let schema = lexical_response(&[], &[], 0);
+        validate_schema(&schema).unwrap();
+        let mut deferred = json!({"proposals":[],"editorial_note":"Needs review"});
+        validate_value(&schema, &deferred).unwrap();
+        deferred["decision"] = json!("defer");
+        assert!(validate_value(&schema, &deferred).is_err());
+        let empty = json!({"proposals":[{"classification":"word","senses":[],"related_source_indices":[]}],"editorial_note":"Review"});
+        assert!(validate_value(&schema, &empty).is_err());
+    }
 
     #[test]
     fn lexical_contract_disallows_model_allocated_fields() {

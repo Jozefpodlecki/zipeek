@@ -73,7 +73,6 @@ Cross-reference the following five pinned source datasets under `crates/zipeek-d
 1. `cedict_ts.u8`
 2. `chinese_proverbs.csv`
 3. `成语及俗语词典.json`
-4. `classifications/cc-cedict-2026-10-26-classified.json`
 5. `hsk-complete-a66fd30.json`
 
 Use the snapshot identities, checksums and record identity conventions defined in `metadata.json`.
