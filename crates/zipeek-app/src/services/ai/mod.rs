@@ -40,8 +40,8 @@ impl NativeAi {
     }
 
     #[cfg(debug_assertions)]
-    pub fn validate_refinement_endpoint(endpoint: &str) -> Result<(), AiError> {
-        client::validated_endpoint(endpoint).map(|_| ())
+    pub fn validate_refinement_endpoint(endpoint: &str, key: &str) -> Result<(), AiError> {
+        client::validate_credentials(endpoint, key).map(|_| ())
     }
 
     pub async fn models(&self, endpoint: String, key: String) -> Result<Vec<String>, AiError> {

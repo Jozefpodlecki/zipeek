@@ -28,6 +28,7 @@ use crate::platform::database::boundary::DatabaseBoundary;
 use crate::platform::database::provider::DatabaseProvider;
 use crate::platform::desktop::lifecycle::DesktopLifecycle;
 use crate::platform::desktop::maintenance::MaintenanceProvider;
+use crate::platform::desktop::window::WindowChromeProvider;
 use crate::practice::PlannedSessionProvider;
 use crate::practice::QuizSessionProvider;
 use crate::shared::notifications::NotificationProvider;
@@ -85,7 +86,9 @@ pub fn app(props: &AppEnvironment) -> Html {
     };
     let application = match props.services.runtime() {
         zipeek_services::RuntimeKind::Desktop => html! {
-            <DesktopLifecycle>{application}</DesktopLifecycle>
+            <WindowChromeProvider>
+                <DesktopLifecycle>{application}</DesktopLifecycle>
+            </WindowChromeProvider>
         },
         zipeek_services::RuntimeKind::Browser => application,
     };

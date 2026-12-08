@@ -37,6 +37,19 @@ pub fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
     }
 }
 
+pub fn validate_credentials(endpoint: &str, key: &str) -> Result<SocketAddr, AiError> {
+    let address = validated_endpoint(endpoint)?;
+    if key.len() > 512 || key.chars().any(|character| character == '\r' || character == '\n') {
+        return Err(AiError::InvalidRequest("Invalid AI credentials".into()));
+    }
+    if !key.is_empty() && !address.ip().is_loopback() {
+        return Err(AiError::InvalidRequest(
+            "API keys cannot be sent over an unencrypted LAN connection".into(),
+        ));
+    }
+    Ok(address)
+}
+
 fn classify_ai_http_failure(status: u16, body: &[u8]) -> String {
     let diagnostic = serde_json::from_slice::<Value>(body)
         .ok()
@@ -64,13 +77,8 @@ fn classify_ai_http_failure(status: u16, body: &[u8]) -> String {
     format!("AI request rejected (HTTP {status}): {diagnostic}")
 }
 
-pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiError> {
-    let address = validated_endpoint(&endpoint)?;
-    if !key.is_empty() && !address.ip().is_loopback() {
-        return Err(AiError::InvalidRequest(
-            "API keys cannot be sent over an unencrypted LAN connection".into(),
-        ));
-    }
+pub async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiError> {
+    let address = validate_credentials(&endpoint, &key)?;
     let bytes = tauri::async_runtime::spawn_blocking(move || {
         let authorization = if key.is_empty() {
             None
@@ -133,7 +141,7 @@ pub(super) async fn models(endpoint: String, key: String) -> Result<Vec<String>,
     Ok(models)
 }
 
-pub(super) async fn complete(
+pub async fn complete(
     endpoint: String,
     model: String,
     messages: Vec<Value>,
@@ -141,23 +149,14 @@ pub(super) async fn complete(
     schema: Option<Value>,
     max_tokens: Option<u32>,
 ) -> Result<String, AiError> {
-    let address = validated_endpoint(&endpoint)?;
+    let address = validate_credentials(&endpoint, &key)?;
     if model.trim().is_empty()
         || model.len() > 256
         || messages.is_empty()
         || messages.len() > 40
-        || key.len() > 512
-        || key
-            .chars()
-            .any(|character| character == '\r' || character == '\n')
         || max_tokens.is_some_and(|tokens| !(64..=16384).contains(&tokens))
     {
         return Err(AiError::InvalidRequest("Invalid AI request".into()));
-    }
-    if !key.is_empty() && !address.ip().is_loopback() {
-        return Err(AiError::InvalidRequest(
-            "API keys cannot be sent over an unencrypted LAN connection".into(),
-        ));
     }
     let payload = ChatRequest::new(model, messages, schema, max_tokens);
     let bytes = serde_json::to_vec(&payload)
@@ -212,7 +211,7 @@ pub(super) async fn complete(
 
 #[cfg(test)]
 mod tests {
-    use super::{classify_ai_http_failure, validated_endpoint};
+    use super::{classify_ai_http_failure, validate_credentials, validated_endpoint};
 
     #[test]
     fn blocks_untrusted_destination_and_credentials() {
@@ -229,6 +228,15 @@ mod tests {
         ] {
             assert!(validated_endpoint(url).is_err(), "{url}");
         }
+    }
+
+    #[test]
+    fn credentials_are_validated_for_every_native_ai_transport() {
+        assert!(validate_credentials("http://127.0.0.1:1234/v1", "key").is_ok());
+        assert!(validate_credentials("http://192.168.1.148:1234/v1", "").is_ok());
+        assert!(validate_credentials("http://192.168.1.148:1234/v1", "key").is_err());
+        assert!(validate_credentials("http://127.0.0.1:1234/v1", "key\r\n").is_err());
+        assert!(validate_credentials("http://127.0.0.1:1234/v1", &"x".repeat(513)).is_err());
     }
 
     #[test]

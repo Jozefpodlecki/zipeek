@@ -1,5 +1,10 @@
+use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
 use zipeek_db::refinement::{WorkerEvent, WorkerPhase, WorkerStatus};
+
+pub fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |duration| duration.as_millis().min(u64::MAX as u128) as u64)
+}
 
 #[derive(Default)]
 pub struct Control {
@@ -14,15 +19,38 @@ impl Control {
     }
 
     pub fn request_stop(&mut self) {
-        if self.active() {
+        if self.active() && self.status.phase != WorkerPhase::Stopping {
             self.status.phase = WorkerPhase::Stopping;
+            self.event("stopping", "Cancellation requested; settling current work".into());
             if let Some(cancel) = &self.cancel { cancel.send_replace(true); }
+        }
+    }
+
+    pub fn finish(&mut self, error: Option<String>) {
+        self.cancel = None;
+        self.status.phase = if error.is_some() {
+            WorkerPhase::Failed
+        } else {
+            WorkerPhase::Stopped
+        };
+        self.status.target = None;
+        self.status.headword = None;
+        self.status.ended_at_ms = Some(now_ms());
+        self.status.error = error;
+        if let Some(error) = self.status.error.clone() {
+            self.event("failed", error);
+        } else {
+            self.event("stopped", "Worker exited".into());
         }
     }
 
     pub fn event(&mut self, stage: &str, detail: String) {
         self.status.stage = Some(stage.into());
-        self.status.events.push(WorkerEvent { stage: stage.into(), detail: detail.chars().take(2048).collect() });
+        let detail: String = detail.chars().take(2048).collect();
+        if self.status.events.last().is_some_and(|event| event.stage == stage && event.detail == detail) {
+            return;
+        }
+        self.status.events.push(WorkerEvent { timestamp_ms: now_ms(), stage: stage.into(), detail });
         if self.status.events.len() > 32 { self.status.events.remove(0); }
     }
 }
@@ -44,6 +72,46 @@ mod tests {
         assert_eq!(control.status.phase, WorkerPhase::Stopping);
         assert!(*receiver.borrow());
         assert!(control.active());
+        assert_eq!(control.status.events.len(), 1);
+    }
+
+    #[test]
+    fn repeated_idle_events_do_not_evict_history() {
+        let mut control = Control::default();
+        control.event("completed", "entry:1".into());
+        for _ in 0..40 {
+            control.event("idle", "No eligible job currently ready".into());
+        }
+        assert_eq!(control.status.events.len(), 2);
+        assert_eq!(control.status.stage.as_deref(), Some("idle"));
+        assert_ne!(control.status.events[1].timestamp_ms, 0);
+    }
+
+    #[test]
+    fn terminal_failure_preserves_reason_and_clears_active_claim() {
+        let mut control = Control::default();
+        control.status.phase = WorkerPhase::Running;
+        control.status.target = Some("entry:1".into());
+        control.status.headword = Some("词".into());
+        control.finish(Some("AI request failed".into()));
+        assert!(!control.active());
+        assert_eq!(control.status.phase, WorkerPhase::Failed);
+        assert_eq!(control.status.error.as_deref(), Some("AI request failed"));
+        assert!(control.status.ended_at_ms.is_some());
+        assert!(control.status.target.is_none());
+        assert!(control.status.headword.is_none());
+        assert_eq!(control.status.events.last().map(|event| event.stage.as_str()), Some("failed"));
+    }
+
+    #[test]
+    fn successful_stop_records_terminal_event() {
+        let mut control = Control::default();
+        control.status.phase = WorkerPhase::Stopping;
+        control.finish(None);
+        assert_eq!(control.status.phase, WorkerPhase::Stopped);
+        assert!(control.status.error.is_none());
+        assert!(control.status.ended_at_ms.is_some());
+        assert_eq!(control.status.events.last().map(|event| event.stage.as_str()), Some("stopped"));
     }
 
     #[test]

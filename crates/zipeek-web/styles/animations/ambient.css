@@ -1,0 +1,9 @@
+@theme inline {
+  --animate-ambient-cycle: ambient-cycle var(--glyph-duration, 9s) ease-in-out var(--glyph-delay, 0ms) both;
+}
+
+@keyframes ambient-cycle {
+  0% { opacity: 0; transform: translate(-50%, -50%); }
+  38%, 62% { opacity: var(--glyph-opacity, .36); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - var(--glyph-drift, 8px))); }
+}

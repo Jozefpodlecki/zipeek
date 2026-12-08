@@ -1,0 +1,10 @@
+@keyframes crossword-reject {
+  0%, 100% { background: var(--surface); }
+  30%, 70% { background: #ad323e; border-color: #ec6877; }
+}
+
+@keyframes crossword-crossing-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-action) 65%, transparent); }
+  55% { box-shadow: 0 0 0 7px transparent; border-color: var(--brand-action); }
+  100% { box-shadow: none; }
+}

@@ -37,12 +37,56 @@ pub struct IndexSummary {
     pub index_bytes: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceProvider { Kaikki, BaiduHanyu }
+
+#[derive(Serialize)]
+struct LookupRequest { provider: EvidenceProvider, query: String }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceOrigin { LocalIndex, Cache, Remote }
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct EvidenceLookup {
+    pub provider: EvidenceProvider,
+    pub query: String,
+    pub origin: EvidenceOrigin,
+    pub entries: Vec<EvidencePreview>,
+    pub truncated: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct EvidencePreview {
+    pub word: String,
+    pub pinyin: Option<String>,
+    pub definition_zh: Option<String>,
+    #[serde(default)]
+    pub readings: Vec<EvidenceReadingPreview>,
+    #[serde(default)]
+    pub senses: Vec<EvidenceSensePreview>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct EvidenceReadingPreview {
+    pub pinyin: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct EvidenceSensePreview {
+    pub glosses: Vec<String>,
+}
+
 impl RefinementService {
     pub async fn start(&self, config: WorkerConfig) -> Result<WorkerStatus, ServiceError> {
         Ok(self.0.native()?.invoke("refinement_start", &StartArguments { config }).await?)
     }
     pub async fn stop(&self) -> Result<WorkerStatus, ServiceError> {
         Ok(self.0.native()?.invoke("refinement_stop", &()).await?)
+    }
+    pub async fn worker_status(&self) -> Result<WorkerStatus, ServiceError> {
+        Ok(self.0.native()?.invoke("refinement_worker_status", &()).await?)
     }
     pub async fn status(&self) -> Result<RefinementStatus, ServiceError> {
         Ok(self.0.native()?.invoke("refinement_status", &()).await?)
@@ -56,7 +100,40 @@ impl RefinementService {
     pub async fn sources(&self) -> Result<SourceStatus, ServiceError> {
         Ok(self.0.native()?.invoke("lexical_sources_status", &()).await?)
     }
+    pub async fn lookup_source(&self, provider: EvidenceProvider, query: String) -> Result<EvidenceLookup, ServiceError> {
+        Ok(self.0.native()?.invoke("lexical_sources_lookup", &RequestArguments { request: LookupRequest { provider, query } }).await?)
+    }
     pub async fn prepare_kaikki(&self) -> Result<IndexSummary, ServiceError> {
         Ok(self.0.native()?.invoke("lexical_sources_prepare_kaikki", &()).await?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EvidenceLookup, EvidenceOrigin, EvidenceProvider};
+
+    #[test]
+    fn decodes_native_local_index_evidence_preview() {
+        let response: EvidenceLookup = serde_json::from_str(r#"{
+            "provider":"kaikki","query":"学习","origin":"local_index",
+            "entries":[{"word":"学习","readings":[{"pinyin":"xuéxí","tags":[]}],"senses":[{"glosses":["to study"]}]}],
+            "truncated":false
+        }"#).unwrap();
+        assert_eq!(response.provider, EvidenceProvider::Kaikki);
+        assert_eq!(response.origin, EvidenceOrigin::LocalIndex);
+        assert_eq!(response.entries[0].readings[0].pinyin, "xuéxí");
+        assert_eq!(response.entries[0].senses[0].glosses[0], "to study");
+    }
+
+    #[test]
+    fn cached_baidu_evidence_retains_origin_and_definition() {
+        let response: EvidenceLookup = serde_json::from_str(r#"{
+            "provider":"baidu_hanyu","query":"学习","origin":"cache",
+            "entries":[{"kind":"basic_sense","word":"学习","pinyin":"xué xí","definition_zh":"获得知识或技能"}],
+            "truncated":true
+        }"#).unwrap();
+        assert_eq!(response.origin, EvidenceOrigin::Cache);
+        assert_eq!(response.entries[0].definition_zh.as_deref(), Some("获得知识或技能"));
+        assert!(response.truncated);
     }
 }

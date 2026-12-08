@@ -17,7 +17,7 @@ use std::{
 const STARTUP_INTERVAL: Duration = Duration::from_millis(200);
 
 impl NativeServices {
-    pub(super) fn binary_path(kind: ServiceKey) -> Result<PathBuf, ServiceError> {
+    pub fn binary_path(kind: ServiceKey) -> Result<PathBuf, ServiceError> {
         if let Some(path) = env::var_os(kind.override_variable()) {
             let path = PathBuf::from(path);
             if !path.is_absolute() {
@@ -35,7 +35,7 @@ impl NativeServices {
         Ok(path)
     }
 
-    pub(super) fn launch(&self, kind: ServiceKey) -> Result<(), ServiceError> {
+    pub fn launch(&self, kind: ServiceKey) -> Result<(), ServiceError> {
         if self.0.closing.load(Ordering::Acquire) {
             return Err(ServiceError::StateTransition("Zipeek is closing".into()));
         }
@@ -70,16 +70,15 @@ impl NativeServices {
         }
         drop(models);
         match kind {
-            ServiceKey("ai") => {
+            ServiceKey::Ai => {
                 command.args(["--bind", "127.0.0.1:1430"]);
             }
-            ServiceKey("image") => {
+            ServiceKey::Image => {
                 command.env("ZIPEEK_IMAGE_BIND", "127.0.0.1:1431");
             }
-            ServiceKey("speech") => {
+            ServiceKey::Speech => {
                 command.env("ZIPEEK_SPEECH_PORT", "8799");
             }
-            _ => unreachable!("validated service key"),
         }
         #[cfg(windows)]
         {
@@ -103,9 +102,10 @@ impl NativeServices {
                 ))
             })?;
         if let Err(error) = ownership::remember(kind, child.id(), &path) {
-            let mut child = child;
-            let _ = child.kill();
-            let _ = child.wait();
+            let mut child = ManagedChild::Spawned(child);
+            if let Err(cleanup) = child.kill().and_then(|_| child.wait()) {
+                eprintln!("Unable to clean up unregistered {} process: {cleanup}", kind.name());
+            }
             return Err(ServiceError::ProcessFailure(format!(
                 "Cannot register managed process ownership: {error}"
             )));
@@ -164,7 +164,7 @@ impl NativeServices {
         }
     }
 
-    pub(super) fn terminate(&self, kind: ServiceKey) -> Result<(), ServiceError> {
+    pub fn terminate(&self, kind: ServiceKey) -> Result<(), ServiceError> {
         let mut registry = self.lock()?;
         if let Some(process) = registry.processes.get_mut(&kind) {
             if process

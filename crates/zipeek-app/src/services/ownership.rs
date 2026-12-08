@@ -141,13 +141,7 @@ mod windows {
             Ok(())
         }
 
-        pub fn wait(&mut self) -> io::Result<ExitStatus> {
-            if unsafe { WaitForSingleObject(self.handle, INFINITE) } != WAIT_OBJECT_0 {
-                return Err(io::Error::last_os_error());
-            }
-            self.try_wait()?
-                .ok_or_else(|| io::Error::other("process not signaled after wait"))
-        }
+
     }
 
     fn record_path(kind: ServiceKey) -> Option<PathBuf> {

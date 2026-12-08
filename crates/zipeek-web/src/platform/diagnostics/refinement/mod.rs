@@ -1,17 +1,31 @@
+mod activity;
+mod controller;
+mod configuration;
+mod queue;
+mod tabs;
 mod history;
 mod providers;
+mod lookup_test;
 
 use std::{cell::Cell, rc::Rc};
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use zipeek_db::refinement::{HistoryRequest, RefinementHistory, RefinementStatus, WorkerConfig, WorkerPhase};
+use yew_icons::{Icon, IconData};
+use zipeek_db::refinement::{RefinementStatus, WorkerConfig, WorkerPhase};
 use zipeek_services::refinement::SourceStatus;
 use crate::platform::{ai::use_ai_runtime, service_hooks::use_refinement_service};
+use controller::{PendingCommand, WorkerCommand, use_worker_controller};
 
-const BUTTON: &str = "min-h-10 rounded-lg border border-line px-4 py-2 text-sm font-medium hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent";
-const FIELD: &str = "min-h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent";
+const BUTTON: &str = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent";
+const FIELD: &str = "min-h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent";
+
+use tabs::{Tab, RefinementTabs};
+
+fn field_change(value: UseStateHandle<String>) -> Callback<InputEvent> {
+    Callback::from(move |event: InputEvent| value.set(event.target_unchecked_into::<HtmlInputElement>().value()))
+}
 
 fn phase_label(phase: WorkerPhase) -> &'static str {
     match phase {
@@ -28,41 +42,60 @@ pub fn refinement_diagnostics() -> Html {
     let service = use_refinement_service();
     let ai = use_ai_runtime();
     let config = ai.configuration();
-    let snapshot = use_state(|| None::<RefinementStatus>);
+    let snapshot = use_state(|| None::<Rc<RefinementStatus>>);
+    let controller = use_worker_controller(service.clone());
+    let tab = use_state_eq(|| Tab::Activity);
+    let visited = use_state_eq(|| Tab::Activity.bit());
+    let action_error = use_state(|| None::<String>);
     let sources = use_state(|| None::<SourceStatus>);
-    let poll_error = use_state(|| None::<String>);
+    let queue_poll_error = use_state(|| None::<String>);
     let source_error = use_state(|| None::<String>);
-    let action_message = use_state(|| None::<String>);
-    let busy = use_state_eq(|| false);
-    let index_busy = use_state_eq(|| false);
-    let entry_id = use_state_eq(String::new);
     let context_tokens = use_state_eq(|| "20000".to_owned());
-    let history_query = use_state_eq(String::new);
-    let history_data = use_state(|| None::<RefinementHistory>);
-    let history_busy = use_state_eq(|| false);
-    let history_error = use_state(|| None::<String>);
     {
         let service = service.clone();
         let snapshot = snapshot.clone();
-        let sources = sources.clone();
-        let poll_error = poll_error.clone();
-        let source_error = source_error.clone();
+        let queue_poll_error = queue_poll_error.clone();
         use_effect_with((), move |_| {
             let cancelled = Rc::new(Cell::new(false));
             let active = cancelled.clone();
             spawn_local(async move {
                 while !active.get() {
                     let result = service.status().await;
-                    if active.get() { break; }
-                    match result {
-                        Ok(value) => { snapshot.set(Some(value)); poll_error.set(None); },
-                        Err(error) => { poll_error.set(Some(error.to_string())); },
+                    if active.get() {
+                        break;
                     }
-                    let result = service.sources().await;
-                    if active.get() { break; }
                     match result {
-                        Ok(value) => { sources.set(Some(value)); source_error.set(None); },
-                        Err(error) => { source_error.set(Some(error.to_string())); },
+                        Ok(value) => {
+                            snapshot.set(Some(Rc::new(value)));
+                            queue_poll_error.set(None);
+                        }
+                        Err(error) => queue_poll_error.set(Some(error.to_string())),
+                    }
+                    TimeoutFuture::new(2500).await;
+                }
+            });
+            move || cancelled.set(true)
+        });
+    }
+    {
+        let service = service.clone();
+        let sources = sources.clone();
+        let source_error = source_error.clone();
+        use_effect_with((), move |_| {
+            let cancelled = Rc::new(Cell::new(false));
+            let active = cancelled.clone();
+            spawn_local(async move {
+                while !active.get() {
+                    let result = service.sources().await;
+                    if active.get() {
+                        break;
+                    }
+                    match result {
+                        Ok(value) => {
+                            sources.set(Some(value));
+                            source_error.set(None);
+                        }
+                        Err(error) => source_error.set(Some(error.to_string())),
                     }
                     TimeoutFuture::new(2500).await;
                 }
@@ -71,113 +104,176 @@ pub fn refinement_diagnostics() -> Html {
         });
     }
     let start = {
-        let service = service.clone();
-        let busy = busy.clone();
-        let message = action_message.clone();
+        let request = controller.request.clone();
+        let tab = tab.clone();
         let tokens = context_tokens.clone();
         let config = config.clone();
         let ai = ai.clone();
+        let error = action_error.clone();
         Callback::from(move |_: MouseEvent| {
-            if *busy { return; }
-            let Ok(context_tokens) = tokens.parse::<u32>() else { message.set(Some("Enter a valid context window".into())); return; };
-            let request = WorkerConfig { endpoint: config.url.clone(), model: config.model.clone(), key: ai.key_for_endpoint(&config.url), context_tokens };
-            let service = service.clone();
-            let busy = busy.clone();
-            let message = message.clone();
-            busy.set(true);
-            spawn_local(async move {
-                message.set(Some(match service.start(request).await { Ok(_) => "Start requested".into(), Err(error) => error.to_string() }));
-                busy.set(false);
-            });
+            let Ok(context_tokens) = tokens.parse::<u32>() else {
+                error.set(Some("Enter a valid context window".into()));
+                return;
+            };
+            if !(4096..=131072).contains(&context_tokens) {
+                error.set(Some("Context window must be between 4096 and 131072 tokens".into()));
+                return;
+            }
+            error.set(None);
+            tab.set(Tab::Activity);
+            request.emit(WorkerCommand::Start(WorkerConfig {
+                endpoint: config.url.clone(),
+                model: config.model.clone(),
+                key: ai.key_for_endpoint(&config.url),
+                context_tokens,
+            }));
         })
     };
     let stop = {
-        let service = service.clone(); let busy = busy.clone(); let message = action_message.clone();
+        let request = controller.request.clone();
+        let tab = tab.clone();
         Callback::from(move |_: MouseEvent| {
-            if *busy { return; }
-            let service = service.clone(); let busy = busy.clone(); let message = message.clone();
-            busy.set(true);
-            spawn_local(async move {
-                message.set(Some(match service.stop().await { Ok(_) => "Stop requested; current claim will be settled".into(), Err(error) => error.to_string() }));
-                busy.set(false);
-            });
-        })
-    };
-    let enqueue = {
-        let service = service.clone(); let entry_id = entry_id.clone(); let message = action_message.clone(); let busy = busy.clone();
-        Callback::from(move |_: MouseEvent| {
-            if *busy { return; }
-            let Ok(id) = entry_id.trim().parse::<u32>() else { message.set(Some("Enter a positive lexical entry ID".into())); return; };
-            if id == 0 { message.set(Some("Enter a positive lexical entry ID".into())); return; }
-            let service = service.clone(); let busy = busy.clone(); let message = message.clone();
-            busy.set(true);
-            spawn_local(async move {
-                message.set(Some(match service.enqueue(id).await { Ok(result) => format!("Prioritised {}", result.target), Err(error) => error.to_string() }));
-                busy.set(false);
-            });
-        })
-    };
-    let prepare_index = {
-        let service = service.clone(); let busy = index_busy.clone(); let message = action_message.clone();
-        Callback::from(move |_: MouseEvent| {
-            if *busy { return; }
-            let service = service.clone(); let busy = busy.clone(); let message = message.clone();
-            busy.set(true);
-            spawn_local(async move {
-                message.set(Some(match service.prepare_kaikki().await { Ok(manifest) => format!("Kaikki ready: {} pointers", manifest.pointers), Err(error) => error.to_string() }));
-                busy.set(false);
-            });
-        })
-    };
-    let search_history = {
-        let service = service.clone(); let query = history_query.clone(); let data = history_data.clone(); let busy = history_busy.clone(); let error = history_error.clone();
-        Callback::from(move |_: MouseEvent| {
-            if *busy { return; }
-            let request = HistoryRequest { query: query.trim().into(), state: None, limit: 30 };
-            let service = service.clone(); let data = data.clone(); let busy = busy.clone(); let error = error.clone();
-            busy.set(true);
-            spawn_local(async move {
-                match service.history(request).await { Ok(value) => { data.set(Some(value)); error.set(None); }, Err(value) => error.set(Some(value.to_string())) }
-                busy.set(false);
-            });
+            tab.set(Tab::Activity);
+            request.emit(WorkerCommand::Stop);
         })
     };
     let status = (*snapshot).as_ref();
-    let worker = status.map(|value| &value.worker);
-    let phase = worker.map(|value| value.phase).unwrap_or_default();
-    let active = matches!(phase, WorkerPhase::Running | WorkerPhase::Starting | WorkerPhase::Stopping);
+    let pending = controller.view.pending;
+    let worker = controller.view.status.as_ref();
+    let displayed_worker = worker.filter(|_| pending != Some(PendingCommand::Start));
+    let poll_error = controller.view.poll_error.as_ref();
+    let phase = worker.map(|value| value.phase);
+    let active = matches!(phase, Some(WorkerPhase::Running | WorkerPhase::Starting | WorkerPhase::Stopping));
+    let phase_text = match (pending, phase, poll_error.is_some()) {
+        (Some(PendingCommand::Start), _, _) => "Requesting start",
+        (Some(PendingCommand::Stop), _, _) => "Requesting stop",
+        (_, _, true) => "Status unavailable",
+        (_, Some(phase), false) => phase_label(phase),
+        _ => "Connecting",
+    };
+    let phase_icon = match (pending, phase, poll_error.is_some()) {
+        (Some(_), _, _) | (_, Some(WorkerPhase::Starting | WorkerPhase::Stopping), false) => IconData::LUCIDE_REFRESH_CW,
+        (_, _, true) | (_, Some(WorkerPhase::Failed), false) => IconData::LUCIDE_ALERT_TRIANGLE,
+        (_, Some(WorkerPhase::Running), false) => IconData::LUCIDE_ACTIVITY,
+        (_, Some(WorkerPhase::Stopped), false) => IconData::LUCIDE_CIRCLE,
+        _ => IconData::LUCIDE_REFRESH_CW,
+    };
+    let phase_class = classes!(
+        if phase_icon == IconData::LUCIDE_REFRESH_CW { "motion-safe:animate-spin" } else { "" },
+        if phase_icon == IconData::LUCIDE_ALERT_TRIANGLE { "text-danger" } else { "text-accent" },
+    );
     let queue = status.and_then(|value| value.queue.as_ref());
-    let available = queue.is_some_and(|value| value.available);
+    let available = (*queue_poll_error).is_none() && queue.is_some_and(|value| value.available);
     let source = (*sources).as_ref();
-    let field_change = |value: UseStateHandle<String>| Callback::from(move |event: InputEvent| value.set(event.target_unchecked_into::<HtmlInputElement>().value()));
+    let live_source = source.filter(|_| (*source_error).is_none());
+    let blocker = if poll_error.is_some() {
+        Some("Cannot verify worker status. Waiting for reconnection.")
+    } else if worker.is_none() {
+        Some("Waiting for native worker status.")
+    } else if (*queue_poll_error).is_some() {
+        Some("Cannot verify dictionary availability.")
+    } else if snapshot.is_none() {
+        Some("Checking dictionary availability.")
+    } else if !available {
+        Some("The development dictionary is not available.")
+    } else if config.model.trim().is_empty() {
+        Some("Select an AI model in Settings before starting.")
+    } else if config.model.len() > 256 {
+        Some("The configured AI model name exceeds 256 bytes.")
+    } else if config.url.trim().is_empty() {
+        Some("Configure an AI endpoint in Settings before starting.")
+    } else if !context_tokens.parse::<u32>().is_ok_and(|value| (4096..=131072).contains(&value)) {
+        Some("Set a context window between 4096 and 131072 tokens in Configuration.")
+    } else {
+        None
+    };
+    let can_start = !active && pending.is_none() && blocker.is_none();
+    let can_stop = pending.is_none() && (poll_error.is_some() || matches!(phase, Some(WorkerPhase::Starting | WorkerPhase::Running)));
+    let select_tab = {
+        let tab = tab.clone();
+        let visited = visited.clone();
+        Callback::from(move |value: Tab| {
+            visited.set(*visited | value.bit());
+            tab.set(value);
+        })
+    };
     html! {
-        <section data-component="dictionary-refinement" class="space-y-5">
+        <section data-component="dictionary-refinement" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <div><h3 class="font-semibold">{"Dictionary refinement"}</h3><p class="text-sm text-muted">{"Native development worker · explicit start · persistent operational dictionary"}</p></div>
+                <div class="flex items-center gap-3">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-accent"><Icon data={IconData::LUCIDE_BOOK_OPEN} width="22" height="22" /></span>
+                    <div>
+                        <h3 class="font-semibold">{"Dictionary refinement"}</h3>
+                        <p class="text-xs text-muted">{"Native worker · persistent dictionary"}</p>
+                    </div>
+                </div>
                 <div class="flex items-center gap-2">
-                    <span data-refinement-phase={phase_label(phase)} class="text-sm font-semibold">{phase_label(phase)}</span>
-                    <button type="button" class={BUTTON} onclick={start} disabled={*busy || active || !available || config.model.is_empty()} data-refinement-start="">{"Start"}</button>
-                    <button type="button" class={BUTTON} onclick={stop} disabled={*busy || !active || phase == WorkerPhase::Stopping} data-refinement-stop="">{"Stop"}</button>
+                    <span role="status" data-refinement-phase={phase_text} class="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs font-medium">
+                        <Icon data={phase_icon} width="14" height="14" class={phase_class} />
+                        {phase_text}
+                    </span>
+                    <button type="button" class={BUTTON} onclick={start} disabled={!can_start} data-refinement-start="" title="Start worker" aria-label="Start worker">
+                        <Icon data={IconData::LUCIDE_PLAY} width="16" height="16" />
+                        {"Start"}
+                    </button>
+                    <button type="button" class={BUTTON} onclick={stop} disabled={!can_stop} data-refinement-stop="" title="Stop worker" aria-label="Stop worker">
+                        <Icon data={IconData::LUCIDE_SQUARE} width="16" height="16" />
+                        {"Stop"}
+                    </button>
                 </div>
             </div>
-            {if let Some(error) = &*poll_error { html! { <p role="alert" class="text-sm text-muted">{error}</p> } } else { Html::default() }}
-            {if let Some(error) = status.and_then(|value| value.queue_error.as_ref()) { html! { <p role="alert">{error}</p> } } else { Html::default() }}
-            {if let Some(notice) = queue.and_then(|value| value.notice.as_ref()) { html! { <p role="status" class="rounded-lg border border-line p-3 text-sm">{notice}</p> } } else { Html::default() }}
-            {if let Some(error) = worker.and_then(|value| value.error.as_ref()) { html! { <p role="alert" class="rounded-lg border border-line p-3 text-sm">{error}</p> } } else { Html::default() }}
-            <section class="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
-                <div><p class="text-sm text-muted">{"AI endpoint"}</p><p class="break-all text-sm">{config.url.clone()}</p><p class="mt-2 text-sm text-muted">{"Model"}</p><p class="break-all text-sm">{if config.model.is_empty() { "Not configured".into() } else { config.model.clone() }}</p></div>
-                <label class="flex flex-col gap-2 text-sm">{"Model context window (tokens)"}<input type="number" min="4096" max="131072" class={FIELD} value={(*context_tokens).clone()} oninput={field_change(context_tokens.clone())} disabled={active} /></label>
-                <p class="text-xs text-muted sm:col-span-2">{"Uses the selected AI configuration. The worker is idle until started. External Baidu retrieval remains permission-controlled."}</p>
-            </section>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {for [("Completed this run", worker.map_or(0, |w| w.completed)), ("Deferred this run", worker.map_or(0, |w| w.deferred)), ("Failed attempts", worker.map_or(0, |w| w.failed)), ("AI tool calls", worker.map_or(0, |w| w.tool_calls))].into_iter().map(|(label, count)| html! { <div class="rounded-xl border border-line p-3"><p class="text-xs text-muted">{label}</p><p class="text-2xl font-semibold tabular-nums">{count}</p></div> })}
-            </div>
-            {if let Some(queue) = queue { html! { <section class="space-y-2 rounded-xl border border-line p-4"><h4 class="font-medium">{"Persistent queue"}</h4>{if !queue.initialized { html! { <p class="text-sm text-muted">{"Queue will be prepared when the worker starts or an entry is prioritised."}</p> } } else { html! { <div class="flex flex-wrap gap-3">{for queue.states.iter().map(|item| html! { <div class="rounded-lg bg-raised px-3 py-2"><p class="text-xs text-muted">{item.state.replace('_', " ")}</p><p class="font-semibold tabular-nums">{item.count}</p></div> })}</div> } }}{if let Some(totals) = &queue.totals { html! { <p class="text-sm text-muted">{format!("{} entries · {} raw records · {} eligible jobs · {} entries changed", totals.lexical_entries, totals.raw_records, totals.eligible_jobs, totals.refined_entries)}</p> } } else { Html::default() }}</section> } } else { Html::default() }}
-            <section class="space-y-2 rounded-xl border border-line p-4"><h4 class="font-medium">{"Prioritise entry"}</h4><div class="flex flex-wrap gap-2"><input type="number" min="1" class={FIELD} placeholder="Lexical entry ID" aria-label="Lexical entry ID" value={(*entry_id).clone()} oninput={field_change(entry_id.clone())} /><button type="button" class={BUTTON} onclick={enqueue} disabled={*busy || !available}>{"Enqueue"}</button></div><p class="text-xs text-muted">{"Moves an eligible entry ahead of the normal queue. Authored entries are protected."}</p></section>
-            <providers::ProviderPanel source={source.cloned()} error={(*source_error).clone()} prepare={prepare_index} busy={*index_busy} />
-            {if let Some(message) = &*action_message { html! { <p role="status" class="rounded-lg border border-line p-3 text-sm">{message}</p> } } else { Html::default() }}
-            <section class="space-y-3 rounded-xl border border-line p-4"><h4 class="font-medium">{"Live session"}</h4>{if let Some(worker) = worker { html! { <><p class="text-sm">{format!("{} · {} · {}", worker.target.as_deref().unwrap_or("No active target"), worker.headword.as_deref().unwrap_or("—"), worker.stage.as_deref().unwrap_or("idle"))}</p><div class="max-h-80 overflow-auto space-y-1 font-mono text-xs" data-refinement-events="">{for worker.events.iter().rev().map(|event| html! { <div class="grid grid-cols-[minmax(0,10rem)_1fr] gap-2 border-b border-line py-1"><span class="text-muted break-all">{&event.stage}</span><span class="whitespace-pre-wrap break-words">{&event.detail}</span></div> })}</div></> } } else { html! { <p class="text-sm text-muted">{"Waiting for worker status…"}</p> } }}</section>
-            <section class="space-y-3 rounded-xl border border-line p-4"><h4 class="font-medium">{"Persisted history"}</h4><div class="flex flex-wrap gap-2"><input type="text" class={FIELD} placeholder="Headword or entry:ID" aria-label="History search" value={(*history_query).clone()} oninput={field_change(history_query.clone())}/><button type="button" class={BUTTON} onclick={search_history} disabled={*history_busy || !available}>{"Load history"}</button></div>{if let Some(error) = &*history_error { html! { <p role="alert">{error}</p> } } else { Html::default() }}{if let Some(data) = &*history_data { history::render(data) } else { Html::default() }}</section>
+            if let Some(error) = poll_error {
+                <p role="alert" class="text-sm text-danger">{error}</p>
+            }
+            if let Some(error) = &*queue_poll_error {
+                <p role="alert" class="text-sm text-danger">{format!("Queue status unavailable: {error}")}</p>
+            }
+            if let Some(error) = status.and_then(|value| value.queue_error.as_ref()) {
+                <p role="alert" class="text-sm text-danger">{error}</p>
+            }
+            if let Some(notice) = queue.and_then(|value| value.notice.as_ref()) {
+                <p role="status" class="rounded-lg border border-line p-3 text-sm">{notice}</p>
+            }
+            if let Some(error) = displayed_worker.and_then(|value| value.error.as_ref()) {
+                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
+            }
+            if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
+                <p class="flex items-center gap-2 text-sm text-muted">
+                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16" height="16" />
+                    {reason}
+                </p>
+            }
+            if let Some(error) = &controller.view.command_error {
+                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
+            }
+            if let Some(error) = &*action_error {
+                <p role="alert" class="rounded-lg border border-line p-3 text-sm text-danger">{error}</p>
+            }
+            <RefinementTabs selected={*tab} onselect={select_tab} />
+            if *tab == Tab::Activity {
+                <activity::ActivityPanel worker={displayed_worker.cloned()} pending={pending}
+                    stale={poll_error.is_some()} source={live_source.cloned()} />
+            }
+            if *tab == Tab::Configuration {
+                <configuration::ConfigurationPanel endpoint={config.url.clone()} model={config.model.clone()}
+                    tokens={(*context_tokens).clone()} oninput={field_change(context_tokens.clone())}
+                    disabled={active || pending.is_some() || poll_error.is_some()} />
+            }
+            if *visited & Tab::Providers.bit() != 0 {
+                <div hidden={*tab != Tab::Providers}>
+                    <providers::ProviderPanel source={live_source.cloned()} error={(*source_error).clone()} />
+                </div>
+            }
+            if *visited & Tab::Queue.bit() != 0 {
+                <div hidden={*tab != Tab::Queue}>
+                    <queue::QueuePanel snapshot={(*snapshot).clone()} error={(*queue_poll_error).clone()} />
+                </div>
+            }
+            if *visited & Tab::History.bit() != 0 {
+                <div hidden={*tab != Tab::History}>
+                    <history::HistoryPanel />
+                </div>
+            }
         </section>
     }
 }

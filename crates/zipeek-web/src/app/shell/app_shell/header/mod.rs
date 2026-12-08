@@ -1,6 +1,7 @@
 mod progress;
 use crate::app::routing::Route;
 use crate::app::shell::theme_toggle::ThemeToggle;
+use crate::platform::desktop::window::{DesktopWindowControls, use_custom_window_header};
 use progress::HeaderProgress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -17,6 +18,7 @@ pub struct ShellHeaderProps {
 
 #[function_component(ShellHeader)]
 pub fn shell_header(props: &ShellHeaderProps) -> Html {
+    let custom_window = use_custom_window_header();
     let element_classes_1 = classes!(
         "grid",
         "size-10",
@@ -36,6 +38,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
             <header
                 data-component="app-header"
                 data-topbar=""
+                data-tauri-drag-region={custom_window.then_some("")}
                 class="sticky top-0 z-20 col-span-full flex h-(--topbar-height) w-full items-center justify-between gap-4 border-b border-line bg-surface px-3 backdrop-blur-[12px] md:px-5"
             >
                 <div
@@ -66,7 +69,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                     >
                         <Link<Route> to={Route::Home} classes="flex items-center gap-[.8rem] text-ink no-underline md:px-2">
                             <img
-                                src="brand/favicon-32x32.png"
+                                src="brand/logo.svg"
                                 alt=""
                                 class="size-8 shrink-0"
                             />
@@ -76,13 +79,26 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                         </Link<Route>>
                     </span>
                 </div>
-                <div class="hidden min-w-0 flex-1 px-1 sm:block sm:px-3 lg:px-7">
-                    <HeaderProgress key={props.recording_enabled.to_string()} recording_enabled={props.recording_enabled} />
+                <div
+                    data-tauri-drag-region={custom_window.then_some("")}
+                    class={classes!("min-w-0", "flex-1", "px-1", "sm:px-3", "lg:px-7", if custom_window { "flex self-stretch items-center" } else { "hidden sm:block" })}
+                >
+                    if custom_window {
+                        <div class="hidden w-full sm:block" data-tauri-drag-region="">
+                            <HeaderProgress key={props.recording_enabled.to_string()} recording_enabled={props.recording_enabled} />
+                        </div>
+                        <div class="h-full w-8 shrink-0 select-none" data-tauri-drag-region="" aria-hidden="true" />
+                    } else {
+                        <HeaderProgress key={props.recording_enabled.to_string()} recording_enabled={props.recording_enabled} />
+                    }
                 </div>
                 <div
-                    class="flex shrink-0 items-center gap-3"
+                    class={classes!("flex", "shrink-0", "items-center", if custom_window { "h-full gap-2" } else { "gap-3" })}
                 >
                     <ThemeToggle />
+                    if custom_window {
+                        <DesktopWindowControls />
+                    }
                 </div>
             </header>
     }

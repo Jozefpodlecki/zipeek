@@ -65,7 +65,7 @@ pub enum RefinementRequest {
     Search { query: String },
     Categories { query: String },
     Grammar { query: String },
-    History { query: String, state: Option<String>, limit: u32 },
+    History { query: String, state: Option<String>, limit: u32, offset: u32 },
     Commit { claim: Claim, changes: LexicalChangeSet, attribution: Attribution, latency_ms: u64 },
     Finish { claim: Claim, state: JobOutcome, error: Option<String>, retry_after_ms: u64, latency_ms: u64 },
     Event { claim: Claim, stage: String, payload: String },
@@ -102,7 +102,7 @@ impl JobOutcome {
 #[derive(Clone, Debug, Serialize, Deserialize, thiserror::Error)]
 #[serde(tag = "kind", content = "detail", rename_all = "snake_case")]
 pub enum RefinementError {
-    #[error("Refinement is available only in a development operational dictionary")]
+    #[error("Refinement is available only in a development desktop dictionary")]
     Unavailable,
     #[error("Invalid lexical changes: {0}")]
     Invalid(String),
@@ -156,12 +156,17 @@ pub struct WorkerConfig {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkerEvent {
+    pub timestamp_ms: u64,
     pub stage: String,
     pub detail: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkerStatus {
+    pub model: Option<String>,
+    pub context_tokens: Option<u32>,
+    pub started_at_ms: Option<u64>,
+    pub ended_at_ms: Option<u64>,
     pub phase: WorkerPhase,
     pub target: Option<String>,
     pub headword: Option<String>,
@@ -222,6 +227,8 @@ pub struct HistoryRequest {
     pub query: String,
     pub state: Option<String>,
     pub limit: u32,
+    #[serde(default)]
+    pub offset: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -266,6 +273,8 @@ pub struct HistoryEvent {
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct RefinementHistory {
+    #[serde(default)]
+    pub has_more: bool,
     pub jobs: Vec<HistoryJob>,
     pub attempts: Vec<HistoryAttempt>,
     pub changes: Vec<HistoryChange>,

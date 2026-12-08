@@ -13,6 +13,7 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
     context: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &context.driver;
+    context.viewport().responsive(1640, 900, false).await?;
     let fixture = vocabulary::create_word_set(&context, "Familiar nouns", &FAMILIAR_NOUNS).await?;
     zipeek_e2e::page_objects::browser::set_preference(
         driver,
@@ -45,6 +46,17 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
     let url = setup.launch_reviewed("[data-matching-board]").await?;
     assert_prompt_membership(driver, &fixture.headwords).await?;
     assert_ambient_membership(driver, &fixture.headwords).await?;
+    if context.browser.supports_cdp() {
+        let devtools = zipeek_e2e::ChromeDevTools::new(driver);
+        for reduced in [true, false] {
+            devtools.reduced_motion(reduced).await?;
+            zipeek_e2e::e2e_ensure!(
+                driver.execute_async(include_str!("../fixtures/browser_probes/platform/ambient_motion_preference.js"), vec![reduced.into(), "practice".into()]).await?.convert::<bool>()?,
+                "Practice ambient field must hide and clear its glyphs for reduced motion, then resume"
+            );
+        }
+        assert_ambient_membership(driver, &fixture.headwords).await?;
+    }
     driver.refresh().await?;
     driver.query_single("[data-matching-board]").await?;
     zipeek_e2e::e2e_ensure_eq!(
@@ -62,15 +74,18 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
 async fn assert_ambient_membership(driver: &WebDriver, allowed: &[String]) -> HarnessResult<()> {
     let selector = "[data-practice-ambient-vocabulary] [data-ambient-glyph]";
     driver.query_first(selector).await?;
-    let glyphs = driver.find_all_css(selector).await?;
-    zipeek_e2e::e2e_ensure!(!glyphs.is_empty() && glyphs.len() <= 16);
-    for glyph in glyphs {
-        let text = glyph
-            .prop("textContent")
-            .await?
-            .ok_or("Missing ambient vocabulary")?;
-        zipeek_e2e::e2e_ensure!(allowed.contains(&text), "Unexpected ambient word: {text}");
+    let words: Vec<String> = driver
+        .execute(include_str!("../fixtures/browser_probes/practice/ambient_words.js"), vec![])
+        .await?
+        .convert()?;
+    zipeek_e2e::e2e_ensure!(!words.is_empty() && words.len() <= 16);
+    for word in words {
+        zipeek_e2e::e2e_ensure!(allowed.contains(&word), "Unexpected ambient word: {word}");
     }
+    zipeek_e2e::e2e_ensure!(
+        driver.execute(include_str!("../fixtures/browser_probes/practice/ambient_margin_geometry.js"), vec![]).await?.convert::<bool>()?,
+        "Practice ambient vocabulary must stay outside the exercise panel"
+    );
     let layer = driver
         .query_single("[data-practice-ambient-vocabulary]")
         .await?;

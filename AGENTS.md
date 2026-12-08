@@ -1,6 +1,6 @@
 # Zipeek agent guide
 
-This is the only root-level agent instruction file. Zipeek is a Rust/Yew WASM Mandarin dictionary and learning application with a read-only packaged DuckDB dictionary and separate browser-local personal learning data. Hosted deployment uses `/zipeek/`.
+This is the only root-level agent instruction file. Zipeek is a Rust/Yew WASM Mandarin dictionary and learning application with a packaged DuckDB dictionary (read-only in production, directly writable in debug Tauri) and separate browser-local personal learning data. Hosted deployment uses `/zipeek/`.
 
 ## Before editing
 

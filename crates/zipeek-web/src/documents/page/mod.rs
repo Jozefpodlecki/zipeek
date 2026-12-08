@@ -79,7 +79,7 @@ pub fn docs_page() -> Html {
                         to={Route::Home}
                         classes="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-ink no-underline hover:bg-raised"
                     >
-                        <img src="brand/favicon-32x32.png" alt="" class="h-7 w-7 rounded-md" />
+                        <img src="brand/logo.svg" alt="" class="h-7 w-7 rounded-md" />
                         {"Zipeek"}
                     </Link<Route>>
                     <span aria-hidden="true" class="text-muted">{"/"}</span>

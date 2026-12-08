@@ -10,7 +10,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn StdError>> {
     app.manage(crate::updates::NativeUpdates::new(app.handle()));
     app.manage(NativeServices::new());
     app.manage(NativeMultiplayer::default());
-    app.manage(NativeDatabase::new(app.handle()));
+    app.manage(NativeDatabase::new(app.handle())?);
     app.manage(NativeAi::new());
     #[cfg(debug_assertions)]
     {

@@ -125,7 +125,7 @@ pub fn layout(props: &Props) -> Html {
                 class="flex gap-4 justify-center items-center text-white p-2"
             >
                 <img
-                    src="brand/favicon-32x32.png"
+                    src="brand/logo.svg"
                     class=""
                     alt="logo"
                 />

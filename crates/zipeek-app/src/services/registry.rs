@@ -1,3 +1,4 @@
+#[cfg(windows)]
 use super::ownership::RecoveredProcess;
 use std::io::Result as IoResult;
 use std::sync::MutexGuard;
@@ -20,80 +21,84 @@ const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const SPEECH_STARTUP_TIMEOUT: Duration = Duration::from_secs(120);
 
 #[derive(Clone, Copy, Debug, Hash, Eq, PartialEq)]
-pub(super) struct ServiceKey(pub(super) &'static str);
+pub enum ServiceKey {
+    Ai,
+    Image,
+    Speech,
+}
 
-pub(super) struct ServiceDefinition {
-    pub(super) name: &'static str,
+struct ServiceDefinition {
     label: &'static str,
     binary: &'static str,
     override_variable: &'static str,
     port: u16,
 }
 
-pub(super) static SERVICE_DEFINITIONS: [ServiceDefinition; 3] = [
-    ServiceDefinition {
-        name: "ai",
-        label: "AI (local Llama.cpp)",
-        binary: "zipeek-ai-server",
-        override_variable: "ZIPEEK_TAURI_AI_SERVER_EXE",
-        port: 1430,
-    },
-    ServiceDefinition {
-        name: "image",
-        label: "Image generation server",
-        binary: "zipeek-image-server",
-        override_variable: "ZIPEEK_TAURI_IMAGE_SERVER_EXE",
-        port: 1431,
-    },
-    ServiceDefinition {
-        name: "speech",
-        label: "Speech (TTS, STT and Live STT)",
-        binary: "zipeek-tts-stt",
-        override_variable: "ZIPEEK_TAURI_SPEECH_SERVER_EXE",
-        port: 8799,
-    },
-];
-
 impl ServiceKey {
-    pub(super) fn parse(value: &str) -> Result<Self, ServiceError> {
-        SERVICE_DEFINITIONS
-            .iter()
-            .find(|definition| definition.name == value)
-            .map(|definition| Self(definition.name))
-            .ok_or_else(|| {
-                ServiceError::UnknownService(format!(
-                    "Unknown service '{value}'. Expected 'ai', 'image' or 'speech'."
-                ))
-            })
+    pub const ALL: [Self; 3] = [Self::Ai, Self::Image, Self::Speech];
+
+    pub fn parse(value: &str) -> Result<Self, ServiceError> {
+        match value {
+            "ai" => Ok(Self::Ai),
+            "image" => Ok(Self::Image),
+            "speech" => Ok(Self::Speech),
+            _ => Err(ServiceError::UnknownService(format!(
+                "Unknown service '{value}'. Expected 'ai', 'image' or 'speech'."
+            ))),
+        }
     }
 
-    fn definition(self) -> &'static ServiceDefinition {
-        SERVICE_DEFINITIONS
-            .iter()
-            .find(|definition| definition.name == self.0)
-            .expect("service key originates from known definition")
+    const fn definition(self) -> ServiceDefinition {
+        match self {
+            Self::Ai => ServiceDefinition {
+                label: "AI (local Llama.cpp)",
+                binary: "zipeek-ai-server",
+                override_variable: "ZIPEEK_TAURI_AI_SERVER_EXE",
+                port: 1430,
+            },
+            Self::Image => ServiceDefinition {
+                label: "Image generation server",
+                binary: "zipeek-image-server",
+                override_variable: "ZIPEEK_TAURI_IMAGE_SERVER_EXE",
+                port: 1431,
+            },
+            Self::Speech => ServiceDefinition {
+                label: "Speech (TTS, STT and Live STT)",
+                binary: "zipeek-tts-stt",
+                override_variable: "ZIPEEK_TAURI_SPEECH_SERVER_EXE",
+                port: 8799,
+            },
+        }
     }
 
-    pub(super) fn name(self) -> &'static str {
-        self.0
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Ai => "ai",
+            Self::Image => "image",
+            Self::Speech => "speech",
+        }
     }
-    pub(super) fn label(self) -> &'static str {
+
+    pub const fn label(self) -> &'static str {
         self.definition().label
     }
-    pub(super) fn binary(self) -> &'static str {
+
+    pub const fn binary(self) -> &'static str {
         self.definition().binary
     }
-    pub(super) fn override_variable(self) -> &'static str {
+
+    pub const fn override_variable(self) -> &'static str {
         self.definition().override_variable
     }
-    pub(super) fn address(self) -> SocketAddr {
+
+    pub fn address(self) -> SocketAddr {
         SocketAddr::from(([127, 0, 0, 1], self.definition().port))
     }
-    pub(super) fn startup_timeout(self) -> Duration {
-        if self.name() == "speech" || self.name() == "ai" {
-            SPEECH_STARTUP_TIMEOUT
-        } else {
-            STARTUP_TIMEOUT
+
+    pub const fn startup_timeout(self) -> Duration {
+        match self {
+            Self::Ai | Self::Speech => SPEECH_STARTUP_TIMEOUT,
+            Self::Image => STARTUP_TIMEOUT,
         }
     }
 }
@@ -136,32 +141,40 @@ pub(super) enum ManagedChild {
 }
 
 impl ManagedChild {
-    pub(super) fn id(&self) -> u32 {
+    pub fn id(&self) -> u32 {
         match self {
             Self::Spawned(child) => child.id(),
             #[cfg(windows)]
             Self::Recovered(child) => child.id(),
         }
     }
-    pub(super) fn try_wait(&mut self) -> IoResult<Option<ExitStatus>> {
+    pub fn try_wait(&mut self) -> IoResult<Option<ExitStatus>> {
         match self {
             Self::Spawned(child) => child.try_wait(),
             #[cfg(windows)]
             Self::Recovered(child) => child.try_wait(),
         }
     }
-    pub(super) fn kill(&mut self) -> IoResult<()> {
+    pub fn kill(&mut self) -> IoResult<()> {
         match self {
             Self::Spawned(child) => child.kill(),
             #[cfg(windows)]
             Self::Recovered(child) => child.kill(),
         }
     }
-    pub(super) fn wait(&mut self) -> IoResult<ExitStatus> {
-        match self {
-            Self::Spawned(child) => child.wait(),
-            #[cfg(windows)]
-            Self::Recovered(child) => child.wait(),
+    pub fn wait(&mut self) -> IoResult<ExitStatus> {
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(status) = self.try_wait()? {
+                return Ok(status);
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "Owned process did not terminate within five seconds",
+                ));
+            }
+            std::thread::sleep(Duration::from_millis(25));
         }
     }
 }
@@ -196,17 +209,15 @@ impl Default for NativeServices {
 }
 
 impl NativeServices {
-    pub(super) fn lock(&self) -> Result<MutexGuard<'_, Registry>, ServiceError> {
+    pub fn lock(&self) -> Result<MutexGuard<'_, Registry>, ServiceError> {
         self.0
             .registry
             .lock()
             .map_err(|_| ServiceError::RegistryUnavailable)
     }
 
-    pub(super) fn probe_health(&self) {
-        for kind in SERVICE_DEFINITIONS
-            .iter()
-            .map(|definition| ServiceKey(definition.name))
+    pub fn probe_health(&self) {
+        for kind in ServiceKey::ALL
         {
             let ready = health_ready(kind);
             if let Ok(mut registry) = self.lock() {
@@ -228,7 +239,7 @@ impl NativeServices {
         }
     }
 
-    pub(super) fn start_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
+    pub fn start_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
         if self.0.closing.load(Ordering::Acquire) {
             return Err(ServiceError::StateTransition("Zipeek is closing".into()));
@@ -281,7 +292,7 @@ impl NativeServices {
         self.status_blocking(service)
     }
 
-    pub(super) fn stop_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
+    pub fn stop_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
         let _ = self.status_blocking(service)?;
         {
@@ -314,7 +325,7 @@ impl NativeServices {
         self.status_blocking(service)
     }
 
-    pub(super) fn status_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
+    pub fn status_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
         let healthy = health_ready(kind);
         let candidate = Self::binary_path(kind)
@@ -412,9 +423,11 @@ impl Drop for ServicesInner {
     fn drop(&mut self) {
         if let Ok(mut registry) = self.registry.lock() {
             for (kind, mut process) in registry.processes.drain() {
-                ownership::forget(kind);
-                let _ = process.child.kill();
-                let _ = process.child.wait();
+                if process.child.kill().and_then(|_| process.child.wait()).is_ok()
+                    || matches!(process.child.try_wait(), Ok(Some(_)))
+                {
+                    ownership::forget(kind);
+                }
             }
         }
     }

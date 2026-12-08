@@ -1,5 +1,5 @@
-pub(crate) mod lobby;
-pub(crate) mod network;
-pub(crate) mod protocol;
+pub mod lobby;
+pub mod network;
+pub mod protocol;
 
 pub use lobby::NativeMultiplayer;

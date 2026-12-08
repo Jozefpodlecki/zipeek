@@ -2,8 +2,9 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 use serde::{Deserialize, Serialize};
 use zipeek_ai_client::{AiClient, AiClientError, ContextBudget, ToolMessage, ToolRole};
 use zipeek_ai_tools::{ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolRegistry, ToolSessionOptions, ToolSessionRequest};
-use zipeek_db::refinement::{Attribution, Claim, ExternalEvidence, LexicalChangeSet, RefinementRequest, WorkerConfig};
-use zipeek_lexical_sources::{Evidence, EvidenceEntry, LexicalSources, LookupRequest, Provider, register_observed_lookup_tool};
+use zipeek_db::refinement::{Attribution, Claim, ExternalEvidence, LexicalChangeSet, WorkerConfig};
+use zipeek_lexical_sources::{Evidence, EvidenceEntry, LexicalSources, LookupRequest, LookupOrigin, Provider, register_observed_lookup_tool};
+use crate::database::EntryEvidence;
 use super::{NativeRefinement, tools::register_dictionary_tools};
 
 const CONTRACT: &str = "native-lexical-refinement-1";
@@ -28,26 +29,28 @@ pub struct Proposal {
 
 #[derive(Serialize)]
 struct ResearchInput<'a> {
-    entry: &'a serde_json::Value,
+    entry: &'a EntryEvidence,
     local_evidence: Option<&'a Evidence>,
 }
 
-#[derive(Deserialize)]
-struct EntryHeader { id: u32, simplified: String, traditional: String, revision: u64 }
+fn provider_name(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Kaikki => "kaikki",
+        Provider::BaiduHanyu => "baidu_hanyu",
+    }
+}
 
-#[derive(Deserialize)]
-struct AttachedRawRecord { snapshot_id: u32, record_id: u32 }
-
-#[derive(Deserialize)]
-struct EntryEvidence { entry: EntryHeader, evidence: Vec<AttachedRawRecord>, senses: Vec<zipeek_db::refinement::SenseRevision> }
-
-fn text_enum<T: Serialize>(value: T) -> String {
-    serde_json::to_value(value).ok().and_then(|value| value.as_str().map(str::to_owned)).unwrap_or_default()
+fn origin_name(origin: LookupOrigin) -> &'static str {
+    match origin {
+        LookupOrigin::LocalIndex => "local_index",
+        LookupOrigin::Cache => "cache",
+        LookupOrigin::Remote => "remote",
+    }
 }
 
 fn provenance(evidence: &Evidence) -> ExternalEvidence {
     ExternalEvidence {
-        provider: text_enum(evidence.provider), query: evidence.query.clone(), origin: text_enum(evidence.origin),
+        provider: provider_name(evidence.provider).into(), query: evidence.query.clone(), origin: origin_name(evidence.origin).into(),
         source_sha256: evidence.source_sha256.clone(), fetched_at_unix_seconds: evidence.fetched_at_unix_seconds,
         entry_count: evidence.entries.len(), truncated: evidence.truncated,
         records: evidence.entries.iter().filter_map(|entry| match entry {
@@ -82,9 +85,9 @@ fn validate_decision(text: &str, input: &EntryEvidence, claim: &Claim) -> Result
 }
 
 pub async fn research(worker: &NativeRefinement, client: &AiClient, config: &WorkerConfig, sources: &LexicalSources, claim: &Claim) -> Result<Proposal, AiClientError> {
+    worker.control().status.stage = Some("loading_entry".into());
     let entry_id = claim.entry_id.ok_or_else(|| ai_error("Missing lexical entry"))?;
-    let raw = worker.0.database.refinement(RefinementRequest::Entry { entry_id }).await.map_err(ai_error)?;
-    let input: EntryEvidence = serde_json::from_value(raw.clone()).map_err(AiClientError::Json)?;
+    let input = worker.0.database.refinement_entry(entry_id).await.map_err(ai_error)?;
     let word = input.entry.simplified.clone();
     worker.control().status.headword = Some(word.clone());
     if input.evidence.is_empty() { return Ok(Proposal { decision: Decision::Defer { reason: "No attached raw source evidence".into() }, attribution: attribution(config, vec![]) }); }
@@ -102,7 +105,7 @@ pub async fn research(worker: &NativeRefinement, client: &AiClient, config: &Wor
     let tool_observed = observed.clone();
     let tool_worker = worker.clone();
     register_observed_lookup_tool(&mut registry, sources.clone(), move |request, result| {
-        let provider = text_enum(request.provider);
+        let provider = provider_name(request.provider);
         match result {
             None => {
                 tool_worker.control().status.tool_calls += 1;
@@ -114,9 +117,12 @@ pub async fn research(worker: &NativeRefinement, client: &AiClient, config: &Wor
             }
             Some(Err(error)) => tool_worker.event("source_unavailable", format!("{provider}: {error}")),
         }
+        if result.is_some() {
+            tool_worker.control().status.stage = Some("reasoning".into());
+        }
     })?;
     register_dictionary_tools(&mut registry, worker, claim)?;
-    let messages = vec![ToolMessage::text(ToolRole::System, INSTRUCTIONS), ToolMessage::text(ToolRole::User, serde_json::to_string(&ResearchInput { entry: &raw, local_evidence: local.as_ref() }).map_err(AiClientError::Json)?)];
+    let messages = vec![ToolMessage::text(ToolRole::System, INSTRUCTIONS), ToolMessage::text(ToolRole::User, serde_json::to_string(&ResearchInput { entry: &input, local_evidence: local.as_ref() }).map_err(AiClientError::Json)?)];
     worker.event("reasoning", format!("{} ({})", word, input.entry.traditional));
     let (_cancel, registration) = ToolCancellation::new();
     let result = ToolExecutor::new(client.clone()).run(ToolSessionRequest {
@@ -124,9 +130,10 @@ pub async fn research(worker: &NativeRefinement, client: &AiClient, config: &Wor
         limits: ToolExecutionLimits { max_rounds: 4, max_calls: 6, max_result_bytes: 32 * 1024, max_total_bytes: 128 * 1024 },
         options: ToolSessionOptions { max_completion_tokens: Some(4096.min(config.context_tokens / 3)), context_budget: Some(ContextBudget { window_tokens: config.context_tokens, reserve_tokens: 512 }), ..Default::default() },
     }, registration, tokio::time::sleep(Duration::from_secs(240)), |text| validate_decision(text, &input, claim)).await?;
+    worker.control().status.stage = Some("recording_evidence".into());
     let supplementary = observed.borrow().clone();
     for evidence in &supplementary {
-        worker.0.database.refinement(RefinementRequest::Event { claim: claim.clone(), stage: "source_provenance".into(), payload: serde_json::to_string(evidence).map_err(AiClientError::Json)? }).await.map_err(ai_error)?;
+        worker.0.database.record_refinement_event(claim, "source_provenance", serde_json::to_string(evidence).map_err(AiClientError::Json)?).await.map_err(ai_error)?;
     }
     Ok(Proposal { decision: result.value, attribution: attribution(config, supplementary) })
 }
@@ -141,7 +148,11 @@ mod tests {
 
     #[test]
     fn malformed_or_unbounded_decisions_are_rejected() {
-        let input = EntryEvidence { entry: EntryHeader { id: 1, simplified: "字".into(), traditional: "字".into(), revision: 0 }, evidence: vec![AttachedRawRecord { snapshot_id: 1, record_id: 1 }], senses: vec![] };
+        let input: EntryEvidence = serde_json::from_str(r#"{
+            "entry":{"id":1,"simplified":"字","traditional":"字","pinyin":"zì","pinyin_numeric":"zi4","kind":"word","review_status":"pending","hanzi_count":1,"character_count":1,"revision":0},
+            "evidence":[{"snapshot_id":1,"record_id":1,"raw_content":"字 字 [zi4] /character/","content_sha256":"fixture","filename":"cedict_ts.u8"}],
+            "senses":[],"forms":[],"relations":[]
+        }"#).unwrap();
         let claim = Claim { target: "entry:1".into(), entry_id: Some(1), raw: None, attempt: 1, revision: 0 };
         assert!(validate_decision(r#"{"decision":"unchanged","rationale":"supported"}"#, &input, &claim).is_ok());
         assert!(validate_decision(r#"{"decision":"unchanged","rationale":""}"#, &input, &claim).is_err());

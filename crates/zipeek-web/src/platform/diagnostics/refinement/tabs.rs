@@ -1,0 +1,47 @@
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
+use super::BUTTON;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Activity,
+    Configuration,
+    Providers,
+    Queue,
+    History,
+}
+
+impl Tab {
+    pub const fn bit(self) -> u8 {
+        1 << self as u8
+    }
+}
+
+#[derive(Properties, PartialEq)]
+pub struct Props {
+    pub selected: Tab,
+    pub onselect: Callback<Tab>,
+}
+
+#[function_component(RefinementTabs)]
+pub fn refinement_tabs(props: &Props) -> Html {
+    html! {
+        <nav aria-label="Dictionary refinement views" class="flex flex-wrap gap-2 border-b border-line pb-2">
+            {for [
+                (Tab::Activity, IconData::LUCIDE_ACTIVITY, "Activity"),
+                (Tab::Configuration, IconData::LUCIDE_SETTINGS, "Configuration"),
+                (Tab::Providers, IconData::LUCIDE_DATABASE, "Providers"),
+                (Tab::Queue, IconData::LUCIDE_LIST, "Queue"),
+                (Tab::History, IconData::LUCIDE_HISTORY, "History"),
+            ].into_iter().map(|(tab, icon, label)| {
+                let selected = props.selected == tab;
+                let onselect = props.onselect.clone();
+                html! {
+                    <button type="button" aria-pressed={selected.to_string()} class={classes!(BUTTON, selected.then_some("bg-raised"), selected.then_some("text-accent"))} onclick={Callback::from(move |_: MouseEvent| onselect.emit(tab))}>
+                        <Icon data={icon} width="18" height="18" />{label}
+                    </button>
+                }
+            })}
+        </nav>
+    }
+}

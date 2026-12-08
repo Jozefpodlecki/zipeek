@@ -55,3 +55,13 @@ This is a project-level inventory, not an exhaustive dependency bill of material
 ## Maintaining credits
 
 Add new project-level attributions here. Keep original licence texts, checksum-pinned notices and generated artifact provenance intact in their existing locations. Keep the existing in-app attribution accessible. Unverified sources remain explicitly identified; the presence of a credit is not a grant of redistribution rights.
+
+### Lucide footprints
+
+The welcome journey button includes the [Lucide footprints SVG](https://lucide.dev/icons/footprints) directly because the pinned Rust wrapper does not expose it. [Upstream licence](https://lucide.dev/license): ISC.
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

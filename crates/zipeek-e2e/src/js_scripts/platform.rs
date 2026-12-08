@@ -164,3 +164,6 @@ pub const R421_OPEN_SECOND_ZIPEEK_TAB: &str =
 
 pub const R421_CLOSE_SECOND_ZIPEEK_TAB: &str =
     include_str!("../../fixtures/browser_probes/platform/r421_close_second_zipeek_tab.js");
+
+pub const WELCOME_AMBIENT_GEOMETRY: &str =
+    include_str!("../../fixtures/browser_probes/platform/welcome_ambient_geometry.js");

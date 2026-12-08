@@ -1,6 +1,6 @@
 pub mod catalog;
 pub mod error;
-pub(crate) mod storage;
+pub mod storage;
 mod transfer;
 
 use std::{
@@ -239,9 +239,12 @@ impl NativeDownloads {
         let mut packs = Vec::new();
         for pack in &self.0.packs {
             let root = self.installed(pack);
-            let complete = pack.files.iter().all(|file| {
-                storage::regular(&root.join(&file.path)).ok().flatten() == Some(file.size)
-            });
+            let mut complete = true;
+            for file in &pack.files {
+                if storage::regular(&root.join(&file.path))? != Some(file.size) {
+                    complete = false;
+                }
+            }
             let status = statuses
                 .get(&pack.id)
                 .cloned()
@@ -281,17 +284,14 @@ impl NativeDownloads {
             .join(&pack.revision);
         let staging = storage::directory(&self.0.root, &relative)?;
         let available = fs2::available_space(&staging)?;
-        let existing: u64 = pack
-            .files
-            .iter()
-            .map(|file| {
-                storage::regular(&staging.join(&file.path))
-                    .ok()
-                    .flatten()
+        let mut existing = 0u64;
+        for file in &pack.files {
+            existing = existing.saturating_add(
+                storage::regular(&staging.join(&file.path))?
                     .unwrap_or(0)
-                    .min(file.size)
-            })
-            .sum();
+                    .min(file.size),
+            );
+        }
         if available
             < pack
                 .total()
@@ -352,6 +352,9 @@ impl NativeDownloads {
             .cancellation
             .lock()
             .map_err(|_| DownloadError::Busy)?;
+        if self.0.closing.load(Ordering::Acquire) {
+            return Err(DownloadError::Invalid("Zipeek is closing".into()));
+        }
         if !pending.is_empty() {
             return Err(DownloadError::Busy);
         }

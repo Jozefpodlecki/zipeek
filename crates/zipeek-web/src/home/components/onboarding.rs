@@ -1,16 +1,18 @@
 use crate::settings::use_preferences_service;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlInputElement;
+use web_sys::{Element, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
+use super::welcome_panel::WelcomePanel;
 use crate::appearance::Preset;
 use crate::appearance::use_appearance;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub on_enter: Callback<MouseEvent>,
+    pub on_panel: Callback<Element>,
 }
 
 #[function_component(OnboardingForm)]
@@ -83,15 +85,17 @@ pub fn onboarding_form(props: &Props) -> Html {
     };
     html! {
         <main data-onboarding-form="" class="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6">
-            <section class="flex w-full max-w-3xl flex-col gap-5 rounded-3xl border border-white/20 bg-[#161b22]/52 p-5 text-white shadow-[0_18px_64px_#10141c55] backdrop-blur-[8px] sm:p-7">
+            <WelcomePanel on_panel={props.on_panel.clone()} class={classes!("p-5", "sm:p-7")}>
                 <h1 class="text-center font-welcome-serif text-3xl font-semibold leading-tight sm:text-4xl">{"Choose your atmosphere"}</h1>
                 <div role="group" aria-label="Theme" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
                     {for Preset::ALL.into_iter().map(|preset| {
                         let chosen = *selected == preset;
                         let selected = selected.clone();
                         let error = error.clone();
+                        let preview_preset = appearance.preview_preset.clone();
                         let onclick = Callback::from(move |_: MouseEvent| {
                             selected.set(preset);
+                            preview_preset.emit(preset);
                             error.set(None);
                         });
                         let tile_classes = classes!(
@@ -139,12 +143,12 @@ pub fn onboarding_form(props: &Props) -> Html {
                     html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{message.clone()}</p> }
                 } else { Html::default() }}
                 <div class="flex justify-center">
-                    <button type="button" data-onboarding-finish="" disabled={*saving || !ready} onclick={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4f2ed] px-8 font-semibold text-[#242930] transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none">
+                    <button type="button" data-onboarding-finish="" disabled={*saving || !ready} onclick={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none">
                         {if *saving { "Saving…" } else { "Start" }}
                         <span aria-hidden="true"><Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" /></span>
                     </button>
                 </div>
-            </section>
+            </WelcomePanel>
         </main>
     }
 }

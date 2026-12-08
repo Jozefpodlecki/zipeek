@@ -85,7 +85,7 @@ pub fn handle(connection: &Connection, request: RefinementRequest) -> Result<Val
         RefinementRequest::Search { query } => Ok(json!(rows(connection,"SELECT id, simplified, traditional, pinyin_numeric, kind FROM lexical_entries WHERE simplified = $1 OR traditional = $1 ORDER BY id LIMIT 12",&[&query])?)),
         RefinementRequest::Categories { query } => Ok(json!(rows(connection,"SELECT id,slug,label,description FROM categories WHERE status = 'active' AND (contains(lower(label),lower($1)) OR contains(lower(description),lower($1))) ORDER BY id LIMIT 12",&[&query])?)),
         RefinementRequest::Grammar { query } => Ok(json!(rows(connection,"SELECT id,label,explanation FROM grammar_patterns WHERE contains(lower(label),lower($1)) OR contains(lower(explanation),lower($1)) ORDER BY id LIMIT 8",&[&query])?)),
-        RefinementRequest::History { query,state,limit } => queries::history(connection,&query,state.as_deref(),limit.min(100)),
+        RefinementRequest::History { query,state,limit,offset } => queries::history(connection,&query,state.as_deref(),limit.clamp(1,100),offset),
         RefinementRequest::Commit { claim,changes,attribution,latency_ms } => mutation::commit(connection,&claim,changes,attribution,latency_ms),
         RefinementRequest::Finish { claim,state,error,retry_after_ms,latency_ms } => transaction(connection,|| {
             claim_matches(connection,&claim)?;

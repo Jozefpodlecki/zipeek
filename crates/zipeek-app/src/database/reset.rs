@@ -2,7 +2,7 @@ use std::{fs, io::ErrorKind, path::Path};
 
 use super::NativeConnections;
 
-pub(super) fn reset_personal_database(
+pub fn reset_personal_database(
     connections: &mut Option<NativeConnections>,
     personal: Option<&Path>,
 ) -> Result<(), String> {
@@ -74,9 +74,6 @@ mod tests {
         let mut connections = Some(NativeConnections {
             dictionary: memory_connection().unwrap(),
             personal: Some(personal),
-            dictionary_writable: false,
-            dictionary_lock: None,
-            dictionary_notice: None,
         });
         reset_personal_database(&mut connections, Some(&path)).unwrap();
         assert!(connections.is_none());

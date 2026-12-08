@@ -1,5 +1,6 @@
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::performance_clock::use_performance_clock;
+use crate::platform::service_hooks::use_is_desktop;
 use crate::statistics::{LearningTargetContext, TargetSelector, TargetState};
 use animato::{Easing, Tween, Update};
 use gloo::timers::callback::Interval;
@@ -17,6 +18,7 @@ pub struct HeaderProgressProps {
 
 #[function_component(HeaderProgress)]
 pub fn header_progress(props: &HeaderProgressProps) -> Html {
+    let desktop = use_is_desktop();
     let open = use_state(|| false);
     let root = use_node_ref();
     let cap_document = use_browser_document();
@@ -159,7 +161,13 @@ pub fn header_progress(props: &HeaderProgressProps) -> Html {
                 </div>
                 }
             } else {
-                <div class="flex h-10 w-full min-w-0 items-center overflow-hidden" aria-hidden="true">{art}</div>
+                <div data-tauri-drag-region={desktop.then_some("")} class="flex h-10 w-full min-w-0 items-center overflow-hidden" aria-hidden="true">
+                    if desktop {
+                        <div class="pointer-events-none w-full">{art}</div>
+                    } else {
+                        {art}
+                    }
+                </div>
             }
         </div>
     }

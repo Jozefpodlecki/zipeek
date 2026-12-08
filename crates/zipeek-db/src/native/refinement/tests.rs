@@ -118,9 +118,15 @@ fn history_accepts_headword_and_decodes_typed_change_contract() {
     let connection = database.connection();
     let first: Claim = serde_json::from_value(claim(connection,3).unwrap()).unwrap();
     mutation::commit(connection,&first,changes(connection),attribution(),20).unwrap();
-    let history: crate::refinement::RefinementHistory = serde_json::from_value(handle(connection, RefinementRequest::History { query: "字".into(), state: None, limit: 20 }).unwrap()).unwrap();
+    let history: crate::refinement::RefinementHistory = serde_json::from_value(handle(connection, RefinementRequest::History { query: "字".into(), state: None, limit: 20, offset: 0 }).unwrap()).unwrap();
     assert_eq!(history.jobs.len(), 1);
     assert_eq!(history.attempts.len(), 1);
     assert_eq!(history.changes.len(), 1);
     assert_eq!(history.changes[0].changes.entry_id, 1);
+    assert!(!history.has_more);
+    let next: crate::refinement::RefinementHistory = serde_json::from_value(handle(connection, RefinementRequest::History { query: "字".into(), state: None, limit: 1, offset: 1 }).unwrap()).unwrap();
+    assert!(next.jobs.is_empty());
+    assert!(next.attempts.is_empty());
+    assert!(next.changes.is_empty());
+    assert!(next.events.is_empty());
 }

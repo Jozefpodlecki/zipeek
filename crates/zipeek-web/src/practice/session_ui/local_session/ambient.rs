@@ -11,11 +11,12 @@ use crate::dictionary::use_word_query_service;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
 use crate::practice::use_practice_repository;
 use crate::settings::use_preferences_service;
-use crate::shared::{AmbientField, shuffle_ambient_pool};
+use crate::shared::{AmbientField, AmbientMode, shuffle_ambient_pool};
 
 #[derive(Properties, PartialEq)]
 pub struct AmbientVocabularyProps {
     pub vocabulary: HashMap<String, String>,
+    pub panel: NodeRef,
 }
 
 const POOL_LIMIT: usize = 256;
@@ -51,7 +52,7 @@ pub fn practice_ambient_vocabulary(props: &AmbientVocabularyProps) -> Html {
     if !enabled {
         return Html::default();
     }
-    html! { <PracticeAmbientField vocabulary={props.vocabulary.clone()} /> }
+    html! { <PracticeAmbientField vocabulary={props.vocabulary.clone()} panel={props.panel.clone()} /> }
 }
 
 #[function_component(PracticeAmbientField)]
@@ -89,5 +90,5 @@ fn practice_ambient_field(props: &AmbientVocabularyProps) -> Html {
             move || cancelled.set(true)
         });
     }
-    html! { <AmbientField characters={(*characters).clone()} practice={true} /> }
+    html! { <AmbientField characters={(*characters).clone()} panel_ref={props.panel.clone()} mode={AmbientMode::Practice} /> }
 }

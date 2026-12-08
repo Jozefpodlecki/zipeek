@@ -16,7 +16,7 @@ A Mandarin Chinese dictionary and learning application for the browser and deskt
 - Explore Pinyin lessons, grammar, writing and vocabulary games.
 - Use optional local AI, speech and image services.
 
-The dictionary is read-only. Personal learning data is managed separately.
+The dictionary is read-only in browser and release builds. Debug Tauri opens the native dictionary directly in read-write mode for development refinement. Personal learning data is managed separately.
 
 ## Getting started
 
@@ -66,6 +66,8 @@ cargo make setup
 | `cargo make pack` | Package source files for handoff. |
 
 `db-full`, `db-generate`, `db-check` and the initial installation automatically invoke `db-compile`. The compiler validates current authored data on every invocation and reuses byte-identical output; changed output replaces the old artifact through a synchronized temporary sibling. Normal frontend development does not regenerate the dictionary.
+
+For a clean development dictionary, stop the app and run `cargo make db-full`, then `cargo make desktop-dev`. Generated dictionary and refinement results are disposable; there is no separate operational copy. A full desktop launch can restage the native dictionary from the generated bundle.
 
 ## Project structure
 

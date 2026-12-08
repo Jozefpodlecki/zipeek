@@ -13,9 +13,14 @@ pub fn refinement_stop(service: State<'_, NativeRefinement>) -> WorkerStatus {
 }
 
 #[command]
+pub fn refinement_worker_status(service: State<'_, NativeRefinement>) -> WorkerStatus {
+    service.worker_status()
+}
+
+#[command]
 pub async fn refinement_status(
     service: State<'_, NativeRefinement>,
-) -> Result<RefinementStatus, String> {
+) -> Result<RefinementStatus, RefinementError> {
     Ok(service.status().await)
 }
 

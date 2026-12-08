@@ -1,12 +1,13 @@
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
+use web_sys::Element;
 use yew::prelude::*;
 
 use crate::hanzi::HanziRepository;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::{use_database_status, use_dictionary};
-use crate::shared::{AmbientField, shuffle_ambient_pool};
+use crate::shared::{AmbientField, AmbientMode};
 
 #[hook]
 fn use_ambient_characters() -> UseStateHandle<Vec<String>> {
@@ -35,7 +36,7 @@ fn use_ambient_characters() -> UseStateHandle<Vec<String>> {
                         return;
                     }
                     match result {
-                        Ok(pool) => characters.set(shuffle_ambient_pool(pool)),
+                        Ok(pool) => characters.set(pool),
                         Err(error) => log::warn!("Could not load ambient Hanzi: {error}"),
                     }
                 });
@@ -46,8 +47,13 @@ fn use_ambient_characters() -> UseStateHandle<Vec<String>> {
     characters
 }
 
+#[derive(Properties, PartialEq)]
+pub struct AmbientHanziProps {
+    pub panel: Option<Element>,
+}
+
 #[function_component(AmbientHanzi)]
-pub fn ambient_hanzi() -> Html {
+pub fn ambient_hanzi(props: &AmbientHanziProps) -> Html {
     let pool = use_ambient_characters();
-    html! { <AmbientField characters={(*pool).clone()} /> }
+    html! { <AmbientField characters={(*pool).clone()} panel={props.panel.clone()} mode={AmbientMode::Welcome} /> }
 }

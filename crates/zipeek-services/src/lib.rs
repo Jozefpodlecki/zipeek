@@ -12,6 +12,7 @@ pub mod process;
 #[cfg(debug_assertions)]
 pub mod refinement;
 mod tauri;
+pub mod window;
 
 pub use tauri::{TauriError, message};
 
@@ -124,6 +125,9 @@ impl AppServices {
     }
     pub fn multiplayer(&self) -> multiplayer::MultiplayerService {
         multiplayer::MultiplayerService(self.clone())
+    }
+    pub fn window(&self) -> window::WindowService {
+        window::WindowService(self.clone())
     }
     pub fn lifecycle(&self) -> lifecycle::LifecycleService {
         lifecycle::LifecycleService(self.clone())

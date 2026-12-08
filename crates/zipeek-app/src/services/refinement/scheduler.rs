@@ -1,8 +1,8 @@
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use zipeek_ai_client::{AiClient, AiClientError, AiFailureClass};
-use zipeek_db::refinement::{Claim, JobOutcome, RefinementError, RefinementRequest, WorkerConfig, WorkerPhase};
-use super::{NativeRefinement, decode, session};
+use zipeek_db::refinement::{JobOutcome, RefinementError, WorkerConfig, WorkerPhase};
+use super::{NativeRefinement, session};
 
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 const FAILURE_LIMIT: u32 = 3;
@@ -14,7 +14,8 @@ pub async fn cancelled(receiver: &mut watch::Receiver<bool>) {
 
 pub async fn run(worker: &NativeRefinement, config: WorkerConfig, mut cancel: watch::Receiver<bool>) -> Result<(), RefinementError> {
     let database = &worker.0.database;
-    database.refinement(RefinementRequest::Initialize).await?;
+    worker.event("initializing", "Preparing persistent refinement queue");
+    database.initialize_refinement().await?;
     let client = AiClient::new(&config.endpoint, &config.model).map_err(|error| RefinementError::Invalid(error.to_string()))?;
     let sources = worker.0.sources.sources().map_err(RefinementError::Invalid)?;
     if *cancel.borrow() { return Ok(()); }
@@ -34,16 +35,19 @@ pub async fn run(worker: &NativeRefinement, config: WorkerConfig, mut cancel: wa
         let mut control = worker.control();
         if control.status.phase == WorkerPhase::Stopping { return Ok(()); }
         control.status.phase = WorkerPhase::Running;
+        control.event("running", "Initialization complete".into());
     }
     let mut consecutive_failures = 0;
     loop {
         if *cancel.borrow() { return Ok(()); }
+        worker.control().status.stage = Some("waiting_for_inference".into());
         let permit = tokio::select! {
             biased;
             _ = cancelled(&mut cancel) => return Ok(()),
             permit = worker.0.gate.background() => permit.map_err(|_| RefinementError::Unavailable)?,
         };
-        let claim: Option<Claim> = decode(database.refinement(RefinementRequest::Claim { max_attempts: 3 }).await?)?;
+        worker.control().status.stage = Some("claiming".into());
+        let claim = database.claim_refinement(3).await?;
         let Some(claim) = claim else {
             drop(permit);
             worker.event("idle", "No eligible job currently ready");
@@ -78,7 +82,7 @@ pub async fn run(worker: &NativeRefinement, config: WorkerConfig, mut cancel: wa
                     session::Decision::Change { changes } => {
                         worker.event("validation", "Applying revision-checked change set");
                         let latency_ms = elapsed_ms(started);
-                        match database.refinement(RefinementRequest::Commit { claim: claim.clone(), changes, attribution: proposal.attribution, latency_ms }).await {
+                        match database.commit_refinement(&claim, changes, proposal.attribution, latency_ms).await {
                             Ok(_) => { completed = true; Ok((JobOutcome::Completed, None)) },
                             Err(RefinementError::Invalid(message)) => Ok((JobOutcome::RetryScheduled, Some(message))),
                             Err(RefinementError::Protected | RefinementError::Conflict) => Ok((JobOutcome::Deferred, Some("Entry is protected or its revision changed".into()))),
@@ -87,7 +91,7 @@ pub async fn run(worker: &NativeRefinement, config: WorkerConfig, mut cancel: wa
                     }
                     session::Decision::Unchanged { rationale } => {
                         worker.event("unchanged", rationale.clone());
-                        database.refinement(RefinementRequest::Event { claim: claim.clone(), stage: "unchanged".into(), payload: rationale }).await?;
+                        database.record_refinement_event(&claim, "unchanged", rationale).await?;
                         Ok((JobOutcome::Completed, None))
                     }
                     session::Decision::Defer { reason } => Ok((JobOutcome::Deferred, Some(reason))),
@@ -98,13 +102,17 @@ pub async fn run(worker: &NativeRefinement, config: WorkerConfig, mut cancel: wa
                         AiFailureClass::ContextBudget | AiFailureClass::OutputLimit => JobOutcome::Deferred,
                         _ => JobOutcome::RetryScheduled,
                     };
-                    Ok((state, Some(error.to_string())))
+                    let detail = if matches!(state, JobOutcome::Interrupted) {
+                        if *cancel.borrow() { "Worker stop requested".into() } else { "Yielded to foreground inference".into() }
+                    } else { error.to_string() };
+                    Ok((state, Some(detail)))
                 }
             }
         };
         let (state, error) = outcome?;
         if !completed {
-            database.refinement(RefinementRequest::Finish { claim: claim.clone(), state, error: error.clone(), retry_after_ms: if matches!(state, JobOutcome::RetryScheduled) { 30_000 } else { 0 }, latency_ms: elapsed_ms(started) }).await?;
+            worker.control().status.stage = Some("settling".into());
+            database.finish_refinement(&claim, state, error.clone(), if matches!(state, JobOutcome::RetryScheduled) { 30_000 } else { 0 }, elapsed_ms(started)).await?;
         }
         {
             let mut control = worker.control();

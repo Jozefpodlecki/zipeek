@@ -3,7 +3,7 @@ use crate::shutdown;
 mod ai;
 mod database;
 mod error;
-pub(crate) mod file_export;
+pub mod file_export;
 mod image;
 #[cfg(debug_assertions)]
 mod lexical_sources;
@@ -76,6 +76,7 @@ pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + 
         refinement::refinement_start,
         refinement::refinement_stop,
         refinement::refinement_status,
+        refinement::refinement_worker_status,
         refinement::refinement_enqueue,
         refinement::refinement_history,
     ] }

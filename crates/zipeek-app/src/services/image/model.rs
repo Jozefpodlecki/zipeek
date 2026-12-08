@@ -3,14 +3,14 @@ use zipeek_image_server::protocol::{GenerateRequest, ImageJob, JobStatus};
 
 use super::error::ImageError;
 
-pub(super) const IMAGE_WIDTH: u32 = 512;
-pub(super) const IMAGE_HEIGHT: u32 = 512;
+pub const IMAGE_WIDTH: u32 = 512;
+pub const IMAGE_HEIGHT: u32 = 512;
 
 #[derive(Serialize)]
 pub struct StoredImage(String);
 
 impl StoredImage {
-    pub(super) fn from_job(job: &ImageJob) -> Result<Self, ImageError> {
+    pub fn from_job(job: &ImageJob) -> Result<Self, ImageError> {
         if !matches!(job.status, JobStatus::Completed) {
             return Err(ImageError::InvalidResponse("job is not complete".into()));
         }
@@ -22,12 +22,12 @@ impl StoredImage {
         Ok(Self(id))
     }
 
-    pub(super) fn id(&self) -> &str {
+    pub fn id(&self) -> &str {
         &self.0
     }
 }
 
-pub(super) fn generation_request(prompt: &str) -> Result<GenerateRequest, ImageError> {
+pub fn generation_request(prompt: &str) -> Result<GenerateRequest, ImageError> {
     let request = GenerateRequest {
         prompt: prompt.to_owned(),
         width: IMAGE_WIDTH,

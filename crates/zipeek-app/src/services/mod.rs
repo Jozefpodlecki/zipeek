@@ -1,16 +1,16 @@
-pub(crate) mod ai;
+pub mod ai;
 mod error;
 mod health;
-pub(crate) mod image;
+pub mod image;
 #[cfg(debug_assertions)]
 pub mod lexical_sources;
 #[cfg(debug_assertions)]
 pub mod refinement;
-pub(crate) mod native_http;
+pub mod native_http;
 mod ownership;
 mod process;
 mod registry;
-pub(crate) mod speech;
+pub mod speech;
 
 #[cfg(test)]
 mod tests;

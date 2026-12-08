@@ -1,5 +1,12 @@
 mod ambient_hanzi;
 pub mod daily_word_card;
+mod database_status;
+mod journey_button;
 pub mod landing;
+mod landing_content;
 mod onboarding;
+mod technical_details;
+mod welcome_background;
+mod welcome_panel;
+mod welcome_video;
 pub mod word_spotlight;

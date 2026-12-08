@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use zipeek_ai_client::{AiClientError, FunctionDefinition, ToolDefinition, ToolType};
 use zipeek_ai_tools::ToolRegistry;
-use zipeek_db::refinement::{Claim, RefinementRequest};
+use zipeek_db::refinement::Claim;
+use crate::database::ResearchQuery;
 use super::NativeRefinement;
 
 #[derive(Deserialize)]
@@ -31,13 +32,12 @@ struct TextSchema {
 }
 
 pub fn register_dictionary_tools(registry: &mut ToolRegistry, worker: &NativeRefinement, claim: &Claim) -> Result<(), AiClientError> {
-    type RequestFactory = fn(String) -> RefinementRequest;
-    let definitions: [(&str, &str, RequestFactory); 3] = [
-        ("search_lexical_entries", "Find exact written dictionary entries; returns IDs and readings.", |query| RefinementRequest::Search { query }),
-        ("search_lexical_categories", "Find active registered category IDs by English label or description. Never invent IDs.", |query| RefinementRequest::Categories { query }),
-        ("search_grammar_patterns", "Find registered grammar patterns for linguistic context.", |query| RefinementRequest::Grammar { query }),
+    let definitions: [(&str, &str, ResearchQuery); 3] = [
+        ("search_lexical_entries", "Find exact written dictionary entries; returns IDs and readings.", ResearchQuery::Entries),
+        ("search_lexical_categories", "Find active registered category IDs by English label or description. Never invent IDs.", ResearchQuery::Categories),
+        ("search_grammar_patterns", "Find registered grammar patterns for linguistic context.", ResearchQuery::Grammar),
     ];
-    for (name, description, make_request) in definitions {
+    for (name, description, kind) in definitions {
         let schema = QuerySchema { kind: "object", properties: QueryProperties { query: TextSchema { kind: "string", min_length: 1, max_length: 128 } }, required: ["query"], additional_properties: false };
         let definition = ToolDefinition { kind: ToolType::Function, function: FunctionDefinition { name: name.into(), description: description.into(), parameters: serde_json::to_value(schema).map_err(AiClientError::Json)?, strict: Some(true) } };
         let worker = worker.clone();
@@ -49,8 +49,10 @@ pub fn register_dictionary_tools(registry: &mut ToolRegistry, worker: &NativeRef
                 let Query { query } = serde_json::from_value(value).map_err(AiClientError::Json)?;
                 worker.event(name, query.clone());
                 worker.control().status.tool_calls += 1;
-                worker.0.database.refinement(RefinementRequest::Event { claim, stage: name.into(), payload: query.clone() }).await.map_err(|error| AiClientError::Message(error.to_string()))?;
-                worker.0.database.refinement(make_request(query)).await.map_err(|error| AiClientError::Message(error.to_string()))
+                worker.0.database.record_refinement_event(&claim, name, query.clone()).await.map_err(|error| AiClientError::Message(error.to_string()))?;
+                let result = worker.0.database.research_dictionary(kind, query).await.map_err(|error| AiClientError::Message(error.to_string()));
+                worker.control().status.stage = Some("reasoning".into());
+                result
             }
         })?;
     }

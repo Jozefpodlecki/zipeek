@@ -2,7 +2,7 @@ use super::registry::ServicePhase;
 use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready_at},
-    registry::{ManagedChild, ManagedProcess, SERVICE_DEFINITIONS, ServiceKey},
+    registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
 use std::{
     io::{Read, Write},
@@ -56,9 +56,7 @@ fn clearing_one_service_selection_removes_cached_paths_and_preserves_other_servi
 
 #[test]
 fn known_service_names_and_loopback_addresses() {
-    for kind in SERVICE_DEFINITIONS
-        .iter()
-        .map(|definition| ServiceKey(definition.name))
+    for kind in ServiceKey::ALL
     {
         assert_eq!(ServiceKey::parse(kind.name()), Ok(kind));
         assert!(kind.address().ip().is_loopback());

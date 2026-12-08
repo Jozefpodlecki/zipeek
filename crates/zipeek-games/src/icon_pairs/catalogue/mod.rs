@@ -62,6 +62,6 @@ const DOMAINS: &[&[IconAssociation]] = &[
     weather::ASSOCIATIONS,
 ];
 
-pub(super) fn domains() -> impl Iterator<Item = &'static [IconAssociation]> {
+fn domains() -> impl Iterator<Item = &'static [IconAssociation]> {
     DOMAINS.iter().chain(unmapped::ASSOCIATIONS).copied()
 }

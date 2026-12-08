@@ -38,7 +38,7 @@ pub enum ImageError {
 }
 
 impl ImageError {
-    pub(super) fn from_http(status: u16, bytes: &[u8]) -> Self {
+    pub fn from_http(status: u16, bytes: &[u8]) -> Self {
         let Ok(response) = serde_json::from_slice::<ImageErrorResponse>(bytes) else {
             return Self::Http(format!("Image service returned HTTP {status}"));
         };

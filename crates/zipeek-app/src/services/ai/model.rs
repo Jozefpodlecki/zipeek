@@ -14,7 +14,7 @@ pub(super) struct ChatRequest {
 }
 
 impl ChatRequest {
-    pub(super) fn new(
+    pub fn new(
         model: String,
         messages: Vec<Value>,
         response_format: Option<Value>,

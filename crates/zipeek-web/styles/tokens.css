@@ -1,5 +1,13 @@
 
 @theme {
+    --color-welcome-surface: #161b22;
+    --color-welcome-border: #ffffff33;
+    --color-welcome-action: #f4f2ed;
+    --color-welcome-action-ink: #242930;
+    --shadow-welcome-panel: 0 18px 64px #10141c55;
+    --blur-welcome-panel: 8px;
+    --text-shadow-ambient: 0 2px 14px #17212b;
+
     --animate-match-shake: match-shake 200ms ease-in-out;
     @keyframes match-shake {
         0%, 100% { transform: translateX(0); }

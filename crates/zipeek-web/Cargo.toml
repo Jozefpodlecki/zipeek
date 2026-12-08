@@ -60,6 +60,8 @@ features = [
     "ClipboardEvent",
     "CompositionEvent",
     "HtmlElement",
+    "HtmlMediaElement",
+    "HtmlVideoElement",
     "FocusOptions",
     "HtmlDialogElement",
     "HtmlInputElement",

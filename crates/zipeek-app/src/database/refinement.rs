@@ -1,0 +1,190 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use zipeek_db::refinement::{
+    Attribution, Claim, EnqueueResult, HistoryRequest, JobOutcome, LexicalChangeSet, QueueStatus,
+    RefinementError, RefinementHistory, RefinementRequest, SenseRevision,
+};
+
+use super::NativeDatabase;
+
+#[derive(Deserialize, Serialize)]
+pub struct EntryHeader {
+    pub id: u32,
+    pub simplified: String,
+    pub traditional: String,
+    pub pinyin: String,
+    pub pinyin_numeric: String,
+    pub hsk2_level: Option<u8>,
+    pub hsk3_level: Option<u8>,
+    pub frequency_rank: Option<u32>,
+    pub kind: String,
+    pub expression_subtype: Option<String>,
+    pub literal_gloss: Option<String>,
+    pub origin: Option<String>,
+    pub story: Option<String>,
+    pub review_status: String,
+    pub hanzi_count: u16,
+    pub character_count: u16,
+    pub revision: u64,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct AttachedRawRecord {
+    pub snapshot_id: u32,
+    pub record_id: u32,
+    pub source_line_number: Option<u32>,
+    pub raw_content: String,
+    pub content_sha256: String,
+    pub filename: String,
+    pub attribution: Option<String>,
+    pub license: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct LexicalForm {
+    entry_id: u32,
+    form_order: i32,
+    kind: String,
+    simplified: String,
+    traditional: String,
+    pinyin: String,
+    hsk2_level: Option<u8>,
+    hsk3_level: Option<u8>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct LexicalRelation {
+    entry_id: u32,
+    sense_id: Option<u32>,
+    relation_order: i32,
+    kind: String,
+    target_entry_id: u32,
+    target_sense_id: Option<u32>,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct EntryEvidence {
+    pub entry: EntryHeader,
+    pub evidence: Vec<AttachedRawRecord>,
+    pub senses: Vec<SenseRevision>,
+    forms: Vec<LexicalForm>,
+    relations: Vec<LexicalRelation>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct LexicalSearchResult {
+    id: u32,
+    simplified: String,
+    traditional: String,
+    pinyin_numeric: String,
+    kind: String,
+}
+
+#[derive(Deserialize, Serialize)]
+struct CategorySearchResult {
+    id: u32,
+    slug: String,
+    label: String,
+    description: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+struct GrammarSearchResult {
+    id: i32,
+    label: String,
+    explanation: Option<String>,
+}
+
+#[derive(Clone, Copy)]
+pub enum ResearchQuery {
+    Entries,
+    Categories,
+    Grammar,
+}
+
+impl NativeDatabase {
+    async fn refinement_result<T: serde::de::DeserializeOwned>(
+        &self,
+        request: RefinementRequest,
+    ) -> Result<T, RefinementError> {
+        let value = self.refinement(request).await?;
+        serde_json::from_value(value).map_err(|error| RefinementError::Database(error.to_string()))
+    }
+
+    pub async fn initialize_refinement(&self) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::Initialize).await.map(|_| ())
+    }
+
+    pub async fn refinement_queue(&self) -> Result<QueueStatus, RefinementError> {
+        self.refinement_result(RefinementRequest::Status).await
+    }
+
+    pub async fn claim_refinement(&self, max_attempts: u32) -> Result<Option<Claim>, RefinementError> {
+        self.refinement_result(RefinementRequest::Claim { max_attempts }).await
+    }
+
+    pub async fn refinement_entry(&self, entry_id: u32) -> Result<EntryEvidence, RefinementError> {
+        self.refinement_result(RefinementRequest::Entry { entry_id }).await
+    }
+
+    pub async fn enqueue_refinement(&self, entry_id: u32, priority: i32) -> Result<EnqueueResult, RefinementError> {
+        self.refinement(RefinementRequest::Prepare).await?;
+        self.refinement_result(RefinementRequest::Enqueue { entry_id, priority }).await
+    }
+
+    pub async fn refinement_history(&self, request: HistoryRequest) -> Result<RefinementHistory, RefinementError> {
+        self.refinement_result(RefinementRequest::History {
+            query: request.query,
+            state: request.state,
+            limit: request.limit,
+            offset: request.offset,
+        }).await
+    }
+
+    pub async fn record_refinement_event(&self, claim: &Claim, stage: &str, payload: String) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::Event {
+            claim: claim.clone(),
+            stage: stage.into(),
+            payload,
+        }).await.map(|_| ())
+    }
+
+    pub async fn commit_refinement(&self, claim: &Claim, changes: LexicalChangeSet, attribution: Attribution, latency_ms: u64) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::Commit {
+            claim: claim.clone(),
+            changes,
+            attribution,
+            latency_ms,
+        }).await.map(|_| ())
+    }
+
+    pub async fn finish_refinement(&self, claim: &Claim, state: JobOutcome, error: Option<String>, retry_after_ms: u64, latency_ms: u64) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::Finish {
+            claim: claim.clone(),
+            state,
+            error,
+            retry_after_ms,
+            latency_ms,
+        }).await.map(|_| ())
+    }
+
+    pub async fn research_dictionary(&self, kind: ResearchQuery, query: String) -> Result<Value, RefinementError> {
+        if query.trim().is_empty() || query.chars().count() > 128 || query.chars().any(char::is_control) {
+            return Err(RefinementError::Invalid("Research query must contain 1–128 characters without control characters".into()));
+        }
+        match kind {
+            ResearchQuery::Entries => {
+                let rows: Vec<LexicalSearchResult> = self.refinement_result(RefinementRequest::Search { query }).await?;
+                serde_json::to_value(rows)
+            }
+            ResearchQuery::Categories => {
+                let rows: Vec<CategorySearchResult> = self.refinement_result(RefinementRequest::Categories { query }).await?;
+                serde_json::to_value(rows)
+            }
+            ResearchQuery::Grammar => {
+                let rows: Vec<GrammarSearchResult> = self.refinement_result(RefinementRequest::Grammar { query }).await?;
+                serde_json::to_value(rows)
+            }
+        }.map_err(|error| RefinementError::Database(error.to_string()))
+    }
+}

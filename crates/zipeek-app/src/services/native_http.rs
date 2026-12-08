@@ -3,12 +3,12 @@ use std::str::from_utf8;
 use std::{
     io::{Read, Write},
     net::{SocketAddr, TcpStream},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const MAX_HEADERS: usize = 16 * 1024;
 
-pub(crate) fn request(
+pub fn request(
     address: SocketAddr,
     path: &str,
     method: &str,
@@ -27,13 +27,13 @@ pub(crate) fn request(
     {
         return Err("Invalid native service request".into());
     }
-    let mut socket = TcpStream::connect_timeout(&address, Duration::from_secs(5))
-        .map_err(|_| "Cannot connect to native service".to_owned())?;
+    let mut socket = TcpStream::connect_timeout(&address, timeout.min(Duration::from_secs(5)))
+        .map_err(|error| format!("Cannot connect to native service: {error}"))?;
     socket
         .set_read_timeout(Some(timeout))
         .map_err(|error| error.to_string())?;
     socket
-        .set_write_timeout(Some(Duration::from_secs(5)))
+        .set_write_timeout(Some(timeout.min(Duration::from_secs(5))))
         .map_err(|error| error.to_string())?;
     let mut headers = format!(
         "{method} {path} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n",
@@ -62,12 +62,16 @@ pub(crate) fn request(
         .write_all(payload)
         .map_err(|error| error.to_string())?;
 
+    let deadline = Instant::now() + timeout;
     let mut received = Vec::new();
     let mut chunk = [0u8; 8192];
     loop {
-        let count = socket
-            .read(&mut chunk)
-            .map_err(|_| "Native service response timed out".to_owned())?;
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err("Native service response timed out".into());
+        }
+        socket.set_read_timeout(Some(remaining)).map_err(|error| error.to_string())?;
+        let count = socket.read(&mut chunk).map_err(|error| format!("Native service response failed: {error}"))?;
         if count == 0 {
             break;
         }

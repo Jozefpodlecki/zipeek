@@ -19,12 +19,13 @@ pub struct SessionLayoutProps {
 
 #[function_component(SessionLayout)]
 pub fn session_layout(props: &SessionLayoutProps) -> Html {
+    let panel = use_node_ref();
     html! {
         <div class="relative isolate w-full">
             if let Some(vocabulary) = &props.vocabulary {
-                <PracticeAmbientVocabulary vocabulary={vocabulary.clone()} />
+                <PracticeAmbientVocabulary vocabulary={vocabulary.clone()} panel={panel.clone()} />
             }
-            <main
+            <main ref={panel}
                 data-component="local-practice-session-page"
                 data-state={props.state.as_str()}
                 class={classes!("relative", "mx-auto", "flex", "min-h-dvh", "w-full", "max-w-4xl", "flex-col", "px-3", "py-4", "sm:px-5", "sm:py-6", props.showing_summary.then_some("justify-center"))}

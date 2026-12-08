@@ -266,12 +266,22 @@ impl NativeUpdates {
         let services = app.state::<NativeServices>().inner().clone();
         services.begin_shutdown();
         let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
+        #[cfg(debug_assertions)]
+        let refinement = app.state::<crate::services::refinement::NativeRefinement>().inner().clone();
+        #[cfg(debug_assertions)]
+        refinement.begin_shutdown();
         let mut cleanup_pending = false;
         let result = async {
             tokio::time::timeout(Duration::from_secs(10), multiplayer.close_room()).await
                 .map_err(|_| "Closing multiplayer timed out")?.map_err(|e| e.to_string())?;
             let worker_services = services.clone();
-            let mut worker = tauri::async_runtime::spawn_blocking(move || worker_services.shutdown());
+            #[cfg(debug_assertions)]
+            let worker_refinement = refinement.clone();
+            let mut worker = tauri::async_runtime::spawn_blocking(move || {
+                #[cfg(debug_assertions)]
+                worker_refinement.wait_stopped();
+                worker_services.shutdown()
+            });
             let cleanup = match tokio::time::timeout(Duration::from_secs(10), &mut worker).await {
                 Ok(result) => result,
                 Err(_) => {
@@ -284,6 +294,8 @@ impl NativeUpdates {
                         let _ = worker.await;
                         if app.state::<Shutdown>().phase() == crate::shutdown::ShutdownPhase::Idle {
                             services.allow_starts();
+                            #[cfg(debug_assertions)]
+                            app.state::<crate::services::refinement::NativeRefinement>().allow_starts();
                         }
                     });
                     return Err("Stopping local services timed out. Retry installation after checking the services.".to_owned());
@@ -313,6 +325,8 @@ impl NativeUpdates {
         if result.is_err() {
             if !cleanup_pending {
                 services.allow_starts();
+                #[cfg(debug_assertions)]
+                refinement.allow_starts();
             }
             app.state::<Shutdown>().end_install();
         }

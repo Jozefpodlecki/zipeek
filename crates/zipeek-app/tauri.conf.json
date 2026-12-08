@@ -32,7 +32,10 @@
         "title": "zipeek",
         "width": 1000,
         "height": 700,
-        "maximized": true
+        "maximized": true,
+        "decorations": true,
+        "resizable": true,
+        "shadow": true
       }
     ],
     "security": {

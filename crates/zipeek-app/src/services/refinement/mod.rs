@@ -5,7 +5,7 @@ mod tools;
 
 use std::{sync::{Arc, Condvar, Mutex}, thread};
 use tokio::sync::watch;
-use zipeek_db::refinement::{EnqueueResult, HistoryRequest, QueueStatus, RefinementError, RefinementHistory, RefinementRequest, RefinementStatus, WorkerConfig, WorkerPhase, WorkerStatus};
+use zipeek_db::refinement::{EnqueueResult, HistoryRequest, RefinementError, RefinementHistory, RefinementStatus, WorkerConfig, WorkerPhase, WorkerStatus};
 
 use crate::{database::NativeDatabase, services::{ai::{NativeAi, InferenceGate}, lexical_sources::NativeLexicalSources}};
 use state::Control;
@@ -38,13 +38,20 @@ impl NativeRefinement {
         let mut control = self.control();
         if control.closing { return Err(RefinementError::Unavailable); }
         if control.active() { return Ok(control.status.clone()); }
-        NativeAi::validate_refinement_endpoint(&config.endpoint).map_err(|error| RefinementError::Invalid(error.to_string()))?;
-        if config.model.trim().is_empty() || config.model.len() > 256 || !(4096..=131072).contains(&config.context_tokens) || config.key.len() > 4096 {
+        NativeAi::validate_refinement_endpoint(&config.endpoint, &config.key).map_err(|error| RefinementError::Invalid(error.to_string()))?;
+        if config.model.trim().is_empty() || config.model.len() > 256 || !(4096..=131072).contains(&config.context_tokens) {
             return Err(RefinementError::Invalid("Configure an AI model and a context window between 4096 and 131072 tokens".into()));
         }
         let (cancel, receiver) = watch::channel(false);
-        control.status = WorkerStatus { phase: WorkerPhase::Starting, ..Default::default() };
+        control.status = WorkerStatus {
+            phase: WorkerPhase::Starting,
+            model: Some(config.model.clone()),
+            context_tokens: Some(config.context_tokens),
+            started_at_ms: Some(state::now_ms()),
+            ..Default::default()
+        };
         control.cancel = Some(cancel);
+        control.event("starting", "Worker accepted start request".into());
         let worker = self.clone();
         if let Err(error) = thread::Builder::new().name("zipeek-refinement".into()).spawn(move || {
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -52,17 +59,11 @@ impl NativeRefinement {
                 runtime.block_on(scheduler::run(&worker, config, receiver))
             })).unwrap_or_else(|_| Err(RefinementError::Database("Refinement worker panicked; interrupted claims will be recovered on restart".into())));
             let mut control = worker.control();
-            control.cancel = None;
-            control.status.phase = if result.is_ok() { WorkerPhase::Stopped } else { WorkerPhase::Failed };
-            control.status.error = result.err().map(|error| error.to_string());
-            control.status.target = None;
-            control.status.headword = None;
-            control.status.stage = None;
+            control.finish(result.err().map(|error| error.to_string()));
             worker.0.stopped.notify_all();
         }) {
-            control.cancel = None;
-            control.status.phase = WorkerPhase::Failed;
-            control.status.error = Some(error.to_string());
+            control.finish(Some(error.to_string()));
+            self.0.stopped.notify_all();
             return Err(RefinementError::Database(error.to_string()));
         }
         Ok(control.status.clone())
@@ -80,13 +81,21 @@ impl NativeRefinement {
         control.request_stop();
     }
 
+    pub fn allow_starts(&self) {
+        self.control().closing = false;
+    }
+
     pub fn wait_stopped(&self) {
         let _guard = self.0.stopped.wait_while(self.control(), |control| control.active()).unwrap_or_else(|error| error.into_inner());
     }
 
+    pub fn worker_status(&self) -> WorkerStatus {
+        self.control().status.clone()
+    }
+
     pub async fn status(&self) -> RefinementStatus {
+        let queue = self.0.database.refinement_queue().await;
         let worker = self.control().status.clone();
-        let queue = self.0.database.refinement(RefinementRequest::Status).await.and_then(decode::<QueueStatus>);
         match queue {
             Ok(queue) => RefinementStatus { worker, queue: Some(queue), queue_error: None },
             Err(error) => RefinementStatus { worker, queue: None, queue_error: Some(error.to_string()) },
@@ -95,15 +104,14 @@ impl NativeRefinement {
 
     pub async fn enqueue(&self, entry_id: u32) -> Result<EnqueueResult, RefinementError> {
         if self.control().closing { return Err(RefinementError::Unavailable); }
-        self.0.database.refinement(RefinementRequest::Prepare).await?;
-        decode(self.0.database.refinement(RefinementRequest::Enqueue { entry_id, priority: 100 }).await?)
+        self.0.database.enqueue_refinement(entry_id, 100).await
     }
 
     pub async fn history(&self, request: HistoryRequest) -> Result<RefinementHistory, RefinementError> {
-        let status: QueueStatus = decode(self.0.database.refinement(RefinementRequest::Status).await?)?;
+        let status = self.0.database.refinement_queue().await?;
         if !status.available { return Err(RefinementError::Unavailable); }
         if !status.initialized { return Ok(RefinementHistory::default()); }
-        decode(self.0.database.refinement(RefinementRequest::History { query: request.query, state: request.state, limit: request.limit }).await?)
+        self.0.database.refinement_history(request).await
     }
 
     fn event(&self, stage: &str, detail: impl Into<String>) {
@@ -111,6 +119,3 @@ impl NativeRefinement {
     }
 }
 
-fn decode<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> Result<T, RefinementError> {
-    serde_json::from_value(value).map_err(|error| RefinementError::Database(error.to_string()))
-}

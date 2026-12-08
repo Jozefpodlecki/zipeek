@@ -17,7 +17,7 @@ const CONTROL_TIMEOUT: Duration = Duration::from_secs(10);
 pub(super) struct ImageClient;
 
 impl ImageClient {
-    pub(super) fn health(&self) -> Result<ImageHealth, ImageError> {
+    pub fn health(&self) -> Result<ImageHealth, ImageError> {
         let health: ImageHealth = self.request("GET", "/health", &[], 200)?;
         if health.status != "ok" {
             return Err(ImageError::NotReady);
@@ -25,7 +25,7 @@ impl ImageClient {
         Ok(health)
     }
 
-    pub(super) fn submit(&self, request: &GenerateRequest) -> Result<ImageJob, ImageError> {
+    pub fn submit(&self, request: &GenerateRequest) -> Result<ImageJob, ImageError> {
         let payload = serde_json::to_vec(request)
             .map_err(|_| ImageError::InvalidResponse("request encoding".into()))?;
         let job: ImageJob = self.request("POST", "/v1/images", &payload, 202)?;
@@ -38,7 +38,7 @@ impl ImageClient {
         Ok(job)
     }
 
-    pub(super) fn job(&self, submitted: &ImageJob) -> Result<ImageJob, ImageError> {
+    pub fn job(&self, submitted: &ImageJob) -> Result<ImageJob, ImageError> {
         let path = format!("/v1/jobs/{}", submitted.id);
         let job: ImageJob = self.request("GET", &path, &[], 200)?;
         if job.id != submitted.id {

@@ -35,6 +35,7 @@ pub(super) struct RoomState {
 #[derive(Clone, Default)]
 pub struct NativeMultiplayer {
     pub(super) state: Arc<Mutex<RoomState>>,
+    operations: Arc<Mutex<()>>,
 }
 
 impl NativeMultiplayer {
@@ -46,8 +47,8 @@ impl NativeMultiplayer {
         if !(2..=8).contains(&max_players) {
             return Err("Room capacity must be between 2 and 8 players".into());
         }
-        let mut state = self.state.lock().await;
-        if state.status.room_id.is_some() {
+        let _operation = self.operations.lock().await;
+        if self.state.lock().await.status.room_id.is_some() {
             return Err("Close the existing room before creating another".into());
         }
         let room_id = format!("room-{:032x}", rand::random::<u128>());
@@ -59,6 +60,7 @@ impl NativeMultiplayer {
             connected_players: 1,
         };
         let network = network::host(self.state.clone(), &room_id, &title, max_players).await?;
+        let mut state = self.state.lock().await;
         state.status = RoomStatus {
             discoverable: true,
             ..status
@@ -68,6 +70,7 @@ impl NativeMultiplayer {
     }
 
     pub async fn close_room(&self) -> Result<RoomStatus, String> {
+        let _operation = self.operations.lock().await;
         let mut state = self.state.lock().await;
         let old_network = state.network.take();
         let old_client = state.client.take();
@@ -104,11 +107,12 @@ impl NativeMultiplayer {
         {
             return Err("Invalid player name".into());
         }
-        let mut state = self.state.lock().await;
-        if state.status.room_id.is_some() {
+        let _operation = self.operations.lock().await;
+        if self.state.lock().await.status.room_id.is_some() {
             return Err("Leave the current room before joining another".into());
         }
         let (endpoint, player_id) = network::join(self.state.clone(), &room, &name).await?;
+        let mut state = self.state.lock().await;
         state.status = RoomStatus {
             room_id: Some(room.room_id),
             title: Some(room.title),

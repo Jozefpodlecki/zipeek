@@ -44,7 +44,7 @@ pub struct Shutdown {
 }
 
 impl Shutdown {
-    pub(crate) fn begin_install(&self) -> Result<(), String> {
+    pub fn begin_install(&self) -> Result<(), String> {
         let phase = self
             .phase
             .lock()
@@ -55,10 +55,10 @@ impl Shutdown {
         Ok(())
     }
 
-    pub(crate) fn end_install(&self) {
+    pub fn end_install(&self) {
         self.installing.store(false, Ordering::Release);
     }
-    pub(crate) fn phase(&self) -> ShutdownPhase {
+    pub fn phase(&self) -> ShutdownPhase {
         *self.phase.lock().unwrap_or_else(|error| error.into_inner())
     }
 
@@ -110,13 +110,13 @@ fn request(app: &AppHandle) {
     }
     let app = app.clone();
     thread::spawn(move || {
-        if let Err(error) = tauri::async_runtime::block_on(multiplayer.close_room()) {
-            eprintln!("Multiplayer shutdown failed: {error}");
-        }
         let (sender, receiver) = mpsc::sync_channel(1);
         #[cfg(debug_assertions)]
         let refinement = app.state::<crate::services::refinement::NativeRefinement>().inner().clone();
         thread::spawn(move || {
+            if let Err(error) = tauri::async_runtime::block_on(multiplayer.close_room()) {
+                eprintln!("Multiplayer shutdown failed: {error}");
+            }
             #[cfg(debug_assertions)]
             refinement.wait_stopped();
             let _ = sender.send(services.shutdown());

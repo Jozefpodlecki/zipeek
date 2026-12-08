@@ -4,6 +4,7 @@ pub async fn first_visit_waits_for_database_readiness(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
+    ctx.viewport().responsive(1640, 900, false).await?;
     driver.goto(ctx.url("/")).await?;
     zipeek_e2e::page_objects::browser::remove_local_storage(driver, "zipeek.preferences.v1")
         .await?;
@@ -21,10 +22,34 @@ pub async fn first_visit_waits_for_database_readiness(
     );
     let enter = driver.query_single("[data-welcome-enter]:enabled").await?;
     zipeek_e2e::e2e_ensure!(enter.is_enabled().await?, "The entry action must become available only after dictionary validation");
+    driver.query_first("[data-welcome-ambient-hanzi] [data-ambient-glyph]").await?;
+    zipeek_e2e::e2e_ensure!(
+        driver.execute(zipeek_e2e::js_scripts::platform::WELCOME_AMBIENT_GEOMETRY, vec![]).await?.convert::<bool>()?,
+        "Welcome glyphs must occupy all eight regions without overlapping the foreground panel"
+    );
+    zipeek_e2e::e2e_ensure!(
+        driver.execute(include_str!("../../../fixtures/browser_probes/platform/ambient_dom_respawn.js"), vec![]).await?.convert::<bool>()?,
+        "Ambient respawn must replace only the completed DOM glyph"
+    );
+    zipeek_e2e::e2e_ensure!(
+        driver.execute_async(include_str!("../../../fixtures/browser_probes/platform/ambient_animation_completion.js"), vec![]).await?.convert::<bool>()?,
+        "A real CSS animation completion must respawn the glyph"
+    );
+    if ctx.browser.supports_cdp() {
+        let devtools = zipeek_e2e::ChromeDevTools::new(driver);
+        for reduced in [true, false] {
+            devtools.reduced_motion(reduced).await?;
+            zipeek_e2e::e2e_ensure!(
+                driver.execute_async(include_str!("../../../fixtures/browser_probes/platform/ambient_motion_preference.js"), vec![reduced.into()]).await?.convert::<bool>()?,
+                "Ambient field must react to live changes in the reduced-motion preference"
+            );
+        }
+    }
     ctx.checkpoint_visible("landing-entry-present", "[data-welcome-enter]")
         .await?;
     enter.click().await?;
     driver.query_single("[data-onboarding-form]").await?;
+    driver.query_single("[data-onboarding-form] [data-welcome-panel]").await?;
     let consent = driver.query_single("[data-onboarding-recording]").await?;
     zipeek_e2e::e2e_ensure!(
         !consent.is_selected().await?,
@@ -37,6 +62,15 @@ pub async fn first_visit_waits_for_database_readiness(
     driver
         .query_single("[data-onboarding-theme='jade'][aria-pressed='true']")
         .await?;
+    driver.query_single("html[data-theme-preset='jade']").await?;
+    driver.query_single("[data-onboarding-theme='midnight']").await?.click().await?;
+    driver.query_single("html[data-theme-preset='midnight']").await?;
+    driver.query_single("[data-onboarding-theme='jade']").await?.click().await?;
+    driver.query_single("html[data-theme-preset='jade']").await?;
+    zipeek_e2e::e2e_ensure!(
+        driver.execute(zipeek_e2e::js_scripts::platform::WELCOME_AMBIENT_GEOMETRY, vec![]).await?.convert::<bool>()?,
+        "Onboarding must reflow the ambient field around its larger foreground panel"
+    );
     zipeek_e2e::e2e_ensure!(
         zipeek_e2e::page_objects::browser::local_storage(driver, "zipeek.preferences.v1")
             .await?

@@ -36,12 +36,16 @@ pub(super) fn status(connection: &Connection) -> Result<Value, RefinementError> 
     Ok(json!({"available":true,"initialized":true,"states":states,"totals":totals,"rates":rates,"updates":updates,"active":active,"recent_errors":errors,"estimated_remaining_ms":null}))
 }
 
-pub(super) fn history(connection: &Connection, query: &str, state: Option<&str>, limit: u32) -> Result<Value, RefinementError> {
-    if query.len()>120 { return Err(invalid("history query exceeds 120 bytes")); }
+pub(super) fn history(connection: &Connection, query: &str, state: Option<&str>, limit: u32, offset: u32) -> Result<Value, RefinementError> {
+    if query.len() > 120 { return Err(invalid("history query exceeds 120 bytes")); }
     let state = state.map(str::to_owned);
-    let jobs = rows(connection,"SELECT j.*, e.simplified, e.traditional, e.pinyin FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ($1 = '' OR contains(j.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY j.updated_at DESC LIMIT $3",&[&query,&state,&limit])?;
-    let attempts = rows(connection,"SELECT a.* FROM lexical_refinement_attempts AS a JOIN lexical_refinement_jobs AS j ON j.target = a.target LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ($1 = '' OR contains(a.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY a.started_at DESC LIMIT 32",&[&query,&state])?;
-    let changes = rows(connection,"SELECT c.id,c.target,c.entry_id,c.previous_revision,c.new_revision,c.attribution,c.changes FROM lexical_refinement_changes AS c JOIN lexical_refinement_jobs AS j ON j.target = c.target LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ($1 = '' OR contains(c.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY c.id DESC LIMIT 32",&[&query,&state])?;
-    let events = rows(connection,"SELECT v.* FROM lexical_refinement_events AS v JOIN lexical_refinement_jobs AS j ON j.target = v.target LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ($1 = '' OR contains(v.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY v.id DESC LIMIT 64",&[&query,&state])?;
-    Ok(json!({"jobs":jobs,"attempts":attempts,"changes":changes,"events":events}))
+    let filter = "FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE j.attempts > 0 AND ($1 = '' OR contains(j.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY j.updated_at DESC, j.target ASC LIMIT $3 OFFSET $4";
+    let mut jobs = rows(connection, &format!("SELECT j.*, e.simplified, e.traditional, e.pinyin {filter}"), &[&query, &state, &(limit + 1), &offset])?;
+    let has_more = jobs.len() > limit as usize;
+    jobs.truncate(limit as usize);
+    let page = format!("WITH selected AS (SELECT j.target {filter})");
+    let attempts = rows(connection, &format!("{page} SELECT a.* FROM lexical_refinement_attempts AS a JOIN selected ON selected.target = a.target ORDER BY a.started_at DESC, a.target ASC, a.attempt DESC LIMIT 64"), &[&query, &state, &limit, &offset])?;
+    let changes = rows(connection, &format!("{page} SELECT c.id,c.target,c.entry_id,c.previous_revision,c.new_revision,c.attribution,c.changes FROM lexical_refinement_changes AS c JOIN selected ON selected.target = c.target ORDER BY c.id DESC LIMIT 64"), &[&query, &state, &limit, &offset])?;
+    let events = rows(connection, &format!("{page} SELECT v.* FROM lexical_refinement_events AS v JOIN selected ON selected.target = v.target ORDER BY v.id DESC LIMIT 128"), &[&query, &state, &limit, &offset])?;
+    Ok(json!({"jobs":jobs,"attempts":attempts,"changes":changes,"events":events,"has_more":has_more}))
 }

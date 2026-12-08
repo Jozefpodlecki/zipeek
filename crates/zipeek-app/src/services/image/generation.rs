@@ -10,7 +10,7 @@ use super::{
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 const MAX_POLLS: usize = 90;
 
-pub(super) fn generate(prompt: &str) -> Result<StoredImage, ImageError> {
+pub fn generate(prompt: &str) -> Result<StoredImage, ImageError> {
     let request = generation_request(prompt)?;
     let client = ImageClient;
     let health = client.health()?;
@@ -42,7 +42,7 @@ pub(super) fn generate(prompt: &str) -> Result<StoredImage, ImageError> {
     Err(ImageError::Timeout)
 }
 
-pub(super) fn health() -> Result<String, ImageError> {
+pub fn health() -> Result<String, ImageError> {
     Ok(ImageClient.health()?.backend)
 }
 

@@ -7,7 +7,7 @@ pub(super) enum SpeechOperation {
 }
 
 impl SpeechOperation {
-    pub(super) fn parse(value: &str) -> Result<Self, SpeechError> {
+    pub fn parse(value: &str) -> Result<Self, SpeechError> {
         match value {
             "capabilities" => Ok(Self::Capabilities),
             "tts" => Ok(Self::Tts),
@@ -16,14 +16,14 @@ impl SpeechOperation {
         }
     }
 
-    pub(super) fn method(&self) -> &'static str {
+    pub fn method(&self) -> &'static str {
         match self {
             Self::Capabilities => "GET",
             Self::Tts | Self::Stt => "POST",
         }
     }
 
-    pub(super) fn path(&self) -> &'static str {
+    pub fn path(&self) -> &'static str {
         match self {
             Self::Capabilities => "/v1/capabilities",
             Self::Tts => "/v1/tts",
@@ -31,7 +31,7 @@ impl SpeechOperation {
         }
     }
 
-    pub(super) fn request_content_type(&self) -> &'static str {
+    pub fn request_content_type(&self) -> &'static str {
         match self {
             Self::Capabilities => "text/plain",
             Self::Tts => "text/plain; charset=utf-8",
@@ -39,14 +39,14 @@ impl SpeechOperation {
         }
     }
 
-    pub(super) fn response_content_type(&self) -> &'static str {
+    pub fn response_content_type(&self) -> &'static str {
         match self {
             Self::Tts => "audio/wav",
             Self::Capabilities | Self::Stt => "text/plain",
         }
     }
 
-    pub(super) fn max_input_bytes(&self) -> usize {
+    pub fn max_input_bytes(&self) -> usize {
         match self {
             Self::Capabilities => 0,
             Self::Tts => 4096,
@@ -54,7 +54,7 @@ impl SpeechOperation {
         }
     }
 
-    pub(super) fn audio_response(&self) -> bool {
+    pub fn audio_response(&self) -> bool {
         matches!(self, Self::Tts)
     }
 }
