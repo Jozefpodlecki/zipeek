@@ -1,8 +1,11 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use super::feedback::{microphone_meter, speech_activity, speech_feedback};
 use super::state::SpeechTestPhase;
 use crate::speech::{MicrophoneStatus, SpeechError};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Properties, PartialEq)]
 pub struct SpeechDiagnosticsProps {
@@ -41,16 +44,10 @@ pub fn speech_diagnostics(props: &SpeechDiagnosticsProps) -> Html {
     };
     html! {
         <div class="flex min-w-0 flex-col gap-4 rounded-xl border border-line p-4 sm:p-5">
-            <h3 class="font-semibold">{"Microphone test"}</h3>
-            <p class="text-sm text-muted">{"Speak a short Mandarin phrase."}</p>
+            <h3 class={Typography::Heading.class()}>{"Microphone test"}</h3>
+            <p class={Typography::BodyMuted.class()}>{"Speak a short Mandarin phrase."}</p>
             <div class="mt-auto flex min-h-11 flex-wrap items-center gap-3">
-                <button type="button" data-speech-test-stt=""
-                    title={label} aria-label={label} onclick={action}
-                    disabled={busy && !recording}
-                    class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-theme-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-                >
-                    <Icon data={icon} width="18px" height="18px" />
-                </button>
+                <IconButton title={label} label={label} on_click={action} disabled={busy && !recording} class="inline-flex size-10 items-center justify-center gap-2 rounded-lg bg-brand-action font-semibold text-white transition-colors hover:brightness-110 disabled:cursor-theme-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none" data={DataAttributes::default().with("data-speech-test-stt", "")} icon={icon} width="18px" height="18px" />
                 if let SpeechTestPhase::LocalMicrophone { status: MicrophoneStatus::Recording(level), .. } = props.phase {
                     if let Some(level) = level {
                         {microphone_meter(level)}
@@ -60,9 +57,9 @@ pub fn speech_diagnostics(props: &SpeechDiagnosticsProps) -> Html {
                     {speech_activity()}
                 }
                 if busy {
-                    <button type="button" data-speech-test-cancel="" onclick={props.on_cancel.clone()} class="text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent">
+                    <Button on_click={props.on_cancel.clone()} class="text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-speech-test-cancel", "")}>
                         {"Cancel"}
-                    </button>
+                    </Button>
                 }
             </div>
             <div data-speech-stt-status="" class="min-h-10" aria-live="polite">

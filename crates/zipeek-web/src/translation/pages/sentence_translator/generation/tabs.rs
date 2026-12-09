@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -41,12 +44,11 @@ pub fn generation_tabs(props: &GenerationTabsProps) -> Html {
                 let selected = props.active == tab;
                 let class = classes!("flex", "min-w-0", "items-center", "justify-center", "flex-wrap", "gap-1", "sm:gap-2", "rounded-lg", "px-2", "py-2", "text-sm", "focus-visible:outline-accent", selected.then(|| classes!("bg-accent-soft", "text-accent")));
                 html! {
-                    <button type="button" data-generation-tab={tab.key()} aria-pressed={selected.to_string()}
-                        disabled={props.busy} {onclick} {class}>
+                    <Segment selected={selected} disabled={props.busy} on_select={onclick} class={class} data={DataAttributes::default().with("data-generation-tab", tab.key())}>
                         <Icon data={icon} width="18px" />
                         <span>{label}</span>
-                        if count > 0 { <span class="text-xs text-muted">{count}</span> }
-                    </button>
+                        if count > 0 { <span class={Typography::Caption.class()}>{count}</span> }
+                    </Segment>
                 }
             })}
         </nav>

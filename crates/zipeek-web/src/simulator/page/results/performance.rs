@@ -1,3 +1,7 @@
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::platform::performance_clock::use_performance_clock;
 use crate::simulator::task::{SimulatorStage, SimulatorTaskState, TaskPhase};
 use gloo::timers::callback::Interval;
@@ -32,7 +36,7 @@ fn execution_timings(props: &ReportTaskProps) -> Html {
     html! {
         <>
             if task.phase != TaskPhase::Idle {
-                <section class="space-y-2 rounded-lg border border-line p-3" aria-label="Execution timings">
+                <section class={PanelStyle::Compact.class()} aria-label="Execution timings">
                     {for task.timings.iter().map(|timing| timing.stage).filter(|stage| *stage != SimulatorStage::Complete && *stage != task.stage).map(|stage| html! {
                         <div class="flex items-center justify-between gap-2 text-sm"><span>{stage.label()}</span><span class="tabular-nums text-muted">{format!("{:.1}s", stage_elapsed(stage) as f64 / 1000.0)}</span></div>
                     })}
@@ -80,10 +84,10 @@ pub fn performance(props: &ReportTaskProps) -> Html {
                 </dl>
             </section>
             <section class="space-y-3 rounded-lg border border-line p-3">
-                <button type="button" onclick={toggle} aria-expanded={(*expanded).to_string()} aria-controls="simulator-performance-details" class="flex w-full items-center gap-2 text-left text-sm font-medium cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent" data-simulator-performance-toggle="">
+                <Button on_click={toggle} expanded={(*expanded).to_string()} controls="simulator-performance-details" class="flex w-full items-center gap-2 text-left text-sm font-medium cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-simulator-performance-toggle", "")}>
                     <Icon data={if *expanded { IconData::LUCIDE_CHEVRON_DOWN } else { IconData::LUCIDE_CHEVRON_RIGHT }} width="16px" height="16px" />
                     {"Technical details"}
-                </button>
+                </Button>
                 <div id="simulator-performance-details" hidden={!*expanded} class="space-y-3">
                     if *expanded {
                         if task.worker_metrics.is_some() {
@@ -107,7 +111,7 @@ struct WorkerMetricsProps {
 #[function_component(WorkerMetrics)]
 fn worker_metrics(props: &WorkerMetricsProps) -> Html {
     let Some(metrics) = props.task.worker_metrics else {
-        return html! {<p class="text-sm text-muted">{"Browser worker measurements unavailable."}</p>};
+        return html! {<p class={Typography::BodyMuted.class()}>{"Browser worker measurements unavailable."}</p>};
     };
     let fallback_reason = metrics.last_arrow_fallback.map(|reason| match reason {
         ArrowFallbackReason::Budget { bytes } => format!("{} ({bytes} bytes)", reason.label()),
@@ -124,11 +128,11 @@ fn worker_metrics(props: &WorkerMetricsProps) -> Html {
         )
     };
     html! {
-        <section class="space-y-2 rounded-lg border border-line p-3" data-simulator-worker-metrics="">
-            <h4 class="text-sm font-semibold">{if props.ingestion { "Ingestion transport" } else { "DuckDB workers" }}</h4>
+        <section class={PanelStyle::Compact.class()} data-simulator-worker-metrics="">
+            <h4 class={Typography::SmallHeading.class()}>{if props.ingestion { "Ingestion transport" } else { "DuckDB workers" }}</h4>
             if props.ingestion {
                 if let Some(reason) = fallback_reason {
-                    <p class="text-sm text-muted">{format!("Latest encoder fallback: {reason}")}</p>
+                    <p class={Typography::BodyMuted.class()}>{format!("Latest encoder fallback: {reason}")}</p>
                 }
             }
             <dl class="grid grid-cols-2 gap-2 text-sm">
@@ -149,7 +153,7 @@ fn worker_metrics(props: &WorkerMetricsProps) -> Html {
                     <><dt class="text-muted">{label}</dt><dd class="tabular-nums">{value}</dd></>
                 })}
             </dl>
-            if props.ingestion { <p class="text-xs text-muted">{"Planned parameter bytes are estimates, excluding retries and projections. Arrow bytes count encoded groups, including failed attempts; neither measures WASM heap usage."}</p> }
+            if props.ingestion { <p class={Typography::Caption.class()}>{"Planned parameter bytes are estimates, excluding retries and projections. Arrow bytes count encoded groups, including failed attempts; neither measures WASM heap usage."}</p> }
         </section>
     }
 }
@@ -159,7 +163,7 @@ fn responsiveness(props: &ReportTaskProps) -> Html {
     let metrics = &props.task.responsiveness;
     html! {
         <section class="space-y-3 rounded-lg border border-line p-3" data-simulator-responsiveness="">
-            <h4 class="text-sm font-semibold">{"UI responsiveness"}</h4>
+            <h4 class={Typography::SmallHeading.class()}>{"UI responsiveness"}</h4>
             <dl class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
                 {for [
                     ("Delayed heartbeats", metrics.heartbeat_delays.to_string()),
@@ -189,7 +193,7 @@ fn responsiveness(props: &ReportTaskProps) -> Html {
                     })}
                 </div>
             }
-            <p class="text-xs text-muted">{"Foreground heartbeat excess over 100 ms and named synchronous operations of at least 50 ms. The last 32 samples are retained. Heartbeat delays can overlap measured work; they are not browser Long Tasks or proof of a specific cause. Stage, batch and percentage reflect the last published progress. Batch counts include study-set imports. Progress updates are reducer events, not renders."}</p>
+            <p class={Typography::Caption.class()}>{"Foreground heartbeat excess over 100 ms and named synchronous operations of at least 50 ms. The last 32 samples are retained. Heartbeat delays can overlap measured work; they are not browser Long Tasks or proof of a specific cause. Stage, batch and percentage reflect the last published progress. Batch counts include study-set imports. Progress updates are reducer events, not renders."}</p>
         </section>
     }
 }

@@ -13,6 +13,6 @@ The packaged dictionary is read-only. Personal preferences and collections are s
 
 ## Running locally
 
-Follow the root repository README for prerequisites. A source archive does not contain every generated asset. Compile the curated lexical data and generate the database using [regeneration](../dictionary-data/schema/regeneration.md), then complete the web setup and start the application with `cargo make web-dev`.
+If you are using a deployed application, you do not need to install the developer tools. To build or run a source checkout, follow [local development](local-development.md). A source archive does not include every generated asset; the setup guide explains how to prepare them.
 
-For development see [architecture](../architecture/architecture.md), [testing](../testing-quality/acceptance/testing.md) and [Current state](../project-management/current.md).
+See [personal data storage](../dictionary-data/personal/personal-data-storage.md) before transferring learning data or switching browser origins. The [documentation index](../README.md) is the complete starting point, and the [command reference](../build-deployment/commands.md) is intended for developers, not learners.

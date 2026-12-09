@@ -4,11 +4,13 @@ Workspace architecture overview. Current package membership must be confirmed ag
 
 ## Workspace
 
+See the [crate responsibility register](crate-responsibilities.md) for every member’s ownership, exclusions, dependency declarations, feature contracts, platform resources and remaining work.
+
 The root Cargo workspace contains:
 
 | Package | Role |
 | --- | --- |
-| `zipeek-web` | Yew CSR application, router, shell, components, browser services and orchestration |
+| `zipeek-web` | Yew CSR application, router, shell, components, context hooks and remaining application orchestration |
 | `zipeek-games` | Game feature Yew components, game engines and semantic icon catalogues; application services injected through typed adapters |
 | `zipeek-core` | Shared vocabulary and learning-material types, validated sentence content, revisioned collections and deterministic round-domain primitives |
 | `zipeek-exercises` | Practice definitions, material capabilities and planning, validated setup drafts and pure exercise/session domains |
@@ -24,7 +26,12 @@ The root Cargo workspace contains:
 | `zipeek-data-compiler` | Strict JSONL validation, source coverage audit, Protobuf compilation and export |
 | `zipeek-assets` | Database-independent acquisition, source verification, stroke/decomposition parsing and recorded audio preparation |
 | `zipeek-db-gen` | Standalone native generator for the read-only DuckDB dictionary and manifest |
-| `zipeek-ui`, `zipeek-browser` | UI and browser-specific reusable functionality |
+| `zipeek-ui` | Shared UI components and semantic presentation styles |
+| `zipeek-browser` | Browser capabilities, resource lifecycle primitives, HTTP/static assets, audio and speech recognition, file export, events and broadcast channels, frame scheduling, clocks, OPFS/Web Locks, storage generation and scoped object URLs |
+| `zipeek-services` | Runtime-dependent typed repository execution, desktop service bridge, documents, recorded audio, image and health clients |
+| `zipeek-application` | Portable preferences and backup contracts, Practice sessions and observations, evidence encoding and submission sequencing, notification state and subscriptions, speech policy and catalogue, cooperative simulation generation and Statistics projections |
+| `zipeek-native` | Native downloads, sidecar registry, process ownership, health, provider clients, multiplayer, database worker/FTS and debug refinement; no Tauri handles |
+| `zipeek-app` | Tauri host, commands, composition, database/refinement adapters and updater |
 | `zipeek-hanzi-writing` | Pure Hanzi stroke/ink geometry |
 | `zipeek-themes` | Theme providers and resolution |
 | `zipeek-e2e` | Managed Chrome E2E harness, scenarios and in-process Rust AI fixture |
@@ -34,7 +41,13 @@ The root Cargo workspace contains:
 
 The WASM-only `zipeek-pedagogy-worker` library owns the independently compiled worker runtime and automatic `#[wasm_bindgen(start)]` initialization and typed readiness notification. The typed wire contract and recognition algorithms belong to `zipeek-pedagogy`; `zipeek-browser` owns the persistent request client. The application-scoped analysis provider in Statistics subscribes to committed learning notifications, respects learning-recording consent, coalesces refreshes, pauses during simulation, and terminates obsolete workers. It reads committed recognition observations through the existing personal database service; the worker never opens the database or writes authoritative learning projections.
 
-Other workspace members include `zipeek-services`, `zipeek-app`, `zipeek-simulator`, `zipeek-geo-assets`, `zipeek-docs`, `zipeek-pedagogy`, `zipeek-tts-stt` and `zipeek-tts-stt-client`. `Cargo.toml` is authoritative for current members. Tool/version pins are enforced by manifests and lockfiles, not historical documentation.
+Other workspace members include `zipeek-simulator`, `zipeek-geo-assets`, `zipeek-docs`, `zipeek-pedagogy`, `zipeek-tts-stt` and `zipeek-tts-stt-client`. `Cargo.toml` is authoritative for current members. Tool/version pins are enforced by manifests and lockfiles, not historical documentation.
+
+## Capability boundaries (R818 WIP)
+
+The default build retains the current capability set. Browser and services features group the newly separated capabilities; application features select portable domains and native download and service families are target-specific. Base services still include the desktop bridge and database adapter. The reduced feature combinations and native/WASM builds have not been compiler-verified. Product-level route and distribution gating is not introduced in this checkpoint.
+
+Practice session transitions, evidence encoding and stale-write checks now belong to application; browser locking, durable storage and evidence submission orchestration remain in web. Native sidecar registry and process lifecycle belong to native; Tauri host composition remains in app. Speech catalogue ranking and provider policy are portable application logic while recognition is browser infrastructure. Learning history repository execution belongs to services. A separate speech crate is deferred until the remaining provider-independent boundary is established.
 
 ## Dictionary artifact boundary
 
@@ -44,7 +57,7 @@ The native data compiler separates mandatory lexical acquisition from independen
 
 ## Native lexical evidence boundary
 
-`zipeek-lexical-sources` owns typed remote/source DTOs, permission-controlled Baidu lookup/cache and bounded disk-backed Kaikki lookup. Kaikki index headers and matching record DTOs are separate: the index retains sorted headword hashes and byte offsets, not a second in-memory dictionary. Its lookup returns typed, bounded evidence and distinguishes explicit Mandarin from unqualified Mandarin candidates. Baidu keeps its complete cached response opaque and decodes known fields into typed DTOs; transport and cache persistence are separate from projection. The desktop service and existing AI tool adapter share the same read-only provider API. Neither the providers nor the lookup tool mutate lexical tables or learning data. Remote Baidu use is disabled by default and subject to provider permission. See [native lexical sources](../../crates/zipeek-lexical-sources/README.md) for configuration, cache and index contracts and verification limitations.
+`zipeek-lexical-sources` owns typed remote/source DTOs, permission-controlled Baidu lookup/cache and bounded disk-backed Kaikki lookup. Kaikki index headers and matching record DTOs are separate: the index retains sorted headword hashes and byte offsets, not a second in-memory dictionary. Its lookup returns typed, bounded evidence and distinguishes explicit Mandarin from unqualified Mandarin candidates. Baidu keeps its complete cached response opaque and decodes known fields into typed DTOs; transport and cache persistence are separate from projection. The desktop service and existing AI tool adapter share the same read-only provider API. Neither the providers nor the lookup tool mutate lexical tables or learning data. Remote Baidu use is disabled by default and subject to provider permission. See native lexical sources (`crates/zipeek-lexical-sources/README.md`) for configuration, cache and index contracts and verification limitations.
 
 ## Courses material ownership
 

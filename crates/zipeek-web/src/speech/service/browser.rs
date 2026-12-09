@@ -10,9 +10,9 @@ use super::{
     SpeechError,
     state::{PlaybackTicket, SpeechState},
 };
-use crate::shared::notifications::SpeechNotification;
-use crate::shared::notifications::SpeechNotifications;
-use crate::speech::{NoSpeechProvider, SpeechOperation};
+use zipeek_application::notifications::SpeechNotification;
+use zipeek_application::notifications::SpeechNotifications;
+use zipeek_application::speech::{NoSpeechProvider, SpeechOperation};
 
 struct BrowserSpeechSession {
     utterance: SpeechSynthesisUtterance,

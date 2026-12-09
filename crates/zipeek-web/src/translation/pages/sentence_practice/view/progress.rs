@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use super::super::state::TranslationController;
 use yew::prelude::*;
 
@@ -32,13 +33,13 @@ pub fn render(state: &TranslationController) -> Html {
             </span>
         </div>
         <p
-            class="text-sm text-muted"
+            class={Typography::BodyMuted.class()}
         >
             {"Sentence generation uses words from the selected source. HSK and saved sets are read from the installed local dictionary."}
         </p>
         <p
             data-translation-progress=""
-            class="text-sm font-semibold"
+            class={Typography::SmallHeading.class()}
         >
             {round_limit_status}
         </p>

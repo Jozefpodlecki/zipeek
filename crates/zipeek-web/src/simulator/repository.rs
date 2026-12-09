@@ -1,18 +1,6 @@
 use crate::platform::database::hooks::use_dictionary;
-mod catalogue;
 
-pub use catalogue::*;
-
-use crate::platform::database::queries::Database;
-
-#[derive(Clone, PartialEq)]
-pub struct SimulatorRepository(Database);
-
-impl SimulatorRepository {
-    pub fn new(database: &Database) -> Self {
-        Self(database.clone())
-    }
-}
+pub use zipeek_services::simulation::*;
 
 #[yew::hook]
 pub fn use_simulator_repository() -> SimulatorRepository {

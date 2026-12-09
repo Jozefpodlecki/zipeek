@@ -1,4 +1,4 @@
-use crate::statistics::LearningClock;
+use zipeek_browser::time::LearningClock;
 use chrono::{Datelike, Duration, NaiveDate, Utc};
 use std::rc::Rc;
 use yew::Reducible;

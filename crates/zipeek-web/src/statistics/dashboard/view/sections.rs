@@ -1,4 +1,8 @@
-use super::super::{grammar_catalogue::GrammarCatalogueExplorer, records::SectionPayload};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::button::{Button, IconButton};
+use super::super::grammar_catalogue::GrammarCatalogueExplorer;
+use zipeek_application::statistics::SectionPayload;
 use super::CONTROL;
 use super::{
     CARD,
@@ -59,16 +63,16 @@ pub fn statistics_section(props: &SectionProps) -> Html {
             <section class={CARD}><TargetSelector /></section>
             <div class="grid items-start gap-4 2xl:grid-cols-2"><ActivityChart timeline={data.activity.clone()} /><RecognitionSummary distribution={data.recognition.clone()} /></div>
             <section class={classes!(CARD, "flex", "items-center", "gap-3")}>
-                <div class="min-w-0 flex-1"><h2 class="font-semibold">{"Recall review"}</h2><p class="text-sm text-muted">{if review_count > 0 { format!("{review_count} words with unresolved recall mistakes") } else { "Inspect available review evidence.".into() }}</p></div>
+                <div class="min-w-0 flex-1"><h2 class={Typography::Heading.class()}>{"Recall review"}</h2><p class={Typography::BodyMuted.class()}>{if review_count > 0 { format!("{review_count} words with unresolved recall mistakes") } else { "Inspect available review evidence.".into() }}</p></div>
                 if review_count >= MIN_PRACTICE_WORDS {
-                    <button type="button" onclick={start_review.clone()} title="Start recall review" aria-label="Start recall review" class="grid size-10 place-items-center rounded-lg bg-brand-action text-white"><Icon data={IconData::LUCIDE_PLAY} width="20px" height="20px" /></button>
+                    <IconButton on_click={start_review.clone()} title="Start recall review" label="Start recall review" class="grid size-10 place-items-center rounded-lg bg-brand-action text-white" icon={IconData::LUCIDE_PLAY} width="20px" height="20px" />
                 } else {
-                    <button type="button" class={CONTROL} onclick={{let callback = props.on_section.clone(); Callback::from(move |_: MouseEvent| callback.emit(DashboardTab::Review))}}>{"Review"}</button>
+                    <Button class={CONTROL} on_click={{let callback = props.on_section.clone(); Callback::from(move |_: MouseEvent| callback.emit(DashboardTab::Review))}}>{"Review"}</Button>
                 }
             </section>
         </> },
         DashboardTab::Activity => {
-            html! { <><ActivityChart timeline={data.activity.clone()} /><section class={CARD}><h2 class="font-semibold">{"Exercise activity"}</h2><div class="mt-3 divide-y divide-line">{for data.exercises.iter().map(|row| html! { <div key={row.name.clone()} class="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{exercise_title(&row.name)}</span><span class="text-xs text-muted">{format!("{} attempts ? {} assessed ? {} correct",row.attempts,row.assessed,row.correct)}</span></div> })}</div></section></> }
+            html! { <><ActivityChart timeline={data.activity.clone()} /><section class={CARD}><h2 class={Typography::Heading.class()}>{"Exercise activity"}</h2><div class="mt-3 divide-y divide-line">{for data.exercises.iter().map(|row| html! { <div key={row.name.clone()} class="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{exercise_title(&row.name)}</span><span class={Typography::Caption.class()}>{format!("{} attempts ? {} assessed ? {} correct",row.attempts,row.assessed,row.correct)}</span></div> })}</div></section></> }
         }
         DashboardTab::Vocabulary
         | DashboardTab::Characters
@@ -89,9 +93,9 @@ pub fn statistics_section(props: &SectionProps) -> Html {
                 html! { <EvidenceTable key={props.query.tab.key()} items={data.items.clone()} {review} /> }
             };
             html! { <>
-                if props.query.tab == DashboardTab::Grammar { <GrammarCatalogueExplorer /><p class="text-xs text-muted">{"Grammar observations are separate from verified grammar mastery."}</p> }
+                if props.query.tab == DashboardTab::Grammar { <GrammarCatalogueExplorer /><p class={Typography::Caption.class()}>{"Grammar observations are separate from verified grammar mastery."}</p> }
                 {table}
-                if !data.sets.is_empty() { <details class={CARD}><summary class="cursor-theme-pointer text-sm font-semibold">{"Study-set acquisitions in this period"}</summary><ul class="mt-3 space-y-2 text-sm text-muted">{for data.sets.iter().map(|set| html!{<li key={set.set_id.clone()}>{format!("{} ? {} {} items",set.title,set.item_count,set.set_kind)}</li>})}</ul></details> }
+                if !data.sets.is_empty() { <DisclosurePanel class={CARD} summary_class="cursor-theme-pointer text-sm font-semibold" summary={html! {{"Study-set acquisitions in this period"}}}><ul class="mt-3 space-y-2 text-sm text-muted">{for data.sets.iter().map(|set| html!{<li key={set.set_id.clone()}>{format!("{} ? {} {} items",set.title,set.item_count,set.set_kind)}</li>})}</ul></DisclosurePanel> }
             </> }
         }
         DashboardTab::History => html! {
@@ -101,13 +105,13 @@ pub fn statistics_section(props: &SectionProps) -> Html {
                 revision={props.learning_revision} refresh={props.query.revision} busy={props.busy} />
         },
         DashboardTab::Skills => {
-            html! { <section class={CARD} data-stats-skills=""><h2 class="font-semibold">{"Recorded capabilities"}</h2><p class="mt-1 text-xs text-muted">{"Coverage and correctness describe saved observations. Missing evidence remains unassessed."}</p><div class="mt-4 grid gap-3 sm:grid-cols-2">{for data.skills.iter().map(|row| html! { <article key={row.name.clone()} class="rounded-xl border border-line bg-raised p-4"><h3 class="text-sm font-medium">{human_name(&row.name)}</h3><p class="mt-3 text-2xl font-semibold tabular-nums">{row.items}<span class="ml-2 text-xs font-normal text-muted">{"items with evidence"}</span></p><p class="mt-2 text-xs text-muted">{format!("{} observations ? {} correct",row.observations,row.correct)}</p></article> })}</div>if data.skills.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No item-specific capability evidence recorded."}</p> }</section> }
+            html! { <section class={CARD} data-stats-skills=""><h2 class={Typography::Heading.class()}>{"Recorded capabilities"}</h2><p class="mt-1 text-xs text-muted">{"Coverage and correctness describe saved observations. Missing evidence remains unassessed."}</p><div class="mt-4 grid gap-3 sm:grid-cols-2">{for data.skills.iter().map(|row| html! { <article key={row.name.clone()} class="rounded-xl border border-line bg-raised p-4"><h3 class="text-sm font-medium">{human_name(&row.name)}</h3><p class="mt-3 text-2xl font-semibold tabular-nums">{row.items}<span class="ml-2 text-xs font-normal text-muted">{"items with evidence"}</span></p><p class="mt-2 text-xs text-muted">{format!("{} observations ? {} correct",row.observations,row.correct)}</p></article> })}</div>if data.skills.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No item-specific capability evidence recorded."}</p> }</section> }
         }
         DashboardTab::Games => {
-            html! { <section class={CARD}><h2 class="font-semibold">{"Recorded games"}</h2><p class="mt-1 text-xs text-muted">{"Game scores describe completed rounds. They do not establish item recognition."}</p><div class="mt-4 divide-y divide-line">{for data.games.iter().map(|row| html!{<article key={row.name.clone()} class="flex flex-wrap justify-between gap-3 py-3 text-sm"><h3>{human_name(&row.name)}</h3><p class="text-xs text-muted">{format!("{} sessions ? {} rounds ? {} correct",row.sessions,row.rounds,row.correct)}</p></article>})}</div>if data.games.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No games recorded in this period."}</p> }</section> }
+            html! { <section class={CARD}><h2 class={Typography::Heading.class()}>{"Recorded games"}</h2><p class="mt-1 text-xs text-muted">{"Game scores describe completed rounds. They do not establish item recognition."}</p><div class="mt-4 divide-y divide-line">{for data.games.iter().map(|row| html!{<article key={row.name.clone()} class="flex flex-wrap justify-between gap-3 py-3 text-sm"><h3>{human_name(&row.name)}</h3><p class={Typography::Caption.class()}>{format!("{} sessions ? {} rounds ? {} correct",row.sessions,row.rounds,row.correct)}</p></article>})}</div>if data.games.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No games recorded in this period."}</p> }</section> }
         }
         DashboardTab::Insights => {
-            html! { <><section class={CARD}><h2 class="font-semibold">{"Evidence insights"}</h2><p class="mt-3 text-sm">{format!("{} active days and {} assessed attempts in this period.",data.overview.active_days,data.overview.assessed)}</p><p class="mt-2 text-sm text-muted">{if data.overview.assessed == 0 { "Correctness is unknown because no assessed attempts were recorded.".into() } else { format!("{} of {} assessed attempts were correct. This describes recorded outcomes, not mastery.",data.overview.correct,data.overview.assessed) }}</p><p class="mt-2 text-xs text-muted">{format!("{} capabilities have item evidence. Unrecorded capabilities remain unassessed.",data.skills.len())}</p></section><ActivityChart timeline={data.activity.clone()} /><RecognitionSummary distribution={data.recognition.clone()} /></> }
+            html! { <><section class={CARD}><h2 class={Typography::Heading.class()}>{"Evidence insights"}</h2><p class="mt-3 text-sm">{format!("{} active days and {} assessed attempts in this period.",data.overview.active_days,data.overview.assessed)}</p><p class="mt-2 text-sm text-muted">{if data.overview.assessed == 0 { "Correctness is unknown because no assessed attempts were recorded.".into() } else { format!("{} of {} assessed attempts were correct. This describes recorded outcomes, not mastery.",data.overview.correct,data.overview.assessed) }}</p><p class="mt-2 text-xs text-muted">{format!("{} capabilities have item evidence. Unrecorded capabilities remain unassessed.",data.skills.len())}</p></section><ActivityChart timeline={data.activity.clone()} /><RecognitionSummary distribution={data.recognition.clone()} /></> }
         }
     };
     html! { <div class="space-y-4">

@@ -3,7 +3,7 @@ use yew::Reducible;
 use zipeek_core::{Hsk3Level, HskLevel, Word, WordId};
 
 use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RecordingId(pub(super) u64);

@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -38,21 +41,15 @@ pub fn recording_panel(props: &RecordingPanelProps) -> Html {
                 }
             </div>
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <button type="button" data-record-microphone="" disabled={state.target().is_none() || state.playback != Playback::None || state.stage == RecordingStage::Recognizing} onclick={props.on_record.clone()} aria-label={if state.stage == RecordingStage::Recording {"Stop recording and recognize"} else {"Start recording"}} title={if state.stage == RecordingStage::Recording {"Stop and recognize"} else {"Record"}} class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-brand-action text-white disabled:opacity-40">
-                    <Icon data={if state.stage == RecordingStage::Recording {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_MIC}} width="20px" height="20px" />
-                </button>
+                <IconButton disabled={state.target().is_none() || state.playback != Playback::None || state.stage == RecordingStage::Recognizing} on_click={props.on_record.clone()} label={if state.stage == RecordingStage::Recording {"Stop recording and recognize"} else {"Start recording"}} title={if state.stage == RecordingStage::Recording {"Stop and recognize"} else {"Record"}} class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-brand-action text-white disabled:opacity-40" data={DataAttributes::default().with("data-record-microphone", "")} icon={if state.stage == RecordingStage::Recording {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_MIC}} width="20px" height="20px" />
                 if props.has_recording {
-                    <button type="button" data-record-replay="" onclick={props.on_replay.clone()} disabled={state.stage != RecordingStage::Idle || state.playback == Playback::Reference} aria-label={if state.playback == Playback::Recording {"Stop your recording"} else {"Play your recording"}} title={if state.playback == Playback::Recording {"Stop your recording"} else {"Play your recording"}} class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40">
-                        <Icon data={if state.playback == Playback::Recording {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" />
-                    </button>
+                    <IconButton on_click={props.on_replay.clone()} disabled={state.stage != RecordingStage::Idle || state.playback == Playback::Reference} label={if state.playback == Playback::Recording {"Stop your recording"} else {"Play your recording"}} title={if state.playback == Playback::Recording {"Stop your recording"} else {"Play your recording"}} class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40" data={DataAttributes::default().with("data-record-replay", "")} icon={if state.playback == Playback::Recording {IconData::LUCIDE_SQUARE} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" />
                 }
                 if props.has_recording {
-                    <button type="button" onclick={props.on_download.clone()} disabled={state.stage != RecordingStage::Idle} aria-label="Download your recording as WAV" title="Download your recording (WAV)" class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40">
-                        <Icon data={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
-                    </button>
+                    <IconButton on_click={props.on_download.clone()} disabled={state.stage != RecordingStage::Idle} label="Download your recording as WAV" title="Download your recording (WAV)" class="inline-flex h-12 w-12 items-center justify-center rounded-lg border border-line disabled:opacity-40" icon={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
                 }
                 if state.playback != Playback::None || state.stage != RecordingStage::Idle {
-                    <button type="button" onclick={props.on_cancel.clone()} class="min-h-10 rounded-lg border border-line px-4 text-sm font-semibold">{"Cancel"}</button>
+                    <Button on_click={props.on_cancel.clone()} class="min-h-10 rounded-lg border border-line px-4 text-sm font-semibold">{"Cancel"}</Button>
                 }
             </div>
             if let Some(message) = props.error.as_ref() {
@@ -62,7 +59,7 @@ pub fn recording_panel(props: &RecordingPanelProps) -> Html {
                 </p>
             }
             if state.stage == RecordingStage::Recognizing {
-                <p class="text-xs text-muted" role="status">{"Transcribing..."}</p>
+                <p class={Typography::Caption.class()} role="status">{"Transcribing..."}</p>
             }
         </section>
     }

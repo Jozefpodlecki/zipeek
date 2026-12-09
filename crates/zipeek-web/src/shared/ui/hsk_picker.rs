@@ -1,3 +1,4 @@
+use zipeek_ui::layout::FlowStyle;
 use crate::practice::SetupChoice;
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
@@ -37,7 +38,7 @@ pub fn hsk_picker(props: &HskPickerProps) -> Html {
                 })}
             </div>
             <div
-                class="flex flex-wrap gap-2"
+                class={FlowStyle::WrappingRow.class()}
             >
                 {for levels.iter().copied().map(|level| {
                     let label = level.label();

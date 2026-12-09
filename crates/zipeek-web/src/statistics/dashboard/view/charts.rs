@@ -1,5 +1,10 @@
-use super::super::activity::{ActivityGrouping, ActivityTimeline};
-use super::super::recognition::RecognitionDistribution;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::layout::SectionHeader;
+use zipeek_ui::navigation::Segment;
+use zipeek_application::statistics::{ActivityGrouping, ActivityTimeline};
+use zipeek_application::statistics::RecognitionDistribution;
 use super::{CARD, CONTROL};
 use yew::prelude::*;
 
@@ -20,14 +25,14 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
     let grouping = use_state(move || initial);
     let series = props.timeline.series(*grouping);
     html! { <section class={CARD} data-stats-activity-chart="">
-        <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="font-semibold">{"Activity over time"}</h2><p class="mt-1 text-xs text-muted">{"Practice sessions and games by recorded learner date"}</p></div>
+        <SectionHeader title="Activity over time" description="Practice sessions and games by recorded learner date">
             <div class="flex gap-1" aria-label="Activity grouping">{for ActivityGrouping::ALL.map(|value| {
                 let selected = *grouping == value;
                 let grouping = grouping.clone();
                 let select = Callback::from(move |_: MouseEvent| grouping.set(value));
-                html! { <button type="button" class={CONTROL} aria-pressed={selected.to_string()} onclick={select}>{value.label()}</button> }
+                html! { <Segment class={CONTROL} selected={selected} on_select={select}>{value.label()}</Segment> }
             })}</div>
-        </div>
+        </SectionHeader>
         if series.points.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No recorded Practice sessions or games in this period."}</p> }
         if !series.points.is_empty() {
             <svg viewBox={format!("0 0 {} 100", series.points.len())} preserveAspectRatio="none" class="mt-5 block h-32 w-full text-accent" role="img" aria-label="Recorded Practice and game sessions by interval; exact values below">
@@ -48,7 +53,7 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
         }
         <div class="mt-2 flex justify-between gap-2 text-xs text-muted"><span>{series.points.first().map(|point| point.label.as_str()).unwrap_or_default()}</span><span>{series.points.last().map(|point| point.label.as_str()).unwrap_or_default()}</span></div>
         <div class="mt-3 flex flex-wrap gap-4 text-xs text-muted"><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent"/>{"Practice"}</span><span class="flex items-center gap-1.5"><span class="size-2 rounded-sm bg-accent/35"/>{"Games"}</span></div>
-        <details class="mt-3 text-sm"><summary class="cursor-theme-pointer text-muted">{"View activity values"}</summary><div class="mt-3 overflow-x-auto"><table class="w-full text-left text-xs"><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{<tr key={point.label.clone()} class="border-t border-line"><th scope="row" class="py-2 font-normal">{&point.label}</th><td>{point.totals.practice_sessions}</td><td>{point.totals.game_sessions}</td><td>{if point.totals.assessed_attempts == 0 { "Unassessed".into() } else { format!("{} / {}",point.totals.correct_attempts,point.totals.assessed_attempts) }}</td></tr>})}</tbody></table></div></details>
+        <DisclosurePanel class="mt-3 text-sm" summary_class="cursor-theme-pointer text-muted" summary={html! {{"View activity values"}}}><div class="mt-3 overflow-x-auto"><DataTable style={TableStyle::Compact}><caption class="sr-only">{"Activity counts by reporting interval"}</caption><thead><tr><th scope="col" class="py-2">{"Date"}</th><th scope="col">{"Practice"}</th><th scope="col">{"Games"}</th><th scope="col">{"Correct / assessed"}</th></tr></thead><tbody>{for series.points.iter().map(|point| html!{<tr key={point.label.clone()} class="border-t border-line"><th scope="row" class="py-2 font-normal">{&point.label}</th><td>{point.totals.practice_sessions}</td><td>{point.totals.game_sessions}</td><td>{if point.totals.assessed_attempts == 0 { "Unassessed".into() } else { format!("{} / {}",point.totals.correct_attempts,point.totals.assessed_attempts) }}</td></tr>})}</tbody></DataTable></div></DisclosurePanel>
     </section> }
 }
 
@@ -60,7 +65,7 @@ pub struct RecognitionSummaryProps {
 #[function_component(RecognitionSummary)]
 pub fn recognition_summary(props: &RecognitionSummaryProps) -> Html {
     html! { <section class={CARD}>
-        <h2 class="font-semibold">{"Recognition stages"}</h2><p class="mt-1 text-xs text-muted">{"Lifetime qualifying evidence. Recognition is separate from full proficiency."}</p>
+        <h2 class={Typography::Heading.class()}>{"Recognition stages"}</h2><p class="mt-1 text-xs text-muted">{"Lifetime qualifying evidence. Recognition is separate from full proficiency."}</p>
         <div class="mt-4 grid gap-5">{for [&props.distribution.vocabulary, &props.distribution.hanzi].map(|subject| html! {
             <div><div class="flex justify-between gap-3 text-sm"><h3 class="font-medium">{subject.label}</h3><span class="text-muted">{format!("{} items",subject.total)}</span></div>
                 <div class="mt-3 grid grid-cols-8 gap-1.5">{for subject.stages.iter().map(|stage| {
@@ -69,6 +74,6 @@ pub fn recognition_summary(props: &RecognitionSummaryProps) -> Html {
                 })}</div>
             </div>
         })}</div>
-        <details class="mt-4 text-xs text-muted"><summary class="cursor-theme-pointer">{"How recognition is earned"}</summary><p class="mt-2">{"Each item earns at most one qualifying success per completed session. Required days, daily successes and minimum sessions follow the recognition policy captured at session launch."}</p></details>
+        <DisclosurePanel class="mt-4 text-xs text-muted" summary_class="cursor-theme-pointer" summary={html! {{"How recognition is earned"}}}><p class="mt-2">{"Each item earns at most one qualifying success per completed session. Required days, daily successes and minimum sessions follow the recognition policy captured at session launch."}</p></DisclosurePanel>
     </section> }
 }

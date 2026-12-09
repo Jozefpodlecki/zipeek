@@ -1,3 +1,5 @@
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -83,9 +85,7 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
             if state.target().is_some() {
             <div class="relative rounded-xl border border-line bg-raised px-3 py-2">
                 if active {
-                    <button type="button" data-record-play="" aria-label="Stop reference audio" title="Stop audio" onclick={props.on_play.clone()} class="absolute right-2 top-1/2 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-brand-action text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">
-                        <Icon data={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
-                    </button>
+                    <IconButton label="Stop reference audio" title="Stop audio" on_click={props.on_play.clone()} class="absolute right-2 top-1/2 z-10 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg bg-brand-action text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300" data={DataAttributes::default().with("data-record-play", "")} icon={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
                 }
                 if props.status == ReferenceStatus::Loading {
                     <div class="flex h-10 items-center justify-center gap-2 text-xs text-muted" role="status">
@@ -94,12 +94,10 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                     </div>
                 } else if matches!(props.status, ReferenceStatus::Failed | ReferenceStatus::PlaybackOnly) {
                     <div class="flex items-center justify-center gap-2" data-record-reference-playback-only="">
-                        <button type="button" data-record-play-direct="" onclick={props.on_play.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} title="Play pronunciation (waveform unavailable)" aria-label="Play pronunciation" class="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-surface disabled:opacity-40">
+                        <Button on_click={props.on_play.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} title="Play pronunciation (waveform unavailable)" label="Play pronunciation" class="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-accent hover:bg-surface disabled:opacity-40" data={DataAttributes::default().with("data-record-play-direct", "")}>
                             <Icon data={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />{"Play pronunciation"}
-                        </button>
-                        <button type="button" onclick={props.on_retry.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} aria-label="Retry reference waveform" title="Retry reference waveform" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface disabled:opacity-40">
-                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" />
-                        </button>
+                        </Button>
+                        <IconButton on_click={props.on_retry.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} label="Retry reference waveform" title="Retry reference waveform" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface disabled:opacity-40" icon={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" />
                     </div>
                 } else {
                     <Waveform peaks={props.waveform.clone()} label="reference audio" progress={*progress} on_seek={if active {Some(on_seek)} else {None}} on_activate={if props.status == ReferenceStatus::Ready && !active && state.target().is_some() && state.stage == RecordingStage::Idle && state.playback == Playback::None {Some(props.on_play.clone())} else {None}} />

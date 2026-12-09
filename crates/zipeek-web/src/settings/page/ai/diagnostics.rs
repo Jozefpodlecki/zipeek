@@ -1,6 +1,7 @@
+use zipeek_ui::typography::Typography;
 use super::state::AiSettingsState;
 use yew::prelude::*;
-use zipeek_ui::status::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
 pub fn status(state: &AiSettingsState) -> Html {
     if state.message.is_empty() || state.test_busy() {
@@ -64,7 +65,7 @@ pub fn trace(state: &AiSettingsState) -> Html {
                 </pre>
                 {if trace.truncated {html! {
                     <p
-                        class="text-xs text-muted"
+                        class={Typography::Caption.class()}
                     >
                         {"Reply truncated to 600 characters."}
                     </p>}} else {Html::default()}}

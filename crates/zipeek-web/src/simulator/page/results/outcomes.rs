@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use crate::simulator::task::SimulatorTaskState;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -40,16 +42,15 @@ pub fn activity_breakdown(props: &ActivityBreakdownProps) -> Html {
         let sort = sort.clone();
         let onclick = Callback::from(move |_: MouseEvent| sort.set(value));
         html! {
-            <button type="button" {onclick} aria-pressed={selected.to_string()} title={format!("Sort by {label}")}
-                class={classes!("inline-flex", "items-center", "gap-1", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { "text-accent" } else { "text-muted" })}>
+            <Button on_click={onclick} pressed={selected.to_string()} title={format!("Sort by {label}")} class={classes!("inline-flex", "items-center", "gap-1", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { "text-accent" } else { "text-muted" })}>
                 {label}
                 if selected { <Icon data={if value == OutcomeSort::Name { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }} width="12px" height="12px" /> }
-            </button>
+            </Button>
         }
     };
     html! {
         if counts.is_empty() {
-            <p class="text-sm text-muted">{"No generated outcomes."}</p>
+            <p class={Typography::BodyMuted.class()}>{"No generated outcomes."}</p>
         } else {
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm" data-simulator-outcomes="">

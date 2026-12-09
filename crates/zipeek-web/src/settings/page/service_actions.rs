@@ -1,5 +1,6 @@
+use zipeek_ui::button::IconButton;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ServiceOwnership {
@@ -47,8 +48,6 @@ pub struct ServiceActionProps {
 #[function_component(ServiceAction)]
 pub fn service_action(props: &ServiceActionProps) -> Html {
     html! {
-        <button type="button" class="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" onclick={props.onclick.clone()} disabled={props.disabled || props.busy} title={props.label.clone()} aria-label={props.label.clone()}>
-            <Icon data={props.icon} width="16px" height="16px" class={if props.busy {"animate-spin motion-reduce:animate-none"} else {""}} />
-        </button>
+        <IconButton class="inline-grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" on_click={props.onclick.clone()} disabled={props.disabled || props.busy} title={props.label.clone()} label={props.label.clone()} icon={props.icon} width="16px" height="16px" icon_class={if props.busy {"animate-spin motion-reduce:animate-none"} else {""}} />
     }
 }

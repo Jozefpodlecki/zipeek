@@ -1,7 +1,5 @@
-use super::super::{
-    records::{HistoryDayRow, SectionPayload},
-    source::RecordedStatisticsSource,
-};
+use super::super::source::RecordedStatisticsSource;
+use zipeek_application::statistics::{HistoryDayRow, SectionPayload};
 use super::request_queue::LatestRequestQueue;
 use super::state::{DashboardState, DashboardTab};
 use crate::platform::service_hooks::use_database_service;

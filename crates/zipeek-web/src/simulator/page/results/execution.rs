@@ -1,9 +1,13 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::button::{Button, IconButton};
 use super::history::HistoryReport;
 use crate::app::Route;
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::performance_clock::use_performance_clock;
 use crate::shared::notifications::use_notification_service;
-use crate::simulator::engine::ScenarioConfiguration;
+use zipeek_simulator::ScenarioConfiguration;
 use crate::simulator::task::{
     RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase,
 };
@@ -40,11 +44,7 @@ pub fn report_stop_action(task: &SimulatorTaskState, onclick: Callback<MouseEven
         return Html::default();
     }
     html! {
-        <button type="button" {onclick} disabled={task.phase == TaskPhase::Stopping}
-            title="Stop simulation" aria-label="Stop simulation"
-            class="grid size-10 place-items-center rounded-md text-danger cursor-theme-pointer hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent">
-            <Icon data={IconData::LUCIDE_SQUARE} width="17px" height="17px" />
-        </button>
+        <IconButton on_click={onclick} disabled={task.phase == TaskPhase::Stopping} title="Stop simulation" label="Stop simulation" class="grid size-10 place-items-center rounded-md text-danger cursor-theme-pointer hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_SQUARE} width="17px" height="17px" />
     }
 }
 
@@ -70,10 +70,9 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
                         let available = item.available(task);
                         html! {
                             <span title={if available { item.label() } else { "Available when scenario report is ready and execution has ended" }}>
-                            <button type="button" {onclick} disabled={!available} aria-pressed={(tab == item).to_string()}
-                                class={classes!("inline-flex", "items-center", "gap-2", "border-b-2", "px-3", "py-2", "text-sm", "cursor-theme-pointer", "disabled:opacity-40", "focus-visible:outline-2", "focus-visible:outline-accent", if tab == item { classes!("border-accent", "text-accent") } else { classes!("border-transparent", "text-muted") })}>
+                            <Button on_click={onclick} disabled={!available} pressed={(tab == item).to_string()} class={classes!("inline-flex", "items-center", "gap-2", "border-b-2", "px-3", "py-2", "text-sm", "cursor-theme-pointer", "disabled:opacity-40", "focus-visible:outline-2", "focus-visible:outline-accent", if tab == item { classes!("border-accent", "text-accent") } else { classes!("border-transparent", "text-muted") })}>
                                 <Icon data={item.icon()} width="16px" height="16px" />{item.label()}
-                            </button>
+                            </Button>
                             </span>
                         }
                     })}
@@ -153,17 +152,17 @@ fn overview(props: &ReportTaskProps) -> Html {
     html! {
         <>
             if task.phase == TaskPhase::Complete && task.mode == RunMode::Preview {
-                <p class="text-sm text-muted">{"Preview only. Saved learning history is unchanged."}</p>
+                <p class={Typography::BodyMuted.class()}>{"Preview only. Saved learning history is unchanged."}</p>
             } else if task.storage_phase == StoragePhase::Interrupted {
-                <p class="text-sm text-muted">{task.storage_message()}</p>
+                <p class={Typography::BodyMuted.class()}>{task.storage_message()}</p>
             }
-            <table class="w-full text-left text-sm">
+            <DataTable style={TableStyle::Standard}>
                 <caption class="sr-only">{"Generated and committed parent records"}</caption>
                 <thead class="text-muted"><tr><th scope="col">{"Record"}</th><th scope="col" class="text-right">{"Generated"}</th><th scope="col" class="text-right">{"Committed"}</th></tr></thead>
                 <tbody>{for [("Practice sessions", generated, summary.practice_records), ("Game completions", games, summary.game_records), ("Study sets", None, summary.study_set_records)].into_iter().map(|(label, generated, committed)| html! {
                     <tr class="border-t border-line"><th scope="row" class="py-2 font-normal">{label}</th><td class="text-right tabular-nums">{generated.map_or_else(|| "—".into(), |count| count.to_string())}</td><td class="text-right tabular-nums">{committed}</td></tr>
                 })}</tbody>
-            </table>
+            </DataTable>
             if task.storage_phase == StoragePhase::Committed {
                 <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-2 text-sm underline focus-visible:outline-2 focus-visible:outline-accent">{"Open statistics"}</Link<Route>>
             }
@@ -204,14 +203,12 @@ fn execution_details(props: &ExecutionReportProps) -> Html {
                         {"Execution failed"}
                     </div>
                     <p class="break-all text-xs tabular-nums text-muted">{error.code()}</p>
-                    <p class="text-sm text-muted" data-simulator-storage-status="">{task.storage_message()}</p>
+                    <p class={Typography::BodyMuted.class()} data-simulator-storage-status="">{task.storage_message()}</p>
                     <details open={true} class="space-y-2">
                         <summary class="cursor-theme-pointer text-sm font-medium">{"Technical details"}</summary>
                         <p class="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-xs">{error.to_string()}</p>
                     </details>
-                    <button type="button" onclick={on_copy} aria-label="Copy report" title="Copy report" class="grid size-9 place-items-center rounded-md border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
-                        <Icon data={IconData::LUCIDE_COPY} width="16px" height="16px" />
-                    </button>
+                    <IconButton on_click={on_copy} label="Copy report" title="Copy report" class="grid size-9 place-items-center rounded-md border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_COPY} width="16px" height="16px" />
                 </section>
             }
             if task.phase != TaskPhase::Idle {
@@ -313,21 +310,21 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
             <span class="sr-only" role="status">{label}</span>
             if show_progress {
                 <div class="space-y-1.5" data-simulator-combined-progress="">
-                    <div key={task.run_id().to_string()} class="relative h-7 overflow-hidden rounded-md border border-line bg-raised" role="progressbar" aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={task.progress.to_string()} aria-valuetext={format!("{label} · {}%", task.progress)} title={format!("{label} · {}%", task.progress)}>
-                        <div class={fill} style={format!("transform: scaleX({:.6})", task.progress as f64 / 100.0)} />
+                    <LinearProgress key={task.run_id().to_string()} class="relative h-7 overflow-hidden rounded-md border border-line bg-raised" label="Simulation progress" maximum="100" value={task.progress.to_string()} value_text={format!("{label} · {}%", task.progress)} title={format!("{label} · {}%", task.progress)}>
+                        <ScaledProgressFill class={fill} fraction={task.progress as f64 / 100.0} />
                         <div class="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
                             <span class="rounded-sm bg-canvas px-2 text-xs font-semibold tabular-nums text-ink">{format!("{}%", task.progress)}</span>
                         </div>
-                    </div>
+                    </LinearProgress>
                     if task.running() {
                         <div class="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted">
                             <span>{activity}</span>
                             if total > 0 { <span class="tabular-nums">{work_label.clone()}</span> }
                         </div>
                         if total > 0 {
-                            <div key={task.batch_work_label(0, 1)} class="h-1.5 overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Current batch work units" aria-valuemin="0" aria-valuemax={total.to_string()} aria-valuenow={completed.to_string()} aria-valuetext={work_label.clone()} title={work_label}>
-                                <div class="h-full w-full origin-left bg-accent/70 transition-transform duration-300 ease-linear motion-reduce:transition-none" style={format!("transform: scaleX({batch_fraction:.6})")} />
-                            </div>
+                            <LinearProgress key={task.batch_work_label(0, 1)} class="h-1.5 overflow-hidden rounded-full bg-raised" label="Current batch work units" maximum={total.to_string()} value={completed.to_string()} value_text={work_label.clone()} title={work_label}>
+                                <ScaledProgressFill class="h-full w-full origin-left bg-accent/70 transition-transform duration-300 ease-linear motion-reduce:transition-none" fraction={batch_fraction} />
+                            </LinearProgress>
                         }
                     }
                 </div>
@@ -336,7 +333,7 @@ fn execution_progress(props: &ReportTaskProps) -> Html {
                 <div class="grid grid-cols-3 gap-2">
                     {for [("Elapsed", format!("{:02}:{:02}", elapsed / 60_000, elapsed / 1000 % 60), "elapsed"), ("Committed records", committed.to_string(), "committed"), ("Recording rate/s", throughput, "throughput")].into_iter().map(|(label, value, metric)| html! {
                         <div class="min-w-0 rounded-lg border border-line bg-raised p-3" data-simulator-metric={metric}>
-                            <p class="text-xs text-muted">{label}</p><p class="text-lg font-semibold tabular-nums md:text-xl">{value}</p>
+                            <p class={Typography::Caption.class()}>{label}</p><p class="text-lg font-semibold tabular-nums md:text-xl">{value}</p>
                         </div>
                     })}
                 </div>

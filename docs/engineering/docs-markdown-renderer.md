@@ -35,3 +35,7 @@ Regenerate both assets after editing documentation. `cargo make docs-validate` c
 ## Document transport
 
 `DocumentService` owns the resolved Docs asset base and HTTP transport for catalogue, search and Markdown requests. The `use_document_service()` hook resolves it from the browser document base URI; it does not require a separate provider. Resource hooks retain lazy search loading, retry state and stale-response protection. `DocumentError` distinguishes URL, path, transport, HTTP status and response decoding failures. Components choose concise user-facing messages and log diagnostic details.
+
+## Entry guides and topic navigation
+
+The Docs landing page links directly to the learner guide and local development guide; the index, development command reference and crate responsibility register are separate quick links. Each major domain has a Markdown entry guide. The explorer classifies local development, command reference, crate ownership and pedagogy separately from general articles. The source catalogue discovers these documents without a duplicate publication tree. Root repository entry/handoff files are outside the published route.

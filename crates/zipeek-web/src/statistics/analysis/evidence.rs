@@ -11,7 +11,7 @@ use zipeek_pedagogy::learning::{
     analysis::{ANALYSIS_BATCH_ITEMS, ANALYSIS_BATCH_ROWS, ItemAnalysis, ItemEvidence},
 };
 
-use crate::statistics::LearningHistoryRepository;
+use zipeek_services::learning::LearningHistoryRepository;
 
 pub async fn manifest(
     repository: &LearningHistoryRepository,

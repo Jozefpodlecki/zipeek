@@ -1,3 +1,7 @@
+use zipeek_ui::input::{Checkbox, TextArea};
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::dictionary::{LexicalCriteria, LexicalFilterPicker, PronunciationEligibility};
 use web_sys::{HtmlInputElement, InputEvent};
 use yew::prelude::*;
@@ -46,9 +50,9 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
                     let on_mode = props.on_mode.clone();
                     let selected = state.mode == mode;
                     html! {
-                        <button type="button" key={label} aria-pressed={selected.to_string()} onclick={Callback::from(move |_| on_mode.emit(mode))} class={classes!("inline-flex", "min-h-10", "items-center", "gap-2", "border-b-2", "px-2", "text-sm", if selected { classes!("border-accent", "text-accent", "font-semibold") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })}>
+                        <Segment key={label} selected={selected} on_select={Callback::from(move |_| on_mode.emit(mode))} class={classes!("inline-flex", "min-h-10", "items-center", "gap-2", "border-b-2", "px-2", "text-sm", if selected { classes!("border-accent", "text-accent", "font-semibold") } else { classes!("border-transparent", "text-muted", "hover:text-ink") })}>
                             <Icon data={icon} width="16px" height="16px" />{label}
-                        </button>
+                        </Segment>
                     }
                 })}
             </div>
@@ -57,21 +61,38 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
                     <LexicalFilterPicker criteria={state.criteria.clone()} on_change={props.on_criteria.clone()} disabled={busy}>
                         <div class="mt-2 space-y-2 border-t border-line pt-2 text-sm">
                             <label class="flex items-center gap-2">
-                                <input type="checkbox" data-record-include-single="" checked={state.eligibility.include_single_character} onchange={include_single} disabled={busy} />
+                                <Checkbox
+                                    checked={state.eligibility.include_single_character}
+                                    on_change={include_single}
+                                    disabled={busy}
+                                    data={DataAttributes::default().with("data-record-include-single", "")}
+                                />
                                 {"Include single-character words"}
                             </label>
                             <label class="flex items-center gap-2">
-                                <input type="checkbox" data-record-include-classifier-only="" checked={state.eligibility.include_classifier_only} onchange={include_classifiers} disabled={busy} />
+                                <Checkbox
+                                    checked={state.eligibility.include_classifier_only}
+                                    on_change={include_classifiers}
+                                    disabled={busy}
+                                    data={DataAttributes::default().with("data-record-include-classifier-only", "")}
+                                />
                                 {"Include classifier-only entries"}
                             </label>
                         </div>
                     </LexicalFilterPicker>
-                    <button type="button" data-record-random="" disabled={busy || state.vocabulary.is_pending()} onclick={props.on_random.clone()} aria-label="Choose another word" title="Choose another word" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white disabled:opacity-40">
-                        <Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />
-                    </button>
+                    <IconButton disabled={busy || state.vocabulary.is_pending()} on_click={props.on_random.clone()} label="Choose another word" title="Choose another word" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white disabled:opacity-40" data={DataAttributes::default().with("data-record-random", "")} icon={IconData::LUCIDE_DICE_5} width="18px" height="18px" />
                 </div>
             } else if state.mode == TargetMode::Sentence {
-                <textarea data-record-sentence="" aria-label="Mandarin sentence" rows="2" maxlength="200" placeholder="Enter a Mandarin sentence…" value={state.sentence.clone()} oninput={props.on_sentence.clone()} class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-xl text-ink" />
+                <TextArea
+                    label="Mandarin sentence"
+                    rows="2"
+                    maxlength="200"
+                    placeholder="Enter a Mandarin sentence…"
+                    value={state.sentence.clone()}
+                    on_input={props.on_sentence.clone()}
+                    class="w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-xl text-ink"
+                    data={DataAttributes::default().with("data-record-sentence", "")}
+                />
             }
         </>
     }

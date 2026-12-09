@@ -1,5 +1,6 @@
 use super::reference::use_record_reference;
-use crate::speech::{SpeechOperation, SpeechService, use_speech_service};
+use zipeek_application::speech::{SpeechOperation};
+use crate::speech::{SpeechService, use_speech_service};
 use web_sys::console::error_1;
 
 use gloo::timers::callback::Interval;

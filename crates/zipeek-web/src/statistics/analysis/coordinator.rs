@@ -5,14 +5,14 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::{Document, Window};
 use yew::Callback;
 use zipeek_browser::pedagogy_worker::PedagogyWorker;
-use zipeek_db::wasm::{BrowserLockService, LockManager};
+use zipeek_browser::storage::{BrowserLockService, LockManager};
 use zipeek_pedagogy::worker_wire::{WorkerCommand, WorkerOutput};
 
 use super::{
     AnalysisError, AnalysisResult, AnalysisState,
     evidence::{analysis_from_manifest, checkpoints, committed_batch, manifest, pending_batches},
 };
-use crate::statistics::LearningHistoryRepository;
+use zipeek_services::learning::LearningHistoryRepository;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AnalysisMode {

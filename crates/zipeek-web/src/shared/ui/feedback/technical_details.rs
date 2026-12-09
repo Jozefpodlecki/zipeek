@@ -1,6 +1,6 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use zipeek_ui::feedback::TechnicalDetailsView;
 use zipeek_browser::clipboard::copy_hanzi;
 
 use crate::platform::browser::use_browser_navigator;
@@ -30,23 +30,5 @@ pub fn technical_details(props: &TechnicalDetailsProps) -> Html {
             });
         })
     };
-    html! {
-        <details class="w-full min-w-0 border-t border-line pt-3 text-left text-sm text-muted" data-component="technical-details">
-            <summary class="cursor-theme-pointer">{"Technical details"}</summary>
-            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <code class="text-xs">{props.code}</code>
-                <button
-                    type="button"
-                    onclick={on_copy}
-                    class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-xs text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                    <Icon data={IconData::LUCIDE_COPY} width="16px" height="16px" />
-                    {"Copy details"}
-                </button>
-            </div>
-            <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-raised p-3 text-xs" tabindex="0">
-                {props.details.clone()}
-            </pre>
-        </details>
-    }
+    html! { <TechnicalDetailsView code={props.code} details={props.details.clone()} {on_copy} /> }
 }

@@ -1,6 +1,9 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::TextArea;
+use zipeek_ui::button::IconButton;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use super::super::{SOURCE_LIMIT, state::TranslationDirection};
 
@@ -21,18 +24,21 @@ pub fn translation_sentence_input(props: &TranslationSentenceInputProps) -> Html
     let chinese = props.direction == TranslationDirection::ChineseToEnglish;
     html! {
         <div class="relative">
-            <textarea id="translate-sentence-input"
-                aria-label={if props.analyse_only { "Chinese sentence to analyse" } else if chinese { "Chinese source sentence" } else { "English source sentence" }}
-                aria-describedby={near_limit.then_some("sentence-limit-status")}
-                data-translation-source="" rows="4" maxlength={SOURCE_LIMIT.to_string()}
-                value={props.source.clone()} oninput={props.on_source.clone()} onkeydown={props.on_keydown.clone()}
+            <TextArea
+                id="translate-sentence-input"
+                label={if props.analyse_only { "Chinese sentence to analyse" } else if chinese { "Chinese source sentence" } else { "English source sentence" }}
+                described_by={near_limit.then_some("sentence-limit-status")}
+                rows="4"
+                maxlength={SOURCE_LIMIT.to_string()}
+                value={props.source.clone()}
+                on_input={props.on_source.clone()}
+                on_keydown={props.on_keydown.clone()}
                 placeholder={if chinese { "请输入中文句子…" } else { "Enter an English sentence…" }}
-                class={classes!("w-full", "min-w-0", "resize-y", "rounded-xl", "border", "bg-raised", "p-3", "pr-12", "text-base", "text-ink", "focus-visible:outline-1", "focus-visible:outline-brand-action", if count >= SOURCE_LIMIT { "border-red-500" } else if near_limit { "border-amber-500" } else { "border-line" })} />
+                class={classes!("w-full", "min-w-0", "resize-y", "rounded-xl", "border", "bg-raised", "p-3", "pr-12", "text-base", "text-ink", "focus-visible:outline-1", "focus-visible:outline-brand-action", if count >= SOURCE_LIMIT { "border-red-500" } else if near_limit { "border-amber-500" } else { "border-line" })}
+                data={DataAttributes::default().with("data-translation-source", "")}
+            />
             if !props.source.is_empty() {
-                <button type="button" aria-label="Clear sentence" title="Clear sentence" onclick={props.on_clear.clone()}
-                    class="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink">
-                    <Icon data={IconData::LUCIDE_X} width="17px" height="17px" />
-                </button>
+                <IconButton label="Clear sentence" title="Clear sentence" on_click={props.on_clear.clone()} class="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-ink" icon={IconData::LUCIDE_X} width="17px" height="17px" />
             }
             if near_limit {
                 <p id="sentence-limit-status" role="status" class="text-right text-xs tabular-nums text-muted">{format!("{} characters remaining", SOURCE_LIMIT.saturating_sub(count))}</p>

@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use yew::prelude::*;
@@ -5,7 +7,7 @@ use zipeek_ui::config::{
     CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
 };
 
-use crate::settings::preferences::ReviewFocus;
+use zipeek_application::preferences::ReviewFocus;
 
 #[function_component(ReviewSettings)]
 pub fn review_settings() -> Html {
@@ -36,12 +38,11 @@ pub fn review_settings() -> Html {
                     {for ReviewFocus::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <button type="button" {onclick} aria-pressed={(*focus == value).to_string()}
-                            class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</button> }
+                        html! { <Button on_click={onclick} pressed={(*focus == value).to_string()} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</Button> }
                     })}
                 </ConfigOptionGroup>
             </ConfigSection>
-            <p class="text-xs text-muted">{"Review evidence is based on recorded attempts. Scheduled review intervals are not available yet."}</p>
+            <p class={Typography::Caption.class()}>{"Review evidence is based on recorded attempts. Scheduled review intervals are not available yet."}</p>
             if let Some(message) = error.as_ref() { <p role="alert" class="text-sm text-ink">{message}</p> }
         </div>
     }

@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 
 use crate::appearance::{Density, use_appearance};
@@ -26,20 +28,14 @@ pub fn layout_density() -> Html {
             },
         );
         html! {
-            <button
-                type="button"
-                key={density.key()}
-                aria-pressed={selected.to_string()}
-                class={button_classes}
-                {onclick}
-            >
+            <Segment key={density.key()} selected={selected} class={button_classes} on_select={onclick}>
                 {density.name()}
-            </button>
+            </Segment>
         }
     });
     html! {
         <div class="border-t border-line pt-4">
-            <h3 class="text-sm font-semibold">
+            <h3 class={Typography::SmallHeading.class()}>
                 {"Layout density"}
             </h3>
             <div

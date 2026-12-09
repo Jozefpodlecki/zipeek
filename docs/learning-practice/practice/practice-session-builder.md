@@ -5,6 +5,8 @@ The saved-session recovery workspace uses a full-width responsive ordered exerci
 
 The unavailable-session screen uses a compact, content-height, theme-integrated card with one semantic warning icon, a sentence-case heading and a concise cause. Back to Practice setup and, for retryable errors only, Retry session recovery are icon-only controls with accessible names, tooltips, visible keyboard focus and 44px targets. Omit the repeated Practice session label and generic saved-data disclaimer; retain meaningful Word Set separation information for invalid saved sessions. Recovery does not automatically start a new session or change existing storage behavior.
 
+The setup reducer coordinates the editable draft, exercise options and `SetupNavigation`. Navigation owns current/furthest step, exercise stage, path mode and active configuration tab; the Continue affordance and reducer use the same navigation admission rule. Route source parsing is owned by `setup_flow/vocabulary.rs` and shared by URL admission and initial draft construction. The existing `SessionLaunchSpec` remains the validated launch boundary. Narrative count coupling, retry-policy selection and Type prompt compatibility are handled by their owning option types. Acquired-set selector eligibility uses one shared predicate for initial selection and disabled options. These are structural changes; stored profile configuration and launch validation rules are unchanged.
+
 ## Four-step setup
 
 The learner follows **Path -> Exercises -> Material -> Summary**. The setup remains a coherent wizard; Back and Continue never discard configured settings inadvertently. Continue requires the current step to be valid. Selected and unselected controls must be visibly and accessibly distinct.

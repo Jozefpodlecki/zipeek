@@ -1,3 +1,7 @@
+use zipeek_ui::input::{FieldStyle, SearchFrame, TextField};
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
@@ -11,7 +15,7 @@ use zipeek_core::{Word, WordId};
 
 use crate::dictionary::WordSetPanel;
 use crate::speech::ListenButton;
-use crate::shared::ui::{SearchActions, Spinner};
+use crate::shared::ui::SearchActions;
 use super::lookup::WordSetLookup;
 
 #[function_component(WordSetsPage)]
@@ -77,7 +81,7 @@ pub fn word_sets_page() -> Html {
         } else {
             match result.as_ref().filter(|(loaded, _)| loaded == &ids).map(|(_, result)| result) {
                 None => html! {
-                <div class="grid place-items-center py-4" role="status" aria-label="Loading saved vocabulary"><Spinner /></div>},
+                <LoadingState class="grid place-items-center py-4" label="Loading saved vocabulary" />},
                 Some(Err(error)) => html! {
                 <p
                     role="alert"
@@ -138,17 +142,7 @@ pub fn word_sets_page() -> Html {
                                             hanzi={word.simplified.clone()}
                                             compact={true}
                                         />
-                                        <button
-                                            type="button"
-                                            class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-raised disabled:opacity-40"
-                                            data-remove-word-id={id.to_string()}
-                                            aria-label={format!("Remove {} from this Word Set", word.simplified)}
-                                            title="Remove word"
-                                            disabled={sets.busy()}
-                                            onclick={on_remove_word}
-                                        >
-                                            <Icon data={IconData::LUCIDE_TRASH_2} width="17px" height="17px" />
-                                        </button>
+                                        <IconButton class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-raised disabled:opacity-40" label={format!("Remove {} from this Word Set", word.simplified)} title="Remove word" disabled={sets.busy()} on_click={on_remove_word} data={DataAttributes::default().with("data-remove-word-id", id.to_string())} icon={IconData::LUCIDE_TRASH_2} width="17px" height="17px" />
                                     </li>
                                 }
                             })}
@@ -189,11 +183,19 @@ pub fn word_sets_page() -> Html {
                     }
                     {if !ids.is_empty() {
                         html! {
-                            <div class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
-                                <Icon data={IconData::LUCIDE_SEARCH} width="17px" height="17px" />
-                                <input ref={input.clone()} data-word-set-search="" type="text" aria-label="Search words in selected set" maxlength="128" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Filter saved words" value={(*search).clone()} oninput={on_search}/>
+                            <SearchFrame class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3" show_icon={true}>
+                                <TextField
+                                    node_ref={input.clone()}
+                                    label="Search words in selected set"
+                                    maxlength="128"
+                                    style={FieldStyle::SearchInline}
+                                    placeholder="Filter saved words"
+                                    value={(*search).clone()}
+                                    on_input={on_search}
+                                    data={DataAttributes::default().with("data-word-set-search", "")}
+                                />
                                 <SearchActions value={(*search).clone()} {input} {on_change} />
-                            </div>
+                            </SearchFrame>
                         }
                     } else { Html::default() }}
                     <div data-word-set-scroll="" tabindex="0" role="region" aria-label="Words in selected set" class="max-h-[65vh] min-h-0 overflow-y-auto overscroll-contain pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

@@ -1,13 +1,11 @@
-mod audio_index;
 mod browser;
 mod local;
 mod pronunciation;
-mod recorded;
 mod state;
 
 use crate::settings::PreferencesService;
-use crate::speech::browser_stt::{self, BrowserRecognition, RecognitionError};
-use crate::speech::{NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider};
+use zipeek_browser::speech::{self as browser_stt, BrowserRecognition, RecognitionError};
+use zipeek_application::speech::{NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider};
 use futures::channel::oneshot;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -20,14 +18,14 @@ use wasm_bindgen::JsValue;
 use web_sys::{Blob, Window};
 use zipeek_browser::{audio::AudioPlayer, local_speech};
 
-use crate::platform::performance_clock::PerformanceClock;
-use crate::shared::notifications::SpeechNotifications;
+use zipeek_browser::time::PerformanceClock;
+use zipeek_application::notifications::SpeechNotifications;
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
 pub use pronunciation::{PreparedPronunciation, PronunciationSource};
-pub use recorded::RecordedAudioStatus;
-pub use audio_index::{RecordingAsset, RecordingPage, RECORDING_PAGE_SIZE};
-use recorded::RecordedSpeechService;
+pub use zipeek_services::recorded_audio::RecordedAudioStatus;
+pub use zipeek_application::speech::{RecordingAsset, RecordingPage, RECORDING_PAGE_SIZE};
+use zipeek_services::recorded_audio::RecordedSpeechService;
 pub use state::PlaybackTicket;
 use state::SpeechState;
 
@@ -257,7 +255,7 @@ impl SpeechService {
     async fn browser_recognition(&self, request: u64) -> Result<String, SpeechError> {
         let (sender, receiver) = oneshot::channel();
         let recognition =
-            BrowserRecognition::start(&self.window, sender).map_err(SpeechError::Recognition)?;
+            BrowserRecognition::start(&self.window, "zh-CN", sender).map_err(SpeechError::Recognition)?;
         *self.recognition.borrow_mut() = Some(recognition);
         let result = receiver.await.unwrap_or(Err(RecognitionError::Cancelled));
         if self.recognition_generation.get() != request {

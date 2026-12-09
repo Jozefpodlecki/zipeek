@@ -1,4 +1,6 @@
-use super::LearningHistoryRepository;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::SelectField;
+use zipeek_services::learning::LearningHistoryRepository;
 use crate::dictionary::use_word_query_service;
 use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
@@ -179,20 +181,20 @@ pub fn target_selector() -> Html {
     };
     html! {
         <div class="space-y-2" data-learning-target="">
-            <label class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{"HSK vocabulary target"}</span><select class="appearance-auto min-h-9 rounded-md border border-line bg-canvas px-2 text-sm" value={selected} {onchange}>
+            <label class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{"HSK vocabulary target"}</span><SelectField class="appearance-auto min-h-9 rounded-md border border-line bg-canvas px-2 text-sm" value={selected} on_change={onchange}>
                 <option value="">{"No target"}</option>
                 {for HskSystem::ALL.into_iter().flat_map(|system| system.levels().iter().copied()).map(|level| html! {<option value={format!("{}:{}", level.system().number(), level.as_i32())}>{level.badge_label()}</option>})}
-            </select></label>
+            </SelectField></label>
             {match context.state {
                 TargetState::Unselected => Html::default(),
-                TargetState::Loading => html! {<p class="text-xs text-muted" role="status">{"Loading target progress…"}</p>},
-                TargetState::Failed(error) => html! {<p class="text-xs text-muted" role="alert">{error}</p>},
+                TargetState::Loading => html! {<p class={Typography::Caption.class()} role="status">{"Loading target progress…"}</p>},
+                TargetState::Failed(error) => html! {<p class={Typography::Caption.class()} role="alert">{error}</p>},
                 TargetState::Ready(value) => match value.percentage() {
                     Some(percent) => html! {<><p class="text-sm tabular-nums">{format!("{} / {} recognized · {:.0}%", value.recognized, value.total, percent)}</p><div class="h-2 overflow-hidden rounded-full bg-raised"><div class="h-full rounded-full bg-accent" style={format!("width:{percent}%")}/></div></>},
-                    None => html! {<p class="text-xs text-muted">{"No dictionary entries for this target."}</p>},
+                    None => html! {<p class={Typography::Caption.class()}>{"No dictionary entries for this target."}</p>},
                 }
             }}
-            <p class="text-xs text-muted">{"Recognition of dictionary entries in this HSK band, not overall proficiency."}</p>
+            <p class={Typography::Caption.class()}>{"Recognition of dictionary entries in this HSK band, not overall proficiency."}</p>
         </div>
     }
 }

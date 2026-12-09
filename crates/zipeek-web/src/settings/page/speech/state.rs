@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
-use crate::speech::{MicrophoneStatus, PronunciationSource, SpeechError, SpeechProvider};
+use zipeek_application::speech::{SpeechProvider};
+use crate::speech::{MicrophoneStatus, PronunciationSource, SpeechError};
 use yew::prelude::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

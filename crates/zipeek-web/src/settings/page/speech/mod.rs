@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::app::StageEntrance;
 use crate::platform::desktop::maintenance::ModelDownloads;
 use crate::platform::service_hooks::use_is_desktop;
@@ -43,14 +46,14 @@ pub fn speech_settings() -> Html {
     html! {
         <section data-settings-speech="" class="rounded-2xl border border-line bg-surface p-5 space-y-4">
             <div class="space-y-2">
-                <h2 class="text-xl font-semibold">{"Speech"}</h2>
+                <h2 class={Typography::Subheading.class()}>{"Speech"}</h2>
             </div>
             <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="Speech sections">
                 {for [(SpeechTab::Provider, "Provider", IconData::LUCIDE_SERVER), (SpeechTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (SpeechTab::Playback, "Playback", IconData::LUCIDE_VOLUME_2), (SpeechTab::RecordedAudio, "Recorded Audio", IconData::LUCIDE_FILE_AUDIO), (SpeechTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != SpeechTab::Models || cap_is_desktop).map(|(value, label, icon)| {
                     let active = *tab == value;
                     let tab = tab.clone();
                     let onclick = Callback::from(move |_| tab.set(value));
-                    html! { <button type="button" {onclick} disabled={!state.phase.is_idle()} data-speech-subtab={match value { SpeechTab::Provider => "provider", SpeechTab::Models => "models", SpeechTab::Playback => "playback", SpeechTab::RecordedAudio => "recorded-audio", SpeechTab::Diagnostics => "diagnostics" }} aria-pressed={active.to_string()} class={classes!("inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", "disabled:opacity-50", if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" })}><Icon data={icon} width="16px" height="16px"/>{label}</button> }
+                    html! { <Button on_click={onclick} disabled={!state.phase.is_idle()} pressed={active.to_string()} class={classes!("inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", "disabled:opacity-50", if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" })} data={DataAttributes::default().with("data-speech-subtab", match value { SpeechTab::Provider => "provider", SpeechTab::Models => "models", SpeechTab::Playback => "playback", SpeechTab::RecordedAudio => "recorded-audio", SpeechTab::Diagnostics => "diagnostics" })}><Icon data={icon} width="16px" height="16px"/>{label}</Button> }
                 })}
             </nav>
             if *tab == SpeechTab::Models { <StageEntrance key="models"><ModelDownloads slots={vec![ModelSlot::Tts, ModelSlot::Stt]} embedded={true}/></StageEntrance> }

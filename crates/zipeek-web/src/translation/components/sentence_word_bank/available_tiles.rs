@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::settings::use_preferences_service;
 use web_sys::DragEvent;
 
@@ -28,7 +29,7 @@ pub fn available_tiles(props: &AvailableTilesProps) -> Html {
     let dragging = props.dragging.clone();
     let cap_preferences = use_preferences_service();
     let size_class = if props.exercise_sizing && props.target_language == "zh" {
-        cap_preferences.read().exercise_typography().tile()
+        cap_preferences.exercise_typography().tile()
     } else {
         classes!("text-base")
     };
@@ -51,7 +52,7 @@ pub fn available_tiles(props: &AvailableTilesProps) -> Html {
             <div
                 class="flex flex-col gap-2"
             >
-                {if props.presentation == WordBankPresentation::Guided { html! { <p class="text-sm font-semibold">{format!("Available {} tiles", if props.target_language == "zh" { "Chinese" } else { "English" })}</p> } } else { Html::default() }}
+                {if props.presentation == WordBankPresentation::Guided { html! { <p class={Typography::SmallHeading.class()}>{format!("Available {} tiles", if props.target_language == "zh" { "Chinese" } else { "English" })}</p> } } else { Html::default() }}
                 <div
                     data-translation-word-bank="" data-transformation-word-bank={props.transformation.then_some("")} role="group" aria-label={if props.presentation == WordBankPresentation::Builder { "Available Chinese phrase tiles" } else { "Available word tiles" }}
                     class="flex min-h-20 flex-wrap gap-2 rounded-xl border border-line bg-surface p-3"

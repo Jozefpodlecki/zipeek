@@ -1,42 +1,37 @@
 # Documentation index
 
-Zipeek is a Mandarin Chinese dictionary and learning application. These pages describe current behavior, operating instructions, and engineering contracts. Features that still need implementation or acceptance are identified as such.
+Zipeek is a Mandarin Chinese dictionary and learning application. These are the maintained guides for learners, contributors and operators. In the app, open **Docs** to browse the topic tree or search the same articles. Source implementation, approved behavior and verified acceptance are distinct.
+
+## Find your starting point
+
+| I want to… | Start here |
+| --- | --- |
+| Learn how to use Zipeek | [Learner guide](getting-started/README.md) |
+| Run a local source checkout | [Local development](getting-started/local-development.md) |
+| Find a build or maintenance command | [Development commands](build-deployment/commands.md) |
+| Understand where code belongs | [Crate responsibility register](architecture/crate-responsibilities.md) |
+| Contribute code or documentation | [Engineering guide](engineering/README.md) |
+| Review active work or a problem | [Project management](project-management/README.md), [open issues](issues/OPEN.md) |
 
 ## For learners
 
-| Topic | Guide |
-| --- | --- |
-| First steps | [Getting started](getting-started/README.md) |
-| Icon Pairs | [Icon Pairs](games/icon-pairs.md) |
-| Find and hear words | [Dictionary Browse](dictionary-data/dictionary-browse.md) |
-| Build a practice session | [Practice overview](learning-practice/practice/practice-overview.md) |
-| Discover and acquire material | [Courses world](learning-practice/courses/unified-world.md) |
-| Write characters | [Write Hanzi](learning-practice/hanzi/write-hanzi-activity.md) |
-| Save or export learning data | [Personal data](dictionary-data/personal/personal-data-storage.md) |
-| Sources and credits | [Credits](CREDITS.md) |
+- [Learning and Practice](learning-practice/README.md): vocabulary, courses, handwriting, pedagogy and translation.
+- [Game guides](games/README.md): learning games and rules.
+- [Dictionary Browse](dictionary-data/dictionary-browse.md): find and hear words.
+- [Personal data](dictionary-data/personal/personal-data-storage.md): backup, privacy and storage boundaries.
+- [Product and UX](product-ux/README.md): intended behavior and presentation.
+- [Credits](CREDITS.md): third-party sources and licensing.
 
 ## For developers and agents
 
-| Topic | Guide |
-| --- | --- |
-| Crate boundaries | [Architecture](architecture/architecture.md) |
-| Living Panorama | [Header artwork and Knowledge Profile](product-ux/foundation/living-panorama.md) |
-| Canonical difficulty | [Zipeek Difficulty Framework](learning-practice/pedagogy/difficulty-framework.md) |
-| AI tool execution | [AI tools](architecture/modules/ai-tools.md) |
-| Compiler acquisition, enrichment and recovery | [Data compiler](architecture/modules/data-compiler.md) |
-| Code conventions | [Coding standards](engineering/coding-standards.md) |
-| Agent approvals, verification and delivery | [Agent workflow](engineering/agent-workflow.md) |
-| Curate vocabulary | [Editorial workflow](dictionary-data/editorial-workflow.md) |
-| Chinese classifier associations | [Classifier CSV workflow](dictionary-data/vocabulary/classifiers.md) |
-| Compile and generate | [Lexical protocol](dictionary-data/schema/lexical-protocol.md), [Regeneration](dictionary-data/schema/regeneration.md) |
-| Database tables and indexes | [Schema](dictionary-data/schema/schema.md) |
-| Browser database | [Runtime](dictionary-data/schema/runtime.md) |
-| Build and test | [CI](build-deployment/ci.md), [Testing](testing-quality/acceptance/testing.md), [E2E architecture](testing-quality/e2e/e2e-architecture.md) |
-| Active work | [Current state](project-management/current.md), [Open issues](issues/OPEN.md) |
-| Approved policy | [Decisions](project-management/decisions/index.md) |
+- [Architecture](architecture/README.md): system, crate and module boundaries.
+- [Engineering](engineering/README.md): code, agent workflow and Docs publication.
+- [Build and deployment](build-deployment/README.md): local setup, CI, services, packaging and commands.
+- [Dictionary and data](dictionary-data/README.md): lexical source, schema, refinement and regeneration.
+- [Testing and quality](testing-quality/README.md): verification, acceptance and E2E.
+- [Project management](project-management/README.md): current work, decisions and future plans.
+- [Issue library](issues/README.md): issue provenance, reports and status.
 
 ## Documentation rules
 
-Maintain current descriptions rather than dated implementation reports. Inspect code, manifests and tests before changing a specification. Separate approved behavior from implementation and actual test evidence. Preserve source licensing and unresolved work. Agent instructions live in the repository root `AGENTS.md`. The current source handoff lives in root `RELEASE_NOTES.md`, outside the Docs route.
-
-After editing documents, run `cargo make docs` and `cargo make docs-validate`. The generated catalogue lists the current document tree, and a separate lazy-loaded inverted index supports term search. The web build copies the source docs tree. Use relative links for internal articles and assets.
+Follow [documentation maintenance](project-management/documentation-quality.md). Each domain has an entry guide; specialist articles retain their own canonical contracts. Existing document paths are stable. Root `README.md`, `AGENTS.md` and `RELEASE_NOTES.md` are repository entry/handoff files, not in-app articles; their detailed policies and instructions live here.

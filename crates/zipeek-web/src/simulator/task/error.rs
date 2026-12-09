@@ -1,11 +1,20 @@
-use crate::platform::storage::StorageGenerationError;
+use zipeek_browser::storage::StorageGenerationError;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 use std::rc::Rc;
 use thiserror::Error;
 use zipeek_simulator::ScenarioBuildError;
 
-use crate::simulator::engine::{CatalogueError, EventPersistenceError};
-use crate::statistics::LearningHistoryError;
+use zipeek_application::simulation::{EventEncodingError, RecordingInvariantError};
+use zipeek_services::simulation::CatalogueLoadError;
+use zipeek_services::learning::LearningHistoryError;
+
+#[derive(Debug, Error)]
+pub enum EventPersistenceError {
+    #[error(transparent)]
+    Encoding(#[from] EventEncodingError),
+    #[error("Cannot save simulation batch ending at event {sequence}: {source}")]
+    Storage { sequence: usize, #[source] source: LearningHistoryError },
+}
 
 #[derive(Debug, Error)]
 pub enum SimulatorTaskError {
@@ -14,7 +23,7 @@ pub enum SimulatorTaskError {
     #[error(transparent)]
     Simulation(#[from] ScenarioBuildError),
     #[error(transparent)]
-    Catalogue(#[from] CatalogueError),
+    Catalogue(#[from] CatalogueLoadError),
     #[error(transparent)]
     Persistence(#[from] EventPersistenceError),
     #[error("Unable to determine historical simulation end date")]
@@ -35,6 +44,21 @@ pub enum SimulatorTaskError {
     InvalidCompletion,
     #[error("Committed parent record counts do not match the generated scenario")]
     RecordCountMismatch,
+}
+
+impl From<EventEncodingError> for SimulatorTaskError {
+    fn from(error: EventEncodingError) -> Self {
+        EventPersistenceError::from(error).into()
+    }
+}
+
+impl From<RecordingInvariantError> for SimulatorTaskError {
+    fn from(error: RecordingInvariantError) -> Self {
+        match error {
+            RecordingInvariantError::NoPracticeRecords => Self::NoPracticeRecords,
+            RecordingInvariantError::RecordCountMismatch => Self::RecordCountMismatch,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

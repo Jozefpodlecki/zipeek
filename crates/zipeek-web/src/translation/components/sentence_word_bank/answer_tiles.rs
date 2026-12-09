@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::settings::use_preferences_service;
 use web_sys::{DragEvent, KeyboardEvent};
 use yew::prelude::*;
@@ -30,7 +33,7 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
     let dragging = props.dragging.clone();
     let cap_preferences = use_preferences_service();
     let size_class = if props.exercise_sizing && props.target_language == "zh" {
-        cap_preferences.read().exercise_typography().tile()
+        cap_preferences.exercise_typography().tile()
     } else {
         classes!("text-base")
     };
@@ -61,7 +64,7 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                 class="flex flex-col gap-2"
             >
                 {if props.presentation == WordBankPresentation::Guided {
-                    html! { <p class="text-sm font-semibold">{format!("Your {} translation", if props.target_language == "zh" { "Chinese" } else { "English" })}</p> }
+                    html! { <p class={Typography::SmallHeading.class()}>{format!("Your {} translation", if props.target_language == "zh" { "Chinese" } else { "English" })}</p> }
                 } else { Html::default() }}
                 <div
                     data-translation-assembly="" data-sentence-transformation-selection={props.transformation.then_some("")} data-sentence-builder-selection={(props.presentation == WordBankPresentation::Builder).then_some("")} role="group" aria-label="Constructed sentence"
@@ -169,26 +172,12 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                     if let Some(pinyin) = props.pinyin.get(index).filter(|p| !p.is_empty()) { <span lang="zh-Latn" class="block text-xs text-muted">{pinyin}</span> }
                                 </button>
                                 {if minimal { Html::default() } else { html! { <div class="flex flex-col gap-1">
-                                    <button
-                                        type="button"
-                                        data-tile-move-left={index.to_string()}
-                                        class="rounded border border-line px-2 text-xs disabled:opacity-40"
-                                        disabled={props.disabled || move_left.is_none()}
-                                        aria-label={format!("Move {} left", props.words[index])}
-                                        onclick={on_add_separator}
-                                    >
+                                    <Button class="rounded border border-line px-2 text-xs disabled:opacity-40" disabled={props.disabled || move_left.is_none()} label={format!("Move {} left", props.words[index])} on_click={on_add_separator} data={DataAttributes::default().with("data-tile-move-left", index.to_string())}>
                                         {html! { <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="15" height="15" /> }}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        data-tile-move-right={index.to_string()}
-                                        class="rounded border border-line px-2 text-xs disabled:opacity-40"
-                                        disabled={props.disabled || move_right.is_none()}
-                                        aria-label={format!("Move {} right", props.words[index])}
-                                        onclick={on_add_space}
-                                    >
+                                    </Button>
+                                    <Button class="rounded border border-line px-2 text-xs disabled:opacity-40" disabled={props.disabled || move_right.is_none()} label={format!("Move {} right", props.words[index])} on_click={on_add_space} data={DataAttributes::default().with("data-tile-move-right", index.to_string())}>
                                         {html! { <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15" height="15" /> }}
-                                    </button>
+                                    </Button>
                                 </div> } } }
                             </div>
                         }
@@ -202,7 +191,7 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                     }
                     {if props.presentation == WordBankPresentation::Guided { html! { <span class="rounded-md border border-emerald-600 bg-emerald-50 px-2 py-2 text-xs font-bold text-emerald-800" aria-label="End of sentence">{"END"}</span> } } else { Html::default() }}
                 </div>
-                {if props.presentation == WordBankPresentation::Guided { html! { <p class="text-xs text-muted">{"Select words in order. Drag tiles or use the arrow buttons to reorder; select an answer word to return it."}</p> } } else { Html::default() }}
+                {if props.presentation == WordBankPresentation::Guided { html! { <p class={Typography::Caption.class()}>{"Select words in order. Drag tiles or use the arrow buttons to reorder; select an answer word to return it."}</p> } } else { Html::default() }}
             </div>
     }
 }

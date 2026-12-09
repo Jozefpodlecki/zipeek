@@ -4,15 +4,15 @@ use zipeek_services::message as service_message;
 use thiserror::Error;
 use web_sys::Storage;
 use zipeek_db::word_sets::{ReplaceWordSets, validate};
-use crate::platform::database::queries::Database;
+use zipeek_services::dictionary::Database;
 use crate::platform::database::context::Dictionary;
 use zipeek_services::database::DatabaseService;
 
 use crate::settings::PreferencesService;
-use crate::shared::notifications::AppNotifications;
+use zipeek_application::notifications::AppNotifications;
 use crate::word_sets::model as word_sets;
 use crate::word_sets::model::{UserWordSet, WordSetId};
-use zipeek_db::wasm::{BrowserLockError, BrowserLockService};
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService};
 
 const TRANSFER_KEY: &str = "zipeek.word_sets_transfer_pending.v1";
 pub const REVISION_KEY: &str = "zipeek.word_sets_revision.v1";

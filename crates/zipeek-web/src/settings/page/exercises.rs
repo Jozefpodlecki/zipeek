@@ -1,4 +1,8 @@
-use crate::settings::preferences::{ExerciseHanziSize, ExerciseHanziSpacing, ExerciseTypography};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::Checkbox;
+use zipeek_ui::button::Button;
+use crate::settings::preferences::ExerciseTypography;
+use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
 use crate::settings::use_preferences_service;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -63,14 +67,14 @@ pub fn exercise_settings() -> Html {
     };
     html! {
         <section class="space-y-5 rounded-2xl border border-line bg-surface p-6" data-settings-exercises="">
-            <h2 class="text-xl font-semibold">{"Exercises"}</h2>
-            <p class="text-sm text-muted">{"Choose Hanzi size and character spacing for exercise text. Dictionary text and pinyin visibility are unaffected."}</p>
+            <h2 class={Typography::Subheading.class()}>{"Exercises"}</h2>
+            <p class={Typography::BodyMuted.class()}>{"Choose Hanzi size and character spacing for exercise text. Dictionary text and pinyin visibility are unaffected."}</p>
             <fieldset class="space-y-3"><legend class="font-semibold">{"Hanzi text size"}</legend>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {for ExerciseHanziSize::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <button type="button" aria-pressed={(*size == value).to_string()} {onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}>{label}</button> }
+                        html! { <Button pressed={(*size == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}>{label}</Button> }
                     })}
                 </div>
             </fieldset>
@@ -79,18 +83,18 @@ pub fn exercise_settings() -> Html {
                     {for ExerciseHanziSpacing::ALL.into_iter().map(|(value, label)| {
                         let choose = choose_spacing.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <button type="button" aria-pressed={(*spacing == value).to_string()} {onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}>{label}</button> }
+                        html! { <Button pressed={(*spacing == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}>{label}</Button> }
                     })}
                 </div>
             </fieldset>
             <div class="space-y-2 rounded-xl border border-line p-5 text-center">
                 <p lang="zh-Hans" class={typography.prompt()}>{"我正在学习中文。"}</p>
-                <p class="text-sm text-muted">{"wǒ zhèngzài xuéxí zhōngwén"}</p>
+                <p class={Typography::BodyMuted.class()}>{"wǒ zhèngzài xuéxí zhōngwén"}</p>
                 <div class="flex flex-wrap justify-center gap-2">{for ["我", "正在", "学习", "中文"].into_iter().map(|word| html! { <span lang="zh-Hans" class={classes!(typography.tile(), "rounded-lg", "border", "border-line", "bg-raised", "px-3", "py-2")}>{word}</span> })}</div>
             </div>
             <label class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
                 <span>{"Ambient Hanzi during Practice"}</span>
-                <input type="checkbox" checked={*ambient} onchange={toggle_ambient} class="size-4 accent-accent" />
+                <Checkbox checked={*ambient} on_change={toggle_ambient} class="size-4 accent-accent" />
             </label>
             if let Some(message) = error.as_ref() { <p role="alert">{message}</p> }
         </section>

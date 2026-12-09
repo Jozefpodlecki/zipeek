@@ -1,0 +1,630 @@
+# Crate responsibility register
+
+Canonical placement and dependency contract for all 35 workspace members. Read with [architecture overview](architecture.md), [UI architecture](ui-architecture.md) and [coding standards](../engineering/coding-standards.md). The root manifest determines membership; the dependency and feature sections below are a manifest snapshot of this WIP, not a Cargo-resolved feature closure or proof that every combination builds.
+
+## Cross-crate rules
+
+- Entry points compose application and infrastructure contracts; lower layers must not depend on web or app. Portable application logic must not import Yew, Tauri or browser globals. Native infrastructure must not import Tauri.
+- Database owns SQL and transactions; services owns runtime-dependent execution; application owns use-case policy and portable state transitions. Browser owns browser handles and resource lifecycles. UI owns reusable presentation, not business decisions.
+- A manifest dependency is not permission to use unrelated internals. Preserve target boundaries, declared optional dependencies, serialized contracts and pinned external versions. Features are additive; runtime availability and authorization are separate. Keep full defaults unless a distribution change is approved.
+- Prefer existing owning crates over new crates, forwarding shims or generic frameworks. Consult this register before changing dependencies or adding capabilities. Update it when ownership or feature declarations change.
+- WIP debt is explicit below. Do not confuse intended placement with completed extraction; no compilation, feature-matrix or runtime acceptance has been performed for this checkpoint.
+
+## `zipeek-ai-client` — Provider transport
+
+**Owns:** OpenAI-compatible requests, response and SSE decoding, fragmented tool calls, transport configuration and diagnostics.
+
+**Does not own:** Prompt authorship, application tool policy, inference engines.
+
+**Platform and state:** Portable native/WASM client; request and stream state only.
+
+**Public consumer contract and placement:** Compose via AI tools or services; leave workflow decisions in application.
+
+**Manifest-declared workspace dependencies:** `zipeek-ai-protocol` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-ai-core` — Provider-neutral AI contracts
+
+**Owns:** Generation requests, streamed events, tool call and history models, validation and cancellation contracts.
+
+**Does not own:** HTTP endpoints, provider-specific wire conversion, UI and prompt text.
+
+**Platform and state:** Portable; request-scoped data, no persistent store.
+
+**Public consumer contract and placement:** Define reusable backend interfaces here, not in server or web.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-ai-protocol` — Authored AI wire and semantic contracts
+
+**Owns:** Prompt definitions, schema contracts, sentence analysis/assessment and generated-exercise validation.
+
+**Does not own:** Transport, inference scheduling, UI or model installation.
+
+**Platform and state:** Portable; immutable specifications and validated values.
+
+**Public consumer contract and placement:** Add authored schema and response validation here.
+
+**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies); `zipeek-exercises` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-ai-server` — Local AI inference runtime
+
+**Owns:** GGUF model loading, completion scheduling, HTTP/SSE and realtime endpoints, restricted origins.
+
+**Does not own:** Learning workflows, lexical editorial decisions, desktop supervision.
+
+**Platform and state:** Native; owns loaded model, inference concurrency and requests.
+
+**Public consumer contract and placement:** Process supervision belongs in native; application tool dispatch in ai-tools.
+
+**Manifest-declared workspace dependencies:** `zipeek-logging` (dependencies); `zipeek-ai-core` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-exercises` (dev-dependencies).
+
+**Declared Cargo features:**
+
+- `default`: `local-inference`
+- `local-inference`: `dep:mistralrs`
+
+## `zipeek-ai-tools` — Application tool execution
+
+**Owns:** Tool registry, argument schemas, bounded dispatch, multi-step execution and tool result context.
+
+**Does not own:** Provider inference implementation, UI, unconstrained model-driven mutation.
+
+**Platform and state:** Portable where dependencies permit; tool-session state.
+
+**Public consumer contract and placement:** Keep typed tool authorization and dispatch here; external evidence in lexical-sources.
+
+**Manifest-declared workspace dependencies:** `zipeek-ai-client` (dependencies); `zipeek-ai-protocol` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-app` — Tauri entry point
+
+**Owns:** Host configuration, command registration and authorization, resolved resource paths, runtime handle injection, dialogs, windows, updates and shutdown decisions.
+
+**Does not own:** Sidecar process ownership, generic download execution, native database workers/FTS/refinement scheduling or browser operations.
+
+**Platform and state:** Native desktop; host resources, updater and command state.
+
+**Public consumer contract and placement:** Compose native services with host-resolved data and staged dictionary/extension paths; keep command permissions and updater plugin integration here. Native upkeep and shutdown composition remain candidates for narrower ownership.
+
+**Manifest-declared workspace dependencies:** `zipeek-native` (dependencies; no defaults; features: downloads, sidecars, ai, speech, image, multiplayer, database, refinement); `zipeek-db` (dependencies; features: native); `zipeek-lexical-sources` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-application` — Portable application use cases
+
+**Owns:** Portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission, sessions, scheduling, evidence batches and submission sequencing, recovery transitions, generation diagnostics and validated observation records; speech policy/catalogue; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
+
+**Does not own:** Yew, Tauri, browser globals, CSS class selection, router mappings, concrete network/storage resources or committed database transactions.
+
+**Platform and state:** Portable; owns application values, session revision and transition semantics, not durable writes.
+
+**Public consumer contract and placement:** Use the domain modules and explicit capability features. Preserve serialized data contracts. Practice evidence submission uses an explicit `EvidenceSubmissionPort`: the caller owns the session lock, current consent lookup, generation fence, concrete commits, snapshot writes and notifications; application owns their ordering and conflict decisions. Simulator recording uses a `RecordingPort` for concrete commits, generation guards, progress and cooperative yield; the simulation engine owns generation and catalogue identities. Notification queues and local subscriptions are portable; web owns presentation timers. Remaining observation and session-storage coordination should move only when the platform dependencies have been isolated.
+
+**Manifest-declared workspace dependencies:** `zipeek-db` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-core` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-simulator` (dependencies; optional; no defaults).
+
+**Declared Cargo features:**
+
+- `default`: `preferences`, `speech`, `simulation`, `practice`, `statistics`, `personal-data`, `notifications`
+- `preferences`: `speech`, `dep:zipeek-exercises`, `dep:zipeek-pedagogy`, `dep:serde_json`
+- `speech`: `dep:zipeek-core`
+- `simulation`: `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`, `dep:zipeek-pedagogy`, `dep:zipeek-db`, `dep:chrono`, `dep:thiserror`
+- `practice`: `preferences`, `dep:zipeek-pedagogy`, `dep:zipeek-core`, `dep:zipeek-exercises`, `dep:zipeek-db`, `dep:zipeek-ai-protocol`, `dep:thiserror`, `dep:serde_json`, `dep:chrono`, `dep:uuid`
+- `statistics`: `dep:zipeek-db`, `dep:zipeek-pedagogy`, `dep:chrono`, `dep:thiserror`
+- `personal-data`: `dep:zipeek-db`, `dep:serde_json`, `dep:thiserror`
+- `notifications`: `dep:zipeek-db`
+
+
+## `zipeek-assets` — Source asset preparation
+
+**Owns:** Source acquisition, verification, Git source objects, audio/stroke/decomposition preparation and input policy.
+
+**Does not own:** DuckDB generation, browser asset playback, learning state.
+
+**Platform and state:** Native build/tooling; source files and reproducible prepared assets.
+
+**Public consumer contract and placement:** Do not modify generated assets manually; generator consumes validated results.
+
+**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-browser` — Browser platform capabilities
+
+**Owns:** DOM, clipboard, events, file selection and exports, HTTP/static assets, audio, speech recognition, local speech, media queries, worker client, graphics, monotonic and learning-time capture, cooperative yield, JS interop/reflection, OPFS and Web Locks, storage-generation guards, shared key inventories and best-effort local-key rollback, scoped object URLs, cancellable animation-frame queues, text broadcast channels and shared microphone track teardown.
+
+**Does not own:** Learning policy, application route/reset decisions, storage category or journal consent policy, notification policy, SQL and native process control.
+
+**Platform and state:** WASM platform infrastructure; owns browser handles, resource cleanup, scoped URL lifetimes and low-level storage operations.
+
+**Public consumer contract and placement:** Use storage/interop, storage-generation, learning-clock, animation-frame, events and object-url capabilities where applicable. `FrameQueue` coalesces pending frames and releases its slot before callbacks; consumers own their rendering and cancellation decisions. `TextBroadcast` owns the channel and message listener, not application echo suppression. Recorder-owned URLs are scoped resources. Key inventories are not atomic snapshots and rollback is best effort; callers retain domain locking, validation and durable transaction order. Complete microphone capture state ownership, remaining transferred object URLs and other browser observers in a future pass.
+
+**Manifest-declared workspace dependencies:** `zipeek-tts-stt-client` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional).
+
+**Declared Cargo features:**
+
+- `default`: `document`, `http`, `static-assets`, `world-artwork`, `audio`, `microphone`, `local-speech`, `speech-recognition`, `pedagogy-worker`, `events`, `files`, `time`, `graphics`, `ai-configuration`, `websocket`, `clipboard`, `motion`, `speech-wav`, `storage`, `storage-generation`, `learning-clock`, `animation-frame`
+- `release-e2e`: No additional feature edges.
+- `document`: `web-sys/DomTokenList`, `web-sys/DomStringMap`, `web-sys/CssStyleDeclaration`
+- `http`: `web-sys/RequestInit`, `web-sys/RequestMode`, `web-sys/RequestCache`, `web-sys/RequestCredentials`, `web-sys/Response`, `web-sys/ResponseInit`, `web-sys/ReadableStream`, `web-sys/ReadableStreamDefaultReader`, `web-sys/Headers`, `web-sys/AbortSignal`, `web-sys/AbortController`
+- `static-assets`: `document`, `http`
+- `world-artwork`: `static-assets`
+- `audio`: `object-url`, `web-sys/Blob`, `web-sys/HtmlAudioElement`, `web-sys/HtmlMediaElement`, `web-sys/AudioBuffer`, `web-sys/AudioContext`, `web-sys/BaseAudioContext`, `web-sys/AbortSignal`, `web-sys/AbortController`
+- `microphone`: `audio`, `web-sys/BlobPropertyBag`, `web-sys/MediaDevices`, `web-sys/MediaStream`, `web-sys/MediaStreamConstraints`, `web-sys/MediaStreamTrack`, `web-sys/MediaRecorder`, `web-sys/RecordingState`, `web-sys/BlobEvent`, `web-sys/AudioNode`, `web-sys/AnalyserNode`, `web-sys/MediaStreamAudioSourceNode`, `web-sys/AudioDestinationNode`
+- `local-speech`: `microphone`, `http`, `websocket`, `dep:postcard`, `dep:zipeek-tts-stt-client`, `web-sys/BlobPropertyBag`, `web-sys/SpeechSynthesis`, `web-sys/SpeechSynthesisUtterance`, `web-sys/SpeechSynthesisVoice`, `web-sys/AudioWorklet`, `web-sys/AudioWorkletNode`, `web-sys/Worklet`, `web-sys/MessagePort`, `web-sys/GainNode`, `web-sys/AudioParam`, `speech-wav`
+- `speech-recognition`: `dep:log`, `dep:thiserror`, `web-sys/DomException`, `web-sys/SpeechRecognition`, `web-sys/SpeechRecognitionAlternative`, `web-sys/SpeechRecognitionError`, `web-sys/SpeechRecognitionErrorCode`, `web-sys/SpeechRecognitionEvent`, `web-sys/SpeechRecognitionResult`, `web-sys/SpeechRecognitionResultList`
+- `pedagogy-worker`: `object-url`, `web-sys/BlobPropertyBag`, `dep:zipeek-pedagogy`, `web-sys/Worker`, `web-sys/WorkerOptions`, `web-sys/WorkerType`, `web-sys/MessageEvent`
+- `events`: `dep:gloo`, `web-sys/ErrorEvent`, `web-sys/StorageEvent`, `web-sys/Storage`, `web-sys/PromiseRejectionEvent`, `web-sys/BroadcastChannel`, `web-sys/MessageEvent`
+- `files`: `dep:gloo`, `dep:log`, `dep:thiserror`, `web-sys/HtmlAnchorElement`, `web-sys/Blob`, `web-sys/File`, `web-sys/FileList`
+- `time`: `web-sys/Performance`, `dep:gloo`
+- `animation-frame`: `dep:gloo`
+- `graphics`: `document`, `web-sys/HtmlImageElement`, `web-sys/HtmlCanvasElement`, `web-sys/CanvasRenderingContext2d`, `web-sys/DomRect`, `web-sys/PointerEvent`, `web-sys/MouseEvent`, `web-sys/File`, `web-sys/FileList`, `web-sys/DragEvent`, `web-sys/DataTransfer`, `web-sys/MutationObserver`, `web-sys/MutationObserverInit`, `web-sys/Blob`
+- `ai-configuration`: `web-sys/Storage`
+- `websocket`: `web-sys/WebSocket`, `web-sys/BinaryType`, `web-sys/MessageEvent`
+- `clipboard`: `web-sys/Clipboard`, `web-sys/ClipboardEvent`
+- `motion`: `web-sys/MediaQueryList`
+- `speech-wav`: No additional feature edges.
+- `interop`: `dep:thiserror`
+- `storage`: `interop`, `web-sys/StorageManager`, `web-sys/FileSystemDirectoryHandle`, `web-sys/FileSystemFileHandle`, `web-sys/FileSystemHandle`, `web-sys/FileSystemHandleKind`, `web-sys/FileSystemGetFileOptions`, `web-sys/FileSystemRemoveOptions`, `web-sys/FileSystemWritableFileStream`, `web-sys/WritableStream`, `web-sys/StorageEstimate`, `web-sys/DomException`, `web-sys/File`
+- `object-url`: `web-sys/Blob`, `web-sys/Url`
+- `storage-generation`: `storage`, `dep:uuid`
+- `learning-clock`: `dep:chrono`, `dep:thiserror`, `dep:zipeek-pedagogy`
+
+
+## `zipeek-cli` — Developer and release tooling
+
+**Owns:** Command orchestration for source archives, docs, database generation/publication, native and web builds, assets and integrity.
+
+**Does not own:** Application runtime, native DuckDB linkage, duplicate generator implementations.
+
+**Platform and state:** Native executable; owns invocation and archive/build coordination.
+
+**Public consumer contract and placement:** Keep tool-specific operations in owning libraries and call them here.
+
+**Manifest-declared workspace dependencies:** `zipeek-logging` (dependencies); `zipeek-geo-assets` (dependencies); `zipeek-assets` (dependencies); `zipeek-core` (dependencies); `zipeek-docs` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-core` — Foundational domain vocabulary
+
+**Owns:** Lexical identities, Chinese language/material types, validated sentences, practice variants, deterministic randomness and round primitives.
+
+**Does not own:** Yew, networking, persistence, desktop lifecycle, application workflows.
+
+**Platform and state:** Portable; values and pure algorithms.
+
+**Public consumer contract and placement:** New foundational types should be shared here only when domain semantics justify it.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-data-compiler` — Lexical compilation and enrichment
+
+**Owns:** Strict JSONL, source coverage, editorial validation, difficulty/classification and refinement generation, Protobuf export.
+
+**Does not own:** Learner data, database runtime, source acquisition transport internals.
+
+**Platform and state:** Native tooling; owns curated intermediate data and compilation outputs.
+
+**Public consumer contract and placement:** Refactor lexical refinement into explicit retrieval, decode, normalization and validation stages.
+
+**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies); `zipeek-logging` (dependencies); `zipeek-data-protocol` (dependencies); `zipeek-ai-tools` (dependencies); `zipeek-ai-client` (dependencies); `zipeek-ai-protocol` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-data-protocol` — Canonical lexical interchange
+
+**Owns:** Lexical wire types, identity, coverage, difficulty, validation, Protobuf/Prost codec.
+
+**Does not own:** Database schema, AI workflows, application presentation.
+
+**Platform and state:** Portable; validated interchange values.
+
+**Public consumer contract and placement:** Version and validate interchange contracts here; avoid duplicated DTOs.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-db` — Database and persistence contracts
+
+**Owns:** SQL, schema-facing row contracts, evidence queries, personal database, native/WASM backend execution, database transaction and connection invariants.
+
+**Does not own:** Generic browser OPFS, Web Locks and JS interop, Yew, service transport, UI models or learning workflow policy.
+
+**Platform and state:** Native and WASM backend features; database connections and transactions consume platform capabilities without taking their ownership.
+
+**Public consumer contract and placement:** Use the target-specific browser storage capability for WASM OPFS and Web Locks; keep DuckDB-specific memory-trap classification, SQL, statement/transaction lifecycle and durable validation here.
+
+**Manifest-declared workspace dependencies:** `zipeek-data-protocol` (dependencies); `zipeek-core` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-browser` (cfg(target_arch = "wasm32") / dependencies; optional; no defaults; features: storage).
+
+**Declared Cargo features:**
+
+- `default`: No additional feature edges.
+- `native`: `dep:duckdb-neo`
+- `wasm`: `dep:arrow-array`, `dep:arrow-schema`, `dep:arrow-ipc`, `dep:wasm-bindgen`, `dep:wasm-bindgen-futures`, `dep:js-sys`, `dep:serde-wasm-bindgen`, `dep:web-sys`, `dep:zipeek-browser`
+
+## `zipeek-db-gen` — Read-only dictionary artifact generation
+
+**Owns:** Schema creation, lexical/reference import, stroke/decomposition projections, checksums and artifact manifests.
+
+**Does not own:** Personal learning data, app runtime, curation decisions.
+
+**Platform and state:** Native generator; owns generation transactions and artifact output.
+
+**Public consumer contract and placement:** Keep generator deterministic; source and lexical policy belongs to assets/compiler/protocol.
+
+**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-db` (dependencies; features: native); `zipeek-data-protocol` (dependencies); `zipeek-assets` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-docs` — Documentation parsing and search
+
+**Owns:** Markdown and link handling, search/index data contracts.
+
+**Does not own:** Page rendering, network retrieval, agent policy execution.
+
+**Platform and state:** Portable; parsed documents and search values.
+
+**Public consumer contract and placement:** Services retrieves documents, web renders; regenerate index through tooling.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-e2e` — End-to-end acceptance harness
+
+**Owns:** Managed Chrome, fixtures, journeys, page objects and learner scenarios.
+
+**Does not own:** Production behavior, frontend inline unit tests, generated production data.
+
+**Platform and state:** Native test tooling; owns isolated fixture/browser lifecycle.
+
+**Public consumer contract and placement:** Keep acceptance and selectors aligned with actual behavior.
+
+**Manifest-declared workspace dependencies:** `zipeek-image-server` (dependencies; no defaults); `zipeek-static-server` (dependencies); `zipeek-ai-server` (dependencies; no defaults); `zipeek-ai-core` (dependencies); `zipeek-tts-stt` (dependencies; optional); `zipeek-pedagogy` (dependencies).
+
+**Declared Cargo features:**
+
+- `default`: No additional feature edges.
+- `native-service-contracts`: `dep:zipeek-tts-stt`
+
+## `zipeek-exercises` — Exercise domain and planning
+
+**Owns:** Exercise catalogue and capabilities, material planning, session/queue algorithms, generation, assessment and exercise-specific runtime rules.
+
+**Does not own:** Yew shell, persistent session storage, service calls and navigation.
+
+**Platform and state:** Portable domain; exercise runtime state and deterministic random streams.
+
+**Public consumer contract and placement:** Continue cohesive engine/eligibility/scoring decomposition; application coordinates sessions.
+
+**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-games` — Reusable game features
+
+**Owns:** Game engines, game Yew surfaces, semantic icon catalogue and injected application interfaces.
+
+**Does not own:** Application routing, direct service discovery, personal database ownership.
+
+**Platform and state:** Domain and UI mixture; game-local state, not durable app records.
+
+**Public consumer contract and placement:** Retain injected adapters; separate engine and presentation within game families.
+
+**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies); `zipeek-ui` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-geo-assets` — Geographical artifact preparation
+
+**Owns:** Geographic source retrieval, geometry, matching, catalogue and build outputs.
+
+**Does not own:** Courses UI, learner acquisition policy, runtime camera handling.
+
+**Platform and state:** Native tooling; owns geographic input/output preparation.
+
+**Public consumer contract and placement:** Courses consumes accepted artwork/inventory; do not regenerate incidentally.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-hanzi-writing` — Handwriting geometry and evaluation
+
+**Owns:** Stroke reference, geometry, comparison, elastic matching and handwriting session algorithms.
+
+**Does not own:** Canvas lifecycle, DOM pointer events, database and route policy.
+
+**Platform and state:** Portable; stroke/session values and deterministic calculations.
+
+**Public consumer contract and placement:** Browser owns input/graphics resources, web owns activity presentation.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-image-server` — Local image inference service
+
+**Owns:** Backend configuration, inference jobs, image protocol and validated stored image IDs.
+
+**Does not own:** Tauri commands, application image policy, native process supervision.
+
+**Platform and state:** Native; owns image jobs, inference resources and image storage.
+
+**Public consumer contract and placement:** Native client owns service calls; services/web handle application integration.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+- `default`: `local-inference`
+- `local-inference`: `dep:candle-core`, `dep:candle-nn`, `dep:candle-transformers`, `dep:candle-kernels`, `dep:tokenizers`
+
+## `zipeek-lexical-sources` — Read-only external lexical evidence
+
+**Owns:** Baidu typed retrieval and caching, Kaikki indexing, provider projections and evidence adapters.
+
+**Does not own:** Authoritative dictionary mutation, editorial decisions, UI.
+
+**Platform and state:** Native; source caches and indexes, not learner state.
+
+**Public consumer contract and placement:** Compiler and AI tools consume evidence without bypassing validation.
+
+**Manifest-declared workspace dependencies:** `zipeek-ai-client` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-ai-tools` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-logging` — Executable tracing infrastructure
+
+**Owns:** Filter configuration, terminal/file sinks, rotation and exclusive per-run writer lifecycle.
+
+**Does not own:** Domain policy, application event interpretation, secret exposure.
+
+**Platform and state:** Native; owns tracing writer guard and log files.
+
+**Public consumer contract and placement:** Executables install tracing; libraries emit diagnostics without configuring global sinks.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-native` — Non-Tauri native infrastructure
+
+**Owns:** Downloads, model catalogue/install, sidecar registry, process ownership/recovery, health, native AI/speech/image clients, multiplayer, native database worker, FTS/resource configuration and debug lexical-source/refinement scheduling.
+
+**Does not own:** Tauri handles, command authorization, web state, learning policy or UI.
+
+**Platform and state:** Native only; owns child processes, provider state, transfer resources, multiplayer connections, database worker and refinement scheduler.
+
+**Public consumer contract and placement:** Host supplies resolved paths and runtime handle; `database` and `refinement` are explicit capabilities. Preserve native development asset fallback and debug-only refinement. Keep Tauri command and updater-plugin policy in app.
+
+**Manifest-declared workspace dependencies:** `zipeek-ai-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-image-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-db` (cfg(not(target_arch = "wasm32")) / dependencies; optional; features: native); `zipeek-ai-client` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-ai-tools` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-lexical-sources` (cfg(not(target_arch = "wasm32")) / dependencies; optional).
+
+**Declared Cargo features:**
+
+- `default`: `downloads`, `sidecars`, `ai`, `speech`, `image`, `multiplayer`, `database`, `refinement`
+- `database`: `dep:zipeek-db`, `dep:serde`, `dep:serde_json`, `dep:tokio`
+- `refinement`: `database`, `ai`, `dep:zipeek-ai-client`, `dep:zipeek-ai-tools`, `dep:zipeek-lexical-sources`
+- `sidecars`: `downloads`, `dep:serde`, `dep:serde_json`, `dep:tokio`
+- `ai`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`
+- `speech`: `dep:serde`, `dep:thiserror`, `dep:tokio`
+- `image`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`, `dep:zipeek-image-server`
+- `multiplayer`: `dep:serde`, `dep:serde_json`, `dep:tokio`, `dep:iroh`, `dep:mdns-sd`, `dep:rand`
+- `downloads`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:reqwest`, `dep:sha2`, `dep:fs2`, `dep:tokio`, `dep:zipeek-ai-server`
+
+## `zipeek-pedagogy` — Learning and recognition domain
+
+**Owns:** Calendar, clocks, observations, learning journal, evidence, recognition, knowledge and worker wire.
+
+**Does not own:** UI notification scheduling, DB connections, browser worker management.
+
+**Platform and state:** Portable; learning values and algorithms, not durable database writes.
+
+**Public consumer contract and placement:** Application composes learning workflows; database owns commit integrity.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-pedagogy-worker` — Independent recognition worker entry point
+
+**Owns:** WASM worker initialization, runtime and typed request/response handling.
+
+**Does not own:** Database access, authoritative writes, UI or browser worker ownership.
+
+**Platform and state:** WASM worker; worker-local computation state.
+
+**Public consumer contract and placement:** Browser owns client lifecycle; pedagogy owns algorithms and wire.
+
+**Manifest-declared workspace dependencies:** `zipeek-pedagogy` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-services` — Runtime-dependent service adapters
+
+**Owns:** Desktop bridge, typed repository execution, learning history and evidence lookups, Simulator catalogue loading, documents, image/audio retrieval, health, database and maintenance adapters.
+
+**Does not own:** Yew, native process ownership, pure application rules, duplicate SQL.
+
+**Platform and state:** Browser/desktop bridge; service handles and request/cache state, database owns transactions.
+
+**Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Continue extracting typed service execution; independent bridge and database feature profiles are outstanding.
+
+**Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies; optional); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; optional; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
+
+**Declared Cargo features:**
+
+- `default`: `dictionary`, `documents`, `monitoring`, `hanzi`, `materials`, `practice`, `simulation`, `recorded-audio`, `browser-export`, `image-generation`, `learning`
+- `dictionary`: `dep:zipeek-core`, `dep:log`, `dep:zipeek-ai-protocol`, `dep:zipeek-hanzi-writing`
+- `documents`: `zipeek-browser/static-assets`, `dep:zipeek-docs`
+- `monitoring`: `dep:futures`, `dep:gloo`
+- `hanzi`: `dictionary`
+- `materials`: `dictionary`, `dep:zipeek-pedagogy`, `dep:chrono`
+- `practice`: `dictionary`, `dep:zipeek-exercises`
+- `simulation`: `dictionary`, `materials`, `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`
+- `recorded-audio`: `dep:zipeek-application`, `zipeek-application/speech`, `zipeek-browser/audio`, `dep:gloo`, `dep:futures`, `web-sys/Blob`, `web-sys/Response`
+- `browser-export`: `zipeek-browser/files`, `web-sys/Blob`
+- `image-generation`: `dep:gloo`, `dep:futures`
+- `learning`: `dep:zipeek-pedagogy`
+
+## `zipeek-simulator` — Portable simulation engine
+
+**Owns:** Scenario configuration and validation; seeded planning and typed phase transitions; synchronous and bounded cooperative generation; deterministic activity distributions, recognition and rehearsal scheduling, game round outcomes, cancellation and event ordering; recognition, knowledge and activity outcome projections; optional resolved catalogue validation, canonical item identities, deterministic synthetic Icon Pairs resolution and study-set projection.
+
+**Does not own:** Yew task status, browser clocks or actual event-loop yielding, service calls, SQL, evidence-row encoding, database writes, destructive history replacement, or storage-generation fencing.
+
+**Platform and state:** Portable; owns transient scenario state, independent seeded random streams and deterministic event order. No native or WASM runtime dependency. Never treats synthetic evidence as actual learner assessments.
+
+**Public consumer contract and placement:** `ScenarioConfiguration`, `ScenarioBuilder`, `generate`, `generate_scenario`, `verify`, `GenerationObserver`, `ScenarioReport` and the optional resolved catalogue API are the engine boundary. Consumers supply a clock snapshot, progress observer/yield function, canonical exercise labels and resolved catalogue entries. Application owns evidence-row encoding and recording policy through `RecordingPort`; services owns catalogue retrieval and persistence adapters. Keep algorithmic changes here, not in the application coordinator. See [Simulator orchestration](modules/simulator-orchestration.md).
+
+**Manifest-declared workspace dependencies:** `zipeek-pedagogy` (dependencies); `zipeek-core` (dependencies; optional).
+
+**Declared Cargo features:**
+
+- `default`: `resolved-catalogue`
+- `resolved-catalogue`: `dep:zipeek-core`
+
+## `zipeek-static-server` — Static application hosting
+
+**Owns:** Serving built Trunk assets and root/Pages prefixes.
+
+**Does not own:** Building frontend, application logic, dictionary mutation.
+
+**Platform and state:** Native executable; HTTP listener and static assets.
+
+**Public consumer contract and placement:** Keep deployment concerns here, not in frontend domain code.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-themes` — Presentation theme contract
+
+**Owns:** Theme definitions, resolution and provider interfaces.
+
+**Does not own:** Domain state, storage policy, browser resources outside theme integration.
+
+**Platform and state:** Presentation library; theme values and presentation state.
+
+**Public consumer contract and placement:** Use existing semantic tokens in shared UI; web decides preference persistence.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-tts-stt` — Native speech inference runtime
+
+**Owns:** TTS/STT model execution, streaming recognition, audio codecs, speech workers, cache and service endpoints.
+
+**Does not own:** Application pronunciation selection, browser microphone and process supervision.
+
+**Platform and state:** Native; loaded models, speech workers, cache and requests.
+
+**Public consumer contract and placement:** Client protocol belongs to tts-stt-client; native owns sidecar lifecycle.
+
+**Manifest-declared workspace dependencies:** `zipeek-tts-stt-client` (dependencies).
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-tts-stt-client` — Speech service wire client
+
+**Owns:** Speech API and live transcription protocol contracts and transport.
+
+**Does not own:** Model execution, microphone ownership, pronunciation policy.
+
+**Platform and state:** Client library; request/stream protocol state.
+
+**Public consumer contract and placement:** Keep provider-neutral policy in application, local browser operations in browser.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-ui` — Shared presentation design system
+
+**Owns:** Native control primitives, typed styles, layout, interaction hooks, feedback, progress and overlay presentation.
+
+**Does not own:** Domain services, routes, learning rules and app notification scheduling.
+
+**Platform and state:** Yew presentation; local control state only.
+
+**Public consumer contract and placement:** Reuse established shared controls and semantic styles; gallery remains hosted by web diagnostics. Large-scale consolidation is complete for this architecture pass; specialized interaction hooks, exhaustive gallery variant coverage and visual/accessibility acceptance remain outstanding.
+
+**Manifest-declared workspace dependencies:** None.
+
+**Declared Cargo features:**
+
+No explicit feature table (dependency defaults and target declarations still apply).
+
+## `zipeek-web` — Yew application composition
+
+**Owns:** Routes, pages, feature views, hooks, context, presentation reducers, typography mapping, app shell and diagnostic gallery; consent-aware persistence integration, lock and observation ordering, reset navigation and remaining task orchestration.
+
+**Does not own:** Portable preferences/backup/observation/reporting models, Practice evidence submission sequencing, cooperative scenario generation, local notification bus or queue policy, generic frame scheduling or broadcast resources, SQL and native service processes.
+
+**Platform and state:** WASM app; UI state and remaining browser storage/workflow integration.
+
+**Public consumer contract and placement:** Use portable application models and browser capability APIs directly; retain Yew composition and presentation. Own Practice lock and durable snapshot/observation adapters, Simulator replacement admission, concrete recording imports and responsiveness reporting, and notification timers and icons. Continue extracting remaining durable Practice orchestration and provider coordination where cohesive.
+
+**Manifest-declared workspace dependencies:** `zipeek-application` (dependencies); `zipeek-core` (dependencies); `zipeek-simulator` (dependencies); `zipeek-exercises` (dependencies); `zipeek-games` (dependencies); `zipeek-docs` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-hanzi-writing` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-ai-client` (dependencies); `zipeek-themes` (dependencies); `zipeek-db` (dependencies; features: wasm); `zipeek-ui` (dependencies); `zipeek-browser` (dependencies); `zipeek-services` (dependencies).
+
+**Declared Cargo features:**
+
+- `release-e2e`: `zipeek-browser/release-e2e`

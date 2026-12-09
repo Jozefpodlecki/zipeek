@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use gloo::render::{AnimationFrame, request_animation_frame};
+use zipeek_browser::animation::FrameQueue;
 use wasm_bindgen::JsValue;
 use web_sys::Element;
 
@@ -13,7 +13,7 @@ pub struct Controller {
     panel: Element,
     mode: AmbientMode,
     scene: Scene,
-    frame: Option<AnimationFrame>,
+    frame: FrameQueue,
 }
 
 impl Controller {
@@ -29,12 +29,12 @@ impl Controller {
             panel,
             mode,
             scene: Scene::new(pool, seed, mode.config()),
-            frame: None,
+            frame: FrameQueue::default(),
         }
     }
 
     pub fn shutdown(&mut self) {
-        drop(self.frame.take());
+        self.frame.cancel();
         self.clear();
         self.scene.invalidate();
     }
@@ -44,18 +44,13 @@ impl Controller {
     }
 
     pub fn schedule_measure(controller: &Rc<RefCell<Self>>) {
-        if controller.borrow().frame.is_some() {
-            return;
-        }
+        let queue = controller.borrow().frame.clone();
         let weak = Rc::downgrade(controller);
-        let frame = request_animation_frame(move |_| {
+        queue.schedule(move |_, _| {
             if let Some(controller) = weak.upgrade() {
-                let mut controller = controller.borrow_mut();
-                drop(controller.frame.take());
-                controller.measure();
+                controller.borrow_mut().measure();
             }
         });
-        controller.borrow_mut().frame = Some(frame);
     }
 
     pub fn invalidate(&mut self) {

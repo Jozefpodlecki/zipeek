@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::platform::service_hooks::use_is_desktop;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -25,7 +26,7 @@ pub fn desktop_services_settings() -> Html {
             <header class="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-5">
                 <div class="flex items-center gap-2">
                     <Icon data={IconData::LUCIDE_SERVER} width="20px" height="20px" />
-                    <h2 id="desktop-services-heading" class="text-xl font-semibold">{"Services"}</h2>
+                    <h2 id="desktop-services-heading" class={Typography::Subheading.class()}>{"Services"}</h2>
                 </div>
                 <p class="w-full text-sm text-muted">{"Manage local processes and check external inference endpoints."}</p>
             </header>

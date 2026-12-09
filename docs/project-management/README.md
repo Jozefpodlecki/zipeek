@@ -1,0 +1,13 @@
+# Project management guide
+
+Track active work and decisions without treating old release descriptions as current verification.
+
+## Start here
+
+- [Current outstanding work](current.md)
+- [Approved decisions](decisions/index.md)
+- [Documentation maintenance](documentation-quality.md)
+- [Open issues](../issues/OPEN.md)
+- [Future proposals](../future.md)
+
+Use the Docs topic tree or search for additional articles in this section. Return to the [documentation index](../README.md).

@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::Combobox;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::console::warn_1;
@@ -250,17 +252,16 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
     html! {
         <div class="relative" data-component="pinyin-input" data-mode="pinyin"
             data-state={if state.composing { "composing" } else { "ready" }}>
-            <input id={props.id.clone()} ref={input_ref} type="text" role="combobox"
-                aria-label={props.aria_label.clone()} aria-autocomplete="list"
-                aria-expanded={(!candidates.is_empty()).to_string()}
-                aria-controls={(!candidates.is_empty()).then_some(list_id.clone())}
-                aria-activedescendant={active_id}
+            <Combobox id={props.id.clone()} node_ref={input_ref}
+                label={props.aria_label.clone()}
+                expanded={!candidates.is_empty()}
+                controls={(!candidates.is_empty()).then(|| AttrValue::from(list_id.clone()))}
+                active_id={active_id.map(AttrValue::from)}
                 lang="zh-Latn-pinyin" autocomplete="off" autocapitalize="off" spellcheck="false"
-                data-chinese-input="" data-pinyin-input=""
                 class="w-full rounded-xl border border-line bg-raised p-4 text-lg text-ink focus-visible:outline-2 focus-visible:outline-brand-action disabled:opacity-60"
                 value={props.value.clone()} placeholder={props.placeholder.clone()} disabled={props.disabled}
-                oninput={on_input} onkeydown={on_keydown} onkeyup={on_keyup} onclick={on_click}
-                onfocus={on_focus} onblur={on_blur}/>
+                on_input={on_input} on_keydown={on_keydown} on_keyup={on_keyup} on_click={on_click}
+                on_focus={on_focus} on_blur={on_blur} data={DataAttributes::default().with("data-chinese-input", "").with("data-pinyin-input", "")} />
             {if candidates.is_empty() { Html::default() } else {
                 html! { <SuggestionList id={list_id} {candidates} {active} {on_choose}/> }
             }}

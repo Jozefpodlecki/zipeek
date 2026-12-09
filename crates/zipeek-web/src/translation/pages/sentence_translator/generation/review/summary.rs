@@ -1,3 +1,6 @@
+use zipeek_ui::layout::{GridStyle, PanelStyle, ResponsiveGrid};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use super::super::model::{TargetVocabulary, display_meaning};
 use super::super::state::GenerationTab;
 use crate::courses::{GrammarPatternRow, grammar_function_icon};
@@ -23,7 +26,7 @@ pub fn generation_summary(props: &GenerationSummaryProps) -> Html {
         .reform(|_: MouseEvent| GenerationTab::Vocabulary);
     let edit_grammar = props.on_edit.reform(|_: MouseEvent| GenerationTab::Grammar);
     let grammar_summary = if props.grammar.all() {
-        html! { <span class="text-sm text-muted">{"Unrestricted grammar"}</span> }
+        html! { <span class={Typography::BodyMuted.class()}>{"Unrestricted grammar"}</span> }
     } else {
         match &*props.catalogue {
             Some(Ok(entries)) => html! {
@@ -37,9 +40,9 @@ pub fn generation_summary(props: &GenerationSummaryProps) -> Html {
             Some(Err(error)) => html! {
                 <div role="alert" class="flex items-center gap-2 text-sm">
                     <span>{error}</span>
-                    <button type="button" onclick={props.on_retry.clone()} aria-label="Retry grammar catalogue" title="Retry grammar catalogue">
+                    <Button on_click={props.on_retry.clone()} label="Retry grammar catalogue" title="Retry grammar catalogue">
                         <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" />
-                    </button>
+                    </Button>
                 </div>
             },
             None => {
@@ -48,34 +51,34 @@ pub fn generation_summary(props: &GenerationSummaryProps) -> Html {
         }
     };
     html! {
-        <div class="grid gap-2 sm:grid-cols-2">
-            <section class="space-y-2 rounded-lg border border-line p-3" aria-label="Target vocabulary">
+        <ResponsiveGrid style={GridStyle::CompactTwoColumns}>
+            <section class={PanelStyle::Compact.class()} aria-label="Target vocabulary">
                 <div class="flex items-center justify-between">
                     <Icon data={IconData::LUCIDE_LANGUAGES} width="20px" class="text-accent" />
-                    <button type="button" onclick={edit_words} disabled={props.busy} aria-label="Edit vocabulary" title="Edit vocabulary" class="rounded-md p-2 hover:bg-raised"><Icon data={IconData::LUCIDE_SEARCH} width="16px" /></button>
+                    <Button on_click={edit_words} disabled={props.busy} label="Edit vocabulary" title="Edit vocabulary" class="rounded-md p-2 hover:bg-raised"><Icon data={IconData::LUCIDE_SEARCH} width="16px" /></Button>
                 </div>
                 if props.vocabulary.words().is_empty() {
-                    <span class="text-sm text-muted">{"Unrestricted vocabulary"}</span>
+                    <span class={Typography::BodyMuted.class()}>{"Unrestricted vocabulary"}</span>
                 } else {
                     <div class="flex flex-wrap gap-1">
                         {for props.vocabulary.words().iter().map(|word| html! {
                             <span class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-sm" title={display_meaning(&word.meaning)}>
-                                <span lang="zh-Hans">{&word.hanzi}</span><span class="text-xs text-muted">{&word.pinyin}</span>
+                                <span lang="zh-Hans">{&word.hanzi}</span><span class={Typography::Caption.class()}>{&word.pinyin}</span>
                             </span>
                         })}
                     </div>
                 }
             </section>
-            <section class="space-y-2 rounded-lg border border-line p-3" aria-label="Selected grammar patterns">
+            <section class={PanelStyle::Compact.class()} aria-label="Selected grammar patterns">
                 <div class="flex items-center justify-between">
                     <Icon data={IconData::LUCIDE_BOOK_OPEN} width="20px" class="text-accent" />
-                    <button type="button" onclick={edit_grammar} disabled={props.busy} aria-label="Edit grammar" title="Edit grammar" class="rounded-md p-2 hover:bg-raised"><Icon data={IconData::LUCIDE_SEARCH} width="16px" /></button>
+                    <Button on_click={edit_grammar} disabled={props.busy} label="Edit grammar" title="Edit grammar" class="rounded-md p-2 hover:bg-raised"><Icon data={IconData::LUCIDE_SEARCH} width="16px" /></Button>
                 </div>
                 <div class="flex max-h-32 flex-wrap gap-1 overflow-y-auto">{grammar_summary}</div>
                 if !props.grammar.all() {
                     <span class="inline-flex items-center text-xs text-muted" title="One selected grammar pattern is used per generated sentence." tabindex="0" aria-label="One selected grammar pattern is used per generated sentence."><Icon data={IconData::LUCIDE_INFO} width="15px" /></span>
                 }
             </section>
-        </div>
+        </ResponsiveGrid>
     }
 }

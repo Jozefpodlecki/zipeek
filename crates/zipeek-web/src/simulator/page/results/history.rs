@@ -1,4 +1,7 @@
-use crate::simulator::engine::{Scenario, SimulatedActivity};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::button::IconButton;
+use zipeek_simulator::{Scenario, SimulatedActivity};
 use chrono::{DateTime, Utc};
 use std::rc::Rc;
 use yew::prelude::*;
@@ -36,7 +39,7 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
     let page = use_state_eq(|| 0usize);
     let Some(value) = props.scenario.as_ref() else {
         return html! {
-            <p data-simulator-history-preview="" class="text-sm text-muted">
+            <p data-simulator-history-preview="" class={Typography::BodyMuted.class()}>
                 {"No scenario has been generated for this run."}
             </p>
         };
@@ -79,9 +82,9 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
             if let Some(preview) = &value.knowledge_preview {
                 <section class="space-y-2 border-t border-line pt-3" data-simulator-knowledge-preview="">
                     <h4 class="text-sm font-semibold text-ink">{"Synthetic Knowledge Points preview"}</h4>
-                    <p class="text-xs text-muted">{"Synthetic rehearsal only, not saved learner mastery. Vocabulary and Hanzi: recognition; grammar: application. Radicals are unscored."}</p>
+                    <p class={Typography::Caption.class()}>{"Synthetic rehearsal only, not saved learner mastery. Vocabulary and Hanzi: recognition; grammar: application. Radicals are unscored."}</p>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
+                        <DataTable style={TableStyle::Standard}>
                             <thead class="text-xs text-muted"><tr><th scope="col">{"Subject"}</th><th scope="col">{"Successes / attempts"}</th><th scope="col">{"Points"}</th><th scope="col" title="Items with all required chunks in the simulated competency">{"Full chunks"}</th><th scope="col">{"Debt"}</th></tr></thead>
                             <tbody>{for preview.rows.iter().map(|row| {
                                 let label = match row.subject {
@@ -93,7 +96,7 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                                 let points = row.points();
                                 html! {<tr class="border-t border-line"><th scope="row" class="py-2 font-normal">{label}</th><td class="tabular-nums">{format!("{} / {}", row.successes, row.attempts)}</td><td class="tabular-nums">{format!("{points:.2}")}</td><td class="tabular-nums">{row.mastered_items()}</td><td class="tabular-nums">{row.debt_units}</td></tr>}
                             })}</tbody>
-                        </table>
+                        </DataTable>
                     </div>
                     {for preview.rows.iter().map(|row| {
                         let maximum = row.items_by_chunks.iter().copied().max().unwrap_or(1).max(1);
@@ -153,9 +156,9 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                     })}
                 </ul>
                 <div class="mt-3 flex items-center justify-end gap-2">
-                    <button type="button" aria-label="Previous generated page" title="Previous page" onclick={previous} disabled={current == 0} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40"><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" /></button>
+                    <IconButton label="Previous generated page" title="Previous page" on_click={previous} disabled={current == 0} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40" icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
                     <span class="text-xs tabular-nums text-muted">{format!("{} / {}", current + 1, page_count)}</span>
-                    <button type="button" aria-label="Next generated page" title="Next page" onclick={next} disabled={current + 1 >= page_count} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40"><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" /></button>
+                    <IconButton label="Next generated page" title="Next page" on_click={next} disabled={current + 1 >= page_count} class="grid size-10 place-items-center rounded-lg border border-line disabled:opacity-40" icon={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
                 </div>
             </section>
         </div>

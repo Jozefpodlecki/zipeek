@@ -1,4 +1,4 @@
-use super::Spinner;
+use zipeek_ui::feedback::Spinner;
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]

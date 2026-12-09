@@ -1,5 +1,7 @@
 # Personal learner data and storage
 
+The complete preference document and defaults now belong to `zipeek-application::preferences`; Yew-specific typography and route mapping stay in web. The versioned JSON backup format and category/size/content validation live in `zipeek-application::personal_data::backup`. Web owns cross-store coordination and consent; browser owns key mutation with best-effort reverse-order rollback, installation generation guarding and native session storage. These mechanisms do not make browser writes atomic or change the existing persisted keys and backup schema.
+
 ## Icon Pairs game evidence (R816 WIP)
 
 New completed Icon Pairs rounds carry individual observations in the existing `learning_games.result_json` payload, with the same game ID and recording identity. Historical aggregate-only records remain readable as aggregate evidence, not inferred per-word results. The validated detailed payload records the pair identity, outcome and mistakes; optional recording consent remains in force. No SQL schema, knowledge-ledger projection or mastery scoring changes. Older application builds may not understand the new detailed payload. Native and browser acceptance remain outstanding.

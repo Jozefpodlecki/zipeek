@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 use crate::appearance::CHARACTER_SIZES;
 use crate::appearance::HANZI_FONTS;
 use crate::appearance::character_size;
@@ -63,7 +67,7 @@ pub fn character_settings() -> Html {
                                class="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8"
                            >
                                <h2
-                                   class="text-xl font-semibold"
+                                   class={Typography::Subheading.class()}
                                >
                                    {"Chinese characters"}
                                </h2>
@@ -106,14 +110,7 @@ pub fn character_settings() -> Html {
                                                        if selected {"border-accent bg-accent-soft text-ink ring-1 ring-accent/40"} else {"border-line bg-raised hover:border-accent"},
                                                    );
                                        html! {
-                                           <button
-                                               key={value}
-                                               type="button"
-                                               data-hanzi-font-option={value}
-                                               aria-pressed={selected.to_string()}
-                                               onclick={on_choose_font}
-                                               class={element_classes_2}
-                                           >
+                                           <Segment key={value} selected={selected} on_select={on_choose_font} class={element_classes_2} data={DataAttributes::default().with("data-hanzi-font-option", value)}>
                                            <span
                                                lang="zh-Hans"
                                                data-font-preview={value}
@@ -121,11 +118,11 @@ pub fn character_settings() -> Html {
                                            >
                                                {sample}
                                            </span><span
-                                                   class="font-semibold"
+                                                   class={Typography::Heading.class()}
                                                >
                                                {label}
                                                </span>
-                                       </button>}
+                                       </Segment>}
                                    })}
                                </div>
                                <p
@@ -141,7 +138,7 @@ pub fn character_settings() -> Html {
                                    <legend class="text-sm font-semibold">
                                        {"Practice character size"}
                                    </legend>
-                                   <div class="flex flex-wrap gap-2">
+                                   <div class={FlowStyle::WrappingRow.class()}>
                                        {for CHARACTER_SIZES.iter().map(|(key, label)| {
                                            let selected = *key == character_size_value.as_str();
                                            let value = (*key).to_owned();
@@ -161,20 +158,13 @@ pub fn character_settings() -> Html {
                                                        }
                                                    );
                                            html! {
-                                               <button
-                                                   key={*key}
-                                                   type="button"
-                                                   data-character-size-option={*key}
-                                                   aria-pressed={selected.to_string()}
-                                                   class={element_classes_3}
-                                                   onclick={on_choose_size}
-                                               >
+                                               <Segment key={*key} selected={selected} class={element_classes_3} on_select={on_choose_size} data={DataAttributes::default().with("data-character-size-option", *key)}>
                                                    {*label}
-                                               </button>
+                                               </Segment>
                                            }
                                        })}
                                    </div>
-                                   <p class="text-xs text-muted">
+                                   <p class={Typography::Caption.class()}>
                                        {"Changes the Hanzi tiles in Character Builder, including their selected slots."}
                                    </p>
                                </fieldset>

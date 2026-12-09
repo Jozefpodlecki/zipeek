@@ -4,6 +4,8 @@
 
 All active Practice exercise types share a coherent Rust/Yew presentation and lifecycle foundation. The foundation supplies consistent accessibility, instructions, session status, feedback and navigation, while domain-specific components retain their own gameplay logic, input method and evaluation. This is an approved architectural target, not a claim that a shared implementation already exists.
 
+The `zipeek-exercises::definition` module owns the typed `ExerciseId`, its canonical string encoding, and session-host capability. Catalogue entries in `definition/catalogue.rs` carry their material, service, presentation and host contracts. Host capability queries resolve through the catalogue rather than maintaining separate identifier lists; the fixed playlist uses the same canonical IDs and retains its established order. Debug-only catalogue admission remains conditional. Stored session/profile identifiers remain strings; the existing broader resumable-host policy used by Practice drafts is unchanged.
+
 ## Component responsibilities
 
 | Logical component | Owner and responsibility |

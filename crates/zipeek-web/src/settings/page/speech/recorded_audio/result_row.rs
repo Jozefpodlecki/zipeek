@@ -1,5 +1,10 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::button::BusyButton;
+use zipeek_ui::input::SelectField;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use super::recording_controller::{MetadataState, use_recording_controller};
-use crate::shared::ui::Spinner;
 use crate::speech::RecordingAsset;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
@@ -25,27 +30,33 @@ pub fn recording_row(props: &RecordingRowProps) -> Html {
     let asset = &props.asset;
     html! {
         <article data-recording-result="" class="space-y-2 rounded-xl border border-line bg-surface p-3">
-            <div class="flex flex-wrap items-center gap-2">
+            <div class={FlowStyle::ActionRow.class()}>
                 <div class="min-w-0 flex-1">
                     <div class="text-lg font-semibold break-words">{asset.key()}</div>
                     <div class="text-xs text-muted">{if asset.is_syllable() { "Syllable recording".to_owned() } else if asset.readings().is_empty() { "Reading unavailable".to_owned() } else { asset.readings().join(" · ") }}</div>
                 </div>
-                <button type="button" data-recording-raw="" title="Play exact recording" aria-label="Play exact recording" class={style} disabled={busy} onclick={raw}><Icon data={IconData::LUCIDE_PLAY} width="18px" height="18px" /></button>
+                <IconButton title="Play exact recording" label="Play exact recording" class={style} disabled={busy} on_click={raw} data={DataAttributes::default().with("data-recording-raw", "")} icon={IconData::LUCIDE_PLAY} width="18px" height="18px" />
                 if !asset.is_syllable() {
-                    <button type="button" data-recording-normal="" title="Play using pronunciation settings" aria-label="Play using pronunciation settings" class={style} disabled={busy} onclick={normal}><Icon data={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" /></button>
+                    <IconButton title="Play using pronunciation settings" label="Play using pronunciation settings" class={style} disabled={busy} on_click={normal} data={DataAttributes::default().with("data-recording-normal", "")} icon={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />
                 }
                 if controller.playing() {
-                    <button type="button" title="Stop playback" aria-label="Stop playback" class={style} onclick={stop}><Icon data={IconData::LUCIDE_X} width="18px" height="18px" /></button>
+                    <IconButton title="Stop playback" label="Stop playback" class={style} on_click={stop} icon={IconData::LUCIDE_X} width="18px" height="18px" />
                 }
-                <button type="button" data-recording-export="" title="Export original MP3" aria-label="Export original MP3" class={style} disabled={busy} onclick={download}><Icon data={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" /></button>
-                <button type="button" data-recording-details="" title="Recording details" aria-label="Recording details" aria-expanded={controller.expanded().to_string()} class={style} onclick={toggle_details}><Icon data={if controller.expanded() { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_INFO }} width="18px" height="18px" /></button>
-                if busy && !controller.decoding() { <span role="status" aria-label="Recording operation pending"><Spinner /></span> }
+                <IconButton title="Export original MP3" label="Export original MP3" class={style} disabled={busy} on_click={download} data={DataAttributes::default().with("data-recording-export", "")} icon={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
+                <IconButton title="Recording details" label="Recording details" expanded={controller.expanded().to_string()} class={style} on_click={toggle_details} data={DataAttributes::default().with("data-recording-details", "")} icon={if controller.expanded() { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_INFO }} width="18px" height="18px" />
+                if busy && !controller.decoding() { <LoadingState label="Recording operation pending" inline={true} /> }
             </div>
             if asset.readings().len() > 1 {
-                <select aria-label="Reading for application playback" value={controller.reading().to_owned()} onchange={select_reading} disabled={busy} class="rounded-lg border border-line bg-raised px-2 py-1 text-sm">
+                <SelectField
+                    label="Reading for application playback"
+                    value={controller.reading().to_owned()}
+                    on_change={select_reading}
+                    disabled={busy}
+                    class="rounded-lg border border-line bg-raised px-2 py-1 text-sm"
+                >
                     <option value="">{"Unspecified reading"}</option>
                     {for asset.readings().iter().map(|value| html! { <option value={value.clone()}>{value}</option> })}
-                </select>
+                </SelectField>
             }
             if let Some(report) = controller.report() { <p role="status" data-recording-playback-report="" class="break-words text-xs text-muted">{report}</p> }
             if controller.expanded() {
@@ -62,9 +73,9 @@ pub fn recording_row(props: &RecordingRowProps) -> Html {
                     }
                 </dl>
                 if let MetadataState::Loaded(Err(error)) = controller.metadata() { <p role="alert" class="text-xs text-danger">{error}</p> }
-                <button type="button" title="Decode recording metadata" aria-label="Decode recording metadata" class={style} disabled={busy} onclick={decode}>
-                    if controller.decoding() { <Spinner /> } else { <Icon data={IconData::LUCIDE_INFO} width="18px" height="18px" /> }
-                </button>
+                <BusyButton pending={controller.decoding()} title="Decode recording metadata" label="Decode recording metadata" class={style} disabled={busy} on_click={decode}>
+                    <Icon data={IconData::LUCIDE_INFO} width="18px" height="18px" />
+                </BusyButton>
             }
         </article>
     }

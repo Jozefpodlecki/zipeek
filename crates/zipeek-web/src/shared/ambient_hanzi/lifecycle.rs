@@ -1,3 +1,4 @@
+use zipeek_browser::motion::motion_preference;
 use js_sys::Array;
 use std::{cell::RefCell, rc::Rc};
 
@@ -54,7 +55,7 @@ impl FieldLifecycle {
             })
         };
         let mut listeners = vec![resize, animation];
-        match window.match_media("(prefers-reduced-motion: reduce)") {
+        match motion_preference(window) {
             Ok(Some(media)) => {
                 let controller = controller.clone();
                 listeners.push(EventListener::new(&media, "change", move |_| {

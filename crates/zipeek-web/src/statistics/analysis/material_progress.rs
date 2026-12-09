@@ -1,5 +1,5 @@
 use crate::courses::use_material_repository;
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
 use std::{cell::Cell, rc::Rc};

@@ -1,5 +1,9 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::{TextField, TextFieldKind};
 mod state;
 
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::platform::service_hooks::{use_is_desktop, use_native_image};
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
@@ -8,9 +12,9 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::status::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
-use crate::platform::image_generation;
+use zipeek_services::image_generation;
 
 #[derive(Properties, PartialEq)]
 struct ImageServiceFeedbackProps {
@@ -182,7 +186,7 @@ pub fn image_server_settings() -> Html {
                     width="22px"
                     height="22px"
                 />
-                <h2 class="text-xl font-semibold">{"Image generation"}</h2>
+                <h2 class={Typography::Subheading.class()}>{"Image generation"}</h2>
             </div>
             if is_desktop {
                 <div class="mt-5 flex items-center justify-between gap-3 rounded-xl border border-line bg-raised/50 p-4">
@@ -196,43 +200,26 @@ pub fn image_server_settings() -> Html {
             } else {
                 <label class="mt-5 flex flex-col gap-2 text-sm font-medium">
                     {"Image API URL"}
-                    <input
-                        type="url"
-                        data-image-server-url=""
+                    <TextField
                         value={state.url.clone()}
-                        oninput={on_url_change}
+                        on_input={on_url_change}
                         placeholder={image_generation::DEFAULT_URL}
                         class="min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                        data={DataAttributes::default().with("data-image-server-url", "")}
+                        kind={TextFieldKind::Url}
                     />
                 </label>
             }
             <div class="mt-5 flex flex-wrap items-center gap-2">
                 if !is_desktop {
-                    <button
-                        type="button"
-                        data-action="save"
-                        onclick={on_save}
-                        class={button_class}
-                    >
+                    <Button on_click={on_save} class={button_class} data={DataAttributes::default().with("data-action", "save")}>
                         {"Save"}
-                    </button>
-                    <button
-                        type="button"
-                        data-action="reset"
-                        onclick={on_reset}
-                        class={button_class}
-                    >
+                    </Button>
+                    <Button on_click={on_reset} class={button_class} data={DataAttributes::default().with("data-action", "reset")}>
                         {"Reset"}
-                    </button>
+                    </Button>
                 }
-                <button
-                    type="button"
-                    onclick={on_check}
-                    disabled={state.task == ImageTask::Checking}
-                    class={button_class}
-                    aria-label="Check image service health"
-                    data-action="check-image-service"
-                >
+                <Button on_click={on_check} disabled={state.task == ImageTask::Checking} class={button_class} label="Check image service health" data={DataAttributes::default().with("data-action", "check-image-service")}>
                     <Icon
                         data={IconData::LUCIDE_REFRESH_CW}
                         width="16px"
@@ -240,15 +227,8 @@ pub fn image_server_settings() -> Html {
                         class={if state.task == ImageTask::Checking { "animate-spin motion-reduce:animate-none" } else { "" }}
                     />
                     {if state.task == ImageTask::Checking { "Checking" } else { "Check health" }}
-                </button>
-                <button
-                    type="button"
-                    onclick={on_generate}
-                    disabled={state.task == ImageTask::Generating}
-                    class={button_class}
-                    aria-label="Generate a test image"
-                    data-action="generate-test-image"
-                >
+                </Button>
+                <Button on_click={on_generate} disabled={state.task == ImageTask::Generating} class={button_class} label="Generate a test image" data={DataAttributes::default().with("data-action", "generate-test-image")}>
                     <Icon
                         data={if state.task == ImageTask::Generating { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_WAND_2 }}
                         width="16px"
@@ -256,7 +236,7 @@ pub fn image_server_settings() -> Html {
                         class={if state.task == ImageTask::Generating { "animate-spin motion-reduce:animate-none" } else { "" }}
                     />
                     {if state.task == ImageTask::Generating { "Generating" } else { "Test generation" }}
-                </button>
+                </Button>
             </div>
             if let Some(status) = &state.feedback {
                 <ImageServiceFeedback feedback={status.clone()} />

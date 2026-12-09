@@ -1,3 +1,8 @@
+use zipeek_ui::input::{FieldStyle, TextArea};
+use zipeek_ui::layout::{PanelStyle, FlowStyle};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_document;
 use crate::platform::storage::personal_data;
 use crate::platform::storage::personal_data::PersonalDataService;
@@ -23,34 +28,16 @@ struct BackupExportActionsProps {
 #[function_component(BackupExportActions)]
 fn backup_export_actions(props: &BackupExportActionsProps) -> Html {
     html! {
-        <div data-component="backup-export-actions" class="flex flex-wrap gap-2">
-            <button
-                type="button"
-                data-personal-export=""
-                data-action="download-personal-backup"
-                class="rounded-lg bg-brand-action px-4 py-3 font-semibold text-white"
-                onclick={props.on_export.clone()}
-            >
+        <div data-component="backup-export-actions" class={FlowStyle::WrappingRow.class()}>
+            <Button class="rounded-lg bg-brand-action px-4 py-3 font-semibold text-white" on_click={props.on_export.clone()} data={DataAttributes::default().with("data-personal-export", "").with("data-action", "download-personal-backup")}>
                 {"Download backup"}
-            </button>
-            <button
-                type="button"
-                data-personal-opfs-snapshot=""
-                data-action="save-personal-snapshot"
-                class="rounded-lg border border-line px-4 py-3"
-                onclick={props.on_save_snapshot.clone()}
-            >
+            </Button>
+            <Button variant={ButtonVariant::PaddedOutline} on_click={props.on_save_snapshot.clone()} data={DataAttributes::default().with("data-personal-opfs-snapshot", "").with("data-action", "save-personal-snapshot")}>
                 {"Save private browser snapshot"}
-            </button>
-            <button
-                type="button"
-                data-personal-load-snapshot=""
-                data-action="load-personal-snapshot"
-                class="rounded-lg border border-line px-4 py-3"
-                onclick={props.on_load_snapshot.clone()}
-            >
+            </Button>
+            <Button variant={ButtonVariant::PaddedOutline} on_click={props.on_load_snapshot.clone()} data={DataAttributes::default().with("data-personal-load-snapshot", "").with("data-action", "load-personal-snapshot")}>
                 {"Load private snapshot"}
-            </button>
+            </Button>
         </div>
     }
 }
@@ -248,15 +235,15 @@ pub fn backup_panel(props: &BackupPanelProps) -> Html {
         <div data-component="personal-backup-panel" class="space-y-4">
             <section
                 data-component="personal-backup-export"
-                class="space-y-3 rounded-xl border border-line p-4"
+                class={PanelStyle::Standard.class()}
             >
                 <h3
-                    class="font-semibold"
+                    class={Typography::Heading.class()}
                 >
                     {"Portable backup"}
                 </h3>
                 <p
-                    class="text-sm text-muted"
+                    class={Typography::BodyMuted.class()}
                 >
                     {"Downloads a JSON backup of Word Sets and excluded vocabulary. Learning history is exported separately as DuckDB."}
                 </p>
@@ -266,71 +253,55 @@ pub fn backup_panel(props: &BackupPanelProps) -> Html {
                     on_load_snapshot={load_snapshot}
                 />
                 <p
-                    class="text-xs text-muted"
+                    class={Typography::Caption.class()}
                 >
                     {"A private snapshot stays on this browser and may be erased when site data is cleared. Download backups for protection against losing the device."}
                 </p>
             </section>
             <section
                 data-component="personal-backup-restore"
-                class="space-y-3 rounded-xl border border-line p-4"
+                class={PanelStyle::Standard.class()}
             >
                 <h3
-                    class="font-semibold"
+                    class={Typography::Heading.class()}
                 >
                     {"Restore backup"}
                 </h3>
                 <p
-                    class="text-sm text-muted"
+                    class={Typography::BodyMuted.class()}
                 >
                     {"Select a JSON backup file or paste its contents below. Preview it first. Restore replaces only the categories present in the backup and keeps unrelated data unchanged. Word Set IDs refer to the dictionary build used when they were saved; review mappings after replacing the dictionary."}
                 </p>
-                <button
-                    type="button"
-                    data-personal-select-backup-file=""
-                    class="rounded-lg border border-line px-4 py-2"
-                    onclick={choose_backup_file}
-                >
+                <Button variant={ButtonVariant::Outline} on_click={choose_backup_file} data={DataAttributes::default().with("data-personal-select-backup-file", "")}>
                     {"Select JSON backup file"}
-                </button>
-                <textarea
-                    data-personal-import-text=""
+                </Button>
+                <TextArea
                     value={(*backup_text).clone()}
-                    oninput={on_backup_text}
+                    on_input={on_backup_text}
                     class="min-h-28 w-full rounded-lg border border-line bg-raised p-3 font-mono text-xs"
                     placeholder="Paste personal backup JSON…"
+                    data={DataAttributes::default().with("data-personal-import-text", "")}
                 />
-                <button
-                    type="button"
-                    data-personal-preview=""
-                    class="rounded-lg border border-line px-4 py-2"
-                    onclick={preview}
-                >
+                <Button variant={ButtonVariant::Outline} on_click={preview} data={DataAttributes::default().with("data-personal-preview", "")}>
                     {"Preview backup"}
-                </button>
+                </Button>
                 <label
                     class="block text-sm"
                     for="personal-import-confirm"
                 >
                     {"Type REPLACE to enable restore"}
                 </label>
-                <textarea
+                <TextArea
                     id="personal-import-confirm"
-                    data-personal-import-confirm=""
                     rows="1"
                     value={(*import_confirmation).clone()}
-                    oninput={on_import_confirm}
-                    class="w-full rounded-lg border border-line bg-raised p-3"
+                    on_input={on_import_confirm}
+                    style={FieldStyle::RaisedPadded}
+                    data={DataAttributes::default().with("data-personal-import-confirm", "")}
                 />
-                <button
-                    type="button"
-                    data-personal-import=""
-                    disabled={*import_confirmation != "REPLACE" || backup_text.trim().is_empty()}
-                    class="rounded-lg border border-line px-4 py-3 disabled:opacity-50"
-                    onclick={import}
-                >
+                <Button disabled={*import_confirmation != "REPLACE" || backup_text.trim().is_empty()} class="rounded-lg border border-line px-4 py-3 disabled:opacity-50" on_click={import} data={DataAttributes::default().with("data-personal-import", "")}>
                     {"Replace categories from backup"}
-                </button>
+                </Button>
             </section>
         </div>
     }

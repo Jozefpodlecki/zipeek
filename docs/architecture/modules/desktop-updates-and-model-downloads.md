@@ -50,7 +50,7 @@ Settings > Language AI contains Provider, Models and Diagnostics subtabs. Image 
 
 The GGUF resolver is shared with the llama.cpp runtime. Resolution precedence is explicit selection, `ZIPEEK_AI_MODEL_PATH`, then an unambiguous GGUF in `models/ai` under the working or executable directory. The resolver validates the GGUF file header; managed selections additionally retain full pinned checksums at selection and startup. The overview does not rehash multi-gigabyte files on every poll. Selected model path and origin are distinct from the model path captured at managed-process launch. For external or recovered processes whose launch path is unknown, the UI does not infer it from the current selection. Reveal resolves the path natively rather than accepting arbitrary paths from the WebView. The progress indicator is shared with application updates and respects reduced motion.
 
-The catalogue is compiled from `zipeek-app/src/downloads/catalog.json`:
+The catalogue is compiled from `zipeek-native/src/downloads/catalog.json`:
 
 | Service | Pack | Approximate download | Current use |
 | --- | --- | --- | --- |
@@ -98,3 +98,10 @@ Before public release, verify a signed upgrade between two installed versions, b
 ## settings and diagnostics
 
 The shared update status DTO carries optional native failure stage, failure kind, HTTP status and credential-free server origin. Known updater error variants are mapped at the native boundary; a generic ReleaseNotFound does not prove an unreachable server, HTTP error or malformed JSON. The page shows a themed status surface and copyable diagnostic details, without bypassing signature verification or changing install authorization. Speech and Language AI reuse the model cards and transfer-progress implementation.
+
+
+R818 WIP: the download catalogue, transfer, installation/storage and coordinator live in `zipeek-native::downloads`. The host resolves the application data path, supplies the Tokio runtime handle, and retains command registration, dialogs and shell reveal. Native service-process lifecycle remains in `zipeek-app`.
+
+## Native ownership
+
+`zipeek-native::downloads` owns transfer and installation. `zipeek-native::services` owns native sidecar processes, registry, health checks and provider clients; `zipeek-app` supplies host paths, command permissions and shutdown composition. Blocking registry operations use the active Tokio runtime. See the [crate responsibility register](../crate-responsibilities.md).

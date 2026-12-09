@@ -1,11 +1,14 @@
-use crate::speech::{AudioWaveform, SpeechOperation, WaveformActivity, use_speech_service};
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
+use zipeek_ui::typography::Typography;
+use zipeek_application::speech::{SpeechOperation};
+use crate::speech::{AudioWaveform, WaveformActivity, use_speech_service};
 use std::{cell::Cell, rc::Rc};
 use web_sys::console::error_1;
 use zipeek_browser::audio::WaveformPeaks;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_browser::local_speech::live::{LiveConnection, LiveEvent};
 
 #[derive(Clone, PartialEq, Eq)]
@@ -204,14 +207,14 @@ pub fn live_panel() -> Html {
     html! {
         <section data-record-live="" class="rounded-2xl border border-line bg-surface p-5 shadow-sm space-y-4" aria-label="Experimental live recognition">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">{"Live recognition"}</h2>
+                <h2 class={Typography::SectionTitle.class()}>{"Live recognition"}</h2>
                 <span class="rounded-lg border border-line px-2 py-1 text-xs text-muted">{"Experimental · Qwen snapshots"}</span>
             </div>
             <div class="min-h-24 rounded-xl border border-line bg-raised p-4" aria-live="polite" aria-atomic="false">
                 if !transcript.is_empty() {
                     <p class="text-xl leading-relaxed text-ink">{(*transcript).clone()}</p>
                 } else if matches!(*phase, LivePhase::Connecting | LivePhase::Listening | LivePhase::Finishing) {
-                    <p class="text-sm text-muted">{"Waiting for speech..."}</p>
+                    <p class={Typography::BodyMuted.class()}>{"Waiting for speech..."}</p>
                 }
             </div>
             if !waveform.as_slice().is_empty() && matches!(&*phase, LivePhase::Listening | LivePhase::Finishing) {
@@ -221,21 +224,17 @@ pub fn live_panel() -> Html {
             }
             <div class="flex flex-wrap items-center gap-3">
                 if matches!(*phase, LivePhase::Idle | LivePhase::Completed | LivePhase::Failed(_)) {
-                    <button type="button" onclick={on_start} aria-label="Start live recognition" class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white">
-                        <Icon data={IconData::LUCIDE_MIC} width="20px" height="20px" />
-                    </button>
+                    <IconButton on_click={on_start} label="Start live recognition" class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white" icon={IconData::LUCIDE_MIC} width="20px" height="20px" />
                 }
                 if *phase == LivePhase::Listening {
-                    <button type="button" onclick={on_finish} aria-label="Finish live recognition" title="Finish" class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white">
-                        <Icon data={IconData::LUCIDE_SQUARE} width="18px" height="18px" />
-                    </button>
+                    <IconButton on_click={on_finish} label="Finish live recognition" title="Finish" class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand-action text-white" icon={IconData::LUCIDE_SQUARE} width="18px" height="18px" />
                 }
                 if matches!(*phase, LivePhase::Connecting | LivePhase::Listening | LivePhase::Finishing) {
-                    <button type="button" onclick={on_cancel} class="rounded-lg border border-line px-3 py-2 text-sm">{"Cancel"}</button>
+                    <Button on_click={on_cancel} variant={ButtonVariant::SmallOutline}>{"Cancel"}</Button>
                 }
-                if *phase == LivePhase::Connecting { <span role="status" class="text-sm text-muted">{"Connecting..."}</span> }
-                if *phase == LivePhase::Listening { <span role="status" class="text-sm text-muted">{"Streaming microphone"}</span> }
-                if *phase == LivePhase::Finishing { <span role="status" class="text-sm text-muted">{"Finalizing..."}</span> }
+                if *phase == LivePhase::Connecting { <span role="status" class={Typography::BodyMuted.class()}>{"Connecting..."}</span> }
+                if *phase == LivePhase::Listening { <span role="status" class={Typography::BodyMuted.class()}>{"Streaming microphone"}</span> }
+                if *phase == LivePhase::Finishing { <span role="status" class={Typography::BodyMuted.class()}>{"Finalizing..."}</span> }
                 if let LivePhase::Failed(error) = &*phase { <span role="alert" class="text-sm text-danger">{error.clone()}</span> }
             </div>
         </section>

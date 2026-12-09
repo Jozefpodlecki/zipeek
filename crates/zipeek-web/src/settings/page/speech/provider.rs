@@ -1,5 +1,8 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 use crate::settings::use_preferences_service;
-use crate::speech::{SttProvider, TtsProvider};
+use zipeek_application::speech::{SttProvider, TtsProvider};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -32,11 +35,10 @@ fn provider_card(
         }
     );
     html! {
-        <button type="button" data-speech-preference={kind} data-speech-provider={key}
-            aria-pressed={selected.to_string()} {onclick} class={style}>
+        <Segment selected={selected} on_select={onclick} class={style} data={DataAttributes::default().with("data-speech-preference", kind).with("data-speech-provider", key)}>
             <Icon data={icon} width="28px" height="28px" />
             {label}
-        </button>
+        </Segment>
     }
 }
 
@@ -102,7 +104,7 @@ pub fn speech_provider() -> Html {
                     })}
                 </div>
             </fieldset>
-            <p class="text-sm text-muted">{"Your choices are saved independently. Available alternatives are used automatically. Browser recognition may use a cloud service. Recorded and local pronunciation can supply waveforms; Matching reference audio, recording references and recorded-audio transcription still require local speech."}</p>
+            <p class={Typography::BodyMuted.class()}>{"Your choices are saved independently. Available alternatives are used automatically. Browser recognition may use a cloud service. Recorded and local pronunciation can supply waveforms; Matching reference audio, recording references and recorded-audio transcription still require local speech."}</p>
             if let Some(error) = &*failure { <p role="alert" class="text-sm">{error}</p> }
         </div>
     }

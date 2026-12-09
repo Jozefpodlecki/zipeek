@@ -1,4 +1,7 @@
+use zipeek_ui::typography::Typography;
 mod progress;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_core::sentence_tiles::is_complete;
 
@@ -22,7 +25,7 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                     class="rounded-xl border border-line bg-surface p-6"
                 >
                     <h2
-                        class="text-xl font-semibold"
+                        class={Typography::Subheading.class()}
                     >
                         {"Translation complete"}
                     </h2>
@@ -38,14 +41,9 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                 </div>
             },
             Stage::Ready => html! {
-                <button
-                    type="button"
-                    data-translation-start=""
-                    class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white"
-                    onclick={actions.generate.clone()}
-                >
+                <Button class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" on_click={actions.generate.clone()} data={DataAttributes::default().with("data-translation-start", "")}>
                     {"Generate sentence"}
-                </button>
+                </Button>
             },
             Stage::Generating => html! {
                 <AiStreamProgress
@@ -77,15 +75,9 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                 };
                 let sentence_answer_action = match &state.session.stage {
                     Stage::Answering(_) => html! {
-                        <button
-                            type="button"
-                            data-translation-submit=""
-                            disabled={!is_complete(&state.session.selected_tiles, sentence.word_bank.len())}
-                            class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white disabled:opacity-50"
-                            onclick={actions.evaluate.clone()}
-                        >
+                        <Button disabled={!is_complete(&state.session.selected_tiles, sentence.word_bank.len())} class="min-h-12 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white disabled:opacity-50" on_click={actions.evaluate.clone()} data={DataAttributes::default().with("data-translation-submit", "")}>
                             {"Check translation"}
-                        </button>
+                        </Button>
                     },
                     Stage::Evaluating(_) => html! {
                         <AiStreamProgress
@@ -145,13 +137,9 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                     <p>
                         {message}
                     </p>
-                    <button
-                        type="button"
-                        class="min-h-11 rounded-lg border border-line px-4"
-                        onclick={actions.reset.clone()}
-                    >
+                    <Button class="min-h-11 rounded-lg border border-line px-4" on_click={actions.reset.clone()}>
                         {"Retry"}
-                    </button>
+                    </Button>
                 </div>
             },
         }
@@ -176,7 +164,7 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                     {"Sentence translation"}
                 </h1>
                 <p
-                    class="text-sm text-muted"
+                    class={Typography::BodyMuted.class()}
                 >
                     {"Build each translation from the word tiles. AI feedback can contain mistakes."}
                 </p>

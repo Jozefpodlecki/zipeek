@@ -2,9 +2,33 @@ use web_sys::Storage;
 
 use crate::platform::storage::AppStorageSession;
 use crate::practice::{PracticeSessionStore, erase_observations};
-use crate::shared::notifications::Notifications;
+use zipeek_application::notifications::Notifications;
 
-use super::{LearningHistoryError, LearningHistoryRepository};
+use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
+use crate::platform::storage::AppStorageError;
+use crate::practice::PracticeSessionError;
+use zipeek_browser::storage::BrowserLockError;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum ProgressResetError {
+    #[error(transparent)]
+    History(#[from] LearningHistoryError),
+    #[error("Cannot inspect saved Practice sessions: {0}")]
+    Session(#[source] PracticeSessionError),
+    #[error("Finish or discard saved Practice sessions before wiping learning progress")]
+    SavedSessions,
+    #[error(transparent)]
+    WindowCheck(#[from] AppStorageError),
+    #[error("Database progress was cleared, but local cleanup was incomplete. Retry the wipe. {observations} {courses}")]
+    LocalCleanup { observations: String, courses: String },
+}
+
+impl From<BrowserLockError> for ProgressResetError {
+    fn from(error: BrowserLockError) -> Self {
+        Self::WindowCheck(AppStorageError::from(error))
+    }
+}
 
 pub async fn wipe_progress(
     repository: &LearningHistoryRepository,
@@ -12,7 +36,7 @@ pub async fn wipe_progress(
     storage: &Storage,
     sessions: &PracticeSessionStore,
     notifications: &Notifications,
-) -> Result<(), LearningHistoryError> {
+) -> Result<(), ProgressResetError> {
     let repository = repository.clone();
     let storage = storage.clone();
     let sessions = sessions.clone();
@@ -21,9 +45,9 @@ pub async fn wipe_progress(
         .with_single_window(move || async move {
             let inventory = sessions
                 .recoverable_sessions()
-                .map_err(LearningHistoryError::Session)?;
+                .map_err(ProgressResetError::Session)?;
             if !inventory.sessions.is_empty() || inventory.invalid_records != 0 {
-                return Err(LearningHistoryError::SavedSessions);
+                return Err(ProgressResetError::SavedSessions);
             }
             repository.erase_progress().await?;
             let observations = erase_observations(&storage);
@@ -33,7 +57,7 @@ pub async fn wipe_progress(
             notifications.publish();
             match (observations, courses) {
                 (Ok(()), Ok(())) => Ok(()),
-                (observations, courses) => Err(LearningHistoryError::LocalCleanup {
+                (observations, courses) => Err(ProgressResetError::LocalCleanup {
                     observations: observations.err().unwrap_or_default(),
                     courses: courses.err().unwrap_or_default(),
                 }),

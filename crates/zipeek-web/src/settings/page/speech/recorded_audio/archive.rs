@@ -1,9 +1,12 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use std::{cell::Cell, rc::Rc};
 use crate::speech::{RecordedAudioStatus, use_speech_service};
-use crate::shared::ui::Spinner;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Clone, PartialEq, Eq)]
 enum AssetCheck {
@@ -47,17 +50,13 @@ pub fn recorded_assets() -> Html {
     html! {
         <div class="space-y-2 rounded-xl border border-line p-4 text-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-semibold">{"Recorded audio assets"}</h3>
-                <button type="button" data-recorded-audio-check="" onclick={check}
-                    disabled={*status == AssetCheck::Checking}
-                    title="Check assets" aria-label="Check assets" class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent">
-                    <Icon data={IconData::LUCIDE_ROTATE_CCW} width="18px" height="18px" />
-                </button>
+                <h3 class={Typography::Heading.class()}>{"Recorded audio assets"}</h3>
+                <IconButton on_click={check} disabled={*status == AssetCheck::Checking} title="Check assets" label="Check assets" class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-recorded-audio-check", "")} icon={IconData::LUCIDE_ROTATE_CCW} width="18px" height="18px" />
             </div>
             <div data-recorded-audio-status="" aria-live="polite" class="text-muted">
                 {match &*status {
                     AssetCheck::Unchecked => html! {<p>{"Not checked. Checking downloads and validates the shared audio archive."}</p>},
-                    AssetCheck::Checking => html! {<span role="status" aria-label="Checking audio assets"><Spinner /></span>},
+                    AssetCheck::Checking => html! {<LoadingState label="Checking audio assets" inline={true} />},
                     AssetCheck::Complete(Ok(info)) => html! {
                         <div class="space-y-1">
                             <p>{format!("Available · {} word recordings · {} syllable recordings", info.words, info.syllables)}</p>

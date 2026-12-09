@@ -4,6 +4,8 @@
 @import "./cursor_tokens.css";
 @import "./palette_preview.css";
 @import "./base.css";
+@import "./animations/practice.css";
+@import "./animations/application.css";
 @import "./accessibility.css";
 @import "./layout.css";
 @import "./components/suggestions.css";

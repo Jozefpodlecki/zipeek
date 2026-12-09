@@ -1,11 +1,16 @@
+use zipeek_application::simulation::RecordingSummary;
+use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::button::IconButton;
 use super::page::{ExecutionReport, report_state_icon, report_stop_action};
 use crate::shared::ui::Drawer;
 use web_sys::Document;
 mod error;
 mod run;
+mod recording;
 
 use crate::platform::browser::use_browser_document;
-use crate::platform::performance_clock::{PerformanceClock, use_performance_clock};
+use crate::platform::performance_clock::use_performance_clock;
+use zipeek_browser::time::PerformanceClock;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_storage_generation;
 use crate::shared::notifications::use_notification_bus;
@@ -20,12 +25,13 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::courses::use_material_repository;
-use crate::simulator::engine::{
-    CancellationToken, RecordingSummary, Scenario, ScenarioConfiguration,
+use zipeek_simulator::{
+    CancellationToken, Scenario, ScenarioConfiguration,
 };
 use crate::simulator::use_simulator_repository;
 
-mod report;
+use zipeek_simulator::ScenarioReport;
+use zipeek_exercises::definition::exercise_title;
 mod state;
 use chrono::{DateTime, Utc};
 use state::{RecordingBatchKind, ResponsivenessOperation, TaskAction};
@@ -128,7 +134,7 @@ impl SimulatorTaskController {
     }
     fn generated(&self, scenario: Rc<Scenario>) {
         let report = self.measure(ResponsivenessOperation::ReportPreparation, || {
-            Rc::new(report::ScenarioReport::prepare(&scenario))
+            Rc::new(ScenarioReport::prepare(&scenario, exercise_title))
         });
         self.dispatch(TaskAction::Generated { scenario, report });
     }
@@ -347,23 +353,16 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                             </div>
                             <p class="mt-0.5 truncate text-xs text-muted">{state.stage.label()}</p>
                         </div>
-                        <button type="button" onclick={open_report} aria-label="View execution report" title="View execution report" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised"><Icon data={IconData::LUCIDE_FILE_TEXT} width="17px" height="17px" /></button>
+                        <IconButton on_click={open_report} label="View execution report" title="View execution report" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised" icon={IconData::LUCIDE_FILE_TEXT} width="17px" height="17px" />
                         if state.running() {
-                        <button type="button" onclick={onstop.clone()} disabled={state.phase == TaskPhase::Stopping}
-                            aria-label="Stop learning simulator" title="Stop"
-                            class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent">
-                            <Icon data={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
-                        </button>
+                        <IconButton on_click={onstop.clone()} disabled={state.phase == TaskPhase::Stopping} label="Stop learning simulator" title="Stop" class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
                         } else {
-                            <button type="button" onclick={dismiss} aria-label="Dismiss simulation" title="Dismiss" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised"><Icon data={IconData::LUCIDE_X} width="17px" height="17px" /></button>
+                            <IconButton on_click={dismiss} label="Dismiss simulation" title="Dismiss" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised" icon={IconData::LUCIDE_X} width="17px" height="17px" />
                         }
                     </div>
-                    <div key={state.run_id().to_string()} class="mt-3 h-2 overflow-hidden rounded-full bg-raised" role="progressbar"
-                        aria-label="Simulation progress" aria-valuemin="0" aria-valuemax="100"
-                        aria-valuenow={state.progress.to_string()}>
-                        <div class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none"
-                            style={format!("transform: scaleX({:.6})", state.progress as f64 / 100.0)} />
-                    </div>
+                    <LinearProgress key={state.run_id().to_string()} class="mt-3 h-2 overflow-hidden rounded-full bg-raised" label="Simulation progress" maximum="100" value={state.progress.to_string()}>
+                        <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none" fraction={state.progress as f64 / 100.0} />
+                    </LinearProgress>
                 </aside>
             }
             if *report_open {

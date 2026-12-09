@@ -1,3 +1,7 @@
+use zipeek_ui::input::{Checkbox, FieldStyle, TextArea};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::platform::browser::use_browser_document;
 use crate::platform::storage::personal_data::PersonalDataService;
 use crate::platform::storage::use_local_storage;
@@ -99,12 +103,12 @@ pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
                 class="space-y-3 rounded-xl border border-red-500/30 p-4"
             >
                 <h3
-                    class="font-semibold"
+                    class={Typography::Heading.class()}
                 >
                     {"Delete selected collections"}
                 </h3>
                 <p
-                    class="text-sm text-muted"
+                    class={Typography::BodyMuted.class()}
                 >
                     {"Choose what to erase. This also removes any private snapshot so deleted records cannot be restored from an old local snapshot. Download a backup first if needed."}
                 </p>
@@ -125,11 +129,7 @@ pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
                         <label
                             class="flex items-center gap-2 text-sm"
                         >
-                            <input
-                                type="checkbox"
-                                checked={checked}
-                                onchange={on_toggle_category}
-                            />{*label}
+                            <Checkbox checked={checked} on_change={on_toggle_category} />{*label}
                             </label>}
                 })}
                 <label
@@ -138,23 +138,17 @@ pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
                 >
                     {"Type DELETE to confirm permanent removal"}
                 </label>
-                <textarea
+                <TextArea
                     id="personal-delete-confirm"
                     rows="1"
-                    data-personal-delete-confirm=""
-                    class="w-full rounded-lg border border-line bg-raised p-3"
+                    style={FieldStyle::RaisedPadded}
                     value={(*confirmation).clone()}
-                    oninput={on_confirm}
+                    on_input={on_confirm}
+                    data={DataAttributes::default().with("data-personal-delete-confirm", "")}
                 />
-                <button
-                    type="button"
-                    data-personal-delete=""
-                    disabled={*deleting || *confirmation != "DELETE" || selected.is_empty()}
-                    class="rounded-lg bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-50"
-                    onclick={delete}
-                >
+                <Button disabled={*deleting || *confirmation != "DELETE" || selected.is_empty()} class="rounded-lg bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-50" on_click={delete} data={DataAttributes::default().with("data-personal-delete", "")}>
                     {"Delete selected learning data"}
-                </button>
+                </Button>
             </div>
     }
 }

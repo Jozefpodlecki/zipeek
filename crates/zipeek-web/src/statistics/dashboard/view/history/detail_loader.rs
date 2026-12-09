@@ -1,4 +1,5 @@
-use super::super::super::{records::HistoryEntry, source::RecordedStatisticsSource};
+use super::super::super::source::RecordedStatisticsSource;
+use zipeek_application::statistics::HistoryEntry;
 use super::super::request_queue::LatestRequestQueue;
 use crate::platform::service_hooks::use_database_service;
 use std::{cell::Cell, rc::Rc};

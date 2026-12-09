@@ -3,7 +3,7 @@ use yew::prelude::*;
 
 use crate::platform::performance_clock::use_performance_clock;
 
-use super::state::{Action, NotificationId, NotificationLifetime, Phase};
+use zipeek_application::notifications::{Action, NotificationId, NotificationLifetime, Phase};
 
 #[hook]
 pub fn use_notification_timer(

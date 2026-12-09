@@ -113,7 +113,7 @@ D14 fixes FNV-1a exactly and forbids `DefaultHasher` here.
 ## D10 Development lifecycle
 
 **Status:** Approved 2026-10-26.
-**Owner:** [AGENTS](../../../AGENTS.md), [DB](../../dictionary-data/schema/db.md).
+**Owner:** [agent workflow](../../engineering/agent-workflow.md), [DB](../../dictionary-data/schema/db.md).
 **Index row:** [D10](index.md#approved-decisions).
 
 Breaking changes are acceptable during development; regenerate data/artifacts.

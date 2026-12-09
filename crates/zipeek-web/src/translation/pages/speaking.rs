@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::practice::AuthoredOptions;
 use crate::practice::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
@@ -29,7 +33,7 @@ pub fn speaking() -> Html {
 
 #[function_component(SpeakingPractice)]
 pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let in_session = props.on_completed.is_some();
     let initial = props.seed as usize % PREVIEW_TARGETS.len();
     let selected = use_state(move || initial);
@@ -54,12 +58,12 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                 aria-label="Choose a pronunciation practice sentence"
             >
                 <h2
-                    class="font-semibold"
+                    class={Typography::Heading.class()}
                 >
                     {"Choose a sentence"}
                 </h2>
                 <div
-                    class="flex flex-wrap gap-2"
+                    class={FlowStyle::WrappingRow.class()}
                 >
                     {for PREVIEW_TARGETS.iter().enumerate().map(|(index, candidate)| {
                         let selected = selected.clone();
@@ -75,16 +79,9 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                                         if current { "border-accent bg-accent-soft" } else { "border-line bg-surface" },
                                     );
                         html! {
-                            <button
-                                key={candidate.id}
-                                type="button"
-                                data-action="select-speaking-target"
-                                aria-pressed={current.to_string()}
-                                class={element_classes_1}
-                                onclick={on_select}
-                            >
+                            <Button key={candidate.id} pressed={current.to_string()} class={element_classes_1} on_click={on_select} data={DataAttributes::default().with("data-action", "select-speaking-target")}>
                                 {candidate.focus_word}
-                            </button>
+                            </Button>
                         }
                     })}
                 </div>
@@ -107,9 +104,9 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                     {target.sentence}
                 </p>
                 if props.options.speaking_pinyin { <p class="text-muted">{target.pinyin}</p> }
-                if props.options.speaking_meaning { <p class="text-sm text-muted">{target.translation}</p> }
+                if props.options.speaking_meaning { <p class={Typography::BodyMuted.class()}>{target.translation}</p> }
                 <p
-                    class="text-sm font-semibold"
+                    class={Typography::SmallHeading.class()}
                 >
                     {if props.options.speaking_pinyin { format!("Focus: {} · {}", target.focus_word, target.focus_reading) } else { format!("Focus: {}", target.focus_word) }}
                 </p>
@@ -118,7 +115,7 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                 key={target.id}
             />
             <p
-                class="text-sm text-muted"
+                class={Typography::BodyMuted.class()}
             >
                 {"Changing the sentence discards the previous recording. This is local, unscored practice; it does not assess tones, pronunciation, or vocabulary proficiency."}
             </p>
@@ -149,7 +146,7 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                 html! {
                     <div class="space-y-6 p-5">
                         <header class="space-y-2">
-                            <h1 class="text-3xl font-bold">{"Pronunciation Practice"}</h1>
+                            <h1 class={Typography::PageTitle.class()}>{"Pronunciation Practice"}</h1>
                             <p class="text-muted">{"Choose a Mandarin sentence, then record and replay your pronunciation in context."}</p>
                         </header>
                         {body}

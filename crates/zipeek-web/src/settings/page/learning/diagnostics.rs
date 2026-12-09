@@ -1,7 +1,9 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::status::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
 #[function_component(LearningDiagnostics)]
 pub fn learning_diagnostics() -> Html {
@@ -46,9 +48,9 @@ pub fn learning_diagnostics() -> Html {
         <details data-learning-technical="" class="rounded-xl border border-line bg-surface p-4">
             <summary class="cursor-theme-pointer font-semibold focus-visible:outline-2 focus-visible:outline-accent">{"Technical diagnostics"}</summary>
             <div class="mt-3 flex flex-wrap items-center gap-3">
-                <button type="button" data-learning-worker-check="" onclick={on_check} disabled={busy} class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
+                <Button on_click={on_check} disabled={busy} class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" data={DataAttributes::default().with("data-learning-worker-check", "")}>
                     <Icon data={IconData::LUCIDE_ACTIVITY} width="16px" />{if disabled { "Check worker" } else { "Refresh analysis" }}
-                </button>
+                </Button>
                 <div data-learning-worker-status="" class="min-w-0 flex-1"><StatusNotice kind={if failed { StatusKind::Error } else { StatusKind::Information }} message={message}/></div>
             </div>
         </details>

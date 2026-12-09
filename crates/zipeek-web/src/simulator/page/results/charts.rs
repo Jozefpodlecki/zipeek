@@ -1,6 +1,7 @@
+use zipeek_ui::typography::Typography;
 use crate::appearance::{use_appearance, use_theme};
 use crate::platform::browser::use_browser_window;
-use crate::simulator::engine::{Scenario, SimulatedActivity};
+use zipeek_simulator::{Scenario, SimulatedActivity};
 use serde::Serialize;
 use serde_wasm_bindgen::Serializer;
 use std::cell::{Cell, RefCell};
@@ -190,9 +191,9 @@ pub fn daily_activity_chart(props: &ActivityTimelineProps) -> Html {
                 <canvas ref={canvas} role="img" aria-label="Stacked bars of generated Practice and game sessions on active days" />
             </div>
             if *unavailable {
-                <p class="text-xs text-muted">{"Chart unavailable. Monthly activity and the generated session list remain available below."}</p>
+                <p class={Typography::Caption.class()}>{"Chart unavailable. Monthly activity and the generated session list remain available below."}</p>
             }
-            <p class="text-xs text-muted">{"Days with generated activity only; counts are generated, not committed."}</p>
+            <p class={Typography::Caption.class()}>{"Days with generated activity only; counts are generated, not committed."}</p>
         </section>
     }
 }

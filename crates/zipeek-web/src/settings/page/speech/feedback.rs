@@ -1,7 +1,8 @@
+use zipeek_ui::typography::Typography;
 use crate::speech::SpeechError;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::status::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
 fn microphone_percentage(level: f32) -> u32 {
     (level.clamp(0.0, 1.0) * 100.0).round() as u32
@@ -27,7 +28,7 @@ pub fn speech_feedback(result: &Result<String, SpeechError>) -> Html {
         Ok(value) => html! {
             <div class="flex items-start gap-2 text-sm text-foreground" role="status">
                 <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" />
-                <span><span class="text-muted">{"Heard: "}</span><span lang="zh-CN" class="font-semibold">{value}</span></span>
+                <span><span class="text-muted">{"Heard: "}</span><span lang="zh-CN" class={Typography::Heading.class()}>{value}</span></span>
             </div>
         },
         Err(error) => speech_error(error),

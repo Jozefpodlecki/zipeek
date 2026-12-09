@@ -1,7 +1,6 @@
-use super::{activity::ActivityBucket, recognition::RecognitionDistribution, records::Overview};
-use crate::statistics::{
-    LearningClock, LearningHistoryError, LearningHistoryRepository, LearningTimeError,
-};
+use zipeek_application::statistics::{ActivityBucket, RecognitionDistribution, Overview, LearningSummary};
+use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
+use zipeek_browser::time::{LearningClock, LearningTimeError};
 use chrono::{Duration, Utc};
 use thiserror::Error;
 use zipeek_db::learning::queries::{LearningQuery, ReportingPeriod};
@@ -18,27 +17,10 @@ pub enum LearningSummaryError {
     Recognition(String),
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct LearningSummary {
-    pub overview: Overview,
-    pub today: Option<ActivityBucket>,
-    pub recognition: RecognitionDistribution,
-}
-
-impl LearningSummary {
-    pub fn is_empty(&self) -> bool {
-        self.overview.active_days == 0
-            && self.overview.items == 0
-            && self.recognition.vocabulary.total == 0
-            && self.recognition.hanzi.total == 0
-    }
-}
-
-impl LearningHistoryRepository {
-    pub async fn home_summary(&self) -> Result<LearningSummary, LearningSummaryError> {
+pub async fn home_summary(repository: &LearningHistoryRepository) -> Result<LearningSummary, LearningSummaryError> {
         let now = Utc::now();
         let time = LearningClock::capture(now.timestamp_millis())?;
-        let overview = self
+        let overview = repository
             .query_rows::<Overview>(LearningQuery::Overview {
                 period: ReportingPeriod::default(),
             })
@@ -46,7 +28,7 @@ impl LearningHistoryRepository {
             .into_iter()
             .next()
             .ok_or(LearningSummaryError::MissingOverview)?;
-        let today = self
+        let today = repository
             .query_rows::<ActivityBucket>(LearningQuery::Activity {
                 period: ReportingPeriod {
                     start_ms: Some((now - Duration::days(2)).timestamp_millis()),
@@ -57,7 +39,7 @@ impl LearningHistoryRepository {
             .into_iter()
             .find(|row| row.day == time.local_date);
         let recognition = RecognitionDistribution::prepare(
-            self.query_rows(LearningQuery::Recognition {
+            repository.query_rows(LearningQuery::Recognition {
                 as_of_ms: now.timestamp_millis(),
             })
             .await?,
@@ -69,4 +51,3 @@ impl LearningHistoryRepository {
             recognition,
         })
     }
-}

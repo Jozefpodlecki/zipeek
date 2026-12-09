@@ -1,11 +1,12 @@
+use yew_icons::IconData;
+use zipeek_application::notifications::{Action, Entry, NotificationKind, Phase};
 use wasm_bindgen::JsCast;
 use web_sys::Node;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use zipeek_ui::feedback::ToastSurface;
 
 use super::{
     receipt::ReceiptActions,
-    state::{Action, Entry, NotificationKind, Phase},
     timer::use_notification_timer,
 };
 
@@ -95,41 +96,23 @@ pub fn notification_card(props: &CardProps) -> Html {
     html! {
         <div class={card_classes}>
             <div class="min-h-0 overflow-hidden">
-                <article
-                    data-component="app-toast"
-                    role={role}
-                    class="pointer-events-auto my-1 flex items-start gap-2.5 rounded-xl border border-line bg-surface p-3 text-sm shadow-xl"
-                    {onmouseenter}
-                    {onmouseleave}
-                    {onfocusin}
-                    {onfocusout}
-                >
-                    <Icon
-                        data={notification.kind.icon()}
-                        width="18"
-                        height="18"
-                        class={icon_classes}
-                    />
-                    <div class="min-w-0 flex-1">
-                        <div class="break-words font-semibold text-ink">{&notification.title}</div>
-                        if let Some(message) = &notification.message {
-                            <p class="mt-1 break-words text-xs text-muted">{message}</p>
-                        }
-                        if let Some(receipt) = &notification.receipt {
-                            <ReceiptActions receipt={receipt.clone()} />
-                        }
-                    </div>
-                    <button
-                        type="button"
-                        title="Dismiss notification"
-                        aria-label="Dismiss notification"
-                        onclick={dismiss}
-                        class="grid size-7 shrink-0 place-items-center rounded text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                        <Icon data={IconData::LUCIDE_X} width="14" height="14" />
-                    </button>
-                </article>
+                <ToastSurface {role} title={notification.title.clone()} message={notification.message.clone()}
+                    icon={notification_icon(notification.kind)} icon_class={icon_classes}
+                    actions={notification.receipt.as_ref().map(|receipt| html! { <ReceiptActions receipt={receipt.clone()} /> }).unwrap_or_default()}
+                    on_mouse_enter={onmouseenter} on_mouse_leave={onmouseleave}
+                    on_focus_in={onfocusin} on_focus_out={onfocusout} on_dismiss={dismiss} />
             </div>
         </div>
+    }
+}
+
+fn notification_icon(kind: NotificationKind) -> IconData {
+    match kind {
+        NotificationKind::Success => IconData::LUCIDE_CHECK,
+        NotificationKind::Information => IconData::LUCIDE_INFO,
+        NotificationKind::Warning => IconData::LUCIDE_ALERT_TRIANGLE,
+        NotificationKind::Error => IconData::LUCIDE_X,
+        NotificationKind::Export => IconData::LUCIDE_DOWNLOAD,
+        NotificationKind::Progress => IconData::LUCIDE_REFRESH_CW,
     }
 }

@@ -1,4 +1,6 @@
-use super::super::super::records::HistoryDayRow;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_application::statistics::HistoryDayRow;
 use chrono::{Duration, NaiveDate};
 use std::rc::Rc;
 use yew::prelude::*;
@@ -43,7 +45,7 @@ pub fn history_calendar(props: &HistoryCalendarProps) -> Html {
                     let label = format!("{}: {} Practice, {} Games, {} Study sets", key, counts[0], counts[1], counts[2]);
                     let class = classes!("flex", "min-w-0", "flex-col", "items-center", "gap-1", "rounded-lg", "border", "p-1", "text-xs", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("border-accent", "bg-accent-soft") } else { classes!("border-transparent", "hover:bg-raised") });
                     html! {
-                        <button type="button" {class} {onclick} title={label.clone()} aria-label={label} aria-pressed={selected.to_string()} data-stats-history-day={key}>
+                        <Button class={class} on_click={onclick} title={label.clone()} label={label} pressed={selected.to_string()} data={DataAttributes::default().with("data-stats-history-day", key)}>
                             <span class="text-muted">{date.format("%a").to_string()}</span>
                             <span class="flex h-12 w-3 flex-col-reverse justify-start overflow-hidden rounded-sm" aria-hidden="true">
                                 {for counts.into_iter().zip(["bg-brand-action", "bg-accent", "bg-muted"]).map(|(count, color)| {
@@ -54,7 +56,7 @@ pub fn history_calendar(props: &HistoryCalendarProps) -> Html {
                             </span>
                             <span class="font-medium tabular-nums">{date.format("%d").to_string()}</span>
                             <span class="text-muted tabular-nums">{total}</span>
-                        </button>
+                        </Button>
                     }
                 })}
             </div>

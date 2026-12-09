@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::material::{SentenceDraft, SentenceOrigin};
@@ -43,9 +45,9 @@ pub fn save_sentence_button(props: &SaveSentenceButtonProps) -> Html {
     };
     html! {
         <>
-            <button type="button" data-save-sentence="" aria-label={label} title={label} disabled={!valid} onclick={on_open} class={classes!("rounded-lg", "p-2", "hover:bg-surface", "disabled:opacity-40", if *saved {"text-accent"} else {"text-muted"})}>
+            <Button label={label} title={label} disabled={!valid} on_click={on_open} class={classes!("rounded-lg", "p-2", "hover:bg-surface", "disabled:opacity-40", if *saved {"text-accent"} else {"text-muted"})} data={DataAttributes::default().with("data-save-sentence", "")}>
                 <Icon data={if *saved {IconData::LUCIDE_BOOKMARK} else {IconData::LUCIDE_BOOKMARK_PLUS}} width="18px" />
-            </button>
+            </Button>
             if *open {
                 <Drawer title="Save sentence" on_close={on_close}>
                     <SentenceBankWorkspace origin={props.origin} initial_hanzi={props.hanzi.clone()} compact=true {on_saved} />

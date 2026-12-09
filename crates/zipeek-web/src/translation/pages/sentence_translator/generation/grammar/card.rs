@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::courses::{GrammarPatternRow, grammar_function_icon};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -34,15 +37,14 @@ pub fn grammar_card(props: &GrammarCardProps) -> Html {
             .then(|| classes!("bg-accent-soft", "ring-1", "ring-accent"))
     );
     html! {
-        <button type="button" data-grammar-pattern-id={id.to_string()} aria-pressed={props.selected.to_string()}
-            disabled={props.busy} title={entry.explanation.clone()} {onclick} {class}>
+        <Button pressed={props.selected.to_string()} disabled={props.busy} title={entry.explanation.clone()} on_click={onclick} class={class} data={DataAttributes::default().with("data-grammar-pattern-id", id.to_string())}>
             <span class="flex w-full items-center gap-2">
                 <Icon data={grammar_function_icon(entry.function)} width="22px" class="shrink-0 text-accent" />
                 <span class="min-w-0 flex-1 font-semibold">{short_label}</span>
                 <Icon data={if props.selected { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }} width="18px" class="shrink-0 text-accent" />
             </span>
-            if !entry.pinyin.is_empty() { <span class="text-xs text-muted">{&entry.pinyin}</span> }
-            if entry.label != short_label { <span class="text-sm text-muted">{&entry.label}</span> }
+            if !entry.pinyin.is_empty() { <span class={Typography::Caption.class()}>{&entry.pinyin}</span> }
+            if entry.label != short_label { <span class={Typography::BodyMuted.class()}>{&entry.label}</span> }
             if let Some(pattern) = entry.pattern.as_deref().filter(|pattern| *pattern != short_label) {
                 <span data-grammar-structure="" class="rounded-md bg-canvas px-2 py-1 text-xs text-accent">{pattern}</span>
             }
@@ -52,6 +54,6 @@ pub fn grammar_card(props: &GrammarCardProps) -> Html {
                     <span class="block text-xs text-muted">{translation}</span>
                 </span>
             }
-        </button>
+        </Button>
     }
 }

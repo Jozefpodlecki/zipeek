@@ -1,5 +1,9 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_window;
-use crate::speech::{SpeechOperation, use_speech_service};
+use zipeek_application::speech::{SpeechOperation};
+use crate::speech::{use_speech_service};
 use wasm_bindgen_futures::spawn_local;
 
 mod bindings;
@@ -10,7 +14,7 @@ use wasm_bindgen::{JsValue, closure::Closure};
 use zipeek_browser::local_speech;
 
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use self::{
     bindings::RecorderBindings,
@@ -36,34 +40,12 @@ fn recorder_controls(props: &RecorderControlsProps) -> Html {
     html! {
         <div class="flex flex-wrap gap-3">
             if recording {
-                <button
-                    type="button"
-                    data-action="stop-recording"
-                    onclick={props.on_stop.clone()}
-                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" title="Stop recording" aria-label="Stop recording"
-                >
-                    <Icon data={IconData::LUCIDE_SQUARE} width="20" height="20" />
-                </button>
+                <IconButton on_click={props.on_stop.clone()} class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" title="Stop recording" label="Stop recording" data={DataAttributes::default().with("data-action", "stop-recording")} icon={IconData::LUCIDE_SQUARE} width="20" height="20" />
             } else {
-                <button
-                    type="button"
-                    data-action="start-recording"
-                    onclick={props.on_start.clone()}
-                    disabled={busy || !props.initialized}
-                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" title="Record" aria-label="Record"
-                >
-                    <Icon data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_MIC }} width="20" height="20" class={if busy {"animate-spin motion-reduce:animate-none"} else {""}} />
-                </button>
+                <IconButton on_click={props.on_start.clone()} disabled={busy || !props.initialized} class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" title="Record" label="Record" data={DataAttributes::default().with("data-action", "start-recording")} icon={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_MIC }} width="20" height="20" icon_class={if busy {"animate-spin motion-reduce:animate-none"} else {""}} />
             }
             if props.ready {
-                <button
-                    type="button"
-                    data-action="discard-recording"
-                    onclick={props.on_discard.clone()}
-                    class="inline-flex size-11 items-center justify-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" title="Discard recording" aria-label="Discard recording"
-                >
-                    <Icon data={IconData::LUCIDE_TRASH_2} width="20" height="20" />
-                </button>
+                <IconButton on_click={props.on_discard.clone()} class="inline-flex size-11 items-center justify-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" title="Discard recording" label="Discard recording" data={DataAttributes::default().with("data-action", "discard-recording")} icon={IconData::LUCIDE_TRASH_2} width="20" height="20" />
             }
         </div>
     }
@@ -265,7 +247,7 @@ pub fn speaking_recorder() -> Html {
                     peaks={WaveformPeaks::from_levels(&recorder.levels)}
                     activity={if recording { WaveformActivity::Active } else { WaveformActivity::Quiet }}
                 />
-                <p role="status" aria-live="polite" class="text-sm text-muted">
+                <p role="status" aria-live="polite" class={Typography::BodyMuted.class()}>
                     {recorder.phase.status()}
                 </p>
                 if !recorder.error.is_empty() {
@@ -284,10 +266,7 @@ pub fn speaking_recorder() -> Html {
                 if ready {
                     <RecorderPlayback audio_url={recorder.audio_url.clone()} />
                     if local_speech::allowed() {
-                        <button type="button" onclick={on_transcribe} disabled={matches!(&*transcription, TranscriptionState::Running)}
-                            title="Transcribe locally" aria-label="Transcribe locally" class="inline-flex size-11 items-center justify-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent">
-                            <Icon data={if matches!(&*transcription, TranscriptionState::Running) { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_FILE_TEXT }} width="20" height="20" class={if matches!(&*transcription, TranscriptionState::Running) {"animate-spin motion-reduce:animate-none"} else {""}} />
-                        </button>
+                        <IconButton on_click={on_transcribe} disabled={matches!(&*transcription, TranscriptionState::Running)} title="Transcribe locally" label="Transcribe locally" class="inline-flex size-11 items-center justify-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" icon={if matches!(&*transcription, TranscriptionState::Running) { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_FILE_TEXT }} width="20" height="20" icon_class={if matches!(&*transcription, TranscriptionState::Running) {"animate-spin motion-reduce:animate-none"} else {""}} />
                     }
                     if let TranscriptionState::Finished(result) = &*transcription {
                         <p role={if result.is_ok() {"status"} else {"alert"}} class="text-sm">
@@ -296,7 +275,7 @@ pub fn speaking_recorder() -> Html {
                         </p>
                     }
                 }
-                <p class="text-xs text-muted">
+                <p class={Typography::Caption.class()}>
                     {"Recordings stay in this browser tab. Local transcription is optional and sends the selected recording only to the loopback Whisper service. No score is awarded. Recording stops automatically after 30 seconds."}
                 </p>
             </div>

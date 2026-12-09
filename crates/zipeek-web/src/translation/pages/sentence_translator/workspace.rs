@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::navigation::Segment;
 use crate::courses::use_material_repository;
 use crate::dictionary::use_word_query_service;
 use crate::platform::ai::{self, use_ai_runtime};
@@ -355,7 +357,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-3 py-5 sm:px-5"
         >
             <header class="flex items-center justify-between gap-2">
-                <h1 class="text-xl font-semibold">{"Sentences"}</h1>
+                <h1 class={Typography::Subheading.class()}>{"Sentences"}</h1>
                 if configured.model.trim().is_empty() {
                     <details class="relative" data-sentence-model-warning="">
                         <summary aria-label="AI model not configured" title="AI model not configured" class="flex size-9 cursor-theme-pointer list-none items-center justify-center rounded-lg text-amber-600 hover:bg-raised dark:text-amber-300 [&::-webkit-details-marker]:hidden">
@@ -381,7 +383,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                         state.dispatch(TranslatorAction::Clear);
                         state.dispatch(TranslatorAction::SetDirection(if value == SentenceMode::Translate { TranslationDirection::EnglishToChinese } else { TranslationDirection::ChineseToEnglish }));
                     });
-                    html! { <button type="button" {onclick} aria-pressed={selected.to_string()} class={classes!("flex", "min-h-10", "items-center", "justify-center", "gap-2", "border-b-2", "px-1", "text-sm", if selected { "border-accent text-ink" } else { "border-transparent text-muted hover:text-ink" })}><Icon data={icon} width="17px" />{label}</button> }
+                    html! { <Segment on_select={onclick} selected={selected} class={classes!("flex", "min-h-10", "items-center", "justify-center", "gap-2", "border-b-2", "px-1", "text-sm", if selected { "border-accent text-ink" } else { "border-transparent text-muted hover:text-ink" })}><Icon data={icon} width="17px" />{label}</Segment> }
                 })}
             </nav>
             if *mode == SentenceMode::Generate {
@@ -404,7 +406,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             }
             if *mode != SentenceMode::Generate || *generation_tab == GenerationTab::Generate {
             if *mode == SentenceMode::Generate && !state.source.is_empty() && state.result.is_empty() && !state.busy {
-                <section class="rounded-xl border border-line bg-surface p-4 space-y-2"><p class="text-xs text-muted">{"Generated sentence (analysis unavailable)"}</p><p lang="zh-Hans" class={cap_preferences.read().exercise_typography().prompt()}>{&state.source}</p></section>
+                <section class="rounded-xl border border-line bg-surface p-4 space-y-2"><p class={Typography::Caption.class()}>{"Generated sentence (analysis unavailable)"}</p><p lang="zh-Hans" class={cap_preferences.exercise_typography().prompt()}>{&state.source}</p></section>
             }
             {translation_error_message}
             {translation_progress_indicator}

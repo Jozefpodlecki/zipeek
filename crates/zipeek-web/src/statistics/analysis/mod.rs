@@ -1,5 +1,5 @@
 use zipeek_core::WordId;
-use zipeek_db::wasm::BrowserLockError;
+use zipeek_browser::storage::BrowserLockError;
 mod coordinator;
 mod evidence;
 mod material_progress;
@@ -22,7 +22,7 @@ use crate::platform::{
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
-use crate::statistics::{LearningHistoryError, LearningHistoryRepository};
+use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 use coordinator::{AnalysisCoordinator, AnalysisMode};
 
 #[derive(Debug, Error)]

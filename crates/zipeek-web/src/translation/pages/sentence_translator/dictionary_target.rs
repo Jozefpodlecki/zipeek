@@ -1,3 +1,5 @@
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::button::Button;
 use super::{SentenceMode, generation::TargetWord, workspace::SentenceWorkspace};
 use crate::dictionary::{SenseItemKind, use_word_query_service};
 use crate::practice::GrammarSelection;
@@ -104,9 +106,9 @@ pub fn dictionary_sentence_target(props: &DictionarySentenceTargetProps) -> Html
             html! { <p role="status" class="p-4 text-muted">{"Loading dictionary context…"}</p> }
         }
         Some(Err(error)) => html! {
-            <section class="space-y-3 rounded-xl border border-line bg-surface p-4">
+            <section class={PanelStyle::Surface.class()}>
                 <p role="alert">{error}</p>
-                <button type="button" onclick={retry} class="rounded-lg border border-line px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent">{"Retry"}</button>
+                <Button on_click={retry} class="rounded-lg border border-line px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent">{"Retry"}</Button>
             </section>
         },
         Some(Ok(target)) => html! {

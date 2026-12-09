@@ -23,7 +23,7 @@ The protocol definitions are owned by `zipeek-image-server/src/protocol.rs` and 
 
 ## Native boundaries
 
-`zipeek-app/src/commands/image.rs` contains only Tauri command adapters. `zipeek-app/src/services/image/` owns health checks, backend selection, job submission, polling, stored-image-reference validation and typed `ImageError`. Shared low-level loopback HTTP is in `zipeek-app/src/services/native_http.rs`. The Tauri command returns the persistent image ID rather than image bytes. The browser reconstructs the restricted loopback image URL for rendering and persisted-session recovery. It must never construct a URL from an unvalidated identifier.
+`zipeek-app/src/commands/image.rs` contains only Tauri command adapters. `zipeek-native/src/services/image/` owns health checks, backend selection, job submission, polling, stored-image-reference validation and typed `ImageError`. Shared low-level loopback HTTP is in `zipeek-native/src/services/native_http.rs`. The Tauri command returns the persistent image ID rather than image bytes. The browser reconstructs the restricted loopback image URL for rendering and persisted-session recovery. It must never construct a URL from an unvalidated identifier.
 
 The native polling loop runs in `spawn_blocking`, with a bounded 2-second interval and approximately 180-second limit. This prevents UI-thread blocking but still occupies a worker; true nonblocking polling would require an approved runtime scheduling change. Do not hand-edit generated files or persist browser `blob:` URLs in saved exercises.
 

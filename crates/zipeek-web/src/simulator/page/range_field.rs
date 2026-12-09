@@ -1,4 +1,4 @@
-use crate::shared::ui::ConfigRangeField;
+use zipeek_ui::input::ConfigRangeField;
 use yew::prelude::*;
 use yew_icons::IconData;
 

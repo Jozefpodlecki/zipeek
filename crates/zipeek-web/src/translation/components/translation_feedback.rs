@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_ai_protocol::Evaluation;
 
@@ -25,13 +28,13 @@ pub fn translation_feedback(props: &TranslationFeedbackProps) -> Html {
                 class="flex flex-col gap-1"
             >
                 <p
-                    class="text-sm font-semibold"
+                    class={Typography::SmallHeading.class()}
                 >
                     {"Reference translation"}
                 </p>
                 <p
                     data-feedback-reference=""
-                    class="text-lg font-semibold"
+                    class={Typography::SectionTitle.class()}
                 >
                     {&props.reference}
                 </p>
@@ -69,14 +72,9 @@ pub fn translation_feedback(props: &TranslationFeedbackProps) -> Html {
             </p>
             {incorrect_answer_details}
             {suggested_translation_content}
-            <button
-                type="button"
-                data-feedback-continue=""
-                class="min-h-12 self-end rounded-lg bg-brand-action px-6 py-3 font-semibold text-white"
-                onclick={props.on_continue.clone()}
-            >
+            <Button class="min-h-12 self-end rounded-lg bg-brand-action px-6 py-3 font-semibold text-white" on_click={props.on_continue.clone()} data={DataAttributes::default().with("data-feedback-continue", "")}>
                 {"Continue"}
-            </button>
+            </Button>
         </section>
     }
 }

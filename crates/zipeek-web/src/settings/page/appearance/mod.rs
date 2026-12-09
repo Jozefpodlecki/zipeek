@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 
 mod density;
@@ -16,10 +17,10 @@ pub fn appearance_settings() -> Html {
             data-settings-appearance=""
         >
             <div>
-                <h2 class="text-xl font-semibold">
+                <h2 class={Typography::Subheading.class()}>
                     {"Appearance"}
                 </h2>
-                <p class="text-sm text-muted">
+                <p class={Typography::BodyMuted.class()}>
                     {"Color palette and light/dark display mode are independent settings."}
                 </p>
             </div>

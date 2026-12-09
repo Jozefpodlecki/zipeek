@@ -1,0 +1,17 @@
+# Architecture guide
+
+Understand ownership before implementing a feature. The crate register is the placement contract; component specifications describe existing behavior and remaining boundaries.
+
+## Start here
+
+- [System overview](architecture.md)
+- [Crate responsibility register](crate-responsibilities.md)
+- [Shared UI architecture](ui-architecture.md)
+- [UI state ownership](ui-state-ownership.md)
+- [Browser database](modules/browser-db.md)
+- [Browser speech](modules/browser-speech.md)
+- [Practice session storage](modules/practice-session-storage.md)
+- [Native services](modules/tauri-managed-services.md)
+- [Simulator orchestration](modules/simulator-orchestration.md)
+
+Use the Docs topic tree or search for additional articles in this section. Return to the [documentation index](../README.md).

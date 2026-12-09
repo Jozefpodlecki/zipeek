@@ -1,3 +1,6 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use std::collections::BTreeSet;
 use yew::prelude::*;
 use zipeek_core::HskSystem;
@@ -47,21 +50,16 @@ fn hsk_standard_button(props: &HskStandardButtonProps) -> Html {
         Callback::from(move |_| on_select.emit(number))
     };
     html! {
-        <button
-            type="button"
-            aria-pressed={props.selected.to_string()}
-            class={classes!(
+        <Button pressed={props.selected.to_string()} class={classes!(
                 "min-h-10", "rounded-lg", "px-4", "text-sm", "font-semibold",
                 if props.selected {
                     classes!("bg-brand-action", "text-white")
                 } else {
                     classes!("text-muted", "hover:bg-surface", "hover:text-ink")
                 }
-            )}
-            onclick={on_click}
-        >
+            )} on_click={on_click}>
             {props.option.label}
-        </button>
+        </Button>
     }
 }
 
@@ -81,21 +79,16 @@ fn hsk_band_button(props: &HskBandButtonProps) -> Html {
         Callback::from(move |_| on_toggle.emit(band))
     };
     html! {
-        <button
-            type="button"
-            aria-pressed={props.selected.to_string()}
-            class={classes!(
+        <Button pressed={props.selected.to_string()} class={classes!(
                 "min-h-10", "rounded-lg", "border", "px-4", "text-sm",
                 if props.selected {
                     classes!("border-brand-action", "bg-brand-action", "text-white")
                 } else {
                     classes!("border-line", "bg-raised", "hover:bg-surface")
                 }
-            )}
-            onclick={on_click}
-        >
+            )} on_click={on_click}>
             {&props.label}
-        </button>
+        </Button>
     }
 }
 
@@ -129,12 +122,12 @@ fn hsk_system_bands(props: &HskSystemBandsProps) -> Html {
     html! {
         <div class="flex flex-col gap-2">
             if props.mixed {
-                <span class="text-xs text-muted">{props.system.label()}</span>
+                <span class={Typography::Caption.class()}>{props.system.label()}</span>
             }
             <div
                 role="group"
                 aria-label={format!("{} levels", props.system.label())}
-                class="flex flex-wrap gap-2"
+                class={FlowStyle::WrappingRow.class()}
             >
                 {for bands}
             </div>

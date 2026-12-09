@@ -28,7 +28,7 @@ cargo make pack-e2e
 The [owning workflow](../../architecture/modules/desktop-updates-and-model-downloads.md) separates native transfer/selection tests, IPC contracts, UI state, mocked desktop Chrome and actual installed-app/model acceptance. Run focused checks from the workspace root:
 
 ```powershell
-cargo test -p zipeek-app --lib downloads::
+cargo test -p zipeek-native --lib downloads::
 cargo test -p zipeek-app --lib updates::
 cargo test -p zipeek-services --lib maintenance::
 cargo check -p zipeek-web --target wasm32-unknown-unknown

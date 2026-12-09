@@ -1,4 +1,4 @@
-use crate::platform::browser::file_export::FileExportService;
+use zipeek_services::file_export::FileExportService;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_native_file_export;
 use crate::shared::notifications::use_notification_service;

@@ -1,4 +1,8 @@
-use super::super::records::SectionPayload;
+use zipeek_ui::layout::ActionToolbar;
+use zipeek_ui::input::SelectField;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_application::statistics::SectionPayload;
 use super::{
     CONTROL,
     state::{
@@ -28,7 +32,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
         <header class="space-y-4">
             <div class="flex items-start justify-between gap-4">
                 <h1 class="text-2xl font-semibold tracking-tight text-ink">{"Statistics"}</h1>
-                <button type="button" class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent" onclick={refresh} disabled={props.refreshing} aria-label={if props.refreshing { "Refreshing statistics" } else { "Refresh statistics" }} title="Refresh statistics"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" class={if props.refreshing { "motion-safe:animate-spin" } else { "" }} /></button>
+                <Button class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent" on_click={refresh} disabled={props.refreshing} label={if props.refreshing { "Refreshing statistics" } else { "Refresh statistics" }} title="Refresh statistics"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" class={if props.refreshing { "motion-safe:animate-spin" } else { "" }} /></Button>
             </div>
             <nav aria-label="Statistics sections" class="flex gap-1 overflow-x-auto border-b border-line pb-2">
                 {for DashboardTab::PRIMARY.map(|tab| {
@@ -44,26 +48,30 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         let selected = state.tab == tab;
                         let state = state.clone();
                         let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Section(tab)));
-                        html! { <button type="button" class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} aria-pressed={selected.to_string()} onclick={select}>{tab.secondary_label()}</button> }
+                        html! { <Segment class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} selected={selected} on_select={select}>{tab.secondary_label()}</Segment> }
                     })}
                 </div>
-                <label class="flex items-center text-sm text-muted"><select aria-label="Reporting period" class="appearance-auto rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" value={state.days.to_string()} onchange={{let state = state.clone(); Callback::from(move |event: Event| { if let Ok(days) = event.target_unchecked_into::<HtmlSelectElement>().value().parse::<u16>() { state.dispatch(DashboardAction::Period(days)); } })}}>
+                <label class="flex items-center text-sm text-muted"><SelectField label="Reporting period" class="appearance-auto rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" value={state.days.to_string()} on_change={{let state = state.clone(); Callback::from(move |event: Event| { if let Ok(days) = event.target_unchecked_into::<HtmlSelectElement>().value().parse::<u16>() { state.dispatch(DashboardAction::Period(days)); } })}}>
                     <option value="30">{"30 days"}</option><option value="90">{"90 days"}</option><option value="0">{"All time"}</option>
-                </select></label>
+                </SelectField></label>
             </div>
             if state.tab == DashboardTab::History {
-                <div class="flex flex-wrap items-center gap-2" aria-label="History filters">
+                <ActionToolbar label="History filters">
                     {for [(HistoryCategory::All, "All"), (HistoryCategory::Practice, "Practice"), (HistoryCategory::Games, "Games"), (HistoryCategory::StudySets, "Study sets")].map(|(category, label)| {
                         let selected = state.history_filter.category == category;
                         let state = state.clone();
                         let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::HistoryCategory(category)));
-                        html! { <button type="button" class={CONTROL} aria-pressed={selected.to_string()} onclick={select}>{label}</button> }
+                        html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
                     })}
-                    <select aria-label="History source" class={CONTROL} value={match state.history_filter.origin {
+                    <SelectField
+                        label="History source"
+                        class={CONTROL}
+                        value={match state.history_filter.origin {
                         HistoryOrigin::All => "all",
                         HistoryOrigin::Learner => "learner",
                         HistoryOrigin::Simulator => "simulator",
-                    }} onchange={{
+                    }}
+                        on_change={{
                         let state = state.clone();
                         Callback::from(move |event: Event| {
                             let origin = match event.target_unchecked_into::<HtmlSelectElement>().value().as_str() {
@@ -73,33 +81,34 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                             };
                             state.dispatch(DashboardAction::HistoryOrigin(origin));
                         })
-                    }}>
+                    }}
+                    >
                         <option value="all">{"All sources"}</option>
                         <option value="learner">{"Learner"}</option>
                         <option value="simulator">{"Simulated"}</option>
-                    </select>
+                    </SelectField>
                     <input type="search" aria-label="Search history" placeholder="Search saved evidence" class={CONTROL} maxlength="256" value={state.history_filter.search.clone()}
                         onchange={{let state = state.clone(); Callback::from(move |event: Event| {
                             let value = event.target_unchecked_into::<HtmlInputElement>().value();
                             state.dispatch(DashboardAction::HistorySearch(value));
                         })}} />
-                </div>
+                </ActionToolbar>
                 <div class="flex flex-wrap items-center justify-between gap-2" aria-label="History week">
                     <div class="flex items-center gap-2">
                         {for [(-1, "Previous week", IconData::LUCIDE_CHEVRON_LEFT), (1, "Next week", IconData::LUCIDE_CHEVRON_RIGHT)].map(|(direction, label, icon)| {
                             let state = state.clone();
                             let onclick = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::HistoryWeekShift(direction)));
-                            html! { <button type="button" class={CONTROL} aria-label={label} title={label} {onclick}><Icon data={icon} width="18px" height="18px" /></button> }
+                            html! { <IconButton class={CONTROL} label={label} title={label} on_click={onclick} icon={icon} width="18px" height="18px" /> }
                         })}
                         if let Some(week) = state.week() {
                             <span class="text-sm tabular-nums">{format!("{} – {}", week.start, week.end)}</span>
                         }
                     </div>
                     if state.history_filter.day.is_some() {
-                        <button type="button" class={CONTROL} onclick={{
+                        <Button class={CONTROL} on_click={{
                             let state = state.clone();
                             Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::HistoryDay(None)))
-                        }}>{"All dates"}</button>
+                        }}>{"All dates"}</Button>
                     }
                 </div>
             }
@@ -108,7 +117,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.character_kind == kind;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Characters(kind)));
-                    html! { <button type="button" class={CONTROL} aria-pressed={selected.to_string()} onclick={select}>{label}</button> }
+                    html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
                 })}</div>
             }
             if state.tab == DashboardTab::Review {
@@ -116,7 +125,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.review_subject == subject;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::ReviewSubject(subject)));
-                    html! { <button type="button" class={CONTROL} aria-pressed={selected.to_string()} onclick={select}>{label}</button> }
+                    html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
                 })}</div>
             }
             if state.supports_recognition() {
@@ -124,7 +133,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.view == view;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::View(view)));
-                    html! { <button type="button" class={CONTROL} aria-pressed={selected.to_string()} onclick={select}>{label}</button> }
+                    html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
                 })}</div>
             }
         </header>
@@ -193,24 +202,18 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
     html! {
         <nav aria-label="Statistics pages" class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4" aria-busy={disabled.to_string()}>
             <p class="text-xs tabular-nums text-muted" role="status">{format!("Page {} · {range}", page + 1)}</p>
-            <div class="flex flex-wrap items-center gap-2">
+            <ActionToolbar>
                 if state.tab == DashboardTab::History {
-                    <select aria-label="History page size" class={CONTROL} value={state.history_page_size.limit().to_string()} onchange={on_page_size}>
+                    <SelectField label="History page size" class={CONTROL} value={state.history_page_size.limit().to_string()} on_change={on_page_size}>
                         <option value="25">{"25 / page"}</option>
                         <option value="50">{"50 / page"}</option>
                         <option value="100">{"100 / page"}</option>
-                    </select>
+                    </SelectField>
                 }
-                <button type="button" class={CONTROL} onclick={first} disabled={disabled || page == 0} aria-label="First page" title="First page">
-                    <Icon data={IconData::LUCIDE_CHEVRONS_LEFT} width="18px" height="18px" />
-                </button>
-                <button type="button" class={CONTROL} onclick={previous} disabled={disabled || page == 0} aria-label="Previous page" title="Previous page">
-                    <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                </button>
-                <button type="button" class={CONTROL} onclick={next} disabled={disabled || !props.data.page.has_next} aria-label="Next page" title="Next page">
-                    <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
-                </button>
-            </div>
+                <IconButton class={CONTROL} on_click={first} disabled={disabled || page == 0} label="First page" title="First page" icon={IconData::LUCIDE_CHEVRONS_LEFT} width="18px" height="18px" />
+                <IconButton class={CONTROL} on_click={previous} disabled={disabled || page == 0} label="Previous page" title="Previous page" icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
+                <IconButton class={CONTROL} on_click={next} disabled={disabled || !props.data.page.has_next} label="Next page" title="Next page" icon={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+            </ActionToolbar>
         </nav>
     }
 }

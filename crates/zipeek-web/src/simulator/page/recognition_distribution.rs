@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::NumberField;
+use zipeek_ui::navigation::Segment;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
@@ -21,7 +24,7 @@ pub fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="space-y-1">
                     <h4 class="text-sm font-semibold text-ink">{"Recognition distribution"}</h4>
-                    <p class="text-xs text-muted">{"Share of items at each qualifying day. Editing a day rebalances the others."}</p>
+                    <p class={Typography::Caption.class()}>{"Share of items at each qualifying day. Editing a day rebalances the others."}</p>
                 </div>
                 <div class="flex flex-wrap gap-1.5" aria-label="Distribution presets">
                     {for PRESETS.into_iter().map(|(name, weights)| {
@@ -29,15 +32,13 @@ pub fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
                         let onclick = Callback::from(move |_: MouseEvent| on_preset.emit(weights));
                         let selected = props.weights == weights;
                         html! {
-                            <button key={name} type="button" {onclick}
-                                aria-pressed={selected.to_string()}
-                                class={classes!(
+                            <Segment key={name} on_select={onclick} selected={selected} class={classes!(
                                     "rounded-lg", "border", "px-3", "py-1.5", "text-xs", "font-medium",
                                     "focus-visible:outline-2", "focus-visible:outline-accent",
                                     if selected { "border-accent bg-accent-soft text-ink" } else { "border-line text-muted hover:bg-raised hover:text-ink" },
                                 )}>
                                 {name}
-                            </button>
+                            </Segment>
                         }
                     })}
                 </div>
@@ -65,10 +66,16 @@ pub fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
                         <div key={index} class="p-1">
                             <label for={input_id.clone()} class="block text-xs font-medium text-muted">{format!("Day {}", index + 1)}</label>
                             <div class="mt-1 flex items-center gap-1">
-                                <input id={input_id} type="number" min="0" max="100" step="1"
-                                    value={weight.to_string()} {onchange}
-                                    class="w-full min-w-0 rounded-md border border-line bg-surface px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-accent" />
-                                <span class="text-xs text-muted">{"%"}</span>
+                                <NumberField
+                                    id={input_id}
+                                    min="0"
+                                    max="100"
+                                    step="1"
+                                    value={weight.to_string()}
+                                    on_change={onchange}
+                                    class="w-full min-w-0 rounded-md border border-line bg-surface px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                                />
+                                <span class={Typography::Caption.class()}>{"%"}</span>
                             </div>
                         </div>
                     }

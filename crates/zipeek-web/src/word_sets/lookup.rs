@@ -1,3 +1,9 @@
+use zipeek_ui::input::{FieldStyle, SearchFrame, TextField};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::navigation::PageStepper;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use std::{cell::Cell, rc::Rc};
 
 use gloo::timers::callback::Timeout;
@@ -9,7 +15,7 @@ use zipeek_db::word_sets::MAX_WORDS;
 use zipeek_hanzi_writing::is_hanzi_character;
 
 use crate::dictionary::{BrowseField, BrowsePage, BrowseSearch, use_word_query_service};
-use crate::shared::ui::{SearchActions, Spinner};
+use crate::shared::ui::SearchActions;
 use crate::speech::ListenButton;
 
 use super::{UserWordSet, use_word_sets};
@@ -131,18 +137,30 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
     let action_class = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
     html! {
         <section class="mb-3 space-y-2" data-word-set-lookup="" aria-label="Find dictionary words to add">
-            <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60">
-                <Icon data={IconData::LUCIDE_SEARCH} width="17px" height="17px" />
-                <input ref={input.clone()} type="text" data-word-set-lookup-input="" aria-label="Find words to add" placeholder="Find words to add: Hanzi, Pinyin or meaning" maxlength="128" autocomplete="off" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" value={request.text.clone()} {oninput} />
+            <SearchFrame
+                class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60"
+                show_icon={true}
+            >
+                <TextField
+                    node_ref={input.clone()}
+                    label="Find words to add"
+                    placeholder="Find words to add: Hanzi, Pinyin or meaning"
+                    maxlength="128"
+                    autocomplete="off"
+                    style={FieldStyle::SearchInline}
+                    value={request.text.clone()}
+                    on_input={oninput}
+                    data={DataAttributes::default().with("data-word-set-lookup-input", "")}
+                />
                 <SearchActions value={request.text.clone()} {input} {on_change} />
-            </div>
+            </SearchFrame>
             if !request.text.trim().is_empty() {
                 {match current.map(|result| &result.page) {
-                    None => html! { <div role="status" aria-label="Searching dictionary" class="grid place-items-center py-3"><Spinner /></div> },
+                    None => html! { <LoadingState label="Searching dictionary" class="grid place-items-center py-3" /> },
                     Some(Err(error)) => html! {
                         <div class="flex items-center gap-2 text-sm text-danger" role="alert">
                             <span class="flex-1">{error}</span>
-                            <button type="button" class={action_class} title="Retry lookup" aria-label="Retry lookup" onclick={retry}><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" /></button>
+                            <IconButton class={action_class} title="Retry lookup" label="Retry lookup" on_click={retry} icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
                         </div>
                     },
                     Some(Ok(page)) if page.total == 0 => html! {
@@ -171,24 +189,22 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
                                                         <strong lang="zh-Hans" class="text-lg">{&word.simplified}</strong>
                                                         <span class="text-sm text-accent">{&word.pinyin}</span>
                                                         if let Some(traditional) = word.traditional.as_ref().filter(|value| *value != &word.simplified) {
-                                                            <span lang="zh-Hant" class="text-xs text-muted">{traditional}</span>
+                                                            <span lang="zh-Hant" class={Typography::Caption.class()}>{traditional}</span>
                                                         }
                                                     </div>
-                                                    <p class="text-sm text-muted">{word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}</p>
+                                                    <p class={Typography::BodyMuted.class()}>{word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}</p>
                                                 </div>
                                                 <ListenButton hanzi={word.simplified.clone()} pinyin={Some(AttrValue::from(word.pinyin.clone()))} compact={true} />
-                                                <button type="button" data-word-set-lookup-add={id.to_string()} class={action_class} title={label} aria-label={format!("{label}: {}", word.simplified)} disabled={included || full || busy} onclick={add}>
-                                                    <Icon data={if included { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }} width="18px" height="18px" />
-                                                </button>
+                                                <IconButton class={action_class} title={label} label={format!("{label}: {}", word.simplified)} disabled={included || full || busy} on_click={add} data={DataAttributes::default().with("data-word-set-lookup-add", id.to_string())} icon={if included { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }} width="18px" height="18px" />
                                             </li>
                                         }
                                     })}
                                 </ul>
                                 if pages > 1 {
                                     <nav aria-label="Dictionary lookup pages" class="flex items-center justify-center gap-3 pt-2 text-sm text-muted">
-                                        <button type="button" class={action_class} title="Previous page" aria-label="Previous dictionary page" disabled={number <= 1} onclick={previous}><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" /></button>
-                                        <span data-word-set-lookup-page="" class="tabular-nums" aria-live="polite">{format!("{number} / {pages}")}</span>
-                                        <button type="button" class={action_class} title="Next page" aria-label="Next dictionary page" disabled={number >= pages} onclick={next}><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" /></button>
+                                        <PageStepper button_class={action_class} previous_disabled={number <= 1} next_disabled={number >= pages} previous_label="Previous dictionary page" next_label="Next dictionary page" on_previous={previous} on_next={next}>
+                            <span data-word-set-lookup-page="" class="tabular-nums" aria-live="polite">{format!("{number} / {pages}")}</span>
+                        </PageStepper>
                                     </nav>
                                 }
                             </div>

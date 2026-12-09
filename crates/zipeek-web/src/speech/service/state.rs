@@ -1,10 +1,11 @@
+use zipeek_application::speech::Clip;
 use std::cell::{Cell, RefCell};
 
 use futures::{channel::oneshot, future::AbortHandle};
 
-use super::{SpeechError, audio_index::Clip, pronunciation::PronunciationSource};
-use crate::shared::notifications::SpeechNotification;
-use crate::shared::notifications::SpeechNotifications;
+use super::{SpeechError, pronunciation::PronunciationSource};
+use zipeek_application::notifications::SpeechNotification;
+use zipeek_application::notifications::SpeechNotifications;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PlaybackTicket(u64);

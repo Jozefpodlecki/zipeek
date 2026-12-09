@@ -1,3 +1,6 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::Button;
 use super::super::state::{GenerationConfiguration, GenerationTab};
 use super::summary::GenerationSummary;
 use crate::courses::GrammarPatternRow;
@@ -33,13 +36,13 @@ pub fn generation_review(props: &GenerationReviewProps) -> Html {
                         let onclick = props.on_complexity.reform(move |_: MouseEvent| value);
                         let selected = configuration.complexity == value;
                         let class = classes!("min-h-9", "rounded-lg", "border", "px-3", "text-sm", if selected { classes!("border-accent", "bg-accent-soft") } else { classes!("border-line", "bg-surface") });
-                        html! { <button type="button" {onclick} aria-pressed={selected.to_string()} {class}>{label}</button> }
+                        html! { <Segment on_select={onclick} selected={selected} class={class}>{label}</Segment> }
                     })}
                 </div>
             </fieldset>
             <div class="flex items-center justify-between gap-2">
                 <span class="text-muted" tabindex="0" title={if ready { "AI-generated example, not a dictionary citation." } else { "Choose a word or grammar pattern." }} aria-label={if ready { "AI-generated example, not a dictionary citation." } else { "Choose a word or grammar pattern." }}><Icon data={IconData::LUCIDE_INFO} width="17px" /></span>
-                <button type="button" data-generate-sentence="" disabled={!ready || props.busy || !props.model_ready} onclick={props.on_submit.clone()} aria-label="Generate sentence" title="Generate sentence" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40"><Icon data={IconData::LUCIDE_WAND_2} width="20px" /></button>
+                <Button disabled={!ready || props.busy || !props.model_ready} on_click={props.on_submit.clone()} label="Generate sentence" title="Generate sentence" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40" data={DataAttributes::default().with("data-generate-sentence", "")}><Icon data={IconData::LUCIDE_WAND_2} width="20px" /></Button>
             </div>
         </div>
     }

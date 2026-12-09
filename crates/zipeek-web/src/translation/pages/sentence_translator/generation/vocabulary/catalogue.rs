@@ -1,3 +1,7 @@
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::input::SearchField;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use super::super::model::{TargetVocabulary, TargetWord, display_meaning};
 use super::card::VocabularyCard;
 use super::state::{SearchAction, SearchResult, VocabularySearch};
@@ -72,13 +76,13 @@ pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
             html! { <span role="status" aria-label="Searching vocabulary" class="inline-flex p-3"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" class="animate-spin motion-reduce:animate-none" /></span> }
         }
         SearchResult::Failed(error) => {
-            html! { <div role="alert" class="flex items-center gap-2 p-3 text-sm"><span class="flex-1">{error}</span><button type="button" onclick={retry} aria-label="Retry vocabulary search" title="Retry vocabulary search"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></button></div> }
+            html! { <div role="alert" class="flex items-center gap-2 p-3 text-sm"><span class="flex-1">{error}</span><Button on_click={retry} label="Retry vocabulary search" title="Retry vocabulary search"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></Button></div> }
         }
         SearchResult::Ready(items) if items.is_empty() => {
             html! { <p class="p-3 text-sm text-muted">{"No matching vocabulary"}</p> }
         }
         SearchResult::Ready(items) => html! {
-            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div class={GridStyle::Catalogue.class()}>
                 {for items.iter().map(|word| html! {
                     <VocabularyCard key={word.id.to_string()} word={word.clone()} selected={props.vocabulary.contains(&TargetWord::from(word.clone()))}
                         busy={props.busy || !props.vocabulary.can_select(&TargetWord::from(word.clone()))} on_select={props.on_target.clone()} />
@@ -93,21 +97,16 @@ pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
                     let target = word.clone();
                     let onclick = props.on_target.reform(move |_: MouseEvent| target.clone());
                     html! {
-                        <button type="button" key={word.hanzi.clone()} disabled={props.busy} {onclick}
-                            data-sentence-selected-word={word.hanzi.clone()}
-                            aria-label={format!("Remove target vocabulary {}", word.hanzi)} title={display_meaning(&word.meaning)}
-                            class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-sm focus-visible:outline-accent">
+                        <Button key={word.hanzi.clone()} disabled={props.busy} on_click={onclick} label={format!("Remove target vocabulary {}", word.hanzi)} title={display_meaning(&word.meaning)} class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 text-sm focus-visible:outline-accent" data={DataAttributes::default().with("data-sentence-selected-word", word.hanzi.clone())}>
                             <span lang="zh-Hans">{&word.hanzi}</span><Icon data={IconData::LUCIDE_X} width="14px" />
-                        </button>
+                        </Button>
                     }
                 })}
                 <span class="ml-auto text-xs text-muted" title="Maximum target vocabulary per sentence">{format!("{} / {}", props.vocabulary.words().len(), MAX_SENTENCE_TARGETS)}</span>
             </div>
             <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent">
                 <Icon data={IconData::LUCIDE_SEARCH} width="17px" />
-                <input id="sentence-vocabulary" type="search" maxlength="128" autocomplete="off" aria-label="Search target vocabulary"
-                    value={state.query.clone()} {oninput} disabled={props.busy} placeholder="Search target vocabulary"
-                    class="min-h-10 min-w-0 flex-1 bg-transparent text-sm" />
+                <SearchField id="sentence-vocabulary" maxlength="128" autocomplete="off" label="Search target vocabulary" value={state.query.clone()} on_input={oninput} disabled={props.busy} placeholder="Search target vocabulary" class="min-h-10 min-w-0 flex-1 bg-transparent text-sm" />
             </div>
             <div data-sentence-vocabulary-results="" class="max-h-[min(28rem,48dvh)] overflow-y-auto p-1" aria-label="Matching vocabulary">
                 {results}

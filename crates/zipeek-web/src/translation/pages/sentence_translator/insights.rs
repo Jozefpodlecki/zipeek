@@ -1,3 +1,5 @@
+use zipeek_ui::layout::{GridStyle, FlowStyle};
+use zipeek_ui::typography::Typography;
 use std::slice::from_ref;
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
@@ -28,14 +30,14 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
     let vocabulary_insights_content = {
         if analysis.vocabulary.is_empty() {
             html! { <p
-                class="text-sm text-muted"
+                class={Typography::BodyMuted.class()}
             >
                 {"No vocabulary observations returned."}
             </p> }
         } else {
             html! {
                             <div
-                                class="grid gap-2 sm:grid-cols-2"
+                                class={GridStyle::CompactTwoColumns.class()}
                             >
                                 {for analysis.vocabulary.iter().enumerate().map(|(index, word)| {
                                     let matched = props.verified.as_ref()
@@ -71,7 +73,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                                                     {word.hanzi.clone()}
                                                 </strong>
                                                 <span
-                                                    class="text-xs text-muted"
+                                                    class={Typography::Caption.class()}
                                                 >
                                                     {word.pinyin.clone()}
                                                 </span>
@@ -99,7 +101,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                     class="mt-4 space-y-3 border-t border-line pt-4"
                 >
                     <h3
-                        class="text-sm font-semibold"
+                        class={Typography::SmallHeading.class()}
                     >
                         {"Language structures"}
                     </h3>
@@ -112,7 +114,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                             <div class="rounded-lg border border-line bg-raised p-3" data-grammar-catalogue-region={finding.id.region.to_string()}>
                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                     <strong class="text-sm">{finding.label}</strong>
-                                    <span class="text-xs text-muted">{provenance}</span>
+                                    <span class={Typography::Caption.class()}>{provenance}</span>
                                 </div>
                                 <p class="mt-1 text-sm text-muted">
                                     {chinese.get(finding.span.clone()).unwrap_or_default()}
@@ -134,7 +136,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                                 </strong>
                                 <span
                                     data-grammar-family=""
-                                    class="text-xs text-muted"
+                                    class={Typography::Caption.class()}
                                 >
                                     {{
                                         let matches = grammar_evidence_set(chinese, from_ref(item));
@@ -164,7 +166,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
     let translation_nuance_content = {
         if analysis.nuance.is_empty() && analysis.notes.is_empty() {
             html! { <p
-                class="text-sm text-muted"
+                class={Typography::BodyMuted.class()}
             >
                 {"No additional nuance returned."}
             </p> }
@@ -231,7 +233,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                     {"Analysis"}
                 </h2>
                 <div
-                    class="flex flex-wrap gap-2"
+                    class={FlowStyle::WrappingRow.class()}
                 >
                     <span
                         class="rounded-lg bg-raised px-3 py-2 text-sm font-semibold capitalize"

@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use super::service_actions::{ServiceCapability, ServiceOwnership};
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_management::ServiceHandle;
@@ -119,37 +122,24 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                     </span>
                     <div class="min-w-0 space-y-1">
                         <h3 class="font-semibold text-ink">{label}</h3>
-                        <p class="text-xs text-muted">{description}</p>
+                        <p class={Typography::Caption.class()}>{description}</p>
                         <div class="flex flex-wrap items-center gap-2 pt-1" role="status" aria-live="polite">
                             <span class={classes!("inline-flex", "items-center", "gap-1.5", "text-xs", "font-medium", phase_color)}>
                                 <Icon data={phase_icon} width="14px" height="14px" class={if starting || stopping || phase == Some("starting") || phase == Some("stopping") {"animate-spin motion-reduce:animate-none"} else {""}} />
                                 {phase_label}
                             </span>
                             if !message.is_empty() {
-                                <span class="text-xs text-muted">{"·"}</span>
-                                <span class="text-xs text-muted">{message}</span>
+                                <span class={Typography::Caption.class()}>{"·"}</span>
+                                <span class={Typography::Caption.class()}>{message}</span>
                             }
                         </div>
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                    <button type="button" onclick={on_refresh} disabled={checking || service.busy}
-                        data-service-health={service.name} aria-label={format!("Check {label} health")} title="Check health"
-                        class={button_classes}>
-                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" class={if checking {"animate-spin motion-reduce:animate-none"} else {""}} />
-
-                    </button>
+                    <IconButton on_click={on_refresh} disabled={checking || service.busy} label={format!("Check {label} health")} title="Check health" class={button_classes} data={DataAttributes::default().with("data-service-health", service.name)} icon={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" icon_class={if checking {"animate-spin motion-reduce:animate-none"} else {""}} />
                     if owner.supports(ServiceCapability::Start) && owner.supports(ServiceCapability::Stop) {
-                        <button type="button" onclick={on_start} disabled={!service.can_start()}
-                            data-service-start={service.name} title="Start service" aria-label={format!("Start {label}")} class={button_classes}>
-                            <Icon data={if starting {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" class={if starting {"animate-spin motion-reduce:animate-none"} else {""}} />
-
-                        </button>
-                        <button type="button" onclick={on_stop} disabled={!service.can_stop()}
-                            data-service-stop={service.name} title="Stop service" aria-label={format!("Stop {label}")} class={button_classes}>
-                            <Icon data={if stopping {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_SQUARE}} width="16px" height="16px" class={if stopping {"animate-spin motion-reduce:animate-none"} else {""}} />
-
-                        </button>
+                        <IconButton on_click={on_start} disabled={!service.can_start()} title="Start service" label={format!("Start {label}")} class={button_classes} data={DataAttributes::default().with("data-service-start", service.name)} icon={if starting {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" icon_class={if starting {"animate-spin motion-reduce:animate-none"} else {""}} />
+                        <IconButton on_click={on_stop} disabled={!service.can_stop()} title="Stop service" label={format!("Stop {label}")} class={button_classes} data={DataAttributes::default().with("data-service-stop", service.name)} icon={if stopping {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_SQUARE}} width="16px" height="16px" icon_class={if stopping {"animate-spin motion-reduce:animate-none"} else {""}} />
                     }
                 </div>
             </div>

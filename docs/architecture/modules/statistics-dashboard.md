@@ -1,5 +1,7 @@
 # Statistics dashboard: architecture and state contracts
 
+Portable activity grouping, checked aggregation, recognition distribution, history index/detail validation and home summary models belong to `zipeek-application::statistics`. Web retains dashboard state, Yew views, load scheduling and service calls. The browser-local learning-time capture adapter is `zipeek-browser::time::LearningClock`, gated by `learning-clock`; the portable `LearningTime` validation contract remains in pedagogy.
+
 **Status:** approved Statistics 2.0 architecture, partially implemented through R567. `stats/state.rs` now owns coupled UI transitions, `stats/context.rs` provides route-local state, and `stats/overview/mod.rs` owns the initial fixture-backed Chart.js plot and shortlist. The remaining structure below is the pending architecture plan, not an implementation claim. The product contract is [Statistics design](../../product-ux/pages/learning-statistics-preview.md); the acceptance plan is [Statistics design acceptance](../../testing-quality/e2e/statistics-dashboard-design-acceptance.md).
 
 ## Ownership boundaries

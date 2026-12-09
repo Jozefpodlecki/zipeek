@@ -1,6 +1,6 @@
 # Agent workflow and source handoffs
 
-Detailed governance for agents working on Zipeek. Start with [AGENTS.md](../../AGENTS.md). Implementation conventions are in [coding standards](coding-standards.md).
+Detailed governance for agents working on Zipeek. Repository contributors start with root `AGENTS.md`; this published article owns the detailed policy. Implementation conventions are in [coding standards](coding-standards.md).
 
 ## Project and precedence
 
@@ -9,7 +9,7 @@ Zipeek is a Chinese Hanzi dictionary and practice application using Rust 2024, Y
 - **Authority:** Explicit current user decisions and approved project policies govern intended behavior. Source code, manifests and tests establish *what is implemented*, not what is approved or verified. If sources disagree, explain the discrepancy and request approval before changing controlled requirements.
 - **Approved decisions:** Read affected entries under [decisions](../project-management/decisions/index.md), but do not treat historical compatibility commitments as active requirements.
 - **Current task status:** [Current state](../project-management/current.md) records ongoing work and the lexical editorial checkpoint. Keep it concise and accurate; do not recreate historical task ledgers.
-- **Documentation index:** [docs/README.md](../README.md) identifies the maintained owner of each specification. The root README is for first-clone setup, not checkpoint history.
+- **Documentation index:** [docs/README.md](../README.md) identifies the maintained owner of each specification. The root README is the short first-clone entry point; [local development](../getting-started/local-development.md) owns setup and [development commands](../build-deployment/commands.md) owns the task reference.
 
 ## Before work and approval
 

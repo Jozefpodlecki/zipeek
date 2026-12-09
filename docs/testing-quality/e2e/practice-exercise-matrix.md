@@ -1,6 +1,6 @@
 # Practice exercise browser coverage inventory -
 
-The authoritative registry is `crates/zipeek-exercises/src/definition.rs` (`DEFINITIONS`).
+The authoritative registry is `crates/zipeek-exercises/src/definition/mod.rs` (`DEFINITIONS`).
 These entries describe **observed test scope**, not a claim that every behavior is passing in Chrome.
 An exercise appearing in a setup selector or route test does not establish a completed answer,
 recovery, score, persistence, or accessibility contract.

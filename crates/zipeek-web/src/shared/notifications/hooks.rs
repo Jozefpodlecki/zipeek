@@ -1,6 +1,7 @@
 use yew::prelude::*;
 
-use super::{AppNotifications, NotificationService};
+use super::NotificationService;
+use zipeek_application::notifications::AppNotifications;
 
 #[hook]
 pub fn use_notification_bus() -> AppNotifications {

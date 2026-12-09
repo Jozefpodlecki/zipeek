@@ -1,0 +1,13 @@
+# Product and UX guide
+
+Product behavior, navigation and presentation are documented here; implementation ownership lives in Architecture.
+
+## Start here
+
+- [Product overview](product.md)
+- [UX principles](ux.md)
+- [Living Panorama](foundation/living-panorama.md)
+- [Shared UI architecture](../architecture/ui-architecture.md)
+- [Learner guide](../getting-started/README.md)
+
+Use the Docs topic tree or search for additional articles in this section. Return to the [documentation index](../README.md).

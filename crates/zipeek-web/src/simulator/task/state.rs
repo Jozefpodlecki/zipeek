@@ -1,7 +1,7 @@
+use zipeek_application::simulation::RecordingSummary;
+use zipeek_simulator::ScenarioReport;
 use super::{
-    RecordingSummary,
     error::{SimulatorFailure, SimulatorTaskError},
-    report::ScenarioReport,
 };
 use chrono::{DateTime, Utc};
 use std::rc::Rc;

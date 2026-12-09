@@ -4,7 +4,7 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use zipeek_ui::input::SearchActionControls;
 use zipeek_browser::clipboard::read_text;
 
 #[derive(Properties, PartialEq)]
@@ -61,13 +61,5 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
             });
         })
     };
-    let style = "grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-accent";
-    html! {
-        <>
-            <button type="button" title="Paste from clipboard" aria-label="Paste from clipboard" class={style} onclick={paste}><Icon data={IconData::LUCIDE_CLIPBOARD_PASTE} width="16px" height="16px" /></button>
-            if !props.value.is_empty() {
-                <button type="button" title="Clear search" aria-label="Clear search" class={style} onclick={clear}><Icon data={IconData::LUCIDE_X} width="16px" height="16px" /></button>
-            }
-        </>
-    }
+    html! { <SearchActionControls has_value={!props.value.is_empty()} on_paste={paste} on_clear={clear} /> }
 }

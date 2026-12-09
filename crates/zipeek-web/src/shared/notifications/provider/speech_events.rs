@@ -1,5 +1,4 @@
-use super::{Notification, NotificationKind};
-use crate::shared::notifications::service::SpeechNotification;
+use zipeek_application::notifications::{Notification, NotificationKind, SpeechNotification};
 use crate::shared::notifications::use_notification_bus;
 use yew::prelude::*;
 

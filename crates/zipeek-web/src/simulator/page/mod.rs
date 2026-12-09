@@ -1,3 +1,10 @@
+use zipeek_ui::layout::{GridStyle, FlowStyle};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::TextField;
+use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::{Button, IconButton};
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog, Drawer};
 use web_sys::HtmlInputElement;
 use zipeek_exercises::definition::exercise_title;
@@ -16,7 +23,7 @@ pub use results::{ExecutionReport, report_state_icon, report_stop_action};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::simulator::engine::{EXERCISES, GAMES, ScenarioConfiguration};
+use zipeek_simulator::{EXERCISES, GAMES, ScenarioConfiguration};
 use crate::simulator::task::TaskPhase;
 use crate::simulator::task::{RunMode, SimulatorTaskContext};
 
@@ -429,44 +436,27 @@ pub fn learning_simulator() -> Html {
                     })}
                 </nav>
                 <div class="ml-auto flex shrink-0 items-center gap-2" aria-label="Simulation actions">
-                    <button type="button" onclick={open_execution} disabled={task.state.phase == TaskPhase::Idle}
-                        title={report_title} aria-label="Open execution report" class={classes!(action_class.clone(), if task.state.phase == TaskPhase::Failed { "text-danger" } else { "text-ink" })}>
-                        <Icon data={if task.state.phase == TaskPhase::Failed { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_FILE_TEXT }} width="17px" height="17px" />
-                    </button>
+                    <IconButton on_click={open_execution} disabled={task.state.phase == TaskPhase::Idle} title={report_title} label="Open execution report" class={classes!(action_class.clone(), if task.state.phase == TaskPhase::Failed { "text-danger" } else { "text-ink" })} icon={if task.state.phase == TaskPhase::Failed { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_FILE_TEXT }} width="17px" height="17px" />
                     if running {
-                        <button type="button" onclick={on_stop.clone()} disabled={task.state.phase == TaskPhase::Stopping}
-                            title="Stop simulation" aria-label="Stop simulation" class={classes!(action_class.clone(), "text-danger")}>
-                            <Icon data={IconData::LUCIDE_SQUARE} width="17px" height="17px" />
-                        </button>
+                        <IconButton on_click={on_stop.clone()} disabled={task.state.phase == TaskPhase::Stopping} title="Stop simulation" label="Stop simulation" class={classes!(action_class.clone(), "text-danger")} icon={IconData::LUCIDE_SQUARE} width="17px" height="17px" />
                     } else {
-                        <button type="button" onclick={on_preview} disabled={validation_error.is_some()}
-                            title="Preview simulation without writing history" aria-label="Preview simulation" class={action_class.clone()}>
-                            <Icon data={IconData::LUCIDE_EYE} width="17px" height="17px" />
-                        </button>
-                        <button type="button" onclick={confirm_run} disabled={validation_error.is_some()}
-                            title="Run simulation" aria-label="Run learning simulator"
-                            class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40">
-                            <Icon data={IconData::LUCIDE_PLAY} width="17px" height="17px" />
-                        </button>
+                        <IconButton on_click={on_preview} disabled={validation_error.is_some()} title="Preview simulation without writing history" label="Preview simulation" class={action_class.clone()} icon={IconData::LUCIDE_EYE} width="17px" height="17px" />
+                        <IconButton on_click={confirm_run} disabled={validation_error.is_some()} title="Run simulation" label="Run learning simulator" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40" icon={IconData::LUCIDE_PLAY} width="17px" height="17px" />
                     }
                 </div>
             </div>
             if running {
-                <div data-simulator-status="" role="progressbar" aria-label="Simulation progress"
-                    aria-valuemin="0" aria-valuemax="100" aria-valuenow={task.state.progress.to_string()}
-                    aria-valuetext={progress_title.clone()} title={progress_title} tabindex="0"
-                    class="h-1.5 overflow-hidden rounded-full bg-raised focus-visible:outline-2 focus-visible:outline-accent">
-                    <div class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none"
-                        style={format!("transform: scaleX({:.6})", task.state.progress as f64 / 100.0)} />
-                </div>
+                <LinearProgress label="Simulation progress" maximum="100" value={task.state.progress.to_string()} value_text={progress_title.clone()} title={progress_title} tabindex="0" class="h-1.5 overflow-hidden rounded-full bg-raised focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-simulator-status", "")}>
+                    <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none" fraction={task.state.progress as f64 / 100.0} />
+                </LinearProgress>
             }
             if let Some(error) = &validation_error {
-                <p id="simulator-validation" role="alert" class="text-sm text-muted">{error}</p>
+                <p id="simulator-validation" role="alert" class={Typography::BodyMuted.class()}>{error}</p>
             }
             <fieldset disabled={running} class="space-y-3 disabled:opacity-50">
             if *active_tab == SimulatorTab::Targets {
-            <button type="button" onclick={on_small_preset} class="rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised">{"Small scenario"}</button>
-            <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <Button on_click={on_small_preset} class="rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised">{"Small scenario"}</Button>
+            <div class={GridStyle::WideCatalogue.class()}>
                 <RangeField label="Months of history" icon={RangeFieldIcon::History} field_id="months" min={1} max={6} step={1} value={usize::from(configuration.months)} on_change={on_months} />
                 <RangeField label="Vocabulary" icon={RangeFieldIcon::Vocabulary} field_id="vocabulary" min={0} max={4000} step={25} value={configuration.vocabulary_items} on_change={on_vocabulary} />
                 <RangeField label="Hanzi" icon={RangeFieldIcon::Hanzi} field_id="hanzi" min={0} max={4000} step={25} value={configuration.hanzi_items} on_change={on_hanzi} />
@@ -474,8 +464,13 @@ pub fn learning_simulator() -> Html {
                 <RangeField label="Grammar" icon={RangeFieldIcon::Grammar} field_id="grammar" min={0} max={1000} step={5} value={configuration.grammar_items} on_change={on_grammar} />
                 <label class="block space-y-1 p-2">
                     <span class="inline-flex items-center gap-2 text-sm font-medium text-ink"><Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="16px" height="16px" />{"Reproducibility seed"}</span>
-                    <input type="text" inputmode="numeric" value={(*seed_text).clone()} oninput={on_seed} aria-describedby={validation_error.as_ref().map(|_| "simulator-validation")}
-                        class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink" />
+                    <TextField
+                        inputmode="numeric"
+                        value={(*seed_text).clone()}
+                        on_input={on_seed}
+                        described_by={validation_error.as_ref().map(|_| "simulator-validation")}
+                        class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink"
+                    />
                 </label>
                 <label class="block space-y-1 p-2"><span class="text-sm font-medium">{"History end date (UTC)"}</span><input type="date" aria-label="Simulation history end date" value={(*end_date).clone()} onchange={on_end_date} class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" /><span class="block text-xs text-muted">{"The seed, end date and all settings reproduce the same generated scenario."}</span></label>
             </div>
@@ -484,14 +479,14 @@ pub fn learning_simulator() -> Html {
                 <section class="space-y-4" aria-label="Simulation timing">
                     <div class="rounded-lg border border-line p-3 space-y-2">
                         <h4 class="text-sm font-semibold text-ink">{"Virtual daily schedule"}</h4>
-                        <p class="text-xs text-muted">{"Controls the nominal gap between the three recognition practice slots. The first slot is anchored at 08:00 UTC, with the existing completion-time minute offsets. These are historical timestamps, not real waits."}</p>
+                        <p class={Typography::Caption.class()}>{"Controls the nominal gap between the three recognition practice slots. The first slot is anchored at 08:00 UTC, with the existing completion-time minute offsets. These are historical timestamps, not real waits."}</p>
                         <RangeField label="Session spacing (hours)" icon={RangeFieldIcon::History} field_id="session-spacing" min={2} max={6} step={1} value={usize::from(configuration.session_spacing_hours)} on_change={on_session_spacing} />
                         <RangeField label="Practice duration (minutes)" icon={RangeFieldIcon::History} field_id="practice-duration" min={0} max={60} step={5} value={usize::from(configuration.practice_duration_minutes)} on_change={on_practice_duration} />
                     </div>
                     <div class="rounded-lg border border-line p-3 space-y-2">
                         <h4 class="text-sm font-semibold text-ink">{"Repeated-practice revision"}</h4>
-                        <p class="text-xs text-muted">{"These bounds control when an individual item returns in the repeated-practice schedule. Changing one bound adjusts the other if necessary."}</p>
-                        <div class="grid gap-2 sm:grid-cols-2">
+                        <p class={Typography::Caption.class()}>{"These bounds control when an individual item returns in the repeated-practice schedule. Changing one bound adjusts the other if necessary."}</p>
+                        <div class={GridStyle::CompactTwoColumns.class()}>
                             <RangeField label="Minimum interval (days)" icon={RangeFieldIcon::History} field_id="revisit-min" min={1} max={14} step={1} value={usize::from(configuration.revisit_min_days)} on_change={on_revisit_min} />
                             <RangeField label="Maximum interval (days)" icon={RangeFieldIcon::History} field_id="revisit-max" min={1} max={14} step={1} value={usize::from(configuration.revisit_max_days)} on_change={on_revisit_max} />
                         </div>
@@ -503,7 +498,7 @@ pub fn learning_simulator() -> Html {
                 </section>
             }
             if *active_tab == SimulatorTab::Learning {
-                <p class="text-xs text-muted">{"Repeated learning is included in every UI simulation. Recognition targets remain prescribed; synthetic Knowledge Points are preview-only."}</p>
+                <p class={Typography::Caption.class()}>{"Repeated learning is included in every UI simulation. Recognition targets remain prescribed; synthetic Knowledge Points are preview-only."}</p>
                 <RecognitionDistribution
                     weights={configuration.stage_weights}
                     on_change={on_recognition_weight}
@@ -511,15 +506,15 @@ pub fn learning_simulator() -> Html {
                 />
             }
             if *active_tab == SimulatorTab::Exercises {
-                    <nav aria-label="Exercise categories" class="flex flex-wrap gap-2">
+                    <nav aria-label="Exercise categories" class={FlowStyle::WrappingRow.class()}>
                         {for ExerciseGroup::ALL.into_iter().map(|group| {
                             let selected = *exercise_group == group;
                             let exercise_group = exercise_group.clone();
                             let onclick = Callback::from(move |_: MouseEvent| exercise_group.set(group));
-                            html! { <button type="button" {onclick} aria-pressed={selected.to_string()} class={classes!("rounded-lg", "border", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "bg-raised") } else { classes!("border-line", "text-muted") })}>{group.title()}</button> }
+                            html! { <Segment on_select={onclick} selected={selected} class={classes!("rounded-lg", "border", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "bg-raised") } else { classes!("border-line", "text-muted") })}>{group.title()}</Segment> }
                         })}
                     </nav>
-                    <section class="grid gap-2 sm:grid-cols-2" aria-label="Practice exercise weights">
+                    <section class={GridStyle::CompactTwoColumns.class()} aria-label="Practice exercise weights">
                         <p class="col-span-full text-xs text-muted">{"Relative frequency of each exercise. Zero excludes it from selection."}</p>
                         {for EXERCISES.iter().enumerate().filter(|(_, exercise)| exercise_group.includes(exercise.slug())).map(|(index, exercise)| {
                             let on_weight = on_exercise_weight.clone();
@@ -535,7 +530,7 @@ pub fn learning_simulator() -> Html {
                     </section>
             }
             if *active_tab == SimulatorTab::Games {
-                    <section class="grid gap-2 sm:grid-cols-2" aria-label="Game weights">
+                    <section class={GridStyle::CompactTwoColumns.class()} aria-label="Game weights">
                         <p class="col-span-full text-xs text-muted">{"Relative frequency of each game. Zero excludes it from selection."}</p>
                         {for GAMES.iter().enumerate().map(|(index, game)| {
                             let on_weight = on_game_weight.clone();

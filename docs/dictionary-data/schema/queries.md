@@ -1,6 +1,6 @@
 # Dictionary queries
 
-Application-facing typed queries live in `crates/zipeek-web/src/platform/database/queries/`. The dictionary remains read-only.
+Runtime-dependent typed query execution lives in `crates/zipeek-services/src/dictionary/`, with reusable dictionary SQL and Practice vocabulary query builders in `zipeek-db`. The dictionary remains read-only.
 
 ## Browse
 

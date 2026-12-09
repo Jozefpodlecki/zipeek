@@ -1,30 +1,26 @@
-use crate::platform::storage::StorageGeneration;
-use crate::simulator::engine::{
-    AdvanceOptions, CancellationToken, RecordingSummary, Scenario, ScenarioBuilder,
-    ScenarioConfiguration, SimulatorCatalogue, encode_study_sets,
+use zipeek_application::simulation::{RecordingSummary, encode_study_sets, record_scenario};
+use zipeek_browser::storage::StorageGeneration;
+use zipeek_simulator::{
+    CancellationToken, GenerationObserver, GenerationOperation, IconPairIdentity, Scenario,
+    ScenarioConfiguration, generate_scenario,
 };
-use std::mem::replace;
+use zipeek_games::icon_pairs::all_words;
 use std::rc::Rc;
-use zipeek_db::contracts::HistoryRow;
 
 use chrono::{DateTime, Utc};
-use futures::channel::oneshot;
-use gloo::timers::callback::Timeout;
+use zipeek_browser::time::yield_to_browser;
 use zipeek_services::database::DatabaseService;
 
 use crate::courses::MaterialRepository;
 use crate::simulator::SimulatorRepository;
-use crate::simulator::engine::{EventPersistenceError, prepare_event};
-use crate::statistics::LearningHistoryRepository;
-use zipeek_db::learning::simulation::IMPORT_BATCH_EVENTS;
+use zipeek_services::learning::LearningHistoryRepository;
 
 use super::{
-    RecordingBatchKind, ResponsivenessOperation, RunMode, SimulatorStage, SimulatorTaskController,
+    ResponsivenessOperation, RunMode, SimulatorStage, SimulatorTaskController,
     StoragePhase, error::SimulatorTaskError,
 };
 
-const GENERATION_PROGRESS: usize = 35;
-const RECORDING_PROGRESS: usize = 64;
+use super::recording::{GENERATION_PROGRESS, RecordingAdapter, ensure_generation};
 
 pub async fn execute(
     configuration: ScenarioConfiguration,
@@ -46,7 +42,10 @@ pub async fn execute(
     );
     yield_to_browser().await;
     cancellation.ensure_not_cancelled()?;
-    let catalogue = SimulatorCatalogue::load(queries, courses, &configuration).await?;
+    let icon_words = all_words().into_iter().map(|word| IconPairIdentity {
+        icon_key: word.icon_key, hanzi: word.hanzi, pinyin: word.pinyin,
+    }).collect();
+    let catalogue = queries.load_catalogue(courses, &configuration, icon_words).await?;
     cancellation.ensure_not_cancelled()?;
     let generation_progress = if mode == RunMode::Preview {
         99
@@ -88,15 +87,19 @@ pub async fn execute(
         .map_err(SimulatorTaskError::ReplaceHistory)?;
     controller.storage(StoragePhase::Recording);
     cancellation.ensure_not_cancelled()?;
-    let summary = record(
+    controller.publish(
+        GENERATION_PROGRESS,
+        SimulatorStage::Recording,
+        "Writing simulated events".to_owned(),
+    );
+    let port = RecordingAdapter { controller, database, generation };
+    let summary = record_scenario(
         &scenario,
         &catalogue,
         &sets,
         configuration.seed,
         cancellation,
-        controller,
-        database,
-        generation,
+        &port,
     )
     .await?;
     cancellation.ensure_not_cancelled()?;
@@ -116,156 +119,26 @@ async fn generate(
         SimulatorStage::Generating,
         "Generating scenario".to_owned(),
     );
-    let mut builder = controller.measure(ResponsivenessOperation::ScenarioSetup, || {
-        ScenarioBuilder::new(configuration, end_at)
-    })?;
-    let mut reported = 0;
-    loop {
-        cancellation.ensure_not_cancelled()?;
-        let report = controller.measure(ResponsivenessOperation::GenerationStep, || {
-            builder.advance(cancellation, AdvanceOptions::default())
-        })?;
-        let percentage = report
-            .percentage(generation_progress)
-            .min(generation_progress);
-        if percentage != reported {
-            reported = percentage;
-            controller.publish(
-                percentage,
-                SimulatorStage::Generating,
-                format!("{} of {} batches", report.completed_work, report.total_work),
-            );
-        }
-        yield_to_browser().await;
-        if report.finished {
-            break;
-        }
-    }
-    cancellation.ensure_not_cancelled()?;
-    let scenario = Rc::new(
-        controller.measure(ResponsivenessOperation::ScenarioFinalization, || {
-            builder.finish()
-        })?,
-    );
-    cancellation.ensure_not_cancelled()?;
-    Ok(scenario)
+    Ok(Rc::new(generate_scenario(
+        configuration, end_at, generation_progress, cancellation, controller, yield_to_browser,
+    ).await?))
 }
 
-async fn record(
-    scenario: &Scenario,
-    catalogue: &SimulatorCatalogue,
-    sets: &[HistoryRow],
-    seed: u64,
-    cancellation: &CancellationToken,
-    controller: &SimulatorTaskController,
-    database: &DatabaseService,
-    generation: Option<&StorageGeneration>,
-) -> Result<RecordingSummary, SimulatorTaskError> {
-    controller.publish(
-        GENERATION_PROGRESS,
-        SimulatorStage::Recording,
-        "Writing simulated events".to_owned(),
-    );
-    let total_events = scenario.sessions.len().max(1);
-    let mut summary = RecordingSummary::default();
-    for batch in sets.chunks(IMPORT_BATCH_EVENTS) {
-        cancellation.ensure_not_cancelled()?;
-        ensure_generation(generation)?;
-        controller.batch_started(RecordingBatchKind::StudySets);
-        database
-            .import_simulation_batch(
-                batch.to_vec(),
-                controller.batch_progress(),
-                controller.worker_diagnostics(),
-            )
-            .await
-            .map_err(|source| SimulatorTaskError::SaveStudySet {
-                id: batch[0].session_id.clone(),
-                source: source.into(),
-            })?;
-        summary.study_set_records += batch.len();
-        controller.recorded(summary);
-        yield_to_browser().await;
+impl GenerationObserver for SimulatorTaskController {
+    fn measure<T>(&self, operation: GenerationOperation, work: impl FnOnce() -> T) -> T {
+        let operation = match operation {
+            GenerationOperation::Setup => ResponsivenessOperation::ScenarioSetup,
+            GenerationOperation::Advance => ResponsivenessOperation::GenerationStep,
+            GenerationOperation::Finalize => ResponsivenessOperation::ScenarioFinalization,
+        };
+        SimulatorTaskController::measure(self, operation, work)
     }
-    let mut rows = Vec::with_capacity(IMPORT_BATCH_EVENTS);
-    let mut pending_summary = summary;
-    let mut completed = 0;
-    for event in scenario.events() {
-        cancellation.ensure_not_cancelled()?;
-        completed = event.sequence.index() + 1;
-        let (event_rows, outcome) = controller
-            .measure(ResponsivenessOperation::EventPreparation, || {
-                prepare_event(seed, event, catalogue)
-            })?;
-        rows.extend(event_rows);
-        pending_summary.observe(outcome);
-        if rows.len() >= IMPORT_BATCH_EVENTS || completed == total_events {
-            ensure_generation(generation)?;
-            controller.batch_started(RecordingBatchKind::LearningEvents);
-            database
-                .import_simulation_batch(
-                    replace(&mut rows, Vec::with_capacity(IMPORT_BATCH_EVENTS)),
-                    controller.batch_progress(),
-                    controller.worker_diagnostics(),
-                )
-                .await
-                .map_err(|source| EventPersistenceError::Storage {
-                    sequence: completed,
-                    source: source.into(),
-                })?;
-            summary = pending_summary;
-            controller.recorded(summary);
-            let percentage = GENERATION_PROGRESS + completed * RECORDING_PROGRESS / total_events;
-            controller.publish(
-                percentage,
-                SimulatorStage::Recording,
-                format!("{completed} of {total_events} events"),
-            );
-            yield_to_browser().await;
-        }
-    }
-    if !rows.is_empty() {
-        cancellation.ensure_not_cancelled()?;
-        ensure_generation(generation)?;
-        controller.batch_started(RecordingBatchKind::LearningEvents);
-        database
-            .import_simulation_batch(
-                rows,
-                controller.batch_progress(),
-                controller.worker_diagnostics(),
-            )
-            .await
-            .map_err(|source| EventPersistenceError::Storage {
-                sequence: completed,
-                source: source.into(),
-            })?;
-        summary = pending_summary;
-    }
-    controller.recorded(summary);
-    if summary.practice_records == 0 {
-        return Err(SimulatorTaskError::NoPracticeRecords);
-    }
-    if summary.game_records != scenario.game_visits
-        || summary.practice_records != scenario.sessions.len() - scenario.game_visits
-        || summary.study_set_records != sets.len()
-    {
-        return Err(SimulatorTaskError::RecordCountMismatch);
-    }
-    Ok(summary)
-}
 
-pub async fn yield_to_browser() {
-    let (sender, receiver) = oneshot::channel();
-    let timer = Timeout::new(0, move || {
-        let _ = sender.send(());
-    });
-    let _ = receiver.await;
-    drop(timer);
-}
-
-fn ensure_generation(generation: Option<&StorageGeneration>) -> Result<(), SimulatorTaskError> {
-    if let Some(generation) = generation {
-        generation.ensure_current()?;
+    fn progressed(&self, percentage: usize, completed: usize, total: usize) {
+        self.publish(
+            percentage,
+            SimulatorStage::Generating,
+            format!("{completed} of {total} batches"),
+        );
     }
-    Ok(())
 }

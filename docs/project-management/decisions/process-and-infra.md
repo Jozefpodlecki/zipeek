@@ -16,7 +16,7 @@ implemented.
 ## D09 E2e lifecycle
 
 **Status:** Approved 2026-10-26.
-**Owner:** TESTING, [AGENTS](../../../AGENTS.md).
+**Owner:** TESTING, [agent workflow](../../engineering/agent-workflow.md).
 **Index row:** [D09](index.md#approved-decisions).
 
 Harness owns a Trunk child and one managed Chrome WebDriver session per test
@@ -48,7 +48,7 @@ owns its separate prefix build and Node static server. Both are verified in Chro
 ## D27 Workspace lockfile
 
 **Status:** Approved 2026-10-27.
-**Owner:** [AGENTS](../../../AGENTS.md), [TESTING](../../testing-quality/acceptance/testing.md),
+**Owner:** [agent workflow](../../engineering/agent-workflow.md), [TESTING](../../testing-quality/acceptance/testing.md),
 [CI](../../build-deployment/ci.md).
 **Index row:** [D27](index.md#approved-decisions).
 

@@ -7,11 +7,11 @@ use futures::{
 use wasm_bindgen_futures::spawn_local;
 use zipeek_browser::audio::{AudioClips, WaveformPeaks};
 
-use crate::shared::notifications::SpeechNotification;
-use crate::speech::{NoSpeechProvider, SpeechOperation, TtsProvider};
+use zipeek_application::notifications::SpeechNotification;
+use zipeek_application::speech::{NoSpeechProvider, SpeechOperation, TtsProvider};
 
 use super::{PlaybackTicket, SpeechError, SpeechEvent, SpeechMode, SpeechService};
-use super::audio_index::{Clip, RecordingAsset};
+use zipeek_application::speech::{Clip, RecordingAsset};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PronunciationSource {
@@ -334,7 +334,7 @@ impl SpeechService {
             let result = match loaded {
                 Ok(Ok(blob)) => {
                     service.state.source.set(Some(PronunciationSource::Recorded));
-                    *service.state.recording_ranges.borrow_mut() = vec![asset.clip];
+                    *service.state.recording_ranges.borrow_mut() = vec![asset.clip()];
                     service.audio_player.play(&blob, || {}).await.map_err(SpeechError::AudioPlayback)
                 }
                 Ok(Err(error)) => Err(SpeechError::RecordedPlayback(error)),

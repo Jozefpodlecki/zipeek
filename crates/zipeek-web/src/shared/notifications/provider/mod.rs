@@ -6,8 +6,8 @@ mod timer;
 
 use yew::prelude::*;
 
-use state::{Action, NotificationState, VISIBLE_LIMIT};
-pub use state::{ExportOperation, Notification, NotificationKind};
+use state::NotificationReducer;
+use zipeek_application::notifications::{Action, Notification, NotificationKind, VISIBLE_LIMIT};
 
 #[derive(Clone, PartialEq)]
 pub struct NotificationService(Callback<Notification>);
@@ -33,7 +33,7 @@ pub struct NotificationProviderProps {
 
 #[function_component(NotificationProvider)]
 pub fn notification_provider(props: &NotificationProviderProps) -> Html {
-    let state = use_reducer_eq(NotificationState::default);
+    let state = use_reducer_eq(NotificationReducer::default);
     let publish = use_callback(
         state.dispatcher(),
         |notification: Notification, dispatcher| {
@@ -48,7 +48,7 @@ pub fn notification_provider(props: &NotificationProviderProps) -> Html {
         <ContextProvider<NotificationService> context={NotificationService(publish)}>
             {props.children.clone()}
             <aside aria-label="Notifications" class="pointer-events-none fixed top-16 right-4 z-[120] flex max-h-[60vh] lg:top-auto lg:bottom-4 lg:max-h-[75vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-y-auto">
-                {for state.entries.iter().take(VISIBLE_LIMIT).map(|entry| html! {
+                {for (*state).0.entries.iter().take(VISIBLE_LIMIT).map(|entry| html! {
                     <card::NotificationCard key={entry.id.key()} entry={entry.clone()} on_action={dispatch.clone()} />
                 })}
             </aside>

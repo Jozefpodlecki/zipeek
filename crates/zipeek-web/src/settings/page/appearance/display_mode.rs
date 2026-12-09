@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 
 use crate::appearance::{use_theme, use_theme_commands};
@@ -33,20 +35,14 @@ pub fn display_mode() -> Html {
                 },
             );
             html! {
-                <button
-                    key={name}
-                    type="button"
-                    aria-pressed={is_selected.to_string()}
-                    class={button_classes}
-                    {onclick}
-                >
+                <Button key={name} pressed={is_selected.to_string()} class={button_classes} on_click={onclick}>
                     {name}
-                </button>
+                </Button>
             }
         });
     html! {
         <div class="border-t border-line pt-4">
-            <h3 class="text-sm font-semibold">
+            <h3 class={Typography::SmallHeading.class()}>
                 {"Display mode"}
             </h3>
             <p class="mt-1 text-xs text-muted">

@@ -1,8 +1,11 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::display::DataTable;
 mod calendar;
 mod detail_loader;
 mod details;
 
-use super::super::records::{HistoryEntry, SectionPayload};
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_application::statistics::{HistoryEntry, SectionPayload};
 use super::loader::CalendarLoadState;
 use super::{CARD, CONTROL};
 use calendar::HistoryCalendar;
@@ -64,7 +67,7 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
     html! {
         <section class={CARD} data-stats-history="">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="font-semibold">{"Learning history"}</h2>
+                <h2 class={Typography::Heading.class()}>{"Learning history"}</h2>
                 <div class="flex gap-1" aria-label="History presentation">
                     {for [(HistoryView::Timeline, "Timeline", IconData::LUCIDE_LIST), (HistoryView::Table, "Table", IconData::LUCIDE_TABLE)].map(|(view, label, icon)| {
                         let selected = props.view == view;
@@ -72,9 +75,7 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                         let onclick = Callback::from(move |_: MouseEvent| on_view.emit(view));
                         let class = classes!(CONTROL, if selected { "border-accent" } else { "border-line" });
                         html! {
-                            <button type="button" {class} {onclick} title={label} aria-label={label} aria-pressed={selected.to_string()}>
-                                <Icon data={icon} width="18px" height="18px" />
-                            </button>
+                            <IconButton class={class} on_click={onclick} title={label} label={label} pressed={selected.to_string()} icon={icon} width="18px" height="18px" />
                         }
                     })}
                 </div>
@@ -105,7 +106,7 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                                 if show_date {
                                     <p class="mb-3 text-xs font-semibold text-muted">{&entry.local_day}</p>
                                 }
-                                <button type="button" {onclick} disabled={props.busy} aria-expanded={open.to_string()} class="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent">
+                                <Button on_click={onclick} disabled={props.busy} expanded={open.to_string()} class="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent">
                                     <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-ink">
                                         <Icon data={activity_icon(entry)} width="20px" height="20px" />
                                     </span>
@@ -116,7 +117,7 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                                     </span>
                                     {origin(entry.source)}
                                     <Icon data={if open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }} width="18px" height="18px" />
-                                </button>
+                                </Button>
                                 if open {
                                     <HistoryDetails key={entry.id.clone()} entry={entry.clone()} detail={detail.clone()} />
                                 }
@@ -126,7 +127,7 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                 </div>
             } else {
                 <div class="mt-4 overflow-x-auto" data-stats-history-view="table">
-                    <table class="w-full min-w-[34rem] text-left text-sm">
+                    <DataTable class="w-full min-w-[34rem] text-left text-sm">
                         <caption class="sr-only">{"Recorded learning events"}</caption>
                         <thead class="text-xs text-muted">
                             <tr>
@@ -149,9 +150,7 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                                         </th>
                                         <td class="py-3 pr-3">{origin(entry.source)}</td>
                                         <td class="py-3 text-right">
-                                            <button type="button" class={CONTROL} {onclick} disabled={props.busy} aria-expanded={open.to_string()} aria-label={format!("Inspect {}", entry_title(entry))} title="Inspect activity">
-                                                <Icon data={if open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }} width="18px" height="18px" />
-                                            </button>
+                                            <IconButton class={CONTROL} on_click={onclick} disabled={props.busy} expanded={open.to_string()} label={format!("Inspect {}", entry_title(entry))} title="Inspect activity" icon={if open { IconData::LUCIDE_CHEVRON_UP } else { IconData::LUCIDE_CHEVRON_DOWN }} width="18px" height="18px" />
                                         </td>
                                     </tr>
                                     if open {
@@ -160,7 +159,7 @@ pub fn history_explorer(props: &HistoryExplorerProps) -> Html {
                                 </tbody>
                             }
                         })}
-                    </table>
+                    </DataTable>
                 </div>
             }
         </section>

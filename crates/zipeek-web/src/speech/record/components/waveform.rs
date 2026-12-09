@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use gloo::timers::callback::Interval;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
@@ -74,13 +75,13 @@ pub fn waveform(props: &WaveformProps) -> Html {
                 })}
             </div>
             if let Some(on_activate) = props.on_activate.as_ref() {
-                <button type="button" onclick={on_activate.clone()} aria-label={format!("Play {}", props.label)} title="Play audio" class="absolute inset-0 flex h-full w-full cursor-theme-pointer items-center justify-center rounded-lg text-sm font-medium text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">
+                <Button on_click={on_activate.clone()} label={format!("Play {}", props.label)} title="Play audio" class="absolute inset-0 flex h-full w-full cursor-theme-pointer items-center justify-center rounded-lg text-sm font-medium text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300">
                     {if props.peaks.is_empty() {
                         html! { <span class="text-xs">{"Play reference"}</span> }
                     } else {
                         html! { <span class="rounded-full bg-surface/75 p-2 opacity-40 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100" aria-hidden="true"><Icon data={IconData::LUCIDE_PLAY} width="17px" height="17px" /></span> }
                     }}
-                </button>
+                </Button>
             }
             if let Some(on_seek) = on_seek {
                 if !props.peaks.is_empty() {

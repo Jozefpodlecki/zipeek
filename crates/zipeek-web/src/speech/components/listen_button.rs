@@ -1,6 +1,8 @@
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::speech::use_speech_service;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Properties, PartialEq)]
 pub struct ListenButtonProps {
@@ -29,15 +31,6 @@ pub fn listen_button(props: &ListenButtonProps) -> Html {
         })
     };
     html! {
-        <button
-            type="button"
-            data-listen=""
-            aria-label="Listen"
-            title="Listen"
-            class={if props.compact { "grid size-9 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" } else { "grid size-11 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised" }}
-            {onclick}
-        >
-            <Icon data={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />
-        </button>
+        <IconButton label="Listen" title="Listen" class={if props.compact { "grid size-9 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" } else { "grid size-11 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised" }} on_click={onclick} data={DataAttributes::default().with("data-listen", "")} icon={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />
     }
 }

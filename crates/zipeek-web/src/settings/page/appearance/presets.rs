@@ -1,3 +1,7 @@
+use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 
 use crate::appearance::{PalettePreview, Preset, use_appearance};
@@ -26,14 +30,7 @@ pub fn theme_presets() -> Html {
             },
         );
         html! {
-            <button
-                key={preset.key()}
-                type="button"
-                data-background-preset={preset.key()}
-                aria-pressed={active.to_string()}
-                {onclick}
-                class={button_classes}
-            >
+            <Button key={preset.key()} pressed={active.to_string()} on_click={onclick} class={button_classes} data={DataAttributes::default().with("data-background-preset", preset.key())}>
                 <img
                     src={format!("backgrounds/{}", preset.background())}
                     alt={format!("{}: {}", preset.name(), preset.description())}
@@ -47,17 +44,17 @@ pub fn theme_presets() -> Html {
                     <span aria-hidden="true" data-cursor-preview={preset.key()}
                         class="theme-cursor-preview size-8 shrink-0 bg-contain bg-center bg-no-repeat" />
                 </div>
-            </button>
+            </Button>
         }
     });
     html! {
         <>
-            <h3 class="text-sm font-semibold">
+            <h3 class={Typography::SmallHeading.class()}>
                 {"Theme preset"}
             </h3>
-            <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <ResponsiveGrid style={GridStyle::WideCatalogue}>
                 {for presets}
-            </div>
+            </ResponsiveGrid>
         </>
     }
 }

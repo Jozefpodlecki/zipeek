@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 mod charts;
 mod explorers;
 mod history;
@@ -7,6 +8,7 @@ mod sections;
 pub mod state;
 mod toolbar;
 
+use zipeek_ui::button::Button;
 use crate::shared::notifications::Revision;
 use crate::shared::notifications::use_notification_bus;
 use crate::simulator::SimulatorTaskContext;
@@ -65,14 +67,14 @@ pub fn recorded_statistics() -> Html {
         Callback::from(move |day| state.dispatch(DashboardAction::HistoryDay(day)))
     };
     let content = if paused {
-        html! { <div class={CARD} role="status"><h2 class="font-semibold">{"Simulation in progress"}</h2><p class="mt-2 text-sm text-muted">{"Statistics will reload the stored data when the simulator finishes or stops."}</p></div> }
+        html! { <div class={CARD} role="status"><h2 class={Typography::Heading.class()}>{"Simulation in progress"}</h2><p class="mt-2 text-sm text-muted">{"Statistics will reload the stored data when the simulator finishes or stops."}</p></div> }
     } else {
         match &loaded {
             LoadState::Loading => {
                 html! { <div role="status" aria-live="polite" class="space-y-4"><span class="sr-only">{"Loading statistics"}</span><div class="grid grid-cols-2 gap-3 lg:grid-cols-4">{for (0..4).map(|_| html! { <div class={classes!(CARD, "space-y-3", "motion-safe:animate-pulse")}><div class="h-3 w-2/3 rounded bg-raised"/><div class="h-7 w-1/3 rounded bg-raised"/></div> })}</div><div class={classes!(CARD, "space-y-4", "motion-safe:animate-pulse")}><div class="h-4 w-1/3 rounded bg-raised"/><div class="flex h-36 items-end gap-2">{for (0..20).map(|index| html! {<div class="flex-1 rounded-t bg-raised" style={format!("height:{}%", 25 + (index * 17 % 70))}/>})}</div></div></div> }
             }
             LoadState::Failed(message) => {
-                html! { <div class={CARD} role="alert"><h2 class="font-semibold">{"Statistics could not load"}</h2><p class="my-3 break-words text-sm text-muted">{message}</p><button type="button" class={CONTROL} onclick={retry}>{"Try again"}</button></div> }
+                html! { <div class={CARD} role="alert"><h2 class={Typography::Heading.class()}>{"Statistics could not load"}</h2><p class="my-3 break-words text-sm text-muted">{message}</p><Button class={CONTROL} on_click={retry}>{"Try again"}</Button></div> }
             }
             LoadState::Ready(data) | LoadState::Refreshing(data) => {
                 html! { <StatisticsSection query={(*state).clone()} data={data.clone()} {on_section} history_view={*history_view} {on_history_view} {on_history_day} calendar={calendar.clone()} learning_revision={revision.0} {busy} /> }

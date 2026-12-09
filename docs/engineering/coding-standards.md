@@ -1,6 +1,6 @@
 # Coding standards
 
-Conventions for application code. Process rules live in [AGENTS](../../AGENTS.md);
+Conventions for application code. Process rules live in the [agent workflow](agent-workflow.md);
 testing strategy in [testing/TESTING.md](../testing-quality/acceptance/testing.md); architecture in
 [architecture/ARCHITECTURE.md](../architecture/architecture.md).
 
@@ -32,6 +32,13 @@ Prefer ordinary `pub` for intentional exports throughout the workspace. Do not u
 - Domain repositories own SQL statements, parameter construction, typed result decoding and query intent. Keep substantial SQL in private, readable `sql.rs` modules, bind untrusted values, and interpolate only controlled identifiers or placeholders. The common database adapter owns execution and shared row projection, not feature workflows.
 - Prefer enums for closed vocabularies such as lexical relationship kinds, and associated methods for intrinsic presentation mappings such as notification icons. Keep error source chains intact until the presentation boundary.
 - Prefer typed `web-sys` bindings to reflective property and method access when the pinned dependency supports the interface. Enable only the necessary features; do not upgrade the dependency incidentally. Use the performance-clock hook for elapsed UI time, not wall-clock timestamps.
+
+### Workspace ownership
+
+- Keep portable application configuration, snapshots and workflow logic independent of Yew, Tauri and browser globals. Use `zipeek-application` for application-owned models rather than feature-local duplicates. Prefer an existing domain crate for domain-specific algorithms and projections: `zipeek-simulator` owns simulation generation and catalogue identity resolution, while the application layer owns evidence encoding and recording coordination. Do not use application as a catch-all for portable algorithms.
+- `zipeek-browser` owns reusable browser operations and resource handles; `zipeek-services` owns typed service adapters and runtime-dependent repository execution; `zipeek-db` owns backend-neutral SQL, parameters and storage contracts. Preserve Yew providers and application-specific presentation policy in web.
+- `zipeek-native` owns native infrastructure without Tauri handles. Resolve host paths and register authorized commands in `zipeek-app`.
+- Prefer capability-based Cargo features that enable the optional dependencies and platform APIs they actually require. Default features preserve the full current product. Feature flags are not authorization boundaries; do not claim a supported reduced build until its dependency closure is verified.
 
 ### Dependency declarations
 
@@ -274,6 +281,18 @@ Static HTML `class="font-semibold tracking-wide"` is valid. Existing typed runti
   use props. Do not expose raw state setters as another feature's public command
   interface.
 
+### Shared UI design system
+
+- Consult `zipeek-ui` before introducing a native control or reusable interaction surface. Extend a matching primitive instead of creating a competing implementation; migrate genuine consumers when extracting a component.
+- Group related interaction implementations in directory modules with private leaves and deliberate exports. Shared presentation owns DOM semantics, theme utilities and callback interfaces; feature code owns domain state, admission, asynchronous requests, linguistic editing and application services.
+- Prefer existing semantic theme tokens and typed style variants for identical visual contracts. Preserve distinct existing styles where the semantics differ. Do not hide behavior changes inside styling consolidation or add arbitrary attribute passthrough to bypass controlled APIs.
+- Keep native form behavior, refs, event types, keyboard and pointer semantics, ARIA relationships and diagnostic data attributes on the original native node. For comboboxes distinguish the active descendant from selected values, preserve IME behavior, and avoid overriding feature-specific key handling. Native disclosure expansion stays browser-owned unless a controlled state is required.
+- Demonstrate new shared component families in the debug UI gallery. Use actual components with local example state; never perform persistent writes, AI requests, or other domain operations just to demonstrate a visual state. The gallery supplements, but does not replace, compilation and browser acceptance.
+
+- Use `Typography` and the typed `GridStyle`, `PanelStyle`, `FlowStyle`, `ButtonVariant` and `FieldStyle` mappings for repeated exact-match class groups; retain native heading levels, landmark tags, and feature-specific class overrides. Do not create one-off semantic variants to eliminate every literal utility.
+- Reuse `Panel` and `ResponsiveGrid` when their native section/div semantics match; do not wrap semantic tables, lists or named landmarks merely to reduce markup. Use `use_disclosure` and its toggle adapter for simple local boolean disclosure, not coupled workflows or external dismissal policy. Browser motion preference reads belong to `zipeek-browser::motion`; listeners and animation ownership remain with their features.
+- Keep startup inline CSS independently available before WASM, keep theme tokens in the existing theme layer, and import domain motion stylesheets in the original cascade order. Preserve reduced-motion rules and completion behavior when reorganising styles.
+
 ### Yew presentation composition
 
 - Import components explicitly at the module boundary (`use crate::components::{BrowseProvider, WordSetsProvider};`) rather than repeating qualified paths in `html!` markup. Wildcard imports are not required for component composition.
@@ -338,7 +357,7 @@ Static HTML `class="font-semibold tracking-wide"` is valid. Existing typed runti
 - No I/O - it holds types and pure logic only. Queries take data as arguments,
   not a DB handle.
 - Public API is versioned by the repo, not semver; breaking changes to
-  `zipeek-core` are fine during development (AGENTS.md §2).
+  `zipeek-core` are fine during development (see the agent workflow).
 
 ## Database generator (`crates/zipeek-db-gen`)
 
@@ -428,7 +447,7 @@ in the relevant `docs/` file.
 - **UX and accessibility:** Preserve shared shell, tokens, icons, semantic controls, focus, touch and keyboard behavior, and explicit loading/failure/recovery states. Inspect rendered UI when available; compilation alone does not verify usability.
 - **Async performance:** Review browser work, cancellation, stale results and cleanup before adding timers or workers. Use measurable evidence before claiming performance improvements; deferring synchronous computation does not make it nonblocking.
 - **Source audits:** For material findings cite file/line evidence, observed behavior, concrete impact, minimal remedy, priority and remaining uncertainty. Avoid judgments based only on line count, hook count or stylistic preference.
-- **No legacy compatibility:** The development-phase policy in [AGENTS](../../AGENTS.md) applies to all historical formats. Deterministic current behavior, input validation and intentional handling of local data loss remain required.
+- **No legacy compatibility:** The development-phase policy in [agent workflow](agent-workflow.md) applies to all historical formats. Deterministic current behavior, input validation and intentional handling of local data loss remain required.
 
 ## Cargo dependency version requirements
 
@@ -466,3 +485,11 @@ Use column-zero SQL in multiline Rust raw strings, uppercase SQL keywords, lower
 ### CLI tooling
 
 Keep public argument parsing and dispatch in `zipeek-cli/src/cli/`; domain-owned operations belong in archive, database, native, web, desktop, resources, pedagogy, geography, evidence and docs modules. Use newtypes for validated domain values (workspace, nonzero release number and candidate directory), named structures for validated bundles and enums for mutually exclusive modes. Preserve meaningful safety, integrity and rollback tests. Do not add tests that merely assert fixed source strings, historical archive naming variants, constant values or standard-library behavior. The native generator uses a narrow subprocess contract without a second Clap hierarchy.
+
+## Crate placement
+
+Consult and maintain the [crate responsibility register](../architecture/crate-responsibilities.md) for every workspace member. Do not introduce reverse entry-point dependencies or platform handles into portable application models. Keep typed domain-state failures distinct from storage/transport failures. Declare actual optional dependency edges and preserve full default capabilities.
+
+## Documentation ownership
+
+Maintain the root agent guide as a concise mandatory contract and keep specialist implementation details in their owning documents. Keep the root README beginner-oriented; the [local development guide](../getting-started/local-development.md) owns setup, and the [command reference](../build-deployment/commands.md) owns the Makefile task catalogue. Follow [documentation maintenance](../project-management/documentation-quality.md) for in-app relative links, topic entry guides, current state and catalogue regeneration.

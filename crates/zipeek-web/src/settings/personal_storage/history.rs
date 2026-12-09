@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::{use_app_storage_session, use_local_storage};
@@ -7,12 +10,13 @@ use crate::shared::ui::ConfirmationDialog;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use crate::platform::storage::personal_data::download_learning_database;
 use crate::simulator::SimulatorTaskContext;
 use crate::simulator::TaskPhase;
-use crate::statistics::{LearningHistoryRepository, wipe_progress};
+use zipeek_services::learning::{LearningHistoryRepository};
+use crate::statistics::{wipe_progress};
 
 const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40";
 
@@ -122,23 +126,17 @@ pub fn personal_learning_history_panel() -> Html {
         <section data-personal-learning-history="" class="divide-y divide-line rounded-lg border border-line" aria-label="Learning database controls">
             <div class="flex items-center justify-between gap-3 px-3 py-3">
                 <div class="min-w-0 space-y-1">
-                    <h3 class="text-sm font-semibold">{"Export learning database"}</h3>
-                    <p class="text-xs text-muted">{"Download a checkpointed DuckDB file (up to 64 MiB). Browser-local course checkpoints are not included."}</p>
+                    <h3 class={Typography::SmallHeading.class()}>{"Export learning database"}</h3>
+                    <p class={Typography::Caption.class()}>{"Download a checkpointed DuckDB file (up to 64 MiB). Browser-local course checkpoints are not included."}</p>
                 </div>
-                <button type="button" data-learning-database-export="" aria-label="Export learning database" title="Export learning database"
-                    onclick={on_export} {disabled} class={ACTION_CLASS}>
-                    <Icon data={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
-                </button>
+                <IconButton label="Export learning database" title="Export learning database" on_click={on_export} disabled={disabled} class={ACTION_CLASS} data={DataAttributes::default().with("data-learning-database-export", "")} icon={IconData::LUCIDE_DOWNLOAD} width="18px" height="18px" />
             </div>
             <div class="flex items-center justify-between gap-3 px-3 py-3">
                 <div class="min-w-0 space-y-1">
-                    <h3 class="text-sm font-semibold">{"Wipe learning progress"}</h3>
-                    <p class="text-xs text-muted">{"Clear recorded activity and course progress, keeping your collections and settings."}</p>
+                    <h3 class={Typography::SmallHeading.class()}>{"Wipe learning progress"}</h3>
+                    <p class={Typography::Caption.class()}>{"Clear recorded activity and course progress, keeping your collections and settings."}</p>
                 </div>
-                <button type="button" data-personal-history-delete="" aria-label="Wipe learning progress" title="Wipe learning progress"
-                    onclick={on_wipe} {disabled} class={ACTION_CLASS}>
-                    <Icon data={IconData::LUCIDE_TRASH_2} width="18px" height="18px" />
-                </button>
+                <IconButton label="Wipe learning progress" title="Wipe learning progress" on_click={on_wipe} disabled={disabled} class={ACTION_CLASS} data={DataAttributes::default().with("data-personal-history-delete", "")} icon={IconData::LUCIDE_TRASH_2} width="18px" height="18px" />
             </div>
             if *confirm_wipe { <ConfirmationDialog title="Wipe learning progress?" description="Permanently clear recorded activity and course progress. Word Sets, character collections, preferences and dictionary data are kept." confirm_label="Wipe progress" on_cancel={on_cancel_wipe} on_confirm={on_confirm_wipe} /> }
             if simulator_busy { <p role="status" class="p-3 text-xs text-muted">{"Stop the Learning Simulator before managing learning data."}</p> }

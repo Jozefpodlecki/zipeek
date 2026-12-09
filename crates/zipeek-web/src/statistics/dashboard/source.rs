@@ -1,6 +1,6 @@
-pub use super::records::*;
+use zipeek_application::statistics::{ActivityBucket, ActivityTimeline, HistoryDayRow, HistoryEntry, HistoryPageRow, ItemRow, Overview, PageMetadata, RecognitionBucket, RecognitionDistribution, RecognitionRow, SectionPayload};
 use super::view::state::{DashboardState, DashboardTab, EvidenceView};
-use crate::statistics::LearningHistoryRepository;
+use zipeek_services::learning::LearningHistoryRepository;
 use chrono::{DateTime, Duration, Utc};
 use serde::de::DeserializeOwned;
 use std::rc::Rc;

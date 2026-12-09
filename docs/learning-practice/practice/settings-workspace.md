@@ -1,6 +1,6 @@
 # Settings workspace: implemented behavior
 
-The Settings route is [`#/settings`](../../../crates/zipeek-web/src/app/routing/mod.rs). The active panel is managed by [`pages/system/settings/mod.rs`](../../../crates/zipeek-web/src/settings/page/mod.rs) and its section-based [`navigation.rs`](../../../crates/zipeek-web/src/settings/page/navigation.rs). This is the current layout, not the earlier five-section the historical source proposal.
+The Settings route is `#/settings` (`crates/zipeek-web/src/app/routing/mod.rs`). The active panel is managed by `pages/system/settings/mod.rs` (`crates/zipeek-web/src/settings/page/mod.rs`) and its section-based `crates/zipeek-web/src/settings/page/navigation.rs`. This is the current layout, not the earlier five-section the historical source proposal.
 
 | Tab | Current ownership |
 | --- | --- |
@@ -13,7 +13,9 @@ The Settings route is [`#/settings`](../../../crates/zipeek-web/src/app/routing/
 
 ## Preferences and credentials
 
-[`preferences.rs`](../../../crates/zipeek-web/src/settings/preferences.rs) stores a JSON document at `zipeek.preferences.v1` including `preset`, `density`, `dark`, `font`, `character_size`, `image_server_url`, `ai_url`, `ai_model`, `learning_history_enabled` and independent speech-provider preferences. The source supplies defaults for omitted fields. The saved model and endpoint are shared with both the public translator and Practice generated translation; neither question should expose another editable model/URL form. [`zipeek-browser/src/ai_configuration.rs`](../../../crates/zipeek-browser/src/ai_configuration.rs) keeps an optional API key in thread-local browser module memory, not in the JSON preferences. It may be lost on reload.
+`settings/preferences/` (`crates/zipeek-web/src/settings/preferences/mod.rs`) stores a JSON document at `zipeek.preferences.v1` including `preset`, `density`, `dark`, `font`, `character_size`, `image_server_url`, `ai_url`, `ai_model`, `learning_history_enabled` and independent speech-provider preferences. The source supplies defaults for omitted fields. The saved model and endpoint are shared with both the public translator and Practice generated translation; neither question should expose another editable model/URL form. `zipeek-browser/src/ai_configuration.rs` (`crates/zipeek-browser/src/ai_configuration.rs`) keeps an optional API key in thread-local browser module memory, not in the JSON preferences. It may be lost on reload.
+
+The preferences domain separates the persisted model and defaults (`model.rs`), appearance and learning values, browser storage (`store.rs`), typed persistence errors (`error.rs`) and the application-facing service (`service.rs`). Both checked and permissive reads use the same JSON decoding path; checked reads additionally require the current installation generation. Permissive presentation reads retain their existing logged default behavior. The key, serialized fields and defaults are unchanged.
 
 Matching Hanzi-click audio is owned exclusively by the existing per-exercise configuration, persisted in its Practice session configuration. The obsolete global setting and Practice-only settings section are removed; no migration is provided.
 
@@ -31,7 +33,7 @@ The Pedagogy tab offers an explicit, one-shot health probe through the read-only
 
 ## Test evidence and limitations
 
-Rust browser suites for Settings, font persistence, Debug and panel navigation exist under [`crates/zipeek-e2e/tests/`](../../../crates/zipeek-e2e/tests). Tests authored in source are not the same as test runs: current Windows confirmation is listed in [CURRENT](../../project-management/current.md). Browser/screen-reader keyboard behavior and OPFS durability require their own acceptance evidence.
+Rust browser suites for Settings, font persistence, Debug and panel navigation exist under `crates/zipeek-e2e/tests/` (`crates/zipeek-e2e/tests`). Tests authored in source are not the same as test runs: current Windows confirmation is listed in [CURRENT](../../project-management/current.md). Browser/screen-reader keyboard behavior and OPFS durability require their own acceptance evidence.
 
 ## Future storage work
 

@@ -1,0 +1,26 @@
+:root[data-theme-transition] :is(body, main, section, article, aside, header, nav, button, input, textarea, [data-component]) {
+    transition-property: background-color, color, border-color;
+    transition-duration: 240ms;
+    transition-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root[data-theme-transition] :is(body, main, section, article, aside, header, nav, button, input, textarea, [data-component]) {
+        transition-duration: 0ms;
+    }
+}
+
+[data-stage-motion] {
+    opacity: var(--zipeek-stage-opacity, 1);
+    transform: translateY(var(--zipeek-stage-offset, 0px));
+}
+
+[data-stage-motion="fade"] {
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-stage-motion] {
+        transform: none;
+    }
+}

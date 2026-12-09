@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
@@ -77,15 +78,15 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
         <section class="rounded-2xl border border-line bg-surface px-4 py-3 shadow-sm sm:px-5" aria-label="Speech recognition results">
             <div class="flex flex-wrap items-start gap-x-10 gap-y-3">
                 <div class="min-w-0">
-                    <span class="text-xs text-muted">{"Expected"}</span>
+                    <span class={Typography::Caption.class()}>{"Expected"}</span>
                     <p class="break-words text-2xl font-semibold" lang="zh-CN">{expected}</p>
                     if let Some(pinyin) = expected_pinyin {
-                        <p class="text-xs text-muted" lang="zh-Latn">{pinyin}</p>
+                        <p class={Typography::Caption.class()} lang="zh-Latn">{pinyin}</p>
                     }
                 </div>
                 <div class="min-w-0">
                     <div class="inline-flex items-center gap-1.5">
-                        <span class="text-xs text-muted">{"Heard"}</span>
+                        <span class={Typography::Caption.class()}>{"Heard"}</span>
                         <span class={classes!("inline-flex", "h-4", "w-4", "items-center", "justify-center", if matches {"text-green-500"} else {"text-amber-400"})}
                             role="img" aria-label={status_text} title={status_text}>
                             <Icon data={if matches {IconData::LUCIDE_CHECK} else {IconData::LUCIDE_ALERT_TRIANGLE}} width="15px" height="15px" />

@@ -1,3 +1,6 @@
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::{TextField, TextFieldKind};
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_ai;
 use crate::shared::notifications::use_notification_bus;
@@ -150,12 +153,12 @@ pub fn external_ai_service_panel() -> Html {
         })
     };
     html! {
-        <section class="space-y-3 rounded-xl border border-line bg-surface p-4" data-external-service="lmstudio">
+        <section class={PanelStyle::Surface.class()} data-external-service="lmstudio">
             <div class="flex flex-wrap items-center gap-3">
                 <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-raised text-accent"><Icon data={IconData::LUCIDE_SERVER} width="20px" height="20px" /></span>
                 <div class="min-w-0 flex-1">
-                    <h3 class="text-sm font-semibold">{"LM Studio / OpenAI-compatible server"}</h3>
-                    <p role="status" class="text-xs text-muted">{state.label()}</p>
+                    <h3 class={Typography::SmallHeading.class()}>{"LM Studio / OpenAI-compatible server"}</h3>
+                    <p role="status" class={Typography::Caption.class()}>{state.label()}</p>
                 </div>
                 if owner.supports(ServiceCapability::HealthCheck) {
                     <ServiceAction icon={IconData::LUCIDE_REFRESH_CW} label="Check external server health" onclick={on_probe} disabled={dirty || parsed.is_err()} busy={checking} />
@@ -165,14 +168,21 @@ pub fn external_ai_service_panel() -> Html {
                 <div class="flex flex-wrap items-end gap-2 border-t border-line pt-3">
                     <label class="min-w-0 flex-1 space-y-1 text-xs font-medium">
                         <span>{"Connection endpoint"}</span>
-                        <input type="url" value={(*draft).clone()} oninput={on_input} aria-invalid={parsed.is_err().to_string()} class="min-h-9 w-full rounded-lg border border-line bg-raised px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent" placeholder="http://127.0.0.1:1234/v1/" />
+                        <TextField
+                            value={(*draft).clone()}
+                            on_input={on_input}
+                            invalid={parsed.is_err().to_string()}
+                            class="min-h-9 w-full rounded-lg border border-line bg-raised px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent"
+                            placeholder="http://127.0.0.1:1234/v1/"
+                            kind={TextFieldKind::Url}
+                        />
                     </label>
                     <ServiceAction icon={IconData::LUCIDE_SAVE} label="Save external endpoint" onclick={on_save} disabled={!dirty || parsed.is_err()} />
                 </div>
-                <p class="text-xs text-muted">{"Edit the connection port here; LM Studio's listening port is configured in LM Studio. Local default: 1234. Changing the endpoint clears the selected external model and saved session key. Configure authentication in Language AI."}</p>
+                <p class={Typography::Caption.class()}>{"Edit the connection port here; LM Studio's listening port is configured in LM Studio. Local default: 1234. Changing the endpoint clears the selected external model and saved session key. Configure authentication in Language AI."}</p>
             }
-            if let Err(failure) = &parsed { <p role="alert" class="text-xs text-muted">{failure.to_string()}</p> }
-            if let Some(message) = error.as_ref() { <p role="alert" class="text-xs text-muted">{message}</p> }
+            if let Err(failure) = &parsed { <p role="alert" class={Typography::Caption.class()}>{failure.to_string()}</p> }
+            if let Some(message) = error.as_ref() { <p role="alert" class={Typography::Caption.class()}>{message}</p> }
             if let Some(message) = state.message() { <p class="break-words text-xs text-muted">{message}</p> }
             if owner.supports(ServiceCapability::DiscoverModels) {
                 if let HealthState::Report(AiHealthReport::Reachable { models }) = &*state {

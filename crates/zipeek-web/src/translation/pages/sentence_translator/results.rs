@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, IconButton};
 use crate::sentence_bank::SaveSentenceButton;
 use crate::settings::use_preferences_service;
 use crate::speech::ListenButton;
@@ -24,7 +26,7 @@ pub struct TranslationResultsProps {
 
 #[function_component(TranslationResults)]
 pub fn translation_results(props: &TranslationResultsProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     if props.result.is_empty() && !props.busy {
         return Html::default();
     }
@@ -60,7 +62,7 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
         if props.busy {
             html! { <p
                 role="status"
-                class="text-sm text-muted"
+                class={Typography::BodyMuted.class()}
             >
                 {"Translating and analysing…"}
             </p> }
@@ -97,19 +99,7 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
                                 >
                                     {text.to_owned()}
                                 </p>
-                                <button
-                                    type="button"
-                                    aria-label={format!("Copy translation {}", index + 1)}
-                                    title="Copy translation"
-                                    onclick={on_copy_translation}
-                                    class="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink"
-                                >
-                                    <Icon
-                                        data={IconData::LUCIDE_COPY}
-                                        width="17px"
-                                        height="17px"
-                                    />
-                                </button>
+                                <IconButton label={format!("Copy translation {}", index + 1)} title="Copy translation" on_click={on_copy_translation} class="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink" icon={IconData::LUCIDE_COPY} width="17px" height="17px" />
                             </li>
                         }
                     })}
@@ -122,7 +112,7 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
         if !alternatives.is_empty() {
             html! {
                 <span
-                    class="text-xs text-muted"
+                    class={Typography::Caption.class()}
                 >
                     {format!("{} alternatives", alternatives.len())}
                 </span>
@@ -143,18 +133,18 @@ pub fn translation_results(props: &TranslationResultsProps) -> Html {
                     <div class="flex flex-wrap items-center justify-center gap-2">
                         <p lang="zh-Hans" class={classes!(typography.prompt(), "font-semibold", "break-words")}>{chinese}</p>
                         <ListenButton hanzi={chinese.to_owned()} compact=true />
-                        <button type="button" onclick={copy_sentence} aria-label="Copy Chinese sentence" title="Copy Chinese sentence" class="rounded-lg p-2 text-muted hover:bg-surface"><Icon data={IconData::LUCIDE_COPY} width="17px" /></button>
+                        <Button on_click={copy_sentence} label="Copy Chinese sentence" title="Copy Chinese sentence" class="rounded-lg p-2 text-muted hover:bg-surface"><Icon data={IconData::LUCIDE_COPY} width="17px" /></Button>
                         <SaveSentenceButton key={format!("{:?}:{chinese}", props.origin)} hanzi={chinese.to_owned()} origin={props.origin} />
                     </div>
-                    if let Some(pinyin) = pinyin { <p lang="zh-Latn" class="text-sm text-muted">{pinyin}</p> }
-                    <p class="text-sm text-muted">{if props.direction == TranslationDirection::ChineseToEnglish { &props.result } else { &props.source }}</p>
+                    if let Some(pinyin) = pinyin { <p lang="zh-Latn" class={Typography::BodyMuted.class()}>{pinyin}</p> }
+                    <p class={Typography::BodyMuted.class()}>{if props.direction == TranslationDirection::ChineseToEnglish { &props.result } else { &props.source }}</p>
                 </div>
             }
             <div
                 class="mb-4 flex items-center justify-between gap-2"
             >
                 <h2
-                    class="font-semibold"
+                    class={Typography::Heading.class()}
                 >
                     {heading}
                 </h2>

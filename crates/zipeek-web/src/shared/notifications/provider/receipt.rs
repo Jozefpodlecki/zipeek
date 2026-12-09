@@ -1,3 +1,4 @@
+use zipeek_ui::button::{Button, IconButton};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -52,13 +53,7 @@ pub fn receipt_actions(props: &ReceiptProps) -> Html {
     let reveal_title = format!("Show {} in folder", path.as_str());
     html! {
         <div class="mt-2 flex min-w-0 items-center gap-1">
-            <button
-                type="button"
-                onclick={reveal}
-                title={reveal_title}
-                aria-label="Show exported file in folder"
-                class="flex min-w-0 flex-1 items-center gap-1.5 rounded p-1 text-left text-xs text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-            >
+            <Button on_click={reveal} title={reveal_title} label="Show exported file in folder" class="flex min-w-0 flex-1 items-center gap-1.5 rounded p-1 text-left text-xs text-muted hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
                 <Icon
                     data={IconData::LUCIDE_FOLDER_OPEN}
                     width="15"
@@ -66,16 +61,8 @@ pub fn receipt_actions(props: &ReceiptProps) -> Html {
                     class="shrink-0"
                 />
                 <span class="break-all underline">{path.as_str()}</span>
-            </button>
-            <button
-                type="button"
-                onclick={copy}
-                title="Copy path"
-                aria-label="Copy export path"
-                class="grid size-8 shrink-0 place-items-center rounded hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-            >
-                <Icon data={IconData::LUCIDE_COPY} width="15" height="15" />
-            </button>
+            </Button>
+            <IconButton on_click={copy} title="Copy path" label="Copy export path" class="grid size-8 shrink-0 place-items-center rounded hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_COPY} width="15" height="15" />
         </div>
     }
 }

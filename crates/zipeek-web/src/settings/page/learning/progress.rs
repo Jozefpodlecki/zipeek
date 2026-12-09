@@ -1,14 +1,15 @@
-use crate::settings::{EvidenceSubmission, use_preferences_service};
-use crate::shared::ui::ConfigRangeField;
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
+use crate::settings::use_preferences_service;
+use zipeek_application::preferences::EvidenceSubmission;
+use zipeek_ui::input::ConfigRangeField;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_pedagogy::RecognitionPolicy;
 use zipeek_ui::config::{
     CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
 };
-use zipeek_ui::icon_control::MODAL_ICON_SECONDARY_CLASS;
 
-use crate::settings::preferences::HanziAnimationSpeed;
+use zipeek_application::preferences::HanziAnimationSpeed;
 
 #[function_component(ProgressionSettings)]
 pub fn progression_settings() -> Html {
@@ -144,8 +145,7 @@ pub fn progression_settings() -> Html {
                         {for [(0_u8, "Strict (0)"), (1, "1 mistake"), (2, "2 mistakes")].into_iter().map(|(value, label)| {
                             let set_tolerance = set_tolerance.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_tolerance.emit(value));
-                            html! { <button key={value} type="button" aria-pressed={(*tolerance == value).to_string()}
-                                {onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</button> }
+                            html! { <Button key={value} pressed={(*tolerance == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</Button> }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>
@@ -156,8 +156,7 @@ pub fn progression_settings() -> Html {
                         {for [(EvidenceSubmission::OnCompletion, "On session completion"), (EvidenceSubmission::Incremental, "After each round")].into_iter().map(|(value, label)| {
                             let set_submission = set_submission.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_submission.emit(value));
-                            html! { <button type="button" aria-pressed={(*submission == value).to_string()}
-                                {onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</button> }
+                            html! { <Button pressed={(*submission == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</Button> }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>
@@ -184,14 +183,8 @@ pub fn progression_settings() -> Html {
                             }
                         })}
                         <div class="flex items-center justify-end gap-1">
-                            <button type="button" title="Use fast manual-test policy" aria-label="Use fast manual-test policy" onclick={fast_policy}
-                                class={MODAL_ICON_SECONDARY_CLASS}>
-                                <Icon data={IconData::LUCIDE_ZAP} width="18px" height="18px" />
-                            </button>
-                            <button type="button" title="Restore recognition defaults" aria-label="Restore recognition defaults" onclick={reset_policy}
-                                class={MODAL_ICON_SECONDARY_CLASS}>
-                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
-                            </button>
+                            <IconButton title="Use fast manual-test policy" label="Use fast manual-test policy" on_click={fast_policy} variant={ButtonVariant::ModalSecondary} icon={IconData::LUCIDE_ZAP} width="18px" height="18px" />
+                            <IconButton title="Restore recognition defaults" label="Restore recognition defaults" on_click={reset_policy} variant={ButtonVariant::ModalSecondary} icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
                         </div>
                     </div>
                 </ConfigSection>
@@ -202,8 +195,7 @@ pub fn progression_settings() -> Html {
                         {for HanziAnimationSpeed::ALL.into_iter().map(|(value, label)| {
                             let set_speed = set_speed.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_speed.emit(value));
-                            html! { <button key={value.key()} type="button" aria-pressed={(*speed == value).to_string()}
-                                {onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</button> }
+                            html! { <Button key={value.key()} pressed={(*speed == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</Button> }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>

@@ -267,7 +267,7 @@ No dependency or hosting change is approved by this design decision.
 **Status:** Approved 2026-10-29 during A10 implementation.
 **Owner:** UX,
 [PRODUCT](../../product-ux/product.md#practice),
-[AGENTS](../../../AGENTS.md#4-version-and-dependency-policy).
+[agent workflow](../../engineering/agent-workflow.md).
 **Index row:** [D35](index.md#approved-decisions).
 
 Apply the previously approved UX-SUM01 summary: after the last Fixed Continue/
