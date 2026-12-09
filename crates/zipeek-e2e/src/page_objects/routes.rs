@@ -8,10 +8,6 @@ impl RouteCase {
         match self.path {
             path if path.starts_with("/games/") => "/games/:slug",
             "/practice/session/missing-session" => "/practice/session/:id",
-            "/courses/pinyin/tones" => "/courses/pinyin/:lesson",
-            "/courses/grammar/topic/6" => "/courses/grammar/topic/:region",
-            "/courses/grammar/assessment/grammar-1" => "/courses/grammar/assessment/:course",
-            "/courses/grammar/intro" => "/courses/grammar/:slug",
             "/docs/README.md" => "/docs/:file",
             other => other,
         }
@@ -121,19 +117,7 @@ pub const ROUTES: &[RouteCase] = &[
     },
     RouteCase {
         path: "/courses",
-        marker: "[data-component='vocabulary-courses']",
-    },
-    RouteCase {
-        path: "/courses/grammar",
-        marker: "[data-component='courses-page']",
-    },
-    RouteCase {
-        path: "/courses/pinyin",
-        marker: "[data-component='pinyin-course']",
-    },
-    RouteCase {
-        path: "/courses/pinyin/tones",
-        marker: "[data-component='course-lesson']",
+        marker: "[data-component='courses-world']",
     },
     RouteCase {
         path: "/settings",
@@ -162,22 +146,6 @@ pub const ROUTES: &[RouteCase] = &[
     RouteCase {
         path: "/stats",
         marker: "[data-stats-page]",
-    },
-    RouteCase {
-        path: "/courses/vocabulary",
-        marker: "[data-component='vocabulary-courses']",
-    },
-    RouteCase {
-        path: "/courses/grammar/intro",
-        marker: "[data-grammar-lesson]",
-    },
-    RouteCase {
-        path: "/courses/grammar/topic/6",
-        marker: "[data-grammar-expanded]",
-    },
-    RouteCase {
-        path: "/courses/grammar/assessment/grammar-1",
-        marker: "[data-grammar-assessment]",
     },
     RouteCase {
         path: "/docs/README.md",
@@ -239,7 +207,7 @@ mod tests {
         assert!(
             ROUTES
                 .iter()
-                .any(|case| case.path.starts_with("/courses/pinyin/"))
+                .any(|case| case.path.starts_with("/docs/"))
         );
     }
 }

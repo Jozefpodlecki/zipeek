@@ -24,7 +24,7 @@ Zipeek helps learners study Chinese vocabulary, Hanzi, pronunciation, grammar an
 | Nonblocking eligible vocabulary calculation | [Eligibility counting](../dictionary-data/vocabulary/eligibility-counting.md) |
 | Personal Practice profile import and export | [Profile portability](../learning-practice/practice/practice-profile-portability.md) |
 | Writing and Hanzi recognition | [Write Hanzi](../learning-practice/hanzi/write-hanzi-activity.md), [AI recognition](../learning-practice/hanzi/ai-hanzi-recognition.md) |
-| Courses and grammar acquisition | [Course mosaics](../learning-practice/courses/courses-mosaic.md), [learning evidence](../learning-practice/practice/learning-evidence.md) |
+| Courses and grammar acquisition | [Courses world](../learning-practice/courses/unified-world.md), [learning evidence](../learning-practice/practice/learning-evidence.md) |
 | Game rules | [Sentence Relay](../games/sentence-relay.md), [Cloud Match](../games/cloud-match.md) |
 | Third-party resources and inspirations | [Credits](credits.md) |
 

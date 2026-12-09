@@ -175,13 +175,13 @@ WITH RECURSIVE ancestry(descendant_slug, ancestor_slug, parent_id) AS (
 SELECT descendant_slug, ancestor_slug FROM ancestry;
 
 CREATE TABLE grammar_categories (
-    id INTEGER PRIMARY KEY CHECK (id BETWEEN 1 AND 100),
+    id INTEGER PRIMARY KEY CHECK (id > 0),
     name VARCHAR NOT NULL,
     description VARCHAR NOT NULL
 );
 
 CREATE TABLE grammar_patterns (
-    id INTEGER PRIMARY KEY CHECK (id BETWEEN 0 AND 831),
+    id INTEGER PRIMARY KEY CHECK (id >= 0),
     label VARCHAR NOT NULL CHECK (length(label) > 0),
     pinyin VARCHAR,
     explanation VARCHAR NOT NULL CHECK (length(explanation) > 0),
@@ -552,57 +552,109 @@ CREATE INDEX idx_lexical_senses_entry ON lexical_senses(entry_id);
 CREATE INDEX idx_lexical_categories_category ON lexical_sense_categories(category_id);
 CREATE INDEX idx_lexical_grammar_pattern ON lexical_grammar_links(pattern_id);
 
-CREATE TABLE courses (
-    id VARCHAR PRIMARY KEY,
-    display_order INTEGER NOT NULL UNIQUE CHECK (display_order > 0),
-    title VARCHAR NOT NULL,
-    subtitle VARCHAR NOT NULL,
-    icon VARCHAR NOT NULL,
-    accent VARCHAR NOT NULL
+CREATE TABLE world_regions (
+    id VARCHAR PRIMARY KEY CHECK (regexp_full_match(id, '[a-z][a-z0-9]*(-[a-z0-9]+)*') AND length(id) <= 96),
+    title VARCHAR NOT NULL CHECK (length(trim(title)) > 0),
+    display_order UINTEGER NOT NULL UNIQUE CHECK (display_order > 0)
 );
 
-CREATE TABLE course_modules (
-    course_id VARCHAR NOT NULL REFERENCES courses(id),
-    module_id INTEGER NOT NULL CHECK (module_id > 0),
-    display_order INTEGER NOT NULL CHECK (display_order > 0),
-    title VARCHAR NOT NULL,
+CREATE TABLE world_features (
+    id VARCHAR PRIMARY KEY CHECK (regexp_full_match(id, '[a-z][a-z0-9]*(-[a-z0-9]+)*') AND length(id) <= 96),
+    region_id VARCHAR NOT NULL REFERENCES world_regions(id),
+    title VARCHAR NOT NULL CHECK (length(trim(title)) > 0),
+    display_order UINTEGER NOT NULL CHECK (display_order > 0),
+    UNIQUE (region_id, display_order)
+);
+
+CREATE TABLE material_sets (
+    id VARCHAR PRIMARY KEY CHECK (regexp_full_match(id, '[a-z][a-z0-9]*(-[a-z0-9]+)*') AND length(id) <= 96),
+    kind VARCHAR NOT NULL CHECK (kind IN ('vocabulary', 'grammar', 'character', 'radical', 'pinyin')),
+    title VARCHAR NOT NULL CHECK (length(trim(title)) > 0),
     description VARCHAR NOT NULL,
-    PRIMARY KEY (course_id, module_id),
-    UNIQUE (course_id, display_order)
+    display_order UINTEGER NOT NULL UNIQUE CHECK (display_order > 0),
+    UNIQUE (id, kind)
 );
 
-CREATE TABLE course_lessons (
-    course_id VARCHAR NOT NULL,
-    id VARCHAR NOT NULL,
-    module_id INTEGER NOT NULL,
-    display_order INTEGER NOT NULL CHECK (display_order > 0),
-    title VARCHAR NOT NULL,
-    summary VARCHAR,
-    explanation VARCHAR NOT NULL,
-    PRIMARY KEY (course_id, id),
-    UNIQUE (course_id, display_order),
-    FOREIGN KEY (course_id, module_id) REFERENCES course_modules(course_id, module_id)
+CREATE TABLE world_feature_sets (
+    feature_id VARCHAR NOT NULL REFERENCES world_features(id),
+    set_id VARCHAR NOT NULL REFERENCES material_sets(id),
+    display_order UINTEGER NOT NULL CHECK (display_order > 0),
+    PRIMARY KEY (feature_id, set_id),
+    UNIQUE (feature_id, display_order)
 );
 
-CREATE TABLE course_lesson_examples (
-    course_id VARCHAR NOT NULL,
-    lesson_id VARCHAR NOT NULL,
-    example_order INTEGER NOT NULL CHECK (example_order > 0),
-    example_text VARCHAR NOT NULL,
-    explanation VARCHAR,
-    hanzi VARCHAR,
-    pinyin VARCHAR,
-    translation VARCHAR,
-    PRIMARY KEY (course_id, lesson_id, example_order),
-    FOREIGN KEY (course_id, lesson_id) REFERENCES course_lessons(course_id, id)
+CREATE TABLE pinyin_items (
+    id VARCHAR PRIMARY KEY CHECK (regexp_full_match(id, '[a-z][a-z0-9]*(-[a-z0-9]+)*') AND length(id) <= 96),
+    title VARCHAR NOT NULL CHECK (length(trim(title)) > 0),
+    summary VARCHAR NOT NULL,
+    explanation VARCHAR NOT NULL CHECK (length(trim(explanation)) > 0)
 );
 
-CREATE TABLE course_lesson_grammar (
-    course_id VARCHAR NOT NULL,
-    lesson_id VARCHAR NOT NULL,
+CREATE TABLE pinyin_examples (
+    item_id VARCHAR NOT NULL REFERENCES pinyin_items(id),
+    position UINTEGER NOT NULL CHECK (position > 0),
+    example_text VARCHAR NOT NULL CHECK (length(trim(example_text)) > 0),
+    explanation VARCHAR NOT NULL CHECK (length(trim(explanation)) > 0),
+    PRIMARY KEY (item_id, position)
+);
+
+CREATE TABLE grammar_teaching (
+    id UINTEGER PRIMARY KEY,
     pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
-    PRIMARY KEY (course_id, lesson_id, pattern_id),
-    FOREIGN KEY (course_id, lesson_id) REFERENCES course_lessons(course_id, id)
+    explanation VARCHAR NOT NULL,
+    hanzi VARCHAR NOT NULL,
+    pinyin VARCHAR NOT NULL,
+    translation VARCHAR NOT NULL
+);
+
+CREATE TABLE material_vocabulary_members (
+    set_id VARCHAR NOT NULL,
+    kind VARCHAR NOT NULL DEFAULT 'vocabulary' CHECK (kind = 'vocabulary'),
+    position UINTEGER NOT NULL CHECK (position > 0),
+    entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    PRIMARY KEY (set_id, position),
+    UNIQUE (set_id, entry_id),
+    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
+);
+
+CREATE TABLE material_grammar_members (
+    set_id VARCHAR NOT NULL,
+    kind VARCHAR NOT NULL DEFAULT 'grammar' CHECK (kind = 'grammar'),
+    position UINTEGER NOT NULL CHECK (position > 0),
+    pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
+    PRIMARY KEY (set_id, position),
+    UNIQUE (set_id, pattern_id),
+    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
+);
+
+CREATE TABLE material_character_members (
+    set_id VARCHAR NOT NULL,
+    kind VARCHAR NOT NULL DEFAULT 'character' CHECK (kind = 'character'),
+    position UINTEGER NOT NULL CHECK (position > 0),
+    character VARCHAR NOT NULL REFERENCES characters(character),
+    PRIMARY KEY (set_id, position),
+    UNIQUE (set_id, character),
+    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
+);
+
+CREATE TABLE material_radical_members (
+    set_id VARCHAR NOT NULL,
+    kind VARCHAR NOT NULL DEFAULT 'radical' CHECK (kind = 'radical'),
+    position UINTEGER NOT NULL CHECK (position > 0),
+    radical_number INTEGER NOT NULL REFERENCES radicals(radical_number),
+    PRIMARY KEY (set_id, position),
+    UNIQUE (set_id, radical_number),
+    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
+);
+
+CREATE TABLE material_pinyin_members (
+    set_id VARCHAR NOT NULL,
+    kind VARCHAR NOT NULL DEFAULT 'pinyin' CHECK (kind = 'pinyin'),
+    position UINTEGER NOT NULL CHECK (position > 0),
+    item_id VARCHAR NOT NULL REFERENCES pinyin_items(id),
+    PRIMARY KEY (set_id, position),
+    UNIQUE (set_id, item_id),
+    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
 );
 
 CREATE TABLE dictionary_schema (

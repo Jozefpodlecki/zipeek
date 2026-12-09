@@ -141,7 +141,7 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         if props.practice_setup_workspace {
             "md:h-dvh md:min-h-0 md:overflow-hidden"
         } else if props.courses_workspace {
-            "lg:h-dvh lg:min-h-0 lg:overflow-hidden"
+            "h-dvh min-h-0 overflow-hidden"
         } else {
             ""
         },
@@ -225,7 +225,7 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         if props.practice_setup_workspace {
             "md:!h-[calc(100dvh-var(--topbar-height))] md:!min-h-0 md:overflow-hidden"
         } else if props.courses_workspace {
-            "lg:!h-[calc(100dvh-var(--topbar-height))] lg:!min-h-0 lg:overflow-hidden"
+            "!h-[calc(100dvh-var(--topbar-height))] !min-h-0 overflow-hidden"
         } else {
             ""
         },
@@ -260,7 +260,7 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         if props.practice_setup_workspace {
             "md:min-h-0 md:overflow-hidden md:!py-3"
         } else if props.courses_workspace {
-            "lg:min-h-0 lg:overflow-hidden lg:!py-3"
+            "min-h-0 overflow-hidden !p-0 md:!px-0"
         } else {
             ""
         },

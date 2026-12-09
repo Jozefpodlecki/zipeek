@@ -11,11 +11,6 @@ use crate::word_sets::state::WordSetsState;
 #[derive(Clone)]
 pub enum WordSetsCommand {
     Create(String),
-    CreateFromCourse {
-        name: String,
-        word_ids: Vec<i32>,
-        source: word_sets::CourseWordSetSource,
-    },
     Rename(String),
     Delete,
     Toggle(i32),
@@ -41,10 +36,6 @@ impl WordSetsContext {
 
     pub fn feedback(&self) -> &Option<WordSetsFeedback> {
         &self.state.feedback
-    }
-
-    pub fn course_feedback(&self) -> &Option<(word_sets::CourseWordSetSource, WordSetsFeedback)> {
-        &self.state.course_feedback
     }
 
     pub fn available_sets(&self) -> Option<&Vec<word_sets::UserWordSet>> {

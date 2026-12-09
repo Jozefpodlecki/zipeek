@@ -141,3 +141,7 @@ Existing `zipeek-ui` owns configuration sections/fields/option groups, status no
 ### Theme cursor tokens
 
 `styles/cursor_tokens.css` belongs to the Appearance preset contract (`data-theme-preset`), not the category/topic resolver in `zipeek-themes`. It uses local embedded fixed-size SVG artwork and native cursor fallbacks. Tailwind `cursor-theme-default`, `cursor-theme-pointer`, `cursor-theme-grab`, `cursor-theme-grabbing` `cursor-theme-writing`, `cursor-theme-disabled`, `cursor-theme-wait` and `cursor-theme-progress` utilities preserve explicit interaction variants; preset previews reuse the same artwork token. Theme changes require no additional context, persisted preference, event listener or worker. Native cursor support and hotspot alignment require browser acceptance.
+
+## Courses viewport ownership
+
+The `/courses` route mounts the Courses world owner directly. Its existing sidebar entry, icon, order, shell and window chrome remain intact. Courses removes content padding and owns the full remaining viewport at every breakpoint. It has no track tabs, heading or intermediate landing page. Feature selection and acquisition callbacks update local workspace state without changing routes. The current foundation waits for the separately supplied SVG and does not render a temporary map or contextual panel. See [Courses world](../learning-practice/courses/unified-world.md).

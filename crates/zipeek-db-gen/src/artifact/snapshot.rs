@@ -7,7 +7,7 @@ use super::{ArtifactError, queries};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LogicalSnapshot {
     pub lexical: BTreeMap<String, Vec<String>>,
-    pub courses: BTreeMap<String, Vec<String>>,
+    pub world: BTreeMap<String, Vec<String>>,
     pub grammar_categories: Vec<String>,
     pub grammar_patterns: Vec<String>,
     pub grammar_pattern_categories: Vec<String>,
@@ -43,13 +43,13 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         .iter()
         .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
         .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
-    let courses = queries::COURSE_TABLES
+    let world = queries::WORLD_TABLES
         .iter()
         .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
         .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
     Ok(LogicalSnapshot {
         lexical,
-        courses,
+        world,
         grammar_categories: query_strings(connection, queries::GRAMMAR_CATEGORIES, true)?,
         grammar_patterns: query_strings(connection, queries::GRAMMAR_PATTERNS, true)?,
         grammar_pattern_categories: query_strings(

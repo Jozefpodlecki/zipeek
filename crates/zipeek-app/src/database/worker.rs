@@ -57,6 +57,10 @@ pub enum Request {
     ExportLearningDatabase(oneshot::Sender<Result<Vec<u8>, String>>),
     ReadWordSets(oneshot::Sender<Result<Option<Vec<UserWordSet>>, String>>),
     ReplaceWordSets(ReplaceWordSets, oneshot::Sender<Result<(), String>>),
+    MaterialAcquisitions(
+        zipeek_db::acquisition::AcquisitionOperation,
+        oneshot::Sender<Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, String>>,
+    ),
     SentenceBankQuery(
         SentenceBankQuery,
         oneshot::Sender<Result<SentenceBankResponse, String>>,
@@ -248,6 +252,17 @@ pub fn worker(
                         .execute("CHECKPOINT personal", Parameters::None)
                         .map_err(|error| error.to_string())?;
                     Ok(())
+                });
+                let _ = reply.send(result);
+            }
+            Request::MaterialAcquisitions(operation, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    let rows =
+                        zipeek_db::native::acquisition::NativeMaterialAcquisitions::new(connection)
+                            .execute(operation)
+                            .map_err(|error| error.to_string())?;
+                    checkpoint_personal(connection)?;
+                    Ok(rows)
                 });
                 let _ = reply.send(result);
             }

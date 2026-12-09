@@ -1,0 +1,393 @@
+id,region_id,title,display_order
+landmark-upper-maple-crown-leaf,northeast,Upper Maple Crown Leaf,1
+landmark-detail-maple-015,northeast,Upper maple leaf,2
+landmark-reserve-east-summit-slope,northeast,East Summit Slope,3
+landmark-reserve-east-ridge-tip,northeast,East Ridge Tip,4
+landmark-reassigned-002,northeast,Maple Leaf 02,5
+landmark-reserve-north-ridge,north,North Ridge,6
+landmark-mountain-pagoda,northeast,Mountain Pagoda,7
+landmark-detail-cloud-014,northeast,"Cloud · 1358, 53",8
+landmark-northwest-cloud,northwest,Northwest Cloud,9
+landmark-cliff-shrine,north,Cliff Shrine,10
+landmark-detail-cloud-008,north,"Cloud · 684, 58",11
+landmark-reserve-upper-cloud-tail,northwest,Upper Cloud Tail,12
+landmark-cliff-pine,northwest,Cliff Pine,13
+landmark-central-peak,north,Central Peak,14
+landmark-reassigned-001,northeast,Maple Leaf 01,15
+landmark-upper-maple-middle-leaf,northeast,Upper Maple Middle Leaf,16
+landmark-detail-peak-010,north,"Peak · 995, 62",17
+landmark-western-peak,northwest,Western Peak,18
+landmark-detail-celestial-013,northeast,"Celestial · 1276, 73",19
+landmark-detail-cloud-012,northeast,"Cloud · 1155, 75",20
+landmark-detail-cloud-011,northeast,"Cloud · 1029, 72",21
+landmark-reassigned-003,northeast,Maple Leaf 03,22
+landmark-detail-cloud-009,north,"Cloud · 906, 78",23
+landmark-detail-cloud-001,northwest,"Cloud · 48, 79",24
+landmark-detail-pine-006,northwest,"Pine · 411, 88",25
+landmark-detail-ridge-002,northwest,"Ridge · 185, 83",26
+landmark-fine-rock-039,north,Mountain rock (39),27
+landmark-detail-maple-016,northeast,Maple leaf beside fork,28
+landmark-detail-ridge-004,northwest,"Ridge · 293, 111",29
+landmark-upper-central-pine,north,Upper Central Pine,30
+landmark-far-east-shrine,northeast,Far East Shrine,31
+landmark-reassigned-004,northeast,Maple Leaf 04,32
+landmark-upper-west-hall,northwest,Upper West Hall,33
+landmark-fine-rock-038,north,Mountain rock (38),34
+landmark-fine-rock-040,north,Mountain rock (40),35
+landmark-west-bamboo-crown-east,northwest,West Bamboo Crown East,36
+landmark-fine-rock-042,northeast,Mountain rock (42),37
+landmark-west-bamboo-crown-west,northwest,West Bamboo Crown West,38
+landmark-reassigned-005,northeast,Maple Leaf 05,39
+landmark-detail-ridge-003,northwest,"Ridge · 229, 132",40
+landmark-detail-ridge-005,northwest,"Ridge · 367, 127",41
+landmark-detail-ridge-026,northeast,"Ridge · 1128, 133",42
+landmark-detail-ridge-027,northeast,"Ridge · 1057, 142",43
+landmark-reassigned-007,northeast,Maple Leaf 07,44
+landmark-west-bamboo-crown-middle,northwest,West Bamboo Crown Middle,45
+landmark-reassigned-006,northeast,Maple Leaf 06,46
+landmark-western-pagoda,northwest,Western Pagoda,47
+landmark-north-east-pine,north,North East Pine,48
+landmark-detail-maple-017,northeast,Eastern maple leaf,49
+landmark-west-bamboo-upper-left,northwest,West Bamboo Upper Left,50
+landmark-detail-pine-030,north,"Pine · 1002, 161",51
+landmark-central-palace,north,Central Palace,52
+landmark-upper-maple-lower-leaf,northeast,Upper Maple Lower Leaf,53
+landmark-west-bamboo-upper-east,northwest,West Bamboo Upper East,54
+landmark-west-bamboo-upper-middle,northwest,West Bamboo Upper Middle,55
+landmark-reassigned-008,northeast,Maple Leaf 08,56
+landmark-fine-rock-041,northeast,Mountain rock (41),57
+landmark-detail-ridge-042,northwest,"Ridge · 471, 168",58
+landmark-west-three-tier,northwest,West Three Tier,59
+landmark-detail-blossom-007,north,"Blossom · 606, 182",60
+landmark-high-west-falls,north,High West Falls,61
+landmark-west-blossom,northwest,West Blossom,62
+landmark-far-east-pagoda,northeast,Far East Pagoda,63
+landmark-far-east-blossom,northeast,Far East Blossom,64
+landmark-detail-pine-028,northeast,Eastern pine canopy,65
+landmark-west-high-blossom,northwest,West High Blossom,66
+landmark-detail-maple-018,northeast,Lower maple leaf,67
+landmark-west-bamboo-left-middle,northwest,West Bamboo Left Middle,68
+landmark-palace-east-wing,north,Palace East Wing,69
+landmark-detail-maple-019,northeast,Maple leaf above ridge,70
+landmark-north-east-bamboo,north,North East Bamboo,71
+landmark-west-bamboo-stalk-centre-west,northwest,West Bamboo Stalk Centre West,72
+landmark-detail-blossom-023,northeast,"Blossom · 1162, 214",73
+landmark-palace-west-wing,north,Palace West Wing,74
+landmark-west-bamboo-middle-wide,northwest,West Bamboo Middle Wide,75
+landmark-west-arch,northwest,West Arch,76
+landmark-reassigned-009,northeast,Maple Leaf 09,77
+landmark-detail-blossom-041,northwest,"Blossom · 478, 231",78
+landmark-west-bamboo-east-high,northwest,West Bamboo East High,79
+landmark-reassigned-010,northeast,Maple Leaf 10,80
+landmark-far-east-hall,northeast,Far East Hall,81
+landmark-palace-east-pavilion,north,Palace East Pavilion,82
+landmark-north-east-hall,northeast,North East Hall,83
+landmark-palace-front-arch,north,Palace Front Arch,84
+landmark-detail-ridge-024,northeast,"Ridge · 1158, 245",85
+landmark-detail-ridge-022,northeast,"Ridge · 1375, 243",86
+landmark-detail-ridge-021,northeast,"Ridge · 1448, 249",87
+landmark-central-pine,north,Central Pine,88
+landmark-west-bamboo-centre-low,northwest,West Bamboo Centre Low,89
+landmark-west-bamboo-stalk-centre,northwest,West Bamboo Stalk Centre,90
+landmark-detail-pine-036,north,"Pine · 561, 258",91
+landmark-west-bamboo-east-low,northwest,West Bamboo East Low,92
+landmark-west-bamboo-left-low,northwest,West Bamboo Left Low,93
+landmark-detail-ridge-040,northwest,"Ridge · 432, 267",94
+landmark-detail-ridge-020,northeast,"Ridge · 1510, 269",95
+landmark-detail-ridge-025,northeast,"Ridge · 1190, 271",96
+landmark-palace-south-bridge,north,Palace South Bridge,97
+landmark-detail-ridge-032,north,"Ridge · 967, 284",98
+landmark-detail-blossom-035,north,"Blossom · 628, 278",99
+landmark-detail-ridge-029,northeast,"Ridge · 1102, 279",100
+landmark-west-bamboo-east-side-spray,northwest,West Bamboo East Side Spray,101
+landmark-west-double-falls,northwest,West Double Falls,102
+landmark-detail-pine-033,north,"Pine · 812, 291",103
+landmark-detail-pine-043,northwest,"Pine · 273, 286",104
+landmark-detail-ridge-031,north,"Ridge · 1000, 293",105
+landmark-detail-willow-039,northwest,"Willow · 451, 296",106
+landmark-west-bamboo-stalk-west,northwest,West Bamboo Stalk West,107
+landmark-tea-terraces-summit-bed,northeast,Tea Terraces Summit Bed,108
+landmark-tea-terraces-upper-west-bed,northeast,Tea Terraces Upper West Bed,109
+landmark-west-bamboo-diagonal-side-spray,northwest,West Bamboo Diagonal Side Spray,110
+landmark-detail-willow-037,northwest,"Willow · 510, 298",111
+landmark-west-bamboo-lower-centre,northwest,West Bamboo Lower Centre,112
+landmark-tea-terraces-second-bed,northeast,Tea Terraces Second Bed,113
+landmark-detail-ridge-034,north,"Ridge · 739, 310",114
+landmark-tea-terraces-east-upper-bed,northeast,Tea Terraces East Upper Bed,115
+landmark-detail-willow-038,northwest,"Willow · 478, 322",116
+landmark-tea-terraces-third-bed,northeast,Tea Terraces Third Bed,117
+landmark-middle-east-blossom,northeast,Middle East Blossom,118
+landmark-detail-willow-051,north,"Willow · 620, 318",119
+landmark-west-hillside-pavilion,northwest,West Hillside Pavilion,120
+landmark-tea-terraces-east-outer-bed,northeast,Tea Terraces East Outer Bed,121
+landmark-tea-terraces-fourth-bed,northeast,Tea Terraces Fourth Bed,122
+landmark-central-east-falls,north,Central East Falls,123
+landmark-tea-terraces-east-inner-bed,northeast,Tea Terraces East Inner Bed,124
+landmark-west-bamboo-lower-east-spray,northwest,West Bamboo Lower East Spray,125
+landmark-tea-terraces-fifth-bed,northeast,Tea Terraces Fifth Bed,126
+landmark-detail-willow-052,north,"Willow · 588, 340",127
+landmark-west-bamboo-stalk-east,northwest,West Bamboo Stalk East,128
+landmark-detail-bamboo-044,west,"Bamboo · 254, 344",129
+landmark-west-bamboo-lower-west-spray,west,West Bamboo Lower West Spray,130
+landmark-east-hillside-blossom-spray,east,East Hillside Blossom Spray,131
+landmark-upper-east-gate,east,Upper East Gate,132
+landmark-west-bamboo-bottom-side-spray,west,West Bamboo Bottom Side Spray,133
+landmark-tea-terraces-sixth-bed,east,Tea Terraces Sixth Bed,134
+landmark-reassigned-011,west,Blossom Canopy 11,135
+landmark-central-blossom,lake,Central Blossom,136
+landmark-tea-terraces-lower-west-bed,east,Tea Terraces Lower West Bed,137
+landmark-upper-east-bridge,east,Upper East Bridge,138
+landmark-west-bamboo-stalk-diagonal,west,West Bamboo Stalk Diagonal,139
+landmark-tea-shrine,east,Tea Shrine,140
+landmark-detail-shrub-045,west,"Shrub · 294, 375",141
+landmark-detail-shrub-062,east,"Shrub · 1255, 374",142
+landmark-reassigned-012,west,Blossom Canopy 12,143
+landmark-mid-hill-hall,lake,Mid Hill Hall,144
+landmark-reassigned-015,east,Shore Plant 15,145
+landmark-central-falls,lake,Central Falls,146
+landmark-detail-pine-047,lake,"Pine · 544, 384",147
+landmark-detail-bamboo-064,east,"Bamboo · 1371, 387",148
+landmark-detail-rock-060,east,"Rock · 1169, 395",149
+landmark-central-falls-rock-spine,lake,Central Falls Rock Spine,150
+landmark-detail-bamboo-061,east,"Bamboo · 1228, 399",151
+landmark-detail-shrub-058,east,"Shrub · 1047, 396",152
+landmark-detail-rock-059,east,"Rock · 1091, 393",153
+landmark-mid-hill-pavilion,lake,Mid Hill Pavilion,154
+landmark-detail-shrub-056,lake,"Shrub · 812, 404",155
+landmark-detail-tree-050,lake,"Tree · 598, 414",156
+landmark-detail-bamboo-046,west,"Bamboo · 26, 408",157
+landmark-detail-rock-063,east,"Rock · 1355, 413",158
+landmark-middle-east-pavilion,east,Middle East Pavilion,159
+landmark-detail-tree-048,west,"Tree · 511, 423",160
+landmark-detail-rock-053,lake,"Rock · 758, 423",161
+landmark-detail-wisteria-066,east,"Wisteria · 1484, 431",162
+landmark-middle-east-bridge,east,Middle East Bridge,163
+landmark-reassigned-013,west,Blossom Canopy 13,164
+landmark-detail-bamboo-049,lake,"Bamboo · 558, 432",165
+landmark-mid-hill-shrine,lake,Mid Hill Shrine,166
+landmark-academy-roof-leaf-spray,west,Academy Roof Leaf Spray,167
+landmark-west-academy-hall,west,West Academy Hall,168
+landmark-west-garden-blossom,west,West Garden Blossom,169
+landmark-detail-rock-054,lake,"Rock · 805, 447",170
+landmark-detail-shrub-069,east,"Shrub · 1197, 459",171
+landmark-east-bridge-bank-sprout,east,East Bridge Bank Sprout,172
+landmark-reassigned-014,west,Blossom Canopy 14,173
+landmark-detail-bamboo-057,lake,"Bamboo · 897, 471",174
+landmark-west-garden-small-blossom,west,West Garden Small Blossom,175
+landmark-rock-05,lake,Rock 5,176
+landmark-detail-wisteria-065,east,"Wisteria · 1418, 450",177
+landmark-east-lakeside-leaf-spray,east,East Lakeside Leaf Spray,178
+landmark-detail-shrub-068,east,"Shrub · 1288, 466",179
+landmark-reserve-north-lake-reeds,lake,North Lake Reeds,180
+landmark-detail-shrub-055,lake,"Shrub · 847, 473",181
+landmark-detail-rock-067,east,"Rock · 1345, 483",182
+landmark-west-academy-wing,west,West Academy Wing,183
+landmark-detail-maple-070,east,"Maple · 1145, 496",184
+landmark-right-stupa,east,Right Stupa,185
+landmark-west-wisteria-central-crown,west,West Wisteria Central Crown,186
+landmark-west-wisteria-west-crown,west,West Wisteria West Crown,187
+landmark-central-lake-pavilion,lake,Central Lake Pavilion,188
+landmark-central-maple,lake,Central Maple,189
+landmark-central-west-bridge,lake,Central West Bridge,190
+landmark-west-bridge-bank-leaves,lake,West Bridge Bank Leaves,191
+landmark-central-wisteria-walk,lake,Central Wisteria Walk,192
+landmark-right-watermill-hall,east,Right Watermill Hall,193
+landmark-rock-06,lake,Rock 6,194
+landmark-right-grand-bridge,east,Right Grand Bridge,195
+landmark-west-wisteria-raceme-west-short,west,West Wisteria Raceme West Short,196
+landmark-detail-maple-071,east,"Maple · 1178, 552",197
+landmark-detail-blossom-112,west,"Blossom · 468, 545",198
+landmark-west-wisteria-raceme-centre-short,west,West Wisteria Raceme Centre Short,199
+landmark-west-academy-stairs,west,West Academy Stairs,200
+landmark-west-wisteria-raceme-west-inner,west,West Wisteria Raceme West Inner,201
+landmark-west-wisteria-east-crown,west,West Wisteria East Crown,202
+landmark-west-wisteria-raceme-west-edge,west,West Wisteria Raceme West Edge,203
+landmark-west-wisteria-raceme-west-long,west,West Wisteria Raceme West Long,204
+landmark-west-wisteria-raceme-centre-east,west,West Wisteria Raceme Centre East,205
+landmark-west-wisteria-raceme-centre-long,west,West Wisteria Raceme Centre Long,206
+landmark-detail-plant-122,lake,"Plant · 912, 561",207
+landmark-detail-plant-120,lake,"Plant · 631, 561",208
+landmark-west-wisteria-raceme-centre-tip,west,West Wisteria Raceme Centre Tip,209
+landmark-rock-07,lake,Rock 7,210
+landmark-lotus-12,lake,Small lakebank plant,211
+landmark-detail-rock-075,east,"Rock · 1356, 570",212
+landmark-rock-08,lake,Rock 8,213
+landmark-detail-blossom-113,lake,"Blossom · 513, 578",214
+landmark-detail-bamboo-073,east,"Bamboo · 1238, 580",215
+landmark-central-wisteria-bank-sprout,lake,Central Wisteria Bank Sprout,216
+landmark-west-wisteria-raceme-east-west,west,West Wisteria Raceme East West,217
+landmark-west-wisteria-raceme-east-small,west,West Wisteria Raceme East Small,218
+landmark-detail-blossom-072,east,"Blossom · 1184, 581",219
+landmark-fine-flower-021,west,Blossom cluster (21),220
+landmark-detail-blossom-114,west,"Blossom · 451, 590",221
+landmark-west-wisteria-trunk,west,West Wisteria Trunk,222
+landmark-detail-duck-115,lake,"Duck · 566, 590",223
+landmark-west-wisteria-raceme-east-mid,west,West Wisteria Raceme East Mid,224
+landmark-detail-plant-121,lake,"Plant · 816, 587",225
+landmark-west-wisteria-raceme-east-long,west,West Wisteria Raceme East Long,226
+landmark-right-watermill,east,Right Watermill,227
+landmark-west-wisteria-raceme-far-east,west,West Wisteria Raceme Far East,228
+landmark-detail-rock-074,east,"Rock · 1299, 593",229
+landmark-detail-duck-116,lake,"Duck · 594, 591",230
+landmark-maple-grotto,east,Maple Grotto,231
+landmark-crane-one,lake,Crane One,232
+landmark-detail-peony-110,west,"Peony · 365, 615",233
+landmark-maple-pavilion,lake,Maple Pavilion,234
+landmark-mid-lake-stone-lantern,lake,Mid Lake Stone Lantern,235
+landmark-right-small-bridge,east,Right Small Bridge,236
+landmark-detail-shrub-076,east,"Shrub · 1510, 624",237
+landmark-right-dock,east,Right Dock,238
+landmark-crane-two,lake,Crane Two,239
+landmark-detail-peony-111,west,"Peony · 425, 635",240
+landmark-detail-lotus-117,lake,"Lotus · 588, 645",241
+landmark-detail-bamboo-125,east,"Bamboo · 1210, 648",242
+landmark-detail-plant-108,west,"Plant · 323, 651",243
+landmark-detail-plant-124,east,"Plant · 1082, 659",244
+landmark-rock-01,lake,Rock 1,245
+landmark-detail-stone-lantern-107,west,"Stone Lantern · 284, 668",246
+landmark-detail-plant-123,lake,"Plant · 926, 656",247
+landmark-maple-grotto-stairs,east,Maple Grotto Stairs,248
+landmark-detail-bamboo-077,east,"Bamboo · 1511, 660",249
+landmark-central-east-bank-leaf-fan,east,Central East Bank Leaf Fan,250
+landmark-detail-rock-119,lake,"Rock · 662, 661",251
+landmark-reserve-eastern-waterline,east,Eastern Waterline,252
+landmark-detail-plant-118,lake,"Plant · 616, 676",253
+landmark-detail-rock-109,west,"Rock · 340, 671",254
+landmark-market-north-shop,west,Market North Shop,255
+landmark-rock-03,east,Rock 3,256
+landmark-detail-blossom-078,east,"Blossom · 1466, 686",257
+landmark-rock-02,southeast,Rock 2,258
+landmark-detail-lotus-126,southeast,Eastern lotus flower,259
+landmark-lantern-01,southwest,Lantern 1,260
+landmark-lotus-11,southeast,Lotus 11,261
+landmark-detail-lotus-127,southeast,Eastern floating leaf,262
+landmark-lantern-02,southwest,Lantern 2,263
+landmark-lower-island-bridge,southeast,Lower Island Bridge,264
+landmark-lower-maple,south,Lower Maple,265
+landmark-rock-04,southeast,Rock 4,266
+landmark-detail-blossom-079,southeast,"Blossom · 1504, 717",267
+landmark-right-sailboat,southeast,Right Sailboat,268
+landmark-lantern-03,southwest,Lantern 3,269
+landmark-market-third-shop,southwest,Market Third Shop,270
+landmark-market-second-shop,southwest,Market Second Shop,271
+landmark-lower-maple-west-leaf,south,Lower Maple West Leaf,272
+landmark-right-boathouse,southeast,Right Boathouse,273
+landmark-lantern-08,southwest,Lantern 8,274
+landmark-market-library,southwest,Market Library,275
+landmark-lantern-06,southwest,Lantern 6,276
+landmark-market-fourth-shop,southwest,Market Fourth Shop,277
+landmark-lower-maple-east-leaf,south,Lower Maple East Leaf,278
+landmark-lantern-05,southwest,Lantern 5,279
+landmark-library-annex,south,Library Annex,280
+landmark-lantern-04,southwest,Lantern 4,281
+landmark-lower-pavilion,south,Lower Pavilion,282
+landmark-lower-walkway,southeast,Lower Walkway,283
+landmark-lower-maple-hall,south,Lower Maple Hall,284
+landmark-lantern-07,southwest,Lantern 7,285
+landmark-right-harbour-dock,southeast,Right Harbour Dock,286
+landmark-detail-lantern-106,southwest,"Lantern · 229, 763",287
+landmark-detail-blossom-080,southeast,"Blossom · 1467, 761",288
+landmark-detail-bamboo-128,southeast,"Bamboo · 1172, 779",289
+landmark-market-middle-hanging-lantern,southwest,Market Middle Hanging Lantern,290
+landmark-detail-bamboo-143,south,"Bamboo · 746, 784",291
+landmark-market-east-stall,southwest,Market East Stall,292
+landmark-detail-fence-129,southeast,"Fence · 1210, 790",293
+landmark-library-armillary,south,Library Armillary,294
+landmark-reassigned-016,southeast,Shore Plant 16,295
+landmark-detail-blossom-081,southeast,"Blossom · 1510, 805",296
+landmark-detail-bamboo-144,south,"Bamboo · 790, 803",297
+landmark-detail-person-104,southwest,"Person · 260, 805",298
+landmark-detail-person-105,southwest,"Person · 274, 797",299
+landmark-market-middle-stall,southwest,Market Middle Stall,300
+landmark-market-west-stall,southwest,Market West Stall,301
+landmark-detail-person-103,southwest,"Person · 247, 812",302
+landmark-lower-garden-bridge,south,Lower Garden Bridge,303
+landmark-foreground-peony-blossom-upper,southwest,Foreground Peony Blossom Upper,304
+landmark-detail-person-102,southwest,"Person · 231, 814",305
+landmark-detail-person-101,southwest,"Person · 212, 818",306
+landmark-lower-lake-island-tree,southeast,Lower Lake Island Tree,307
+landmark-detail-stone-lantern-142,south,"Stone Lantern · 741, 834",308
+landmark-detail-stone-lantern-140,south,"Stone Lantern · 575, 835",309
+landmark-detail-stone-lantern-141,south,"Stone Lantern · 686, 838",310
+landmark-fine-foliage-018,southeast,Bank foliage (18),311
+landmark-right-lower-bridge,southeast,Right Lower Bridge,312
+landmark-detail-bamboo-134,south,"Bamboo · 918, 840",313
+landmark-foreground-peony-leaf-upper-west,southwest,Foreground Peony Leaf Upper West,314
+landmark-foreground-peony-leaf-upper-east,southwest,Foreground Peony Leaf Upper East,315
+landmark-foreground-peony-stem-upper,southwest,Foreground Peony Stem Upper,316
+landmark-foreground-peony-blossom-upper-east,southwest,Foreground Peony Blossom Upper East,317
+landmark-foreground-peony-leaf-upper-sprout,south,Foreground Peony Leaf Upper Sprout,318
+landmark-lower-lake-island-east-blossom,southeast,Lower Lake Island East Blossom,319
+landmark-detail-blossom-082,southeast,"Blossom · 1503, 860",320
+landmark-bottom-right-hall,southeast,Bottom Right Hall,321
+landmark-foreground-peony-blossom-west,southwest,Foreground Peony Blossom West,322
+landmark-detail-person-100,southwest,"Person · 162, 873",323
+landmark-detail-shrub-133,south,"Shrub · 1012, 871",324
+landmark-detail-bamboo-139,south,"Bamboo · 660, 876",325
+landmark-reassigned-019,south,Lotus Flower 19,326
+landmark-detail-lotus-135,south,Small northern lotus blossom,327
+landmark-reassigned-017,southeast,Shore Plant 17,328
+landmark-market-umbrella,southwest,Market Umbrella,329
+landmark-lotus-04,south,Central pink lotus blossom,330
+landmark-detail-blossom-131,southeast,"Blossom · 1337, 889",331
+landmark-lotus-03,south,Central western lotus blossom,332
+landmark-detail-bamboo-130,southeast,"Bamboo · 1269, 886",333
+landmark-foreground-peony-blossom-small-west,southwest,Foreground Peony Blossom Small West,334
+landmark-detail-bamboo-138,south,"Bamboo · 626, 895",335
+landmark-foreground-peony-leaf-west-lower,southwest,Foreground Peony Leaf West Lower,336
+landmark-reassigned-020,southeast,Rock 20,337
+landmark-detail-lily-pad-136,south,Central pink lotus leaf,338
+landmark-lotus-01,south,Western lotus blossom,339
+landmark-lotus-02,south,Lotus 2,340
+landmark-foreground-peony-blossom-central-west,southwest,Foreground Peony Blossom Central West,341
+landmark-rock-10,south,Rock 10,342
+landmark-rock-09,southeast,Rock 9,343
+landmark-lotus-09,south,Central western lily pad,344
+landmark-foreground-peony-blossom-central-east,south,Foreground Peony Blossom Central East,345
+landmark-lotus-05,south,Large eastern lotus blossom,346
+landmark-detail-rock-132,southeast,"Rock · 1210, 921",347
+landmark-lower-lake-island,southeast,Lower Lake Island,348
+landmark-lotus-08,south,Lotus 8,349
+landmark-detail-lily-pad-137,south,"Lily Pad · 709, 923",350
+landmark-detail-bamboo-083,southeast,"Bamboo · 1500, 927",351
+landmark-detail-rock-096,southwest,"Rock · 320, 936",352
+landmark-detail-person-099,southwest,"Person · 229, 917",353
+landmark-reassigned-018,southeast,Flower 18,354
+landmark-lotus-06,south,Lotus 6,355
+landmark-lotus-07,south,Lotus 7,356
+landmark-foreground-peony-blossom-far-east,south,Foreground Peony Blossom Far East,357
+landmark-bottom-right-shrine,southeast,Bottom Right Shrine,358
+landmark-lotus-10,south,Lotus 10,359
+landmark-foreground-peony-leaf-central-east,southwest,Foreground Peony Leaf Central East,360
+landmark-foreground-peony-stem-east,south,Foreground Peony Stem East,361
+landmark-foreground-peony-leaf-east-wing,south,Foreground Peony Leaf East Wing,362
+landmark-reserve-lower-water-current,south,Lower Water Current,363
+landmark-bottom-right-stairs,southeast,Bottom Right Stairs,364
+landmark-lantern-09,south,Lantern 9,365
+landmark-detail-person-098,southwest,"Person · 213, 954",366
+landmark-foreground-peony-leaf-central-west-heart,southwest,Foreground Peony Leaf Central West Heart,367
+landmark-foreground-peony-leaf-central-west,southwest,Foreground Peony Leaf Central West,368
+landmark-east-foreground-leaf-fan,southeast,East Foreground Leaf Fan,369
+landmark-foreground-peony-leaf-east-heart,south,Foreground Peony Leaf East Heart,370
+landmark-reserve-southern-lake-ripple,south,Southern Lake Ripple,371
+landmark-east-foreground-pink-blossom,southeast,East Foreground Pink Blossom,372
+landmark-foreground-peony-stem-central,southwest,Foreground Peony Stem Central,373
+landmark-reserve-lower-lake-ripple,south,Lower Lake Ripple,374
+landmark-detail-rock-095,southwest,"Rock · 342, 973",375
+landmark-foreground-wisteria,southwest,Foreground Wisteria,376
+landmark-detail-blossom-087,southeast,"Blossom · 1187, 976",377
+landmark-detail-rock-093,south,"Rock · 629, 970",378
+landmark-detail-bamboo-084,southeast,"Bamboo · 1477, 978",379
+landmark-reserve-south-lake-ripple,south,South Lake Ripple,380
+landmark-foreground-lake-rail,south,Foreground Lake Rail,381
+landmark-detail-blossom-086,southeast,"Blossom · 1244, 988",382
+landmark-detail-blossom-088,southeast,"Blossom · 1134, 998",383
+landmark-foreground-peony-leaf-lower-spray,southwest,Foreground Peony Leaf Lower Spray,384
+landmark-detail-bamboo-097,southwest,"Bamboo · 244, 999",385
+landmark-detail-rock-091,south,"Rock · 654, 1001",386
+landmark-foreground-koi,south,Foreground Koi,387
+landmark-detail-waterplant-090,south,"Waterplant · 976, 1005",388
+landmark-detail-shrub-085,southeast,"Shrub · 1347, 1000",389
+landmark-detail-rock-092,south,"Rock · 599, 1009",390
+landmark-detail-foliage-094,southwest,"Foliage · 455, 1012",391
+landmark-detail-shrub-089,southeast,"Shrub · 1082, 1012",392

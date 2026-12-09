@@ -7,7 +7,7 @@ use futures::channel::oneshot;
 use gloo::timers::callback::Timeout;
 use zipeek_services::database::DatabaseService;
 
-use crate::courses::CourseRepository;
+use crate::courses::MaterialRepository;
 use crate::simulator::SimulatorRepository;
 use crate::simulator::engine::AdvanceOptions;
 use crate::simulator::engine::CancellationToken;
@@ -36,7 +36,7 @@ pub async fn execute(
     controller: &SimulatorTaskController,
     database: &DatabaseService,
     queries: &SimulatorRepository,
-    courses: &CourseRepository,
+    courses: &MaterialRepository,
     generation: Option<&StorageGeneration>,
 ) -> Result<Option<RecordingSummary>, SimulatorTaskError> {
     cancellation.ensure_not_cancelled()?;

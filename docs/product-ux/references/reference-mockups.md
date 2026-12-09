@@ -7,7 +7,7 @@ The product's current interface is the basis for visual decisions. Historical co
 - [Screenshot-driven UI review](ui-screenshot-review.md) describes observed screens and approved changes.
 - [Practice setup](../../learning-practice/practice/practice-session-builder.md) defines the wizard and configuration behavior.
 - [Practice outcomes](../../learning-practice/practice/practice-outcomes.md) defines session feedback, outcomes and completion.
-- [Courses mosaic](../../learning-practice/courses/courses-mosaic.md) defines intended course behavior independently of any obsolete illustration.
+- [Courses world](../../learning-practice/courses/unified-world.md) defines intended course behavior independently of any obsolete illustration.
 - [Interface and platform policy](../foundation/interface-and-platform-policy.md) defines shared appearance and navigation behavior.
 
 ## Dictionary Browse reference

@@ -78,11 +78,10 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
     expected_tables.sort();
     assert_eq!(first.tables, expected_tables);
     let snapshot = verify_database(&fixture.directory("first/hanzi.duckdb"))?;
-    assert_eq!(snapshot.courses["courses"].len(), 6);
-    assert_eq!(snapshot.courses["course_modules"].len(), 106);
-    assert_eq!(snapshot.courses["course_lessons"].len(), 562);
-    assert_eq!(snapshot.courses["course_lesson_examples"].len(), 598);
-    assert_eq!(snapshot.courses["course_lesson_grammar"].len(), 550);
+    assert_eq!(snapshot.world["material_sets"].len(), 112);
+    assert_eq!(snapshot.world["pinyin_items"].len(), 12);
+    assert_eq!(snapshot.world["pinyin_examples"].len(), 48);
+    assert_eq!(snapshot.world["grammar_teaching"].len(), 550);
     assert_eq!(first.columns.len(), 16);
     assert_eq!(first.indexes.len(), 2);
     assert_eq!(first.constraints.len(), 15);

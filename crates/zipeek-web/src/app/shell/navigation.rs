@@ -11,20 +11,6 @@ fn active(current: Option<&Route>, destination: &Route) -> bool {
     match destination {
         Route::Browse => matches!(current, Some(Route::Browse | Route::BrowseEntry { .. })),
         Route::Games => matches!(current, Some(Route::Games | Route::Game { .. })),
-        Route::Courses => matches!(
-            current,
-            Some(
-                Route::Courses
-                    | Route::GrammarCourse
-                    | Route::VocabularyCourse
-                    | Route::CharactersCourse
-                    | Route::PinyinCourse
-                    | Route::CourseLesson { .. }
-                    | Route::GrammarLesson { .. }
-                    | Route::GrammarExpanded { .. }
-                    | Route::GrammarAssessment { .. }
-            )
-        ),
         Route::Docs => matches!(current, Some(Route::Docs | Route::DocsArticle { .. })),
         Route::PracticeSetup => matches!(
             current,

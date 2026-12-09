@@ -142,3 +142,11 @@ pub async fn sentence_bank_mutate(
 pub async fn database_rebuild_fts(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
     Ok(state.rebuild_fts().await?)
 }
+
+#[tauri::command]
+pub async fn material_acquisitions(
+    operation: zipeek_db::acquisition::AcquisitionOperation,
+    state: tauri::State<'_, crate::database::NativeDatabase>,
+) -> Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, CommandError> {
+    Ok(state.material_acquisitions(operation).await?)
+}

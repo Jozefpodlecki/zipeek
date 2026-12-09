@@ -1,3 +1,4 @@
+mod acquisition;
 mod browser_api;
 mod browser_lock;
 mod bundle;
@@ -17,6 +18,7 @@ mod probe;
 mod recognition_history;
 mod rows;
 mod sentence_bank;
+pub use acquisition::PersonalMaterialAcquisitions;
 mod session;
 mod transport;
 

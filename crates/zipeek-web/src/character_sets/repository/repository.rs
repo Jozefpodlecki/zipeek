@@ -1,109 +1,87 @@
+use crate::courses::MaterialRepository;
+use crate::platform::database::queries::DbError;
 use std::collections::BTreeSet;
-
-use chrono::Utc;
 use thiserror::Error;
-use zipeek_db::{contracts::HistoryRow, learning::queries::LearningQuery};
-use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, validate};
-use zipeek_pedagogy::learning::{
-    EVIDENCE_VERSION, EventId, LearningEvent, LearningEventKind, RecordingError, RecordingSource,
-};
+use zipeek_core::material::AcquisitionKind;
+use zipeek_db::acquisition::AcquisitionOperation;
+use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, StudyItem, StudyKind};
 use zipeek_services::database::DatabaseService;
-
-use crate::statistics::{
-    LearningClock, LearningHistoryError, LearningHistoryRepository, LearningTimeError,
-};
-
-const MAX_STUDY_SETS: usize = 4000;
 
 #[derive(Debug, Error)]
 pub enum CharacterSetError {
     #[error(transparent)]
-    History(#[from] LearningHistoryError),
+    Dictionary(#[from] DbError),
     #[error(transparent)]
-    Recording(#[from] RecordingError),
-    #[error(transparent)]
-    Clock(#[from] LearningTimeError),
-    #[error("{0}")]
-    Validation(String),
-    #[error("Too many study sets")]
-    TooManySets,
-    #[error("Existing study-set identity conflicts with this collection")]
-    IdentityConflict,
+    Storage(#[from] zipeek_services::ServiceError),
+    #[error("Acquired material membership is incomplete")]
+    Incomplete,
 }
 
 #[derive(Clone)]
-pub struct CharacterSetRepository(LearningHistoryRepository);
+pub struct CharacterSetRepository {
+    personal: DatabaseService,
+    materials: MaterialRepository,
+}
 
 impl CharacterSetRepository {
-    pub fn new(database: DatabaseService) -> Self {
-        Self(LearningHistoryRepository::new(database))
+    pub fn new(personal: DatabaseService, materials: MaterialRepository) -> Self {
+        Self {
+            personal,
+            materials,
+        }
     }
 
     pub async fn read(&self) -> Result<Vec<CharacterStudySet>, CharacterSetError> {
+        let acquired = self
+            .personal
+            .material_acquisitions(AcquisitionOperation::List)
+            .await?
+            .into_iter()
+            .map(|row| row.set_id)
+            .collect::<BTreeSet<_>>();
         let mut sets = Vec::new();
-        let mut seen = BTreeSet::new();
-        let mut before = None;
-
-        loop {
-            let rows = self
-                .0
-                .query_rows::<HistoryRow>(LearningQuery::Collections {
-                    before: before.clone(),
-                })
-                .await?;
-            if rows.is_empty() {
-                break;
+        for set in self.materials.material_sets().await? {
+            if !acquired.contains(&set.id) {
+                continue;
             }
-
-            for row in rows {
-                let event = LearningEvent::decode(&row.evidence)?;
-                before = Some((event.completed_at.utc_ms, event.id.0));
-                if let LearningEventKind::StudySet(set) = event.activity {
-                    if seen.insert(set.id.clone()) {
-                        sets.push(set);
-                    }
-                }
-            }
-            if sets.len() > MAX_STUDY_SETS {
-                return Err(CharacterSetError::TooManySets);
-            }
-        }
-
-        validate(&sets).map_err(CharacterSetError::Validation)?;
-        Ok(sets)
-    }
-
-    pub async fn acquire(
-        &self,
-        set: CharacterStudySet,
-    ) -> Result<Vec<CharacterStudySet>, CharacterSetError> {
-        validate(std::slice::from_ref(&set)).map_err(CharacterSetError::Validation)?;
-        let id = format!("study-set:{}", set.id);
-        let existing = self
-            .0
-            .query_rows::<HistoryRow>(LearningQuery::Event { id: id.clone() })
-            .await?;
-
-        if let Some(row) = existing.into_iter().next() {
-            let event = LearningEvent::decode(&row.evidence)?;
-            if !matches!(event.activity, LearningEventKind::StudySet(ref saved) if saved == &set) {
-                return Err(CharacterSetError::IdentityConflict);
-            }
-        } else {
-            let now = Utc::now().timestamp_millis();
-            let event = LearningEvent {
-                version: EVIDENCE_VERSION,
-                id: EventId(id),
-                started_at_ms: Some(now),
-                completed_at: LearningClock::capture(now)?,
-                source: RecordingSource::Learner,
-                context: None,
-                activity: LearningEventKind::StudySet(set),
+            let kind = match set.kind {
+                AcquisitionKind::Character => StudyKind::Character,
+                AcquisitionKind::Radical => StudyKind::Radical,
+                _ => continue,
             };
-            let evidence = event.encode()?;
-            self.0.commit(&event.id.0, &evidence).await?;
+            let mut items = Vec::new();
+            let mut offset = 0;
+            while offset < set.member_count {
+                let page = self
+                    .materials
+                    .material_previews(&set.id, offset, 200)
+                    .await?;
+                if page.is_empty() {
+                    return Err(CharacterSetError::Incomplete);
+                }
+                offset += u32::try_from(page.len()).map_err(|_| CharacterSetError::Incomplete)?;
+                items.extend(page.into_iter().map(|row| {
+                    StudyItem {
+                        identity: row.membership.material_id,
+                        glyph: row.label,
+                        answer: [row.pronunciation, row.explanation]
+                            .into_iter()
+                            .filter(|text| !text.is_empty())
+                            .collect::<Vec<_>>()
+                            .join(" · "),
+                    }
+                }));
+            }
+            if items.is_empty() {
+                return Err(CharacterSetError::Incomplete);
+            }
+            sets.push(CharacterStudySet {
+                id: set.id.to_string(),
+                title: set.title,
+                kind,
+                items,
+            });
         }
-
-        self.read().await
+        Ok(sets)
     }
 }

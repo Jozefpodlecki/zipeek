@@ -1,0 +1,166 @@
+use serde::Deserialize;
+use thiserror::Error;
+use zipeek_core::material::{AcquirableMaterial, AcquisitionKind};
+
+pub const REGIONS: &str =
+    "SELECT id, title, display_order FROM world_regions ORDER BY display_order, id";
+pub const INVENTORY: &str = r#"
+SELECT f.id, f.region_id, f.title, f.display_order, count(a.set_id)::UINTEGER AS set_count
+FROM world_features f
+LEFT JOIN world_feature_sets a
+    ON a.feature_id = f.id
+GROUP BY f.id, f.region_id, f.title, f.display_order
+ORDER BY f.region_id, f.display_order, f.id
+"#;
+pub const FEATURE: &str = r#"
+SELECT f.id, f.region_id, f.title, f.display_order, count(a.set_id)::UINTEGER AS set_count
+FROM world_features f
+LEFT JOIN world_feature_sets a
+    ON a.feature_id = f.id
+WHERE f.id = ?
+GROUP BY f.id, f.region_id, f.title, f.display_order
+"#;
+
+pub const MEMBERSHIP: &str = r#"
+SELECT set_id, kind, position, CAST(entry_id AS VARCHAR) AS material_id FROM material_vocabulary_members
+UNION ALL
+SELECT set_id, kind, position, CAST(pattern_id AS VARCHAR) FROM material_grammar_members
+UNION ALL
+SELECT set_id, kind, position, character FROM material_character_members
+UNION ALL
+SELECT set_id, kind, position, CAST(radical_number AS VARCHAR) FROM material_radical_members
+UNION ALL
+SELECT set_id, kind, position, item_id FROM material_pinyin_members
+"#;
+
+pub const EMPTY_SETS: &str = r#"
+SELECT count(*) FROM material_sets s
+WHERE NOT EXISTS (SELECT 1 FROM material_vocabulary_members m WHERE m.set_id = s.id)
+  AND NOT EXISTS (SELECT 1 FROM material_grammar_members m WHERE m.set_id = s.id)
+  AND NOT EXISTS (SELECT 1 FROM material_character_members m WHERE m.set_id = s.id)
+  AND NOT EXISTS (SELECT 1 FROM material_radical_members m WHERE m.set_id = s.id)
+  AND NOT EXISTS (SELECT 1 FROM material_pinyin_members m WHERE m.set_id = s.id)
+"#;
+
+pub fn sets_query(for_feature: bool) -> String {
+    let association = if for_feature {
+        "JOIN world_feature_sets a ON a.set_id = s.id WHERE a.feature_id = ?"
+    } else {
+        ""
+    };
+    let order = if for_feature {
+        "a.display_order, s.id"
+    } else {
+        "s.display_order, s.id"
+    };
+    format!(
+        r#"
+SELECT s.id, s.kind, s.title, s.description,
+    (SELECT count(*)::UINTEGER FROM ({MEMBERSHIP}) m WHERE m.set_id = s.id) AS member_count
+FROM material_sets s
+{association}
+ORDER BY {order}
+"#
+    )
+}
+
+pub fn members_query() -> String {
+    format!(
+        "SELECT kind, position, material_id FROM ({MEMBERSHIP}) m WHERE set_id = ? ORDER BY position LIMIT ? OFFSET ?"
+    )
+}
+
+pub const PREVIEW: &str = r#"
+WITH previews AS (
+    SELECT m.set_id, m.kind, m.position, CAST(m.entry_id AS VARCHAR) AS material_id,
+        e.simplified AS label, e.pinyin AS pronunciation,
+        coalesce((SELECT string_agg(g.gloss, '; ' ORDER BY s.sense_order, g.gloss_order)
+            FROM lexical_senses s JOIN lexical_glosses g ON g.sense_id = s.id
+            WHERE s.entry_id = e.id), '') AS explanation,
+        '' AS example, '' AS translation
+    FROM material_vocabulary_members m
+    JOIN lexical_entries e
+        ON e.id = m.entry_id
+    UNION ALL
+    SELECT m.set_id, m.kind, m.position, CAST(m.pattern_id AS VARCHAR), p.label,
+        coalesce(p.pinyin, ''), p.explanation, coalesce(t.hanzi, ''), coalesce(t.translation, '')
+    FROM material_grammar_members m
+    JOIN grammar_patterns p
+        ON p.id = m.pattern_id
+    LEFT JOIN grammar_teaching t
+        ON t.id = (SELECT min(g.id) FROM grammar_teaching g WHERE g.pattern_id = p.id)
+    UNION ALL
+    SELECT m.set_id, m.kind, m.position, m.character, m.character,
+        coalesce((SELECT min(r.pinyin_numeric) FROM character_readings r WHERE r.character = m.character), ''),
+        '', '', ''
+    FROM material_character_members m
+    UNION ALL
+    SELECT m.set_id, m.kind, m.position, CAST(m.radical_number AS VARCHAR), r.radical_glyph, '', '', '', ''
+    FROM material_radical_members m
+    JOIN radicals r
+        ON r.radical_number = m.radical_number
+    UNION ALL
+    SELECT m.set_id, m.kind, m.position, m.item_id, p.title, '', p.explanation, '', ''
+    FROM material_pinyin_members m
+    JOIN pinyin_items p
+        ON p.id = m.item_id
+)
+SELECT kind, position, material_id, label, pronunciation, explanation, example, translation
+FROM previews
+WHERE set_id = ?
+ORDER BY position
+LIMIT ? OFFSET ?
+"#;
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct MembershipRow {
+    pub kind: AcquisitionKind,
+    pub position: u32,
+    pub material_id: String,
+}
+
+#[derive(Debug, Error)]
+#[error("Invalid typed material membership")]
+pub struct InvalidMembership;
+
+impl MembershipRow {
+    pub fn material(&self) -> Result<AcquirableMaterial, InvalidMembership> {
+        Ok(match self.kind {
+            AcquisitionKind::Vocabulary => {
+                AcquirableMaterial::Vocabulary(crate_word_id(&self.material_id)?)
+            }
+            AcquisitionKind::Grammar => AcquirableMaterial::Grammar(
+                self.material_id.parse().map_err(|_| InvalidMembership)?,
+            ),
+            AcquisitionKind::Character => AcquirableMaterial::Character(
+                self.material_id.parse().map_err(|_| InvalidMembership)?,
+            ),
+            AcquisitionKind::Radical => {
+                let number = self.material_id.parse().map_err(|_| InvalidMembership)?;
+                if !(1..=214).contains(&number) {
+                    return Err(InvalidMembership);
+                }
+                AcquirableMaterial::Radical(number)
+            }
+            AcquisitionKind::Pinyin => {
+                AcquirableMaterial::Pinyin(self.material_id.parse().map_err(|_| InvalidMembership)?)
+            }
+        })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct MaterialPreview {
+    #[serde(flatten)]
+    pub membership: MembershipRow,
+    pub label: String,
+    pub pronunciation: String,
+    pub explanation: String,
+    pub example: String,
+    pub translation: String,
+}
+
+fn crate_word_id(value: &str) -> Result<zipeek_core::WordId, InvalidMembership> {
+    let value = value.parse::<i64>().map_err(|_| InvalidMembership)?;
+    value.try_into().map_err(|_| InvalidMembership)
+}

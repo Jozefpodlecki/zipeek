@@ -12,7 +12,6 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 use zipeek_core::{WordId, display_pinyin};
-use zipeek_pedagogy::grammar::curriculum::authored_grammar_slug;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseDetailProps {
@@ -151,7 +150,7 @@ fn entry_content(props: &EntryContentProps) -> Html {
                                 {for items.filter(|item| item.kind == SenseItemKind::Classifier).map(|item| html!{<p class="text-sm">{"Classifier: "}<span lang="zh-Hans">{&item.label}</span></p>})}
                                 {for entry.grammar.iter().filter(|link| link.sense_order == sense.sense_order).map(|link| html! {
                                     <div data-dictionary-grammar="" class="text-sm">
-                                        <Link<Route> to={authored_grammar_slug(link.region).map_or(Route::GrammarExpanded { region: link.region }, |slug| Route::GrammarLesson { slug: slug.to_owned() })} classes="text-accent underline">{&link.label}</Link<Route>>
+                                        <Link<Route> to={Route::Courses} classes="text-accent underline">{&link.label}</Link<Route>>
                                         <span class="text-muted">{format!(" \u{00b7} {}", link.role)}</span>
                                         if let Some(note) = &link.note { <p class="text-muted">{note}</p> }
                                     </div>

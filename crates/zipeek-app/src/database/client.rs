@@ -218,6 +218,14 @@ impl NativeDatabase {
             .await
     }
 
+    pub async fn material_acquisitions(
+        &self,
+        operation: zipeek_db::acquisition::AcquisitionOperation,
+    ) -> Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, DatabaseError> {
+        self.request(|tx| Request::MaterialAcquisitions(operation, tx))
+            .await
+    }
+
     pub async fn sentence_bank_query(
         &self,
         query: SentenceBankQuery,

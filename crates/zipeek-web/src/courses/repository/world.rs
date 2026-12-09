@@ -1,0 +1,205 @@
+use serde_json::json;
+use zipeek_core::material::{
+    MaterialSet, MaterialSetId, WorldFeature, WorldFeatureId, WorldRegion,
+};
+use zipeek_db::world::{self, MaterialPreview, MembershipRow};
+
+use super::MaterialRepository;
+use crate::platform::database::queries::DbError;
+
+#[derive(Debug, thiserror::Error)]
+pub enum MaterialAcquisitionError {
+    #[error(transparent)]
+    Dictionary(#[from] DbError),
+    #[error(transparent)]
+    Storage(#[from] zipeek_services::ServiceError),
+    #[error("Material set no longer exists")]
+    Missing,
+    #[error("Material set is empty")]
+    Empty,
+}
+
+impl MaterialRepository {
+    pub async fn acquire_set(
+        &self,
+        personal: &zipeek_services::database::DatabaseService,
+        id: &MaterialSetId,
+    ) -> Result<Vec<zipeek_core::material::MaterialAcquisition>, MaterialAcquisitionError> {
+        let set = self
+            .material_set(id)
+            .await?
+            .ok_or(MaterialAcquisitionError::Missing)?;
+        if set.member_count == 0 {
+            return Err(MaterialAcquisitionError::Empty);
+        }
+        Ok(personal
+            .material_acquisitions(zipeek_db::acquisition::AcquisitionOperation::Acquire {
+                set_id: id.clone(),
+            })
+            .await?)
+    }
+
+    pub async fn acquired_members(
+        &self,
+        personal: &zipeek_services::database::DatabaseService,
+        kind: zipeek_core::material::AcquisitionKind,
+        offset: u32,
+        limit: u32,
+    ) -> Result<Vec<MembershipRow>, MaterialAcquisitionError> {
+        validate_limit(limit)?;
+        let acquired = personal
+            .material_acquisitions(zipeek_db::acquisition::AcquisitionOperation::List)
+            .await?;
+        if acquired.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids = acquired
+            .into_iter()
+            .map(|row| row.set_id.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        let query = format!(
+            r#"
+SELECT kind, row_number() OVER (ORDER BY material_id)::UINTEGER AS position, material_id
+FROM (
+    SELECT DISTINCT kind, material_id
+    FROM ({}) members
+    WHERE kind = ? AND set_id IN (SELECT unnest(string_split(?, ',')))
+) owned
+ORDER BY material_id
+LIMIT ? OFFSET ?
+"#,
+            world::MEMBERSHIP
+        );
+        let rows: Vec<MembershipRow> = self
+            .0
+            .query(
+                &query,
+                vec![json!(kind), json!(ids), json!(limit), json!(offset)],
+            )
+            .await?;
+        for row in &rows {
+            row.material()
+                .map_err(|error| DbError::Decode(error.to_string()))?;
+        }
+        Ok(rows)
+    }
+
+    pub async fn world_regions(&self) -> Result<Vec<WorldRegion>, DbError> {
+        self.0.query(world::REGIONS, vec![]).await
+    }
+
+    pub async fn world_inventory(&self) -> Result<Vec<WorldFeature>, DbError> {
+        self.0.query(world::INVENTORY, vec![]).await
+    }
+
+    pub async fn world_feature(
+        &self,
+        id: &WorldFeatureId,
+    ) -> Result<Option<WorldFeature>, DbError> {
+        let mut rows: Vec<WorldFeature> = self.0.query(world::FEATURE, vec![json!(id)]).await?;
+        Ok(rows.pop())
+    }
+
+    pub async fn feature_sets(&self, id: &WorldFeatureId) -> Result<Vec<MaterialSet>, DbError> {
+        self.0
+            .query(&world::sets_query(true), vec![json!(id)])
+            .await
+    }
+
+    pub async fn material_sets(&self) -> Result<Vec<MaterialSet>, DbError> {
+        self.0.query(&world::sets_query(false), vec![]).await
+    }
+
+    pub async fn material_set(&self, id: &MaterialSetId) -> Result<Option<MaterialSet>, DbError> {
+        let query = world::sets_query(false);
+        let query = format!("SELECT * FROM ({query}) sets WHERE id = ?");
+        let mut rows: Vec<MaterialSet> = self.0.query(&query, vec![json!(id)]).await?;
+        Ok(rows.pop())
+    }
+
+    pub async fn material_members(
+        &self,
+        id: &MaterialSetId,
+        offset: u32,
+        limit: u32,
+    ) -> Result<Vec<MembershipRow>, DbError> {
+        validate_limit(limit)?;
+        let rows: Vec<MembershipRow> = self
+            .0
+            .query(
+                &world::members_query(),
+                vec![json!(id), json!(limit), json!(offset)],
+            )
+            .await?;
+        for row in &rows {
+            row.material()
+                .map_err(|error| DbError::Decode(error.to_string()))?;
+        }
+        Ok(rows)
+    }
+
+    pub async fn material_previews(
+        &self,
+        id: &MaterialSetId,
+        offset: u32,
+        limit: u32,
+    ) -> Result<Vec<MaterialPreview>, DbError> {
+        validate_limit(limit)?;
+        self.0
+            .query(world::PREVIEW, vec![json!(id), json!(limit), json!(offset)])
+            .await
+    }
+
+    pub async fn pinyin_examples(
+        &self,
+        id: &zipeek_core::material::PinyinItemId,
+    ) -> Result<Vec<PinyinExample>, DbError> {
+        self.0.query("SELECT position, example_text, explanation FROM pinyin_examples WHERE item_id = ? ORDER BY position", vec![json!(id)]).await
+    }
+}
+
+impl MaterialRepository {
+    pub async fn grammar_teaching(&self, pattern_id: u32) -> Result<Vec<GrammarTeaching>, DbError> {
+        self.0.query(
+            "SELECT id, explanation, hanzi, pinyin, translation FROM grammar_teaching WHERE pattern_id = ? ORDER BY id",
+            vec![json!(pattern_id)],
+        ).await
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct GrammarTeaching {
+    pub id: u32,
+    pub explanation: String,
+    pub hanzi: String,
+    pub pinyin: String,
+    pub translation: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct PinyinExample {
+    pub position: u32,
+    pub example_text: String,
+    pub explanation: String,
+}
+
+fn validate_limit(limit: u32) -> Result<(), DbError> {
+    if !(1..=200).contains(&limit) {
+        return Err(DbError::InvalidRequest(
+            "Material page size must be between 1 and 200".into(),
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct WorldSetLink {
+    pub feature_id: WorldFeatureId,
+    pub set_id: MaterialSetId,
+}
+impl MaterialRepository {
+    pub async fn world_set_links(&self) -> Result<Vec<WorldSetLink>, DbError> {
+        self.0.query("SELECT feature_id, set_id FROM world_feature_sets ORDER BY feature_id, display_order", vec![]).await
+    }
+}

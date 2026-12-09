@@ -35,7 +35,7 @@ pub fn profile_character_sets() -> Html {
                         <Icon data={IconData::LUCIDE_BOOK_OPEN} width="24px" height="24px" />
                         <h2 class="text-lg font-semibold text-ink">{"No character sets acquired"}</h2>
                         <p class="text-sm text-muted">{"Acquire character or radical collections from Courses to review them here."}</p>
-                        <Link<Route> to={Route::CharactersCourse} classes="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-raised">
+                        <Link<Route> to={Route::Courses} classes="rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink hover:bg-raised">
                             {"Browse Characters & Radicals"}
                         </Link<Route>>
                     </div>
@@ -52,7 +52,7 @@ pub fn profile_character_sets() -> Html {
                                     <h2 class="text-lg font-semibold text-ink">{"Your character sets"}</h2>
                                     <span data-character-set-count={sets.len().to_string()} class="rounded-full border border-line px-2 py-0.5 text-xs tabular-nums text-muted">{sets.len()}</span>
                                 </div>
-                                <Link<Route> to={Route::CharactersCourse} classes="text-sm font-semibold text-accent hover:underline">
+                                <Link<Route> to={Route::Courses} classes="text-sm font-semibold text-accent hover:underline">
                                     {"Browse collections"}
                                 </Link<Route>>
                             </div>

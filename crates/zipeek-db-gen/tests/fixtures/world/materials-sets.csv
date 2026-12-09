@@ -1,0 +1,6 @@
+id,kind,title,description,display_order
+vocabulary,vocabulary,vocabulary,Fixture,1
+grammar,grammar,grammar,Fixture,2
+character,character,character,Fixture,3
+radical,radical,radical,Fixture,4
+pinyin,pinyin,pinyin,Fixture,5

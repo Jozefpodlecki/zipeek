@@ -13,7 +13,10 @@ use crate::simulator::SimulatorTaskContext;
 
 #[hook]
 pub fn use_character_set_repository() -> CharacterSetRepository {
-    CharacterSetRepository::new(use_database_service())
+    CharacterSetRepository::new(
+        use_database_service(),
+        crate::courses::use_material_repository(),
+    )
 }
 
 #[hook]
@@ -28,7 +31,7 @@ pub fn use_character_study_sets() -> UseStateHandle<Option<Result<Vec<CharacterS
 
     {
         let revision = revision.clone();
-        let notifications = cap_notifications.learning.clone();
+        let notifications = cap_notifications.materials.clone();
         use_effect_with((), move |_| {
             let subscription = notifications.subscribe(move || {
                 revision.set(revision.wrapping_add(1));

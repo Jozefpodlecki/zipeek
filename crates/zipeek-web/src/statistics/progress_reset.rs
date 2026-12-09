@@ -1,6 +1,5 @@
 use web_sys::Storage;
 
-use crate::courses::CourseProgressStore;
 use crate::platform::storage::AppStorageSession;
 use crate::practice::{PracticeSessionStore, erase_observations};
 use crate::shared::notifications::Notifications;
@@ -28,7 +27,9 @@ pub async fn wipe_progress(
             }
             repository.erase_progress().await?;
             let observations = erase_observations(&storage);
-            let courses = CourseProgressStore::new(storage.clone()).clear();
+            let courses = storage
+                .remove_item("zipeek.courses.progress.v1")
+                .map_err(|_| "Could not remove obsolete Courses progress".to_owned());
             notifications.publish();
             match (observations, courses) {
                 (Ok(()), Ok(())) => Ok(()),

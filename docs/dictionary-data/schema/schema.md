@@ -46,3 +46,7 @@ Canonical course CSVs are in `crates/zipeek-db-gen/data/courses/` and pinned in 
 The current character inventory is derived from simplified forms. Traditional character coverage and the lossy `MIN(traditional)` grouping in `character_readings` are outstanding issues, not implemented improvements.
 
 Unicode, radical, stroke, decomposition and grammar tables remain independent of the curated lexical corpus. No new practice-specific views are introduced. Consult the DDL for exact constraints and the repository for insertion order.
+
+## Courses world and material sets
+
+Dictionary schema version 6 replaces the former course/module/lesson tables with stable regions, geographical features, material sets, ordered feature associations, five typed membership tables and grammar/Pinyin teaching content. All material references have real foreign keys, and a composite set/kind foreign key prevents kind mismatches. The dictionary is regenerated rather than migrated. See [Courses world](../../learning-practice/courses/unified-world.md) for the complete table and source contract.

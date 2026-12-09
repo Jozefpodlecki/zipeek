@@ -1,4 +1,4 @@
-use crate::courses::use_course_repository;
+use crate::courses::use_material_repository;
 use crate::dictionary::use_word_query_service;
 use crate::platform::ai::{self, use_ai_runtime};
 use crate::platform::ai_stream_progress::AiStreamProgress;
@@ -52,7 +52,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
     let cap_navigator = use_browser_navigator();
     let cap_preferences = use_preferences_service();
     let word_queries = use_word_query_service();
-    let courses = use_course_repository();
+    let courses = use_material_repository();
     let mode = use_state(|| props.initial_mode);
     let generation = use_reducer_eq(|| {
         GenerationConfiguration::new(props.initial_target.clone(), props.initial_grammar)

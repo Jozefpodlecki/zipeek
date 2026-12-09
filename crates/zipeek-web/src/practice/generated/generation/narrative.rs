@@ -1,5 +1,5 @@
 use super::error::GenerationTrace;
-use crate::courses::CourseRepository;
+use crate::courses::MaterialRepository;
 use crate::dictionary::{TextReadingCandidates, resolve_text_readings};
 use crate::practice::PracticeRepository;
 use crate::practice::grammar_selection::GrammarSelection;
@@ -167,7 +167,7 @@ pub async fn generate(
     kind: GenerationKind,
     settings: NarrativeSettings,
     patterns: GrammarSelection,
-    queries: &CourseRepository,
+    queries: &MaterialRepository,
     available_words: &[String],
     seed: u64,
     trace: &mut GenerationTrace,

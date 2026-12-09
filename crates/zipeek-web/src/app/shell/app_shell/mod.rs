@@ -64,10 +64,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
     let game_workspace =
         matches!(route.as_ref(), Some(Route::Game { slug }) if slug == "crosswords");
     let practice_setup_workspace = matches!(route.as_ref(), Some(Route::PracticeSetup));
-    let courses_workspace = matches!(
-        route.as_ref(),
-        Some(Route::VocabularyCourse | Route::GrammarCourse | Route::PinyinCourse)
-    );
+    let courses_workspace = matches!(route.as_ref(), Some(Route::Courses));
     let expanded = use_state_eq(|| true);
     let on_drawer_toggle = {
         let expanded = expanded.clone();
@@ -118,25 +115,6 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                 <div class="relative z-10">
                     {props.children.clone()}
                 </div>
-            </div>
-        };
-    }
-    if matches!(
-        route.as_ref(),
-        Some(
-            Route::GrammarLesson { .. }
-                | Route::GrammarExpanded { .. }
-                | Route::GrammarAssessment { .. }
-                | Route::CourseLesson { .. }
-        )
-    ) {
-        return html! {
-            <div data-component="course-lesson-shell" data-shell-mode="course-lesson"
-                class="relative isolate min-h-dvh bg-canvas text-ink">
-                <SessionBackground />
-                <main class="relative z-10 min-h-dvh overflow-y-auto px-4 py-6 sm:px-6 sm:py-10" id="main-content" tabindex="-1" ref={content}>
-                    {props.children.clone()}
-                </main>
             </div>
         };
     }

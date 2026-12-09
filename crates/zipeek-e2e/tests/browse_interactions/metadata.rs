@@ -131,17 +131,10 @@ pub async fn detail_grammar_and_sense_relationship_navigation(
         grammar
             .attr("href")
             .await?
-            .is_some_and(|href| href.contains("/courses/grammar/"))
+            .is_some_and(|href| href.ends_with("#/courses"))
     );
     grammar.click().await?;
-    zipeek_e2e::e2e_ensure!(
-        !driver
-            .query_single("[data-component=main-content]")
-            .await?
-            .text()
-            .await?
-            .contains("not yet authored")
-    );
+    driver.query_single("[data-component='courses-world']").await?;
     ctx.open_route("/browse/65").await?;
     let sense = driver.query_single("[data-dictionary-sense]").await?;
     let outgoing = sense

@@ -1,7 +1,6 @@
 use std::rc::Rc;
 use yew::Reducible;
 
-use crate::word_sets::model::CourseWordSetSource;
 use crate::word_sets::model::UserWordSet;
 use crate::word_sets::model::WordSetId;
 use crate::word_sets::model::find;
@@ -17,14 +16,12 @@ pub struct WordSetsState {
     pub sets: Result<Vec<UserWordSet>, String>,
     pub target: Option<WordSetId>,
     pub feedback: Option<WordSetsFeedback>,
-    pub course_feedback: Option<(CourseWordSetSource, WordSetsFeedback)>,
 }
 
 pub enum WordSetsAction {
     Loaded(Result<Vec<UserWordSet>, String>),
     Select(Option<WordSetId>),
     Feedback(WordSetsFeedback),
-    CourseFeedback(CourseWordSetSource, WordSetsFeedback),
     Committed(Vec<UserWordSet>, String),
     Removed(Vec<UserWordSet>, String),
 }
@@ -42,7 +39,6 @@ impl WordSetsState {
             sets: Err("Loading Word Sets".into()),
             target,
             feedback: None,
-            course_feedback: None,
         }
     }
 }
@@ -68,7 +64,6 @@ impl Reducible for WordSetsState {
                 };
                 next.sets = sets;
                 next.feedback = None;
-                next.course_feedback = None;
             }
             WordSetsAction::Select(target) => {
                 if target.as_ref().is_none_or(|id| {
@@ -81,10 +76,6 @@ impl Reducible for WordSetsState {
             }
             WordSetsAction::Feedback(feedback) => {
                 next.feedback = Some(feedback);
-                next.course_feedback = None;
-            }
-            WordSetsAction::CourseFeedback(source, feedback) => {
-                next.course_feedback = Some((source, feedback));
             }
             WordSetsAction::Committed(sets, message) => {
                 if next
@@ -96,13 +87,11 @@ impl Reducible for WordSetsState {
                 }
                 next.sets = Ok(sets);
                 next.feedback = Some(WordSetsFeedback::Success(message));
-                next.course_feedback = None;
             }
             WordSetsAction::Removed(sets, message) => {
                 next.target = sets.first().map(|set| set.id.clone());
                 next.sets = Ok(sets);
                 next.feedback = Some(WordSetsFeedback::Success(message));
-                next.course_feedback = None;
             }
         }
         next.into()

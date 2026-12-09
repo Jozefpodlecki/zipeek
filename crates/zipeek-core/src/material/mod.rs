@@ -4,6 +4,9 @@ mod derivation;
 mod identity;
 mod sentence;
 mod validated;
+mod world;
+
+pub use world::*;
 
 pub use analysis::{GrammarObservation, SentenceAnalysis, VocabularyObservation};
 pub use collection::{Collection, CollectionError};

@@ -186,6 +186,7 @@ mod tests {
         Ok(())
     }
 }
+pub mod acquisition;
 pub mod learning;
 mod personal_parameters;
 pub mod sentence_bank;

@@ -60,7 +60,7 @@ fn main() {
     let root = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap())
         .join("../zipeek-db-gen/data/grammar");
     let course_root = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap())
-        .join("../zipeek-db-gen/data/courses");
+        .join("../zipeek-db-gen/data/materials");
     let output = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     let mut categories = BTreeMap::new();
     for row in csv::read(&root.join("categories.csv"), &["id", "name", "description"]) {
@@ -136,10 +136,7 @@ fn main() {
     }
     assert_eq!(membership.len(), patterns.len());
     let mut course_categories = BTreeMap::new();
-    for row in csv::read(
-        &course_root.join("grammar_courses.csv"),
-        &["id", "name", "description"],
-    ) {
+    for row in csv::read(&root.join("categories.csv"), &["id", "name", "description"]) {
         let [id, name, description]: [String; 3] = row.try_into().unwrap();
         assert!(
             course_categories
@@ -151,7 +148,7 @@ fn main() {
     let mut lessons = BTreeMap::new();
     let mut course_membership = BTreeMap::new();
     for row in csv::read(
-        &course_root.join("grammar_lessons.csv"),
+        &course_root.join("grammar_teaching.csv"),
         &[
             "id",
             "category_id",

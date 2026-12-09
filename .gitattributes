@@ -1,3 +1,5 @@
+* text=auto eol=lf
+
 /crates/zipeek-db-gen/data/hsk-complete-a66fd30.json -text
 /crates/zipeek-db-gen/data/cedict_ts.u8 -text
 /crates/zipeek-db-gen/data/HSK-LICENSE.txt -text
@@ -19,3 +21,5 @@ crates/zipeek-web/static/hanzi-*.duckdb.gz filter=lfs diff=lfs merge=lfs -text
 
 /crates/zipeek-db-gen/data/hanzi-writer-source/source.json -text
 /crates/zipeek-db-gen/data/hanzi-writer-source/ARPHICPL.TXT -text
+/crates/zipeek-db-gen/data/materials/** -text
+/crates/zipeek-db-gen/data/world/** -text

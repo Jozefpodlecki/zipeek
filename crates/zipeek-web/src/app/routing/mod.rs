@@ -1,4 +1,4 @@
-use crate::courses::authored_grammar_title_for_slug;
+use crate::courses::CoursesPage;
 use crate::dictionary::BrowseDetail;
 
 use yew::*;
@@ -6,14 +6,6 @@ use yew_router::{Routable, prelude::Redirect};
 
 use crate::app::not_found::NotFound;
 use crate::app::stage_transition::{StageAnimation, StageEntrance};
-use crate::courses::AuthoredGrammarLessonPage;
-use crate::courses::CharactersCoursePage;
-use crate::courses::CourseLessonPage;
-use crate::courses::CoursesPage;
-use crate::courses::GrammarAssessmentPage;
-use crate::courses::GrammarExpandedLessonPage;
-use crate::courses::PinyinCoursePage;
-use crate::courses::VocabularyCoursePage;
 use crate::dictionary::Browse;
 use crate::dictionary::BrowseProvider;
 use crate::dictionary::Discover;
@@ -79,22 +71,6 @@ pub enum Route {
     Themes,
     #[at("/courses")]
     Courses,
-    #[at("/courses/grammar")]
-    GrammarCourse,
-    #[at("/courses/vocabulary")]
-    VocabularyCourse,
-    #[at("/courses/characters")]
-    CharactersCourse,
-    #[at("/courses/grammar/topic/:region")]
-    GrammarExpanded { region: usize },
-    #[at("/courses/grammar/assessment/:course")]
-    GrammarAssessment { course: String },
-    #[at("/courses/grammar/:slug")]
-    GrammarLesson { slug: String },
-    #[at("/courses/pinyin")]
-    PinyinCourse,
-    #[at("/courses/pinyin/:lesson")]
-    CourseLesson { lesson: String },
     #[at("/stats")]
     Stats,
     #[at("/settings")]
@@ -175,25 +151,7 @@ pub fn switch(routes: Route) -> Html {
             }
         }
         Route::Themes => html! { <Redirect<Route> to={Route::Settings} /> },
-        Route::Courses => html! { <Redirect<Route> to={Route::VocabularyCourse} /> },
-        Route::GrammarCourse => html! { <CoursesPage /> },
-        Route::CharactersCourse => html! { <CharactersCoursePage /> },
-        Route::VocabularyCourse => {
-            html! { <WordSetsProvider><VocabularyCoursePage /></WordSetsProvider> }
-        }
-        Route::GrammarLesson { slug } => {
-            html! { <AuthoredGrammarLessonPage key={slug.clone()} slug={slug.clone()} /> }
-        }
-        Route::GrammarExpanded { region } => {
-            html! { <GrammarExpandedLessonPage region={region} /> }
-        }
-        Route::GrammarAssessment { course } => {
-            html! { <GrammarAssessmentPage key={course.clone()} course={course.clone()} /> }
-        }
-        Route::PinyinCourse => html! { <PinyinCoursePage /> },
-        Route::CourseLesson { lesson } => html! { <CourseLessonPage
-            lesson={lesson}
-        /> },
+        Route::Courses => html! { <CoursesPage /> },
         Route::Settings => html! { <SettingsPage /> },
         Route::Stats => html! { <StatsPage /> },
         Route::Debug => {
@@ -227,16 +185,6 @@ impl Route {
             Self::Profile => "Profile",
             Self::Themes => "Themes",
             Self::Courses => "Courses",
-            Self::GrammarCourse => "Grammar courses",
-            Self::VocabularyCourse => "Vocabulary courses",
-            Self::CharactersCourse => "Characters & Radicals",
-            Self::PinyinCourse => "Pinyin & Pronunciation",
-            Self::CourseLesson { .. } => "Pinyin lesson",
-            Self::GrammarLesson { slug } => {
-                authored_grammar_title_for_slug(slug).unwrap_or("Grammar lesson")
-            }
-            Self::GrammarExpanded { .. } => "Grammar lesson",
-            Self::GrammarAssessment { .. } => "Grammar assessment",
             Self::Settings => "Settings",
             Self::Stats => "Statistics",
             Self::Debug => "Debug",

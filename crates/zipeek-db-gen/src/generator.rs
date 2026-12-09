@@ -28,6 +28,8 @@ pub enum GeneratorError {
     Grammar(#[from] crate::grammar::GrammarImportError),
     #[error(transparent)]
     ReferenceData(#[from] crate::reference_data::ReferenceDataError),
+    #[error(transparent)]
+    World(#[from] crate::world::WorldImportError),
 }
 
 #[derive(Debug)]
@@ -79,11 +81,10 @@ pub async fn import_primary(
     tracing::info!(?reference_data, "Dictionary reference data imported");
     let grammar = crate::grammar::import_grammar(connection, inputs)?;
     tracing::info!(?grammar, "Grammar catalogue imported");
-    crate::courses::import_courses(connection, inputs)?;
-    tracing::info!("Authored course catalogue imported");
     let (records, summary) = lexical::ingest(&mut compiled, inputs)?;
     tracing::info!(?summary, "Comprehensive source reconciliation complete");
     lexical::import_reconciled(connection, &compiled, inputs, &records, &authored)?;
+    crate::world::validate_vocabulary(connection, inputs)?;
     unicode::import_unicode(connection, inputs).await?;
     let strokes = strokes::import_strokes(connection, inputs)?;
     tracing::info!(strokes, "Hanzi Writer geometry imported");
@@ -94,6 +95,7 @@ pub async fn import_primary(
         "CJK Decomposition corpus and spatial layouts imported"
     );
     lexical::import_difficulty(connection, &compiled.dictionary)?;
+    crate::world::import_world(connection, inputs)?;
     Ok(GenerationSummary {
         ingestion: summary,
         entries: compiled.dictionary.entries.len(),

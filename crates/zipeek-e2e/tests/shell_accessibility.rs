@@ -24,8 +24,7 @@ async fn navigation_titles_follow_routes(ctx: ScenarioContext) -> HarnessResult<
         ("/settings", "Settings"),
         ("/browse", "Browse"),
         ("/practice", "Practice"),
-        ("/courses/vocabulary", "Vocabulary courses"),
-        ("/courses/grammar", "Grammar courses"),
+        ("/courses", "Courses"),
     ] {
         page_objects::navigation::visit(driver, path).await?;
         page_objects::navigation::wait_for_title(driver, label).await?;

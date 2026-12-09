@@ -19,7 +19,7 @@ impl Area {
             Self::Practice => path.starts_with("/practice/"),
             Self::Learning => {
                 path.starts_with("/games/")
-                    || path.starts_with("/courses/")
+                    || path == "/courses"
                     || matches!(path, "/write-hanzi" | "/recognize-hanzi" | "/sentences")
             }
             Self::Core => !Self::Practice.includes(path) && !Self::Learning.includes(path),

@@ -308,6 +308,27 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    pub async fn material_acquisitions(
+        &self,
+        operation: zipeek_db::acquisition::AcquisitionOperation,
+    ) -> Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(zipeek_db::wasm::PersonalMaterialAcquisitions::new(
+                self.personal_database()?,
+            )
+            .execute(operation)
+            .await?);
+        }
+        self.0
+            .native()?
+            .execute::<commands::MaterialAcquisitionsCommand>(
+                &commands::MaterialAcquisitionsArguments { operation },
+            )
+            .await
+            .map_err(ServiceError::from)
+    }
+
     pub async fn reset_personal_data(&self) -> Result<(), ServiceError> {
         self.0
             .native()?

@@ -7,7 +7,7 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::courses::use_course_repository;
+use crate::courses::use_material_repository;
 use crate::practice::generated as practice_generated;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::ExerciseConfiguration;
@@ -28,7 +28,7 @@ pub fn use_exercise_generation(
     let cap_native_image = use_native_image();
     let cap_preferences = use_preferences_service();
     let word_queries = use_practice_repository();
-    let courses = use_course_repository();
+    let courses = use_material_repository();
     let preferences = cap_preferences.clone();
     let store = use_practice_session_store();
     let image = cap_native_image.clone();

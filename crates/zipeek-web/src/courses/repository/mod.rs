@@ -1,27 +1,31 @@
-mod characters;
 mod grammar;
-mod pinyin;
+mod world;
 
-pub use characters::*;
 pub use grammar::*;
-pub use pinyin::*;
+pub use world::*;
 
 use crate::platform::database::queries::Database;
 
 #[derive(Clone, PartialEq)]
-pub struct CourseRepository(Database);
+pub struct MaterialRepository(Database);
 
-impl CourseRepository {
+impl MaterialRepository {
     pub fn new(database: &Database) -> Self {
         Self(database.clone())
     }
 }
 
 #[yew::hook]
-pub fn use_course_repository() -> CourseRepository {
+pub fn use_material_repository() -> MaterialRepository {
     let dictionary = crate::platform::database::hooks::use_dictionary();
     let database = dictionary
         .database()
-        .expect("CourseRepository requires a ready DatabaseBoundary");
-    CourseRepository::new(&database)
+        .expect("MaterialRepository requires a ready DatabaseBoundary");
+    MaterialRepository::new(&database)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
+pub struct MaterialRadical {
+    pub radical_number: i32,
+    pub radical_glyph: String,
 }

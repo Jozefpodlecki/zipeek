@@ -43,11 +43,9 @@ This is a Practice **source eligibility requirement**, not a minimum size for cr
 
 The proposed `/stats` route reports per-word/Hanzi evidence transparently: qualifying encounters, distinct sessions, distinct active days, per-skill measured/needs-evidence/needs-review status, category and HSK association, and relevant grammar points. Expose why an item is not proficient; do not show only an unexplained percentage. A character's observed skill state and a word's observed skill state must remain distinguishable. Current does not implement this route or its durable backing ledger.
 
-## Grammar learning and irreversible completion
+## Material acquisition and grammar evidence
 
-The future [Courses mosaic](../courses/courses-mosaic.md) is built against the **HSK grammar syllabus**, with an explicit mapping from each authoritative grammar point to taught course, questions, assessments and stable IDs. Do not assert complete official coverage before item-by-item verification. Courses use authored explanations, worked examples, guided exercises (image-to-Hanzi, Hanzi writing, Character Builder, Sentence Builder and word-bank Sentence Transformation), and individually scored grammar-point assessments.
-
-Instruction may intentionally reveal an answer, e.g. a Sentence Builder's correct-sentence label with playable audio below the builder. Such scaffolding is **not equivalent to a correct independent assessment**. Per-point assessment requires at least five scored questions and 80% in one attempt by default, as specified in the Courses contract. Passing every required point makes **course completion permanent** and reveals that course's large mosaic region. Vocabulary proficiency remains dynamic and separately determines small vocabulary-region opacity; grammar-point completion never implicitly marks associated words known.
+[Courses](../courses/unified-world.md) discovers and acquires database-backed material sets. Ownership does not certify grammar knowledge, complete a course or reveal a proficiency mosaic. Practice and independently assessed evidence retain their own responsibilities. Draft teaching examples do not establish official HSK syllabus coverage or assessment validity.
 
 ## Storage/privacy gates
 

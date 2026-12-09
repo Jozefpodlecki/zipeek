@@ -126,7 +126,6 @@ fn entry_boundary(props: &EntryProps) -> Html {
             PREFERENCES_KEY,
             "zipeek.user_word_sets.v1",
             "zipeek.excluded_words",
-            "zipeek.courses.progress.v1",
         ]
         .iter()
         .any(|key| storage.get_item(key).ok().flatten().is_some())

@@ -122,6 +122,7 @@ pub struct AppNotifications {
     pub configuration: Notifications,
     pub navigation: Notifications,
     pub word_sets: Notifications,
+    pub materials: Notifications,
     pub recording: Notifications,
     pub sessions: Notifications,
     pub external_sessions: Notifications,

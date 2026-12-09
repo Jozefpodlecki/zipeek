@@ -3,7 +3,6 @@
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
 
-pub mod curriculum;
 pub mod grammar;
 pub mod knowledge;
 pub mod writing;

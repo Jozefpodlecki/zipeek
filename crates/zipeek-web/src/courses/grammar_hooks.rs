@@ -1,5 +1,5 @@
 use crate::courses::GrammarPatternRow;
-use crate::courses::use_course_repository;
+use crate::courses::use_material_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
@@ -8,7 +8,7 @@ pub fn use_grammar_catalogue() -> (
     UseStateHandle<Option<Result<Vec<GrammarPatternRow>, String>>>,
     UseStateHandle<u32>,
 ) {
-    let service = use_course_repository();
+    let service = use_material_repository();
     let catalogue = use_state(|| None::<Result<Vec<GrammarPatternRow>, String>>);
     let retry = use_state(|| 0_u32);
     {

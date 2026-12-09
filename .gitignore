@@ -19,7 +19,10 @@ hanzi-*.duckdb
 /crates/zipeek-web/index.desktop.html
 /crates/zipeek-web/index.web.html
 /crates/zipeek-db-gen/data/hanzi-writer-source/cache.git/
-/crates/zipeek-db-gen/data/
+/crates/zipeek-db-gen/data/*
+!/crates/zipeek-db-gen/data/MANIFEST.toml
+!/crates/zipeek-db-gen/data/materials/
+!/crates/zipeek-db-gen/data/world/
 /crates/zipeek-web/static/vendor/
 /crates/zipeek-web/static/pedagogy-worker/
 /crates/zipeek-web/static/hanzi-strokes/

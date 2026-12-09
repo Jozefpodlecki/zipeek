@@ -76,20 +76,10 @@ impl WordSetsController {
                 )));
                 return;
             };
-            let course_source = match &command {
-                WordSetsCommand::CreateFromCourse { source, .. } => Some(source.clone()),
-                _ => None,
-            };
             let mut next = existing.clone();
             let mutation = match command {
                 WordSetsCommand::Create(name) => word_sets::create(&mut next, &name)
                     .map(|_| ("Word Set created".to_owned(), false, None)),
-                WordSetsCommand::CreateFromCourse {
-                    name,
-                    word_ids,
-                    source,
-                } => word_sets::create_from_course(&mut next, &name, &word_ids, source)
-                    .map(|_| ("Course Word Set created".to_owned(), false, None)),
                 WordSetsCommand::Rename(name) => state
                     .target
                     .as_ref()
@@ -126,14 +116,7 @@ impl WordSetsController {
             let (message, invalidate, changed_id) = match mutation {
                 Ok(result) => result,
                 Err(error) => {
-                    if let Some(source) = course_source {
-                        state.dispatch(WordSetsAction::CourseFeedback(
-                            source,
-                            WordSetsFeedback::Error(error),
-                        ));
-                    } else {
-                        state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
-                    }
+                    state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
                     return;
                 }
             };
@@ -168,12 +151,6 @@ impl WordSetsController {
                                 }
                             }
                             state.dispatch(WordSetsAction::Committed(next, message.clone()));
-                            if let Some(source) = course_source {
-                                state.dispatch(WordSetsAction::CourseFeedback(
-                                    source,
-                                    WordSetsFeedback::Success(message),
-                                ));
-                            }
                         }
                     }
                     Err(error) => {
@@ -183,15 +160,7 @@ impl WordSetsController {
                             return;
                         }
                         state.dispatch(WordSetsAction::Loaded(refreshed));
-                        if let Some(source) = course_source {
-                            state.dispatch(WordSetsAction::CourseFeedback(
-                                source,
-                                WordSetsFeedback::Error(error),
-                            ));
-                        } else {
-                            state
-                                .dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
-                        }
+                        state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
                     }
                 }
                 operations.borrow_mut().finish_mutation();

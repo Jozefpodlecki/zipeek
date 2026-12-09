@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 pub const SCHEMA_SQL: &str = include_str!("schema.sql");
-pub const DICTIONARY_SCHEMA_VERSION: u32 = 5;
+pub const DICTIONARY_SCHEMA_VERSION: u32 = 6;
 
 const REQUIRED_TABLES: &[&str] = &[
     "categories",
@@ -13,11 +13,6 @@ const REQUIRED_TABLES: &[&str] = &[
     "character_stroke_counts",
     "character_stroke_references",
     "characters",
-    "course_lesson_examples",
-    "course_lesson_grammar",
-    "course_lessons",
-    "course_modules",
-    "courses",
     "data_sources",
     "dictionary_schema",
     "difficulty_assessment_values",
@@ -35,6 +30,7 @@ const REQUIRED_TABLES: &[&str] = &[
     "grammar_pattern_categories",
     "grammar_pattern_relations",
     "grammar_patterns",
+    "grammar_teaching",
     "hanzi_build_layouts",
     "lexical_authored_entries",
     "lexical_classifiers",
@@ -57,13 +53,24 @@ const REQUIRED_TABLES: &[&str] = &[
     "lexical_source_references",
     "lexical_source_resolutions",
     "lexical_source_snapshots",
+    "material_character_members",
+    "material_grammar_members",
+    "material_pinyin_members",
+    "material_radical_members",
+    "material_sets",
+    "material_vocabulary_members",
     "parts_of_speech",
+    "pinyin_examples",
+    "pinyin_items",
     "pinyin_syllable_candidates",
     "radical_forms",
     "radicals",
     "word_characters",
     "word_search_documents",
     "word_search_keys",
+    "world_feature_sets",
+    "world_features",
+    "world_regions",
 ];
 
 // Contract for the columns used by the shared lexical and search projections.

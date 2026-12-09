@@ -81,14 +81,46 @@ impl Fixture {
                 "grammar/pattern_categories.csv",
             ),
             ("grammar-relations", "grammar/relations.csv"),
-            ("course-catalogue", "courses/catalogue.csv"),
-            ("course-pinyin-modules", "courses/pinyin_modules.csv"),
-            ("course-pinyin-lessons", "courses/pinyin_lessons.csv"),
-            ("course-pinyin-examples", "courses/pinyin_examples.csv"),
-            ("course-grammar-modules", "courses/grammar_courses.csv"),
-            ("course-grammar-lessons", "courses/grammar_lessons.csv"),
+            ("world-feature-sets", "world/feature_sets.csv"),
+            ("world-features", "world/features.csv"),
+            ("world-regions", "world/regions.csv"),
+            ("materials-characters", "materials/characters.csv"),
+            ("materials-grammar", "materials/grammar.csv"),
+            (
+                "materials-grammar-teaching",
+                "materials/grammar_teaching.csv",
+            ),
+            ("materials-pinyin", "materials/pinyin.csv"),
+            ("materials-pinyin-examples", "materials/pinyin_examples.csv"),
+            ("materials-pinyin-items", "materials/pinyin_items.csv"),
+            ("materials-radicals", "materials/radicals.csv"),
+            ("materials-sets", "materials/sets.csv"),
+            ("materials-vocabulary", "materials/vocabulary.csv"),
         ] {
             stage_file(&data.join(path), &root.join(path))?;
+            if path.starts_with("materials/") || name == "world-feature-sets" {
+                let file = root.join(path);
+                let text = fs::read_to_string(&file)?;
+                let filtered = if matches!(
+                    name,
+                    "materials-vocabulary" | "materials-characters" | "materials-radicals" | "world-feature-sets"
+                ) {
+                    format!("{}\n", text.lines().next().ok_or("Missing header")?)
+                } else if name == "materials-sets" {
+                    text.lines()
+                        .filter(|line| {
+                            !line.starts_with("vocabulary-")
+                                && !line.starts_with("characters-")
+                                && !line.starts_with("radicals-")
+                        })
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                        + "\n"
+                } else {
+                    text
+                };
+                fs::write(file, filtered)?;
+            }
             add_input(&mut manifest, &root, name, path, false, "NOTICE.txt")?;
         }
 

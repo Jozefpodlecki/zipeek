@@ -1,0 +1,316 @@
+id,kind,title,description,display_order
+vocabulary-001,vocabulary,Everyday actions,Daily life: everyday actions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,1
+vocabulary-002,vocabulary,Family and kinship,People and relationships: family and kinship. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,2
+vocabulary-003,vocabulary,Time and dates,Time and scheduling: time and dates. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,3
+vocabulary-004,vocabulary,Places and travel,Places and transport: places and travel. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,4
+vocabulary-005,vocabulary,General activities and verbs,Vocabulary by word class: general activities and verbs. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,5
+vocabulary-006,vocabulary,Personal identity,People and relationships: personal identity. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,6
+vocabulary-007,vocabulary,Social roles,People and relationships: social roles. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,7
+vocabulary-008,vocabulary,Relationships and marriage,People and relationships: relationships and marriage. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,8
+vocabulary-009,vocabulary,Speaking and listening,Communication: speaking and listening. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,9
+vocabulary-010,vocabulary,Questions and answers,Communication: questions and answers. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,10
+vocabulary-011,vocabulary,Reading and writing,Communication: reading and writing. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,11
+vocabulary-012,vocabulary,Language and translation,Communication: language and translation. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,12
+vocabulary-013,vocabulary,Messages and media,Communication: messages and media. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,13
+vocabulary-014,vocabulary,Schools and classrooms,Education: schools and classrooms. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,14
+vocabulary-015,vocabulary,Study and knowledge,Education: study and knowledge. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,15
+vocabulary-016,vocabulary,Tests and achievement,Education: tests and achievement. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,16
+vocabulary-017,vocabulary,Research and discovery,Education: research and discovery. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,17
+vocabulary-018,vocabulary,Teaching and explanation,Education: teaching and explanation. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,18
+vocabulary-019,vocabulary,Rooms and buildings,Home and objects: rooms and buildings. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,19
+vocabulary-020,vocabulary,Furniture and furnishings,Home and objects: furniture and furnishings. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,20
+vocabulary-021,vocabulary,Objects and general nouns,Vocabulary by word class: objects and general nouns. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,21
+vocabulary-022,vocabulary,Cleaning and repairs,Home and objects: cleaning and repairs. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,22
+vocabulary-023,vocabulary,Abstract concepts and states,Vocabulary by word class: abstract concepts and states. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,23
+vocabulary-024,vocabulary,Meals and dining,Food and drink: meals and dining. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,24
+vocabulary-025,vocabulary,Fruits and vegetables,Food and drink: fruits and vegetables. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,25
+vocabulary-026,vocabulary,Grains and staple foods,Food and drink: grains and staple foods. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,26
+vocabulary-027,vocabulary,Meat and seafood,Food and drink: meat and seafood. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,27
+vocabulary-028,vocabulary,Cooking and flavors,Food and drink: cooking and flavors. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,28
+vocabulary-029,vocabulary,Body parts,Health and body: body parts. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,29
+vocabulary-030,vocabulary,Illness and symptoms,Health and body: illness and symptoms. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,30
+vocabulary-031,vocabulary,Medical care,Health and body: medical care. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,31
+vocabulary-032,vocabulary,Fitness and exercise,Health and body: fitness and exercise. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,32
+vocabulary-033,vocabulary,Hygiene and wellbeing,Health and body: hygiene and wellbeing. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,33
+vocabulary-034,vocabulary,Garments,Clothing and appearance: garments. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,34
+vocabulary-035,vocabulary,Shoes and accessories,Clothing and appearance: shoes and accessories. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,35
+vocabulary-036,vocabulary,Colors and patterns,Clothing and appearance: colors and patterns. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,36
+vocabulary-037,vocabulary,Beauty and grooming,Clothing and appearance: beauty and grooming. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,37
+vocabulary-038,vocabulary,Materials and fabrics,Clothing and appearance: materials and fabrics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,38
+vocabulary-039,vocabulary,Vehicles and roads,Transport and movement: vehicles and roads. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,39
+vocabulary-040,vocabulary,Public transport,Transport and movement: public transport. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,40
+vocabulary-041,vocabulary,Navigation and direction,Transport and movement: navigation and direction. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,41
+vocabulary-042,vocabulary,Travel services,Transport and movement: travel services. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,42
+vocabulary-043,vocabulary,Movement and general actions,Vocabulary by word class: movement and general actions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,43
+vocabulary-044,vocabulary,Countries and cities,Places and geography: countries and cities. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,44
+vocabulary-045,vocabulary,Public places,Places and geography: public places. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,45
+vocabulary-046,vocabulary,Landforms and terrain,Places and geography: landforms and terrain. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,46
+vocabulary-047,vocabulary,Water and waterways,Places and geography: water and waterways. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,47
+vocabulary-048,vocabulary,Infrastructure and facilities,Places and geography: infrastructure and facilities. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,48
+vocabulary-049,vocabulary,Wild animals,Nature and animals: wild animals. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,49
+vocabulary-050,vocabulary,Birds and insects,Nature and animals: birds and insects. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,50
+vocabulary-051,vocabulary,Plants and flowers,Nature and animals: plants and flowers. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,51
+vocabulary-052,vocabulary,Weather and seasons,Nature and animals: weather and seasons. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,52
+vocabulary-053,vocabulary,Environment and ecology,Nature and animals: environment and ecology. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,53
+vocabulary-054,vocabulary,Numbers and counting,Time and quantity: numbers and counting. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,54
+vocabulary-055,vocabulary,Measurement and size,Time and quantity: measurement and size. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,55
+vocabulary-056,vocabulary,Frequency and duration,Time and quantity: frequency and duration. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,56
+vocabulary-057,vocabulary,Sequence and order,Time and quantity: sequence and order. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,57
+vocabulary-058,vocabulary,Amount and proportion,Time and quantity: amount and proportion. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,58
+vocabulary-059,vocabulary,Money and payments,Money and trade: money and payments. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,59
+vocabulary-060,vocabulary,Shopping and retail,Money and trade: shopping and retail. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,60
+vocabulary-061,vocabulary,Banking and finance,Money and trade: banking and finance. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,61
+vocabulary-062,vocabulary,Business and markets,Money and trade: business and markets. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,62
+vocabulary-063,vocabulary,Contracts and ownership,Money and trade: contracts and ownership. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,63
+vocabulary-064,vocabulary,Jobs and occupations,Work and professions: jobs and occupations. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,64
+vocabulary-065,vocabulary,Offices and administration,Work and professions: offices and administration. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,65
+vocabulary-066,vocabulary,Industry and production,Work and professions: industry and production. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,66
+vocabulary-067,vocabulary,Farming and agriculture,Work and professions: farming and agriculture. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,67
+vocabulary-068,vocabulary,Services and hospitality,Work and professions: services and hospitality. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,68
+vocabulary-069,vocabulary,Computers and software,Technology and science: computers and software. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,69
+vocabulary-070,vocabulary,Phones and electronics,Technology and science: phones and electronics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,70
+vocabulary-071,vocabulary,Engineering and mechanics,Technology and science: engineering and mechanics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,71
+vocabulary-072,vocabulary,Physics and chemistry,Technology and science: physics and chemistry. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,72
+vocabulary-073,vocabulary,Mathematics and data,Technology and science: mathematics and data. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,73
+vocabulary-074,vocabulary,Government and politics,Society and governance: government and politics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,74
+vocabulary-075,vocabulary,Law and justice,Society and governance: law and justice. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,75
+vocabulary-076,vocabulary,Community and public life,Society and governance: community and public life. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,76
+vocabulary-077,vocabulary,Institutions and organizations,Vocabulary by word class: institutions and organizations. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,77
+vocabulary-078,vocabulary,History and heritage,Society and governance: history and heritage. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,78
+vocabulary-079,vocabulary,Music and performance,Arts and culture: music and performance. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,79
+vocabulary-080,vocabulary,Film and television,Arts and culture: film and television. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,80
+vocabulary-081,vocabulary,Visual arts and design,Arts and culture: visual arts and design. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,81
+vocabulary-082,vocabulary,Literature and stories,Arts and culture: literature and stories. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,82
+vocabulary-083,vocabulary,Festivals and customs,Arts and culture: festivals and customs. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,83
+vocabulary-084,vocabulary,Happiness and enjoyment,Emotions and character: happiness and enjoyment. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,84
+vocabulary-085,vocabulary,Fear and worry,Emotions and character: fear and worry. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,85
+vocabulary-086,vocabulary,Anger and conflict,Emotions and character: anger and conflict. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,86
+vocabulary-087,vocabulary,Love and care,Emotions and character: love and care. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,87
+vocabulary-088,vocabulary,Personality and attitude,Emotions and character: personality and attitude. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,88
+vocabulary-089,vocabulary,Beliefs and opinions,Thinking and reasoning: beliefs and opinions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,89
+vocabulary-090,vocabulary,Decisions and plans,Thinking and reasoning: decisions and plans. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,90
+vocabulary-091,vocabulary,Causes and results,Thinking and reasoning: causes and results. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,91
+vocabulary-092,vocabulary,Truth and evidence,Thinking and reasoning: truth and evidence. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,92
+vocabulary-093,vocabulary,Possibility and necessity,Thinking and reasoning: possibility and necessity. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,93
+vocabulary-094,vocabulary,Pronouns and reference,Language structures: pronouns and reference. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,94
+vocabulary-095,vocabulary,Connectors and conjunctions,Language structures: connectors and conjunctions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,95
+vocabulary-096,vocabulary,Negation and modality,Language structures: negation and modality. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,96
+vocabulary-097,vocabulary,Prepositions and particles,Language structures: prepositions and particles. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,97
+vocabulary-098,vocabulary,Qualities and adjectives,Vocabulary by word class: qualities and adjectives. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,98
+vocabulary-099,vocabulary,Requests and politeness,Language structures: requests and politeness. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,99
+vocabulary-100,vocabulary,Emphasis and discourse,Language structures: emphasis and discourse. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,100
+grammar-001,grammar,Basic Sentence Structure,"Build simple statements, negatives and yes/no questions in Mandarin.",101
+grammar-002,grammar,"Time, Place & Everyday Actions",Place time and locations naturally in Mandarin statements and questions.,102
+grammar-003,grammar,"Possession, Existence & Quantities","Express what someone has, what exists, and ask about counts using classifiers.",103
+grammar-004,grammar,Descriptions & Comparisons,"Describe everyday qualities, negate descriptions, express excess and compare two things.",104
+grammar-005,grammar,"Wants, Abilities & Polite Requests","Express intentions, wants, learned abilities, practical possibility, and permission.",105
+grammar-006,grammar,Aspect: completed events,Talk about completed events and changes of situation.,106
+grammar-007,grammar,Experience and ongoing states,"Differentiate experience, duration and continuing situations.",107
+grammar-008,grammar,Duration and frequency,"Describe how long, how often and when an event occurs.",108
+grammar-009,grammar,Location and existence,"Describe locations, the presence of things and movement to a place.",109
+grammar-010,grammar,Direction and movement,Combine motion verbs with direction and destination.,110
+grammar-011,grammar,Result complements,Express the result of an action using verb complements.,111
+grammar-012,grammar,Possibility complements,Express whether a result or direction is achievable.,112
+grammar-013,grammar,Degree and manner complements,Explain how an action is performed and to what degree.,113
+grammar-014,grammar,The 把 construction,Use 把 to emphasize handling an identifiable object.,114
+grammar-015,grammar,Passive constructions,Describe affected participants and express passive meanings.,115
+grammar-016,grammar,Noun modification and 的,Build more complex noun phrases with modifiers and relative clauses.,116
+grammar-017,grammar,Topic and emphasis,Organize information around topics and focus.,117
+grammar-018,grammar,Conditionals and cause,"Connect causes, conditions and consequences.",118
+grammar-019,grammar,Contrast and concession,Express contrasts and unexpected relationships between clauses.,119
+grammar-020,grammar,Sequence and complex actions,Connect events in temporal or logical order.,120
+grammar-021,grammar,Serial-verb sequences,"Learn serial-verb sequences through explanations, examples and guided practice.",121
+grammar-022,grammar,Pivotal constructions with 让 and 请,"Learn pivotal constructions with 让 and 请 through explanations, examples and guided practice.",122
+grammar-023,grammar,Directional complements: compound forms,"Learn directional complements: compound forms through explanations, examples and guided practice.",123
+grammar-024,grammar,Result complements: advanced usage,"Learn result complements: advanced usage through explanations, examples and guided practice.",124
+grammar-025,grammar,Potential complements: extended patterns,"Learn potential complements: extended patterns through explanations, examples and guided practice.",125
+grammar-026,grammar,Quantifying events and actions,"Learn quantifying events and actions through explanations, examples and guided practice.",126
+grammar-027,grammar,Verb reduplication,"Learn verb reduplication through explanations, examples and guided practice.",127
+grammar-028,grammar,Adjective reduplication,"Learn adjective reduplication through explanations, examples and guided practice.",128
+grammar-029,grammar,Existential sentences with 着,"Learn existential sentences with 着 through explanations, examples and guided practice.",129
+grammar-030,grammar,Existential sentences with 有,"Learn existential sentences with 有 through explanations, examples and guided practice.",130
+grammar-031,grammar,Comparison with 没有,"Learn comparison with 没有 through explanations, examples and guided practice.",131
+grammar-032,grammar,Comparison with 一样,"Learn comparison with 一样 through explanations, examples and guided practice.",132
+grammar-033,grammar,Comparison with 越来越,"Learn comparison with 越来越 through explanations, examples and guided practice.",133
+grammar-034,grammar,Comparison with 越 ... 越 ...,"Learn comparison with 越 ... 越 ... through explanations, examples and guided practice.",134
+grammar-035,grammar,Comparison of quantities,"Learn comparison of quantities through explanations, examples and guided practice.",135
+grammar-036,grammar,Expressing approximate numbers,"Learn expressing approximate numbers through explanations, examples and guided practice.",136
+grammar-037,grammar,Fractions and percentages,"Learn fractions and percentages through explanations, examples and guided practice.",137
+grammar-038,grammar,Numbers and measurements,"Learn numbers and measurements through explanations, examples and guided practice.",138
+grammar-039,grammar,Classifiers for people and objects,"Learn classifiers for people and objects through explanations, examples and guided practice.",139
+grammar-040,grammar,Verb measure words,"Learn verb measure words through explanations, examples and guided practice.",140
+grammar-041,grammar,Demonstratives and deixis,"Learn demonstratives and deixis through explanations, examples and guided practice.",141
+grammar-042,grammar,Interrogative pronouns,"Learn interrogative pronouns through explanations, examples and guided practice.",142
+grammar-043,grammar,Indefinite pronouns,"Learn indefinite pronouns through explanations, examples and guided practice.",143
+grammar-044,grammar,Reflexives and reciprocity,"Learn reflexives and reciprocity through explanations, examples and guided practice.",144
+grammar-045,grammar,Noun phrase coordination,"Learn noun phrase coordination through explanations, examples and guided practice.",145
+grammar-046,grammar,Complex prepositional phrases,"Learn complex prepositional phrases through explanations, examples and guided practice.",146
+grammar-047,grammar,Temporal connectors,"Learn temporal connectors through explanations, examples and guided practice.",147
+grammar-048,grammar,Spatial and direction locatives,"Learn spatial and direction locatives through explanations, examples and guided practice.",148
+grammar-049,grammar,Relative time and sequence,"Learn relative time and sequence through explanations, examples and guided practice.",149
+grammar-050,grammar,Aspect in extended narratives,"Learn aspect in extended narratives through explanations, examples and guided practice.",150
+grammar-051,grammar,Aspect with duration,"Learn aspect with duration through explanations, examples and guided practice.",151
+grammar-052,grammar,Experiential aspect variations,"Learn experiential aspect variations through explanations, examples and guided practice.",152
+grammar-053,grammar,Negation in complex sentences,"Learn negation in complex sentences through explanations, examples and guided practice.",153
+grammar-054,grammar,Modal verbs: obligation,"Learn modal verbs: obligation through explanations, examples and guided practice.",154
+grammar-055,grammar,Modal verbs: probability,"Learn modal verbs: probability through explanations, examples and guided practice.",155
+grammar-056,grammar,Epistemic and deontic modality,"Learn epistemic and deontic modality through explanations, examples and guided practice.",156
+grammar-057,grammar,Choice and alternative questions,"Learn choice and alternative questions through explanations, examples and guided practice.",157
+grammar-058,grammar,Rhetorical questions,"Learn rhetorical questions through explanations, examples and guided practice.",158
+grammar-059,grammar,A-not-A questions,"Learn a-not-a questions through explanations, examples and guided practice.",159
+grammar-060,grammar,Embedded questions,"Learn embedded questions through explanations, examples and guided practice.",160
+grammar-061,grammar,Requests and imperatives,"Learn requests and imperatives through explanations, examples and guided practice.",161
+grammar-062,grammar,Suggestions and invitations,"Learn suggestions and invitations through explanations, examples and guided practice.",162
+grammar-063,grammar,Polite refusal and mitigation,"Learn polite refusal and mitigation through explanations, examples and guided practice.",163
+grammar-064,grammar,Sentential particles 吧 and 呢,"Learn sentential particles 吧 and 呢 through explanations, examples and guided practice.",164
+grammar-065,grammar,Sentential particles 啊 and 呀,"Learn sentential particles 啊 and 呀 through explanations, examples and guided practice.",165
+grammar-066,grammar,Emphatic and explanatory particles,"Learn emphatic and explanatory particles through explanations, examples and guided practice.",166
+grammar-067,grammar,Sentence-final 了: nuances,"Learn sentence-final 了: nuances through explanations, examples and guided practice.",167
+grammar-068,grammar,Discourse functions of 是,"Learn discourse functions of 是 through explanations, examples and guided practice.",168
+grammar-069,grammar,Existential and presentational clauses,"Learn existential and presentational clauses through explanations, examples and guided practice.",169
+grammar-070,grammar,Topic chains in discourse,"Learn topic chains in discourse through explanations, examples and guided practice.",170
+grammar-071,grammar,Focus and contrast structures,"Learn focus and contrast structures through explanations, examples and guided practice.",171
+grammar-072,grammar,Cleft and pseudo-cleft structures,"Learn cleft and pseudo-cleft structures through explanations, examples and guided practice.",172
+grammar-073,grammar,Reported speech,"Learn reported speech through explanations, examples and guided practice.",173
+grammar-074,grammar,Quoting and evidentiality,"Learn quoting and evidentiality through explanations, examples and guided practice.",174
+grammar-075,grammar,Purposes and intentions,"Learn purposes and intentions through explanations, examples and guided practice.",175
+grammar-076,grammar,Results and consequences,"Learn results and consequences through explanations, examples and guided practice.",176
+grammar-077,grammar,Causatives and agency,"Learn causatives and agency through explanations, examples and guided practice.",177
+grammar-078,grammar,Passive alternatives and affectedness,"Learn passive alternatives and affectedness through explanations, examples and guided practice.",178
+grammar-079,grammar,把 with multiple complements,"Learn 把 with multiple complements through explanations, examples and guided practice.",179
+grammar-080,grammar,Giving and transfer constructions,"Learn giving and transfer constructions through explanations, examples and guided practice.",180
+grammar-081,grammar,Benefactive constructions,"Learn benefactive constructions through explanations, examples and guided practice.",181
+grammar-082,grammar,Comitative and instrumental phrases,"Learn comitative and instrumental phrases through explanations, examples and guided practice.",182
+grammar-083,grammar,Comparison of alternatives,"Learn comparison of alternatives through explanations, examples and guided practice.",183
+grammar-084,grammar,Paired conjunctions,"Learn paired conjunctions through explanations, examples and guided practice.",184
+grammar-085,grammar,Concessive conditions,"Learn concessive conditions through explanations, examples and guided practice.",185
+grammar-086,grammar,Counterfactual scenarios,"Learn counterfactual scenarios through explanations, examples and guided practice.",186
+grammar-087,grammar,Hypothetical reasoning,"Learn hypothetical reasoning through explanations, examples and guided practice.",187
+grammar-088,grammar,Logical relations in argument,"Learn logical relations in argument through explanations, examples and guided practice.",188
+grammar-089,grammar,Formal written connectors,"Learn formal written connectors through explanations, examples and guided practice.",189
+grammar-090,grammar,Formal noun modification,"Learn formal noun modification through explanations, examples and guided practice.",190
+grammar-091,grammar,Nominalization and abstractions,"Learn nominalization and abstractions through explanations, examples and guided practice.",191
+grammar-092,grammar,Economy and ellipsis,"Learn economy and ellipsis through explanations, examples and guided practice.",192
+grammar-093,grammar,Cohesion and reference,"Learn cohesion and reference through explanations, examples and guided practice.",193
+grammar-094,grammar,Information sequencing,"Learn information sequencing through explanations, examples and guided practice.",194
+grammar-095,grammar,Pragmatics: politeness and stance,"Learn pragmatics: politeness and stance through explanations, examples and guided practice.",195
+grammar-096,grammar,Pragmatics: emphasis and implication,"Learn pragmatics: emphasis and implication through explanations, examples and guided practice.",196
+grammar-097,grammar,Register and formality,"Learn register and formality through explanations, examples and guided practice.",197
+grammar-098,grammar,Integrated narrative structures,"Learn integrated narrative structures through explanations, examples and guided practice.",198
+grammar-099,grammar,Integrated argumentative structures,"Learn integrated argumentative structures through explanations, examples and guided practice.",199
+grammar-100,grammar,Grammar consolidation and review,"Learn grammar consolidation and review through explanations, examples and guided practice.",200
+characters-radical-001,character,Characters with 一 radical,Grouped by the primary Unicode kRSUnicode radical classification.,201
+characters-radical-004,character,Characters with 丿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,202
+characters-radical-008,character,Characters with 亠 radical,Grouped by the primary Unicode kRSUnicode radical classification.,203
+characters-radical-009,character,Characters with 人 radical,Grouped by the primary Unicode kRSUnicode radical classification.,204
+characters-radical-010,character,Characters with 儿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,205
+characters-radical-012,character,Characters with 八 radical,Grouped by the primary Unicode kRSUnicode radical classification.,206
+characters-radical-015,character,Characters with 冫 radical,Grouped by the primary Unicode kRSUnicode radical classification.,207
+characters-radical-018,character,Characters with 刀 radical,Grouped by the primary Unicode kRSUnicode radical classification.,208
+characters-radical-019,character,Characters with 力 radical,Grouped by the primary Unicode kRSUnicode radical classification.,209
+characters-radical-024,character,Characters with 十 radical,Grouped by the primary Unicode kRSUnicode radical classification.,210
+characters-radical-027,character,Characters with 厂 radical,Grouped by the primary Unicode kRSUnicode radical classification.,211
+characters-radical-029,character,Characters with 又 radical,Grouped by the primary Unicode kRSUnicode radical classification.,212
+characters-radical-030,character,Characters with 口 radical,Grouped by the primary Unicode kRSUnicode radical classification.,213
+characters-radical-031,character,Characters with 囗 radical,Grouped by the primary Unicode kRSUnicode radical classification.,214
+characters-radical-032,character,Characters with 土 radical,Grouped by the primary Unicode kRSUnicode radical classification.,215
+characters-radical-037,character,Characters with 大 radical,Grouped by the primary Unicode kRSUnicode radical classification.,216
+characters-radical-038,character,Characters with 女 radical,Grouped by the primary Unicode kRSUnicode radical classification.,217
+characters-radical-039,character,Characters with 子 radical,Grouped by the primary Unicode kRSUnicode radical classification.,218
+characters-radical-040,character,Characters with 宀 radical,Grouped by the primary Unicode kRSUnicode radical classification.,219
+characters-radical-041,character,Characters with 寸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,220
+characters-radical-044,character,Characters with 尸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,221
+characters-radical-046,character,Characters with 山 radical,Grouped by the primary Unicode kRSUnicode radical classification.,222
+characters-radical-050,character,Characters with 巾 radical,Grouped by the primary Unicode kRSUnicode radical classification.,223
+characters-radical-053,character,Characters with 广 radical,Grouped by the primary Unicode kRSUnicode radical classification.,224
+characters-radical-057,character,Characters with 弓 radical,Grouped by the primary Unicode kRSUnicode radical classification.,225
+characters-radical-060,character,Characters with 彳 radical,Grouped by the primary Unicode kRSUnicode radical classification.,226
+characters-radical-061,character,Characters with 心 radical,Grouped by the primary Unicode kRSUnicode radical classification.,227
+characters-radical-062,character,Characters with 戈 radical,Grouped by the primary Unicode kRSUnicode radical classification.,228
+characters-radical-064,character,Characters with 手 radical,Grouped by the primary Unicode kRSUnicode radical classification.,229
+characters-radical-066,character,Characters with 攴 radical,Grouped by the primary Unicode kRSUnicode radical classification.,230
+characters-radical-072,character,Characters with 日 radical,Grouped by the primary Unicode kRSUnicode radical classification.,231
+characters-radical-075,character,Characters with 木 radical,Grouped by the primary Unicode kRSUnicode radical classification.,232
+characters-radical-076,character,Characters with 欠 radical,Grouped by the primary Unicode kRSUnicode radical classification.,233
+characters-radical-085,character,Characters with 水 radical,Grouped by the primary Unicode kRSUnicode radical classification.,234
+characters-radical-086,character,Characters with 火 radical,Grouped by the primary Unicode kRSUnicode radical classification.,235
+characters-radical-094,character,Characters with 犬 radical,Grouped by the primary Unicode kRSUnicode radical classification.,236
+characters-radical-096,character,Characters with 玉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,237
+characters-radical-102,character,Characters with 田 radical,Grouped by the primary Unicode kRSUnicode radical classification.,238
+characters-radical-104,character,Characters with 疒 radical,Grouped by the primary Unicode kRSUnicode radical classification.,239
+characters-radical-108,character,Characters with 皿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,240
+characters-radical-109,character,Characters with 目 radical,Grouped by the primary Unicode kRSUnicode radical classification.,241
+characters-radical-112,character,Characters with 石 radical,Grouped by the primary Unicode kRSUnicode radical classification.,242
+characters-radical-113,character,Characters with 示 radical,Grouped by the primary Unicode kRSUnicode radical classification.,243
+characters-radical-115,character,Characters with 禾 radical,Grouped by the primary Unicode kRSUnicode radical classification.,244
+characters-radical-116,character,Characters with 穴 radical,Grouped by the primary Unicode kRSUnicode radical classification.,245
+characters-radical-118,character,Characters with 竹 radical,Grouped by the primary Unicode kRSUnicode radical classification.,246
+characters-radical-119,character,Characters with 米 radical,Grouped by the primary Unicode kRSUnicode radical classification.,247
+characters-radical-120,character,Characters with 糸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,248
+characters-radical-128,character,Characters with 耳 radical,Grouped by the primary Unicode kRSUnicode radical classification.,249
+characters-radical-130,character,Characters with 肉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,250
+characters-radical-137,character,Characters with 舟 radical,Grouped by the primary Unicode kRSUnicode radical classification.,251
+characters-radical-140,character,Characters with 艸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,252
+characters-radical-142,character,Characters with 虫 radical,Grouped by the primary Unicode kRSUnicode radical classification.,253
+characters-radical-145,character,Characters with 衣 radical,Grouped by the primary Unicode kRSUnicode radical classification.,254
+characters-radical-149,character,Characters with 言 radical,Grouped by the primary Unicode kRSUnicode radical classification.,255
+characters-radical-154,character,Characters with 貝 radical,Grouped by the primary Unicode kRSUnicode radical classification.,256
+characters-radical-156,character,Characters with 走 radical,Grouped by the primary Unicode kRSUnicode radical classification.,257
+characters-radical-157,character,Characters with 足 radical,Grouped by the primary Unicode kRSUnicode radical classification.,258
+characters-radical-159,character,Characters with 車 radical,Grouped by the primary Unicode kRSUnicode radical classification.,259
+characters-radical-162,character,Characters with 辵 radical,Grouped by the primary Unicode kRSUnicode radical classification.,260
+characters-radical-163,character,Characters with 邑 radical,Grouped by the primary Unicode kRSUnicode radical classification.,261
+characters-radical-164,character,Characters with 酉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,262
+characters-radical-167,character,Characters with 金 radical,Grouped by the primary Unicode kRSUnicode radical classification.,263
+characters-radical-169,character,Characters with 門 radical,Grouped by the primary Unicode kRSUnicode radical classification.,264
+characters-radical-170,character,Characters with 阜 radical,Grouped by the primary Unicode kRSUnicode radical classification.,265
+characters-radical-173,character,Characters with 雨 radical,Grouped by the primary Unicode kRSUnicode radical classification.,266
+characters-radical-181,character,Characters with 頁 radical,Grouped by the primary Unicode kRSUnicode radical classification.,267
+characters-radical-184,character,Characters with 食 radical,Grouped by the primary Unicode kRSUnicode radical classification.,268
+characters-radical-187,character,Characters with 馬 radical,Grouped by the primary Unicode kRSUnicode radical classification.,269
+characters-radical-196,character,Characters with 鳥 radical,Grouped by the primary Unicode kRSUnicode radical classification.,270
+characters-stroke-001,character,Characters with other 1-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,271
+characters-stroke-002,character,Characters with other 2-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,272
+characters-stroke-003,character,Characters with other 3-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,273
+characters-stroke-004,character,Characters with other 4-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,274
+characters-stroke-005,character,Characters with other 5-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,275
+characters-stroke-006,character,Characters with other 6-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,276
+characters-stroke-007,character,Characters with other 7-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,277
+characters-stroke-008,character,Characters with other 8-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,278
+characters-stroke-009,character,Characters with other 9-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,279
+characters-stroke-010,character,Characters with other 10-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,280
+characters-stroke-011,character,Characters with other 11-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,281
+characters-stroke-012,character,Characters with other 12-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,282
+characters-stroke-013,character,Characters with other 13-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,283
+characters-stroke-014,character,Characters with other 14-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,284
+characters-stroke-015,character,Characters with other 15-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,285
+characters-stroke-016,character,Characters with other 16-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,286
+radicals-strokes-01,radical,1-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,287
+radicals-strokes-02,radical,2-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,288
+radicals-strokes-03,radical,3-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,289
+radicals-strokes-04,radical,4-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,290
+radicals-strokes-05,radical,5-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,291
+radicals-strokes-06,radical,6-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,292
+radicals-strokes-07,radical,7-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,293
+radicals-strokes-08,radical,8-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,294
+radicals-strokes-09,radical,9-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,295
+radicals-strokes-10,radical,10-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,296
+radicals-strokes-11,radical,11-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,297
+radicals-strokes-12,radical,12-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,298
+radicals-strokes-13,radical,13-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,299
+radicals-strokes-14,radical,14-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,300
+radicals-strokes-15,radical,15-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,301
+radicals-strokes-16,radical,16-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,302
+radicals-strokes-17,radical,17-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,303
+pinyin-item-tones,pinyin,The four tones,Hear pitch as part of the syllable,304
+pinyin-item-tone-patterns,pinyin,Tone pairs & neutral tone,Notice tone changes in connected speech,305
+pinyin-item-initials,pinyin,Initial sounds,Understand the start of a syllable,306
+pinyin-item-initial-contrasts,pinyin,Tricky initials,Distinguish the look-alike consonant groups,307
+pinyin-item-simple-finals,pinyin,Simple finals and vowel positions,Recognize the six core vowel sounds,308
+pinyin-item-finals,pinyin,Finals and syllables,Combine initials with finals,309
+pinyin-item-nasal-finals,pinyin,Nasal finals,Hear the difference between -n and -ng,310
+pinyin-item-spelling-review,pinyin,Spelling rules & review,Read full pinyin syllables with confidence,311
+pinyin-item-syllable-building,pinyin,Build complete syllables,"Combine initials, finals and tone marks",312
+pinyin-item-connected-speech,pinyin,Connected speech and rhythm,Listen for neutral tone and natural phrasing,313
+pinyin-item-sound-contrasts,pinyin,Sound contrast lab,Distinguish easily confused syllables,314
+pinyin-item-comprehensive-review,pinyin,Pinyin review and self-check,"Apply tones, initials, finals and spelling",315

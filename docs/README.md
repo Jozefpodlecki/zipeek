@@ -10,7 +10,7 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These pages de
 | Icon Pairs | [Icon Pairs](games/icon-pairs.md) |
 | Find and hear words | [Dictionary Browse](dictionary-data/dictionary-browse.md) |
 | Build a practice session | [Practice overview](learning-practice/practice/practice-overview.md) |
-| Study grammar and vocabulary | [Themes and courses](learning-practice/courses/themes-and-courses.md) |
+| Discover and acquire material | [Courses world](learning-practice/courses/unified-world.md) |
 | Write characters | [Write Hanzi](learning-practice/hanzi/write-hanzi-activity.md) |
 | Save or export learning data | [Personal data](dictionary-data/personal/personal-data-storage.md) |
 | Sources and credits | [Credits](CREDITS.md) |

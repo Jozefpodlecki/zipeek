@@ -2,10 +2,8 @@ use std::collections::HashSet;
 
 use web_sys::Storage;
 
-pub use zipeek_db::word_sets::{
-    COURSE_WORD_SET_SIZE, CourseWordSetSource, MIN_PRACTICE_WORDS, UserWordSet, WordSetId, decode,
-};
-use zipeek_db::word_sets::{MAX_SETS, MAX_WORDS, valid_course_source, valid_set_name, validate};
+use zipeek_db::word_sets::{MAX_SETS, MAX_WORDS, valid_set_name, validate};
+pub use zipeek_db::word_sets::{MIN_PRACTICE_WORDS, UserWordSet, WordSetId, decode};
 
 pub fn generate_id() -> Result<WordSetId, String> {
     let mut bytes = [0_u8; 16];
@@ -69,56 +67,8 @@ pub(super) fn create(sets: &mut Vec<UserWordSet>, name: &str) -> Result<(), Stri
         id: generate_id()?,
         name: name.to_owned(),
         word_ids: Vec::new(),
-        source: None,
     });
     Ok(())
-}
-
-pub(super) fn create_with_words(
-    sets: &mut Vec<UserWordSet>,
-    name: &str,
-    word_ids: &[i32],
-) -> Result<(), String> {
-    if word_ids.is_empty() || word_ids.len() > MAX_WORDS {
-        return Err("Course vocabulary is empty or exceeds the Word Set limit".to_owned());
-    }
-    let mut sorted = word_ids.to_vec();
-    sorted.sort_unstable();
-    sorted.dedup();
-    if sorted.len() != word_ids.len() || sorted.iter().any(|id| *id <= 0) {
-        return Err("Course vocabulary contains invalid or repeated dictionary IDs".to_owned());
-    }
-    create(sets, name)?;
-    if let Some(set) = sets.last_mut() {
-        set.word_ids = sorted;
-    }
-    Ok(())
-}
-
-pub(super) fn create_from_course(
-    sets: &mut Vec<UserWordSet>,
-    name: &str,
-    word_ids: &[i32],
-    source: CourseWordSetSource,
-) -> Result<(), String> {
-    if !valid_course_source(&source) {
-        return Err("Invalid course Word Set source".to_owned());
-    }
-    if sets.iter().any(|set| set.source.as_ref() == Some(&source)) {
-        return Err("Course Word Set already acquired".to_owned());
-    }
-    let mut candidate = sets.clone();
-    create_with_words(&mut candidate, name, word_ids)?;
-    if let Some(set) = candidate.last_mut() {
-        set.source = Some(source);
-    }
-    validate(&candidate)?;
-    *sets = candidate;
-    Ok(())
-}
-
-pub fn acquired_source(sets: &[UserWordSet], source: &CourseWordSetSource) -> bool {
-    sets.iter().any(|set| set.source.as_ref() == Some(source))
 }
 
 pub(super) fn rename(sets: &mut [UserWordSet], id: &WordSetId, name: &str) -> Result<(), String> {
@@ -154,7 +104,7 @@ pub(super) fn merge_import(sets: &mut Vec<UserWordSet>, raw: &str) -> Result<usi
     let mut added = 0;
     for new_set in incoming {
         if let Some(existing) = merged.iter_mut().find(|set| set.id == new_set.id) {
-            if existing.name != new_set.name || existing.source != new_set.source {
+            if existing.name != new_set.name {
                 return Err("Imported Word Set ID has a conflicting name".to_owned());
             }
             let mut words = existing.word_ids.clone();

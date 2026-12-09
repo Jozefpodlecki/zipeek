@@ -7,7 +7,6 @@ pub mod artifact;
 mod bulk;
 mod decompositions;
 pub use zipeek_db::native as database;
-mod courses;
 mod generator;
 mod grammar;
 pub mod lexical;
@@ -17,6 +16,7 @@ pub mod search;
 mod staged_csv;
 mod strokes;
 pub mod unicode;
+pub mod world;
 
 pub use generator::{
     GenerationSummary, GeneratorError, PreparedGeneration, import_primary, prepare,

@@ -16,7 +16,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::courses::use_course_repository;
+use crate::courses::use_material_repository;
 use crate::simulator::engine::CancellationToken;
 use crate::simulator::engine::RecordingSummary;
 use crate::simulator::engine::Scenario;
@@ -197,7 +197,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let cap_database_service = use_database_service();
     let cap_notifications = use_notification_bus();
     let queries = use_simulator_repository();
-    let courses = use_course_repository();
+    let courses = use_material_repository();
     let state = use_reducer_eq(SimulatorTaskState::default);
     let controller = SimulatorTaskController(state.clone(), use_performance_clock(), 0);
     let active = use_mut_ref(|| None::<(u64, CancellationToken)>);

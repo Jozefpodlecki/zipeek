@@ -1,0 +1,13 @@
+set_id,position,item_id
+pinyin-item-tones,1,tones
+pinyin-item-tone-patterns,1,tone-patterns
+pinyin-item-initials,1,initials
+pinyin-item-initial-contrasts,1,initial-contrasts
+pinyin-item-simple-finals,1,simple-finals
+pinyin-item-finals,1,finals
+pinyin-item-nasal-finals,1,nasal-finals
+pinyin-item-spelling-review,1,spelling-review
+pinyin-item-syllable-building,1,syllable-building
+pinyin-item-connected-speech,1,connected-speech
+pinyin-item-sound-contrasts,1,sound-contrasts
+pinyin-item-comprehensive-review,1,comprehensive-review

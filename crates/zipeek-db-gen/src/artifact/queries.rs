@@ -213,25 +213,53 @@ pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
     "lexical_source_references"
 );
 
-pub(super) const COURSE_TABLES: &[(&str, &str)] = &[
+pub(super) const WORLD_TABLES: &[(&str, &str)] = &[
     (
-        "courses",
-        "SELECT to_json(courses)::VARCHAR FROM courses ORDER BY display_order",
+        "world_regions",
+        "SELECT to_json(world_regions)::VARCHAR FROM world_regions ORDER BY display_order",
     ),
     (
-        "course_modules",
-        "SELECT to_json(course_modules)::VARCHAR FROM course_modules ORDER BY course_id, display_order",
+        "world_features",
+        "SELECT to_json(world_features)::VARCHAR FROM world_features ORDER BY region_id, display_order",
     ),
     (
-        "course_lessons",
-        "SELECT to_json(course_lessons)::VARCHAR FROM course_lessons ORDER BY course_id, display_order",
+        "material_sets",
+        "SELECT to_json(material_sets)::VARCHAR FROM material_sets ORDER BY display_order",
     ),
     (
-        "course_lesson_examples",
-        "SELECT to_json(course_lesson_examples)::VARCHAR FROM course_lesson_examples ORDER BY course_id, lesson_id, example_order",
+        "world_feature_sets",
+        "SELECT to_json(world_feature_sets)::VARCHAR FROM world_feature_sets ORDER BY feature_id, display_order",
     ),
     (
-        "course_lesson_grammar",
-        "SELECT to_json(course_lesson_grammar)::VARCHAR FROM course_lesson_grammar ORDER BY course_id, lesson_id, pattern_id",
+        "pinyin_items",
+        "SELECT to_json(pinyin_items)::VARCHAR FROM pinyin_items ORDER BY id",
+    ),
+    (
+        "pinyin_examples",
+        "SELECT to_json(pinyin_examples)::VARCHAR FROM pinyin_examples ORDER BY item_id, position",
+    ),
+    (
+        "grammar_teaching",
+        "SELECT to_json(grammar_teaching)::VARCHAR FROM grammar_teaching ORDER BY id",
+    ),
+    (
+        "material_vocabulary_members",
+        "SELECT to_json(material_vocabulary_members)::VARCHAR FROM material_vocabulary_members ORDER BY set_id, position",
+    ),
+    (
+        "material_grammar_members",
+        "SELECT to_json(material_grammar_members)::VARCHAR FROM material_grammar_members ORDER BY set_id, position",
+    ),
+    (
+        "material_character_members",
+        "SELECT to_json(material_character_members)::VARCHAR FROM material_character_members ORDER BY set_id, position",
+    ),
+    (
+        "material_radical_members",
+        "SELECT to_json(material_radical_members)::VARCHAR FROM material_radical_members ORDER BY set_id, position",
+    ),
+    (
+        "material_pinyin_members",
+        "SELECT to_json(material_pinyin_members)::VARCHAR FROM material_pinyin_members ORDER BY set_id, position",
     ),
 ];

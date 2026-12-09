@@ -1,9 +1,8 @@
 use crate::platform::database::queries::DbError;
-use crate::practice::grammar_entries;
 use serde::Deserialize;
 use zipeek_pedagogy::grammar::catalogue::GrammarFunction;
 
-use super::CourseRepository;
+use super::MaterialRepository;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct GrammarPatternRow {
@@ -48,7 +47,7 @@ impl GrammarPatternRow {
     }
 }
 
-impl CourseRepository {
+impl MaterialRepository {
     pub async fn grammar_catalogue(&self) -> Result<Vec<GrammarPatternRow>, DbError> {
         let rows: Vec<GrammarPatternRow> = self
             .0
@@ -65,24 +64,6 @@ ORDER BY p.id
                 vec![],
             )
             .await?;
-        let authored = grammar_entries().collect::<Vec<_>>();
-        if rows.len() != authored.len()
-            || rows.iter().zip(authored).any(|(row, expected)| {
-                row.id != expected.id
-                    || row.region != expected.category_id
-                    || row.label != expected.label
-                    || row.topic != expected.category
-                    || row.explanation != expected.explanation
-                    || row.pinyin != expected.pinyin
-                    || row.short_label.as_deref() != expected.short_label
-                    || row.pattern.as_deref() != expected.pattern
-                    || row.function != expected.function
-            })
-        {
-            return Err(DbError::Decode(
-                "Missing or ambiguous grammar catalogue; regenerate the dictionary".into(),
-            ));
-        }
         Ok(rows)
     }
 }

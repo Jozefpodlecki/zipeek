@@ -1,5 +1,5 @@
 use super::icon_pairs::IconPairCatalogue;
-use crate::courses::{CourseRadical, CourseRepository};
+use crate::courses::{MaterialRadical, MaterialRepository};
 use crate::platform::database::queries::DbError;
 use crate::simulator::{SimulatorCharacter, SimulatorRepository, SimulatorVocabulary};
 use thiserror::Error;
@@ -37,14 +37,14 @@ pub struct SimulatorCatalogue {
     vocabulary: Vec<SimulatorVocabulary>,
     hanzi: Vec<String>,
     grammar: Vec<(String, String)>,
-    radicals: Vec<CourseRadical>,
+    radicals: Vec<MaterialRadical>,
     icon_pairs: IconPairCatalogue,
 }
 
 impl SimulatorCatalogue {
     pub async fn load(
         queries: &SimulatorRepository,
-        courses: &CourseRepository,
+        courses: &MaterialRepository,
         configuration: &ScenarioConfiguration,
     ) -> Result<Self, CatalogueError> {
         let vocabulary = if configuration.vocabulary_items > 0 {

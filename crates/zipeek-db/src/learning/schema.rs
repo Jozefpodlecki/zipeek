@@ -7,18 +7,7 @@ CREATE TABLE IF NOT EXISTS word_set_repository (
 CREATE TABLE IF NOT EXISTS word_sets (
     id VARCHAR PRIMARY KEY,
     name VARCHAR NOT NULL UNIQUE,
-    position INTEGER NOT NULL UNIQUE CHECK (position >= 0),
-    region_id USMALLINT,
-    set_index USMALLINT,
-    CHECK (
-        (region_id IS NULL AND set_index IS NULL)
-        OR (
-            region_id IS NOT NULL
-            AND set_index IS NOT NULL
-            AND region_id > 0
-            AND set_index > 0
-        )
-    )
+    position INTEGER NOT NULL UNIQUE CHECK (position >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS word_set_members (
@@ -124,7 +113,8 @@ CREATE TABLE IF NOT EXISTS learning_analysis_checkpoints (
     PRIMARY KEY (domain, item_id)
 );
 "#,
-    include_str!("../sentence_bank/schema.sql")
+    include_str!("../sentence_bank/schema.sql"),
+    "CREATE TABLE IF NOT EXISTS material_acquisitions (set_id VARCHAR PRIMARY KEY CHECK (regexp_full_match(set_id, '[a-z][a-z0-9]*(-[a-z0-9]+)*') AND length(set_id) <= 96));"
 );
 
 pub const INSERT_EVENT: &str = r#"

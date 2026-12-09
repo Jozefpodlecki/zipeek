@@ -1,0 +1,221 @@
+duckdb_engine = "v2.0.0"
+storage_compatibility_version = "v2.0.0"
+duckdb_wasm_package = "@duckdb/duckdb-wasm@1.33.1-dev114.0"
+reproducibility = "logical-content-with-artifact-checksums"
+
+[[notices]]
+path = "PROVERBS-NOTICE.md"
+sha256 = "2c071276b3f2b41cb369c0a8b7e8ff476086be8b78ae401c6cdab2aeabfe773a"
+
+[[notices]]
+path = "HSK-LICENSE.txt"
+url = "https://raw.githubusercontent.com/jelleverheyen/hsk-vocabulary/a66fd30b9580da2c2af7eb19e4b9d8099a29c061/LICENSE"
+sha256 = "bc66c3799c6e6bc4c7671e6224baf00fad0ea735fe7aed429279de0a17d0d1d8"
+
+[[notices]]
+path = "HSK-SOURCE-README.txt"
+url = "https://raw.githubusercontent.com/jelleverheyen/hsk-vocabulary/a66fd30b9580da2c2af7eb19e4b9d8099a29c061/README.md"
+sha256 = "8fd758eaaacc89a96ff1fbdc2a059b5d57d0160919a1b3a9dd722a9822d29169"
+
+[[notices]]
+path = "CC-BY-SA-4.0.txt"
+url = "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt"
+sha256 = "28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5"
+
+[[inputs]]
+name = "unicode-cjk-radicals"
+path = "unicode/17.0.0/CJKRadicals.txt"
+url = "https://www.unicode.org/Public/17.0.0/ucd/CJKRadicals.txt"
+source_release = "Unicode 17.0.0"
+size_bytes = 5491
+sha256 = "826f83be25cd18fb8a5015a514704504e1982e840ea14d058bf583e1cc620c83"
+license = "Unicode License V3"
+transformation = "None, original bytes"
+notices = ["unicode/17.0.0/LICENSE.txt"]
+
+[[inputs]]
+name = "unicode-unihan-archive"
+path = "unicode/17.0.0/Unihan.zip"
+url = "https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip"
+source_release = "Unicode 17.0.0"
+size_bytes = 8518517
+sha256 = "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e"
+license = "Unicode License V3"
+transformation = "None, original bytes"
+notices = ["unicode/17.0.0/LICENSE.txt"]
+
+[[notices]]
+path = "unicode/17.0.0/LICENSE.txt"
+url = "https://www.unicode.org/license.txt"
+sha256 = "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"
+
+[[inputs]]
+name = "hanzi-writer"
+path = "hanzi-writer-source/source.json"
+source_release = "hanzi-writer-data 68d10a4b21150cae5e1ebbd223eed289cf32d90c"
+url = "https://github.com/chanind/hanzi-writer-data/tree/68d10a4b21150cae5e1ebbd223eed289cf32d90c"
+size_bytes = 1465041
+sha256 = "7776b981f25104a79660294d4cf4826344a522af132f0670cb5b5b54ce25b0d7"
+license = "Arphic Public License"
+transformation = "Original per-character JSON bytes; ignore upstream aggregate and preserve stroke order, paths and medians"
+notices = ["hanzi-writer-source/ARPHICPL.TXT"]
+
+[[notices]]
+path = "hanzi-writer-source/ARPHICPL.TXT"
+sha256 = "5590533436c70f10f2f524ee61456238c290175c6662fbe1c700b5f038a6d328"
+
+[[inputs]]
+name = "grammar-categories"
+path = "grammar/categories.csv"
+size_bytes = 11763
+sha256 = "48cb88c676fec549a2713f2c7fd462f8a2757aef8f9f5646e91b3f266d97d660"
+source_release = "Zipeek authored curriculum R718"
+notices = []
+
+[[inputs]]
+name = "grammar-patterns"
+path = "grammar/patterns.csv"
+size_bytes = 76790
+sha256 = "cc50a6edf8b91e0acc4ad04c815d2115c16a9d27c7e498506a9662e90e4fd52b"
+source_release = "Zipeek authored curriculum R816 WIP (R718 base)"
+notices = []
+
+[[inputs]]
+name = "grammar-pattern-categories"
+path = "grammar/pattern_categories.csv"
+size_bytes = 5888
+sha256 = "a10d66c313febe873f5631f0aaf4229d06e225970f08f497cba39d13920d51ab"
+source_release = "Zipeek authored curriculum R718"
+notices = []
+
+[[inputs]]
+name = "grammar-relations"
+path = "grammar/relations.csv"
+size_bytes = 45
+sha256 = "39fd39d0b339f12543eb170a48cec8f87a441ebc1ea18f0d693b0da5d17771fa"
+source_release = "Zipeek authored curriculum R718"
+notices = []
+
+[[inputs]]
+name = "cjk-decomposition"
+path = "cjk-decomposition/source.json"
+file_index = true
+source_release = "cjk-decomp c29b391fd6267e7a3541387e03a3dd60b1cd34d1"
+url = "https://github.com/amake/cjk-decomp/tree/c29b391fd6267e7a3541387e03a3dd60b1cd34d1"
+size_bytes = 617
+sha256 = "04c00fe46168e37d54be200cb8d11cff41104e6c301dc0810f2e4b98eed811ad"
+license = "Apache-2.0"
+transformation = "Original Git blob bytes; spatial layout projection during import"
+notices = ["cjk-decomposition/CJK-DECOMP-LICENSE.txt", "cjk-decomposition/CJK-DECOMP-README.md"]
+
+[[notices]]
+path = "cjk-decomposition/CJK-DECOMP-LICENSE.txt"
+sha256 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+
+[[notices]]
+path = "cjk-decomposition/CJK-DECOMP-README.md"
+sha256 = "0290385aa3c762bd2788c57c7419338c5f73a080dea5d8752c37af4d12dd60c2"
+
+[[inputs]]
+name = "vocabulary-categories"
+path = "categories.csv"
+size_bytes = 90473
+sha256 = "4b260a561ffe041e1cdc9193694df3e769dcc480819c0ffcc44a0a6999f4475f"
+source_release = "Zipeek authored vocabulary taxonomy v4; R735 numeric identities and expanded domains"
+notices = []
+
+[[inputs]]
+name = "materials-characters"
+path = "materials/characters.csv"
+size_bytes = 90073
+sha256 = "7229cd20faebe5ac0607fe7bcf812f10702bbca41e9893073cbe6fc07546385c"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-grammar"
+path = "materials/grammar.csv"
+size_bytes = 10469
+sha256 = "0310ffea382732192c7cc16ca52344d97926f3ebbbaf8329411d5a44e29f9988"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-grammar-teaching"
+path = "materials/grammar_teaching.csv"
+size_bytes = 103182
+sha256 = "bcef8d083de69a5d34c22056687be4e0547d2662dfe94035ab0fbfeef43612b4"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-pinyin"
+path = "materials/pinyin.csv"
+size_bytes = 530
+sha256 = "5699287555d1fdd258057d011d947218f57f8e3c14b4190ec93b4e1ab2b8f90f"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-pinyin-examples"
+path = "materials/pinyin_examples.csv"
+size_bytes = 3183
+sha256 = "f0cf8f4ccede24be0d70b843a6e379ee69479dba17555119ad8cf709e62ac103"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-pinyin-items"
+path = "materials/pinyin_items.csv"
+size_bytes = 4027
+sha256 = "40c30cc607bba46e4ead994a6425a9365f34b5107620cda755a8dc1b5c0d2939"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-radicals"
+path = "materials/radicals.csv"
+size_bytes = 5595
+sha256 = "0faaa863bcb5541b1de7c045fcc9594b62ae8b5a7611835f30759a9439f492c2"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-sets"
+path = "materials/sets.csv"
+size_bytes = 45943
+sha256 = "96f241c9c80103b87bf229dc2ad8c37bb39b3922e3330cbcee7fde22c560e1cb"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "materials-vocabulary"
+path = "materials/vocabulary.csv"
+size_bytes = 425452
+sha256 = "bd8a0b84e96a2985c56530e3dd4e9411be8b0b99f9357330037280e0c0db3343"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "world-feature-sets"
+path = "world/feature_sets.csv"
+size_bytes = 14845
+sha256 = "5c5fc7a2cd030aa7e35a5144daafa573fd03b162d09c4e8a962681f01b814c08"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "world-features"
+path = "world/features.csv"
+size_bytes = 23547
+sha256 = "d86e5dc59c28e2ecdbc3935745cde5fdf2d78d7a44b6bd6369dd7ca5af873827"
+source_release = "Zipeek authored material inventory R818"
+notices = []
+
+[[inputs]]
+name = "world-regions"
+path = "world/regions.csv"
+size_bytes = 274
+sha256 = "b475222cfa625338a963046c54c5bb9a1f081a4ac52fb51cac58adaf2bc1558d"
+source_release = "Zipeek authored material inventory R818"
+notices = []

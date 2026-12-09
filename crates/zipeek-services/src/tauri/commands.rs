@@ -361,3 +361,14 @@ command!(
     ExportDictionaryQueryArgs,
     crate::file_export::ExportReceipt
 );
+
+#[derive(Serialize)]
+pub struct MaterialAcquisitionsArguments {
+    pub operation: zipeek_db::acquisition::AcquisitionOperation,
+}
+command!(
+    MaterialAcquisitionsCommand,
+    "material_acquisitions",
+    MaterialAcquisitionsArguments,
+    Vec<zipeek_db::acquisition::MaterialAcquisition>
+);

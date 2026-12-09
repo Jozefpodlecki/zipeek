@@ -1,5 +1,5 @@
 use super::error::GenerationTrace;
-use crate::courses::CourseRepository;
+use crate::courses::MaterialRepository;
 use crate::dictionary::complete_pinyin;
 use crate::practice::PracticeRepository;
 use crate::practice::grammar_selection::GrammarSelection;
@@ -17,7 +17,7 @@ pub async fn generate(
     vocabulary_metadata: &[serde_json::Value],
     seed: u64,
     patterns: GrammarSelection,
-    queries: &CourseRepository,
+    queries: &MaterialRepository,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let catalogue = queries

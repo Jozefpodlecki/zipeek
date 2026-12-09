@@ -2,50 +2,12 @@ use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
 };
 
-async fn illustrated_courses_have_visible_artwork(ctx: ScenarioContext) -> HarnessResult<()> {
-    let driver = &ctx.driver;
-    for (route, image, tile) in [
-        (
-            "/courses/vocabulary",
-            "vocabulary-peony-garden.png",
-            "[data-vocabulary-region]",
-        ),
-        (
-            "/courses/grammar",
-            "grammar-autumn-bridge.png",
-            "[data-mosaic-region]",
-        ),
-        (
-            "/courses/pinyin",
-            "pinyin-landscape.png",
-            "[data-pinyin-region]",
-        ),
-    ] {
-        ctx.open_route(route).await?;
-        let source = driver.query_single("svg image").await?.attr("href").await?;
-        zipeek_e2e::e2e_ensure!(
-            source
-                .as_deref()
-                .is_some_and(|source| source.ends_with(image)),
-            "Track {route} must use its own artwork: {source:?}"
-        );
-        let region = driver.query_single(tile).await?;
-        let opacity = region
-            .attr("fill-opacity")
-            .await?
-            .ok_or("Missing mosaic cover opacity")?
-            .parse::<f32>()
-            .map_err(|error| format!("Invalid mosaic cover opacity for {route}: {error}"))?;
-        zipeek_e2e::e2e_ensure!(
-            opacity < 0.9 && opacity > 0.5,
-            "The initial illustration must be discernible without implying a completed region: {route} = {opacity}"
-        );
-        driver
-            .query_single("[data-course-tracks] [aria-current='page']")
-            .await?;
-        ctx.checkpoint(&format!("illustrated-{}", route.replace('/', "-")))
-            .await?;
-    }
+async fn courses_owns_the_available_viewport(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.open_route("/courses").await?;
+    ctx.driver.query_single("[data-component='courses-world'][data-state='ready']").await?;
+    let fills_viewport = ctx.driver.execute(include_str!("../fixtures/browser_probes/courses_world_viewport.js"), vec![]).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(fills_viewport, "Courses must fill the shell content viewport without padding");
+    ctx.checkpoint("courses-world-viewport").await?;
     Ok(())
 }
 
@@ -89,8 +51,8 @@ async fn visual_workflows() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
     let courses = harness
         .run(
-            "courses_visible_mosaic_art",
-            illustrated_courses_have_visible_artwork,
+            "courses_world_viewport",
+            courses_owns_the_available_viewport,
         )
         .await;
     let layout = harness

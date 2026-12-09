@@ -1,0 +1,99 @@
+use js_sys::Array;
+use wasm_bindgen::JsValue;
+use zipeek_core::material::MaterialAcquisition;
+
+use super::{
+    DbError, PersonalDatabase, duckdb_api::DbConnection, error::js_error,
+    personal_history::HistoryLock,
+};
+use crate::acquisition::{self, AcquisitionOperation};
+
+#[derive(Clone)]
+pub struct PersonalMaterialAcquisitions {
+    database: PersonalDatabase,
+    lock: HistoryLock,
+}
+
+impl PersonalMaterialAcquisitions {
+    pub fn new(database: PersonalDatabase) -> Self {
+        Self {
+            lock: HistoryLock::new(database.clone()),
+            database,
+        }
+    }
+
+    pub async fn execute(
+        &self,
+        operation: AcquisitionOperation,
+    ) -> Result<Vec<MaterialAcquisition>, DbError> {
+        let database = self.database.clone();
+        self.lock
+            .run(move || async move {
+                let mut session = database.connect().await?;
+                let result = async {
+                    session
+                        .connection()
+                        .query(acquisition::INITIALIZE)
+                        .await
+                        .map_err(|error| js_error("Initializing material acquisitions", error))?;
+                    if let Some(id) = operation.requested_set() {
+                        let mut transaction = session.begin_transaction().await?;
+                        let result = async {
+                            let parameters = Array::of1(&JsValue::from_str(id.as_str()));
+                            transaction
+                                .connection()
+                                .execute_prepared(
+                                    acquisition::ACQUIRE,
+                                    &parameters,
+                                    "Acquiring material",
+                                )
+                                .await?;
+                            verify(read(transaction.connection()).await?, &operation)
+                        }
+                        .await;
+                        transaction.complete(result).await?;
+                        session
+                            .connection()
+                            .query("CHECKPOINT")
+                            .await
+                            .map_err(|error| js_error("Checkpointing acquisitions", error))?;
+                    }
+                    read(session.connection()).await
+                }
+                .await;
+                let rows = session.finish(result).await?;
+                if operation.requested_set().is_none() {
+                    return Ok(rows);
+                }
+                let reopened = database.connect().await?;
+                let result = async {
+                    let rows = read(reopened.connection()).await?;
+                    verify(rows.clone(), &operation)?;
+                    Ok(rows)
+                }
+                .await;
+                reopened.finish(result).await
+            })
+            .await
+    }
+}
+
+fn verify(rows: Vec<MaterialAcquisition>, operation: &AcquisitionOperation) -> Result<(), DbError> {
+    if operation
+        .requested_set()
+        .is_some_and(|id| !rows.iter().any(|row| &row.set_id == id))
+    {
+        return Err(DbError::Decode(
+            "Material acquisition was not retained".into(),
+        ));
+    }
+    Ok(())
+}
+
+async fn read(connection: &DbConnection) -> Result<Vec<MaterialAcquisition>, DbError> {
+    let rows = connection
+        .query(acquisition::READ)
+        .await
+        .map_err(|error| js_error("Reading material acquisitions", error))?;
+    serde_wasm_bindgen::from_value(rows).map_err(|error| DbError::Decode(error.to_string()))
+}

@@ -2,7 +2,7 @@ use serde::Deserialize;
 use serde_json::json;
 use zipeek_core::WordId;
 
-use crate::courses::CourseRadical;
+use crate::courses::MaterialRadical;
 use zipeek_db::dictionary::MeaningSelection;
 
 use crate::platform::database::queries::DbError;
@@ -49,7 +49,7 @@ impl TryFrom<VocabularyRow> for SimulatorVocabulary {
 }
 
 impl SimulatorRepository {
-    pub async fn simulator_radicals(&self, limit: usize) -> Result<Vec<CourseRadical>, DbError> {
+    pub async fn simulator_radicals(&self, limit: usize) -> Result<Vec<MaterialRadical>, DbError> {
         self.0
             .query(
                 r#"

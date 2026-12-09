@@ -264,8 +264,10 @@ pub async fn interact_games(ctx: &ScenarioContext, seed: u64) -> HarnessResult<(
 }
 
 pub async fn interact_courses(ctx: &ScenarioContext, seed: u64) -> HarnessResult<()> {
-    page_objects::courses::open_lesson(&ctx.driver, "initials").await?;
-    capture_journey_step(ctx, "courses-pinyin-lesson", seed, "standard").await?;
+    ctx.driver
+        .query_single(page_objects::courses::WORLD)
+        .await?;
+    capture_journey_step(ctx, "courses-world", seed, "standard").await?;
     Ok(())
 }
 

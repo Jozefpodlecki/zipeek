@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use std::{fmt, str::FromStr};
-use zipeek_pedagogy::curriculum::VOCABULARY_REGIONS;
 
 use crate::learning::RecordingStatement;
 
@@ -53,14 +52,6 @@ impl fmt::Display for WordSetId {
 pub const MAX_SETS: usize = 250;
 pub const MAX_WORDS: usize = 1000;
 pub const MIN_PRACTICE_WORDS: usize = 10;
-pub const COURSE_WORD_SET_SIZE: usize = 200;
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct CourseWordSetSource {
-    pub region_id: u16,
-    pub set_index: u16,
-}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -68,19 +59,6 @@ pub struct UserWordSet {
     pub id: WordSetId,
     pub name: String,
     pub word_ids: Vec<i32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source: Option<CourseWordSetSource>,
-}
-
-pub fn valid_course_source(source: &CourseWordSetSource) -> bool {
-    VOCABULARY_REGIONS
-        .get(usize::from(source.region_id).saturating_sub(1))
-        .is_some_and(|region| {
-            region.id == source.region_id
-                && source.set_index > 0
-                && usize::from(source.set_index)
-                    <= region.readings.len().div_ceil(COURSE_WORD_SET_SIZE)
-        })
 }
 
 pub fn valid_set_name(name: &str) -> bool {
@@ -104,17 +82,6 @@ pub fn validate(sets: &[UserWordSet]) -> Result<(), String> {
         if sets[..index].iter().any(|other| other.id == set.id) {
             return Err("Word Set IDs must be unique".to_owned());
         }
-        if let Some(source) = &set.source {
-            if !valid_course_source(source) {
-                return Err("Invalid course Word Set source".to_owned());
-            }
-            if sets[..index]
-                .iter()
-                .any(|other| other.source.as_ref() == Some(source))
-            {
-                return Err("Course Word Set already acquired".to_owned());
-            }
-        }
         if sets[..index].iter().any(|other| other.name == set.name) {
             return Err("Word Set names must be unique".to_owned());
         }
@@ -130,7 +97,7 @@ pub fn decode(raw: &str) -> Result<Vec<UserWordSet>, String> {
 }
 
 pub const READ_STATE: &str = "SELECT active FROM word_set_repository";
-pub const READ_SETS: &str = "SELECT id, name, position, coalesce(region_id, 0) AS region_id, coalesce(set_index, 0) AS set_index FROM word_sets ORDER BY position LIMIT 251";
+pub const READ_SETS: &str = "SELECT id, name, position FROM word_sets ORDER BY position LIMIT 251";
 pub const READ_MEMBERS: &str =
     "SELECT set_id, word_id FROM word_set_members ORDER BY set_id, word_id LIMIT 250001";
 
@@ -144,8 +111,6 @@ pub struct SetRow {
     pub id: WordSetId,
     pub name: String,
     pub position: u32,
-    pub region_id: u16,
-    pub set_index: u16,
 }
 
 #[derive(Debug, Deserialize)]
@@ -179,19 +144,10 @@ pub fn assemble(
         if row.position as usize != index || by_id.insert(row.id.clone(), index).is_some() {
             return Err("Invalid Word Set order or duplicate ID".into());
         }
-        let source = match (row.region_id, row.set_index) {
-            (0, 0) => None,
-            (region_id, set_index) if region_id > 0 && set_index > 0 => Some(CourseWordSetSource {
-                region_id,
-                set_index,
-            }),
-            _ => return Err("Incomplete Word Set course source".into()),
-        };
         sets.push(UserWordSet {
             id: row.id,
             name: row.name,
             word_ids: Vec::new(),
-            source,
         });
     }
     for member in members {
@@ -250,8 +206,8 @@ impl ReplaceWordSets {
             });
             for (position, set) in sets.iter().enumerate() {
                 plan.push(RecordingStatement {
-                    sql: "INSERT INTO word_sets (id, name, position, region_id, set_index) VALUES (?, ?, ?, ?, ?)",
-                    parameters: vec![json!(set.id.as_str()), json!(set.name), json!(position), json!(set.source.as_ref().map(|source| source.region_id)), json!(set.source.as_ref().map(|source| source.set_index))],
+                    sql: "INSERT INTO word_sets (id, name, position) VALUES (?, ?, ?)",
+                    parameters: vec![json!(set.id.as_str()), json!(set.name), json!(position)],
                 });
                 if !set.word_ids.is_empty() {
                     plan.push(RecordingStatement {
@@ -274,7 +230,6 @@ mod repository_tests {
             id: "0123456789abcdef0123456789abcdef".parse().unwrap(),
             name: "Review".into(),
             word_ids: vec![1, 12],
-            source: None,
         }
     }
 
@@ -294,8 +249,6 @@ mod repository_tests {
             id: expected.id.clone(),
             name: expected.name.clone(),
             position: 0,
-            region_id: 0,
-            set_index: 0,
         };
         let members = expected
             .word_ids
