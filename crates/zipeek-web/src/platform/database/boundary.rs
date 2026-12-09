@@ -1,5 +1,6 @@
 use crate::app::{StageAnimation, StageEntrance};
 use crate::dictionary::WordQueryService;
+use crate::platform::browser::use_document_root;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_commands;
 use crate::platform::database::hooks::use_database_status;
@@ -20,6 +21,37 @@ pub struct DatabaseBoundaryProps {
 #[function_component(DatabaseBoundary)]
 pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
     let status = use_database_status();
+    let document = use_document_root();
+    {
+        use_effect_with(status.clone(), move |status| {
+            let state = match status {
+                DatabaseStatus::Loading => "loading",
+                DatabaseStatus::Ready(_) => "ready",
+                DatabaseStatus::Failed(_) => "failed",
+            };
+            let result = (|| {
+                document.set_root_attribute("data-database-state", state)?;
+                if let DatabaseStatus::Ready(metadata) = status {
+                    document.set_root_attribute("data-database-rows", &metadata.row_count.to_string())?;
+                    document.set_root_attribute("data-database-engine", &metadata.engine)?;
+                } else {
+                    document.remove_root_attribute("data-database-rows")?;
+                    document.remove_root_attribute("data-database-engine")?;
+                }
+                Ok::<(), zipeek_browser::document::BrowserDocumentError>(())
+            })();
+            if let Err(error) = result {
+                log::warn!("Could not publish database state: {error}");
+            }
+            move || {
+                for attribute in ["data-database-state", "data-database-rows", "data-database-engine"] {
+                    if let Err(error) = document.remove_root_attribute(attribute) {
+                        log::warn!("Could not clear database state: {error}");
+                    }
+                }
+            }
+        });
+    }
     let cap_preferences = use_preferences_service();
     let cap_word_sets = use_word_set_repository();
     {
@@ -42,12 +74,8 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
     let commands = use_database_commands();
     let on_retry = Callback::from(move |_| commands.retry());
     match status {
-        DatabaseStatus::Loading => html! { <div
-            data-database-state="loading"
-        >
-        <Loader />
-        </div> },
-        DatabaseStatus::Ready(metadata) => {
+        DatabaseStatus::Loading => html! { <Loader /> },
+        DatabaseStatus::Ready(_) => {
             let database = dictionary
                 .database()
                 .expect("DatabaseStatus::Ready requires a populated database slot");
@@ -59,13 +87,7 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
             html! {
                 <ContextProvider<WordQueryService> context={word_queries}>
                     <ContextProvider<DatabaseDebugService> context={debug_queries}>
-                    <div
-                        data-database-state="ready"
-                        data-database-rows={metadata.row_count.to_string()}
-                        data-database-engine={metadata.engine}
-                    >
                         <StageEntrance animation={StageAnimation::FadeEntrance}>{for props.children.iter()}</StageEntrance>
-                    </div>
                 </ContextProvider<DatabaseDebugService>>
                 </ContextProvider<WordQueryService>>
             }
@@ -73,54 +95,28 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
         DatabaseStatus::Failed(failure) => {
             html! {
                 <section
-                    data-database-state="failed"
                     aria-labelledby="dictionary-error-title"
-                    class="flex min-h-[65vh] items-center justify-center px-4 py-12"
+                    class="grid min-h-dvh place-items-center p-4"
                 >
-                    <div
-                        class="w-full max-w-xl rounded-3xl border border-line bg-surface/95 px-6 py-9 text-center shadow-2xl sm:px-10 sm:py-12"
-                    >
-                        <div
-                            aria-hidden="true"
-                            class="mx-auto flex size-16 items-center justify-center rounded-2xl border border-line bg-raised text-accent"
-                        >
-                            <Icon
-                                data={IconData::LUCIDE_DATABASE}
-                                width="32px"
-                                height="32px"
-                            />
-                        </div>
-                        <p
-                            class="mt-6 text-xs font-semibold uppercase tracking-[.14em] text-muted"
-                        >
-                            {"Dictionary connection failed"}
-                        </p>
-                        <h1
-                            id="dictionary-error-title"
-                            class="mt-3 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl"
-                        >
+                    <div class="w-full max-w-md rounded-2xl border border-line bg-surface p-6 text-center shadow-xl sm:p-8">
+                        <img src="brand/logo.svg" alt="" class="mx-auto size-14 rounded-xl" />
+                        <h1 id="dictionary-error-title" class="mt-4 text-2xl font-semibold text-ink">
                             {failure.title()}
                         </h1>
-                        <p
-                            role="alert"
-                            class="mx-auto mt-4 max-w-md text-base leading-relaxed text-muted"
-                        >
+                        <p role="alert" class="mt-3 text-sm leading-relaxed text-muted">
                             <span data-database-error-message="">{failure.message()}</span>
                         </p>
                         <button
                             type="button"
-                            class="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-7 py-3 font-semibold text-white transition-colors duration-150 hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                            aria-label="Try again"
+                            title="Try again"
+                            class="mx-auto mt-5 grid size-10 place-items-center rounded-lg bg-brand-action text-white cursor-theme-pointer hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             onclick={on_retry}
                             data-database-retry=""
                         >
-                            <Icon
-                                data={IconData::LUCIDE_REFRESH_CW}
-                                width="18px"
-                                height="18px"
-                            />
-                            {"Try again"}
+                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
                         </button>
-                        <div class="mt-6">
+                        <div class="mt-5">
                             <TechnicalDetails code={failure.code()} details={failure.to_string()} />
                         </div>
                     </div>

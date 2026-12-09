@@ -6,7 +6,7 @@ use super::games::GameResult;
 use super::recorded_games::RecordedGameDetails;
 use crate::local_day_number;
 
-pub const EVIDENCE_VERSION: u16 = 1;
+pub const EVIDENCE_VERSION: u16 = 4;
 pub const MAX_EVENT_BYTES: usize = 2 * 1024 * 1024;
 pub const MAX_ATTEMPTS: usize = 10_000;
 pub const DAY_MS: i64 = 86_400_000;
@@ -129,9 +129,11 @@ pub enum LearningEventKind {
 pub struct LearningEvent {
     pub version: u16,
     pub id: EventId,
+    pub practice_session_id: Option<EventId>,
     pub started_at_ms: Option<i64>,
     pub completed_at: LearningTime,
     pub source: RecordingSource,
+    pub recognition_policy: crate::RecognitionPolicy,
     pub context: Option<String>,
     pub activity: LearningEventKind,
 }
@@ -157,15 +159,31 @@ pub enum RecordingError {
 }
 
 impl LearningEvent {
+    pub fn logical_session_id(&self) -> &EventId {
+        self.practice_session_id.as_ref().unwrap_or(&self.id)
+    }
+
     pub fn validate(&self) -> Result<(), RecordingError> {
         if self.version != EVIDENCE_VERSION
             || !self.id.valid()
+            || !self.recognition_policy.valid()
             || self
                 .context
                 .as_ref()
                 .is_some_and(|value| value.len() > 160 || value.chars().any(char::is_control))
         {
             return Err(RecordingError::InvalidIdentity);
+        }
+        if let Some(session) = &self.practice_session_id {
+            let ordinal = self.id.0.strip_prefix(&format!("{}/round/", session.0));
+            let valid_ordinal = ordinal.is_some_and(|value| {
+                value.parse::<usize>().is_ok_and(|index| index < MAX_ATTEMPTS && index.to_string() == value)
+            });
+            if !session.valid() || !valid_ordinal || self.source != RecordingSource::Learner
+                || !matches!(&self.activity, LearningEventKind::Practice { attempts } if attempts.len() == 1)
+            {
+                return Err(RecordingError::InvalidIdentity);
+            }
         }
         self.completed_at.validate()?;
         if self

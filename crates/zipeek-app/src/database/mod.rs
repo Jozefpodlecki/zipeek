@@ -8,6 +8,7 @@ mod refinement;
 #[cfg(debug_assertions)]
 pub use refinement::{EntryEvidence, ResearchQuery};
 mod reset;
+mod resources;
 mod worker;
 
 pub use client::{NativeDatabase, PersonalStorageInfo};

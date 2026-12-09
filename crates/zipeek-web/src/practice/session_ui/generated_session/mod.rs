@@ -72,9 +72,6 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Ok(GeneratedInstance::SentenceTransformation { .. }) => {
             html! { <p role="alert">{"Transformation content requires the transformation renderer."}</p> }
         }
-        Ok(GeneratedInstance::Matching { .. }) => {
-            html! { <p role="alert">{"Matching content must be opened with the Matching exercise renderer."}</p> }
-        }
         Ok(GeneratedInstance::PhraseBuilder { content }) => html! {
             <phrase::PhrasePractice key={format!("{}:{}", props.seed, props.raw)} content={content} seed={props.seed} on_assessed={props.on_assessed.clone()} />
         },

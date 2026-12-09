@@ -12,6 +12,7 @@ pub const MAX_HISTORY_SUMMARY_BYTES: usize = 4096;
 pub enum HistoryActivitySummary {
     Practice {
         attempts: usize,
+        incremental: bool,
     },
     Game {
         game: Game,
@@ -73,6 +74,7 @@ impl HistorySummary {
         let activity = match &event.activity {
             LearningEventKind::Practice { attempts } => HistoryActivitySummary::Practice {
                 attempts: attempts.len(),
+                incremental: event.practice_session_id.is_some(),
             },
             LearningEventKind::Game(result) => HistoryActivitySummary::Game {
                 game: result.game(),
@@ -132,7 +134,9 @@ impl HistoryActivitySummary {
 
     fn valid(&self) -> bool {
         match self {
-            Self::Practice { attempts } => (1..=MAX_ATTEMPTS).contains(attempts),
+            Self::Practice { attempts, incremental } => {
+                (1..=MAX_ATTEMPTS).contains(attempts) && (!incremental || *attempts == 1)
+            }
             Self::Game {
                 game,
                 rounds,

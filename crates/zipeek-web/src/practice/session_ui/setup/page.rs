@@ -169,8 +169,7 @@ pub fn practice_setup() -> Html {
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
-    let needs_ai = MaterialPlan::from_draft(draft).is_ok_and(|plan| plan.requires_text_ai())
-        || (draft.has_exercise("matching") && flow.exercise_options.matching_ai_generated);
+    let needs_ai = MaterialPlan::from_draft(draft).is_ok_and(|plan| plan.requires_text_ai());
     let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
     let needs_tts = needs_local_tts(&selected_variants);
@@ -179,7 +178,7 @@ pub fn practice_setup() -> Html {
     let local_available = speech_readiness.local_available;
     let personal_reference = match &draft.vocabulary {
         VocabularySource::PersonalSet { reference } => reference.as_str(),
-        VocabularySource::Dictionary(_) | VocabularySource::RecallReview => "",
+        VocabularySource::Dictionary(_) | VocabularySource::RecallReview | VocabularySource::AcquiredSet(_) => "",
     };
     let snapshot_error = match personal_sets {
         Ok(sets) => word_sets::practice_snapshot(sets, personal_reference).err(),
@@ -200,7 +199,6 @@ pub fn practice_setup() -> Html {
         matches!(saved.status, SavedExclusions::Ready(_)),
         snapshot_error.is_none(),
         review_count,
-        flow.exercise_options.matching_ai_generated,
         session_creation_blocked,
         &ai_readiness,
         sentence_ready,

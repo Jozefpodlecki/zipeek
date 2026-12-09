@@ -64,6 +64,7 @@ impl PracticeSession {
                 outcome: None,
                 started_at: None,
                 finished_at: None,
+                learning_time: None,
                 generated_instance: None,
                 generation_attempt: 0,
                 quiz_format: match exercise.exercise_id {
@@ -97,6 +98,8 @@ impl PracticeSession {
             session_mode: SessionMode::Fixed,
             scheduling_seed: seed,
             matching_mistake_tolerance: 0,
+            recognition_policy: Default::default(),
+            evidence_submission: Default::default(),
             completed_at: None,
             steps,
         };
@@ -161,9 +164,6 @@ impl PracticeSession {
                             .clone(),
                     );
                     step.reverse_matching = options.reverse_matching;
-                    if options.ai_generated {
-                        step.readiness = ExerciseReadiness::NeedsGeneration;
-                    }
                 }
                 ExerciseConfiguration::MultipleChoice(options) => {
                     step.quiz_format = Some(
@@ -211,6 +211,11 @@ impl PracticeSession {
 
     pub fn current_step(&self) -> Option<&PracticeStep> {
         self.steps.get(self.current)
+    }
+
+    pub fn submits_incrementally(&self) -> bool {
+        self.session_mode.is_endless()
+            || self.evidence_submission == crate::settings::EvidenceSubmission::Incremental
     }
 
     pub fn is_completed(&self) -> bool {

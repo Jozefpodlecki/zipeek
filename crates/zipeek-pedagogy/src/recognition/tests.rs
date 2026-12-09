@@ -32,6 +32,7 @@ fn observation(day: i64, session: usize, ordinal: usize, correct: bool) -> Recog
         timezone_offset_minutes: 0,
         local_date: date,
         mistake_allowance: MistakeAllowance::Strict,
+        policy: Default::default(),
         evaluator_id: "test-assessor".into(),
         assessment_version: "recognition-v1".into(),
         correct,
@@ -41,7 +42,7 @@ fn observation(day: i64, session: usize, ordinal: usize, correct: bool) -> Recog
 }
 
 fn qualifying_day(day: i64) -> Vec<RecognitionEvent> {
-    (0..10).map(|i| observation(day, i / 4, i, true)).collect()
+    (0..10).map(|i| observation(day, i, i, true)).collect()
 }
 
 fn state(events: &[RecognitionEvent]) -> RecognitionState {
@@ -61,7 +62,7 @@ fn state(events: &[RecognitionEvent]) -> RecognitionState {
 }
 
 #[test]
-fn ten_across_three_sessions_qualify_once() {
+fn ten_across_ten_sessions_qualify_once() {
     let result = state(&qualifying_day(BASE_DAY));
     assert_eq!(result.streak_days, 1);
     assert_eq!(result.current_day_status, Some(DailyStatus::Qualified));
@@ -69,12 +70,12 @@ fn ten_across_three_sessions_qualify_once() {
 }
 
 #[test]
-fn two_sessions_and_cap_do_not_qualify() {
+fn repeated_answers_in_two_sessions_count_only_twice() {
     let events: Vec<_> = (0..10)
         .map(|i| observation(BASE_DAY, i / 5, i, true))
         .collect();
     let result = state(&events);
-    assert_eq!(result.current_day_correct, 8);
+    assert_eq!(result.current_day_correct, 2);
     assert_eq!(result.current_day_status, Some(DailyStatus::InProgress));
 }
 
@@ -261,7 +262,7 @@ fn day_summaries_explain_why_qualification_is_pending() {
     let projection = project_recognition(&events, (BASE_DAY + 1) * DAY_MS).unwrap();
     assert_eq!(projection.days.len(), 1);
     let summary = &projection.days[0];
-    assert_eq!(summary.valid_correct, 8);
+    assert_eq!(summary.valid_correct, 2);
     assert_eq!(summary.credited_sessions, 2);
     assert_eq!(summary.status, DailyStatus::InProgress);
     assert!(summary.qualified_at_utc_ms.is_none());
@@ -285,4 +286,24 @@ fn malformed_dates_are_rejected() {
         project_recognition(&[event], (BASE_DAY + 20) * DAY_MS),
         Err(EvidenceError::InvalidCalendar)
     );
+}
+
+#[test]
+fn session_cannot_earn_again_on_another_day() {
+    let first = observation(BASE_DAY, 0, 0, true);
+    let mut second = observation(BASE_DAY + 1, 0, 0, true);
+    second.session.session_id = first.session.session_id.clone();
+    let result = state(&[first, second]);
+    assert_eq!(result.current_day_correct, 0);
+}
+
+#[test]
+fn session_cannot_earn_twice_after_policy_change() {
+    let first = observation(BASE_DAY, 0, 0, true);
+    let mut second = observation(BASE_DAY, 0, 1, true);
+    second.policy.daily_successes = 1;
+    second.policy.minimum_sessions = 1;
+    let result = state(&[first, second]);
+    assert_eq!(result.current_day_correct, 0);
+    assert_eq!(result.current_day_status, Some(DailyStatus::InProgress));
 }

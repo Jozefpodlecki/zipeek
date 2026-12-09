@@ -10,12 +10,16 @@ use super::{
 };
 use crate::platform::service_hooks::use_database_service;
 
-#[derive(Clone)]
+pub const SET_PAGE_SIZE: u32 = 6;
+
+#[derive(Clone, PartialEq)]
 pub struct CoursesWorld {
     pub state: UseReducerHandle<WorldState>,
     pub select: Callback<Option<WorldFeatureId>>,
+    pub set_page: Callback<u32>,
     pub acquire: Callback<MaterialSetId>,
     pub retry: Callback<MouseEvent>,
+    pub retry_progress: Callback<MouseEvent>,
 }
 
 #[hook]
@@ -25,6 +29,7 @@ pub fn use_courses_world() -> CoursesWorld {
     let notifications = crate::shared::notifications::use_notification_bus();
     let state = use_reducer(WorldState::default);
     let retry = use_state(|| 0_u64);
+    let progress_revision = use_reducer(crate::shared::notifications::Revision::default);
     let epoch = use_mut_ref(|| 0_u64);
     let mounted = use_mut_ref(|| true);
     {
@@ -33,7 +38,8 @@ pub fn use_courses_world() -> CoursesWorld {
         use_effect_with(repository.clone(), move |_| {
             let request = epoch.borrow().wrapping_add(1);
             *epoch.borrow_mut() = request;
-            state.dispatch(WorldAction::Select(request, None));
+            state.dispatch(WorldAction::Select(request, None, 0));
+            state.dispatch(WorldAction::ResetProgress);
             || ()
         });
     }
@@ -85,27 +91,62 @@ pub fn use_courses_world() -> CoursesWorld {
             move || cancelled.set(true)
         });
     }
-    let select = {
+    {
+        let revision = progress_revision.clone();
+        use_effect_with(notifications.learning.clone(), move |learning| {
+            let subscription = learning.subscribe(move || revision.dispatch(()));
+            move || drop(subscription)
+        });
+    }
+    {
+        let state = state.clone();
+        let personal = personal.clone();
+        use_effect_with((repository.clone(), progress_revision.0, *retry), move |(repository, _, _)| {
+            let repository = repository.clone();
+            let cancelled = Rc::new(Cell::new(false));
+            let task_cancelled = cancelled.clone();
+            spawn_local(async move {
+                let result = repository.refresh_progress(&personal).await.map_err(|error| error.to_string());
+                if !task_cancelled.get() {
+                    state.dispatch(WorldAction::Progress(result));
+                }
+            });
+            move || cancelled.set(true)
+        });
+    }
+    let request_page = {
         let state = state.clone();
         let repository = repository.clone();
         let mounted = mounted.clone();
-        Callback::from(move |feature: Option<WorldFeatureId>| {
+        Callback::from(move |(feature, page): (Option<WorldFeatureId>, u32)| {
             let request = epoch.borrow().wrapping_add(1);
             *epoch.borrow_mut() = request;
-            state.dispatch(WorldAction::Select(request, feature.clone()));
+            state.dispatch(WorldAction::Select(request, feature.clone(), page));
             if let Some(feature) = feature {
                 let state = state.clone();
                 let repository = repository.clone();
                 let mounted = mounted.clone();
                 spawn_local(async move {
                     let result = repository
-                        .feature_sets(&feature)
+                        .feature_sets(&feature, page.saturating_mul(SET_PAGE_SIZE), SET_PAGE_SIZE)
                         .await
                         .map_err(|error| error.to_string());
                     if *mounted.borrow() {
                         state.dispatch(WorldAction::Details(request, result));
                     }
                 });
+            }
+        })
+    };
+    let select = request_page.reform(|feature: Option<WorldFeatureId>| (feature, 0));
+    let set_page = {
+        let selection = state.selection.clone();
+        let count = state.inventory.as_ref().and_then(|result| result.as_ref().ok())
+            .and_then(|inventory| inventory.features.iter().find(|feature| Some(&feature.id) == selection.as_ref()))
+            .map_or(0, |feature| feature.set_count);
+        Callback::from(move |page: u32| {
+            if selection.is_some() && page < count.div_ceil(SET_PAGE_SIZE) {
+                request_page.emit((selection.clone(), page));
             }
         })
     };
@@ -145,7 +186,9 @@ pub fn use_courses_world() -> CoursesWorld {
     CoursesWorld {
         state,
         select,
+        set_page,
         acquire,
         retry: on_retry,
+        retry_progress: Callback::from(move |_: MouseEvent| progress_revision.dispatch(())),
     }
 }

@@ -30,6 +30,7 @@ pub fn render(context: &ExerciseRenderContext<'_>, round: Rc<QuizRound>) -> Html
             seed={step.instance_seed}
             reverse_matching={options.reverse_matching}
             show_pinyin={options.show_pinyin}
+            recognition_eligible={step.generated_instance.is_none() && (mode == LocalQuizMode::MultipleChoice || (!options.show_pinyin && !options.play_hanzi_audio))}
             play_hanzi_audio={options.play_hanzi_audio}
             matching_mistake_tolerance={saved.matching_mistake_tolerance}
             on_assessed={context.assessment_callback()}

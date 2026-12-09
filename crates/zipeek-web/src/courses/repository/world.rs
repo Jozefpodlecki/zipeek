@@ -39,6 +39,41 @@ impl MaterialRepository {
             .await?)
     }
 
+    pub async fn acquired_vocabulary_sets(
+        &self,
+        personal: &zipeek_services::database::DatabaseService,
+    ) -> Result<Vec<MaterialSet>, MaterialAcquisitionError> {
+        let owned = personal.material_acquisitions(zipeek_db::acquisition::AcquisitionOperation::List).await?;
+        let ids = owned.into_iter().map(|row| row.set_id).collect::<std::collections::BTreeSet<_>>();
+        Ok(self.material_sets().await?.into_iter().filter(|set| {
+            set.kind == zipeek_core::material::AcquisitionKind::Vocabulary && ids.contains(&set.id)
+        }).collect())
+    }
+
+    pub async fn acquired_vocabulary_ids(
+        &self,
+        personal: &zipeek_services::database::DatabaseService,
+        id: &MaterialSetId,
+    ) -> Result<Vec<i32>, MaterialAcquisitionError> {
+        let set = self.acquired_vocabulary_sets(personal).await?.into_iter()
+            .find(|set| &set.id == id).ok_or(MaterialAcquisitionError::Missing)?;
+        if set.member_count > 1000 {
+            return Err(DbError::InvalidRequest("Collection exceeds the Practice snapshot limit".into()).into());
+        }
+        let mut ids = Vec::new();
+        for offset in (0..set.member_count).step_by(200) {
+            for row in self.material_members(id, offset, 200).await? {
+                match row.material().map_err(|error| DbError::Decode(error.to_string()))? {
+                    zipeek_core::material::AcquirableMaterial::Vocabulary(word) => ids.push(word.as_i32()),
+                    _ => return Err(DbError::Decode("Unexpected vocabulary membership".into()).into()),
+                }
+            }
+        }
+        ids.sort_unstable();
+        ids.dedup();
+        Ok(ids)
+    }
+
     pub async fn acquired_members(
         &self,
         personal: &zipeek_services::database::DatabaseService,
@@ -101,9 +136,15 @@ LIMIT ? OFFSET ?
         Ok(rows.pop())
     }
 
-    pub async fn feature_sets(&self, id: &WorldFeatureId) -> Result<Vec<MaterialSet>, DbError> {
+    pub async fn feature_sets(
+        &self,
+        id: &WorldFeatureId,
+        offset: u32,
+        limit: u32,
+    ) -> Result<Vec<MaterialSet>, DbError> {
+        validate_limit(limit)?;
         self.0
-            .query(&world::sets_query(true), vec![json!(id)])
+            .query(world::FEATURE_SET_PAGE, vec![json!(id), json!(limit), json!(offset)])
             .await
     }
 

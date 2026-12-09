@@ -33,6 +33,8 @@ struct Control {
 
 pub struct AnalysisCoordinator {
     repository: LearningHistoryRepository,
+    materials: crate::courses::MaterialRepository,
+    personal: zipeek_services::database::DatabaseService,
     window: Window,
     document: Document,
     publish: Callback<AnalysisState>,
@@ -42,12 +44,16 @@ pub struct AnalysisCoordinator {
 impl AnalysisCoordinator {
     pub fn new(
         repository: LearningHistoryRepository,
+        materials: crate::courses::MaterialRepository,
+        personal: zipeek_services::database::DatabaseService,
         window: Window,
         document: Document,
         publish: Callback<AnalysisState>,
     ) -> Self {
         Self {
             repository,
+            materials,
+            personal,
             window,
             document,
             publish,
@@ -144,6 +150,13 @@ impl AnalysisCoordinator {
     }
 
     async fn analyze(&self, generation: u64) -> Result<AnalysisResult, AnalysisError> {
+        self.require_current(generation)?;
+        // Recognition awards are persisted during recording. Refresh their
+        // derived material projection through the storage coordinator, not
+        // by opening a second database inside the pedagogical worker.
+        if let Err(error) = self.materials.refresh_progress(&self.personal).await {
+            log::warn!("Material progress projection failed: {error}");
+        }
         self.require_current(generation)?;
         for _ in 0..3 {
             self.require_current(generation)?;

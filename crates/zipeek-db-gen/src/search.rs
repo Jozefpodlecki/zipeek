@@ -32,6 +32,21 @@ SELECT word_id, form_order, simplified, traditional,
 FROM forms ORDER BY word_id,form_order
 "#;
 
+const POPULATE_AMBIENT: &str = r#"
+INSERT INTO ambient_characters (position, character)
+WITH ranked AS (
+    SELECT wc.character,
+           row_number() OVER (ORDER BY MIN(e.hsk3_level) NULLS LAST,
+               MIN(e.frequency_rank) NULLS LAST,
+               COUNT(DISTINCT e.id) DESC, wc.character) AS position
+    FROM word_characters wc
+    JOIN lexical_entries e ON e.id = wc.word_id
+    GROUP BY wc.character
+)
+SELECT CAST(position AS UINTEGER), character
+FROM ranked WHERE position <= 256
+"#;
+
 fn execute(connection: &Connection, statement: &'static str) -> Result<(), ArtifactError> {
     connection
         .execute(statement, Parameters::None)
@@ -45,6 +60,8 @@ fn execute(connection: &Connection, statement: &'static str) -> Result<(), Artif
 pub(crate) fn populate(connection: &Connection) -> Result<(), ArtifactError> {
     execute(connection, POPULATE_DOCUMENTS)?;
     execute(connection, POPULATE_KEYS)?;
+    tracing::info!("Building ambient Hanzi projection");
+    execute(connection, POPULATE_AMBIENT)?;
     verify(connection)
 }
 
@@ -74,6 +91,7 @@ pub(crate) fn count(connection: &Connection, query: &str) -> Result<i64, Artifac
 
 pub(crate) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
     for query in [
+        "SELECT (SELECT count(*) FROM ambient_characters) - (SELECT least(count(DISTINCT character), 256) FROM word_characters)",
         "SELECT (SELECT count(*) FROM lexical_entries) - (SELECT count(*) FROM word_search_documents)",
         "SELECT (SELECT count(*) FROM lexical_entries) + (SELECT count(*) FROM lexical_forms) - (SELECT count(*) FROM word_search_keys)",
         "SELECT count(*) FROM word_search_keys WHERE length(simplified) = 0",

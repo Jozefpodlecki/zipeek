@@ -27,3 +27,11 @@ One job is processed at a time. Each existing-entry job retrieves attached immut
 - [Regeneration and installation](regeneration.md)
 - [Browser runtime](runtime.md)
 - [Queries](queries.md)
+
+## Native query resources and performance
+
+Native application DuckDB connections configure their own temporary spill directories before attaching databases. The default is `<system temp>/zipeek/duckdb/<pid>-<connection sequence>`. `ZIPEEK_DUCKDB_TEMP_DIR` overrides the absolute root; `ZIPEEK_DUCKDB_SPILL_MIB` defaults to 4096 MiB per connection (zero disables spill); `ZIPEEK_DUCKDB_MEMORY_MIB` optionally overrides the memory budget per connection. With no memory override, DuckDB retains its engine default. These are application runtime controls, not generator or browser settings. Exceeding the spill budget may fail an expensive query; it is not a query optimiser.
+
+Native dictionary JSON queries and personal learning reads/writes emit warnings above 500 ms with an operation label, SQL fingerprint, elapsed time and result row count where available. Set `ZIPEEK_DUCKDB_QUERY_TRACE=1` to log query starts. SQL text and bound personal values are not printed. Detailed execution plans, operator cardinalities, and peak-memory/disk profiling are still outstanding.
+
+Hanzi and Pinyin substring filters use uncorrelated membership subqueries. HSK filtering uses the selected indexed level column directly. Pure-Hanzi Write Hanzi queries use the Hanzi search path, avoiding irrelevant English full-text scoring; mixed and English searches retain their existing modes. Runtime effects remain unbenchmarked.

@@ -16,10 +16,13 @@ use zipeek_pedagogy::{
 use super::{projection::RecognitionRow, queries::QueryPlan};
 
 const EVIDENCE_SELECT: &str = r#"
-SELECT o.domain, o.item_id, o.observation_id, o.event_id,
-       a.exercise_id, a.time_json, o.details_json, o.assisted
+SELECT o.domain, o.item_id, o.observation_id,
+       e.practice_session_id AS event_id,
+       a.exercise_id, a.time_json, o.details_json, o.assisted,
+       CAST(json_extract(e.evidence_json, '$.recognition_policy') AS VARCHAR) AS policy_json
 FROM learning_observations o
 JOIN learning_attempts a ON a.attempt_id = o.attempt_id
+JOIN learning_events e ON e.event_id = o.event_id
 WHERE o.domain IN ('vocabulary', 'hanzi')
   AND o.capability IN ('hanzi_recognition', 'vocabulary_meaning_matching')
 "#;

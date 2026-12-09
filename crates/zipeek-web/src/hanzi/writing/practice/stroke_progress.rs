@@ -1,13 +1,10 @@
 use super::stroke_loading::StrokeStudy;
-use crate::settings::HanziAnimationSpeed;
 use yew::prelude::*;
 use zipeek_ui::stroke_progress::{StrokeProgress as ProgressView, StrokeSegment, StrokeState};
 
 #[derive(Properties, PartialEq)]
 pub struct StrokeProgressProps {
     pub study: Option<Result<StrokeStudy, String>>,
-    pub replay_epoch: Option<u64>,
-    pub speed: HanziAnimationSpeed,
 }
 
 #[function_component(StrokeProgress)]
@@ -45,5 +42,5 @@ pub fn stroke_progress(props: &StrokeProgressProps) -> Html {
             }
         })
         .collect::<Vec<_>>();
-    html! { <ProgressView {segments} {completed} mistakes={session.mistakes() as usize} replaying={props.replay_epoch.is_some()} interval_ms={props.speed.stroke_interval_ms() as usize} duration_ms={props.speed.reveal_duration_ms() as usize} /> }
+    html! { <ProgressView {segments} {completed} mistakes={session.mistakes() as usize} /> }
 }

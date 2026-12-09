@@ -1,6 +1,9 @@
 mod evidence;
 mod model;
 mod projection;
+mod policy;
+
+pub use policy::RecognitionPolicy;
 
 pub use model::{
     AssessmentFormat, DailyStatus, DaySummary, EvidenceError, MistakeAllowance, RecognitionEvent,

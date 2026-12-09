@@ -4,6 +4,7 @@ mod history_query;
 pub mod history_summary;
 pub mod payload;
 pub mod projection;
+pub mod material_progress;
 pub mod queries;
 pub mod schema;
 pub mod simulation;
@@ -52,6 +53,7 @@ pub fn normalized_rows_decoded(
                         "context",
                         "evidence_json",
                         "summary_json",
+                        "practice_session_id",
                     ],
                 ),
                 schema::INSERT_ATTEMPT => (
@@ -156,6 +158,7 @@ fn recording_plan_decoded(
             json!(event.context),
             json!(evidence),
             json!(HistorySummary::from_event(event).encode()?),
+            json!(event.logical_session_id().0),
         ],
     }];
     match &event.activity {

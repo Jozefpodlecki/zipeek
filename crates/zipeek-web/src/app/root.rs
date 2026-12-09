@@ -167,27 +167,27 @@ fn entry_boundary(props: &EntryProps) -> Html {
 #[function_component(OperationalApplication)]
 fn operational_application(props: &EntryProps) -> Html {
     html! {
-        <DatabaseBoundary>
-            <OperationalProviders environment={props.environment.clone()}>
-                <NotificationProvider>
+        <NotificationProvider>
+            <DatabaseBoundary>
+                <OperationalProviders environment={props.environment.clone()}>
                     <QuizSessionProvider>
                         <PlannedSessionProvider>
                             <SimulatorTaskProvider>
                                 <PedagogyAnalysisProvider>
                                     <MaintenanceProvider>
                                         <LearningTargetProvider>
-                                        <AppShell>
-                                            <Switch<Route> render={switch} />
-                                        </AppShell>
+                                            <AppShell>
+                                                <Switch<Route> render={switch} />
+                                            </AppShell>
                                         </LearningTargetProvider>
                                     </MaintenanceProvider>
                                 </PedagogyAnalysisProvider>
                             </SimulatorTaskProvider>
                         </PlannedSessionProvider>
                     </QuizSessionProvider>
-                </NotificationProvider>
-            </OperationalProviders>
-        </DatabaseBoundary>
+                </OperationalProviders>
+            </DatabaseBoundary>
+        </NotificationProvider>
     }
 }
 

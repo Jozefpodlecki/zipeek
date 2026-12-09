@@ -373,6 +373,7 @@ mod tests {
         assert_eq!(result.correct_rounds(), 5);
         let mut event = LearningEvent {
             version: EVIDENCE_VERSION,
+            practice_session_id: None,
             id: EventId("sim-pairs-fixture".into()),
             started_at_ms: None,
             completed_at: LearningTime {
@@ -382,6 +383,7 @@ mod tests {
                 offset_minutes: 0,
             },
             source: RecordingSource::Simulator,
+            recognition_policy: Default::default(),
             context: None,
             activity: LearningEventKind::Game(result),
         };

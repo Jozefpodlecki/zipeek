@@ -175,6 +175,19 @@ impl DatabaseService {
             .await
             .map_err(ServiceError::from)
     }
+    pub async fn refresh_material_progress(
+        &self,
+        refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+    ) -> Result<bool, ServiceError> {
+        #[cfg(target_arch = "wasm32")]
+        if self.runtime() == RuntimeKind::Browser {
+            return Ok(self.personal_history()?.refresh_material_progress(refresh).await?);
+        }
+        self.0.native()?.execute::<commands::RefreshMaterialProgress>(
+            &commands::RefreshMaterialProgressArguments { refresh },
+        ).await.map_err(ServiceError::from)
+    }
+
     pub async fn save_analysis_checkpoints(
         &self,
         checkpoints: Vec<AnalysisCheckpoint>,

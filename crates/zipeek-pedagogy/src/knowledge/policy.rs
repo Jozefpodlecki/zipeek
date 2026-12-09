@@ -15,9 +15,10 @@ pub enum PolicyError {
 
 impl Default for ScoringPolicy {
     fn default() -> Self {
+        let recognition = crate::RecognitionPolicy::default();
         Self {
-            required_days: 7,
-            base_daily_successes: 10,
+            required_days: recognition.required_days,
+            base_daily_successes: recognition.daily_successes,
             debt_eligibility_days: 3,
         }
     }

@@ -19,8 +19,8 @@ fn time(day: usize, hour: i64) -> LearningTime {
 
 fn practice(day: usize, slot: usize) -> LearningEvent {
     let id = format!("fixture-{day}-{slot}");
-    let at = time(day, [8, 14, 20][slot]);
-    let count = [4, 3, 3][slot];
+    let at = time(day, 8 + slot as i64);
+    let count = if slot == 0 { 4 } else { 1 };
     let attempts = (0..count)
         .map(|index| {
             let mut result = ExerciseAssessment::binary(true);
@@ -45,10 +45,12 @@ fn practice(day: usize, slot: usize) -> LearningEvent {
         .collect();
     LearningEvent {
         version: EVIDENCE_VERSION,
+        practice_session_id: None,
         id: EventId(id),
         started_at_ms: Some(at.utc_ms),
         completed_at: at,
         source: RecordingSource::Learner,
+        recognition_policy: Default::default(),
         context: None,
         activity: LearningEventKind::Practice { attempts },
     }
@@ -157,7 +159,7 @@ fn seven_day_projection_is_reconstructed_and_expired_streaks_are_reported() {
     repository.initialize().unwrap();
 
     for day in 0..7 {
-        for slot in 0..3 {
+        for slot in 0..10 {
             let event = practice(day, slot);
             repository
                 .record(&event.id.0, &event.encode().unwrap())
@@ -180,7 +182,7 @@ fn seven_day_projection_is_reconstructed_and_expired_streaks_are_reported() {
     assert_eq!(acquired[0]["stage"], 7);
 
     repository.erase().unwrap();
-    for slot in 0..3 {
+    for slot in 0..10 {
         let event = practice(0, slot);
         repository
             .record(&event.id.0, &event.encode().unwrap())
@@ -538,4 +540,51 @@ fn history_filters_and_calendar_preserve_cursor_and_provenance() {
         })
         .unwrap();
     assert!(literal.is_empty());
+}
+
+#[test]
+fn incremental_rounds_share_one_recognition_session_and_replay_idempotently() {
+    let environment = Environment::new().unwrap();
+    let database = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = database.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+
+    let make_round = |session: &str, index: usize, slot: usize| {
+        let mut event = practice(0, slot);
+        event.id = EventId(format!("{session}/round/{index}"));
+        event.practice_session_id = Some(EventId(session.into()));
+        event.recognition_policy = zipeek_pedagogy::RecognitionPolicy {
+            required_days: 1,
+            interval_hours: 0,
+            daily_successes: 2,
+            minimum_sessions: 1,
+        };
+        let LearningEventKind::Practice { attempts } = &mut event.activity else {
+            panic!("expected Practice fixture");
+        };
+        attempts.truncate(1);
+        attempts[0].id = EventId(format!("{}:0", event.id.0));
+        event
+    };
+    let first = make_round("incremental-session", 0, 1);
+    let second = make_round("incremental-session", 1, 2);
+    let third = make_round("another-session", 0, 3);
+    for event in [&first, &second, &first] {
+        repository.record(&event.id.0, &event.encode().unwrap()).unwrap();
+    }
+    let rows = repository.query(LearningQuery::Overview { period: ReportingPeriod::default() }).unwrap();
+    assert_eq!(rows[0]["sessions"], 1);
+    assert_eq!(rows[0]["attempts"], 2);
+    let pending = repository.query(LearningQuery::PracticeRoundEvents { session_id: "incremental-session".into() }).unwrap();
+    assert_eq!(pending.len(), 2);
+    let item_rows = repository.query(LearningQuery::RecognitionItems {
+        as_of_ms: second.completed_at.utc_ms, domain: "hanzi".into(), offset: 0,
+    }).unwrap();
+    assert_eq!(item_rows[0]["acquired"], false);
+    repository.record(&third.id.0, &third.encode().unwrap()).unwrap();
+    let item_rows = repository.query(LearningQuery::RecognitionItems {
+        as_of_ms: third.completed_at.utc_ms, domain: "hanzi".into(), offset: 0,
+    }).unwrap();
+    assert_eq!(item_rows[0]["acquired"], true);
 }

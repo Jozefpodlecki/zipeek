@@ -90,6 +90,7 @@ pub struct VocabularyCandidate<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VocabularySource {
     PersonalSet { reference: String },
+    AcquiredSet(zipeek_core::material::MaterialSetId),
     RecallReview,
     Dictionary(DictionaryFilters),
 }

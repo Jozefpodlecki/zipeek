@@ -1,4 +1,8 @@
-use crate::settings::use_preferences_service;
+use crate::settings::{EvidenceSubmission, use_preferences_service};
+use crate::shared::ui::ConfigRangeField;
+use yew_icons::{Icon, IconData};
+use zipeek_pedagogy::RecognitionPolicy;
+use zipeek_ui::icon_control::MODAL_ICON_SECONDARY_CLASS;
 use yew::prelude::*;
 use zipeek_ui::config::{
     CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
@@ -12,6 +16,49 @@ pub fn progression_settings() -> Html {
     let tolerance = use_state_eq(|| cap_preferences.matching_mistake_tolerance());
     let speed = use_state_eq(|| cap_preferences.hanzi_animation_speed());
     let error = use_state(|| None::<String>);
+    let submission = use_state_eq(|| cap_preferences.read().evidence_submission);
+    let set_submission = {
+        let preferences = cap_preferences.clone();
+        let submission = submission.clone();
+        let error = error.clone();
+        Callback::from(move |value| match preferences.set_evidence_submission(value) {
+            Ok(()) => {
+                submission.set(value);
+                error.set(None);
+            }
+            Err(message) => error.set(Some(message)),
+        })
+    };
+    let policy = use_state_eq(|| cap_preferences.read().recognition_policy);
+    let save_policy = {
+        let preferences = cap_preferences.clone();
+        let policy = policy.clone();
+        let error = error.clone();
+        Callback::from(move |value: RecognitionPolicy| {
+            match preferences.set_recognition_policy(value) {
+                Ok(()) => { policy.set(value); error.set(None); }
+                Err(message) => error.set(Some(message)),
+            }
+        })
+    };
+    let reset_policy = {
+        let save_policy = save_policy.clone();
+        Callback::from(move |_: MouseEvent| save_policy.emit(Default::default()))
+    };
+    let fast_policy = {
+        let save_policy = save_policy.clone();
+        Callback::from(move |_: MouseEvent| save_policy.emit(RecognitionPolicy {
+            required_days: 1, interval_hours: 0, daily_successes: 3,
+            minimum_sessions: 1,
+        }))
+    };
+    type PolicyField = (&'static str, &'static str, IconData, u16, u16, u16, fn(&mut RecognitionPolicy, u16));
+    let fields: [PolicyField; 4] = [
+        ("days", "Qualifying days", IconData::LUCIDE_CLOCK, policy.required_days, 1, 365, |p, v| p.required_days = v),
+        ("interval", "Interval (hours)", IconData::LUCIDE_CLOCK, policy.interval_hours, 0, 24, |p, v| p.interval_hours = v),
+        ("successes", "Correct answers per day", IconData::LUCIDE_CHECK_CIRCLE, policy.daily_successes, 1, 1000, |p, v| p.daily_successes = v),
+        ("sessions", "Minimum sessions per day", IconData::LUCIDE_REPEAT, policy.minimum_sessions, 1, 1000, |p, v| p.minimum_sessions = v),
+    ];
     let set_tolerance = {
         let preferences = cap_preferences.clone();
         let tolerance = tolerance.clone();
@@ -52,6 +99,52 @@ pub fn progression_settings() -> Html {
                                 {onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</button> }
                         })}
                     </ConfigOptionGroup>
+                </ConfigSection>
+            </section>
+            <section data-settings-evidence-submission="" class="border-t border-line pt-4">
+                <ConfigSection label="Learning evidence submission" description="Fixed sessions only. Infinite sessions always submit completed rounds incrementally. Learning history must be enabled.">
+                    <ConfigOptionGroup layout={ConfigLayout::Segments}>
+                        {for [(EvidenceSubmission::OnCompletion, "On session completion"), (EvidenceSubmission::Incremental, "After each round")].into_iter().map(|(value, label)| {
+                            let set_submission = set_submission.clone();
+                            let onclick = Callback::from(move |_: MouseEvent| set_submission.emit(value));
+                            html! { <button type="button" aria-pressed={(*submission == value).to_string()}
+                                {onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</button> }
+                        })}
+                    </ConfigOptionGroup>
+                </ConfigSection>
+            </section>
+            <section data-settings-recognition-policy="" class="border-t border-line pt-4">
+                <ConfigSection label="Recognition policy" description="Applies to new Practice sessions. Each item earns at most one qualifying success per completed session. Existing recognition awards are retained.">
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-2 md:grid-cols-2">
+                        {for fields.into_iter().map(|(key, label, icon, value, min, max, update)| {
+                            let save_policy = save_policy.clone();
+                            let preferences = cap_preferences.clone();
+                            let on_change = Callback::from(move |value: usize| {
+                                if let Ok(value) = u16::try_from(value) {
+                                    if (min..=max).contains(&value) {
+                                        let mut next = preferences.read().recognition_policy;
+                                        update(&mut next, value);
+                                        save_policy.emit(next);
+                                    }
+                                }
+                            });
+                            html! {
+                                <ConfigRangeField key={key} slider_id={format!("recognition-policy-{key}")}
+                                    {label} {icon} value={usize::from(value)} min={usize::from(min)} max={usize::from(max)}
+                                    step={1} {on_change} compact={true} />
+                            }
+                        })}
+                        <div class="flex items-center justify-end gap-1">
+                            <button type="button" title="Use fast manual-test policy" aria-label="Use fast manual-test policy" onclick={fast_policy}
+                                class={MODAL_ICON_SECONDARY_CLASS}>
+                                <Icon data={IconData::LUCIDE_ZAP} width="18px" height="18px" />
+                            </button>
+                            <button type="button" title="Restore recognition defaults" aria-label="Restore recognition defaults" onclick={reset_policy}
+                                class={MODAL_ICON_SECONDARY_CLASS}>
+                                <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
+                            </button>
+                        </div>
+                    </div>
                 </ConfigSection>
             </section>
             <section data-settings-hanzi-animation="" class="border-t border-line pt-4">

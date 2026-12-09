@@ -8,9 +8,9 @@ use web_sys::Storage;
 use yew::prelude::*;
 
 use super::state::SessionState;
-
 use crate::practice::history as practice_history;
 use crate::practice::history::CompletionDisposition;
+use crate::shared::notifications::use_notification_service;
 
 #[hook]
 pub fn use_history_finalization(
@@ -21,28 +21,35 @@ pub fn use_history_finalization(
     store: PracticeSessionStore,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
     let notifications = crate::shared::notifications::use_notification_bus().learning;
+    let feedback = use_notification_service();
     let result = use_state(|| None::<Result<CompletionDisposition, String>>);
+    let snapshot = session.snapshot.as_ref().and_then(|value| value.as_ref().ok()).cloned();
+    let key = snapshot.as_ref().map(|saved| (saved.id.clone(), saved.current, saved.is_completed()));
     {
         let result = result.clone();
-        use_effect_with((session.snapshot.clone(), retry), move |(snapshot, _)| {
+        use_effect_with((key, retry), move |_| {
             let active = Rc::new(Cell::new(true));
             result.set(None);
-            if let Some(Ok(saved)) = snapshot {
-                if saved.is_completed() {
-                    let saved = saved.clone();
+            if let Some(saved) = snapshot {
+                let completed = saved.is_completed();
+                if completed || (saved.submits_incrementally() && saved.current > 0) {
                     let result = result.clone();
                     let active_for_result = active.clone();
                     spawn_local(async move {
-                        let outcome = practice_history::finalize_completed(
-                            storage,
-                            database,
-                            saved,
-                            &store,
-                            &notifications,
-                        )
-                        .await;
+                        let outcome = if completed {
+                            practice_history::finalize_completed(storage, database, saved, &store, &notifications).await
+                        } else {
+                            practice_history::flush_saved(storage, database, &saved.id, &store, &notifications).await
+                                .map_err(|error| error.to_string())
+                        };
                         if active_for_result.get() {
-                            result.set(Some(outcome));
+                            if completed {
+                                result.set(Some(outcome));
+                            } else if let Err(error) = outcome {
+                                log::error!("Practice round submission failed: {error}");
+                                feedback.error("Learning evidence could not be saved. Completed rounds are retained for retry.");
+                                result.set(Some(Err(error)));
+                            }
                         }
                     });
                 }

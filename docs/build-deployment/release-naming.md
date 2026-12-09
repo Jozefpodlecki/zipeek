@@ -29,6 +29,8 @@ The legacy `unpack.ps1` expects an older date-only naming format. The current ti
 
 The only web asset root is `crates/zipeek-web/static/`. Source illustrations, including `landing/panorama.webp`, belong in the archive. The CLI uses a single generated-asset classification for packing, extraction and installation. Preserve installed dictionary bundles, generated vendor/worker/Docs assets, geography, stroke and audio outputs. Source-owned asset directories present in the archive are restored; mixed directories are copied file by file. Generated assets must be rebuilt through their owning tasks, not added to source ZIPs. Rebuild the CLI before unpacking a checkpoint that depends on an updated unpacker; when the prebuilt CLI is older, first install its source, rebuild it, then unpack the same archive again.
 
+DuckDB spill directories named `.tmp` and entries beginning with `duckdb_temp_` are transient runtime data, excluded from Git and native source archive traversal/extraction. They are not persistent dictionary or personal databases. Do not delete active spill files.
+
 ## Native source snapshots
 
 `cargo make pack` produces a different archive under `target/`:

@@ -112,6 +112,7 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                             })}
                         </div>
                     },
+                    VocabularySource::AcquiredSet(id) => html! { <p class="mt-1 text-xs text-muted">{id.to_string()}</p> },
                     VocabularySource::RecallReview => html! {
                         <p class="mt-1 text-xs text-muted">{"Current vocabulary with unresolved recall mistakes. The pool is checked when the session starts."}</p>
                     },

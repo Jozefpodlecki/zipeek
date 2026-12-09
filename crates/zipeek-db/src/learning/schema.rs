@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS learning_events (
     source VARCHAR NOT NULL,
     context VARCHAR,
     evidence_json VARCHAR NOT NULL,
-    summary_json VARCHAR NOT NULL CHECK (length(summary_json) <= 4096)
+    summary_json VARCHAR NOT NULL CHECK (length(summary_json) <= 4096),
+    practice_session_id VARCHAR NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS learning_attempts (
@@ -60,6 +61,12 @@ CREATE TABLE IF NOT EXISTS learning_observations (
     details_json VARCHAR NOT NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_learning_observations_item ON learning_observations(item_id);
+CREATE INDEX IF NOT EXISTS idx_learning_observations_event ON learning_observations(event_id);
+CREATE INDEX IF NOT EXISTS idx_learning_observations_attempt ON learning_observations(attempt_id);
+CREATE INDEX IF NOT EXISTS idx_learning_attempts_event ON learning_attempts(event_id);
+CREATE INDEX IF NOT EXISTS idx_learning_events_session ON learning_events(practice_session_id);
+
 CREATE TABLE IF NOT EXISTS learning_games (
     event_id VARCHAR PRIMARY KEY,
     game_type VARCHAR NOT NULL,
@@ -90,6 +97,29 @@ CREATE TABLE IF NOT EXISTS learning_recognition (
     projected_at_ms BIGINT NOT NULL,
     timezone_offset_minutes INTEGER NOT NULL,
     PRIMARY KEY (domain, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS learning_material_progress_state (
+    active BOOLEAN PRIMARY KEY CHECK (active),
+    revision UINTEGER NOT NULL
+);
+INSERT INTO learning_material_progress_state VALUES (true, 0)
+ON CONFLICT (active) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS learning_material_progress_dirty (
+    domain VARCHAR NOT NULL,
+    item_id VARCHAR NOT NULL,
+    PRIMARY KEY (domain, item_id)
+);
+
+CREATE TABLE IF NOT EXISTS learning_material_progress (
+    set_id VARCHAR PRIMARY KEY,
+    total_items UINTEGER NOT NULL CHECK (total_items > 0),
+    learned_items UINTEGER NOT NULL,
+    membership_fingerprint VARCHAR NOT NULL CHECK (length(membership_fingerprint) = 64),
+    projection_version UINTEGER NOT NULL,
+    projected_at_ms BIGINT NOT NULL,
+    CHECK (learned_items <= total_items)
 );
 
 CREATE TABLE IF NOT EXISTS learning_analysis_sources (
@@ -127,9 +157,10 @@ INSERT INTO learning_events (
     source,
     context,
     evidence_json,
-    summary_json
+    summary_json,
+    practice_session_id
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 "#;
 
 pub const INSERT_ATTEMPT: &str = r#"
@@ -200,6 +231,9 @@ WHERE event_id = ?
 "#;
 
 pub const ERASE: &str = r#"
+DELETE FROM learning_material_progress;
+DELETE FROM learning_material_progress_dirty;
+UPDATE learning_material_progress_state SET revision = revision + 1 WHERE active;
 DELETE FROM learning_analysis_checkpoints;
 DELETE FROM learning_analysis_sources;
 DELETE FROM learning_recognition;
@@ -211,6 +245,9 @@ DELETE FROM learning_events;
 "#;
 
 pub const ERASE_PROGRESS: &str = r#"
+DELETE FROM learning_material_progress;
+DELETE FROM learning_material_progress_dirty;
+UPDATE learning_material_progress_state SET revision = revision + 1 WHERE active;
 DELETE FROM learning_analysis_checkpoints;
 DELETE FROM learning_analysis_sources;
 DELETE FROM learning_recognition;
@@ -223,14 +260,16 @@ DELETE FROM learning_events WHERE kind <> 'study_set';
 pub const ITEM_RECOGNITION_EVIDENCE: &str = r#"
 SELECT
     o.observation_id,
-    o.event_id,
+    e.practice_session_id AS event_id,
     a.exercise_id,
     a.time_json,
     o.details_json,
-    o.assisted
+    o.assisted,
+    CAST(json_extract(e.evidence_json, '$.recognition_policy') AS VARCHAR) AS policy_json
 FROM learning_observations AS o
 JOIN learning_attempts AS a
     ON a.attempt_id = o.attempt_id
+JOIN learning_events AS e ON e.event_id = o.event_id
 WHERE o.domain = ?
   AND o.item_id = ?
   AND o.capability IN ('hanzi_recognition', 'vocabulary_meaning_matching')

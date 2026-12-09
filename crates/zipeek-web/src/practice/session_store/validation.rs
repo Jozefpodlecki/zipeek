@@ -17,6 +17,7 @@ impl PracticeSession {
     pub fn validate(&self) -> Result<(), PracticeSessionError> {
         if !valid_session_id(&self.id)
             || self.matching_mistake_tolerance > 2
+            || !self.recognition_policy.valid()
             || self.revision == u64::MAX
             || self.steps.is_empty()
             || self.steps.len() > 1_000
@@ -156,18 +157,19 @@ impl PracticeSession {
             return Err(PracticeSessionError::InvalidStoredSession);
         }
         for (index, step) in self.steps.iter().enumerate() {
-            let needs_generation = requires_generation(&step.exercise_id)
-                || (step.exercise_id == "matching"
-                    && matches!(
-                        self.exercise_configurations.get("matching"),
-                        Some(ExerciseConfiguration::Matching(options)) if options.ai_generated
-                    ));
+            let needs_generation = requires_generation(&step.exercise_id);
             if step.id != format!("{}:{index}", self.id)
                 || step.configuration_id != step.exercise_id
                 || !self
                     .exercise_configurations
                     .contains_key(&step.configuration_id)
                 || exercise_definition(&step.exercise_id).is_none()
+                || step.learning_time.as_ref().is_some_and(|time| {
+                    !self.submits_incrementally()
+                        || time.validate().is_err()
+                        || step.finished_at.is_none_or(|at| at.timestamp_millis() != time.utc_ms)
+                        || index >= self.current
+                })
                 || (index < self.current && step.outcome.is_none())
                 || (step.started_at.is_some() != step.finished_at.is_some()
                     && step.outcome.is_some())

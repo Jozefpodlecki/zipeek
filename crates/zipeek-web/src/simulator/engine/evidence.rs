@@ -105,10 +105,12 @@ pub fn encode_practice_event(
     };
     let learning = LearningEvent {
         version: EVIDENCE_VERSION,
+        practice_session_id: None,
         id: EventId(id.clone()),
         started_at_ms: Some(event.started_at.timestamp_millis()),
         completed_at,
         source: RecordingSource::Simulator,
+        recognition_policy: Default::default(),
         context: None,
         activity,
     };
@@ -131,10 +133,12 @@ pub fn encode_study_sets(
             let completed_at = event_time(at);
             let event = LearningEvent {
                 version: EVIDENCE_VERSION,
+                practice_session_id: None,
                 id: EventId(id.clone()),
                 started_at_ms: Some(completed_at.utc_ms),
                 completed_at,
                 source: RecordingSource::Simulator,
+                recognition_policy: Default::default(),
                 context: None,
                 activity: LearningEventKind::StudySet(set),
             };

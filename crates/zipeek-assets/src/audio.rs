@@ -130,7 +130,12 @@ fn recording_key(path: &str) -> io::Result<(bool, String)> {
         })
         .ok_or_else(|| invalid(format!("Invalid recording path {path}")))?;
     let key = if syllable {
-        let key = key.to_lowercase().replace("u:", "v").replace('ü', "v");
+        let key = key
+            .strip_prefix('_')
+            .unwrap_or(key)
+            .to_lowercase()
+            .replace("u:", "v")
+            .replace('ü', "v");
         if !key
             .as_bytes()
             .last()
@@ -379,6 +384,39 @@ mod tests {
             (true, "lv4".into())
         );
         assert!(recording_key("24k-abr/syllabs/cmn-../a.mp3").is_err());
+    }
+    #[test]
+    fn prefixed_syllables_use_canonical_lookup_keys() {
+        assert_eq!(
+            recording_key("24k-abr/syllabs/cmn-_hm1.mp3").unwrap(),
+            (true, "hm1".into())
+        );
+        assert_eq!(
+            recording_key("24k-abr/syllabs/cmn-_hng5.mp3").unwrap(),
+            (true, "hng5".into())
+        );
+        for name in ["__hm1", "h_m1", "_", "_1", "_hm0", "_hm6"] {
+            assert!(recording_key(&format!("24k-abr/syllabs/cmn-{name}.mp3")).is_err());
+        }
+    }
+    #[test]
+    fn prefixed_syllable_collisions_are_rejected() {
+        let a = GitObjectId::parse(&"a".repeat(40)).unwrap();
+        let b = GitObjectId::parse(&"b".repeat(40)).unwrap();
+        let objects = BTreeMap::from([
+            (String::from("24k-abr/hsk/cmn-行.mp3"), a.clone()),
+            (String::from("24k-abr/syllabs/cmn-_hm1.mp3"), a.clone()),
+            (String::from("24k-abr/syllabs/cmn-hm1.mp3"), b.clone()),
+        ]);
+        let mut output = Vec::new();
+        let error = pack(
+            objects,
+            "a".repeat(40),
+            |_| Ok(vec![0xff, 0xf3, 0x40, 0, 1]),
+            &mut output,
+        )
+        .unwrap_err();
+        assert_eq!(error.to_string(), "Conflicting audio key hm1");
     }
     #[test]
     fn word_recordings_do_not_assume_polyphonic_identity() {

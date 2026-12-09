@@ -41,6 +41,7 @@ pub struct RecognitionEvent<I = char> {
     pub timezone_offset_minutes: i32,
     pub local_date: String,
     pub mistake_allowance: MistakeAllowance,
+    pub policy: super::RecognitionPolicy,
     pub evaluator_id: String,
     pub assessment_version: String,
     pub correct: bool,

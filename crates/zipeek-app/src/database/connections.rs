@@ -74,7 +74,9 @@ pub fn memory_connection() -> Result<Connection, String> {
     let database = environment
         .open(StorageLocation::InMemory)
         .map_err(|error| error.to_string())?;
-    database.connect().map_err(|error| error.to_string())
+    let connection = database.connect().map_err(|error| error.to_string())?;
+    super::resources::configure(&connection)?;
+    Ok(connection)
 }
 
 #[derive(Deserialize)]

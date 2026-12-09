@@ -657,6 +657,27 @@ CREATE TABLE material_pinyin_members (
     FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
 );
 
+CREATE TABLE material_member_lookup (
+    domain VARCHAR NOT NULL CHECK (domain IN ('vocabulary', 'hanzi', 'grammar', 'radical', 'pinyin')),
+    item_id VARCHAR NOT NULL,
+    set_id VARCHAR NOT NULL REFERENCES material_sets(id),
+    PRIMARY KEY (domain, item_id, set_id)
+);
+
+CREATE TABLE material_progress_manifest (
+    set_id VARCHAR PRIMARY KEY REFERENCES material_sets(id),
+    total_items UINTEGER NOT NULL CHECK (total_items > 0),
+    membership_fingerprint VARCHAR NOT NULL CHECK (length(membership_fingerprint) = 64)
+);
+
+CREATE INDEX idx_material_member_item ON material_member_lookup(item_id);
+CREATE INDEX idx_material_vocabulary_set ON material_vocabulary_members(set_id);
+
+CREATE TABLE ambient_characters (
+    position UINTEGER PRIMARY KEY CHECK (position BETWEEN 1 AND 256),
+    character VARCHAR NOT NULL UNIQUE REFERENCES characters(character)
+);
+
 CREATE TABLE dictionary_schema (
     version UINTEGER PRIMARY KEY CHECK (version > 0)
 );

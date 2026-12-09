@@ -93,6 +93,8 @@ pub fn prepare_for_format_with_count(
     if eligible.windows(2).any(|pair| pair[0].id == pair[1].id) {
         return Err(QuizError::DuplicateIds);
     }
+    let mut rng = zipeek_core::seeded_random::SeededRandom::new(seed);
+    rng.shuffle(&mut eligible);
     let mut prompts = BTreeSet::new();
     let mut choices = BTreeSet::new();
     eligible.retain(|word| {
@@ -107,13 +109,6 @@ pub fn prepare_for_format_with_count(
     });
     if eligible.len() < pair_count {
         return Err(QuizError::InsufficientDistinctWords);
-    }
-    let mut rng = seed.max(1);
-    for index in (1..eligible.len()).rev() {
-        rng ^= rng << 13;
-        rng ^= rng >> 7;
-        rng ^= rng << 17;
-        eligible.swap(index, (rng as usize) % (index + 1));
     }
     eligible.truncate(pair_count);
     let answer_id = eligible[0].id;

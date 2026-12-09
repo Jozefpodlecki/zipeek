@@ -46,16 +46,8 @@ pub(crate) fn import_reconciled(
     compiled.verify_catalogues(inputs)?;
     in_transaction(connection, |connection| {
         LexicalRepository::new(connection).insert(&compiled.dictionary, &compiled.sha256)?;
-        for id in authored {
-            connection
-                .prepare(
-                    "INSERT INTO lexical_authored_entries (entry_id) VALUES ($1)",
-                    true,
-                )?
-                .execute(zipeek_db::native::Parameters::Positional(&[id]))?
-                .drain()?;
-        }
-        super::ingestion::insert_raw(connection, records)
+        super::repository::insert_authored(connection, authored)?;
+        super::repository::insert_raw_records(connection, records)
     })
 }
 
@@ -63,9 +55,18 @@ fn in_transaction(
     connection: &Connection,
     operation: impl FnOnce(&Connection) -> Result<(), LexicalImportError>,
 ) -> Result<(), LexicalImportError> {
+    let started = std::time::Instant::now();
+    tracing::info!("Lexical transaction started");
     let mut transaction = DatabaseSession::new(connection).transaction()?;
     let result = operation(transaction.connection())
-        .and_then(|()| transaction.commit().map_err(LexicalImportError::from));
+        .and_then(|()| {
+            tracing::info!("Committing lexical transaction");
+            let commit_started = std::time::Instant::now();
+            transaction.commit()?;
+            tracing::info!(elapsed_ms = commit_started.elapsed().as_millis() as u64,
+                total_elapsed_ms = started.elapsed().as_millis() as u64, "Lexical transaction committed");
+            Ok(())
+        });
     match result {
         Ok(()) => Ok(()),
         Err(original) => match transaction.rollback() {

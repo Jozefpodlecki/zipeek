@@ -1,6 +1,6 @@
 use serde_json::Value;
 use std::{fs::File, io::BufWriter};
-use zipeek_db::native::{Connection, Parameters, QueryParameter};
+use zipeek_db::native::{Connection, Parameters, QueryParameter, QueryTimer};
 use zipeek_db::query_export::{MAX_NATIVE_QUERY_EXPORT_BYTES, QueryExportWriter, QueryFileRequest};
 
 fn owned_parameters(values: &[Value]) -> Result<Vec<Box<dyn QueryParameter>>, String> {
@@ -90,6 +90,16 @@ pub fn execute_json(
     parameters: &[Value],
 ) -> Result<Vec<Value>, String> {
     read_only_query(sql)?;
+    let operation = if sql.contains("match_bm25") {
+        "native.dictionary.fts"
+    } else if sql.contains("word_search_keys") {
+        "native.dictionary.search"
+    } else if sql.contains("material_member_lookup") {
+        "native.material.lookup"
+    } else {
+        "native.query"
+    };
+    let mut timer = QueryTimer::new(operation, sql);
     let owned = owned_parameters(parameters)?;
     let borrowed: Vec<_> = owned.iter().map(|value| value.as_ref()).collect();
     let query = format!("SELECT to_json(row_value)::VARCHAR FROM ({sql}) AS row_value");
@@ -110,6 +120,7 @@ pub fn execute_json(
             }
         }
     }
+    timer.complete(rows.len());
     Ok(rows)
 }
 

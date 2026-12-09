@@ -17,14 +17,9 @@ impl HanziRepository {
             .0
             .query(
                 r#"
-SELECT wc.character
-FROM word_characters wc
-JOIN lexical_entries e ON e.id = wc.word_id
-GROUP BY wc.character
-ORDER BY MIN(e.hsk3_level) NULLS LAST,
-         MIN(e.frequency_rank) NULLS LAST,
-         COUNT(DISTINCT e.id) DESC,
-         wc.character
+SELECT character
+FROM ambient_characters
+ORDER BY position
 LIMIT ?
 "#,
                 vec![serde_json::json!(AMBIENT_POOL_LIMIT)],

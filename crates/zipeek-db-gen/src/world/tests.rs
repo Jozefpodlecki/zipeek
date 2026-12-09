@@ -67,8 +67,8 @@ fn duplicate_associations_invalid_references_and_kind_mismatches_roll_back()
         ("world-feature-sets", "unknown,vocabulary,3\n"),
         ("materials-grammar", "vocabulary,2,0\n"),
         ("materials-grammar", "grammar,2,9999\n"),
-        ("materials-vocabulary", "vocabulary,2,a,a1\n"),
-        ("materials-vocabulary", "vocabulary,2,missing,missing\n"),
+        ("materials-vocabulary", "vocabulary,2,1\n"),
+        ("materials-vocabulary", "vocabulary,2,9999\n"),
         ("world-features", "river,jade,Duplicate,3\n"),
         ("materials-sets", "invalid,unknown,Invalid,Fixture,6\n"),
     ] {

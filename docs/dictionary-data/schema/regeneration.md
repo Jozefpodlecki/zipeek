@@ -16,6 +16,8 @@ Compilation validates current inputs and compares canonical encoded bytes with e
 
 ## Generate and install
 
+The lexical importer streams bounded batches of up to 2,048 rows, reusing a prepared statement for full batches and preparing a separate statement for a final partial batch. Authored identities, raw source records and resolutions use the same writer; raw records precede their dependent resolutions. The enclosing lexical transaction remains atomic. Progress logs identify the table, known expected row counts, cumulative inserted rows (approximately every 10,000 rows or five seconds at a completed batch boundary), elapsed time and throughput. DEBUG adds preparation and batch timings. Counts before commit describe uncommitted work, not a published dictionary. Lexical projections, world sources, reverse membership, material fingerprints, artifact table copies, transaction commits and full-text index construction have explicit phase logs. A single long SQL operation may still be silent until it completes.
+
 ```powershell
 cargo make prepare-native-duckdb
 $env:DUCKDB_LIB_DIR = Join-Path $PWD "target/native/duckdb"

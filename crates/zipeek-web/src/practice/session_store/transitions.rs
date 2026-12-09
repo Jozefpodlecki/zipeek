@@ -154,8 +154,7 @@ impl PracticeSession {
                 .exercise_configurations
                 .get(exercise_id)
                 .ok_or(PracticeSessionError::InvalidStoredSession)?;
-            let needs_generation = scheduled.preparation == Preparation::AiGenerated
-                || matches!(configuration, ExerciseConfiguration::Matching(options) if options.ai_generated);
+            let needs_generation = scheduled.preparation == Preparation::AiGenerated;
             let (quiz_format, reverse_matching) = match configuration {
                 ExerciseConfiguration::Matching(options) => {
                     let chosen = options
@@ -191,6 +190,7 @@ impl PracticeSession {
                 outcome: None,
                 started_at: None,
                 finished_at: None,
+                learning_time: None,
                 generated_instance: None,
                 generation_attempt: 0,
                 quiz_format,

@@ -78,21 +78,21 @@ mod tests {
 
     #[test]
     fn validates_complete_json_across_streamed_chunks() {
-        let mut output = StructuredOutput::new(GenerationFormat::Matching);
-        output.append(r#"{"words":[{"hanzi":"猫","meaning":"#);
+        let mut output = StructuredOutput::new(GenerationFormat::StorySentences);
+        output.append(r#"{"sentences":["猫"#);
         assert!(output.validate().is_err());
-        output.append(r#""cat"}]}"#);
+        output.append(r#"猫"]}"#);
         assert!(output.validate().is_ok());
     }
 
     #[test]
     fn rejects_wrong_types_trailing_output_and_missing_fields() {
         for text in [
-            r#"{"words":[{"hanzi":"猫","pinyin":2,"meaning":"cat"}]}"#,
+            r#"{"sentences":[2]}"#,
             r#"{}"#,
-            r#"{"words":[{"hanzi":"猫","pinyin":"māo","meaning":"cat"}]} trailing"#,
+            r#"{"sentences":["猫"]} trailing"#,
         ] {
-            let mut output = StructuredOutput::new(GenerationFormat::Matching);
+            let mut output = StructuredOutput::new(GenerationFormat::StorySentences);
             output.append(text);
             assert!(output.validate().is_err());
         }

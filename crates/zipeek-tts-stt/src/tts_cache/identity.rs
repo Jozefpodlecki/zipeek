@@ -1,0 +1,198 @@
+use sha2::{Digest, Sha256};
+use std::{fs, io, io::Read, path::Path};
+
+use crate::speech_workers::ComputeDevice;
+
+const CACHE_VERSION: &str = "zipeek-tts-wav-v1";
+
+#[derive(Clone, Copy)]
+pub enum Backend {
+    Qwen,
+    Espeak,
+}
+
+impl Backend {
+    fn contract(self) -> &'static str {
+        match self {
+            Self::Qwen => "qwen3-tts-customvoice:zh-CN:Vivian:max-375-frames:pcm16-mono-24000",
+            Self::Espeak => "espeak-ng:cmn:speed-145:pcm16-mono",
+        }
+    }
+}
+
+pub struct CacheKey {
+    digest: String,
+    persistent: bool,
+}
+
+impl CacheKey {
+    pub fn digest(&self) -> &str {
+        &self.digest
+    }
+
+    pub fn persistent(&self) -> bool {
+        self.persistent
+    }
+}
+
+#[derive(Default)]
+pub struct BackendIdentities {
+    qwen: Option<String>,
+    espeak: Option<String>,
+}
+
+impl BackendIdentities {
+    pub fn from_assets(
+        qwen_checkpoint: &Path,
+        device: ComputeDevice,
+        espeak: &Path,
+        espeak_data: &Path,
+    ) -> Self {
+        let qwen = qwen_checkpoint
+            .parent()
+            .filter(|root| root.join("model.safetensors").is_file())
+            .and_then(|root| {
+                fingerprint(Backend::Qwen, || qwen_fingerprint(root, device))
+            });
+        let espeak = if espeak.is_file() && espeak_data.join("espeak-ng-data").is_dir() {
+            fingerprint(Backend::Espeak, || espeak_fingerprint(espeak, espeak_data))
+        } else {
+            None
+        };
+        Self { qwen, espeak }
+    }
+
+    pub fn key(&self, backend: Backend, text: &str) -> CacheKey {
+        let identity = match backend {
+            Backend::Qwen => self.qwen.as_deref(),
+            Backend::Espeak => self.espeak.as_deref(),
+        };
+        let mut hash = Sha256::new();
+        field(&mut hash, CACHE_VERSION.as_bytes());
+        field(&mut hash, backend.contract().as_bytes());
+        field(&mut hash, identity.unwrap_or("memory-only").as_bytes());
+        field(&mut hash, text.as_bytes());
+        CacheKey {
+            digest: hex(hash),
+            persistent: identity.is_some(),
+        }
+    }
+}
+
+fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> Option<String> {
+    let started = std::time::Instant::now();
+    tracing::info!(backend = backend.contract(), "fingerprinting TTS cache assets");
+    match read() {
+        Ok(identity) => {
+            tracing::info!(
+                backend = backend.contract(),
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "TTS cache assets fingerprinted"
+            );
+            Some(identity)
+        }
+        Err(error) => {
+            tracing::warn!(backend = backend.contract(), %error, "TTS backend disk cache disabled");
+            None
+        }
+    }
+}
+
+fn qwen_fingerprint(root: &Path, device: ComputeDevice) -> io::Result<String> {
+    let mut hash = Sha256::new();
+    field(&mut hash, device.as_str().as_bytes());
+    for name in [
+        "model.safetensors",
+        "config.json",
+        "generation_config.json",
+        "vocab.json",
+        "merges.txt",
+        "tokenizer_config.json",
+        "preprocessor_config.json",
+        "speech_tokenizer/model.safetensors",
+        "speech_tokenizer/config.json",
+        "speech_tokenizer/preprocessor_config.json",
+    ] {
+        file(&mut hash, name.as_bytes(), &root.join(name))?;
+    }
+    Ok(hex(hash))
+}
+
+fn espeak_fingerprint(executable: &Path, data: &Path) -> io::Result<String> {
+    let mut hash = Sha256::new();
+    file(&mut hash, b"espeak-ng", executable)?;
+    let root = data.join("espeak-ng-data");
+    tree(&mut hash, &root, &root)?;
+    Ok(hex(hash))
+}
+
+fn tree(hash: &mut Sha256, root: &Path, directory: &Path) -> io::Result<()> {
+    let mut entries = fs::read_dir(directory)?.collect::<Result<Vec<_>, _>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            tree(hash, root, &path)?;
+        } else if kind.is_file() || (kind.is_symlink() && path.is_file()) {
+            let relative = path.strip_prefix(root).map_err(io::Error::other)?;
+            let name = relative.to_str().ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidData, "non-UTF-8 TTS asset name")
+            })?;
+            file(hash, name.replace('\\', "/").as_bytes(), &path)?;
+        } else {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported TTS asset"));
+        }
+    }
+    Ok(())
+}
+
+fn file(hash: &mut Sha256, name: &[u8], path: &Path) -> io::Result<()> {
+    let mut file = fs::File::open(path)?;
+    let mut content = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        content.update(&buffer[..count]);
+    }
+    field(hash, name);
+    field(hash, &content.finalize());
+    Ok(())
+}
+
+fn field(hash: &mut Sha256, bytes: &[u8]) {
+    hash.update((bytes.len() as u64).to_le_bytes());
+    hash.update(bytes);
+}
+
+fn hex(hash: Sha256) -> String {
+    hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_separate_text_backend_and_asset_identity() {
+        let identities = BackendIdentities {
+            qwen: Some("first-model".into()),
+            espeak: Some("espeak-data".into()),
+        };
+        let first = identities.key(Backend::Qwen, "你好");
+        assert_eq!(first.digest(), identities.key(Backend::Qwen, "你好").digest());
+        assert_ne!(first.digest(), identities.key(Backend::Qwen, "你好！").digest());
+        assert_ne!(first.digest(), identities.key(Backend::Espeak, "你好").digest());
+        let revised = BackendIdentities {
+            qwen: Some("second-model".into()),
+            espeak: None,
+        };
+        assert_ne!(first.digest(), revised.key(Backend::Qwen, "你好").digest());
+        assert_ne!(first.digest(), BackendIdentities::default().key(Backend::Qwen, "你好").digest());
+        assert!(first.persistent());
+        assert!(!BackendIdentities::default().key(Backend::Qwen, "你好").persistent());
+    }
+}

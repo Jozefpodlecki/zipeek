@@ -5,10 +5,11 @@ use tokio::fs;
 use super::Result;
 
 pub(super) fn ignored(name: &str) -> bool {
-    matches!(
+    name.starts_with("duckdb_temp_") || matches!(
         name,
         ".git"
             | "target"
+            | ".tmp"
             | "node_modules"
             | "dist"
             | "dist-desktop"

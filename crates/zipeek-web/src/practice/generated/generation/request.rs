@@ -19,7 +19,6 @@ pub struct GenerationRequest<'a> {
     pub translation_direction: &'a str,
     pub translation_ordinal: usize,
     pub transformation_pattern: GrammarSelection,
-    pub matching_pairs: Option<u8>,
     pub narrative: NarrativeSettings,
     pub narrative_patterns: GrammarSelection,
     pub image_options: ImageVocabularyOptions,
@@ -36,7 +35,6 @@ pub struct GenerationServices<'a> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GenerationKind {
-    Matching,
     StoryBuilder,
     ReadingComprehension,
     ConversationPractice,
@@ -52,7 +50,6 @@ impl TryFrom<&str> for GenerationKind {
 
     fn try_from(value: &str) -> Result<Self, Self::Error> {
         match value {
-            "matching" => Ok(Self::Matching),
             "story-builder" => Ok(Self::StoryBuilder),
             "reading-comprehension" => Ok(Self::ReadingComprehension),
             "conversation-practice" => Ok(Self::ConversationPractice),

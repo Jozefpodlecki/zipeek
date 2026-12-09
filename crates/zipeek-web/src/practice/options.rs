@@ -312,8 +312,6 @@ pub struct PracticeExerciseOptions {
     pub image_vocabulary: ImageVocabularyOptions,
     #[serde(default)]
     pub narrative: NarrativeSettings,
-    #[serde(default)]
-    pub matching_ai_generated: bool,
     #[serde(default = "default_matching_pinyin")]
     pub matching_show_pinyin: bool,
     #[serde(default)]
@@ -350,7 +348,6 @@ impl Default for PracticeExerciseOptions {
             translation_play_source_audio: false,
             image_vocabulary: ImageVocabularyOptions::default(),
             narrative: NarrativeSettings::default(),
-            matching_ai_generated: false,
             matching_show_pinyin: true,
             matching_play_hanzi_audio: false,
             sentence_transformation: SentenceTransformationOptions::default(),

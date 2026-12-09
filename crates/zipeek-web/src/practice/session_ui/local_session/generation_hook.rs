@@ -146,15 +146,6 @@ pub fn use_exercise_generation(
                                 .take_while(|step| step.id != step_id)
                                 .filter(|step| step.exercise_id == "sentence-translation")
                                 .count();
-                            let matching_pairs = started
-                                .exercise_configurations
-                                .get("matching")
-                                .and_then(|config| match config {
-                                    ExerciseConfiguration::Matching(options) => {
-                                        Some(options.pair_count)
-                                    }
-                                    _ => None,
-                                });
                             let narrative = started
                                 .exercise_configurations
                                 .get(&exercise_id)
@@ -207,7 +198,6 @@ pub fn use_exercise_generation(
                                         )) => options.patterns,
                                         _ => Default::default(),
                                     },
-                                    matching_pairs,
                                     narrative,
                                     narrative_patterns: match started
                                         .exercise_configurations

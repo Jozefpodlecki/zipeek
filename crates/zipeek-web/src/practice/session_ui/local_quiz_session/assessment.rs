@@ -12,6 +12,7 @@ pub fn evaluate(
     interaction: &QuizInteractionState,
     mode: LocalQuizMode,
     matching_mistake_tolerance: u8,
+    recognition_eligible: bool,
 ) -> Option<ExerciseAssessment> {
     Some(match mode {
         LocalQuizMode::MultipleChoice => {
@@ -31,7 +32,7 @@ pub fn evaluate(
                 mistakes: u16::from(!correct),
                 hints: 0,
                 assisted: false,
-                item_evidence: item_evidence(question, interaction, mode),
+                item_evidence: item_evidence(question, interaction, mode, recognition_eligible),
             }
         }
         LocalQuizMode::Matching => {
@@ -47,7 +48,7 @@ pub fn evaluate(
                 mistakes,
                 hints: 0,
                 assisted: false,
-                item_evidence: item_evidence(question, interaction, mode),
+                item_evidence: item_evidence(question, interaction, mode, recognition_eligible),
             }
         }
     })
@@ -57,6 +58,7 @@ fn item_evidence(
     question: &QuizRound,
     interaction: &QuizInteractionState,
     mode: LocalQuizMode,
+    recognition_eligible: bool,
 ) -> Vec<AssessmentEvidence> {
     use zipeek_core::practice::ExerciseVariant;
     let capability = match question.format {
@@ -86,7 +88,11 @@ fn item_evidence(
             };
             AssessmentEvidence {
                 item: Some(LearningItem::Vocabulary(word.id)),
-                recognition_validated: false,
+                recognition_validated: recognition_eligible
+                    && capability == AssessmentCapability::VocabularyMeaningMatching
+                    && question.words.len() >= 4
+                    && question.words.iter().all(|choice| choice.sense_id.is_some())
+                    && (mode != LocalQuizMode::Matching || interaction.last_matched != Some(word.id)),
                 capability,
                 target: word.hanzi.clone(),
                 verdict: if mistakes == 0 {

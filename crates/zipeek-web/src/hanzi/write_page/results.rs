@@ -58,11 +58,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
         return Html::default();
     }
     if props.mode == VocabularyMode::Search && props.query.trim() != props.submitted.trim() {
-        return html! {
-            <p role="status" class="text-sm text-muted">
-                {"Searching…"}
-            </p>
-        };
+        return Html::default();
     }
 
     let matches = visible_words(&props.results, props.mode, &props.query);
@@ -114,11 +110,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
     };
 
     match &props.results {
-        None => html! {
-            <p role="status" class="text-sm text-muted">
-                {"Loading vocabulary…"}
-            </p>
-        },
+        None => Html::default(),
 
         Some(Err(error)) => html! {
             <InlineError

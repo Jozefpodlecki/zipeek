@@ -145,17 +145,6 @@ pub fn translation_evaluation() -> Value {
     .as_value()
 }
 
-pub fn matching() -> Value {
-    JsonShape::object([(
-        "words",
-        JsonShape::array(JsonShape::object([
-            ("hanzi", JsonShape::string()),
-            ("meaning", JsonShape::string()),
-        ])),
-    )])
-    .as_value()
-}
-
 pub fn story_sentences() -> Value {
     JsonShape::object([("sentences", JsonShape::array(JsonShape::string()))]).as_value()
 }
@@ -284,7 +273,6 @@ mod tests {
         for value in [
             sentence_pair(),
             translation_evaluation(),
-            matching(),
             story_builder(),
             story_sentences(),
             reading_draft(),

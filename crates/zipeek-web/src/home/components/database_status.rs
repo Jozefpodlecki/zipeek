@@ -1,4 +1,5 @@
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 
 use super::technical_details::TechnicalDetails;
 use crate::platform::database::{context::DatabaseStatus, hooks::use_database_commands};
@@ -36,9 +37,11 @@ pub fn welcome_database_status(props: &Props) -> Html {
                     type="button"
                     data-database-retry=""
                     onclick={retry}
-                    class="rounded-lg border border-white/40 px-4 py-2"
+                    aria-label="Try again"
+                    title="Try again"
+                    class="grid size-10 place-items-center rounded-lg border border-white/40 cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                    {"Try again"}
+                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
                 </button>
                 <TechnicalDetails code={failure.code()} details={failure.to_string()} />
             </section>

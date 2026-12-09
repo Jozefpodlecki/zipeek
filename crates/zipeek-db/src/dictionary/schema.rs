@@ -1,9 +1,10 @@
 use thiserror::Error;
 
 pub const SCHEMA_SQL: &str = include_str!("schema.sql");
-pub const DICTIONARY_SCHEMA_VERSION: u32 = 6;
+pub const DICTIONARY_SCHEMA_VERSION: u32 = 8;
 
 const REQUIRED_TABLES: &[&str] = &[
+    "ambient_characters",
     "categories",
     "character_components",
     "character_decompositions",
@@ -55,7 +56,9 @@ const REQUIRED_TABLES: &[&str] = &[
     "lexical_source_snapshots",
     "material_character_members",
     "material_grammar_members",
+    "material_member_lookup",
     "material_pinyin_members",
+    "material_progress_manifest",
     "material_radical_members",
     "material_sets",
     "material_vocabulary_members",
@@ -76,6 +79,14 @@ const REQUIRED_TABLES: &[&str] = &[
 // Contract for the columns used by the shared lexical and search projections.
 // Other domain columns are guarded by the physical schema version and query tests.
 const REQUIRED_COLUMNS: &str = r#"
+    ('ambient_characters', 'position', 'UINTEGER', 'NO'),
+    ('ambient_characters', 'character', 'VARCHAR', 'NO'),
+    ('material_member_lookup', 'domain', 'VARCHAR', 'NO'),
+    ('material_member_lookup', 'item_id', 'VARCHAR', 'NO'),
+    ('material_member_lookup', 'set_id', 'VARCHAR', 'NO'),
+    ('material_progress_manifest', 'set_id', 'VARCHAR', 'NO'),
+    ('material_progress_manifest', 'total_items', 'UINTEGER', 'NO'),
+    ('material_progress_manifest', 'membership_fingerprint', 'VARCHAR', 'NO'),
     ('example_sentences', 'id', 'UINTEGER', 'NO'),
     ('example_sentences', 'chinese', 'VARCHAR', 'NO'),
     ('example_sentences', 'traditional', 'VARCHAR', 'YES'),

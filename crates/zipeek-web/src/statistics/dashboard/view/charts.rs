@@ -68,6 +68,6 @@ pub fn recognition_summary(props: &RecognitionSummaryProps) -> Html {
                 })}</div>
             </div>
         })}</div>
-        <details class="mt-4 text-xs text-muted"><summary class="cursor-theme-pointer">{"How recognition is earned"}</summary><p class="mt-2">{"Ten independent successes across at least three sessions per qualifying day, capped at four credits per session. Stage zero has no active streak; stage seven is recognized."}</p></details>
+        <details class="mt-4 text-xs text-muted"><summary class="cursor-theme-pointer">{"How recognition is earned"}</summary><p class="mt-2">{"Each item earns at most one qualifying success per completed session. Required days, daily successes and minimum sessions follow the recognition policy captured at session launch."}</p></details>
     </section> }
 }

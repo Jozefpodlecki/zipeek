@@ -37,7 +37,7 @@ impl Layout {
         match self {
             Self::Event => &[
                 "VARCHAR", "VARCHAR", "BIGINT", "BIGINT", "VARCHAR", "VARCHAR", "VARCHAR",
-                "VARCHAR", "VARCHAR",
+                "VARCHAR", "VARCHAR", "VARCHAR",
             ],
             Self::Attempt => &[
                 "VARCHAR", "VARCHAR", "INTEGER", "VARCHAR", "BIGINT", "VARCHAR", "BOOLEAN",
@@ -210,6 +210,7 @@ mod tests {
                 Value::Null,
                 json!(text),
                 json!("{}"),
+                json!("event"),
             ],
         }
     }

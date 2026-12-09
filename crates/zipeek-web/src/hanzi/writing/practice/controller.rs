@@ -132,15 +132,10 @@ impl Reducible for WritingState {
     type Action = WritingAction;
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        if self.lock_completed
-            && matches!(&self.study, Some(Ok(study)) if study.session.is_complete())
-            && matches!(
-                &action,
-                WritingAction::Undo
-                    | WritingAction::Clear
-                    | WritingAction::Replay
-                    | WritingAction::ToggleGuide
-            )
+        if matches!(&self.study, Some(Ok(study)) if study.session.is_complete())
+            && (matches!(&action, WritingAction::Undo | WritingAction::ToggleGuide)
+                || (self.lock_completed
+                    && matches!(&action, WritingAction::Clear | WritingAction::Replay)))
         {
             return self;
         }

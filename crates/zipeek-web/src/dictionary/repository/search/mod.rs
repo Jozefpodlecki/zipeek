@@ -197,7 +197,14 @@ impl DictionaryRepository<'_> {
         _folded: &str,
         limit: u32,
     ) -> Result<Vec<Word>, DbError> {
-        self.search_words(text, BrowseField::All, limit).await
+        let field = if !text.trim().is_empty()
+            && text.trim().chars().all(zipeek_hanzi_writing::is_hanzi_character)
+        {
+            BrowseField::Hanzi
+        } else {
+            BrowseField::All
+        };
+        self.search_words(text, field, limit).await
     }
 
     pub async fn write_hanzi_english_search(

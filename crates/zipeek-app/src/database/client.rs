@@ -185,6 +185,13 @@ impl NativeDatabase {
         self.request(|tx| Request::LearningQuery(query, tx)).await
     }
 
+    pub async fn refresh_material_progress(
+        &self,
+        refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+    ) -> Result<bool, DatabaseError> {
+        self.request(|tx| Request::RefreshMaterialProgress(refresh, tx)).await
+    }
+
     pub async fn save_analysis_checkpoints(
         &self,
         checkpoints: Vec<AnalysisCheckpoint>,

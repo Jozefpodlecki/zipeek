@@ -18,6 +18,7 @@ pub struct RecognitionRow {
     pub time_json: String,
     pub details_json: String,
     pub assisted: bool,
+    pub policy_json: String,
 }
 
 pub fn affected_items(event: &LearningEvent) -> BTreeSet<LearningItem> {
@@ -61,8 +62,9 @@ impl RecognitionRow {
             timezone_offset_minutes: time.offset_minutes,
             local_date: time.local_date,
             mistake_allowance: MistakeAllowance::Strict,
+            policy: serde_json::from_str(&row.policy_json).map_err(|error| error.to_string())?,
             evaluator_id: row.exercise_id,
-            assessment_version: "learning-evidence-1".into(),
+            assessment_version: "learning-evidence-4".into(),
             correct: evidence.verdict == ExerciseVerdict::Correct && evidence.mistakes == 0,
             assisted: row.assisted || evidence.assisted || evidence.hints > 0,
             format: if evidence.recognition_validated {

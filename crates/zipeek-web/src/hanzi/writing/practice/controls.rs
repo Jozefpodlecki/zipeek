@@ -26,6 +26,7 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
         matches!(&props.study, Some(Ok(current)) if current.session.learner_completed() > 0);
     let has_attempts = matches!(&props.study, Some(Ok(current)) if current.session.learner_completed() > 0 || current.session.last_rejection().is_some());
     let has_reference = matches!(&props.study, Some(Ok(_)));
+    let complete = matches!(&props.study, Some(Ok(current)) if current.session.is_complete());
 
     html! {
         <div
@@ -38,7 +39,7 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
                 type="button"
                 data-action="undo-stroke"
                 onclick={props.on_undo.clone()}
-                disabled={props.lock_completed || !has_progress || props.replaying || props.drawing}
+                disabled={props.lock_completed || complete || !has_progress || props.replaying || props.drawing}
                 aria-label="Undo stroke"
                 title="Undo stroke"
                 class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:opacity-40"
@@ -77,8 +78,8 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
                     aria-label={if props.guide { "Hide guide" } else { "Show guide" }}
                     title={if props.guide { "Hide guide" } else { "Show guide" }}
                     onclick={props.on_toggle_guide.clone()}
-                    disabled={props.lock_completed}
-                    class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
+                    disabled={props.lock_completed || complete || props.replaying || props.drawing || !has_reference}
+                    class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:opacity-40"
                 >
                     <Icon data={if props.guide { IconData::LUCIDE_EYE_OFF } else { IconData::LUCIDE_EYE }} width="16" height="16" />
                 </button>

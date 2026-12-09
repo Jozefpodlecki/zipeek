@@ -1,316 +1,393 @@
 id,kind,title,description,display_order
-vocabulary-001,vocabulary,Everyday actions,Daily life: everyday actions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,1
-vocabulary-002,vocabulary,Family and kinship,People and relationships: family and kinship. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,2
-vocabulary-003,vocabulary,Time and dates,Time and scheduling: time and dates. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,3
-vocabulary-004,vocabulary,Places and travel,Places and transport: places and travel. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,4
-vocabulary-005,vocabulary,General activities and verbs,Vocabulary by word class: general activities and verbs. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,5
-vocabulary-006,vocabulary,Personal identity,People and relationships: personal identity. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,6
-vocabulary-007,vocabulary,Social roles,People and relationships: social roles. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,7
-vocabulary-008,vocabulary,Relationships and marriage,People and relationships: relationships and marriage. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,8
-vocabulary-009,vocabulary,Speaking and listening,Communication: speaking and listening. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,9
-vocabulary-010,vocabulary,Questions and answers,Communication: questions and answers. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,10
-vocabulary-011,vocabulary,Reading and writing,Communication: reading and writing. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,11
-vocabulary-012,vocabulary,Language and translation,Communication: language and translation. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,12
-vocabulary-013,vocabulary,Messages and media,Communication: messages and media. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,13
-vocabulary-014,vocabulary,Schools and classrooms,Education: schools and classrooms. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,14
-vocabulary-015,vocabulary,Study and knowledge,Education: study and knowledge. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,15
-vocabulary-016,vocabulary,Tests and achievement,Education: tests and achievement. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,16
-vocabulary-017,vocabulary,Research and discovery,Education: research and discovery. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,17
-vocabulary-018,vocabulary,Teaching and explanation,Education: teaching and explanation. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,18
-vocabulary-019,vocabulary,Rooms and buildings,Home and objects: rooms and buildings. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,19
-vocabulary-020,vocabulary,Furniture and furnishings,Home and objects: furniture and furnishings. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,20
-vocabulary-021,vocabulary,Objects and general nouns,Vocabulary by word class: objects and general nouns. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,21
-vocabulary-022,vocabulary,Cleaning and repairs,Home and objects: cleaning and repairs. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,22
-vocabulary-023,vocabulary,Abstract concepts and states,Vocabulary by word class: abstract concepts and states. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,23
-vocabulary-024,vocabulary,Meals and dining,Food and drink: meals and dining. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,24
-vocabulary-025,vocabulary,Fruits and vegetables,Food and drink: fruits and vegetables. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,25
-vocabulary-026,vocabulary,Grains and staple foods,Food and drink: grains and staple foods. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,26
-vocabulary-027,vocabulary,Meat and seafood,Food and drink: meat and seafood. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,27
-vocabulary-028,vocabulary,Cooking and flavors,Food and drink: cooking and flavors. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,28
-vocabulary-029,vocabulary,Body parts,Health and body: body parts. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,29
-vocabulary-030,vocabulary,Illness and symptoms,Health and body: illness and symptoms. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,30
-vocabulary-031,vocabulary,Medical care,Health and body: medical care. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,31
-vocabulary-032,vocabulary,Fitness and exercise,Health and body: fitness and exercise. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,32
-vocabulary-033,vocabulary,Hygiene and wellbeing,Health and body: hygiene and wellbeing. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,33
-vocabulary-034,vocabulary,Garments,Clothing and appearance: garments. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,34
-vocabulary-035,vocabulary,Shoes and accessories,Clothing and appearance: shoes and accessories. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,35
-vocabulary-036,vocabulary,Colors and patterns,Clothing and appearance: colors and patterns. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,36
-vocabulary-037,vocabulary,Beauty and grooming,Clothing and appearance: beauty and grooming. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,37
-vocabulary-038,vocabulary,Materials and fabrics,Clothing and appearance: materials and fabrics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,38
-vocabulary-039,vocabulary,Vehicles and roads,Transport and movement: vehicles and roads. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,39
-vocabulary-040,vocabulary,Public transport,Transport and movement: public transport. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,40
-vocabulary-041,vocabulary,Navigation and direction,Transport and movement: navigation and direction. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,41
-vocabulary-042,vocabulary,Travel services,Transport and movement: travel services. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,42
-vocabulary-043,vocabulary,Movement and general actions,Vocabulary by word class: movement and general actions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,43
-vocabulary-044,vocabulary,Countries and cities,Places and geography: countries and cities. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,44
-vocabulary-045,vocabulary,Public places,Places and geography: public places. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,45
-vocabulary-046,vocabulary,Landforms and terrain,Places and geography: landforms and terrain. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,46
-vocabulary-047,vocabulary,Water and waterways,Places and geography: water and waterways. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,47
-vocabulary-048,vocabulary,Infrastructure and facilities,Places and geography: infrastructure and facilities. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,48
-vocabulary-049,vocabulary,Wild animals,Nature and animals: wild animals. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,49
-vocabulary-050,vocabulary,Birds and insects,Nature and animals: birds and insects. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,50
-vocabulary-051,vocabulary,Plants and flowers,Nature and animals: plants and flowers. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,51
-vocabulary-052,vocabulary,Weather and seasons,Nature and animals: weather and seasons. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,52
-vocabulary-053,vocabulary,Environment and ecology,Nature and animals: environment and ecology. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,53
-vocabulary-054,vocabulary,Numbers and counting,Time and quantity: numbers and counting. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,54
-vocabulary-055,vocabulary,Measurement and size,Time and quantity: measurement and size. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,55
-vocabulary-056,vocabulary,Frequency and duration,Time and quantity: frequency and duration. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,56
-vocabulary-057,vocabulary,Sequence and order,Time and quantity: sequence and order. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,57
-vocabulary-058,vocabulary,Amount and proportion,Time and quantity: amount and proportion. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,58
-vocabulary-059,vocabulary,Money and payments,Money and trade: money and payments. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,59
-vocabulary-060,vocabulary,Shopping and retail,Money and trade: shopping and retail. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,60
-vocabulary-061,vocabulary,Banking and finance,Money and trade: banking and finance. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,61
-vocabulary-062,vocabulary,Business and markets,Money and trade: business and markets. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,62
-vocabulary-063,vocabulary,Contracts and ownership,Money and trade: contracts and ownership. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,63
-vocabulary-064,vocabulary,Jobs and occupations,Work and professions: jobs and occupations. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,64
-vocabulary-065,vocabulary,Offices and administration,Work and professions: offices and administration. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,65
-vocabulary-066,vocabulary,Industry and production,Work and professions: industry and production. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,66
-vocabulary-067,vocabulary,Farming and agriculture,Work and professions: farming and agriculture. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,67
-vocabulary-068,vocabulary,Services and hospitality,Work and professions: services and hospitality. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,68
-vocabulary-069,vocabulary,Computers and software,Technology and science: computers and software. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,69
-vocabulary-070,vocabulary,Phones and electronics,Technology and science: phones and electronics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,70
-vocabulary-071,vocabulary,Engineering and mechanics,Technology and science: engineering and mechanics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,71
-vocabulary-072,vocabulary,Physics and chemistry,Technology and science: physics and chemistry. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,72
-vocabulary-073,vocabulary,Mathematics and data,Technology and science: mathematics and data. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,73
-vocabulary-074,vocabulary,Government and politics,Society and governance: government and politics. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,74
-vocabulary-075,vocabulary,Law and justice,Society and governance: law and justice. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,75
-vocabulary-076,vocabulary,Community and public life,Society and governance: community and public life. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,76
-vocabulary-077,vocabulary,Institutions and organizations,Vocabulary by word class: institutions and organizations. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,77
-vocabulary-078,vocabulary,History and heritage,Society and governance: history and heritage. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,78
-vocabulary-079,vocabulary,Music and performance,Arts and culture: music and performance. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,79
-vocabulary-080,vocabulary,Film and television,Arts and culture: film and television. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,80
-vocabulary-081,vocabulary,Visual arts and design,Arts and culture: visual arts and design. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,81
-vocabulary-082,vocabulary,Literature and stories,Arts and culture: literature and stories. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,82
-vocabulary-083,vocabulary,Festivals and customs,Arts and culture: festivals and customs. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,83
-vocabulary-084,vocabulary,Happiness and enjoyment,Emotions and character: happiness and enjoyment. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,84
-vocabulary-085,vocabulary,Fear and worry,Emotions and character: fear and worry. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,85
-vocabulary-086,vocabulary,Anger and conflict,Emotions and character: anger and conflict. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,86
-vocabulary-087,vocabulary,Love and care,Emotions and character: love and care. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,87
-vocabulary-088,vocabulary,Personality and attitude,Emotions and character: personality and attitude. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,88
-vocabulary-089,vocabulary,Beliefs and opinions,Thinking and reasoning: beliefs and opinions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,89
-vocabulary-090,vocabulary,Decisions and plans,Thinking and reasoning: decisions and plans. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,90
-vocabulary-091,vocabulary,Causes and results,Thinking and reasoning: causes and results. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,91
-vocabulary-092,vocabulary,Truth and evidence,Thinking and reasoning: truth and evidence. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,92
-vocabulary-093,vocabulary,Possibility and necessity,Thinking and reasoning: possibility and necessity. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,93
-vocabulary-094,vocabulary,Pronouns and reference,Language structures: pronouns and reference. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,94
-vocabulary-095,vocabulary,Connectors and conjunctions,Language structures: connectors and conjunctions. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,95
-vocabulary-096,vocabulary,Negation and modality,Language structures: negation and modality. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,96
-vocabulary-097,vocabulary,Prepositions and particles,Language structures: prepositions and particles. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,97
-vocabulary-098,vocabulary,Qualities and adjectives,Vocabulary by word class: qualities and adjectives. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,98
-vocabulary-099,vocabulary,Requests and politeness,Language structures: requests and politeness. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,99
-vocabulary-100,vocabulary,Emphasis and discourse,Language structures: emphasis and discourse. Pinned HSK 2.0 and 3.0 vocabulary; glossary-assisted grouping pending editorial review.,100
-grammar-001,grammar,Basic Sentence Structure,"Build simple statements, negatives and yes/no questions in Mandarin.",101
-grammar-002,grammar,"Time, Place & Everyday Actions",Place time and locations naturally in Mandarin statements and questions.,102
-grammar-003,grammar,"Possession, Existence & Quantities","Express what someone has, what exists, and ask about counts using classifiers.",103
-grammar-004,grammar,Descriptions & Comparisons,"Describe everyday qualities, negate descriptions, express excess and compare two things.",104
-grammar-005,grammar,"Wants, Abilities & Polite Requests","Express intentions, wants, learned abilities, practical possibility, and permission.",105
-grammar-006,grammar,Aspect: completed events,Talk about completed events and changes of situation.,106
-grammar-007,grammar,Experience and ongoing states,"Differentiate experience, duration and continuing situations.",107
-grammar-008,grammar,Duration and frequency,"Describe how long, how often and when an event occurs.",108
-grammar-009,grammar,Location and existence,"Describe locations, the presence of things and movement to a place.",109
-grammar-010,grammar,Direction and movement,Combine motion verbs with direction and destination.,110
-grammar-011,grammar,Result complements,Express the result of an action using verb complements.,111
-grammar-012,grammar,Possibility complements,Express whether a result or direction is achievable.,112
-grammar-013,grammar,Degree and manner complements,Explain how an action is performed and to what degree.,113
-grammar-014,grammar,The 把 construction,Use 把 to emphasize handling an identifiable object.,114
-grammar-015,grammar,Passive constructions,Describe affected participants and express passive meanings.,115
-grammar-016,grammar,Noun modification and 的,Build more complex noun phrases with modifiers and relative clauses.,116
-grammar-017,grammar,Topic and emphasis,Organize information around topics and focus.,117
-grammar-018,grammar,Conditionals and cause,"Connect causes, conditions and consequences.",118
-grammar-019,grammar,Contrast and concession,Express contrasts and unexpected relationships between clauses.,119
-grammar-020,grammar,Sequence and complex actions,Connect events in temporal or logical order.,120
-grammar-021,grammar,Serial-verb sequences,"Learn serial-verb sequences through explanations, examples and guided practice.",121
-grammar-022,grammar,Pivotal constructions with 让 and 请,"Learn pivotal constructions with 让 and 请 through explanations, examples and guided practice.",122
-grammar-023,grammar,Directional complements: compound forms,"Learn directional complements: compound forms through explanations, examples and guided practice.",123
-grammar-024,grammar,Result complements: advanced usage,"Learn result complements: advanced usage through explanations, examples and guided practice.",124
-grammar-025,grammar,Potential complements: extended patterns,"Learn potential complements: extended patterns through explanations, examples and guided practice.",125
-grammar-026,grammar,Quantifying events and actions,"Learn quantifying events and actions through explanations, examples and guided practice.",126
-grammar-027,grammar,Verb reduplication,"Learn verb reduplication through explanations, examples and guided practice.",127
-grammar-028,grammar,Adjective reduplication,"Learn adjective reduplication through explanations, examples and guided practice.",128
-grammar-029,grammar,Existential sentences with 着,"Learn existential sentences with 着 through explanations, examples and guided practice.",129
-grammar-030,grammar,Existential sentences with 有,"Learn existential sentences with 有 through explanations, examples and guided practice.",130
-grammar-031,grammar,Comparison with 没有,"Learn comparison with 没有 through explanations, examples and guided practice.",131
-grammar-032,grammar,Comparison with 一样,"Learn comparison with 一样 through explanations, examples and guided practice.",132
-grammar-033,grammar,Comparison with 越来越,"Learn comparison with 越来越 through explanations, examples and guided practice.",133
-grammar-034,grammar,Comparison with 越 ... 越 ...,"Learn comparison with 越 ... 越 ... through explanations, examples and guided practice.",134
-grammar-035,grammar,Comparison of quantities,"Learn comparison of quantities through explanations, examples and guided practice.",135
-grammar-036,grammar,Expressing approximate numbers,"Learn expressing approximate numbers through explanations, examples and guided practice.",136
-grammar-037,grammar,Fractions and percentages,"Learn fractions and percentages through explanations, examples and guided practice.",137
-grammar-038,grammar,Numbers and measurements,"Learn numbers and measurements through explanations, examples and guided practice.",138
-grammar-039,grammar,Classifiers for people and objects,"Learn classifiers for people and objects through explanations, examples and guided practice.",139
-grammar-040,grammar,Verb measure words,"Learn verb measure words through explanations, examples and guided practice.",140
-grammar-041,grammar,Demonstratives and deixis,"Learn demonstratives and deixis through explanations, examples and guided practice.",141
-grammar-042,grammar,Interrogative pronouns,"Learn interrogative pronouns through explanations, examples and guided practice.",142
-grammar-043,grammar,Indefinite pronouns,"Learn indefinite pronouns through explanations, examples and guided practice.",143
-grammar-044,grammar,Reflexives and reciprocity,"Learn reflexives and reciprocity through explanations, examples and guided practice.",144
-grammar-045,grammar,Noun phrase coordination,"Learn noun phrase coordination through explanations, examples and guided practice.",145
-grammar-046,grammar,Complex prepositional phrases,"Learn complex prepositional phrases through explanations, examples and guided practice.",146
-grammar-047,grammar,Temporal connectors,"Learn temporal connectors through explanations, examples and guided practice.",147
-grammar-048,grammar,Spatial and direction locatives,"Learn spatial and direction locatives through explanations, examples and guided practice.",148
-grammar-049,grammar,Relative time and sequence,"Learn relative time and sequence through explanations, examples and guided practice.",149
-grammar-050,grammar,Aspect in extended narratives,"Learn aspect in extended narratives through explanations, examples and guided practice.",150
-grammar-051,grammar,Aspect with duration,"Learn aspect with duration through explanations, examples and guided practice.",151
-grammar-052,grammar,Experiential aspect variations,"Learn experiential aspect variations through explanations, examples and guided practice.",152
-grammar-053,grammar,Negation in complex sentences,"Learn negation in complex sentences through explanations, examples and guided practice.",153
-grammar-054,grammar,Modal verbs: obligation,"Learn modal verbs: obligation through explanations, examples and guided practice.",154
-grammar-055,grammar,Modal verbs: probability,"Learn modal verbs: probability through explanations, examples and guided practice.",155
-grammar-056,grammar,Epistemic and deontic modality,"Learn epistemic and deontic modality through explanations, examples and guided practice.",156
-grammar-057,grammar,Choice and alternative questions,"Learn choice and alternative questions through explanations, examples and guided practice.",157
-grammar-058,grammar,Rhetorical questions,"Learn rhetorical questions through explanations, examples and guided practice.",158
-grammar-059,grammar,A-not-A questions,"Learn a-not-a questions through explanations, examples and guided practice.",159
-grammar-060,grammar,Embedded questions,"Learn embedded questions through explanations, examples and guided practice.",160
-grammar-061,grammar,Requests and imperatives,"Learn requests and imperatives through explanations, examples and guided practice.",161
-grammar-062,grammar,Suggestions and invitations,"Learn suggestions and invitations through explanations, examples and guided practice.",162
-grammar-063,grammar,Polite refusal and mitigation,"Learn polite refusal and mitigation through explanations, examples and guided practice.",163
-grammar-064,grammar,Sentential particles 吧 and 呢,"Learn sentential particles 吧 and 呢 through explanations, examples and guided practice.",164
-grammar-065,grammar,Sentential particles 啊 and 呀,"Learn sentential particles 啊 and 呀 through explanations, examples and guided practice.",165
-grammar-066,grammar,Emphatic and explanatory particles,"Learn emphatic and explanatory particles through explanations, examples and guided practice.",166
-grammar-067,grammar,Sentence-final 了: nuances,"Learn sentence-final 了: nuances through explanations, examples and guided practice.",167
-grammar-068,grammar,Discourse functions of 是,"Learn discourse functions of 是 through explanations, examples and guided practice.",168
-grammar-069,grammar,Existential and presentational clauses,"Learn existential and presentational clauses through explanations, examples and guided practice.",169
-grammar-070,grammar,Topic chains in discourse,"Learn topic chains in discourse through explanations, examples and guided practice.",170
-grammar-071,grammar,Focus and contrast structures,"Learn focus and contrast structures through explanations, examples and guided practice.",171
-grammar-072,grammar,Cleft and pseudo-cleft structures,"Learn cleft and pseudo-cleft structures through explanations, examples and guided practice.",172
-grammar-073,grammar,Reported speech,"Learn reported speech through explanations, examples and guided practice.",173
-grammar-074,grammar,Quoting and evidentiality,"Learn quoting and evidentiality through explanations, examples and guided practice.",174
-grammar-075,grammar,Purposes and intentions,"Learn purposes and intentions through explanations, examples and guided practice.",175
-grammar-076,grammar,Results and consequences,"Learn results and consequences through explanations, examples and guided practice.",176
-grammar-077,grammar,Causatives and agency,"Learn causatives and agency through explanations, examples and guided practice.",177
-grammar-078,grammar,Passive alternatives and affectedness,"Learn passive alternatives and affectedness through explanations, examples and guided practice.",178
-grammar-079,grammar,把 with multiple complements,"Learn 把 with multiple complements through explanations, examples and guided practice.",179
-grammar-080,grammar,Giving and transfer constructions,"Learn giving and transfer constructions through explanations, examples and guided practice.",180
-grammar-081,grammar,Benefactive constructions,"Learn benefactive constructions through explanations, examples and guided practice.",181
-grammar-082,grammar,Comitative and instrumental phrases,"Learn comitative and instrumental phrases through explanations, examples and guided practice.",182
-grammar-083,grammar,Comparison of alternatives,"Learn comparison of alternatives through explanations, examples and guided practice.",183
-grammar-084,grammar,Paired conjunctions,"Learn paired conjunctions through explanations, examples and guided practice.",184
-grammar-085,grammar,Concessive conditions,"Learn concessive conditions through explanations, examples and guided practice.",185
-grammar-086,grammar,Counterfactual scenarios,"Learn counterfactual scenarios through explanations, examples and guided practice.",186
-grammar-087,grammar,Hypothetical reasoning,"Learn hypothetical reasoning through explanations, examples and guided practice.",187
-grammar-088,grammar,Logical relations in argument,"Learn logical relations in argument through explanations, examples and guided practice.",188
-grammar-089,grammar,Formal written connectors,"Learn formal written connectors through explanations, examples and guided practice.",189
-grammar-090,grammar,Formal noun modification,"Learn formal noun modification through explanations, examples and guided practice.",190
-grammar-091,grammar,Nominalization and abstractions,"Learn nominalization and abstractions through explanations, examples and guided practice.",191
-grammar-092,grammar,Economy and ellipsis,"Learn economy and ellipsis through explanations, examples and guided practice.",192
-grammar-093,grammar,Cohesion and reference,"Learn cohesion and reference through explanations, examples and guided practice.",193
-grammar-094,grammar,Information sequencing,"Learn information sequencing through explanations, examples and guided practice.",194
-grammar-095,grammar,Pragmatics: politeness and stance,"Learn pragmatics: politeness and stance through explanations, examples and guided practice.",195
-grammar-096,grammar,Pragmatics: emphasis and implication,"Learn pragmatics: emphasis and implication through explanations, examples and guided practice.",196
-grammar-097,grammar,Register and formality,"Learn register and formality through explanations, examples and guided practice.",197
-grammar-098,grammar,Integrated narrative structures,"Learn integrated narrative structures through explanations, examples and guided practice.",198
-grammar-099,grammar,Integrated argumentative structures,"Learn integrated argumentative structures through explanations, examples and guided practice.",199
-grammar-100,grammar,Grammar consolidation and review,"Learn grammar consolidation and review through explanations, examples and guided practice.",200
-characters-radical-001,character,Characters with 一 radical,Grouped by the primary Unicode kRSUnicode radical classification.,201
-characters-radical-004,character,Characters with 丿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,202
-characters-radical-008,character,Characters with 亠 radical,Grouped by the primary Unicode kRSUnicode radical classification.,203
-characters-radical-009,character,Characters with 人 radical,Grouped by the primary Unicode kRSUnicode radical classification.,204
-characters-radical-010,character,Characters with 儿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,205
-characters-radical-012,character,Characters with 八 radical,Grouped by the primary Unicode kRSUnicode radical classification.,206
-characters-radical-015,character,Characters with 冫 radical,Grouped by the primary Unicode kRSUnicode radical classification.,207
-characters-radical-018,character,Characters with 刀 radical,Grouped by the primary Unicode kRSUnicode radical classification.,208
-characters-radical-019,character,Characters with 力 radical,Grouped by the primary Unicode kRSUnicode radical classification.,209
-characters-radical-024,character,Characters with 十 radical,Grouped by the primary Unicode kRSUnicode radical classification.,210
-characters-radical-027,character,Characters with 厂 radical,Grouped by the primary Unicode kRSUnicode radical classification.,211
-characters-radical-029,character,Characters with 又 radical,Grouped by the primary Unicode kRSUnicode radical classification.,212
-characters-radical-030,character,Characters with 口 radical,Grouped by the primary Unicode kRSUnicode radical classification.,213
-characters-radical-031,character,Characters with 囗 radical,Grouped by the primary Unicode kRSUnicode radical classification.,214
-characters-radical-032,character,Characters with 土 radical,Grouped by the primary Unicode kRSUnicode radical classification.,215
-characters-radical-037,character,Characters with 大 radical,Grouped by the primary Unicode kRSUnicode radical classification.,216
-characters-radical-038,character,Characters with 女 radical,Grouped by the primary Unicode kRSUnicode radical classification.,217
-characters-radical-039,character,Characters with 子 radical,Grouped by the primary Unicode kRSUnicode radical classification.,218
-characters-radical-040,character,Characters with 宀 radical,Grouped by the primary Unicode kRSUnicode radical classification.,219
-characters-radical-041,character,Characters with 寸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,220
-characters-radical-044,character,Characters with 尸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,221
-characters-radical-046,character,Characters with 山 radical,Grouped by the primary Unicode kRSUnicode radical classification.,222
-characters-radical-050,character,Characters with 巾 radical,Grouped by the primary Unicode kRSUnicode radical classification.,223
-characters-radical-053,character,Characters with 广 radical,Grouped by the primary Unicode kRSUnicode radical classification.,224
-characters-radical-057,character,Characters with 弓 radical,Grouped by the primary Unicode kRSUnicode radical classification.,225
-characters-radical-060,character,Characters with 彳 radical,Grouped by the primary Unicode kRSUnicode radical classification.,226
-characters-radical-061,character,Characters with 心 radical,Grouped by the primary Unicode kRSUnicode radical classification.,227
-characters-radical-062,character,Characters with 戈 radical,Grouped by the primary Unicode kRSUnicode radical classification.,228
-characters-radical-064,character,Characters with 手 radical,Grouped by the primary Unicode kRSUnicode radical classification.,229
-characters-radical-066,character,Characters with 攴 radical,Grouped by the primary Unicode kRSUnicode radical classification.,230
-characters-radical-072,character,Characters with 日 radical,Grouped by the primary Unicode kRSUnicode radical classification.,231
-characters-radical-075,character,Characters with 木 radical,Grouped by the primary Unicode kRSUnicode radical classification.,232
-characters-radical-076,character,Characters with 欠 radical,Grouped by the primary Unicode kRSUnicode radical classification.,233
-characters-radical-085,character,Characters with 水 radical,Grouped by the primary Unicode kRSUnicode radical classification.,234
-characters-radical-086,character,Characters with 火 radical,Grouped by the primary Unicode kRSUnicode radical classification.,235
-characters-radical-094,character,Characters with 犬 radical,Grouped by the primary Unicode kRSUnicode radical classification.,236
-characters-radical-096,character,Characters with 玉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,237
-characters-radical-102,character,Characters with 田 radical,Grouped by the primary Unicode kRSUnicode radical classification.,238
-characters-radical-104,character,Characters with 疒 radical,Grouped by the primary Unicode kRSUnicode radical classification.,239
-characters-radical-108,character,Characters with 皿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,240
-characters-radical-109,character,Characters with 目 radical,Grouped by the primary Unicode kRSUnicode radical classification.,241
-characters-radical-112,character,Characters with 石 radical,Grouped by the primary Unicode kRSUnicode radical classification.,242
-characters-radical-113,character,Characters with 示 radical,Grouped by the primary Unicode kRSUnicode radical classification.,243
-characters-radical-115,character,Characters with 禾 radical,Grouped by the primary Unicode kRSUnicode radical classification.,244
-characters-radical-116,character,Characters with 穴 radical,Grouped by the primary Unicode kRSUnicode radical classification.,245
-characters-radical-118,character,Characters with 竹 radical,Grouped by the primary Unicode kRSUnicode radical classification.,246
-characters-radical-119,character,Characters with 米 radical,Grouped by the primary Unicode kRSUnicode radical classification.,247
-characters-radical-120,character,Characters with 糸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,248
-characters-radical-128,character,Characters with 耳 radical,Grouped by the primary Unicode kRSUnicode radical classification.,249
-characters-radical-130,character,Characters with 肉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,250
-characters-radical-137,character,Characters with 舟 radical,Grouped by the primary Unicode kRSUnicode radical classification.,251
-characters-radical-140,character,Characters with 艸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,252
-characters-radical-142,character,Characters with 虫 radical,Grouped by the primary Unicode kRSUnicode radical classification.,253
-characters-radical-145,character,Characters with 衣 radical,Grouped by the primary Unicode kRSUnicode radical classification.,254
-characters-radical-149,character,Characters with 言 radical,Grouped by the primary Unicode kRSUnicode radical classification.,255
-characters-radical-154,character,Characters with 貝 radical,Grouped by the primary Unicode kRSUnicode radical classification.,256
-characters-radical-156,character,Characters with 走 radical,Grouped by the primary Unicode kRSUnicode radical classification.,257
-characters-radical-157,character,Characters with 足 radical,Grouped by the primary Unicode kRSUnicode radical classification.,258
-characters-radical-159,character,Characters with 車 radical,Grouped by the primary Unicode kRSUnicode radical classification.,259
-characters-radical-162,character,Characters with 辵 radical,Grouped by the primary Unicode kRSUnicode radical classification.,260
-characters-radical-163,character,Characters with 邑 radical,Grouped by the primary Unicode kRSUnicode radical classification.,261
-characters-radical-164,character,Characters with 酉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,262
-characters-radical-167,character,Characters with 金 radical,Grouped by the primary Unicode kRSUnicode radical classification.,263
-characters-radical-169,character,Characters with 門 radical,Grouped by the primary Unicode kRSUnicode radical classification.,264
-characters-radical-170,character,Characters with 阜 radical,Grouped by the primary Unicode kRSUnicode radical classification.,265
-characters-radical-173,character,Characters with 雨 radical,Grouped by the primary Unicode kRSUnicode radical classification.,266
-characters-radical-181,character,Characters with 頁 radical,Grouped by the primary Unicode kRSUnicode radical classification.,267
-characters-radical-184,character,Characters with 食 radical,Grouped by the primary Unicode kRSUnicode radical classification.,268
-characters-radical-187,character,Characters with 馬 radical,Grouped by the primary Unicode kRSUnicode radical classification.,269
-characters-radical-196,character,Characters with 鳥 radical,Grouped by the primary Unicode kRSUnicode radical classification.,270
-characters-stroke-001,character,Characters with other 1-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,271
-characters-stroke-002,character,Characters with other 2-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,272
-characters-stroke-003,character,Characters with other 3-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,273
-characters-stroke-004,character,Characters with other 4-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,274
-characters-stroke-005,character,Characters with other 5-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,275
-characters-stroke-006,character,Characters with other 6-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,276
-characters-stroke-007,character,Characters with other 7-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,277
-characters-stroke-008,character,Characters with other 8-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,278
-characters-stroke-009,character,Characters with other 9-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,279
-characters-stroke-010,character,Characters with other 10-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,280
-characters-stroke-011,character,Characters with other 11-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,281
-characters-stroke-012,character,Characters with other 12-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,282
-characters-stroke-013,character,Characters with other 13-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,283
-characters-stroke-014,character,Characters with other 14-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,284
-characters-stroke-015,character,Characters with other 15-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,285
-characters-stroke-016,character,Characters with other 16-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,286
-radicals-strokes-01,radical,1-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,287
-radicals-strokes-02,radical,2-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,288
-radicals-strokes-03,radical,3-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,289
-radicals-strokes-04,radical,4-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,290
-radicals-strokes-05,radical,5-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,291
-radicals-strokes-06,radical,6-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,292
-radicals-strokes-07,radical,7-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,293
-radicals-strokes-08,radical,8-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,294
-radicals-strokes-09,radical,9-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,295
-radicals-strokes-10,radical,10-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,296
-radicals-strokes-11,radical,11-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,297
-radicals-strokes-12,radical,12-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,298
-radicals-strokes-13,radical,13-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,299
-radicals-strokes-14,radical,14-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,300
-radicals-strokes-15,radical,15-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,301
-radicals-strokes-16,radical,16-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,302
-radicals-strokes-17,radical,17-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,303
-pinyin-item-tones,pinyin,The four tones,Hear pitch as part of the syllable,304
-pinyin-item-tone-patterns,pinyin,Tone pairs & neutral tone,Notice tone changes in connected speech,305
-pinyin-item-initials,pinyin,Initial sounds,Understand the start of a syllable,306
-pinyin-item-initial-contrasts,pinyin,Tricky initials,Distinguish the look-alike consonant groups,307
-pinyin-item-simple-finals,pinyin,Simple finals and vowel positions,Recognize the six core vowel sounds,308
-pinyin-item-finals,pinyin,Finals and syllables,Combine initials with finals,309
-pinyin-item-nasal-finals,pinyin,Nasal finals,Hear the difference between -n and -ng,310
-pinyin-item-spelling-review,pinyin,Spelling rules & review,Read full pinyin syllables with confidence,311
-pinyin-item-syllable-building,pinyin,Build complete syllables,"Combine initials, finals and tone marks",312
-pinyin-item-connected-speech,pinyin,Connected speech and rhythm,Listen for neutral tone and natural phrasing,313
-pinyin-item-sound-contrasts,pinyin,Sound contrast lab,Distinguish easily confused syllables,314
-pinyin-item-comprehensive-review,pinyin,Pinyin review and self-check,"Apply tones, initials, finals and spelling",315
+vocabulary-001,vocabulary,Animals and zoology 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,1
+vocabulary-002,vocabulary,Animals and zoology 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,2
+vocabulary-003,vocabulary,Art and literature 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,3
+vocabulary-004,vocabulary,Art and literature 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,4
+vocabulary-005,vocabulary,Art and literature 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,5
+vocabulary-006,vocabulary,Art and literature 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,6
+vocabulary-007,vocabulary,Art and literature 5,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,7
+vocabulary-008,vocabulary,Buildings and homes 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,8
+vocabulary-009,vocabulary,Buildings and homes 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,9
+vocabulary-010,vocabulary,Clothing and textiles,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,10
+vocabulary-011,vocabulary,Education and language 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,11
+vocabulary-012,vocabulary,Education and language 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,12
+vocabulary-013,vocabulary,Education and language 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,13
+vocabulary-014,vocabulary,Education and language 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,14
+vocabulary-015,vocabulary,Emotions and behaviour 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,15
+vocabulary-016,vocabulary,Emotions and behaviour 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,16
+vocabulary-017,vocabulary,Food and drink 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,17
+vocabulary-018,vocabulary,Food and drink 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,18
+vocabulary-019,vocabulary,Food and drink 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,19
+vocabulary-020,vocabulary,Food and drink 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,20
+vocabulary-021,vocabulary,Government and law 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,21
+vocabulary-022,vocabulary,Government and law 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,22
+vocabulary-023,vocabulary,Government and law 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,23
+vocabulary-024,vocabulary,Health and medicine 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,24
+vocabulary-025,vocabulary,Health and medicine 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,25
+vocabulary-026,vocabulary,Health and medicine 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,26
+vocabulary-027,vocabulary,History and military 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,27
+vocabulary-028,vocabulary,History and military 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,28
+vocabulary-029,vocabulary,History and military 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,29
+vocabulary-030,vocabulary,History and military 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,30
+vocabulary-031,vocabulary,Landscape and earth 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,31
+vocabulary-032,vocabulary,Landscape and earth 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,32
+vocabulary-033,vocabulary,Landscape and earth 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,33
+vocabulary-034,vocabulary,Names and places 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,34
+vocabulary-035,vocabulary,Names and places 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,35
+vocabulary-036,vocabulary,Names and places 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,36
+vocabulary-037,vocabulary,Names and places 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,37
+vocabulary-038,vocabulary,Names and places 5,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,38
+vocabulary-039,vocabulary,Names and places 6,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,39
+vocabulary-040,vocabulary,Names and places 7,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,40
+vocabulary-041,vocabulary,Names and places 8,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,41
+vocabulary-042,vocabulary,Names and places 9,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,42
+vocabulary-043,vocabulary,People and relationships 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,43
+vocabulary-044,vocabulary,People and relationships 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,44
+vocabulary-045,vocabulary,People and relationships 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,45
+vocabulary-046,vocabulary,People and relationships 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,46
+vocabulary-047,vocabulary,People and relationships 5,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,47
+vocabulary-048,vocabulary,Plants and agriculture 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,48
+vocabulary-049,vocabulary,Plants and agriculture 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,49
+vocabulary-050,vocabulary,Plants and agriculture 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,50
+vocabulary-051,vocabulary,Plants and agriculture 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,51
+vocabulary-052,vocabulary,Plants and agriculture 5,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,52
+vocabulary-053,vocabulary,Religion and philosophy,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,53
+vocabulary-054,vocabulary,Science and mathematics 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,54
+vocabulary-055,vocabulary,Science and mathematics 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,55
+vocabulary-056,vocabulary,Sports and recreation 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,56
+vocabulary-057,vocabulary,Sports and recreation 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,57
+vocabulary-058,vocabulary,Technology and industry 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,58
+vocabulary-059,vocabulary,Technology and industry 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,59
+vocabulary-060,vocabulary,Time and measurement 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,60
+vocabulary-061,vocabulary,Time and measurement 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,61
+vocabulary-062,vocabulary,Time and measurement 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,62
+vocabulary-063,vocabulary,Trade and finance 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,63
+vocabulary-064,vocabulary,Trade and finance 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,64
+vocabulary-065,vocabulary,Trade and finance 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,65
+vocabulary-066,vocabulary,Travel and transport 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,66
+vocabulary-067,vocabulary,Travel and transport 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,67
+vocabulary-068,vocabulary,Travel and transport 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,68
+vocabulary-069,vocabulary,Weather and astronomy 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,69
+vocabulary-070,vocabulary,Weather and astronomy 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,70
+vocabulary-071,vocabulary,General vocabulary 1,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,71
+vocabulary-072,vocabulary,General vocabulary 2,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,72
+vocabulary-073,vocabulary,General vocabulary 3,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,73
+vocabulary-074,vocabulary,General vocabulary 4,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,74
+vocabulary-075,vocabulary,General vocabulary 5,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,75
+vocabulary-076,vocabulary,General vocabulary 6,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,76
+vocabulary-077,vocabulary,General vocabulary 7,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,77
+vocabulary-078,vocabulary,General vocabulary 8,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,78
+vocabulary-079,vocabulary,General vocabulary 9,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,79
+vocabulary-080,vocabulary,General vocabulary 10,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,80
+vocabulary-081,vocabulary,General vocabulary 11,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,81
+vocabulary-082,vocabulary,General vocabulary 12,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,82
+vocabulary-083,vocabulary,General vocabulary 13,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,83
+vocabulary-084,vocabulary,General vocabulary 14,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,84
+vocabulary-085,vocabulary,General vocabulary 15,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,85
+vocabulary-086,vocabulary,General vocabulary 16,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,86
+vocabulary-087,vocabulary,General vocabulary 17,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,87
+vocabulary-088,vocabulary,General vocabulary 18,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,88
+vocabulary-089,vocabulary,General vocabulary 19,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,89
+vocabulary-090,vocabulary,General vocabulary 20,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,90
+vocabulary-091,vocabulary,General vocabulary 21,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,91
+vocabulary-092,vocabulary,General vocabulary 22,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,92
+vocabulary-093,vocabulary,General vocabulary 23,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,93
+vocabulary-094,vocabulary,General vocabulary 24,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,94
+vocabulary-095,vocabulary,General vocabulary 25,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,95
+vocabulary-096,vocabulary,General vocabulary 26,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,96
+vocabulary-097,vocabulary,General vocabulary 27,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,97
+vocabulary-098,vocabulary,General vocabulary 28,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,98
+vocabulary-099,vocabulary,General vocabulary 29,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,99
+vocabulary-100,vocabulary,General vocabulary 30,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,100
+vocabulary-101,vocabulary,General vocabulary 31,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,101
+vocabulary-102,vocabulary,General vocabulary 32,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,102
+vocabulary-103,vocabulary,General vocabulary 33,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,103
+vocabulary-104,vocabulary,General vocabulary 34,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,104
+vocabulary-105,vocabulary,General vocabulary 35,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,105
+vocabulary-106,vocabulary,General vocabulary 36,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,106
+vocabulary-107,vocabulary,General vocabulary 37,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,107
+vocabulary-108,vocabulary,General vocabulary 38,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,108
+vocabulary-109,vocabulary,General vocabulary 39,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,109
+vocabulary-110,vocabulary,General vocabulary 40,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,110
+vocabulary-111,vocabulary,General vocabulary 41,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,111
+vocabulary-112,vocabulary,General vocabulary 42,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,112
+vocabulary-113,vocabulary,General vocabulary 43,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,113
+vocabulary-114,vocabulary,General vocabulary 44,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,114
+vocabulary-115,vocabulary,General vocabulary 45,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,115
+vocabulary-116,vocabulary,General vocabulary 46,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,116
+vocabulary-117,vocabulary,General vocabulary 47,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,117
+vocabulary-118,vocabulary,General vocabulary 48,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,118
+vocabulary-119,vocabulary,General vocabulary 49,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,119
+vocabulary-120,vocabulary,General vocabulary 50,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,120
+vocabulary-121,vocabulary,General vocabulary 51,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,121
+vocabulary-122,vocabulary,General vocabulary 52,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,122
+vocabulary-123,vocabulary,General vocabulary 53,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,123
+vocabulary-124,vocabulary,General vocabulary 54,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,124
+vocabulary-125,vocabulary,General vocabulary 55,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,125
+vocabulary-126,vocabulary,General vocabulary 56,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,126
+vocabulary-127,vocabulary,General vocabulary 57,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,127
+vocabulary-128,vocabulary,General vocabulary 58,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,128
+vocabulary-129,vocabulary,General vocabulary 59,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,129
+vocabulary-130,vocabulary,General vocabulary 60,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,130
+vocabulary-131,vocabulary,General vocabulary 61,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,131
+vocabulary-132,vocabulary,General vocabulary 62,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,132
+vocabulary-133,vocabulary,General vocabulary 63,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,133
+vocabulary-134,vocabulary,General vocabulary 64,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,134
+vocabulary-135,vocabulary,General vocabulary 65,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,135
+vocabulary-136,vocabulary,General vocabulary 66,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,136
+vocabulary-137,vocabulary,General vocabulary 67,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,137
+vocabulary-138,vocabulary,General vocabulary 68,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,138
+vocabulary-139,vocabulary,General vocabulary 69,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,139
+vocabulary-140,vocabulary,General vocabulary 70,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,140
+vocabulary-141,vocabulary,General vocabulary 71,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,141
+vocabulary-142,vocabulary,General vocabulary 72,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,142
+vocabulary-143,vocabulary,General vocabulary 73,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,143
+vocabulary-144,vocabulary,General vocabulary 74,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,144
+vocabulary-145,vocabulary,General vocabulary 75,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,145
+vocabulary-146,vocabulary,General vocabulary 76,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,146
+vocabulary-147,vocabulary,General vocabulary 77,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,147
+vocabulary-148,vocabulary,General vocabulary 78,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,148
+vocabulary-149,vocabulary,General vocabulary 79,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,149
+vocabulary-150,vocabulary,General vocabulary 80,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,150
+vocabulary-151,vocabulary,General vocabulary 81,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,151
+vocabulary-152,vocabulary,General vocabulary 82,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,152
+vocabulary-153,vocabulary,General vocabulary 83,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,153
+vocabulary-154,vocabulary,General vocabulary 84,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,154
+vocabulary-155,vocabulary,General vocabulary 85,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,155
+vocabulary-156,vocabulary,General vocabulary 86,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,156
+vocabulary-157,vocabulary,General vocabulary 87,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,157
+vocabulary-158,vocabulary,General vocabulary 88,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,158
+vocabulary-159,vocabulary,General vocabulary 89,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,159
+vocabulary-160,vocabulary,General vocabulary 90,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,160
+vocabulary-161,vocabulary,General vocabulary 91,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,161
+vocabulary-162,vocabulary,General vocabulary 92,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,162
+vocabulary-163,vocabulary,General vocabulary 93,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,163
+vocabulary-164,vocabulary,General vocabulary 94,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,164
+vocabulary-165,vocabulary,General vocabulary 95,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,165
+vocabulary-166,vocabulary,General vocabulary 96,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,166
+vocabulary-167,vocabulary,General vocabulary 97,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,167
+vocabulary-168,vocabulary,General vocabulary 98,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,168
+vocabulary-169,vocabulary,General vocabulary 99,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,169
+vocabulary-170,vocabulary,General vocabulary 100,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,170
+vocabulary-171,vocabulary,General vocabulary 101,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,171
+vocabulary-172,vocabulary,General vocabulary 102,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,172
+vocabulary-173,vocabulary,General vocabulary 103,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,173
+vocabulary-174,vocabulary,General vocabulary 104,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,174
+vocabulary-175,vocabulary,General vocabulary 105,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,175
+vocabulary-176,vocabulary,General vocabulary 106,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,176
+vocabulary-177,vocabulary,General vocabulary 107,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,177
+vocabulary-178,vocabulary,General vocabulary 108,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,178
+vocabulary-179,vocabulary,General vocabulary 109,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,179
+vocabulary-180,vocabulary,General vocabulary 110,CC-CEDICT definition-assisted collection; canonical source resolutions are applied at import. Editorial review pending.,180
+grammar-001,grammar,Basic Sentence Structure,"Build simple statements, negatives and yes/no questions in Mandarin.",181
+grammar-002,grammar,"Time, Place & Everyday Actions",Place time and locations naturally in Mandarin statements and questions.,182
+grammar-003,grammar,"Possession, Existence & Quantities","Express what someone has, what exists, and ask about counts using classifiers.",183
+grammar-004,grammar,Descriptions & Comparisons,"Describe everyday qualities, negate descriptions, express excess and compare two things.",184
+grammar-005,grammar,"Wants, Abilities & Polite Requests","Express intentions, wants, learned abilities, practical possibility, and permission.",185
+grammar-006,grammar,Aspect: completed events,Talk about completed events and changes of situation.,186
+grammar-007,grammar,Experience and ongoing states,"Differentiate experience, duration and continuing situations.",187
+grammar-008,grammar,Duration and frequency,"Describe how long, how often and when an event occurs.",188
+grammar-009,grammar,Location and existence,"Describe locations, the presence of things and movement to a place.",189
+grammar-010,grammar,Direction and movement,Combine motion verbs with direction and destination.,190
+grammar-011,grammar,Result complements,Express the result of an action using verb complements.,191
+grammar-012,grammar,Possibility complements,Express whether a result or direction is achievable.,192
+grammar-013,grammar,Degree and manner complements,Explain how an action is performed and to what degree.,193
+grammar-014,grammar,The 把 construction,Use 把 to emphasize handling an identifiable object.,194
+grammar-015,grammar,Passive constructions,Describe affected participants and express passive meanings.,195
+grammar-016,grammar,Noun modification and 的,Build more complex noun phrases with modifiers and relative clauses.,196
+grammar-017,grammar,Topic and emphasis,Organize information around topics and focus.,197
+grammar-018,grammar,Conditionals and cause,"Connect causes, conditions and consequences.",198
+grammar-019,grammar,Contrast and concession,Express contrasts and unexpected relationships between clauses.,199
+grammar-020,grammar,Sequence and complex actions,Connect events in temporal or logical order.,200
+grammar-021,grammar,Serial-verb sequences,"Learn serial-verb sequences through explanations, examples and guided practice.",201
+grammar-022,grammar,Pivotal constructions with 让 and 请,"Learn pivotal constructions with 让 and 请 through explanations, examples and guided practice.",202
+grammar-023,grammar,Directional complements: compound forms,"Learn directional complements: compound forms through explanations, examples and guided practice.",203
+grammar-024,grammar,Result complements: advanced usage,"Learn result complements: advanced usage through explanations, examples and guided practice.",204
+grammar-025,grammar,Potential complements: extended patterns,"Learn potential complements: extended patterns through explanations, examples and guided practice.",205
+grammar-026,grammar,Quantifying events and actions,"Learn quantifying events and actions through explanations, examples and guided practice.",206
+grammar-027,grammar,Verb reduplication,"Learn verb reduplication through explanations, examples and guided practice.",207
+grammar-028,grammar,Adjective reduplication,"Learn adjective reduplication through explanations, examples and guided practice.",208
+grammar-029,grammar,Existential sentences with 着,"Learn existential sentences with 着 through explanations, examples and guided practice.",209
+grammar-030,grammar,Existential sentences with 有,"Learn existential sentences with 有 through explanations, examples and guided practice.",210
+grammar-031,grammar,Comparison with 没有,"Learn comparison with 没有 through explanations, examples and guided practice.",211
+grammar-032,grammar,Comparison with 一样,"Learn comparison with 一样 through explanations, examples and guided practice.",212
+grammar-033,grammar,Comparison with 越来越,"Learn comparison with 越来越 through explanations, examples and guided practice.",213
+grammar-034,grammar,Comparison with 越 ... 越 ...,"Learn comparison with 越 ... 越 ... through explanations, examples and guided practice.",214
+grammar-035,grammar,Comparison of quantities,"Learn comparison of quantities through explanations, examples and guided practice.",215
+grammar-036,grammar,Expressing approximate numbers,"Learn expressing approximate numbers through explanations, examples and guided practice.",216
+grammar-037,grammar,Fractions and percentages,"Learn fractions and percentages through explanations, examples and guided practice.",217
+grammar-038,grammar,Numbers and measurements,"Learn numbers and measurements through explanations, examples and guided practice.",218
+grammar-039,grammar,Classifiers for people and objects,"Learn classifiers for people and objects through explanations, examples and guided practice.",219
+grammar-040,grammar,Verb measure words,"Learn verb measure words through explanations, examples and guided practice.",220
+grammar-041,grammar,Demonstratives and deixis,"Learn demonstratives and deixis through explanations, examples and guided practice.",221
+grammar-042,grammar,Interrogative pronouns,"Learn interrogative pronouns through explanations, examples and guided practice.",222
+grammar-043,grammar,Indefinite pronouns,"Learn indefinite pronouns through explanations, examples and guided practice.",223
+grammar-044,grammar,Reflexives and reciprocity,"Learn reflexives and reciprocity through explanations, examples and guided practice.",224
+grammar-045,grammar,Noun phrase coordination,"Learn noun phrase coordination through explanations, examples and guided practice.",225
+grammar-046,grammar,Complex prepositional phrases,"Learn complex prepositional phrases through explanations, examples and guided practice.",226
+grammar-047,grammar,Temporal connectors,"Learn temporal connectors through explanations, examples and guided practice.",227
+grammar-048,grammar,Spatial and direction locatives,"Learn spatial and direction locatives through explanations, examples and guided practice.",228
+grammar-049,grammar,Relative time and sequence,"Learn relative time and sequence through explanations, examples and guided practice.",229
+grammar-050,grammar,Aspect in extended narratives,"Learn aspect in extended narratives through explanations, examples and guided practice.",230
+grammar-051,grammar,Aspect with duration,"Learn aspect with duration through explanations, examples and guided practice.",231
+grammar-052,grammar,Experiential aspect variations,"Learn experiential aspect variations through explanations, examples and guided practice.",232
+grammar-053,grammar,Negation in complex sentences,"Learn negation in complex sentences through explanations, examples and guided practice.",233
+grammar-054,grammar,Modal verbs: obligation,"Learn modal verbs: obligation through explanations, examples and guided practice.",234
+grammar-055,grammar,Modal verbs: probability,"Learn modal verbs: probability through explanations, examples and guided practice.",235
+grammar-056,grammar,Epistemic and deontic modality,"Learn epistemic and deontic modality through explanations, examples and guided practice.",236
+grammar-057,grammar,Choice and alternative questions,"Learn choice and alternative questions through explanations, examples and guided practice.",237
+grammar-058,grammar,Rhetorical questions,"Learn rhetorical questions through explanations, examples and guided practice.",238
+grammar-059,grammar,A-not-A questions,"Learn a-not-a questions through explanations, examples and guided practice.",239
+grammar-060,grammar,Embedded questions,"Learn embedded questions through explanations, examples and guided practice.",240
+grammar-061,grammar,Requests and imperatives,"Learn requests and imperatives through explanations, examples and guided practice.",241
+grammar-062,grammar,Suggestions and invitations,"Learn suggestions and invitations through explanations, examples and guided practice.",242
+grammar-063,grammar,Polite refusal and mitigation,"Learn polite refusal and mitigation through explanations, examples and guided practice.",243
+grammar-064,grammar,Sentential particles 吧 and 呢,"Learn sentential particles 吧 and 呢 through explanations, examples and guided practice.",244
+grammar-065,grammar,Sentential particles 啊 and 呀,"Learn sentential particles 啊 and 呀 through explanations, examples and guided practice.",245
+grammar-066,grammar,Emphatic and explanatory particles,"Learn emphatic and explanatory particles through explanations, examples and guided practice.",246
+grammar-067,grammar,Sentence-final 了: nuances,"Learn sentence-final 了: nuances through explanations, examples and guided practice.",247
+grammar-068,grammar,Discourse functions of 是,"Learn discourse functions of 是 through explanations, examples and guided practice.",248
+grammar-069,grammar,Existential and presentational clauses,"Learn existential and presentational clauses through explanations, examples and guided practice.",249
+grammar-070,grammar,Topic chains in discourse,"Learn topic chains in discourse through explanations, examples and guided practice.",250
+grammar-071,grammar,Focus and contrast structures,"Learn focus and contrast structures through explanations, examples and guided practice.",251
+grammar-072,grammar,Cleft and pseudo-cleft structures,"Learn cleft and pseudo-cleft structures through explanations, examples and guided practice.",252
+grammar-073,grammar,Reported speech,"Learn reported speech through explanations, examples and guided practice.",253
+grammar-074,grammar,Quoting and evidentiality,"Learn quoting and evidentiality through explanations, examples and guided practice.",254
+grammar-075,grammar,Purposes and intentions,"Learn purposes and intentions through explanations, examples and guided practice.",255
+grammar-076,grammar,Results and consequences,"Learn results and consequences through explanations, examples and guided practice.",256
+grammar-077,grammar,Causatives and agency,"Learn causatives and agency through explanations, examples and guided practice.",257
+grammar-078,grammar,Passive alternatives and affectedness,"Learn passive alternatives and affectedness through explanations, examples and guided practice.",258
+grammar-079,grammar,把 with multiple complements,"Learn 把 with multiple complements through explanations, examples and guided practice.",259
+grammar-080,grammar,Giving and transfer constructions,"Learn giving and transfer constructions through explanations, examples and guided practice.",260
+grammar-081,grammar,Benefactive constructions,"Learn benefactive constructions through explanations, examples and guided practice.",261
+grammar-082,grammar,Comitative and instrumental phrases,"Learn comitative and instrumental phrases through explanations, examples and guided practice.",262
+grammar-083,grammar,Comparison of alternatives,"Learn comparison of alternatives through explanations, examples and guided practice.",263
+grammar-084,grammar,Paired conjunctions,"Learn paired conjunctions through explanations, examples and guided practice.",264
+grammar-085,grammar,Concessive conditions,"Learn concessive conditions through explanations, examples and guided practice.",265
+grammar-086,grammar,Counterfactual scenarios,"Learn counterfactual scenarios through explanations, examples and guided practice.",266
+grammar-087,grammar,Hypothetical reasoning,"Learn hypothetical reasoning through explanations, examples and guided practice.",267
+grammar-088,grammar,Logical relations in argument,"Learn logical relations in argument through explanations, examples and guided practice.",268
+grammar-089,grammar,Formal written connectors,"Learn formal written connectors through explanations, examples and guided practice.",269
+grammar-090,grammar,Formal noun modification,"Learn formal noun modification through explanations, examples and guided practice.",270
+grammar-091,grammar,Nominalization and abstractions,"Learn nominalization and abstractions through explanations, examples and guided practice.",271
+grammar-092,grammar,Economy and ellipsis,"Learn economy and ellipsis through explanations, examples and guided practice.",272
+grammar-093,grammar,Cohesion and reference,"Learn cohesion and reference through explanations, examples and guided practice.",273
+grammar-094,grammar,Information sequencing,"Learn information sequencing through explanations, examples and guided practice.",274
+grammar-095,grammar,Pragmatics: politeness and stance,"Learn pragmatics: politeness and stance through explanations, examples and guided practice.",275
+grammar-096,grammar,Pragmatics: emphasis and implication,"Learn pragmatics: emphasis and implication through explanations, examples and guided practice.",276
+grammar-097,grammar,Register and formality,"Learn register and formality through explanations, examples and guided practice.",277
+grammar-098,grammar,Integrated narrative structures,"Learn integrated narrative structures through explanations, examples and guided practice.",278
+grammar-099,grammar,Integrated argumentative structures,"Learn integrated argumentative structures through explanations, examples and guided practice.",279
+grammar-100,grammar,Grammar consolidation and review,"Learn grammar consolidation and review through explanations, examples and guided practice.",280
+characters-radical-001,character,Characters with 一 radical,Grouped by the primary Unicode kRSUnicode radical classification.,281
+characters-radical-004,character,Characters with 丿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,282
+characters-radical-008,character,Characters with 亠 radical,Grouped by the primary Unicode kRSUnicode radical classification.,283
+characters-radical-009,character,Characters with 人 radical,Grouped by the primary Unicode kRSUnicode radical classification.,284
+characters-radical-010,character,Characters with 儿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,285
+characters-radical-012,character,Characters with 八 radical,Grouped by the primary Unicode kRSUnicode radical classification.,286
+characters-radical-015,character,Characters with 冫 radical,Grouped by the primary Unicode kRSUnicode radical classification.,287
+characters-radical-018,character,Characters with 刀 radical,Grouped by the primary Unicode kRSUnicode radical classification.,288
+characters-radical-019,character,Characters with 力 radical,Grouped by the primary Unicode kRSUnicode radical classification.,289
+characters-radical-024,character,Characters with 十 radical,Grouped by the primary Unicode kRSUnicode radical classification.,290
+characters-radical-027,character,Characters with 厂 radical,Grouped by the primary Unicode kRSUnicode radical classification.,291
+characters-radical-029,character,Characters with 又 radical,Grouped by the primary Unicode kRSUnicode radical classification.,292
+characters-radical-030,character,Characters with 口 radical,Grouped by the primary Unicode kRSUnicode radical classification.,293
+characters-radical-031,character,Characters with 囗 radical,Grouped by the primary Unicode kRSUnicode radical classification.,294
+characters-radical-032,character,Characters with 土 radical,Grouped by the primary Unicode kRSUnicode radical classification.,295
+characters-radical-037,character,Characters with 大 radical,Grouped by the primary Unicode kRSUnicode radical classification.,296
+characters-radical-038,character,Characters with 女 radical,Grouped by the primary Unicode kRSUnicode radical classification.,297
+characters-radical-039,character,Characters with 子 radical,Grouped by the primary Unicode kRSUnicode radical classification.,298
+characters-radical-040,character,Characters with 宀 radical,Grouped by the primary Unicode kRSUnicode radical classification.,299
+characters-radical-041,character,Characters with 寸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,300
+characters-radical-044,character,Characters with 尸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,301
+characters-radical-046,character,Characters with 山 radical,Grouped by the primary Unicode kRSUnicode radical classification.,302
+characters-radical-050,character,Characters with 巾 radical,Grouped by the primary Unicode kRSUnicode radical classification.,303
+characters-radical-053,character,Characters with 广 radical,Grouped by the primary Unicode kRSUnicode radical classification.,304
+characters-radical-057,character,Characters with 弓 radical,Grouped by the primary Unicode kRSUnicode radical classification.,305
+characters-radical-060,character,Characters with 彳 radical,Grouped by the primary Unicode kRSUnicode radical classification.,306
+characters-radical-061,character,Characters with 心 radical,Grouped by the primary Unicode kRSUnicode radical classification.,307
+characters-radical-062,character,Characters with 戈 radical,Grouped by the primary Unicode kRSUnicode radical classification.,308
+characters-radical-064,character,Characters with 手 radical,Grouped by the primary Unicode kRSUnicode radical classification.,309
+characters-radical-066,character,Characters with 攴 radical,Grouped by the primary Unicode kRSUnicode radical classification.,310
+characters-radical-072,character,Characters with 日 radical,Grouped by the primary Unicode kRSUnicode radical classification.,311
+characters-radical-075,character,Characters with 木 radical,Grouped by the primary Unicode kRSUnicode radical classification.,312
+characters-radical-076,character,Characters with 欠 radical,Grouped by the primary Unicode kRSUnicode radical classification.,313
+characters-radical-085,character,Characters with 水 radical,Grouped by the primary Unicode kRSUnicode radical classification.,314
+characters-radical-086,character,Characters with 火 radical,Grouped by the primary Unicode kRSUnicode radical classification.,315
+characters-radical-094,character,Characters with 犬 radical,Grouped by the primary Unicode kRSUnicode radical classification.,316
+characters-radical-096,character,Characters with 玉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,317
+characters-radical-102,character,Characters with 田 radical,Grouped by the primary Unicode kRSUnicode radical classification.,318
+characters-radical-104,character,Characters with 疒 radical,Grouped by the primary Unicode kRSUnicode radical classification.,319
+characters-radical-108,character,Characters with 皿 radical,Grouped by the primary Unicode kRSUnicode radical classification.,320
+characters-radical-109,character,Characters with 目 radical,Grouped by the primary Unicode kRSUnicode radical classification.,321
+characters-radical-112,character,Characters with 石 radical,Grouped by the primary Unicode kRSUnicode radical classification.,322
+characters-radical-113,character,Characters with 示 radical,Grouped by the primary Unicode kRSUnicode radical classification.,323
+characters-radical-115,character,Characters with 禾 radical,Grouped by the primary Unicode kRSUnicode radical classification.,324
+characters-radical-116,character,Characters with 穴 radical,Grouped by the primary Unicode kRSUnicode radical classification.,325
+characters-radical-118,character,Characters with 竹 radical,Grouped by the primary Unicode kRSUnicode radical classification.,326
+characters-radical-119,character,Characters with 米 radical,Grouped by the primary Unicode kRSUnicode radical classification.,327
+characters-radical-120,character,Characters with 糸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,328
+characters-radical-128,character,Characters with 耳 radical,Grouped by the primary Unicode kRSUnicode radical classification.,329
+characters-radical-130,character,Characters with 肉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,330
+characters-radical-137,character,Characters with 舟 radical,Grouped by the primary Unicode kRSUnicode radical classification.,331
+characters-radical-140,character,Characters with 艸 radical,Grouped by the primary Unicode kRSUnicode radical classification.,332
+characters-radical-142,character,Characters with 虫 radical,Grouped by the primary Unicode kRSUnicode radical classification.,333
+characters-radical-145,character,Characters with 衣 radical,Grouped by the primary Unicode kRSUnicode radical classification.,334
+characters-radical-149,character,Characters with 言 radical,Grouped by the primary Unicode kRSUnicode radical classification.,335
+characters-radical-154,character,Characters with 貝 radical,Grouped by the primary Unicode kRSUnicode radical classification.,336
+characters-radical-156,character,Characters with 走 radical,Grouped by the primary Unicode kRSUnicode radical classification.,337
+characters-radical-157,character,Characters with 足 radical,Grouped by the primary Unicode kRSUnicode radical classification.,338
+characters-radical-159,character,Characters with 車 radical,Grouped by the primary Unicode kRSUnicode radical classification.,339
+characters-radical-162,character,Characters with 辵 radical,Grouped by the primary Unicode kRSUnicode radical classification.,340
+characters-radical-163,character,Characters with 邑 radical,Grouped by the primary Unicode kRSUnicode radical classification.,341
+characters-radical-164,character,Characters with 酉 radical,Grouped by the primary Unicode kRSUnicode radical classification.,342
+characters-radical-167,character,Characters with 金 radical,Grouped by the primary Unicode kRSUnicode radical classification.,343
+characters-radical-169,character,Characters with 門 radical,Grouped by the primary Unicode kRSUnicode radical classification.,344
+characters-radical-170,character,Characters with 阜 radical,Grouped by the primary Unicode kRSUnicode radical classification.,345
+characters-radical-173,character,Characters with 雨 radical,Grouped by the primary Unicode kRSUnicode radical classification.,346
+characters-radical-181,character,Characters with 頁 radical,Grouped by the primary Unicode kRSUnicode radical classification.,347
+characters-radical-184,character,Characters with 食 radical,Grouped by the primary Unicode kRSUnicode radical classification.,348
+characters-radical-187,character,Characters with 馬 radical,Grouped by the primary Unicode kRSUnicode radical classification.,349
+characters-radical-196,character,Characters with 鳥 radical,Grouped by the primary Unicode kRSUnicode radical classification.,350
+characters-stroke-001,character,Characters with other 1-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,351
+characters-stroke-002,character,Characters with other 2-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,352
+characters-stroke-003,character,Characters with other 3-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,353
+characters-stroke-004,character,Characters with other 4-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,354
+characters-stroke-005,character,Characters with other 5-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,355
+characters-stroke-006,character,Characters with other 6-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,356
+characters-stroke-007,character,Characters with other 7-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,357
+characters-stroke-008,character,Characters with other 8-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,358
+characters-stroke-009,character,Characters with other 9-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,359
+characters-stroke-010,character,Characters with other 10-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,360
+characters-stroke-011,character,Characters with other 11-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,361
+characters-stroke-012,character,Characters with other 12-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,362
+characters-stroke-013,character,Characters with other 13-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,363
+characters-stroke-014,character,Characters with other 14-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,364
+characters-stroke-015,character,Characters with other 15-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,365
+characters-stroke-016,character,Characters with other 16-stroke radicals,Grouped by the primary Unicode kRSUnicode radical classification.,366
+radicals-strokes-01,radical,1-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,367
+radicals-strokes-02,radical,2-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,368
+radicals-strokes-03,radical,3-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,369
+radicals-strokes-04,radical,4-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,370
+radicals-strokes-05,radical,5-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,371
+radicals-strokes-06,radical,6-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,372
+radicals-strokes-07,radical,7-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,373
+radicals-strokes-08,radical,8-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,374
+radicals-strokes-09,radical,9-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,375
+radicals-strokes-10,radical,10-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,376
+radicals-strokes-11,radical,11-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,377
+radicals-strokes-12,radical,12-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,378
+radicals-strokes-13,radical,13-stroke radicals,Canonical Kangxi radicals grouped by stroke count.,379
+radicals-strokes-14-17,radical,14–17-stroke radicals,Canonical Kangxi radicals with fourteen to seventeen strokes.,380
+pinyin-item-tones,pinyin,The four tones,Hear pitch as part of the syllable,381
+pinyin-item-tone-patterns,pinyin,Tone pairs & neutral tone,Notice tone changes in connected speech,382
+pinyin-item-initials,pinyin,Initial sounds,Understand the start of a syllable,383
+pinyin-item-initial-contrasts,pinyin,Tricky initials,Distinguish the look-alike consonant groups,384
+pinyin-item-simple-finals,pinyin,Simple finals and vowel positions,Recognize the six core vowel sounds,385
+pinyin-item-finals,pinyin,Finals and syllables,Combine initials with finals,386
+pinyin-item-nasal-finals,pinyin,Nasal finals,Hear the difference between -n and -ng,387
+pinyin-item-spelling-review,pinyin,Spelling rules & review,Read full pinyin syllables with confidence,388
+pinyin-item-syllable-building,pinyin,Build complete syllables,"Combine initials, finals and tone marks",389
+pinyin-item-connected-speech,pinyin,Connected speech and rhythm,Listen for neutral tone and natural phrasing,390
+pinyin-item-sound-contrasts,pinyin,Sound contrast lab,Distinguish easily confused syllables,391
+pinyin-item-comprehensive-review,pinyin,Pinyin review and self-check,"Apply tones, initials, finals and spelling",392

@@ -236,7 +236,7 @@ mod tests {
         assert_eq!(schema_for(&parsed.format), Some(schema.clone()));
         assert!(matches!(parsed.format, GenerationFormat::JsonSchema { .. }));
         let mut raw = completion("fixture");
-        raw.response_format = Some(format("matching", schema));
+        raw.response_format = Some(format("story_sentences", schema));
         assert!(validate_request(raw, "fixture").is_err());
         let mut raw = completion("fixture");
         raw.response_format = Some(format(
@@ -331,9 +331,8 @@ mod tests {
     }
 
     #[test]
-    fn narrative_and_matching_schemas_are_strictly_validated() {
+    fn narrative_schemas_are_strictly_validated() {
         for (name, format) in [
-            ("matching", GenerationFormat::Matching),
             (
                 "sentence_transformation",
                 GenerationFormat::SentenceTransformation,

@@ -31,7 +31,6 @@ pub fn evaluate(
     exclusions_ready: bool,
     snapshot_valid: bool,
     review_count: Option<usize>,
-    matching_ai_generated: bool,
     session_blocked: bool,
     ai_readiness: &AiReadiness,
     sentence_ready: bool,
@@ -42,7 +41,7 @@ pub fn evaluate(
                 || !filters.categories.is_empty()
                 || !filters.parts_of_speech.is_empty()
         }
-        VocabularySource::PersonalSet { .. } | VocabularySource::RecallReview => true,
+        VocabularySource::PersonalSet { .. } | VocabularySource::RecallReview | VocabularySource::AcquiredSet(_) => true,
     };
     let vocabulary_ready = !draft.requires_vocabulary()
         || match &draft.vocabulary {
@@ -51,6 +50,7 @@ pub fn evaluate(
                 .ok()
                 .and_then(|sets| word_sets::practice_snapshot(sets, reference).ok().flatten())
                 .is_some_and(|ids| ids.len() >= word_sets::MIN_PRACTICE_WORDS),
+            VocabularySource::AcquiredSet(_) => true,
             VocabularySource::Dictionary(_) => dictionary_filters_valid,
             VocabularySource::RecallReview => {
                 review_count.is_some_and(|count| count >= word_sets::MIN_PRACTICE_WORDS)
@@ -58,9 +58,7 @@ pub fn evaluate(
         };
     let material = MaterialPlan::from_draft(draft);
     let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
-        && material.as_ref().is_ok_and(|plan| {
-            plan.requires_text_ai() || (draft.has_exercise("matching") && matching_ai_generated)
-        });
+        && material.as_ref().is_ok_and(|plan| plan.requires_text_ai());
     let needs_image = material
         .as_ref()
         .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
@@ -68,9 +66,11 @@ pub fn evaluate(
     let supported = draft.supports_local_vocabulary_session();
     let review_exercises_valid = !draft.requires_vocabulary()
         || !matches!(draft.vocabulary, VocabularySource::RecallReview)
-        || (draft.supports_recall_review()
-            && !(draft.has_exercise("matching") && matching_ai_generated));
+        || draft.supports_recall_review();
+    let acquired_exercises_valid = !matches!(draft.vocabulary, VocabularySource::AcquiredSet(_))
+        || draft.supports_recall_review();
     let can_start = !session_blocked
+        && acquired_exercises_valid
         && review_exercises_valid
         && !missing_ai_model
         && !missing_image
@@ -91,6 +91,8 @@ pub fn evaluate(
             "Choose an available, nonempty Sentence Set or all saved sentences.".to_owned(),
             None,
         )
+    } else if !acquired_exercises_valid {
+        ("Acquired vocabulary supports local Matching and Multiple Choice in this checkpoint.".to_owned(), None)
     } else if !review_exercises_valid {
         ("Recall review supports Multiple Choice and dictionary-based Matching. Choose those exercises or change vocabulary source.".to_owned(), None)
     } else if matches!(draft.vocabulary, VocabularySource::RecallReview) && !vocabulary_ready {

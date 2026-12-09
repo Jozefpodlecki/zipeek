@@ -83,19 +83,31 @@ pub async fn import_primary(
     tracing::info!(?grammar, "Grammar catalogue imported");
     let (records, summary) = lexical::ingest(&mut compiled, inputs)?;
     tracing::info!(?summary, "Comprehensive source reconciliation complete");
+    let started = std::time::Instant::now();
+    tracing::info!(entries = compiled.dictionary.entries.len(), raw_records = records.len(),
+        authored_entries = authored.len(), "Reconciled lexical database import started");
     lexical::import_reconciled(connection, &compiled, inputs, &records, &authored)?;
-    crate::world::validate_vocabulary(connection, inputs)?;
+    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64,
+        "Reconciled lexical database import completed");
+    tracing::info!("Unicode catalogue import started");
     unicode::import_unicode(connection, inputs).await?;
+    tracing::info!("Hanzi Writer geometry import started");
     let strokes = strokes::import_strokes(connection, inputs)?;
     tracing::info!(strokes, "Hanzi Writer geometry imported");
+    tracing::info!("CJK decomposition import started");
     let decompositions =
         decompositions::import_decompositions(connection, inputs, &compiled.dictionary.entries)?;
     tracing::info!(
         ?decompositions,
         "CJK Decomposition corpus and spatial layouts imported"
     );
+    tracing::info!("Material difficulty import started");
     lexical::import_difficulty(connection, &compiled.dictionary)?;
+    tracing::info!("World and material inventory import started");
+    let started = std::time::Instant::now();
     crate::world::import_world(connection, inputs)?;
+    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64,
+        "World and material inventory import completed");
     Ok(GenerationSummary {
         ingestion: summary,
         entries: compiled.dictionary.entries.len(),

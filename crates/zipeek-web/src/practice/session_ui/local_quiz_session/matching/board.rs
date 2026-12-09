@@ -50,7 +50,10 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
             .take(question.words.len())
             .collect::<Vec<_>>()
     } else {
-        question.words.iter().rev().collect::<Vec<_>>()
+        let mut answers = question.words.iter().collect::<Vec<_>>();
+        let mut rng = zipeek_core::seeded_random::SeededRandom::new(props.seed ^ 0x9e3779b97f4a7c15);
+        rng.shuffle(&mut answers);
+        answers
     };
     let first_label = if reverse { "Answers" } else { "Prompts" };
     let second_label = if reverse { "Prompts" } else { "Answers" };

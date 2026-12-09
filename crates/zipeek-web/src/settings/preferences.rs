@@ -256,6 +256,14 @@ impl ReviewFocus {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceSubmission {
+    #[default]
+    OnCompletion,
+    Incremental,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
@@ -270,6 +278,8 @@ pub struct Preferences {
     pub exercise_hanzi_spacing: ExerciseHanziSpacing,
     pub ambient_practice_vocabulary: bool,
     pub matching_mistake_tolerance: u8,
+    pub recognition_policy: zipeek_pedagogy::RecognitionPolicy,
+    pub evidence_submission: EvidenceSubmission,
     pub hanzi_animation_speed: HanziAnimationSpeed,
     pub learning_history_enabled: bool,
     pub review_focus: ReviewFocus,
@@ -298,6 +308,8 @@ impl Default for Preferences {
             exercise_hanzi_spacing: ExerciseHanziSpacing::default(),
             ambient_practice_vocabulary: true,
             matching_mistake_tolerance: 0,
+            recognition_policy: Default::default(),
+            evidence_submission: EvidenceSubmission::default(),
             hanzi_animation_speed: HanziAnimationSpeed::Normal,
             learning_history_enabled: false,
             review_focus: ReviewFocus::default(),
@@ -447,6 +459,17 @@ impl PreferencesService {
 
     pub fn set_recording_enabled(&self, enabled: bool) -> Result<(), String> {
         self.update(|settings| settings.learning_history_enabled = enabled)
+    }
+
+    pub fn set_evidence_submission(&self, value: EvidenceSubmission) -> Result<(), String> {
+        self.update(|settings| settings.evidence_submission = value)
+    }
+
+    pub fn set_recognition_policy(&self, policy: zipeek_pedagogy::RecognitionPolicy) -> Result<(), String> {
+        if !policy.valid() {
+            return Err("Invalid recognition policy".to_owned());
+        }
+        self.update(|settings| settings.recognition_policy = policy)
     }
 
     pub fn matching_mistake_tolerance(&self) -> u8 {

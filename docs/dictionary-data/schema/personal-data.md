@@ -66,3 +66,5 @@ Persist Practice sessions as the evidence authority; derive attempt and skill ob
 ## personal Word Set schema
 
 The writable personal schema adds `word_set_repository` (activation marker), `word_sets` (stable identity, ordered name and optional course source) and `word_set_members` (unique set and dictionary reading ID). Repository writes validate the complete replacement and expected prior snapshot within a transaction. An active empty repository is distinct from an inactive repository. The dictionary artifact schema is unchanged.
+
+R818 derived material progress: `learning_material_progress` holds per-set learned/total counts and dictionary membership fingerprint; `learning_material_progress_dirty` holds typed changed identities; `learning_material_progress_state` guards projection publication with a revision. These are rebuildable from recognition and immutable dictionary membership, not independent learning evidence.

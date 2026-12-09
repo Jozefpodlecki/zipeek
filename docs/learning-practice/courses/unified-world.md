@@ -1,10 +1,10 @@
 # Courses world and material acquisition
 
-Courses is a discovery and acquisition workspace at `/#/courses`, or `/zipeek/#/courses` on hosted deployment. The existing sidebar entry, graduation-cap icon, position, shell, header and window chrome retain their owners. There is no World destination, intermediate landing page, track tab, course lesson route, redirect or compatibility alias. Superseded Courses URLs receive ordinary not-found handling. Practice remains a separate application destination.
+Courses is a discovery and acquisition workspace at `/#/courses`, or `/zipeek/#/courses` on hosted deployment. The existing sidebar entry, graduation-cap icon, position, shell, header and window chrome retain their owners. There is no World destination, intermediate landing page, track tab, course lesson route, redirect or compatibility alias. Superseded Courses URLs receive ordinary not-found handling. Practice remains a separate application destination. The acquired vocabulary panel offers an icon-only Practice action opening the existing setup with that set and local Hanzi/meaning Matching preselected. Practice also exposes acquired vocabulary alongside Dictionary and personal Word Sets. Launch revalidates ownership, canonical vocabulary membership and dictionary eligibility, then snapshots the eligible IDs without creating mutable Word Sets. The current bounded snapshot supports up to 1,000 entries; this checkpoint limits acquired vocabulary to local Matching and Multiple Choice. The selected panel displays learned/total counts from the material projection; the map itself retains illumination without labels or counters.
 
 ## Checkpoint boundary
 
-R817 establishes the material, dictionary, acquisition, repository and route foundation. R818 WIP integrates the V28 atlas in the Courses viewport. The renderer uses `data-state="ready"` after inventory loading; native/WASM compilation and runtime acceptance remain pending. The transparent bundled SVG is parsed into a dedicated DOM host once on mount. Its artwork geometry is unchanged. The existing controller owns selection and acquisition; set previews are paginated on demand. Pointer and wheel gestures modify the SVG viewBox, with zoom constrained to 1–8×. Keyboard users navigate the assigned inventory using arrow keys and activate with Enter or Space. Theme tokens colour the same artwork in every preset. The panel overlays the map without resetting its camera.
+R817 establishes the material, dictionary, acquisition, repository and route foundation. R818 WIP integrates the V28 atlas in the Courses viewport. The renderer uses `data-state="ready"` after inventory loading; native/WASM compilation and runtime acceptance remain pending. The transparent bundled SVG is parsed into a dedicated DOM host once on mount. Its artwork geometry is unchanged. The existing controller owns selection and acquisition; set previews are paginated on demand. Pointer and wheel gestures modify the SVG viewBox, with zoom constrained to 1–8×. Keyboard users navigate assigned features using directional screen-space centers and activate with Enter or Space; Home and End retain authored inventory order. Camera updates are coalesced to a cancellable animation frame. A cumulative four-pixel pointer movement threshold distinguishes dragging from activation. Map styling uses static Tailwind utilities and descendant/state variants on the Yew host, including theme cursor utilities; no feature-specific stylesheet is used. Pinyin previews display all authored examples in order. Theme tokens colour the same artwork in every preset. The panel overlays the map without resetting its camera.
 
 ## Domain and ownership
 
@@ -16,7 +16,7 @@ A material set has one material kind and ordered, unique members. A feature can 
 
 ## Dictionary schema
 
-The current dictionary schema version is 6. The DDL in `zipeek-db/src/dictionary/schema.sql` is authoritative.
+The current dictionary schema version is 8. The DDL in `zipeek-db/src/dictionary/schema.sql` is authoritative.
 
 | Table | Responsibility |
 | --- | --- |
@@ -30,9 +30,11 @@ The current dictionary schema version is 6. The DDL in `zipeek-db/src/dictionary
 | `material_radical_members` | Ordered unique canonical radical references |
 | `material_pinyin_members` | Ordered unique Pinyin-item references |
 | `pinyin_items`, `pinyin_examples` | Pinyin teaching content and ordered examples |
+| `material_member_lookup` | Derived typed reverse membership, using recognition-domain identities |
+| `material_progress_manifest` | Derived canonical member counts and SHA-256 membership fingerprints |
 | `grammar_teaching` | Individually identified teaching examples linked to canonical patterns |
 
-Every membership table has a real material foreign key and a composite foreign key to `(material_sets.id, material_sets.kind)`. Its fixed kind check prevents cross-kind membership. Primary keys, uniqueness constraints and positive positions reject duplicate identities, associations, members and ordering positions. The importer rejects empty sets and unresolved vocabulary readings. Positions define ordering and may contain gaps; they are not identities.
+Every membership table has a real material foreign key and a composite foreign key to `(material_sets.id, material_sets.kind)`. Its fixed kind check prevents cross-kind membership. Primary keys, uniqueness constraints and positive positions reject duplicate identities, associations, members and ordering positions. The importer resolves vocabulary source record IDs to canonical lexical entries, excludes unresolved records and deduplicates aliases within each set; empty sets are rejected. Positions define ordering and may contain gaps; they are not identities.
 
 The superseded `courses`, `course_modules`, `course_lessons`, `course_lesson_examples` and `course_lesson_grammar` tables are removed. Rebuild the dictionary; no migration or old-schema reader exists.
 
@@ -40,9 +42,9 @@ The superseded `courses`, `course_modules`, `course_lessons`, `course_lesson_exa
 
 `zipeek-db-gen/data/materials/` contains `sets.csv`, the five typed membership CSVs, `pinyin_items.csv`, `pinyin_examples.csv` and `grammar_teaching.csv`. `data/world/` contains `regions.csv`, `features.csv` and `feature_sets.csv`. These sources are hashed and sized in `data/MANIFEST.toml`, verified before parsing and imported transactionally with deterministic ordering. Artifact publication copies the new tables after their dependencies, includes ordered world content in logical hashing and compares it after read-only reopening.
 
-The authored inventory retains the 100 vocabulary and 100 grammar sets. R818 replaces the broad character and radical sets: 3,034 existing vocabulary Hanzi are grouped into 86 collections using the primary Unicode 17 kRSUnicode radical classification (frequent radicals individually, remaining radicals grouped by radical stroke count); all 214 Kangxi radicals are grouped into 17 stroke-count sets. The twelve authored Pinyin items each have their own set. This yields 315 material sets. No new teaching material is fabricated. The prior broad set IDs and paired Pinyin IDs are obsolete; regenerate the dictionary and reset old acquisitions if required.
+The authored inventory contains 180 vocabulary sets covering all 125,568 pinned CC-CEDICT source records once at the authoring layer, 100 grammar sets, 86 character sets (3,034 Hanzi), 14 radical sets (214 radicals), and 12 Pinyin sets. The vocabulary groupings are initial definition-assisted editorial drafts, not validated learning curricula. Canonical membership counts differ from raw source-record counts after resolution and deduplication.
 
-The world inventory contains 392 V28 geographic identities in nine approximate geographical regions. The initial 315 feature-to-set associations are deterministic keyword/type-affinity drafts, with 77 unassigned decorative features including ten explicit reserves. These associations and radical-based groupings require editorial review; they are not a pedagogically validated curriculum. Geometry resides only in `crates/zipeek-web/static/courses/world.svg`, not in DuckDB. All three world CSVs and modified material files are covered by the existing manifest.
+All 392 V28 features across nine geographical regions have exactly one material association. Ten reserve-prefixed identities are replaced with geographical names. Geometry remains in the bundled SVG, not DuckDB. All world and material authoring inputs are covered by the source manifest.
 
 ## Personal acquisition
 
@@ -56,7 +58,7 @@ Profile character/radical sets resolve owned IDs against database-backed materia
 
 ## Repository and asynchronous contracts
 
-`MaterialRepository` provides regions, lightweight feature inventory, feature lookup by ID, feature-associated sets, set lookup, paged typed membership, paged material previews, Pinyin examples, acquisition and owned membership. Inventory needs three dictionary queries (regions, features and set links) regardless of feature count and does not fetch dictionary membership. Preview and membership page sizes are validated independently of curriculum size. Missing features and sets are explicit optional results.
+`MaterialRepository` provides regions, lightweight feature inventory, feature lookup by ID, paged feature-associated set summaries, set lookup, paged typed membership, paged material previews, Pinyin examples, acquisition and owned membership. Inventory needs three dictionary queries (regions, features and set links) regardless of feature count and does not fetch dictionary membership. Preview and membership page sizes are validated independently of curriculum size. Missing features and sets are explicit optional results.
 
 The Courses controller owns inventory readiness, selected identity, detail request epochs, shared owned IDs and per-set mutation state. Closing or changing selection invalidates prior detail results; changing dictionary sessions clears selection and invalidates pending details. Unmounted controllers ignore asynchronous presentation results. Acquired-ID snapshots merge monotonically so a late initial read cannot erase a successful acquisition. Storage remains authoritative; no persisted selected feature or viewport is introduced in this checkpoint.
 
@@ -69,9 +71,19 @@ The renderer must satisfy the following requirements (runtime acceptance pending
 - Fill the available content viewport within the existing shell with no page heading, introductory prose, track tabs or container padding.
 - Start with no selected feature; preserve pan, zoom and selected identity across panel opening/closing and appearance changes.
 - Support pointer and keyboard feature selection, accessible feature names, visible focus, pan and zoom controls and appropriate narrow-viewport presentation.
-- Open a contextual right-hand material panel without changing routes. Fetch sets and previews on demand. Acquire individual sets directly in that panel.
-- Use meaningful icons with accessible names and tooltips for acquisition, acquired state, pronunciation, close, expansion and viewport controls. Show actual educational content as text.
+- Open a contextual right-hand acquisition catalogue without changing routes. Fetch material-set summaries in pages of six sets, including canonical member counts and learned counts. The panel never fetches or renders individual words, characters, grammar patterns or Pinyin examples. Acquire individual sets directly in that panel.
+- Render one compact card per acquirable material set, with the material-kind icon, title, member/learned counts and icon-only acquire, acquired, Practice (where supported), pagination and close controls. Do not show coordinates, generic landmark headings or item previews.
 - Keep geometry and IDs identical for Ink, Jade, Lavender, Maple, Midnight and Sunset. Appearance changes affect presentation only.
 - Keep permanent course numbers, repetitive material markers, learning labels and instructional overlays off the map.
 
-R818 uses a 1536 × 1024 viewBox. Spatial keyboard navigation, coalesced high-frequency camera painting, full Pinyin examples, Practice acquisition consumption, asset reconciliation during future builds, and appearance/interaction acceptance remain outstanding. The initial keyboard order follows database region and display order. Neither coordinates nor geometry are duplicated in the current schema.
+R818 uses a 1536 × 1024 artwork viewBox. The camera starts in aspect-preserving viewport-cover mode with a bounded pan margin, recalculates its viewBox from the actual viewport, supports cursor-anchored wheel zoom, pointer and touch pan/pinch, double-click zoom, resize observation and a full-landscape fit control. The opaque themed Courses surface hides the competing application wallpaper. The overlay catalogue does not resize or remount the map. Directional keyboard navigation and coalesced camera frames are retained. Acquired vocabulary can launch local Practice. Build-time asset reconciliation, non-vocabulary Practice integration, and appearance/interaction acceptance remain outstanding. Neither coordinates nor geometry are duplicated in the current schema.
+
+## Learned-material progress projection
+
+Dictionary generation derives `material_member_lookup` and `material_progress_manifest` from typed memberships; canonical `character` membership maps to the `hanzi` recognition domain. The manifest fingerprints ordered member identities and records actual canonical counts. Publication and runtime schema checks include both tables.
+
+Personal storage contains `learning_material_progress`, `learning_material_progress_dirty` and `learning_material_progress_state`. Progress rows store integer learned and total counts, membership fingerprint, projection version and projection timestamp. Recognition transactions mark affected typed identities dirty and advance a revision. The pedagogy coordinator refreshes affected collections via the shared material repository, not direct worker database access. Courses also requests refresh on entry and learning notification. Missing or changed fingerprints rebuild affected rows; removed sets are discarded. A revision-guarded transaction publishes the projection and clears the processed dirty queue atomically. Learning resets clear the projection and its dirty state. Acquisition remains independent.
+
+Learned means `learning_recognition.acquired`, not material ownership or averaged proficiency. Vocabulary and Hanzi currently have recognition support; radical, grammar and Pinyin totals are available but earned recognition is not yet implemented. They remain unilluminated rather than receiving fabricated progress.
+
+Courses reads aggregate rows and maps each feature to its collection's learned/total ratio. The SVG mask keeps the underlying landscape visible at 35% opacity and increases the original linework to full opacity linearly with completion. Fully learned features receive a restrained accent glow using Tailwind variants. No per-feature percentages or badges are rendered on the map. The static artwork and feature paths are unchanged; acquisition does not control illumination. For future multi-set features, the current aggregation is membership-weighted and does not deduplicate an item shared across linked sets; current one-to-one associations avoid this ambiguity. Runtime rendering, projection latency and six-theme acceptance remain unverified.

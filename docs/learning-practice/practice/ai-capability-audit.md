@@ -3,7 +3,7 @@ Source-level review of the production Practice catalog and debug simulator, not 
 
 | Exercise ID | Content source | Answer assessment |
 |---|---|---|
-| matching | Dictionary by default; optional AI generation | Local pair matching |
+| matching | Dictionary only (including acquired material and personal Word Sets) | Local pair matching |
 | multiple-choice | Dictionary | Local choice |
 | type | Dictionary | Local text matching |
 | character-builder | Dictionary | Local character order |
@@ -25,7 +25,7 @@ Source-level review of the production Practice catalog and debug simulator, not 
 | image-vocabulary | AI scene and image generation | Local selection against generated content |
 | test-exercise (debug) | Simulated | Unscored |
 
-Matching's optional generation path does not currently pass selected vocabulary to its AI request. Speech playback is not evidence of text-model generation. Course activities and debug learner simulation have separate contracts; they are not covered by Practice AI badges.
+Matching is strictly local: its canonical vocabulary, readings, meanings, pair construction and scoring do not use a text-model provider. Speech playback is not evidence of text-model generation. Course activities and debug learner simulation have separate contracts; they are not covered by Practice AI badges.
 
 Transformation now requires a configured model. Its model draft has a closed structured schema, bounded text, distinct tile IDs and accepted orders, locally resolved optional pronunciation with aligned tile readings, a supported target pattern and at least one retained selected vocabulary word. It is persisted with the session and reused on reload. Generation failure uses the existing retry/error state; there is no authored fallback. The three supported grammar patterns remain 是……的, 把 and 比. The existing authored questions are test fixtures only. HSK metadata guides generation but does not prove actual proficiency level; semantic equivalence, pinyin accuracy and grammar quality are not independently certified. Optional AI grading of other valid typed alternatives remains future work.
 
@@ -33,4 +33,4 @@ Translation, Transformation and Sentence Builder now share sentence prompt, answ
 
 Existing R716 in-progress transformation sessions do not contain the newly required generated instance and may be rejected by validation. Finish or discard those sessions before updating; start a new session after updating. No automatic deletion or history migration is implemented.
 
-AI Matching and both generated and saved-source Sentence Transformation use closed Hanzi-only model content contracts (with English meaning or feedback). Matching requires dictionary-resolved readings before accepting the generated bank because Pinyin can itself be a matching answer. Unresolved readings use the existing generation error/retry path. Transformation preserves saved source Pinyin and enriches newly generated tiles in a single batched dictionary lookup; unresolved hints remain empty without invalidating accepted orders. No model-generated pronunciation is accepted in these generation responses.
+Both generated and saved-source Sentence Transformation use closed Hanzi-only model content contracts. Transformation preserves saved source Pinyin and enriches newly generated tiles in a single batched dictionary lookup; unresolved hints remain empty without invalidating accepted orders. No model-generated pronunciation is accepted in these generation responses.

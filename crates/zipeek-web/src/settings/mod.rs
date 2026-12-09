@@ -10,6 +10,6 @@ pub use hooks::use_preferences_service;
 pub use hsk_preferences_selector::HskPreferencesSelector;
 pub use page::SettingsPage;
 pub use preferences::{
-    ExerciseTypography, HanziAnimationSpeed, HskPreferences, KEY as PREFERENCES_KEY,
+    EvidenceSubmission, ExerciseTypography, HanziAnimationSpeed, HskPreferences, KEY as PREFERENCES_KEY,
     PreferencesService, PreferencesStore,
 };

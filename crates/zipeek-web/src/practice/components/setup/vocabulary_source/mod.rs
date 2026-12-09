@@ -31,6 +31,40 @@ pub struct PracticeVocabularySourceProps {
 
 #[function_component(PracticeVocabularySource)]
 pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
+    let is_acquired = matches!(&props.source, VocabularySource::AcquiredSet(_));
+    let materials = crate::courses::use_material_repository();
+    let personal = crate::platform::service_hooks::use_database_service();
+    let acquired = use_state_eq(|| None::<Result<Vec<zipeek_core::material::MaterialSet>, String>>);
+    {
+        let acquired = acquired.clone();
+        use_effect_with(materials.clone(), move |materials| {
+            let alive = Rc::new(Cell::new(true));
+            let pending = alive.clone();
+            let materials = materials.clone();
+            spawn_local(async move {
+                let result = materials.acquired_vocabulary_sets(&personal).await.map_err(|error| error.to_string());
+                if pending.get() { acquired.set(Some(result)); }
+            });
+            move || alive.set(false)
+        });
+    }
+    let first_acquired = acquired.as_ref().and_then(|result| result.as_ref().ok())
+        .and_then(|sets| sets.iter().find(|set| set.member_count as usize >= word_sets::MIN_PRACTICE_WORDS))
+        .map(|set| set.id.clone());
+    let on_acquired = {
+        let on_change = props.on_change.clone();
+        let first = first_acquired.clone();
+        Callback::from(move |_: MouseEvent| {
+            if let Some(id) = &first { on_change.emit(VocabularySource::AcquiredSet(id.clone())); }
+        })
+    };
+    let on_acquired_choice = {
+        let on_change = props.on_change.clone();
+        Callback::from(move |event: Event| {
+            let value = event.target_unchecked_into::<web_sys::HtmlSelectElement>().value();
+            if let Ok(id) = value.parse() { on_change.emit(VocabularySource::AcquiredSet(id)); }
+        })
+    };
     let is_personal = matches!(&props.source, VocabularySource::PersonalSet { .. });
     let is_review = matches!(&props.source, VocabularySource::RecallReview);
     let on_review = {
@@ -155,7 +189,21 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
         _ => None,
     };
     let vocabulary_source_content = {
-        if is_review {
+        if is_acquired {
+            let selected = match &props.source { VocabularySource::AcquiredSet(id) => id.to_string(), _ => String::new() };
+            match acquired.as_ref() {
+                Some(Ok(sets)) => html! {
+                    <label class="flex flex-col gap-2 text-sm font-semibold">
+                        {"Acquired vocabulary"}
+                        <select value={selected} onchange={on_acquired_choice} class="min-h-11 rounded-lg border border-line bg-raised px-3">
+                            {for sets.iter().map(|set| html! { <option key={set.id.to_string()} value={set.id.to_string()} disabled={(set.member_count as usize) < word_sets::MIN_PRACTICE_WORDS}>{&set.title}</option> })}
+                        </select>
+                    </label>
+                },
+                Some(Err(error)) => html! { <p role="alert" class="text-sm text-ink">{error}</p> },
+                None => html! { <p role="status" class="text-sm text-muted">{"Loading acquired vocabulary…"}</p> },
+            }
+        } else if is_review {
             let message = match props.review_count {
                 Some(count) => format!(
                     "{count} vocabulary entries with unresolved recall mistakes. At least {} eligible words are required. Choose Multiple Choice or Matching.",
@@ -304,7 +352,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
         "border",
         "px-4",
         "text-sm",
-        if !is_personal && !is_review {
+        if !is_personal && !is_review && !is_acquired {
             classes!("border-brand-action", "bg-brand-action", "text-white")
         } else {
             classes!("border-line", "bg-raised")
@@ -329,7 +377,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     html! {
         <section
             data-component="practice-vocabulary-source"
-            data-state={if is_review { "review" } else if is_personal { "personal" } else { "dictionary" }}
+            data-state={if is_review { "review" } else if is_personal { "personal" } else if is_acquired { "acquired" } else { "dictionary" }}
             class="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
         >
             <div
@@ -352,7 +400,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                     data-vocabulary-dictionary=""
                     data-action="select-dictionary-vocabulary"
                     role="tab"
-                    aria-selected={(!is_personal && !is_review).to_string()}
+                    aria-selected={(!is_personal && !is_review && !is_acquired).to_string()}
                     onclick={on_dictionary}
                     class={element_classes_3}
                 >
@@ -377,6 +425,11 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                         width="17px"
                         height="17px"
                     />{"My Word Sets"}
+                </button>
+                <button type="button" role="tab" data-vocabulary-acquired="" aria-selected={is_acquired.to_string()}
+                    disabled={first_acquired.is_none()} onclick={on_acquired}
+                    class={classes!("inline-flex", "min-h-11", "items-center", "gap-2", "rounded-lg", "border", "px-4", "text-sm", "disabled:opacity-50", if is_acquired { classes!("border-brand-action", "bg-brand-action", "text-white") } else { classes!("border-line", "bg-raised") })}>
+                    <Icon data={IconData::LUCIDE_GRADUATION_CAP} width="17px" height="17px" />{"Acquired material"}
                 </button>
                 <button type="button" role="tab" data-vocabulary-review=""
                     aria-selected={is_review.to_string()}

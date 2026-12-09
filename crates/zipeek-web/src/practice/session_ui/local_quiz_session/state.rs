@@ -12,6 +12,7 @@ pub struct QuizInteractionState {
     pub(super) selected: Option<i32>,
     pub(super) selected_right: Option<i32>,
     pub(super) matched: BTreeSet<i32>,
+    pub(super) last_matched: Option<i32>,
     pub(super) wrong_attempts: u32,
     pub(super) item_mistakes: std::collections::BTreeMap<i32, u16>,
     pub(super) pairing_error: Option<String>,
@@ -56,6 +57,7 @@ impl Reducible for QuizInteractionState {
             }
             QuizInteractionAction::PairCorrect(id) => {
                 next.matched.insert(id);
+                next.last_matched = Some(id);
                 next.selected = None;
                 next.selected_right = None;
                 next.pairing_error = None;

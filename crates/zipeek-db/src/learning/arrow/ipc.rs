@@ -136,6 +136,7 @@ mod tests {
                 Value::Null,
                 json!(evidence),
                 json!("{}"),
+                json!("event"),
             ],
         };
         let bytes = encode(Layout::Event, &[insert]).unwrap();

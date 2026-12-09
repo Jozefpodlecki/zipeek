@@ -66,7 +66,6 @@ pub enum GenerationFormat {
     SentencePair,
     SentenceTransformation,
     TranslationEvaluation,
-    Matching,
     StoryBuilder,
     StorySentences,
     ReadingComprehension,

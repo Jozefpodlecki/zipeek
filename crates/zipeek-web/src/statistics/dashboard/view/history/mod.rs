@@ -178,6 +178,7 @@ fn entry_title(entry: &HistoryEntry) -> String {
         return "Unreadable activity".into();
     };
     match &summary.activity {
+        HistoryActivitySummary::Practice { incremental: true, .. } => "Practice round".into(),
         HistoryActivitySummary::Practice { .. } => "Practice".into(),
         HistoryActivitySummary::Game { game, .. } => game.title().into(),
         HistoryActivitySummary::StudySet { title, .. } => title.clone(),
@@ -223,7 +224,8 @@ fn entry_summary(entry: &HistoryEntry) -> String {
         return "Saved activity summary could not be read".into();
     };
     let outcome = match &summary.activity {
-        HistoryActivitySummary::Practice { attempts } => format!("{attempts} attempts"),
+        HistoryActivitySummary::Practice { attempts: 1, .. } => "1 attempt".into(),
+        HistoryActivitySummary::Practice { attempts, .. } => format!("{attempts} attempts"),
         HistoryActivitySummary::StudySet { items, .. } => format!("{items} items acquired"),
         HistoryActivitySummary::Game {
             game,

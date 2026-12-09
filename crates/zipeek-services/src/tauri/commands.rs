@@ -202,6 +202,16 @@ command!(
     SaveAnalysisCheckpointsArguments,
     ()
 );
+#[derive(Serialize)]
+pub struct RefreshMaterialProgressArguments {
+    pub refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+}
+command!(
+    RefreshMaterialProgress,
+    "refresh_material_progress",
+    RefreshMaterialProgressArguments,
+    bool
+);
 command!(HistoryRows, "history_rows", (), Vec<HistoryRow>);
 command!(HistoryErase, "history_erase", (), ());
 command!(LearningProgressErase, "learning_progress_erase", (), ());

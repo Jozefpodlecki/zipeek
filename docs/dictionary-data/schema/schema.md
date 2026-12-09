@@ -50,3 +50,8 @@ Unicode, radical, stroke, decomposition and grammar tables remain independent of
 ## Courses world and material sets
 
 Dictionary schema version 6 replaces the former course/module/lesson tables with stable regions, geographical features, material sets, ordered feature associations, five typed membership tables and grammar/Pinyin teaching content. All material references have real foreign keys, and a composite set/kind foreign key prevents kind mismatches. The dictionary is regenerated rather than migrated. See [Courses world](../../learning-practice/courses/unified-world.md) for the complete table and source contract.
+
+R818 material progress advances the physical dictionary schema to version 7. Generated `material_member_lookup` and `material_progress_manifest` provide canonical recognition-domain reverse membership, member counts and membership fingerprints. Regenerate and install the dictionary; no compatibility reader is introduced. Both tables participate in artifact publication and validation.
+
+
+Physical dictionary schema 8 adds the ordered `ambient_characters` projection (up to 256 distinct characters) and secondary indexes on `material_member_lookup.item_id` and `material_vocabulary_members.set_id`. Ambient selection retains the previous HSK/frequency/occurrence ordering and is computed during dictionary generation, copied and compared in artifact snapshots. Regenerate and install; schema 7 is incompatible. No authored material or identity changes.

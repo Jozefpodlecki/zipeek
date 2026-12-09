@@ -45,6 +45,9 @@ pub struct SessionController {
     store: PracticeSessionStore,
     recall_review: RecallReviewSource,
     database: DatabaseService,
+    preferences: crate::settings::PreferencesService,
+    materials: crate::courses::MaterialRepository,
+    practice: crate::practice::PracticeRepository,
 }
 
 pub struct SessionLaunchRequest<'a> {
@@ -58,14 +61,16 @@ pub struct SessionLaunchRequest<'a> {
 
 #[derive(Debug, Error)]
 pub enum SessionLaunchError {
+    #[error("Recognition policy unavailable: {0}")]
+    RecognitionPolicy(String),
+    #[error("Acquired vocabulary unavailable: {0}")]
+    AcquiredVocabulary(String),
     #[error("Choose valid exercise settings")]
     InvalidExerciseSettings,
     #[error("Select supported exercises and a valid Practice session mode")]
     UnsupportedSession,
     #[error("Configure an AI model in Settings before starting generated exercises")]
     MissingAiModel,
-    #[error("Configure an AI model in Settings before generating Matching questions")]
-    MissingMatchingAiModel,
     #[error("Local sessions require 1 to 20 exercises")]
     InvalidLength,
     #[error("Word Sets unavailable: {0}")]
@@ -105,6 +110,9 @@ impl SessionController {
         speech: SpeechService,
         recall_review: RecallReviewSource,
         database: DatabaseService,
+        preferences: crate::settings::PreferencesService,
+        materials: crate::courses::MaterialRepository,
+        practice: crate::practice::PracticeRepository,
     ) -> Self {
         Self {
             ai,
@@ -112,6 +120,9 @@ impl SessionController {
             speech,
             recall_review,
             database,
+            preferences,
+            materials,
+            practice,
         }
     }
 
@@ -133,8 +144,28 @@ impl SessionController {
         } else {
             None
         };
+        let acquired_ids = if let VocabularySource::AcquiredSet(id) = &request.draft.vocabulary {
+            if !request.draft.supports_recall_review() {
+                return Err(SessionLaunchError::AcquiredVocabulary("Choose local Matching or Multiple Choice for acquired vocabulary".into()));
+            }
+            let ids = self.materials.acquired_vocabulary_ids(&self.database, id).await
+                .map_err(|error| SessionLaunchError::AcquiredVocabulary(error.to_string()))?;
+            let identities = ids.into_iter().map(|id| zipeek_core::WordId::try_from(i64::from(id)))
+                .collect::<Result<std::collections::BTreeSet<_>, _>>()
+                .map_err(|error| SessionLaunchError::AcquiredVocabulary(error.to_string()))?;
+            let eligible = self.practice.practice_eligible_words_by_ids(&identities).await
+                .map_err(|error| SessionLaunchError::AcquiredVocabulary(error.to_string()))?;
+            let ids = eligible.into_iter().filter(|word| !word.simplified.trim().is_empty() && !word.pinyin.trim().is_empty())
+                .map(|word| word.id.as_i32()).collect::<Vec<_>>();
+            if ids.len() < word_sets::MIN_PRACTICE_WORDS {
+                return Err(SessionLaunchError::AcquiredVocabulary("Not enough words in the collection".into()));
+            }
+            Some(ids)
+        } else { None };
         let sentences = self.resolve_sentences(request.draft).await?;
-        let session = self.prepare(request, review_ids.as_deref(), sentences)?;
+        let mut session = self.prepare(request, review_ids.as_deref(), acquired_ids.as_deref(), sentences)?;
+        self.apply_learning_preferences(&mut session)?;
+        session.validate().map_err(SessionLaunchError::InvalidSession)?;
         self.store
             .create(&session)
             .await
@@ -218,9 +249,6 @@ impl SessionController {
             {
                 return Err(SessionLaunchError::MissingAiModel);
             }
-            if matching.is_some_and(|options| options.ai_generated) {
-                return Err(SessionLaunchError::MissingMatchingAiModel);
-            }
         }
         if matching.is_some_and(|options| {
             options.formats.iter().any(|format| {
@@ -238,14 +266,26 @@ impl SessionController {
                 .map_err(SessionLaunchError::SpeechPreflight)?;
         }
         let seed = random_seed().map_err(SessionLaunchError::Randomness)?;
-        let session = saved
+        let mut session = saved
             .replay(uuid::Uuid::now_v7().to_string(), seed)
             .map_err(SessionLaunchError::Preparation)?;
+        self.apply_learning_preferences(&mut session)?;
+        session.validate().map_err(SessionLaunchError::InvalidSession)?;
         self.store
             .create(&session)
             .await
             .map_err(SessionLaunchError::Persistence)?;
         Ok(session.id)
+    }
+
+    fn apply_learning_preferences(&self, session: &mut PracticeSession) -> Result<(), SessionLaunchError> {
+        let preferences = self.preferences.read_checked().map_err(SessionLaunchError::RecognitionPolicy)?;
+        if !preferences.recognition_policy.valid() {
+            return Err(SessionLaunchError::RecognitionPolicy("Invalid recognition policy".into()));
+        }
+        session.recognition_policy = preferences.recognition_policy;
+        session.evidence_submission = preferences.evidence_submission;
+        Ok(())
     }
 
     fn validate_request(
@@ -264,8 +304,7 @@ impl SessionController {
         }
         if draft.requires_vocabulary()
             && matches!(draft.vocabulary, VocabularySource::RecallReview)
-            && (!draft.supports_recall_review()
-                || (draft.has_exercise("matching") && exercise_options.matching_ai_generated))
+            && !draft.supports_recall_review()
         {
             return Err(RecallReviewError::UnsupportedExercise.into());
         }
@@ -280,12 +319,6 @@ impl SessionController {
         if plan.requires_text_ai() && self.ai.configuration().model.trim().is_empty() {
             return Err(SessionLaunchError::MissingAiModel);
         }
-        if draft.has_exercise("matching")
-            && exercise_options.matching_ai_generated
-            && self.ai.configuration().model.trim().is_empty()
-        {
-            return Err(SessionLaunchError::MissingMatchingAiModel);
-        }
         Ok(())
     }
 
@@ -293,6 +326,7 @@ impl SessionController {
         &self,
         request: SessionLaunchRequest<'_>,
         review_ids: Option<&[i32]>,
+        acquired_ids: Option<&[i32]>,
         sentences: Option<SentenceSnapshot>,
     ) -> Result<PracticeSession, SessionLaunchError> {
         let draft = request.draft;
@@ -306,7 +340,7 @@ impl SessionController {
                 .ok_or(SessionLaunchError::InvalidLength)?
         };
         let mut vocabulary = if draft.requires_vocabulary() {
-            session_vocabulary_query(&draft.vocabulary, request.sets, review_ids)?
+            session_vocabulary_query(&draft.vocabulary, request.sets, review_ids, acquired_ids)?
         } else {
             BTreeMap::new()
         };
@@ -476,7 +510,6 @@ impl SessionController {
             session.exercise_configurations.get_mut("matching")
         {
             options.pair_count = exercise_options.matching_pairs;
-            options.ai_generated = exercise_options.matching_ai_generated;
             options.show_pinyin = exercise_options.matching_show_pinyin;
             options.play_hanzi_audio = exercise_options.matching_play_hanzi_audio;
         }
@@ -491,9 +524,14 @@ fn session_vocabulary_query(
     source: &VocabularySource,
     sets: &Result<Vec<UserWordSet>, String>,
     review_ids: Option<&[i32]>,
+    acquired_ids: Option<&[i32]>,
 ) -> Result<BTreeMap<String, String>, SessionLaunchError> {
     let mut query = BTreeMap::new();
     match source {
+        VocabularySource::AcquiredSet(_) => {
+            let ids = acquired_ids.ok_or_else(|| SessionLaunchError::AcquiredVocabulary("Collection unavailable".into()))?;
+            query.insert("set_ids".into(), ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(","));
+        }
         VocabularySource::RecallReview => {
             let ids = review_ids.ok_or_else(|| RecallReviewError::Unavailable)?;
             query.insert(
@@ -528,5 +566,8 @@ pub fn use_session_controller() -> SessionController {
     let speech = use_speech_service();
     let recall_review = use_recall_review_source();
     let database = use_database_service();
-    SessionController::new(ai, store, speech, recall_review, database)
+    let preferences = crate::settings::use_preferences_service();
+    let materials = crate::courses::use_material_repository();
+    let practice = crate::practice::use_practice_repository();
+    SessionController::new(ai, store, speech, recall_review, database, preferences, materials, practice)
 }

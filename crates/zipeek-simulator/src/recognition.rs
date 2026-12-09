@@ -4,7 +4,7 @@ use crate::{
     catalog::{ActivityDistribution, Exercise},
     error::ScenarioBuildError,
     learner::LearnerMemory,
-    projection::QUALIFYING_SESSION_CREDITS,
+    projection::QUALIFYING_SESSIONS,
     random::SimulationRng,
     scenario::{LearningSubject, SimulatedAttempt},
 };
@@ -99,17 +99,15 @@ impl<'a, A: RecognitionAttemptSimulator> RecognitionScheduler<'a, A> {
         }
         for offset in 0..stage {
             let day = first_day + offset;
-            for (slot, successes) in QUALIFYING_SESSION_CREDITS.into_iter().enumerate() {
+            for slot in 0..QUALIFYING_SESSIONS {
                 let session = events.entry((day, slot)).or_default();
-                for _ in 0..successes {
-                    memory.observe(day, true);
-                    session.push(self.attempts.attempt(
-                        self.rng,
-                        subject,
-                        item_index,
-                        RecognitionOutcome::Qualifying,
-                    ));
-                }
+                memory.observe(day, true);
+                session.push(self.attempts.attempt(
+                    self.rng,
+                    subject,
+                    item_index,
+                    RecognitionOutcome::Qualifying,
+                ));
             }
         }
         Ok(())

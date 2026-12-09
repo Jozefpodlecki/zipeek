@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 use crate::local_day_number;
 
@@ -7,14 +7,11 @@ use super::model::{
 };
 
 pub(super) const DAY_MS: i64 = 86_400_000;
-const SESSION_LIMIT: usize = 4;
-const DAILY_SUCCESSES: usize = 10;
 
 #[derive(Default)]
 pub(super) struct DayRecord {
     pub(super) correct: usize,
     pub(super) mistakes: usize,
-    pub(super) per_session: HashMap<String, usize>,
     pub(super) status: Option<DailyStatus>,
     pub(super) qualified_at: Option<i64>,
 }
@@ -25,6 +22,7 @@ impl DayRecord {
         event: &RecognitionEvent<I>,
         allowance: MistakeAllowance,
         earliest_qualification: Option<i64>,
+        credited_sessions: &mut HashSet<String>,
     ) {
         if self.status.is_some() {
             return;
@@ -34,19 +32,12 @@ impl DayRecord {
             if self.mistakes > allowance.maximum() {
                 self.status = Some(DailyStatus::Failed);
             }
-        } else {
-            let from_session = self
-                .per_session
-                .entry(event.session.session_id.clone())
-                .or_default();
-            if *from_session < SESSION_LIMIT {
-                *from_session += 1;
-                self.correct += 1;
-            }
+        } else if credited_sessions.insert(event.session.session_id.clone()) {
+            self.correct += 1;
         }
         if event.correct
-            && self.correct >= DAILY_SUCCESSES
-            && self.per_session.len() >= 3
+            && self.correct >= usize::from(event.policy.daily_successes)
+            && self.correct >= usize::from(event.policy.minimum_sessions)
             && earliest_qualification.is_none_or(|at| event.occurred_at_utc_ms >= at)
         {
             self.status = Some(DailyStatus::Qualified);
@@ -74,6 +65,7 @@ pub(super) fn validate<I: super::model::RecognitionIdentity>(
         || event.session.session_id.trim().is_empty()
         || event.timezone_iana.trim().is_empty()
         || !event.character.valid_identity()
+        || !event.policy.valid()
     {
         return Err(EvidenceError::InvalidAttempt);
     }

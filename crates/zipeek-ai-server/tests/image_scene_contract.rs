@@ -8,7 +8,6 @@ use zipeek_ai_protocol::sentence_analysis::json_schema as sentence_analysis_sche
 use zipeek_ai_protocol::sentence_pair_json_schema;
 
 use zipeek_ai_protocol::structured_schema::conversation_draft;
-use zipeek_ai_protocol::structured_schema::matching as matching_schema;
 use zipeek_ai_protocol::structured_schema::reading_draft;
 use zipeek_ai_protocol::structured_schema::story_sentences;
 
@@ -29,7 +28,6 @@ use zipeek_ai_core::{
     GenerationRequest,
 };
 use zipeek_ai_protocol::image_scene::{image_prompt, json_schema, messages};
-use zipeek_ai_protocol::matching::parse_generated_matching;
 use zipeek_ai_protocol::prompts::conversation_practice::{ConversationDraft, ConversationPlan};
 use zipeek_ai_protocol::prompts::reading_comprehension::{ReadingDraft, ReadingPlan};
 use zipeek_ai_protocol::prompts::story_builder::{StoryPlan, StorySentences};
@@ -468,12 +466,12 @@ async fn real_gguf_server_matches_web_exercise_contracts() {
     assert!(
         matches!(
             selected.as_str(),
-            "all" | "scene" | "translation" | "analysis" | "narrative" | "matching"
+            "all" | "scene" | "translation" | "analysis" | "narrative"
         ),
-        "ZIPEEK_AI_TEST_CASE must be all, scene, translation, analysis, narrative, or matching"
+        "ZIPEEK_AI_TEST_CASE must be all, scene, translation, analysis, or narrative"
     );
     let context = match selected.as_str() {
-        "scene" | "matching" | "analysis" => 1024,
+        "scene" | "analysis" => 1024,
         "translation" => 2048,
         _ => 4096,
     };
@@ -501,9 +499,6 @@ async fn real_gguf_server_matches_web_exercise_contracts() {
     }
     if selected == "all" || selected == "narrative" {
         check_narrative_contracts(&mut server, address).await;
-    }
-    if selected == "all" || selected == "matching" {
-        check_matching_contract(&mut server, address).await;
     }
 }
 
@@ -724,33 +719,4 @@ async fn check_narrative_contracts(server: &mut ServerProcess, address: SocketAd
             _ => unreachable!(),
         }
     }
-}
-
-async fn check_matching_contract(server: &mut ServerProcess, address: SocketAddr) {
-    let messages = vec![
-        serde_json::json!({"role":"system","content":"Generate accurate educational Mandarin vocabulary. Return only a JSON object with a words array, no Markdown. Each item must have exactly hanzi and a concise English meaning. All meanings and words must be unique. Never include IDs or additional fields."}),
-        serde_json::json!({"role":"user","content":"Create exactly 2 distinct beginner Mandarin vocabulary pairs, each 1 to 6 Chinese characters. The JSON format is an object with one words array and each word contains exactly hanzi and meaning fields. No extra text."}),
-    ];
-    let raw = generated_exercise_json(
-        server,
-        address,
-        "matching",
-        messages,
-        "matching",
-        matching_schema(),
-        768,
-    )
-    .await;
-    let words = require_contract("matching", &raw, parse_generated_matching(&raw, 2));
-    assert_eq!(words.len(), 2);
-}
-
-#[tokio::test]
-async fn spawned_server_matching_uses_the_exact_web_validator() {
-    let valid = r#"{"words":[{"hanzi":"猫","meaning":"cat"},{"hanzi":"狗","meaning":"dog"}]}"#;
-    let raw = scripted_text_completion(&[valid], false).await;
-    assert_eq!(parse_generated_matching(&raw, 2).unwrap().len(), 2);
-    let invalid = r#"{"words":[{"hanzi":"猫","meaning":"cat"},{"hanzi":"猫","meaning":"cat"}]}"#;
-    let raw = scripted_text_completion(&[invalid], false).await;
-    assert!(parse_generated_matching(&raw, 2).is_err());
 }

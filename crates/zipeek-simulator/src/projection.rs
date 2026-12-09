@@ -9,7 +9,7 @@ use zipeek_pedagogy::{
     AssessmentFormat, MistakeAllowance, RecognitionEvent, RecognitionIdentity, SessionEvidence,
 };
 
-pub(super) const QUALIFYING_SESSION_CREDITS: [usize; 3] = [4, 3, 3];
+pub(super) const QUALIFYING_SESSIONS: usize = 10;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct SimulatedItem {
@@ -104,6 +104,7 @@ pub fn project(scenario: &Scenario) -> Result<RecognitionProjection, ScenarioBui
                 timezone_offset_minutes: 0,
                 local_date: session.completed_at.format("%Y-%m-%d").to_string(),
                 mistake_allowance: MistakeAllowance::Strict,
+                policy: Default::default(),
                 evaluator_id: attempt.exercise_id.into(),
                 assessment_version: "simulation-assessment-1".into(),
                 correct: attempt.correct,

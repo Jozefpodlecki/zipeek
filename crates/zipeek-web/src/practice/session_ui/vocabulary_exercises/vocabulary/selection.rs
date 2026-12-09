@@ -84,6 +84,13 @@ impl VocabularySelection {
         }
     }
 
+    pub async fn load_for_quiz(&self, repository: &PracticeRepository) -> Result<Vec<Word>, DbError> {
+        match self {
+            Self::Words(ids) => repository.practice_eligible_words_by_ids(ids).await,
+            Self::Dictionary(filters) => repository.practice_eligible_words_for_filters(filters, 128).await,
+        }
+    }
+
     pub async fn load(
         &self,
         repository: &PracticeRepository,

@@ -1,5 +1,6 @@
 use super::LexicalImportError;
-use crate::bulk::bulk_sql;
+use crate::bulk::{BULK_ROWS, bulk_sql};
+use std::time::Instant;
 use serde::Serialize;
 use serde_json::Value;
 use zipeek_data_protocol::{Dictionary, LexicalEntry, SourceReference};
@@ -38,12 +39,13 @@ pub(crate) const TABLES: &[&str] = &[
     "difficulty_assessments",
     "difficulty_assessment_values",
 ];
-const BATCH_ROWS: usize = 256;
+const PROGRESS_ROWS: usize = 10_000;
 
 fn is_han(character: char) -> bool {
     matches!(u32::from(character), 0x3007 | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x2A6DF | 0x2A700..=0x2B73F | 0x2B740..=0x2B81F | 0x2B820..=0x2CEAF | 0x2CEB0..=0x2EBEF | 0x2EBF0..=0x2EE5F | 0x2F800..=0x2FA1F | 0x30000..=0x3134F | 0x31350..=0x323AF | 0x323B0..=0x3347F)
 }
 
+#[derive(Clone)]
 enum Cell {
     Text(Option<String>),
     Integer(i64),
@@ -159,19 +161,111 @@ fn insert_rows(
     table: &'static str,
     rows: &[Row],
 ) -> Result<(), LexicalImportError> {
-    for chunk in rows.chunks(BATCH_ROWS) {
-        let sql = bulk_sql(&format!("INSERT INTO {table}"), chunk[0].len(), chunk.len());
-        let parameters: Vec<&dyn QueryParameter> =
-            chunk.iter().flatten().map(Cell::parameter).collect();
+    insert_stream(connection, table, Some(rows.len()), rows.iter().cloned().map(Ok))
+}
+
+fn insert_stream(
+    connection: &Connection,
+    table: &'static str,
+    expected_rows: Option<usize>,
+    mut rows: impl Iterator<Item = Result<Row, LexicalImportError>>,
+) -> Result<(), LexicalImportError> {
+    let started = Instant::now();
+    tracing::info!(table, ?expected_rows, batch_size = BULK_ROWS, "Lexical table import started");
+    let mut batch = rows.by_ref().take(BULK_ROWS).collect::<Result<Vec<_>, _>>()?;
+    let mut inserted = 0;
+    let mut reported = 0;
+    let mut last_report = started;
+    if !batch.is_empty() {
+        let columns = batch[0].len();
+        let prepared_rows = batch.len();
+        let prefix = format!("INSERT INTO {table}");
+        let sql = bulk_sql(&prefix, columns, prepared_rows);
         let error = |source| LexicalImportError::Insert { table, source };
+        let prepare_started = Instant::now();
         let statement = connection.prepare(&sql, true).map_err(error)?;
-        statement
-            .execute(Parameters::Positional(&parameters))
-            .map_err(error)?
-            .drain()
-            .map_err(error)?;
+        tracing::debug!(table, prepared_rows, columns,
+            elapsed_ms = prepare_started.elapsed().as_millis() as u64, "Lexical batch statement prepared");
+        loop {
+            let batch_started = Instant::now();
+            {
+                let parameters: Vec<&dyn QueryParameter> =
+                    batch.iter().flatten().map(Cell::parameter).collect();
+                if batch.len() == prepared_rows {
+                    statement
+                        .execute(Parameters::Positional(&parameters))
+                        .map_err(error)?
+                        .drain()
+                        .map_err(error)?;
+                } else {
+                    let tail_sql = bulk_sql(&prefix, columns, batch.len());
+                    connection.prepare(&tail_sql, true).map_err(error)?
+                        .execute(Parameters::Positional(&parameters))
+                        .map_err(error)?
+                        .drain()
+                        .map_err(error)?;
+                }
+            }
+            inserted += batch.len();
+            tracing::debug!(table, batch_rows = batch.len(), inserted_rows = inserted,
+                elapsed_ms = batch_started.elapsed().as_millis() as u64, "Lexical batch inserted");
+            if inserted - reported >= PROGRESS_ROWS || last_report.elapsed().as_secs() >= 5 {
+                tracing::info!(table, inserted_rows = inserted, ?expected_rows,
+                    elapsed_ms = started.elapsed().as_millis() as u64, "Lexical table import progress");
+                reported = inserted;
+                last_report = Instant::now();
+            }
+            if batch.len() < BULK_ROWS {
+                break;
+            }
+            batch.clear();
+            for row in rows.by_ref().take(BULK_ROWS) {
+                batch.push(row?);
+            }
+            if batch.is_empty() {
+                break;
+            }
+        }
     }
+    let elapsed = started.elapsed();
+    tracing::info!(table, inserted_rows = inserted, elapsed_ms = elapsed.as_millis() as u64,
+        rows_per_second = inserted as f64 / elapsed.as_secs_f64().max(0.001),
+        "Lexical table import completed");
     Ok(())
+}
+
+fn mapped_rows(
+    entries: &[LexicalEntry],
+    map_rows: RowMapper,
+) -> impl Iterator<Item = Result<Row, LexicalImportError>> + '_ {
+    entries.iter().flat_map(move |entry| {
+        let mut rows = Vec::new();
+        let error = map_rows(entry, &mut rows).err();
+        rows.into_iter().map(Ok).chain(error.into_iter().map(Err))
+    })
+}
+
+pub fn insert_authored(
+    connection: &Connection,
+    authored: &[u32],
+) -> Result<(), LexicalImportError> {
+    insert_stream(connection, "lexical_authored_entries", Some(authored.len()),
+        authored.iter().map(|&id| Ok(row![id])))
+}
+
+pub fn insert_raw_records(
+    connection: &Connection,
+    records: &[super::ingestion::RawRecord],
+) -> Result<(), LexicalImportError> {
+    insert_stream(connection, "lexical_raw_records", Some(records.len()),
+        records.iter().map(|record| Ok(row![
+            record.snapshot, record.ordinal, record.line, &record.text,
+            zipeek_assets::sha256_hex(record.text.as_bytes())
+        ])))?;
+    insert_stream(connection, "lexical_source_resolutions", Some(records.len()),
+        records.iter().map(|record| Ok(row![
+            record.snapshot, record.ordinal, &record.status, record.entry, None::<String>
+        ])))
 }
 
 fn source_row(
@@ -474,87 +568,57 @@ impl<'a> LexicalRepository<'a> {
             retired.push(row!["sentence", id.get()]);
         }
         insert_rows(connection, "lexical_retired_ids", &retired)?;
-        for omissions in dictionary.omissions.chunks(BATCH_ROWS) {
-            let rows = omissions
-                .iter()
-                .map(|o| Ok(row![o.snapshot_id.get(), o.record_id.get(), &o.reason]))
-                .collect::<Result<Vec<_>, LexicalImportError>>()?;
-            insert_rows(connection, "lexical_source_omissions", &rows)?;
-        }
+        insert_stream(connection, "lexical_source_omissions", Some(dictionary.omissions.len()),
+            dictionary.omissions.iter().map(|o| Ok(row![o.snapshot_id.get(), o.record_id.get(), &o.reason])))?;
         for &(table, map_rows) in ENTRY_TABLES {
-            let mut rows = Vec::new();
-            for entry in &dictionary.entries {
-                map_rows(entry, &mut rows)?;
-                if rows.len() >= BATCH_ROWS {
-                    insert_rows(connection, table, &rows)?;
-                    rows.clear();
-                }
-            }
-            insert_rows(connection, table, &rows)?;
+            let expected_rows = match table {
+                "lexical_entries" => Some(dictionary.entries.len()),
+                "lexical_senses" => Some(dictionary.entries.iter().map(|entry| entry.senses.len()).sum()),
+                "lexical_glosses" => Some(dictionary.entries.iter().flat_map(|entry| &entry.senses)
+                    .map(|sense| sense.glosses.len()).sum()),
+                _ => None,
+            };
+            insert_stream(connection, table, expected_rows, mapped_rows(&dictionary.entries, map_rows))?;
         }
-        for chunk in dictionary.example_sentences.chunks(BATCH_ROWS) {
-            let rows = chunk
-                .iter()
-                .map(|sentence| {
-                    Ok(row![
-                        sentence.id.get(),
-                        &sentence.content.chinese,
-                        &sentence.traditional,
-                        &sentence.content.english,
-                        &sentence.content.pinyin,
-                        sentence.source_kind,
-                        sentence
-                            .model_provenance
-                            .as_ref()
-                            .map(|model| model.provider.as_str()),
-                        sentence
-                            .model_provenance
-                            .as_ref()
-                            .map(|model| model.model.as_str()),
-                        sentence.review_status
-                    ])
-                })
-                .collect::<Result<Vec<_>, LexicalImportError>>()?;
-            insert_rows(connection, "example_sentences", &rows)?;
-        }
-        for chunk in dictionary.entry_example_sentences.chunks(BATCH_ROWS) {
-            let rows = chunk
-                .iter()
-                .map(|link| {
-                    Ok(row![
-                        link.entry_id.get(),
-                        link.sentence_id.get(),
-                        link.sense_id.map(|id| id.get()),
-                        link.sense_id.map_or(0, |id| id.get()),
-                        link.display_order
-                    ])
-                })
-                .collect::<Result<Vec<_>, LexicalImportError>>()?;
-            insert_rows(connection, "entry_example_sentences", &rows)?;
-        }
-        let mut rows = Vec::new();
-        for sentence in &dictionary.example_sentences {
-            for (index, source) in sentence.content.sources.iter().enumerate() {
-                rows.push(row![
+        insert_stream(connection, "example_sentences", Some(dictionary.example_sentences.len()),
+            dictionary.example_sentences.iter().map(|sentence| {
+                Ok(row![
                     sentence.id.get(),
-                    index + 1,
-                    source.snapshot_id.get(),
-                    source.record_id.get(),
-                    &source.original_text
-                ]);
-                if rows.len() >= BATCH_ROWS {
-                    insert_rows(connection, "example_sentence_sources", &rows)?;
-                    rows.clear();
-                }
-            }
-        }
-        insert_rows(connection, "example_sentence_sources", &rows)?;
+                    &sentence.content.chinese,
+                    &sentence.traditional,
+                    &sentence.content.english,
+                    &sentence.content.pinyin,
+                    sentence.source_kind,
+                    sentence.model_provenance.as_ref().map(|model| model.provider.as_str()),
+                    sentence.model_provenance.as_ref().map(|model| model.model.as_str()),
+                    sentence.review_status
+                ])
+            }))?;
+        insert_stream(connection, "entry_example_sentences", Some(dictionary.entry_example_sentences.len()),
+            dictionary.entry_example_sentences.iter().map(|link| {
+                Ok(row![
+                    link.entry_id.get(), link.sentence_id.get(), link.sense_id.map(|id| id.get()),
+                    link.sense_id.map_or(0, |id| id.get()), link.display_order
+                ])
+            }))?;
+        insert_stream(connection, "example_sentence_sources", None,
+            dictionary.example_sentences.iter().flat_map(|sentence| {
+                sentence.content.sources.iter().enumerate().map(move |(index, source)| {
+                    Ok(row![sentence.id.get(), index + 1, source.snapshot_id.get(),
+                        source.record_id.get(), &source.original_text])
+                })
+            }))?;
         for sql in include_str!("projections.sql")
             .split(';')
             .map(str::trim)
             .filter(|sql| !sql.is_empty())
         {
+            let projection = sql.lines().next().unwrap_or_default();
+            let started = Instant::now();
+            tracing::info!(projection, "Lexical projection started");
             connection.execute(sql, Parameters::None)?;
+            tracing::info!(projection, elapsed_ms = started.elapsed().as_millis() as u64,
+                "Lexical projection completed");
         }
         Ok(())
     }
@@ -562,3 +626,32 @@ impl<'a> LexicalRepository<'a> {
 
 mod difficulty;
 pub(super) use difficulty::insert_difficulty;
+
+#[cfg(test)]
+mod batch_tests {
+    use super::*;
+    use crate::database::GeneratorDatabase;
+
+    #[test]
+    fn repeated_full_batches_and_tail_preserve_values() -> Result<(), Box<dyn std::error::Error>> {
+        let database = GeneratorDatabase::open()?;
+        let connection = database.connection();
+        connection.execute(
+            "CREATE TABLE batch_fixture (id BIGINT PRIMARY KEY, label VARCHAR)",
+            Parameters::None,
+        )?;
+        let count = BULK_ROWS * 2 + 3;
+        insert_stream(connection, "batch_fixture", Some(count), (0..count).map(|id| {
+            let label = match id % 3 {
+                0 => None,
+                1 => Some("".to_owned()),
+                _ => Some("汉字, 'quoted'\nline".to_owned()),
+            };
+            Ok(row![id, label])
+        }))?;
+        assert_eq!(crate::grammar::count(connection, "SELECT count(*) FROM batch_fixture")?, count as i64);
+        assert_eq!(crate::grammar::count(connection,
+            "SELECT count(*) FROM batch_fixture WHERE (id % 3 = 0 AND label IS NULL) OR (id % 3 = 1 AND label = '') OR (id % 3 = 2 AND label = concat('汉字, ', chr(39), 'quoted', chr(39), chr(10), 'line'))")?, count as i64);
+        Ok(())
+    }
+}

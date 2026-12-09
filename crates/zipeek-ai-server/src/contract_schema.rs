@@ -18,7 +18,6 @@ pub(super) fn schema_for(format: &GenerationFormat) -> Option<Value> {
         }
         GenerationFormat::SentencePair => Some(sentence_pair_json_schema()),
         GenerationFormat::TranslationEvaluation => Some(evaluation_json_schema()),
-        GenerationFormat::Matching => Some(structured_schema::matching()),
         GenerationFormat::StoryBuilder => Some(structured_schema::story_builder()),
         GenerationFormat::StorySentences => Some(structured_schema::story_sentences()),
         GenerationFormat::ReadingComprehension => Some(structured_schema::reading_draft()),
@@ -33,7 +32,6 @@ pub(super) fn named_format(name: &str) -> Option<GenerationFormat> {
         "sentence_transformation" => Some(GenerationFormat::SentenceTransformation),
         "sentence_pair" => Some(GenerationFormat::SentencePair),
         "translation_evaluation" => Some(GenerationFormat::TranslationEvaluation),
-        "matching" => Some(GenerationFormat::Matching),
         "story_builder" => Some(GenerationFormat::StoryBuilder),
         "story_sentences" => Some(GenerationFormat::StorySentences),
         "reading_comprehension" => Some(GenerationFormat::ReadingComprehension),
@@ -101,7 +99,6 @@ mod tests {
                 GenerationFormat::TranslationEvaluation,
                 evaluation_json_schema(),
             ),
-            (GenerationFormat::Matching, structured_schema::matching()),
             (
                 GenerationFormat::DialogueResponse,
                 structured_schema::dialogue_response_draft(),
@@ -126,20 +123,6 @@ mod tests {
             assert_eq!(schema_for(&format), Some(expected));
         }
         assert_eq!(schema_for(&GenerationFormat::Text), None);
-    }
-
-    #[test]
-    fn matching_schema_checks_nested_arrays_and_fields() {
-        let schema = schema_for(&GenerationFormat::Matching).unwrap();
-        assert!(matches_schema(
-            &json!({"words":[{"hanzi":"猫","meaning":"cat"}]}),
-            &schema
-        ));
-        assert!(!matches_schema(
-            &json!({"words":[{"hanzi":"猫","pinyin":"māo","meaning":"cat","extra":1}]}),
-            &schema
-        ));
-        assert!(!matches_schema(&json!({"words":"cat"}), &schema));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::evidence::{DAY_MS, DayRecord, eligible, validate};
 use super::model::{
@@ -6,7 +6,6 @@ use super::model::{
     RecognitionProjection, RecognitionState,
 };
 
-const ACQUISITION_DAYS: usize = 7;
 
 pub fn project_recognition<I: super::model::RecognitionIdentity>(
     events: &[RecognitionEvent<I>],
@@ -78,6 +77,8 @@ pub fn project_recognition<I: super::model::RecognitionIdentity>(
             .expect("recorded character has a state");
         let mut last_qualified_day: Option<i64> = None;
         let mut last_qualified_ms: Option<i64> = None;
+        let mut active_policy = None;
+        let mut credited_sessions = HashSet::new();
         for (day, day_events) in days {
             if state.acquired_at_utc_ms.is_none()
                 && last_qualified_day.is_some_and(|previous| day != previous + 1)
@@ -88,11 +89,28 @@ pub fn project_recognition<I: super::model::RecognitionIdentity>(
             }
             let mut record = DayRecord::default();
             for event in &day_events {
+                if active_policy != Some(event.policy) {
+                    active_policy = Some(event.policy);
+                    record = DayRecord::default();
+                    if state.acquired_at_utc_ms.is_none() {
+                        state.streak_days = 0;
+                        last_qualified_day = None;
+                        last_qualified_ms = None;
+                    }
+                }
                 record.record(
                     event,
                     event.mistake_allowance,
-                    last_qualified_ms.and_then(|at| at.checked_add(DAY_MS)),
+                    last_qualified_ms.and_then(|at| at.checked_add(event.policy.interval_ms())),
+                    &mut credited_sessions,
                 );
+                if state.acquired_at_utc_ms.is_none()
+                    && record.status == Some(DailyStatus::Qualified)
+                    && state.streak_days + 1 >= usize::from(event.policy.required_days)
+                {
+                    state.streak_days += 1;
+                    state.acquired_at_utc_ms = record.qualified_at;
+                }
             }
             if state.acquired_at_utc_ms.is_none() {
                 match record.status {
@@ -105,9 +123,6 @@ pub fn project_recognition<I: super::model::RecognitionIdentity>(
                         state.streak_days += 1;
                         last_qualified_day = Some(day);
                         last_qualified_ms = record.qualified_at;
-                        if state.streak_days == ACQUISITION_DAYS {
-                            state.acquired_at_utc_ms = record.qualified_at;
-                        }
                     }
                     _ => {}
                 }
@@ -122,7 +137,7 @@ pub fn project_recognition<I: super::model::RecognitionIdentity>(
                 local_date: local_date.clone(),
                 valid_correct: record.correct,
                 mistakes: record.mistakes,
-                credited_sessions: record.per_session.len(),
+                credited_sessions: record.correct,
                 status: record.status.unwrap_or(DailyStatus::InProgress),
                 qualified_at_utc_ms: record.qualified_at,
             });

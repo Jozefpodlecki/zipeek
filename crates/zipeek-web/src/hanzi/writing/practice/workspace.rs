@@ -188,7 +188,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                 class={if props.selected.is_some() {"grid items-start gap-6"} else {"grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(240px,300px)]"}}
             >
                 <section
-                    class={if is_practice { "write-hanzi-board min-w-0 space-y-2" } else { "write-hanzi-board rounded-2xl border border-line bg-surface p-3 space-y-2" }}
+                    class={if is_practice { "write-hanzi-board min-w-0 space-y-2" } else { "write-hanzi-board rounded-2xl border border-line bg-surface p-3 flex flex-col gap-2" }}
                     aria-label="Hanzi drawing board"
                 >
                     {empty_character_workspace}
@@ -244,7 +244,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                         </button>
                     }
                     if !is_practice {
-                        <StrokeProgress study={(*study).clone()} replay_epoch={state.animation.replay().map(|(epoch, _, _)| epoch)} speed={animation_speed} />
+                        <StrokeProgress study={(*study).clone()} />
                     }
                     if is_practice {
                         <HanziTrainingStatus

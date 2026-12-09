@@ -86,11 +86,13 @@ pub fn use_game_recording(active: bool, details: Option<RecordedGameDetails>) ->
                             .transpose()?;
                         let event = LearningEvent {
                             version: EVIDENCE_VERSION,
+                            practice_session_id: None,
                             id: EventId(id),
                             started_at_ms: start,
                             completed_at: LearningClock::capture(now)
                                 .map_err(|error| error.to_string())?,
                             source: RecordingSource::Learner,
+                            recognition_policy: Default::default(),
                             context: None,
                             activity: LearningEventKind::Game(GameResult::Recorded(
                                 RecordedGameResult {

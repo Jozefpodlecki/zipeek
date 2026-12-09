@@ -93,7 +93,6 @@ pub enum PracticeSetupAction {
     SetBuildHanzi(zipeek_exercises::build_hanzi::BuildHanziOptions),
     SetMosaic(MosaicOptions),
     SetAuthored(AuthoredOptions),
-    SetMatchingAiGenerated(bool),
     SetMatchingShowPinyin(bool),
     SetMatchingPlayHanziAudio(bool),
     SetWritingGuidance(WritingGuidance),
@@ -160,7 +159,15 @@ impl PracticeSetupFlow {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids.clear();
         draft.length = SessionLength::Fixed(5);
-        if source.as_deref() == Some("recall-review") {
+        let acquired = source.as_deref().and_then(|value| value.strip_prefix("acquired:"))
+            .and_then(|id| id.parse::<zipeek_core::material::MaterialSetId>().ok());
+        let mut exercise_options = PracticeExerciseOptions::default();
+        if let Some(id) = acquired {
+            draft.vocabulary = VocabularySource::AcquiredSet(id);
+            draft.exercise_ids.insert("matching".to_owned());
+            exercise_options.matching_show_pinyin = false;
+            exercise_options.matching_play_hanzi_audio = false;
+        } else if source.as_deref() == Some("recall-review") {
             draft.vocabulary = VocabularySource::RecallReview;
             draft.exercise_ids.insert("multiple-choice".to_owned());
         } else if let Some(reference) = source
@@ -182,7 +189,7 @@ impl PracticeSetupFlow {
             advanced: false,
             active_tab: "matching",
             start_error: None,
-            exercise_options: PracticeExerciseOptions::default(),
+            exercise_options,
             #[cfg(debug_assertions)]
             debug_load_ms: 5_000,
         }
@@ -388,9 +395,6 @@ impl Reducible for PracticeSetupFlow {
                 if (5..=10).contains(&count) {
                     next.exercise_options.narrative.dialogue_turns = count;
                 }
-            }
-            PracticeSetupAction::SetMatchingAiGenerated(enabled) => {
-                next.exercise_options.matching_ai_generated = enabled;
             }
             PracticeSetupAction::SetMatchingShowPinyin(enabled) => {
                 next.exercise_options.matching_show_pinyin = enabled;

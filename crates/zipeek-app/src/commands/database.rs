@@ -99,6 +99,14 @@ pub async fn learning_query(
 }
 
 #[command]
+pub async fn refresh_material_progress(
+    refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+    state: State<'_, NativeDatabase>,
+) -> Result<bool, CommandError> {
+    Ok(state.refresh_material_progress(refresh).await?)
+}
+
+#[command]
 pub async fn save_analysis_checkpoints(
     checkpoints: Vec<zipeek_db::learning::analysis::AnalysisCheckpoint>,
     state: State<'_, NativeDatabase>,

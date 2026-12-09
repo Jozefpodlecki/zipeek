@@ -58,8 +58,6 @@ pub enum PreparationError {
     Dictionary(#[from] DbError),
     #[error(transparent)]
     Generated(#[from] GeneratedInstanceError),
-    #[error("Generated matching content is missing")]
-    MissingGenerated,
     #[error("Exercise configuration is missing or invalid")]
     Configuration,
     #[error("Quiz format is invalid for this exercise")]
@@ -91,7 +89,7 @@ impl PreparationError {
             | Self::Listening(_) => {
                 "The selected vocabulary cannot supply this exercise. Return to Practice to choose another selection."
             }
-            Self::Generated(_) | Self::MissingGenerated => {
+            Self::Generated(_) => {
                 "The saved generated exercise could not be read. Return to Practice to restart the session."
             }
             Self::Configuration | Self::QuizFormat => {

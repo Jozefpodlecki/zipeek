@@ -39,3 +39,7 @@ hanzi-*.duckdb
 /crates/zipeek-web/certs/
 
 kaikki.org-dictionary-Chinese-words.jsonl
+
+# DuckDB temporary query spill storage (never source assets)
+.tmp/
+duckdb_temp_*

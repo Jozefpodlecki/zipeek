@@ -203,10 +203,13 @@ pub fn recognition_group_plan(items: &[(LearningItem, i64)]) -> Result<QueryPlan
     Ok(QueryPlan {
         sql: format!(
             r#"
-SELECT o.domain, o.item_id, o.observation_id, o.event_id,
-       a.exercise_id, a.time_json, o.details_json, o.assisted
+SELECT o.domain, o.item_id, o.observation_id,
+       e.practice_session_id AS event_id,
+       a.exercise_id, a.time_json, o.details_json, o.assisted,
+       CAST(json_extract(e.evidence_json, '$.recognition_policy') AS VARCHAR) AS policy_json
 FROM learning_observations o
 JOIN learning_attempts a ON a.attempt_id = o.attempt_id
+JOIN learning_events e ON e.event_id = o.event_id
 JOIN (VALUES {selected}) AS s(domain, item_id)
     ON s.domain = o.domain AND s.item_id = o.item_id
 WHERE o.capability IN ('hanzi_recognition', 'vocabulary_meaning_matching')
@@ -647,6 +650,7 @@ mod tests {
                     time_json: String::new(),
                     details_json: String::new(),
                     assisted: false,
+                    policy_json: serde_json::to_string(&zipeek_pedagogy::RecognitionPolicy::default()).unwrap(),
                 },
             })
             .collect();

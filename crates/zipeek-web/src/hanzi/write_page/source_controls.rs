@@ -52,11 +52,11 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
             Html::default()
         }
     };
-    let search_progress_indicator = if props.mode == state::VocabularyMode::Search
-        && (props.query.trim() != props.submitted.trim()
-            || props.loading && !props.query.trim().is_empty())
+    let search_progress_indicator = if props.loading
+        || (props.mode == state::VocabularyMode::Search
+            && props.query.trim() != props.submitted.trim())
     {
-        html! {<span role="status" aria-label="Searching" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />}
+        html! {<span role="status" aria-label="Loading vocabulary" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent" />}
     } else {
         Html::default()
     };

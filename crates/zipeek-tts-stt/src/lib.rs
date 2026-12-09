@@ -13,6 +13,6 @@ pub mod live_stt;
 pub mod runtime;
 pub mod server;
 pub mod speech;
-mod speech_cache;
+mod tts_cache;
 mod speech_workers;
 pub mod web;

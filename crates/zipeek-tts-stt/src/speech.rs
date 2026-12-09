@@ -19,7 +19,7 @@ use crate::{
     },
     candle_tts::{KokoroAssets, waveform},
     runtime::models::QwenTtsAssets,
-    speech_cache::TtsAudioCache,
+    tts_cache::{Backend, TtsCache},
     speech_workers::{ComputeDevice, EngineStatus, SttWorker, TtsWorker},
 };
 
@@ -28,7 +28,7 @@ use std::{
     path::{Path, PathBuf},
     process::Stdio,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
@@ -128,7 +128,7 @@ pub struct Speech {
     recognition: Arc<Semaphore>,
     tts_worker: TtsWorker,
     stt_worker: SttWorker,
-    tts_cache: Arc<Mutex<TtsAudioCache>>,
+    tts_cache: Arc<TtsCache>,
 }
 
 impl Speech {
@@ -163,7 +163,8 @@ impl Speech {
             .unwrap_or_else(|| speech_models.join("Kokoro-82M-v1.1-zh/kokoro-v1_1-zh.pth"));
         let tts_device = read_device("ZIPEEK_TTS_DEVICE", "cuda")?;
         let stt_device = read_device("ZIPEEK_STT_DEVICE", "cpu")?;
-        Ok(Self::build(
+        let cache = TtsCache::from_env(&qwen_tts_model, tts_device, &espeak, &espeak_data)?;
+        let mut speech = Self::build(
             espeak,
             espeak_data,
             candle_stt_model,
@@ -171,7 +172,9 @@ impl Speech {
             candle_tts_model,
             tts_device,
             stt_device,
-        ))
+        );
+        speech.tts_cache = Arc::new(cache);
+        Ok(speech)
     }
 
     pub fn with_paths(espeak: PathBuf, espeak_data: PathBuf, candle_stt_model: PathBuf) -> Self {
@@ -226,7 +229,7 @@ impl Speech {
             recognition: Arc::new(Semaphore::new(1)),
             tts_worker,
             stt_worker,
-            tts_cache: Arc::new(Mutex::new(TtsAudioCache::new())),
+            tts_cache: Arc::new(TtsCache::memory_only()),
         }
     }
 
@@ -335,17 +338,11 @@ impl Speech {
                 "Qwen3-TTS checkpoint or eSpeak NG backend is unavailable",
             ));
         }
-        let cache_key = if self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY {
-            format!("qwen:{text}")
-        } else {
-            format!("espeak:{text}")
-        };
-        if let Some(cached) = self
-            .tts_cache
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .get(&cache_key)
-        {
+        let neural = self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY;
+        let backend = if neural { Backend::Qwen } else { Backend::Espeak };
+        let cache_key = self.tts_cache.key(backend, text);
+        let _request = self.tts_cache.guard(&cache_key).await?;
+        if let Some(cached) = self.tts_cache.get(&cache_key).await {
             return Ok(cached);
         }
         let permit = self
@@ -353,7 +350,7 @@ impl Speech {
             .clone()
             .try_acquire_owned()
             .map_err(|_| SpeechError::Busy)?;
-        if self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY {
+        if neural {
             let cancelled = Arc::new(AtomicBool::new(false));
             let cancellation_guard = CancelOnDrop(Arc::clone(&cancelled));
             let result = tokio::time::timeout(
@@ -364,10 +361,7 @@ impl Speech {
             .map_err(|_| SpeechError::Timeout("Qwen3-TTS inference timed out"))?;
             drop(cancellation_guard);
             if let Ok(ref wav) = result {
-                self.tts_cache
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .insert(cache_key, wav.clone());
+                self.tts_cache.insert(&cache_key, wav).await;
             }
             return result;
         }
@@ -415,10 +409,7 @@ impl Speech {
         .await;
         match result {
             Ok(Ok(output)) => {
-                self.tts_cache
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .insert(cache_key, output.clone());
+                self.tts_cache.insert(&cache_key, &output).await;
                 Ok(output)
             }
             Ok(Err(error)) => {

@@ -1,47 +1,121 @@
-use std::{cell::Cell, rc::Rc};
-use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon,IconData};
-use zipeek_core::material::{AcquisitionKind,MaterialSet,MaterialSetId};
-use zipeek_db::world::MaterialPreview;
-use super::use_material_repository;
-use crate::speech::ListenButton;
+use yew_icons::{Icon, IconData};
+use zipeek_core::material::{AcquisitionKind, MaterialSet, MaterialSetId};
+use zipeek_db::learning::material_progress::MaterialProgress;
 
-#[derive(Properties,PartialEq)]
+use crate::app::{Route, use_required_navigator};
+
+const ACTION_CLASSES: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-accent cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-50";
+
+#[derive(Properties, PartialEq)]
 pub struct SetPanelProps {
     pub set: MaterialSet,
     pub acquired: bool,
     pub pending: bool,
     pub available: bool,
+    pub progress: Option<MaterialProgress>,
     pub on_acquire: Callback<MaterialSetId>,
 }
-#[function_component(SetPanel)]
-pub fn set_panel(props:&SetPanelProps)->Html {
-    let repository=use_material_repository();
-    let page=use_state_eq(||0_u32);
-    let rows=use_state(||None::<Result<Vec<MaterialPreview>,String>>);
-    let retry=use_state_eq(||0_u32);
-    {
-        let rows=rows.clone();
-        use_effect_with((repository,props.set.id.clone(),*page,*retry),move |(repository,id,page,_)| {
-            rows.set(None);
-            let cancelled=Rc::new(Cell::new(false));let flag=cancelled.clone();let repo=repository.clone();let id=id.clone();let offset=*page*24;
-            spawn_local(async move {let result=repo.material_previews(&id,offset,24).await.map_err(|e|e.to_string());if !flag.get(){rows.set(Some(result));}});
-            move || cancelled.set(true)
-        });
+
+fn material_icon(kind: AcquisitionKind) -> (IconData, &'static str, &'static str) {
+    match kind {
+        AcquisitionKind::Vocabulary => (IconData::LUCIDE_BOOK_OPEN, "Word set", "words"),
+        AcquisitionKind::Character => (IconData::LUCIDE_PENCIL, "Character set", "characters"),
+        AcquisitionKind::Grammar => (IconData::LUCIDE_FILE_TEXT, "Grammar set", "patterns"),
+        AcquisitionKind::Radical => (IconData::LUCIDE_PUZZLE, "Radical set", "radicals"),
+        AcquisitionKind::Pinyin => (IconData::LUCIDE_VOLUME_2, "Pinyin set", "items"),
     }
-    let acquire={let id=props.set.id.clone();let cb=props.on_acquire.clone();Callback::from(move |_|cb.emit(id.clone()))};
-    let prev={let page=page.clone();Callback::from(move |_|page.set((*page).saturating_sub(1)))};
-    let next={let page=page.clone();Callback::from(move |_|page.set(*page+1))};
-    let retry_click={let retry=retry.clone();Callback::from(move |_|retry.set((*retry).wrapping_add(1)))};
-    let label=if props.acquired {"Acquired"}else if props.pending {"Acquiring"}else{"Acquire material"};
-    html!{<section class="space-y-2 border-b border-line pb-3">
-    <div class="flex items-center justify-between gap-2"><h3 class="font-semibold text-sm">{&props.set.title}</h3><button type="button" title={label} aria-label={label} disabled={props.acquired||props.pending||!props.available} onclick={acquire} class="grid size-9 shrink-0 place-items-center rounded-lg border border-line text-accent hover:bg-raised disabled:opacity-60"><Icon data={if props.acquired{IconData::LUCIDE_CHECK}else{IconData::LUCIDE_PLUS}} width="18px"/></button></div>
-    {match &*rows {
-        None=>html!{<div role="status" class="text-sm text-muted">{"Loading…"}</div>},
-        Some(Err(error))=>html!{<div role="alert" class="text-sm">{error}<button type="button" onclick={retry_click} class="ml-2 text-accent" title="Retry" aria-label="Retry"><Icon data={IconData::LUCIDE_REFRESH_CW} width="16px"/></button></div>},
-        Some(Ok(items))=>html!{<div class="space-y-2">{for items.iter().map(|item|html!{<div class="rounded-lg bg-raised p-2 text-sm"><div class="flex items-center justify-between gap-2"><strong class="text-base break-words">{&item.label}</strong>{if matches!(item.membership.kind,AcquisitionKind::Vocabulary|AcquisitionKind::Character){html!{<ListenButton hanzi={item.label.clone()} pinyin={Some(AttrValue::from(item.pronunciation.clone()))} compact=true/>}}else{Html::default()}}</div>{if !item.pronunciation.is_empty(){html!{<div class="text-accent">{&item.pronunciation}</div>}}else{Html::default()}}<div class="text-muted">{&item.explanation}</div>{if !item.example.is_empty(){html!{<div class="mt-1">{&item.example}<div class="text-muted">{&item.translation}</div></div>}}else{Html::default()}}</div>})}</div>}
-    }}
-    {if props.set.member_count>24{html!{<div class="flex justify-end gap-1"><button type="button" aria-label="Previous material page" title="Previous material page" disabled={*page==0} onclick={prev} class="p-2 disabled:opacity-30"><Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px"/></button><button type="button" aria-label="Next material page" title="Next material page" disabled={(*page+1)*24>=props.set.member_count} onclick={next} class="p-2 disabled:opacity-30"><Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px"/></button></div>}}else{Html::default()}}
-    </section>}
+}
+
+#[function_component(SetPanel)]
+pub fn set_panel(props: &SetPanelProps) -> Html {
+    let navigator = use_required_navigator();
+    let open_practice = {
+        let id = props.set.id.clone();
+        Callback::from(move |_: MouseEvent| {
+            let source = format!("acquired:{id}");
+            if let Err(error) = navigator.push_with_query(
+                &Route::PracticeSetup,
+                &[("source", source.as_str())],
+            ) {
+                log::error!("Could not open acquired material: {error}");
+            }
+        })
+    };
+    let acquire = {
+        let id = props.set.id.clone();
+        let callback = props.on_acquire.clone();
+        Callback::from(move |_: MouseEvent| callback.emit(id.clone()))
+    };
+    let (icon, kind, units) = material_icon(props.set.kind);
+    let (action_icon, action_label) = if props.acquired {
+        (IconData::LUCIDE_CHECK, "Acquired")
+    } else if props.pending {
+        (IconData::LUCIDE_REFRESH_CW, "Acquiring")
+    } else {
+        (IconData::LUCIDE_PLUS, "Acquire set")
+    };
+    let count = props.progress.as_ref().map_or_else(
+        || format!("{} {units}", props.set.member_count),
+        |progress| format!("{} / {} {units} learned", progress.learned_items, progress.total_items),
+    );
+    html! {
+        <article data-component="world-material-set" data-material-set={props.set.id.to_string()}
+            class="flex items-start gap-3 rounded-lg border border-line bg-surface p-3">
+            <div class="grid size-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent" title={kind} aria-label={kind}>
+                <Icon data={icon} width="24px" height="24px" />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+                <h3 class="text-sm font-semibold leading-snug wrap-break-word">{&props.set.title}</h3>
+                <p class="text-xs text-muted tabular-nums" data-material-learned={props.progress.as_ref().map(|p| p.learned_items.to_string())}
+                    data-material-total={props.set.member_count.to_string()}>{count}</p>
+            </div>
+            <div class="flex shrink-0 flex-col gap-1">
+                <button type="button" title={action_label} aria-label={action_label}
+                    disabled={props.acquired || props.pending || !props.available} onclick={acquire} class={ACTION_CLASSES}>
+                    <Icon data={action_icon} width="18px" height="18px"
+                        class={if props.pending { "animate-spin motion-reduce:animate-none" } else { "" }} />
+                </button>
+                if props.acquired && props.set.kind == AcquisitionKind::Vocabulary {
+                    <button type="button" title="Practice acquired vocabulary" aria-label="Practice acquired vocabulary"
+                        onclick={open_practice} class={ACTION_CLASSES}>
+                        <Icon data={IconData::LUCIDE_PLAY} width="18px" height="18px" />
+                    </button>
+                }
+            </div>
+        </article>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+pub struct SetPaginationProps {
+    pub page: u32,
+    pub pages: u32,
+    pub pending: bool,
+    pub on_page: Callback<u32>,
+}
+
+#[function_component(SetPagination)]
+pub fn set_pagination(props: &SetPaginationProps) -> Html {
+    let previous = props.page.saturating_sub(1);
+    let next = props.page.saturating_add(1);
+    let on_previous = props.on_page.reform(move |_: MouseEvent| previous);
+    let on_next = props.on_page.reform(move |_: MouseEvent| next);
+    if props.pages <= 1 {
+        return Html::default();
+    }
+    html! {
+        <nav aria-label="Material set pages" data-component="world-set-pagination"
+            class="flex shrink-0 items-center justify-center gap-3 border-t border-line pt-2">
+            <button type="button" class={ACTION_CLASSES} title="Previous set page" aria-label="Previous set page"
+                disabled={props.pending || props.page == 0} onclick={on_previous}>
+                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
+            </button>
+            <span class="text-xs tabular-nums text-muted" aria-live="polite">{format!("{} / {}", props.page + 1, props.pages)}</span>
+            <button type="button" class={ACTION_CLASSES} title="Next set page" aria-label="Next set page"
+                disabled={props.pending || next >= props.pages} onclick={on_next}>
+                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
+            </button>
+        </nav>
+    }
 }

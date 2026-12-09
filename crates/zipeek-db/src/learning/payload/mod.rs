@@ -170,7 +170,7 @@ mod tests {
     #[test]
     fn oversized_utf8_and_escaping_round_trip_without_truncation() {
         let evidence = "猫\n\"\\\u{0001}".repeat(220_000);
-        let mut parameters = vec![Value::Null; 9];
+        let mut parameters = vec![Value::Null; 10];
         parameters[7] = json!(evidence);
         let steps =
             bounded_insert(statement(schema::INSERT_EVENT.into(), "test", parameters)).unwrap();
@@ -193,7 +193,7 @@ mod tests {
 
     #[test]
     fn exact_budget_boundary_and_overflow() {
-        let mut parameters = vec![Value::Null; 9];
+        let mut parameters = vec![Value::Null; 10];
         parameters[7] = json!("");
         let framing = json_bytes(&parameters);
         parameters[7] = json!("x".repeat(MAX_PARAMETER_JSON_BYTES - framing));
@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn small_insert_keeps_original_statement() {
-        let parameters = vec![Value::Null; 9];
+        let parameters = vec![Value::Null; 10];
         let steps = bounded_insert(statement(
             schema::INSERT_EVENT.into(),
             "test",

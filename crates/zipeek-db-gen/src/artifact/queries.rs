@@ -262,4 +262,12 @@ pub(super) const WORLD_TABLES: &[(&str, &str)] = &[
         "material_pinyin_members",
         "SELECT to_json(material_pinyin_members)::VARCHAR FROM material_pinyin_members ORDER BY set_id, position",
     ),
+    (
+        "material_member_lookup",
+        "SELECT to_json(material_member_lookup)::VARCHAR FROM material_member_lookup ORDER BY domain, item_id, set_id",
+    ),
+    (
+        "material_progress_manifest",
+        "SELECT to_json(material_progress_manifest)::VARCHAR FROM material_progress_manifest ORDER BY set_id",
+    ),
 ];

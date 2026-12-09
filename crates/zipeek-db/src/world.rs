@@ -33,6 +33,37 @@ UNION ALL
 SELECT set_id, kind, position, item_id FROM material_pinyin_members
 "#;
 
+pub const PROGRESS_MANIFEST: &str = r#"
+SELECT set_id, total_items, membership_fingerprint FROM material_progress_manifest ORDER BY set_id
+"#;
+
+pub const PROGRESS_AFFECTED_SETS: &str = r#"
+WITH dirty AS (
+    SELECT split_part(value, '|', 1) AS domain, split_part(value, '|', 2) AS item_id
+    FROM unnest(string_split(?, ',')) AS packed(value)
+)
+SELECT DISTINCT m.set_id FROM material_member_lookup m
+JOIN dirty d ON d.domain = m.domain AND d.item_id = m.item_id
+ORDER BY m.set_id
+"#;
+
+pub const PROGRESS_MEMBERS: &str = r#"
+SELECT set_id, domain, item_id FROM material_member_lookup
+WHERE set_id IN (SELECT unnest(string_split(?, ',')))
+ORDER BY set_id, domain, item_id LIMIT ? OFFSET ?
+"#;
+
+pub const PROGRESS_LEARNED_COUNTS: &str = r#"
+WITH learned AS (
+    SELECT split_part(value, '|', 1) AS domain, split_part(value, '|', 2) AS item_id
+    FROM unnest(string_split(?, ',')) AS packed(value)
+)
+SELECT m.set_id, count(*)::UINTEGER AS learned_items FROM material_member_lookup m
+JOIN learned l ON l.domain = m.domain AND l.item_id = m.item_id
+WHERE m.set_id IN (SELECT unnest(string_split(?, ',')))
+GROUP BY m.set_id ORDER BY m.set_id
+"#;
+
 pub const EMPTY_SETS: &str = r#"
 SELECT count(*) FROM material_sets s
 WHERE NOT EXISTS (SELECT 1 FROM material_vocabulary_members m WHERE m.set_id = s.id)
@@ -40,6 +71,16 @@ WHERE NOT EXISTS (SELECT 1 FROM material_vocabulary_members m WHERE m.set_id = s
   AND NOT EXISTS (SELECT 1 FROM material_character_members m WHERE m.set_id = s.id)
   AND NOT EXISTS (SELECT 1 FROM material_radical_members m WHERE m.set_id = s.id)
   AND NOT EXISTS (SELECT 1 FROM material_pinyin_members m WHERE m.set_id = s.id)
+"#;
+
+pub const FEATURE_SET_PAGE: &str = r#"
+SELECT s.id, s.kind, s.title, s.description, p.total_items AS member_count
+FROM world_feature_sets a
+JOIN material_sets s ON s.id = a.set_id
+JOIN material_progress_manifest p ON p.set_id = s.id
+WHERE a.feature_id = ?
+ORDER BY a.display_order, s.id
+LIMIT ? OFFSET ?
 "#;
 
 pub fn sets_query(for_feature: bool) -> String {
@@ -100,7 +141,9 @@ WITH previews AS (
     JOIN radicals r
         ON r.radical_number = m.radical_number
     UNION ALL
-    SELECT m.set_id, m.kind, m.position, m.item_id, p.title, '', p.explanation, '', ''
+    SELECT m.set_id, m.kind, m.position, m.item_id, p.title, '', p.explanation,
+        coalesce((SELECT string_agg(x.example_text || ' — ' || x.explanation, chr(10) ORDER BY x.position)
+            FROM pinyin_examples x WHERE x.item_id = p.id), ''), ''
     FROM material_pinyin_members m
     JOIN pinyin_items p
         ON p.id = m.item_id

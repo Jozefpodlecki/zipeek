@@ -128,6 +128,7 @@ mod tests {
             timezone_offset_minutes: 0,
             local_date: "2024-10-04".into(),
             mistake_allowance: MistakeAllowance::Strict,
+            policy: Default::default(),
             evaluator_id: "reference".into(),
             assessment_version: "v1".into(),
             correct: true,

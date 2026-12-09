@@ -20,6 +20,8 @@ pub fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
         .and_then(|query| query.get("source"))
         .filter(|source| {
             source.as_str() == "recall-review"
+                || source.strip_prefix("acquired:")
+                    .and_then(|id| id.parse::<zipeek_core::material::MaterialSetId>().ok()).is_some()
                 || source
                     .strip_prefix("saved:")
                     .and_then(|id| id.parse::<WordSetId>().ok())

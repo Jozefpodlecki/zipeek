@@ -1,14 +1,17 @@
-# R818 WIP — Courses world integration
+# R818 WIP: offline Matching and manual recognition loop
 
-Archive: `zipeek-R818-WIP-courses-world-integration-20261208-214953.zip`
+Archive: `zipeek-R818-WIP-offline-matching-20261208-230147.zip`
 
-Base: `zipeek-source-0.1.0-20261208-210717.zip` (Codex R817 architecture).
+- Matching is dictionary-only. Removed the optional generated Matching workflow, setup and stored configuration fields, generation dispatch, generated-instance variant, protocol parser and dedicated AI-server schema. Other AI exercises unchanged. Obsolete generated Matching sessions must be discarded explicitly; no migration or automatic deletion.
+- Retains the previous R818 material-progress checkpoint, all 392 V28 assignments and original SVG geometry, dictionary schema 7 and Tailwind-only Courses presentation.
+- Settings → Learning → Progression now exposes the five recognition policy parameters, an explicit fast manual-test preset (1 day, 0 hours, 3 successes, 1 session, 3 credits) and a restore-defaults icon. Default policy remains 7 days, 24 hours, 10 successes, 3 sessions and 4 credits.
+- Practice captures the current policy at launch/replay. Learning evidence version 2 records it; native/browser recognition queries and worker evidence consume it. Changed policy starts a new pending streak without revoking an earned award. Strict recognition mistake handling is retained. Enable learning recording before manual testing.
+- Acquired vocabulary can be selected in Practice, or opened directly using the play icon in the acquired map panel. The local Matching/Multiple Choice launch rechecks ownership, material kind and canonical vocabulary eligibility and snapshots up to 1,000 IDs. No duplicate personal Word Set is created. The acquired union and other exercise types are deferred.
+- Canonical local unassisted vocabulary meaning rounds with at least four unique visible choices qualify for recognition. The last Matching pair is supporting-only. Assisted formats remain supporting-only. Seeded answer shuffle removes the fixed reverse-order cue. Candidate shuffle before visible-choice deduplication permits alternate same-Hanzi identities to appear across rounds.
+- Map panel shows learned/total from the existing projection. Feature illumination remains independent of acquisition.
 
-- Integrated V28 transparent native SVG, preserving all 392 feature paths. Populated nine geographical regions and 315 initial set associations; 77 unassigned features are decorative.
-- Replaced broad character and radical sets with 86 Unicode radical-classified character collections and 17 radical stroke groups. Retained 3,034 characters and 214 radicals. Split Pinyin into 12 authored sets; 100 vocabulary and 100 grammar sets retained. Initial associations are deterministic editorial drafts.
-- Courses mounts bundled SVG once, uses theme tokens, pointer/pinch/wheel pan and zoom, keyboard navigation, selection and contextual paginated material previews. Existing acquisition repository persists ownership; assigned acquired locations are subtly tinted.
-- Updated source manifest, owning documentation and existing fixture expectations. No dependency changes. Dictionary regeneration required; superseded acquisition IDs are incompatible.
+Manual smoke test after build and dictionary installation: enable learning, set policy to 1 day / 0 hours / 1 success / 1 session / 1 credit, acquire a vocabulary set, select its play icon, complete a local Hanzi/meaning Matching session (at least four pairs, Pinyin and audio off), return to Courses and compare learned count and feature brightness. Use three successes for repeat-evidence testing. Restore defaults afterwards. Awards earned under relaxed policy remain earned, so use disposable personal test storage if permanent awards are unwanted.
 
-Verification: source asset identity/path correspondence, CSV references and modified manifest hashes checked during packaging. Rustfmt, compilation, Cargo tests, browser/desktop acceptance, database generation and Docs index regeneration not performed by request.
+Compatibility: dictionary regeneration to schema 7 is required if still using an earlier installed dictionary. Evidence format 1 and older in-progress sessions are not compatible with this format; back up any wanted personal records and use fresh test storage or explicitly reset obsolete learning history and sessions. No automatic deletion, migration or old-format reader is included.
 
-Outstanding: Practice acquired-material source consumption, full Pinyin example display, spatial keyboard navigation, camera frame coalescing, future build-time SVG reconciliation and six-theme runtime acceptance. Editorial review of associations and character grouping needed. No claim of completed production acceptance.
+Verification: static source review, ZIP inventory/CRC checks and unchanged dictionary authoring/atlas files compared with the previous archive. No Rustfmt, Cargo compilation or tests, Tailwind compilation, dictionary generation, Docs regeneration, browser/desktop manual acceptance or performance tests performed. Runtime and compiler issues may remain. Grammar, radical and Pinyin recognition, broader Practice integration, editorial refinement and production visual acceptance remain outstanding.

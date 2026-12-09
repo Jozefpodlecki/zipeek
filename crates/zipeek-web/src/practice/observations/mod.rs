@@ -32,7 +32,9 @@ pub fn reconcile(storage: &Storage, session: &PracticeSession) -> Result<(), Pra
     }
     session.validate()?;
     for step in session.steps.iter().take(session.current) {
-        record_step(storage, session, step)?;
+        if !session.submits_incrementally() || step.learning_time.is_some() {
+            record_step(storage, session, step)?;
+        }
     }
     Ok(())
 }
@@ -50,7 +52,7 @@ pub fn reconcile_progress(
         .checked_sub(1)
         .and_then(|index| session.steps.get(index))
     {
-        if step.outcome.is_some() {
+        if step.outcome.is_some() && (!session.submits_incrementally() || step.learning_time.is_some()) {
             record_step(storage, session, step)?;
         }
     }

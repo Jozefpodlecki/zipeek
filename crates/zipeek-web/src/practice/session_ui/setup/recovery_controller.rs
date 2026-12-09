@@ -23,6 +23,9 @@ impl PartialEq for RecoveryControllerProps {
 
 #[function_component(RecoveryController)]
 pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
+    let storage = crate::platform::storage::use_local_storage();
+    let database = crate::platform::service_hooks::use_database_service();
+    let learning_notifications = crate::shared::notifications::use_notification_bus().learning;
     let blocked_feedback = use_state(|| None::<String>);
     let inventory_result = props.inventory.as_ref();
     let existing = inventory_result
@@ -66,8 +69,13 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
             let store = store.clone();
             let refresh = refresh.clone();
             let blocked_feedback = blocked_feedback.clone();
+            let storage = storage.clone();
+            let database = database.clone();
+            let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
-                match store.discard(&expected).await {
+                match crate::practice::history::discard_saved(
+                    storage, database, &expected, &store, &learning_notifications,
+                ).await {
                     Ok(()) => {
                         blocked_feedback.set(None);
                     }

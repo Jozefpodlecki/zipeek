@@ -77,6 +77,9 @@ fn progress_percent(current: usize, total: usize) -> usize {
 #[function_component(SessionReminder)]
 pub fn session_reminder(props: &SessionReminderProps) -> Html {
     let store = use_practice_session_store();
+    let storage = crate::platform::storage::use_local_storage();
+    let database = crate::platform::service_hooks::use_database_service();
+    let notifications = crate::shared::notifications::use_notification_bus().learning;
     let inventory_snapshot = use_practice_session_inventory();
     let inventory = reminder_inventory(inventory_snapshot.result.as_ref());
     let dismissed = use_state(|| None::<ReminderIdentity>);
@@ -87,6 +90,30 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         props.route.as_ref(),
         Some(Route::LocalPracticeSession { .. })
     );
+    {
+        let pending = inventory.stored.as_ref().filter(|session| {
+            !in_session && session.submits_incrementally() && session.current > 0
+        }).map(|session| (session.id.clone(), session.current));
+        let store = store.clone();
+        let storage = storage.clone();
+        let database = database.clone();
+        let notifications = notifications.clone();
+        let error = error.clone();
+        use_effect_with(pending, move |pending| {
+            if let Some((id, _)) = pending {
+                let id = id.clone();
+                spawn_local(async move {
+                    match crate::practice::flush_saved(
+                        storage, database, &id, &store, &notifications,
+                    ).await {
+                        Ok(_) | Err(PracticeSessionError::NotFound) => error.set(None),
+                        Err(failure) => error.set(Some(format!("Pending learning evidence: {failure}"))),
+                    }
+                });
+            }
+            || ()
+        });
+    }
     if in_session
         || matches!(props.route.as_ref(), Some(Route::PracticeSetup))
         || (current_reminder.is_some() && *dismissed == current_reminder)
@@ -132,8 +159,11 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             let store = store.clone();
             let refresh = refresh.clone();
             let error = error.clone();
+            let storage = storage.clone();
+            let database = database.clone();
+            let notifications = notifications.clone();
             spawn_local(async move {
-                match store.discard(&expected).await {
+                match crate::practice::discard_saved(storage, database, &expected, &store, &notifications).await {
                     Ok(()) => {
                         error.set(None);
                     }

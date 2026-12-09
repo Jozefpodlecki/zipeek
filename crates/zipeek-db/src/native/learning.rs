@@ -5,6 +5,7 @@ use zipeek_pedagogy::learning::{LearningEvent, RecordingError, analysis::ANALYSI
 
 use crate::learning::{
     analysis::{AnalysisCheckpoint, checkpoint_plan, source_revision_plan},
+    material_progress::{self, MaterialProgressRefresh},
     projection,
     queries::LearningQuery,
     recording_plan, schema,
@@ -14,7 +15,7 @@ use crate::word_sets::{
 };
 
 use super::{
-    Connection, DatabaseSession, Error as DuckDbError, Parameters, QueryParameter,
+    Connection, DatabaseSession, Error as DuckDbError, Parameters, QueryParameter, QueryTimer,
     TransactionFailure,
 };
 
@@ -58,15 +59,18 @@ impl<'a> NativeLearningRepository<'a> {
     }
 
     fn execute(&self, sql: &str, values: &[Value]) -> Result<(), LearningStorageError> {
+        let mut timer = QueryTimer::new("personal.learning.write", sql);
         let owned = owned_parameters(values)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
         self.0
             .connection()
             .execute(sql, Parameters::Positional(&borrowed))?;
+        timer.complete(0);
         Ok(())
     }
 
     fn read(&self, sql: &str, values: &[Value]) -> Result<Vec<Value>, LearningStorageError> {
+        let mut timer = QueryTimer::new("personal.learning.read", sql);
         let owned = owned_parameters(values)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
         let json_sql = format!("SELECT to_json(row_value)::VARCHAR FROM ({sql}) row_value");
@@ -81,6 +85,7 @@ impl<'a> NativeLearningRepository<'a> {
                 rows.push(serde_json::from_str(json)?);
             }
         }
+        timer.complete(rows.len());
         Ok(rows)
     }
 
@@ -103,6 +108,26 @@ impl<'a> NativeLearningRepository<'a> {
             self.execute(&source.sql, &source.parameters)?;
             self.execute(&plan.sql, &plan.parameters)
         })
+    }
+
+    pub fn refresh_material_progress(&self, refresh: MaterialProgressRefresh) -> Result<bool, LearningStorageError> {
+        let statements = refresh.statements().map_err(invalid_data)?;
+        let mut published = false;
+        self.transaction(|| {
+            let revision = self.read(material_progress::REVISION, &[])?;
+            let [row] = revision.as_slice() else {
+                return Err(invalid_data("Missing material progress revision"));
+            };
+            if row["revision"].as_u64() != Some(u64::from(refresh.revision)) {
+                return Ok(());
+            }
+            for statement in statements {
+                self.execute(&statement.sql, &statement.parameters)?;
+            }
+            published = true;
+            Ok(())
+        })?;
+        Ok(published)
     }
 
     fn transaction(
@@ -139,6 +164,9 @@ impl<'a> NativeLearningRepository<'a> {
                 let values = projection::project_rows(&item, decode(rows)?, as_of)
                     .map_err(LearningStorageError::Projection)?;
                 self.execute(schema::SAVE_RECOGNITION, &values)?;
+            }
+            for statement in material_progress::dirty_plan(&items) {
+                self.execute(&statement.sql, &statement.parameters)?;
             }
             for items in items.chunks(ANALYSIS_BATCH_ITEMS) {
                 let source = source_revision_plan(items).map_err(invalid_data)?;
@@ -178,6 +206,9 @@ impl<'a> NativeLearningRepository<'a> {
                     projection::project_rows(item, decode(rows)?, event.completed_at.utc_ms)
                         .map_err(LearningStorageError::Projection)?;
                 self.execute(schema::SAVE_RECOGNITION, &values)?;
+            }
+            for statement in material_progress::dirty_plan(&items) {
+                self.execute(&statement.sql, &statement.parameters)?;
             }
             for batch in items.chunks(ANALYSIS_BATCH_ITEMS) {
                 let source = source_revision_plan(batch).map_err(invalid_data)?;

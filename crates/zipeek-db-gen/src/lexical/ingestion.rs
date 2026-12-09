@@ -8,7 +8,6 @@ use std::{
 use zipeek_assets::{inputs::VerifiedInputs, sha256_hex};
 use zipeek_core::cedict::{Record, normalize_pronunciation, parse};
 use zipeek_data_protocol::{Dictionary, LexicalEntry, SourceKind, SourceReference};
-use zipeek_db::native::{Connection, Parameters, QueryParameter};
 
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IngestionSummary {
@@ -500,56 +499,6 @@ fn resolve_references(
         .iter()
         .filter(|record| record.status == "ambiguous")
         .count();
-    Ok(())
-}
-
-pub(super) fn insert_raw(
-    connection: &Connection,
-    records: &[RawRecord],
-) -> Result<(), LexicalImportError> {
-    for chunk in records.chunks(256) {
-        let hashes: Vec<_> = chunk
-            .iter()
-            .map(|record| sha256_hex(record.text.as_bytes()))
-            .collect();
-        let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 5);
-        for (record, hash) in chunk.iter().zip(&hashes) {
-            parameters.extend([
-                &record.snapshot as &dyn QueryParameter,
-                &record.ordinal,
-                &record.line,
-                &record.text,
-                hash,
-            ]);
-        }
-        let sql = crate::bulk::bulk_sql(
-            "INSERT INTO lexical_raw_records (snapshot_id, record_id, source_line_number, raw_content, content_sha256)",
-            5,
-            chunk.len(),
-        );
-        connection
-            .prepare(&sql, true)?
-            .execute(Parameters::Positional(&parameters))?
-            .drain()?;
-        parameters.clear();
-        for record in chunk {
-            parameters.extend([
-                &record.snapshot as &dyn QueryParameter,
-                &record.ordinal,
-                &record.status,
-                &record.entry,
-            ]);
-        }
-        let sql = crate::bulk::bulk_sql(
-            "INSERT INTO lexical_source_resolutions (snapshot_id,record_id,status,entry_id)",
-            4,
-            chunk.len(),
-        );
-        connection
-            .prepare(&sql, true)?
-            .execute(Parameters::Positional(&parameters))?
-            .drain()?;
-    }
     Ok(())
 }
 

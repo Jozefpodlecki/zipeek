@@ -35,7 +35,9 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let hanzi_ready_preview = use_state(|| None::<HanziCompletionPreview>);
     let history_retry = use_state_eq(|| 0_u32);
     let restore_retry = use_state_eq(|| 0_u32);
-    let external_sessions = use_notification_bus().external_sessions;
+    let bus = use_notification_bus();
+    let external_sessions = bus.external_sessions;
+    let learning_notifications = bus.learning;
 
     {
         let session = session.clone();
@@ -81,7 +83,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         session.clone(),
         *history_retry,
         storage.clone(),
-        database,
+        database.clone(),
         store.clone(),
     );
     let generation_epoch =
@@ -155,6 +157,9 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         let store = store.clone();
         let session = session.clone();
         let exit_error = exit_error.clone();
+        let storage = storage.clone();
+        let database = database.clone();
+        let learning_notifications = learning_notifications.clone();
         Callback::from(move |()| {
             let Some(Ok(current)) = &session.snapshot else {
                 return;
@@ -166,8 +171,13 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             let mounted = mounted.clone();
             let session = session.clone();
             let identity = session.operation(&current);
+            let storage = storage.clone();
+            let database = database.clone();
+            let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
-                let result = store.discard(&current).await;
+                let result = crate::practice::history::discard_saved(
+                    storage, database, &current, &store, &learning_notifications,
+                ).await;
                 if !*mounted.borrow() {
                     return;
                 }
@@ -191,7 +201,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let completion = CompletionFeedback {
         replay,
         result: (*history_result).clone(),
-        retry: retry_history,
+        retry: retry_history.clone(),
     };
     let presentation = lifecycle.presentation(desired.as_ref().as_deref());
     let showing_summary = presentation
@@ -263,10 +273,14 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let error = exit_error
         .as_ref()
         .map(|error| AttrValue::from(error.to_string()));
+    let history_error = match &*history_result {
+        Some(Err(error)) if controls => Some(AttrValue::from(error.clone())),
+        _ => None,
+    };
     html! {
         <SessionLayout {progress} {vocabulary} {state} {showing_summary}>
             if controls {
-                <SessionControls {on_pause} {on_discard} {on_finish_endless} {can_finish} {error} />
+                <SessionControls {on_pause} {on_discard} {on_finish_endless} {can_finish} {error} {history_error} on_retry_history={retry_history} />
             }
             <ExerciseTransition
                 {state}

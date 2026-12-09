@@ -65,7 +65,10 @@ async fn build(
     if read_snapshot(connection)? != expected {
         return Err(ArtifactError::LogicalMismatch { stage: "writing" });
     }
+    tracing::info!("Building full-text search index");
+    let started = std::time::Instant::now();
     create(connection)?;
+    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "Full-text search index completed");
     tracing::info!("Checkpointing artifact database");
     session.execute("CHECKPOINT")?;
     session.execute("USE memory")?;
@@ -132,6 +135,7 @@ const BULK_COPY_TABLES: &[&str] = &[
     "word_search_documents",
     "word_search_keys",
     "word_characters",
+    "ambient_characters",
     "parts_of_speech",
 ];
 
@@ -159,24 +163,34 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
             )
             .try_for_each(|table| {
                 tracing::info!(table = *table, "Copying dictionary table");
-                transaction
-                    .execute(&format!(
-                        "INSERT INTO artifact.{table} SELECT * FROM memory.{table}"
-                    ))
-                    .map_err(ArtifactError::from)
+                let started = std::time::Instant::now();
+                transaction.execute(&format!(
+                    "INSERT INTO artifact.{table} SELECT * FROM memory.{table}"
+                ))?;
+                tracing::info!(table = *table, elapsed_ms = started.elapsed().as_millis() as u64,
+                    "Dictionary table copy completed");
+                Ok(())
             })
     })();
     match result {
-        Ok(()) => match transaction.commit() {
-            Ok(()) => Ok(()),
-            Err(source) => rollback_copy(
-                &mut transaction,
-                ArtifactError::Query {
-                    query: "COMMIT".to_owned(),
-                    source,
-                },
-            ),
-        },
+        Ok(()) => {
+            tracing::info!("Committing artifact table copy");
+            let started = std::time::Instant::now();
+            match transaction.commit() {
+                Ok(()) => {
+                    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64,
+                        "Artifact table copy committed");
+                    Ok(())
+                }
+                Err(source) => rollback_copy(
+                    &mut transaction,
+                    ArtifactError::Query {
+                        query: "COMMIT".to_owned(),
+                        source,
+                    },
+                ),
+            }
+        }
         Err(original) => rollback_copy(&mut transaction, original),
     }
 }

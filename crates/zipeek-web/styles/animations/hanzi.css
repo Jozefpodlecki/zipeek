@@ -47,19 +47,6 @@
   .hanzi-direction-motion { stroke-dashoffset: 0; opacity: .5; }
 }
 
-@keyframes hanzi-progress-segment-reveal {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-.hanzi-stroke-replay-fill {
-  transform: scaleX(0);
-  transform-origin: left center;
-  animation: hanzi-progress-segment-reveal var(--hanzi-segment-duration, 650ms) linear var(--hanzi-segment-delay, 0ms) forwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hanzi-stroke-replay-fill { animation-duration: 1ms; animation-delay: 0ms; }
-}
-
 @keyframes hanzi-demo-fade { from { opacity: 1; } to { opacity: 0; } }
 .hanzi-demo-fade { animation: hanzi-demo-fade var(--hanzi-demo-fade-duration, 350ms) ease-out both; }
 @media (prefers-reduced-motion: reduce) { .hanzi-demo-fade { animation-duration: 1ms; } }

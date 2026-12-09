@@ -21,7 +21,7 @@ pub async fn dictionary_failure_retry_and_real_read_only_queries(
         .await?;
     driver.goto(ctx.url("/")).await?;
     driver
-        .query_single("[data-database-state='failed']")
+        .query_single("html[data-database-state='failed']")
         .await?;
     zipeek_e2e::e2e_ensure!(
         driver.find_all_css("[data-home]").await?.is_empty(),
@@ -48,6 +48,10 @@ pub async fn dictionary_failure_retry_and_real_read_only_queries(
         !failure_message.contains("JsValue") && !failure_message.contains("cargo make"),
         "Learner-facing errors must not contain raw browser errors or developer build commands"
     );
+    let retry = driver.find_css("[data-database-retry]").await?;
+    zipeek_e2e::e2e_ensure_eq!(retry.attr("aria-label").await?.as_deref(), Some("Try again"));
+    zipeek_e2e::e2e_ensure!(retry.text().await?.trim().is_empty());
+    zipeek_e2e::e2e_ensure!(driver.find_css("section[aria-labelledby='dictionary-error-title'] img[src='brand/logo.svg']").await?.is_displayed().await?);
     let details = driver
         .find_css("[data-component='technical-details']")
         .await?;

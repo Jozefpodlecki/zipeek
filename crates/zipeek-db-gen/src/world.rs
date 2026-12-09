@@ -17,12 +17,12 @@ pub enum WorldImportError {
     Database(#[from] zipeek_db::native::Error),
     #[error(transparent)]
     Validation(#[from] crate::grammar::GrammarImportError),
-    #[error("World material inventory has empty sets or unresolved vocabulary references")]
+    #[error("World material inventory contains empty sets")]
     InvalidInventory,
-    #[error("Unresolved authored vocabulary readings: {0:?}")]
-    UnresolvedVocabulary(Vec<String>),
-    #[error("Duplicate canonical vocabulary memberships at set:position: {0:?}")]
-    DuplicateVocabulary(Vec<String>),
+    #[error("CC-CEDICT vocabulary assignments are incomplete, duplicated or invalid ({0} violations)")]
+    InvalidVocabularyAssignments(i64),
+    #[error("Resolved CC-CEDICT vocabulary coverage is incomplete ({0} missing entries)")]
+    IncompleteVocabularyCoverage(i64),
 }
 
 struct Source {
@@ -101,9 +101,25 @@ const SOURCES: &[Source] = &[
     },
     Source {
         name: "materials-vocabulary",
-        header: "set_id,position,simplified,pinyin_numeric",
-        types: "{'set_id':'VARCHAR','position':'UINTEGER','simplified':'VARCHAR','pinyin_numeric':'VARCHAR'}",
-        insert: "INSERT INTO material_vocabulary_members (set_id, position, entry_id) SELECT s.set_id, s.position, (SELECT min(e.entry_id) FROM (SELECT id AS entry_id, simplified, pinyin_numeric FROM lexical_entries UNION ALL SELECT entry_id, simplified, pinyin AS pinyin_numeric FROM lexical_forms) e WHERE e.simplified = s.simplified AND e.pinyin_numeric = s.pinyin_numeric) FROM source s ORDER BY s.set_id, s.position",
+        header: "set_id,position,record_id",
+        types: "{'set_id':'VARCHAR','position':'UINTEGER','record_id':'UINTEGER'}",
+        insert: r#"
+INSERT INTO material_vocabulary_members (set_id, position, entry_id)
+WITH candidates AS (
+    SELECT s.set_id, s.position, r.entry_id,
+        row_number() OVER (
+            PARTITION BY r.entry_id
+            ORDER BY CASE WHEN r.status IN ('imported', 'merged') THEN 0 ELSE 1 END,
+                s.set_id, s.position, s.record_id
+        ) AS occurrence
+    FROM source s
+    JOIN lexical_source_resolutions r ON r.record_id = s.record_id
+    JOIN lexical_source_snapshots snap ON snap.id = r.snapshot_id AND snap.kind = 'cc_cedict'
+    WHERE r.entry_id IS NOT NULL
+)
+SELECT set_id, position, entry_id FROM candidates WHERE occurrence = 1
+ORDER BY set_id, position
+"#,
     },
 ];
 
@@ -123,62 +139,48 @@ pub fn import_world(
     import_files(connection, &files)
 }
 
-pub fn validate_vocabulary(
+fn validate_vocabulary_assignments(
     connection: &Connection,
-    inputs: &VerifiedInputs,
+    reader: &str,
 ) -> Result<(), WorldImportError> {
-    let source = inputs
-        .source("materials-vocabulary")
-        .ok_or(WorldImportError::MissingSource("materials-vocabulary"))?;
-    let staged = StagedCsv::new(source.file().bytes())?;
-    let path = staged.escaped_path()?;
-    let query = format!(
-        r#"
-SELECT s.set_id || ':' || s.simplified || ':' || s.pinyin_numeric
-FROM read_csv('{path}', header = true, all_varchar = true) s
-WHERE NOT EXISTS (
-    SELECT 1 FROM (SELECT simplified, pinyin_numeric FROM lexical_entries UNION ALL SELECT simplified, pinyin AS pinyin_numeric FROM lexical_forms) e
-    WHERE e.simplified = s.simplified AND e.pinyin_numeric = s.pinyin_numeric
-)
-ORDER BY s.set_id, CAST(s.position AS UINTEGER)
-"#
-    );
-    let mut result = connection.query(&query, zipeek_db::native::Parameters::None)?;
-    let mut missing = Vec::new();
-    while let Some(chunk) = result.next_chunk()? {
-        let vector = chunk.get_vector_at::<String>(0)?;
-        missing.extend(vector.reader()?.iter().flatten().map(str::to_owned));
-    }
-    if !missing.is_empty() {
-        return Err(WorldImportError::UnresolvedVocabulary(missing));
-    }
-    drop(result);
     let query = format!(r#"
-WITH targets AS (
-    SELECT id AS entry_id, simplified, pinyin_numeric FROM lexical_entries
+WITH assignments AS (SELECT * FROM {reader}), records AS (
+    SELECT r.record_id FROM lexical_source_resolutions r
+    JOIN lexical_source_snapshots snap ON snap.id = r.snapshot_id
+    WHERE snap.kind = 'cc_cedict'
+), violations AS (
+    SELECT 1 FROM assignments a
+    LEFT JOIN material_sets m ON m.id = a.set_id AND m.kind = 'vocabulary'
+    LEFT JOIN records r ON r.record_id = a.record_id
+    WHERE m.id IS NULL OR r.record_id IS NULL OR a.position IS NULL OR a.position = 0
     UNION ALL
-    SELECT entry_id, simplified, pinyin AS pinyin_numeric FROM lexical_forms
-), resolved AS (
-    SELECT s.set_id, CAST(s.position AS UINTEGER) AS position,
-        (SELECT min(e.entry_id) FROM targets e
-         WHERE e.simplified = s.simplified AND e.pinyin_numeric = s.pinyin_numeric) AS entry_id
-    FROM read_csv('{path}', header = true, all_varchar = true) s
-), ranked AS (
-    SELECT set_id, position, row_number() OVER (PARTITION BY set_id, entry_id ORDER BY position) AS occurrence
-    FROM resolved
+    SELECT 1 FROM assignments GROUP BY record_id HAVING count(*) > 1
+    UNION ALL
+    SELECT 1 FROM assignments GROUP BY set_id, position HAVING count(*) > 1
+    UNION ALL
+    SELECT 1 FROM records r
+    WHERE NOT EXISTS (SELECT 1 FROM assignments a WHERE a.record_id = r.record_id)
 )
-SELECT set_id || ':' || position
-FROM ranked
-WHERE occurrence > 1
-ORDER BY set_id, position
+SELECT count(*) FROM violations
 "#);
-    let mut result = connection.query(&query, zipeek_db::native::Parameters::None)?;
-    let mut duplicates = Vec::new();
-    while let Some(chunk) = result.next_chunk()? {
-        let vector = chunk.get_vector_at::<String>(0)?;
-        duplicates.extend(vector.reader()?.iter().flatten().map(str::to_owned));
+    let violations = crate::grammar::count(connection, &query)?;
+    if violations != 0 {
+        return Err(WorldImportError::InvalidVocabularyAssignments(violations));
     }
-    if !duplicates.is_empty() { return Err(WorldImportError::DuplicateVocabulary(duplicates)); }
+    Ok(())
+}
+
+fn validate_vocabulary_coverage(connection: &Connection) -> Result<(), WorldImportError> {
+    let missing = crate::grammar::count(connection, r#"
+SELECT count(DISTINCT r.entry_id)
+FROM lexical_source_resolutions r
+JOIN lexical_source_snapshots snap ON snap.id = r.snapshot_id
+WHERE snap.kind = 'cc_cedict' AND r.entry_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM material_vocabulary_members m WHERE m.entry_id = r.entry_id)
+"#)?;
+    if missing != 0 {
+        return Err(WorldImportError::IncompleteVocabularyCoverage(missing));
+    }
     Ok(())
 }
 
@@ -202,6 +204,8 @@ fn import_files(connection: &Connection, files: &[&[u8]]) -> Result<(), WorldImp
         if !text.lines().skip(1).any(|line| !line.trim().is_empty()) {
             continue;
         }
+        let started = std::time::Instant::now();
+        tracing::info!(source = source.name, bytes = bytes.len(), "World source import started");
         let staged = StagedCsv::new(bytes)?;
         let path = staged.escaped_path()?;
         let reader = format!(
@@ -213,16 +217,46 @@ fn import_files(connection: &Connection, files: &[&[u8]]) -> Result<(), WorldImp
         } else {
             reader.replace(", force_not_null = ['description']", "")
         };
+        if source.name == "materials-vocabulary" {
+            validate_vocabulary_assignments(connection, &reader)?;
+        }
         transaction.execute(
             &source
                 .insert
                 .replace("FROM source", &format!("FROM {reader}")),
         )?;
+        if source.name == "materials-vocabulary" {
+            validate_vocabulary_coverage(connection)?;
+        }
+        tracing::info!(source = source.name, elapsed_ms = started.elapsed().as_millis() as u64,
+            "World source import completed");
     }
     if crate::grammar::count(connection, zipeek_db::world::EMPTY_SETS)? != 0 {
         return Err(WorldImportError::InvalidInventory);
     }
+    let started = std::time::Instant::now();
+    tracing::info!("Building material member lookup");
+    transaction.execute(&format!(
+        "INSERT INTO material_member_lookup (domain, item_id, set_id) \
+         SELECT CASE WHEN kind = 'character' THEN 'hanzi' ELSE kind END, material_id, set_id \
+         FROM ({}) membership",
+        zipeek_db::world::MEMBERSHIP
+    ))?;
+    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "Material member lookup completed");
+    let started = std::time::Instant::now();
+    tracing::info!("Building material progress manifest");
+    transaction.execute(r#"
+INSERT INTO material_progress_manifest (set_id, total_items, membership_fingerprint)
+SELECT set_id, count(*)::UINTEGER,
+    sha256(string_agg(sha256(domain || ':' || item_id), '' ORDER BY domain, item_id))
+FROM material_member_lookup
+GROUP BY set_id
+"#)?;
+    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "Material progress manifest completed");
+    tracing::info!("Committing world inventory transaction");
+    let started = std::time::Instant::now();
     transaction.commit()?;
+    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "World inventory transaction committed");
     Ok(())
 }
 

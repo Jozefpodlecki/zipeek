@@ -119,6 +119,7 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
     let preferences = use_preferences_service();
     let notifications = use_notification_bus();
     let database = use_database_service();
+    let materials = crate::courses::use_material_repository();
     let window = use_browser_window();
     let document = use_browser_document();
     let simulator = use_context::<SimulatorTaskContext>();
@@ -133,7 +134,9 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
         let state = state.clone();
         use_state(move || {
             Rc::new(AnalysisCoordinator::new(
-                LearningHistoryRepository::new(database),
+                LearningHistoryRepository::new(database.clone()),
+                materials,
+                database,
                 window,
                 document,
                 Callback::from(move |value| state.set(value)),

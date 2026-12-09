@@ -30,20 +30,16 @@ LEFT JOIN (
 "#;
 
 pub const HANZI: &str = r#"
-EXISTS (
-    SELECT 1
-    FROM word_search_keys AS k
-    WHERE k.word_id = w.id
-      AND (contains(k.simplified, ?) OR contains(k.traditional, ?))
+w.id IN (
+    SELECT k.word_id FROM word_search_keys AS k
+    WHERE contains(k.simplified, ?) OR contains(k.traditional, ?)
 )
 "#;
 
 pub const PINYIN: &str = r#"
-EXISTS (
-    SELECT 1
-    FROM word_search_keys AS k
-    WHERE k.word_id = w.id
-      AND (
+w.id IN (
+    SELECT k.word_id FROM word_search_keys AS k
+    WHERE (
           (? <> '' AND contains(k.pinyin_plain, ?))
           OR (? <> '' AND contains(k.pinyin_numeric, ?))
       )
@@ -51,37 +47,27 @@ EXISTS (
 "#;
 
 pub const ENGLISH: &str = r#"
-(relevance.score IS NOT NULL OR EXISTS (
-    SELECT 1
+(relevance.score IS NOT NULL OR w.id IN (
+    SELECT s.entry_id
     FROM lexical_senses AS s
     JOIN lexical_glosses AS g ON g.sense_id = s.id
-    WHERE s.entry_id = w.id
-      AND contains(lower(g.gloss), lower(?))
+    WHERE contains(lower(g.gloss), lower(?))
 ))
-"#;
-
-pub const HSK: &str = r#"
-CASE ?
-    WHEN 'hsk2' THEN w.hsk2_level
-    WHEN 'hsk3' THEN w.hsk3_level
-END = ?
 "#;
 
 pub const ENGLISH_RANK: &str = r#"
 CASE
-    WHEN EXISTS (
-        SELECT 1
+    WHEN w.id IN (
+        SELECT s.entry_id
         FROM lexical_senses AS s
         JOIN lexical_glosses AS g ON g.sense_id = s.id
-        WHERE s.entry_id = w.id
-          AND lower(trim(g.gloss)) = lower(?)
+        WHERE lower(trim(g.gloss)) = lower(?)
     ) THEN 0
-    WHEN EXISTS (
-        SELECT 1
+    WHEN w.id IN (
+        SELECT s.entry_id
         FROM lexical_senses AS s
         JOIN lexical_glosses AS g ON g.sense_id = s.id
-        WHERE s.entry_id = w.id
-          AND starts_with(lower(trim(g.gloss)), lower(?))
+        WHERE starts_with(lower(trim(g.gloss)), lower(?))
     ) THEN 1
     ELSE 2
 END
@@ -90,11 +76,9 @@ END
 pub const HANZI_RANK: &str = r#"
 CASE
     WHEN w.simplified = ? OR w.traditional = ? THEN 0
-    WHEN EXISTS (
-        SELECT 1
-        FROM word_search_keys AS k
-        WHERE k.word_id = w.id
-          AND (k.simplified = ? OR k.traditional = ?)
+    WHEN w.id IN (
+        SELECT k.word_id FROM word_search_keys AS k
+        WHERE k.simplified = ? OR k.traditional = ?
     ) THEN 1
     ELSE 2
 END

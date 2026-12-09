@@ -13203,6 +13203,7 @@ dependencies = [
  "opus-pure",
  "postcard",
  "serde_json",
+ "sha2 0.11.3",
  "shine-rs",
  "symphonia",
  "tokio",

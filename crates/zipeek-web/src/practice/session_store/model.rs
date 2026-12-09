@@ -37,7 +37,6 @@ pub struct MatchingConfiguration {
     pub formats: Vec<String>,
     pub reverse_matching: bool,
     pub pair_count: u8,
-    pub ai_generated: bool,
     pub show_pinyin: bool,
     pub play_hanzi_audio: bool,
 }
@@ -48,7 +47,6 @@ impl Default for MatchingConfiguration {
             formats: vec!["hanzi-eng".to_owned()],
             reverse_matching: false,
             pair_count: 4,
-            ai_generated: false,
             show_pinyin: true,
             play_hanzi_audio: false,
         }
@@ -241,6 +239,7 @@ pub struct PracticeStep {
     pub outcome: Option<ExerciseOutcome>,
     pub started_at: Option<DateTime<Utc>>,
     pub finished_at: Option<DateTime<Utc>>,
+    pub learning_time: Option<zipeek_pedagogy::learning::LearningTime>,
     pub generated_instance: Option<String>,
     pub generation_attempt: u32,
     #[serde(default)]
@@ -281,6 +280,8 @@ pub struct PracticeSession {
     pub scheduling_seed: u64,
     #[serde(default)]
     pub matching_mistake_tolerance: u8,
+    pub recognition_policy: zipeek_pedagogy::RecognitionPolicy,
+    pub evidence_submission: crate::settings::EvidenceSubmission,
 
     pub completed_at: Option<DateTime<Utc>>,
     pub steps: Vec<PracticeStep>,

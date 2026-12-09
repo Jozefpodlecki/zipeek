@@ -183,7 +183,7 @@ pub fn history_calendar_sql(
     Ok(format!(
         r#"
 SELECT CAST(e.local_day AS VARCHAR) AS day,
-       count(*) FILTER (WHERE e.kind = 'practice')::INTEGER AS practice,
+       count(DISTINCT e.practice_session_id) FILTER (WHERE e.kind = 'practice')::INTEGER AS practice,
        count(*) FILTER (WHERE e.kind = 'game')::INTEGER AS games,
        count(*) FILTER (WHERE e.kind = 'study_set')::INTEGER AS study_sets
 FROM events e

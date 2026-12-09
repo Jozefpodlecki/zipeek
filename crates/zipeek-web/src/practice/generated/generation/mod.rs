@@ -1,6 +1,5 @@
 mod error;
 mod image;
-mod matching;
 mod narrative;
 mod phrase;
 mod request;
@@ -45,16 +44,6 @@ async fn generate(
     }
     let kind = GenerationKind::try_from(request.exercise_id)?;
     let mut generated = match kind {
-        GenerationKind::Matching => matching::generate(
-            ai,
-            &config.url,
-            &config.model,
-            services.practice,
-            request.matching_pairs,
-            trace,
-        )
-        .await
-        .map_err(GenerationError::Workflow)?,
         GenerationKind::StoryBuilder
         | GenerationKind::ReadingComprehension
         | GenerationKind::ConversationPractice

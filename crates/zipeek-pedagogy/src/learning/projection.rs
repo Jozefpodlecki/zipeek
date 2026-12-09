@@ -7,7 +7,7 @@ use crate::{
     SessionEvidence, project_recognition,
 };
 
-pub const PROJECTION_VERSION: u16 = 1;
+pub const PROJECTION_VERSION: u16 = 4;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ItemProgress {
@@ -95,7 +95,7 @@ pub fn recognition_events(events: &[LearningEvent]) -> Vec<RecognitionEvent<Lear
                     attempt_id: format!("{}:{index}", attempt.id.0),
                     character: item.clone(),
                     session: SessionEvidence {
-                        session_id: event.id.0.clone(),
+                        session_id: event.logical_session_id().0.clone(),
                         completed: true,
                     },
                     occurred_at_utc_ms: time.utc_ms,
@@ -103,8 +103,9 @@ pub fn recognition_events(events: &[LearningEvent]) -> Vec<RecognitionEvent<Lear
                     timezone_offset_minutes: time.offset_minutes,
                     local_date: time.local_date.clone(),
                     mistake_allowance: MistakeAllowance::Strict,
+                    policy: event.recognition_policy,
                     evaluator_id: attempt.exercise_id.clone(),
-                    assessment_version: "learning-evidence-1".into(),
+                    assessment_version: "learning-evidence-4".into(),
                     correct: observation.verdict == ExerciseVerdict::Correct
                         && observation.mistakes == 0,
                     assisted: observation.assisted

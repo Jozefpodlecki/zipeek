@@ -16,6 +16,8 @@ pub struct SessionControlsProps {
     pub on_finish_endless: Callback<MouseEvent>,
     pub can_finish: bool,
     pub error: Option<AttrValue>,
+    pub history_error: Option<AttrValue>,
+    pub on_retry_history: Callback<MouseEvent>,
 }
 
 #[function_component(SessionControls)]
@@ -55,7 +57,15 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
     };
     html! {
         <>
-            <div class="absolute left-3 right-3 top-3 z-40 flex items-center justify-end" data-practice-session-controls="">
+            <div class="absolute left-3 right-3 top-3 z-40 flex items-center justify-end gap-2" data-practice-session-controls="">
+                if let Some(error) = &props.history_error {
+                    <button type="button" title={format!("Retry saving learning evidence: {error}")}
+                        aria-label="Retry saving learning evidence" data-practice-history-retry=""
+                        onclick={props.on_retry_history.clone()}
+                        class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-danger hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="19px" height="19px" />
+                    </button>
+                }
                 <button type="button" title="Leave practice" aria-label="Leave practice"
                     data-practice-exit="" onclick={on_exit}
                     class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">

@@ -43,6 +43,10 @@ This is a Practice **source eligibility requirement**, not a minimum size for cr
 
 The proposed `/stats` route reports per-word/Hanzi evidence transparently: qualifying encounters, distinct sessions, distinct active days, per-skill measured/needs-evidence/needs-review status, category and HSK association, and relevant grammar points. Expose why an item is not proficient; do not show only an unexplained percentage. A character's observed skill state and a word's observed skill state must remain distinguishable. Current does not implement this route or its durable backing ledger.
 
+## R818 WIP recognition and acquired vocabulary
+
+The configurable recognition policy and current evidence eligibility are described in [pedagogy](../../dictionary-data/schema/pedagogy.md). A learned item for map illumination means earned recognition, not complete multi-skill proficiency. The acquired vocabulary source reuses the existing local session host, and recognition is awarded only through committed completed-session or incremental completed-round evidence. Current source verification does not establish compiler or runtime acceptance.
+
 ## Material acquisition and grammar evidence
 
 [Courses](../courses/unified-world.md) discovers and acquires database-backed material sets. Ownership does not certify grammar knowledge, complete a course or reveal a proficiency mosaic. Practice and independently assessed evidence retain their own responsibilities. Draft teaching examples do not establish official HSK syllabus coverage or assessment validity.
@@ -57,6 +61,14 @@ Use an injected clock interface for both domain computation and timestamp genera
 
 Tests must cover seven distinct dates, ten capped scored encounters over at least three sessions, all four skill categories, session replay, duplicates, failure-driven regression, disabled recording, successful durable saves, failed writes, cross-session reload, and Stats reading the same persisted facts. Test both the boundary just before eligibility and the first genuinely eligible state. When per-skill success thresholds remain undecided, test *eligibility evidence* and a clearly pending overall status, not a fabricated proficiency pass.
 
+## R818 WIP incremental submission and recovery
+
+Fixed sessions snapshot the global evidence submission preference when launched. The default records the full completed session; the alternative records each completed round. Endless sessions always record completed rounds incrementally. Local saved-session progress captures each eligible round's time before persisting, and remains recoverable until its pending evidence is submitted. History must be enabled when an incremental round is completed and at submission. Rounds completed while recording is disabled are not retroactively included in the incremental history.
+
+Each round has a stable event ID formed from the session ID and round ordinal, with one attempt and an explicit logical Practice session ID. Existing personal DB commits and the Practice Web Lock serialize submission and discard. Missing rounds are retried on progress, restoration, leaving the Practice route, or explicit retry; successful commits notify the existing pedagogical coordinator. Completion and discard flush pending eligible rounds before removing a saved incremental session. If recording is disabled with eligible rounds still pending, no new DB write occurs and the recoverable record is retained until consent is restored. No evidence is sent to an AI service.
+
+Recognition and statistical session counts group by the logical session ID. One qualifying success per item per logical session remains mandatory. History detail currently lists incrementally recorded rounds individually. Evidence and recognition projection format 4 and material projection version 3 require a rebuilt worker and fresh compatible personal test data. Learning events persist the logical Practice session identity in `practice_session_id`; current personal storage must include that indexed column. Dictionary schema 8 is required by the application. The existing 1,000-step Endless storage ceiling remains. Native regression coverage is authored but unexecuted; browser/WASM acceptance remains pending.
+
 ## Open decisions (only these remain policy-dependent)
 
 - The maximum qualifying encounters for one identity in one session; counting of immediate retries and partial answers.
@@ -68,7 +80,7 @@ Do not convert these unresolved details into undocumented hard-coded defaults.
 
 ## Hanzi recognition award versus vocabulary proficiency
 
-The separate [Hanzi recognition acquisition contract](../../dictionary-data/schema/pedagogy.md) is approved for future Dragon Progression: ten valid correct recognitions in at least three completed sessions per qualifying day, at most four credits per session, over seven consecutive dates separated by at least 24 elapsed hours; a per-day 0/1/2 mistake allowance defaults to zero. A failed day resets that acquisition streak, and a successful day locks when it qualifies. Earlier specification passages above describe the pre-existing the historical source vocabulary and full multi-skill proficiency design; they must not be used as the Hanzi Dragon awarding algorithm. Recognition acquisition is a distinct historical milestone, not proof of listening, speech, writing or sentence-use proficiency. The the historical source engine is in-memory only and is not integrated into production event capture or `/stats`.
+The separate [Hanzi recognition acquisition contract](../../dictionary-data/schema/pedagogy.md) is approved for future Dragon Progression: ten valid correct recognitions in at least three completed sessions per qualifying day, at most one qualifying success per item per session (the ten successes therefore require ten separate sessions), over seven consecutive dates separated by at least 24 elapsed hours; a per-day 0/1/2 mistake allowance defaults to zero. A failed day resets that acquisition streak, and a successful day locks when it qualifies. Earlier specification passages above describe the pre-existing the historical source vocabulary and full multi-skill proficiency design; they must not be used as the Hanzi Dragon awarding algorithm. Recognition acquisition is a distinct historical milestone, not proof of listening, speech, writing or sentence-use proficiency. The the historical source engine is in-memory only and is not integrated into production event capture or `/stats`.
 
 ## Approved 2026-11-17 grammar observation window
 

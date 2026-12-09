@@ -49,6 +49,12 @@ use super::history_query::{history_calendar_sql, history_page_sql};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "query", rename_all = "snake_case")]
 pub enum LearningQuery {
+    PracticeRoundEvents { session_id: String },
+    MaterialProgressState,
+    MaterialProgressRows,
+    MaterialProgressDirty { offset: u32 },
+    MaterialProgressLearned { offset: u32 },
+    MaterialProgressCounts { members: Vec<super::material_progress::ProgressMember> },
     Membership {
         items: Vec<zipeek_pedagogy::learning::LearningItem>,
     },
@@ -132,7 +138,22 @@ pub struct QueryPlan {
 
 impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
+        use super::material_progress as progress;
         match self {
+            Self::PracticeRoundEvents { session_id } => {
+                if session_id.is_empty() || session_id.len() > 160 {
+                    return Err("Invalid Practice session identity".into());
+                }
+                return Ok(QueryPlan {
+                    sql: "SELECT event_id FROM learning_events WHERE event_id >= ? AND event_id < ? AND kind='practice' AND practice_session_id = ? ORDER BY event_id".into(),
+                    parameters: vec![json!(format!("{session_id}/round/")), json!(format!("{session_id}/round0")), json!(session_id)],
+                });
+            }
+            Self::MaterialProgressState => return Ok(QueryPlan { sql: progress::STATE.into(), parameters: vec![] }),
+            Self::MaterialProgressRows => return Ok(QueryPlan { sql: progress::READ.into(), parameters: vec![] }),
+            Self::MaterialProgressDirty { offset } => return Ok(QueryPlan { sql: progress::DIRTY.into(), parameters: vec![json!(progress::DIRTY_PAGE_SIZE), json!(offset)] }),
+            Self::MaterialProgressLearned { offset } => return Ok(QueryPlan { sql: progress::LEARNED.into(), parameters: vec![json!(progress::MEMBER_BATCH_SIZE), json!(offset)] }),
+            Self::MaterialProgressCounts { members } => return progress::count_plan(members),
             Self::VerificationRows { entity, event_ids, after } => {
                 if *entity == AuditEntity::Recognition
                     || event_ids.is_empty()
@@ -203,6 +224,9 @@ WITH reporting_period AS (
 )
 "#;
         let query = match self {
+            Self::PracticeRoundEvents { .. } => unreachable!("Practice round queries have their own plan"),
+            Self::MaterialProgressState | Self::MaterialProgressRows | Self::MaterialProgressDirty { .. }
+            | Self::MaterialProgressLearned { .. } | Self::MaterialProgressCounts { .. } => unreachable!("material progress queries have their own plans"),
             Self::Membership {items} => {
                 if items.len()>20_000 || items.iter().any(|item|!item.valid()){return Err("Invalid course membership".into());}
                 if items.is_empty(){"SELECT 0::INTEGER AS total,0::INTEGER AS encountered,0::INTEGER AS practised,0::INTEGER AS recognized".into()}else{
@@ -231,22 +255,25 @@ WITH reporting_period AS (
                 parameters.extend([json!(as_of_ms),json!(domain),json!(offset)]);
                 format!("SELECT domain,item_id,stage,acquired,needs_review,last_qualified_day,current_correct,projected_at_ms::DOUBLE AS projected_at_ms, CASE WHEN NOT acquired AND last_qualified_day IS NOT NULL AND CAST(FLOOR((? + timezone_offset_minutes * 60000.0) / 86400000.0) AS BIGINT) > date_diff('day', DATE '1970-01-01',CAST(last_qualified_day AS DATE))+1 THEN true ELSE false END AS interrupted FROM learning_recognition WHERE domain=? ORDER BY item_id LIMIT {PAGE_SIZE} OFFSET ?")
             }
-            Self::Overview { .. } => "SELECT (SELECT count(*)::INTEGER FROM events WHERE kind='practice') AS sessions, (SELECT count(*)::INTEGER FROM attempts) AS attempts, (SELECT count(*)::INTEGER FROM attempts WHERE assessed) AS assessed, (SELECT count(*)::INTEGER FROM attempts WHERE correct) AS correct, (SELECT count(*)::INTEGER FROM (SELECT local_day FROM events UNION SELECT local_day FROM attempts) AS active_dates) AS active_days, (SELECT count(*)::INTEGER FROM events WHERE kind='game') AS games, (SELECT count(*)::INTEGER FROM events WHERE kind='study_set') AS study_sets, (SELECT count(DISTINCT (domain,item_id))::INTEGER FROM observations) AS items".into(),
+            Self::Overview { .. } => "SELECT (SELECT count(DISTINCT practice_session_id)::INTEGER FROM events WHERE kind='practice') AS sessions, (SELECT count(*)::INTEGER FROM attempts) AS attempts, (SELECT count(*)::INTEGER FROM attempts WHERE assessed) AS assessed, (SELECT count(*)::INTEGER FROM attempts WHERE correct) AS correct, (SELECT count(*)::INTEGER FROM (SELECT local_day FROM events UNION SELECT local_day FROM attempts) AS active_dates) AS active_days, (SELECT count(*)::INTEGER FROM events WHERE kind='game') AS games, (SELECT count(*)::INTEGER FROM events WHERE kind='study_set') AS study_sets, (SELECT count(DISTINCT (domain,item_id))::INTEGER FROM observations) AS items".into(),
             Self::Activity { .. } => r#"
-SELECT
-    CAST(d.local_day AS VARCHAR) AS day,
-    (SELECT count(*)::INTEGER FROM events e WHERE e.local_day = d.local_day) AS events,
-    (SELECT count(*)::INTEGER FROM events e WHERE e.local_day = d.local_day AND kind = 'practice') AS sessions,
-    (SELECT count(*)::INTEGER FROM events e WHERE e.local_day = d.local_day AND kind = 'game') AS games,
-    (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day = d.local_day) AS attempts,
-    (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day = d.local_day AND assessed) AS assessed,
-    (SELECT count(*)::INTEGER FROM attempts a WHERE a.local_day = d.local_day AND correct) AS correct
-FROM (
-    SELECT local_day FROM events
-    UNION
-    SELECT local_day FROM attempts
-) AS d
-ORDER BY d.local_day
+, event_days AS (
+    SELECT local_day, count(*)::INTEGER AS events,
+           count(DISTINCT practice_session_id) FILTER (WHERE kind = 'practice')::INTEGER AS sessions,
+           count(*) FILTER (WHERE kind = 'game')::INTEGER AS games
+    FROM events GROUP BY local_day
+), attempt_days AS (
+    SELECT local_day, count(*)::INTEGER AS attempts,
+           count(*) FILTER (WHERE assessed)::INTEGER AS assessed,
+           count(*) FILTER (WHERE correct)::INTEGER AS correct
+    FROM attempts GROUP BY local_day
+)
+SELECT CAST(coalesce(e.local_day, a.local_day) AS VARCHAR) AS day,
+       coalesce(e.events, 0) AS events, coalesce(e.sessions, 0) AS sessions,
+       coalesce(e.games, 0) AS games, coalesce(a.attempts, 0) AS attempts,
+       coalesce(a.assessed, 0) AS assessed, coalesce(a.correct, 0) AS correct
+FROM event_days e FULL OUTER JOIN attempt_days a ON e.local_day = a.local_day
+ORDER BY day
 "#.into(),
             Self::Exercises { .. } => "SELECT exercise_id AS name, count(*)::INTEGER AS attempts, count(*) FILTER (WHERE assessed)::INTEGER AS assessed, count(*) FILTER (WHERE correct)::INTEGER AS correct FROM attempts GROUP BY exercise_id ORDER BY attempts DESC, name".into(),
             Self::Skills { .. } => "SELECT capability AS name, count(*)::INTEGER AS observations, count(*) FILTER (WHERE correct)::INTEGER AS correct, count(DISTINCT (domain,item_id))::INTEGER AS items FROM observations GROUP BY capability ORDER BY observations DESC, name".into(),

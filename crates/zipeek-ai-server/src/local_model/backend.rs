@@ -502,7 +502,6 @@ mod tests {
             GenerationFormat::SentencePair,
             GenerationFormat::SentenceTransformation,
             GenerationFormat::TranslationEvaluation,
-            GenerationFormat::Matching,
             GenerationFormat::StoryBuilder,
             GenerationFormat::StorySentences,
             GenerationFormat::ReadingComprehension,
@@ -528,7 +527,7 @@ mod tests {
     fn incomplete_generation_and_invalid_json_never_emit_complete() {
         for (format, reason, content) in [
             (GenerationFormat::Text, "length", "partial"),
-            (GenerationFormat::Matching, "stop", "{}"),
+            (GenerationFormat::StorySentences, "stop", "{}"),
             (GenerationFormat::Text, "stop", "<think>unfinished"),
         ] {
             let mut output = Output {

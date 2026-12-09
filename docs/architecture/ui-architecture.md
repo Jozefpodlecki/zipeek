@@ -136,7 +136,7 @@ Workspace route entrance uses opacity-only motion to avoid translated layout ove
 
 ## Shared presentation inventory
 
-Existing `zipeek-ui` owns configuration sections/fields/option groups, status notices and stroke progress. `zipeek-web/src/shared/ui` owns confirmation dialogs, drawers, input, loader, scroller and feedback (empty/error/inline error and technical details). Extend these owners before adding generic controls; game components cannot depend on the web crate. Candidate extraction of icon controls and segmented outcomes requires a separate adoption and accessibility check. No shared UI API changes in this checkpoint.
+Existing `zipeek-ui` owns configuration sections/fields/option groups, status notices and stroke progress. `zipeek-web/src/shared/ui` owns confirmation dialogs, drawers, input, loader, scroller and feedback (empty/error/inline error and technical details). The shared browser `ConfigRangeField` owns the Simulator and recognition-policy slider track, thumb, exact-value control and typed callback; browser-native spinner chrome is hidden using Tailwind variants, while native input semantics retain keyboard accessibility. Simulator retains its existing adapter, icon mapping and diagnostic selectors. Extend these owners before adding generic controls; game components cannot depend on the web crate. Candidate extraction of icon controls and segmented outcomes requires a separate adoption and accessibility check. No shared UI API changes in this checkpoint.
 
 ### Theme cursor tokens
 

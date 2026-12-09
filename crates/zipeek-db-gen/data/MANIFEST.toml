@@ -175,40 +175,40 @@ notices = []
 [[inputs]]
 name = "materials-radicals"
 path = "materials/radicals.csv"
-size_bytes = 5595
-sha256 = "0faaa863bcb5541b1de7c045fcc9594b62ae8b5a7611835f30759a9439f492c2"
+size_bytes = 5613
+sha256 = "15f7a4be48a4645c3b3b5f8d9c54fb72efca403f200391f1adbd01203a5bd32a"
 source_release = "Zipeek authored material inventory R818"
 notices = []
 
 [[inputs]]
 name = "materials-sets"
 path = "materials/sets.csv"
-size_bytes = 45943
-sha256 = "96f241c9c80103b87bf229dc2ad8c37bb39b3922e3330cbcee7fde22c560e1cb"
+size_bytes = 58422
+sha256 = "a71e20d57a38ab4e2fa5b7e208948baf2f1dac08d139d85a419b7978a46666cb"
 source_release = "Zipeek authored material inventory R818"
 notices = []
 
 [[inputs]]
 name = "materials-vocabulary"
 path = "materials/vocabulary.csv"
-size_bytes = 425452
-sha256 = "bd8a0b84e96a2985c56530e3dd4e9411be8b0b99f9357330037280e0c0db3343"
+size_bytes = 3134249
+sha256 = "23b23234148ffd7443e838f06119fb70b0e2279e7fc4f6906ecb8dbddf5216d9"
 source_release = "Zipeek authored material inventory R818"
 notices = []
 
 [[inputs]]
 name = "world-feature-sets"
 path = "world/feature_sets.csv"
-size_bytes = 14845
-sha256 = "5c5fc7a2cd030aa7e35a5144daafa573fd03b162d09c4e8a962681f01b814c08"
+size_bytes = 18251
+sha256 = "667ee567347b3b9124b3a8671a49ce069604e94b69a9d391922118ece6b368ea"
 source_release = "Zipeek authored material inventory R818"
 notices = []
 
 [[inputs]]
 name = "world-features"
 path = "world/features.csv"
-size_bytes = 23547
-sha256 = "d86e5dc59c28e2ecdbc3935745cde5fdf2d78d7a44b6bd6369dd7ca5af873827"
+size_bytes = 23467
+sha256 = "90bf938fa4b7a3f18dbb7c6197ebcb553809913abf35bcd78962f04eb179f410"
 source_release = "Zipeek authored material inventory R818"
 notices = []
 

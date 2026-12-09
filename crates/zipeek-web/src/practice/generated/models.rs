@@ -3,11 +3,10 @@ use zipeek_ai_protocol::parse_sentence_for_vocabulary;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use thiserror::Error;
-use zipeek_ai_protocol::{Sentence, SentenceVocabulary, matching::validate_matching_words};
+use zipeek_ai_protocol::{Sentence, SentenceVocabulary};
 use zipeek_exercises::translation::TranslationDirection;
 use zipeek_exercises::{
     ai_narrative::{ConversationPractice, DialogueResponse, ReadingComprehension, StoryBuilder},
-    local_quiz::QuizWord,
 };
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -20,9 +19,6 @@ pub struct GeneratedImageChoice {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum GeneratedInstance {
-    Matching {
-        words: Vec<QuizWord>,
-    },
     StoryBuilder {
         content: StoryBuilder,
     },
@@ -61,8 +57,6 @@ pub enum GeneratedInstanceError {
     InvalidStructure(#[source] serde_json::Error),
     #[error("Generated narrative is invalid: {0}")]
     InvalidNarrative(String),
-    #[error("Generated matching exercise is invalid: {0}")]
-    InvalidMatching(String),
     #[error("Generated sentence vocabulary is invalid: {0}")]
     InvalidVocabulary(String),
     #[error("Generated sentence has an invalid direction")]
@@ -104,9 +98,6 @@ impl GeneratedInstance {
                 content.validate_playable().map_err(|message| {
                     GeneratedInstanceError::InvalidNarrative(message.to_owned())
                 })?;
-            }
-            (Self::Matching { words }, "matching") => {
-                validate_matching_words(words).map_err(GeneratedInstanceError::InvalidMatching)?;
             }
             (Self::SentenceTransformation { content }, "sentence-transformation") => {
                 content

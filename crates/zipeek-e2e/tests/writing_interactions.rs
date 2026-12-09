@@ -80,6 +80,43 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
     Ok(())
 }
 
+async fn standalone_replay_preserves_progress(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/write-hanzi").await?;
+    driver.query_single(writing::SEARCH).await?.send_keys("你好").await?;
+    driver
+        .query_wait_first(
+            "#write-hanzi-suggestions button[data-word-id]",
+            Duration::from_secs(15),
+            Duration::from_millis(100),
+        )
+        .await?
+        .click()
+        .await?;
+    zipeek_e2e::e2e_ensure_eq!(writing::assessment_phase(driver).await?, "ready");
+    let selector = "[data-hanzi-training-progress] [role='progressbar']";
+    let bar = driver.query_single(selector).await?;
+    let before = bar.attr("aria-valuenow").await?;
+    let maximum = bar.attr("aria-valuemax").await?;
+    zipeek_e2e::e2e_ensure!(before.is_some());
+    zipeek_e2e::e2e_ensure!(maximum.is_some());
+    driver.click(writing::HANZI_REPLAY).await?;
+    driver.query_single("[data-hanzi-replay]").await?;
+    let during = driver.query_single(selector).await?;
+    zipeek_e2e::e2e_ensure_eq!(during.attr("aria-valuenow").await?, before.clone());
+    zipeek_e2e::e2e_ensure_eq!(during.attr("aria-valuemax").await?, maximum.clone());
+    zipeek_e2e::e2e_ensure!(
+        driver.find_all_css("[data-hanzi-training-progress] [data-stroke-state='replay']").await?.is_empty(),
+        "Demonstration must never replace assessed stroke segments"
+    );
+    writing::wait_for_replay_to_finish(driver).await?;
+    let after = driver.query_single(selector).await?;
+    zipeek_e2e::e2e_ensure_eq!(after.attr("aria-valuenow").await?, before);
+    zipeek_e2e::e2e_ensure_eq!(after.attr("aria-valuemax").await?, maximum);
+    ctx.checkpoint("standalone-writing-stable-progress").await?;
+    Ok(())
+}
+
 async fn writing_layout_uses_responsive_tailwind(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     driver.set_window_rect(0, 0, 1280, 800).await?;
@@ -621,6 +658,9 @@ async fn writing_interactions() -> HarnessResult<()> {
             "writing-search-without-word-sets",
             writing_search_is_available_without_word_sets,
         )
+        .await?;
+    harness
+        .run("standalone-writing-stable-progress", standalone_replay_preserves_progress)
         .await?;
     harness
         .run(

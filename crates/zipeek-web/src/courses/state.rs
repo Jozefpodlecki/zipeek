@@ -8,9 +8,12 @@ use zipeek_core::material::{
 pub struct WorldState {
     pub inventory: Option<Result<WorldInventory, String>>,
     pub selection: Option<WorldFeatureId>,
+    pub set_page: u32,
     pub details: Option<Result<Vec<MaterialSet>, String>>,
     pub acquisitions: Option<Result<BTreeSet<MaterialSetId>, String>>,
     pub acquiring: BTreeSet<MaterialSetId>,
+    pub progress: Option<Vec<zipeek_db::learning::material_progress::MaterialProgress>>,
+    pub progress_error: Option<String>,
     pub acquisition_error: Option<String>,
     epoch: u64,
 }
@@ -24,8 +27,10 @@ pub struct WorldInventory {
 
 pub enum WorldAction {
     Loading,
+    ResetProgress,
+    Progress(Result<Vec<zipeek_db::learning::material_progress::MaterialProgress>, String>),
     Inventory(Result<WorldInventory, String>),
-    Select(u64, Option<WorldFeatureId>),
+    Select(u64, Option<WorldFeatureId>, u32),
     Details(u64, Result<Vec<MaterialSet>, String>),
     Acquisitions(Result<BTreeSet<MaterialSetId>, String>),
     Acquiring(MaterialSetId),
@@ -39,10 +44,22 @@ impl Reducible for WorldState {
         let mut next = (*self).clone();
         match action {
             WorldAction::Loading => next.inventory = None,
+            WorldAction::ResetProgress => {
+                next.progress = None;
+                next.progress_error = None;
+            }
+            WorldAction::Progress(result) => match result {
+                Ok(rows) => {
+                    next.progress = Some(rows);
+                    next.progress_error = None;
+                }
+                Err(error) => next.progress_error = Some(error),
+            },
             WorldAction::Inventory(result) => next.inventory = Some(result),
-            WorldAction::Select(epoch, feature) => {
+            WorldAction::Select(epoch, feature, page) => {
                 next.epoch = epoch;
                 next.selection = feature;
+                next.set_page = page;
                 next.details = None;
                 next.acquisition_error = None;
             }

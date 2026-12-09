@@ -79,12 +79,12 @@ impl BrowseQuery {
         }
         if let Some(level) = criteria.hsk {
             let system = match level.system() {
-                HskSystem::Hsk2 => "hsk2",
-                HskSystem::Hsk3 => "hsk3",
+                HskSystem::Hsk2 => "w.hsk2_level = ?",
+                HskSystem::Hsk3 => "w.hsk3_level = ?",
             };
             query.filter(SqlFragment::new(
-                sql::HSK,
-                [json!(system), json!(level.as_i32())],
+                system,
+                [json!(level.as_i32())],
             ));
         }
         Self::entry_type(query, criteria.entry_type);

@@ -7,6 +7,7 @@ use zipeek_pedagogy::learning::{LearningEvent, analysis::ANALYSIS_BATCH_ITEMS};
 use crate::PracticeOutcomeSummary;
 use crate::learning::{
     analysis::{AnalysisCheckpoint, checkpoint_plan, source_revision_plan},
+    material_progress::{self, MaterialProgressRefresh},
     projection::{affected_items, project_rows},
     queries::LearningQuery,
     recording_plan, schema,
@@ -58,6 +59,43 @@ impl PersonalLearningHistory {
                 session.finish(result).await
             })
             .await
+    }
+
+    pub async fn refresh_material_progress(&self, refresh: MaterialProgressRefresh) -> Result<bool, DbError> {
+        let statements = refresh.statements().map_err(PersonalHistoryError::Validation)?;
+        let database = self.database.clone();
+        self.lock.run(move || async move {
+            let mut session = database.connect().await?;
+            let result = async {
+                initialize(session.connection()).await?;
+                let mut transaction = session.begin_transaction().await?;
+                let operation = async {
+                    let raw = transaction.connection().query(material_progress::REVISION).await
+                        .map_err(|error| js_error("Reading material progress revision", error))?;
+                    #[derive(Deserialize)]
+                    struct Revision { revision: u32 }
+                    let rows: Vec<Revision> = decode_rows(raw)?;
+                    let [row] = rows.as_slice() else {
+                        return Err(PersonalHistoryError::Validation("Missing material progress revision".into()).into());
+                    };
+                    if row.revision != refresh.revision {
+                        return Ok(false);
+                    }
+                    for statement in statements {
+                        transaction.connection().execute_prepared(
+                            &statement.sql, &parameters(&statement.parameters)?, "Saving material progress",
+                        ).await?;
+                    }
+                    Ok(true)
+                }.await;
+                let published = transaction.complete(operation).await?;
+                if published {
+                    checkpoint(session.connection(), "Checkpointing material progress").await?;
+                }
+                Ok(published)
+            }.await;
+            session.finish(result).await
+        }).await
     }
 
     pub async fn save_analysis_checkpoints(
@@ -753,6 +791,7 @@ async fn import_learning_batch(
             progress(completed, total);
         }
         let items = affected.into_iter().map(|(item, _)| item).collect::<Vec<_>>();
+        mark_material_dirty(transaction.connection(), &items).await?;
         for items in items.chunks(ANALYSIS_BATCH_ITEMS) {
             let source = source_revision_plan(items).map_err(PersonalHistoryError::Validation)?;
             transaction.connection().execute_prepared(
@@ -824,12 +863,25 @@ async fn update_recognition(
             )
             .await?;
     }
+    mark_material_dirty(connection, &items).await?;
     for batch in items.chunks(ANALYSIS_BATCH_ITEMS) {
         let source = source_revision_plan(batch).map_err(PersonalHistoryError::Validation)?;
         let params = parameters(&source.parameters)?;
         connection
             .execute_prepared(&source.sql, &params, "Updating recognition source revision")
             .await?;
+    }
+    Ok(())
+}
+
+async fn mark_material_dirty(
+    connection: &DbConnection,
+    items: &[zipeek_pedagogy::learning::LearningItem],
+) -> Result<(), DbError> {
+    for statement in material_progress::dirty_plan(items) {
+        connection.execute_prepared(
+            &statement.sql, &parameters(&statement.parameters)?, "Invalidating material progress",
+        ).await?;
     }
     Ok(())
 }

@@ -1,4 +1,5 @@
 mod grammar;
+mod progress;
 mod world;
 
 pub use grammar::*;

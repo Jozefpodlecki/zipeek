@@ -51,6 +51,10 @@ pub enum Request {
     ImportSimulationBatch(Vec<HistoryRow>, oneshot::Sender<Result<(), String>>),
     ReadHistory(oneshot::Sender<Result<Vec<HistoryRow>, String>>),
     LearningQuery(LearningQuery, oneshot::Sender<Result<Vec<Value>, String>>),
+    RefreshMaterialProgress(
+        zipeek_db::learning::material_progress::MaterialProgressRefresh,
+        oneshot::Sender<Result<bool, String>>,
+    ),
     SaveAnalysisCheckpoints(Vec<AnalysisCheckpoint>, oneshot::Sender<Result<(), String>>),
     EraseHistory(oneshot::Sender<Result<(), String>>),
     EraseLearningProgress(oneshot::Sender<Result<(), String>>),
@@ -220,6 +224,19 @@ pub fn worker(
                     NativeLearningRepository::new(connection)
                         .query(query)
                         .map_err(|error| error.to_string())
+                });
+                let _ = reply.send(result);
+            }
+            Request::RefreshMaterialProgress(refresh, reply) => {
+                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                    let published = NativeLearningRepository::new(connection)
+                        .refresh_material_progress(refresh)
+                        .map_err(|error| error.to_string())?;
+                    if published {
+                        connection.execute("CHECKPOINT personal", Parameters::None)
+                            .map_err(|error| error.to_string())?;
+                    }
+                    Ok(published)
                 });
                 let _ = reply.send(result);
             }

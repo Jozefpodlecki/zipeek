@@ -522,16 +522,17 @@ impl ScenarioBuilder {
                 .filter(|attempt| attempt.qualifying_recognition)
                 .count();
             self.failed_attempts += attempts.iter().filter(|attempt| !attempt.correct).count();
-            let minute_offset = if slot == 2 {
-                20
-            } else {
-                self.rng.bound(60) as i64
+            let (time_band, minute_offset) = match slot {
+                0 | 3..=5 => (0, self.rng.bound(60) as i64),
+                1 | 6..=7 => (1, self.rng.bound(60) as i64),
+                2 => (2, 20),
+                _ => (2, ((slot - 8) * 10) as i64),
             };
             self.sessions.push(SimulatedSession {
                 completed_at: self.earliest
                     + Duration::days(day as i64)
                     + Duration::hours(
-                        8 + i64::from(self.configuration.session_spacing_hours) * slot as i64,
+                        8 + i64::from(self.configuration.session_spacing_hours) * time_band,
                     )
                     + Duration::minutes(minute_offset),
                 activity: SimulatedActivity::Practice(attempts),

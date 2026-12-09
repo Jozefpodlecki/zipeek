@@ -130,11 +130,36 @@ impl PracticeSessionStore {
             .await
     }
 
-    pub async fn discard(&self, expected: &PracticeSession) -> Result<(), PracticeSessionError> {
+    pub async fn submit_saved<T, F, Fut>(&self, id: &str, submit: F) -> Result<T, PracticeSessionError>
+    where
+        T: 'static,
+        F: FnOnce(PracticeSession) -> Fut + 'static,
+        Fut: Future<Output = Result<T, PracticeSessionError>> + 'static,
+    {
+        let store = self.clone();
+        let id = id.to_owned();
+        self.locked(move || async move {
+            let saved = store.load(&id)?;
+            submit(saved).await
+        }).await
+    }
+
+    pub async fn discard_after<F, Fut>(&self, expected: &PracticeSession, submit: F) -> Result<(), PracticeSessionError>
+    where
+        F: FnOnce(PracticeSession) -> Fut + 'static,
+        Fut: Future<Output = Result<(), PracticeSessionError>> + 'static,
+    {
         let store = self.clone();
         let expected = expected.clone();
-        self.locked(move || async move { store.discard_locked(&expected) })
-            .await
+        self.locked(move || async move {
+            let stored = store.load(&expected.id)?;
+            if stored != expected {
+                return Err(PracticeSessionError::OutOfDate);
+            }
+            submit(stored).await?;
+            store.ensure_current()?;
+            store.discard_locked(&expected)
+        }).await
     }
 
     pub async fn clear_invalid_sessions(&self) -> Result<usize, PracticeSessionError> {
@@ -224,10 +249,20 @@ impl PracticeSessionStore {
         let id = id.to_owned();
         self.locked(move || async move {
             let mut session = store.load(&id)?;
+            let previous_current = session.current;
             if operation(&mut session)? {
                 match kind {
                     MutationKind::Save => store.save_locked(&session)?,
-                    MutationKind::Progress => store.record_progress_locked(&session)?,
+                    MutationKind::Progress => {
+                        if session.submits_incrementally() && session.current > previous_current {
+                            crate::practice::history::capture_incremental_rounds(
+                                &store.storage,
+                                &mut session,
+                                previous_current,
+                            )?;
+                        }
+                        store.record_progress_locked(&session)?;
+                    }
                 }
             } else if matches!(kind, MutationKind::Progress) {
                 store.reconcile_observations(&session)?;
@@ -344,6 +379,11 @@ impl PracticeSessionStore {
         let stored = self.load(&session.id)?;
         if stored.revision.checked_add(1) != Some(session.revision)
             || stored.sentences != session.sentences
+            || stored.recognition_policy != session.recognition_policy
+            || stored.evidence_submission != session.evidence_submission
+            || stored.session_mode != session.session_mode
+            || session.current < stored.current
+            || session.steps.get(..stored.current) != stored.steps.get(..stored.current)
         {
             return Err(PracticeSessionError::OutOfDate);
         }

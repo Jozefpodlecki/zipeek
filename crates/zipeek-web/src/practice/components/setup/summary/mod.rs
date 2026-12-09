@@ -85,6 +85,7 @@ fn format_label(variant: ExerciseVariant) -> &'static str {
 
 fn vocabulary_label(source: &VocabularySource) -> String {
     match source {
+        VocabularySource::AcquiredSet(_) => "Acquired vocabulary".to_owned(),
         VocabularySource::RecallReview => "Recall review".to_owned(),
         VocabularySource::PersonalSet { reference } => format!("Word Set {reference}"),
         VocabularySource::Dictionary(filters) => {

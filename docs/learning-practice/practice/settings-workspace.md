@@ -55,3 +55,7 @@ R600 is source-only until Rust/WASM and browser accessibility tests pass.
 ## Recording preference versus assessed knowledge
 
 The `learning_history_enabled` setting is a default-off preference to save completed Practice outcomes to personal DuckDB/OPFS. It is **not** a proficiency engine switch. A successful diagnostic worker health probe only confirms a reachable worker, not evidence ingestion, persisted assessment or active mastery. Recording status is refreshed through same-tab `zipeek-recording-change` and cross-tab `storage` events in the R596 source review, pending current browser verification. Backup/Restore, Delete and technical worker diagnostics are distinct settings responsibilities. The proposed R608 [Knowledge Points](../pedagogy/knowledge-points.md) model requires a dedicated policy/reset contract and durable validated evidence; it is not enabled by the recording toggle.
+
+## R818 WIP submission preference
+
+Learning → Progression uses the shared segmented configuration control for Learning evidence submission: On session completion (default) or After each round. It affects new fixed-length Practice sessions only; Endless always submits incrementally. The separate learning-history recording preference still controls whether evidence may be persisted. Recognition policy and the one-success-per-item-per-session rule are unchanged.

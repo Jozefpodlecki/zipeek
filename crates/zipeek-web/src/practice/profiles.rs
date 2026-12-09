@@ -28,6 +28,7 @@ pub struct PracticeProfile {
     pub advanced: bool,
     exercises: Vec<String>,
     personal_set: Option<String>,
+    acquired_set: Option<zipeek_core::material::MaterialSetId>,
     #[serde(default)]
     recall_review: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -57,7 +58,7 @@ impl PracticeProfile {
             return Err("Profile name must contain 1–64 printable characters".to_owned());
         }
         let (personal_set, hsk, categories, parts_of_speech) = match &draft.vocabulary {
-            VocabularySource::RecallReview => (None, vec![], vec![], vec![]),
+            VocabularySource::RecallReview | VocabularySource::AcquiredSet(_) => (None, vec![], vec![], vec![]),
             VocabularySource::PersonalSet { reference } => {
                 (Some(reference.clone()), vec![], vec![], vec![])
             }
@@ -77,6 +78,7 @@ impl PracticeProfile {
             advanced,
             exercises: draft.exercise_ids.iter().cloned().collect(),
             personal_set,
+            acquired_set: match &draft.vocabulary { VocabularySource::AcquiredSet(id) => Some(id.clone()), _ => None },
             recall_review: matches!(draft.vocabulary, VocabularySource::RecallReview),
             sentence_source: match &draft.sentence_source {
                 SentenceSource::GeneratedFromVocabulary => None,
@@ -128,7 +130,7 @@ impl PracticeProfile {
             }
         }
         draft.vocabulary = if self.recall_review {
-            if self.personal_set.is_some()
+            if self.personal_set.is_some() || self.acquired_set.is_some()
                 || !self.hsk.is_empty()
                 || !self.categories.is_empty()
                 || !self.parts_of_speech.is_empty()
@@ -136,6 +138,11 @@ impl PracticeProfile {
                 return Err("Saved review profile has conflicting vocabulary sources".to_owned());
             }
             VocabularySource::RecallReview
+        } else if let Some(id) = &self.acquired_set {
+            if self.personal_set.is_some() || !self.hsk.is_empty() || !self.categories.is_empty() || !self.parts_of_speech.is_empty() {
+                return Err("Saved profile has conflicting vocabulary sources".into());
+            }
+            VocabularySource::AcquiredSet(id.clone())
         } else if let Some(reference) = &self.personal_set {
             if reference.parse::<WordSetId>().is_err() {
                 return Err("Saved profile references an invalid Word Set".to_owned());

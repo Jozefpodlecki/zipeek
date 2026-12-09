@@ -271,6 +271,8 @@ mod tests {
         let cases = [
             ("../outside", false),
             ("target/output.rs", false),
+            ("crates/zipeek-app/.tmp/duckdb_temp_44296_0_owner", false),
+            ("crates/zipeek-app/duckdb_temp_44296_0_storage_DEFAULT-0.tmp", false),
             ("src/link.rs", true),
         ];
         for (name, is_symlink) in cases {

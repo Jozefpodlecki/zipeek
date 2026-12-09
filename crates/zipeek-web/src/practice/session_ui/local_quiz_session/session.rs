@@ -23,6 +23,7 @@ pub struct LocalQuizSessionProps {
     pub reverse_matching: bool,
     pub matching_mistake_tolerance: u8,
     pub show_pinyin: bool,
+    pub recognition_eligible: bool,
     pub play_hanzi_audio: bool,
     #[prop_or_default]
     pub on_ready_change: Option<Callback<bool>>,
@@ -112,10 +113,11 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         let interaction = interaction.clone();
         let mode = props.mode;
         let matching_mistake_tolerance = props.matching_mistake_tolerance;
+        let recognition_eligible = props.recognition_eligible;
         Callback::from(move |_: MouseEvent| {
             let question = round.as_ref();
             let Some(assessment) =
-                assessment::evaluate(question, &interaction, mode, matching_mistake_tolerance)
+                assessment::evaluate(question, &interaction, mode, matching_mistake_tolerance, recognition_eligible)
             else {
                 return;
             };

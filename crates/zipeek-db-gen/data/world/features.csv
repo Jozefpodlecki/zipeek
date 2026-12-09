@@ -1,16 +1,16 @@
 id,region_id,title,display_order
 landmark-upper-maple-crown-leaf,northeast,Upper Maple Crown Leaf,1
 landmark-detail-maple-015,northeast,Upper maple leaf,2
-landmark-reserve-east-summit-slope,northeast,East Summit Slope,3
-landmark-reserve-east-ridge-tip,northeast,East Ridge Tip,4
+landmark-east-summit-slope,northeast,East Summit Slope,3
+landmark-east-ridge-tip,northeast,East Ridge Tip,4
 landmark-reassigned-002,northeast,Maple Leaf 02,5
-landmark-reserve-north-ridge,north,North Ridge,6
+landmark-north-ridge,north,North Ridge,6
 landmark-mountain-pagoda,northeast,Mountain Pagoda,7
 landmark-detail-cloud-014,northeast,"Cloud · 1358, 53",8
 landmark-northwest-cloud,northwest,Northwest Cloud,9
 landmark-cliff-shrine,north,Cliff Shrine,10
 landmark-detail-cloud-008,north,"Cloud · 684, 58",11
-landmark-reserve-upper-cloud-tail,northwest,Upper Cloud Tail,12
+landmark-upper-cloud-tail,northwest,Upper Cloud Tail,12
 landmark-cliff-pine,northwest,Cliff Pine,13
 landmark-central-peak,north,Central Peak,14
 landmark-reassigned-001,northeast,Maple Leaf 01,15
@@ -178,7 +178,7 @@ landmark-rock-05,lake,Rock 5,176
 landmark-detail-wisteria-065,east,"Wisteria · 1418, 450",177
 landmark-east-lakeside-leaf-spray,east,East Lakeside Leaf Spray,178
 landmark-detail-shrub-068,east,"Shrub · 1288, 466",179
-landmark-reserve-north-lake-reeds,lake,North Lake Reeds,180
+landmark-north-lake-reeds,lake,North Lake Reeds,180
 landmark-detail-shrub-055,lake,"Shrub · 847, 473",181
 landmark-detail-rock-067,east,"Rock · 1345, 483",182
 landmark-west-academy-wing,west,West Academy Wing,183
@@ -250,7 +250,7 @@ landmark-maple-grotto-stairs,east,Maple Grotto Stairs,248
 landmark-detail-bamboo-077,east,"Bamboo · 1511, 660",249
 landmark-central-east-bank-leaf-fan,east,Central East Bank Leaf Fan,250
 landmark-detail-rock-119,lake,"Rock · 662, 661",251
-landmark-reserve-eastern-waterline,east,Eastern Waterline,252
+landmark-eastern-waterline,east,Eastern Waterline,252
 landmark-detail-plant-118,lake,"Plant · 616, 676",253
 landmark-detail-rock-109,west,"Rock · 340, 671",254
 landmark-market-north-shop,west,Market North Shop,255
@@ -361,7 +361,7 @@ landmark-lotus-10,south,Lotus 10,359
 landmark-foreground-peony-leaf-central-east,southwest,Foreground Peony Leaf Central East,360
 landmark-foreground-peony-stem-east,south,Foreground Peony Stem East,361
 landmark-foreground-peony-leaf-east-wing,south,Foreground Peony Leaf East Wing,362
-landmark-reserve-lower-water-current,south,Lower Water Current,363
+landmark-lower-water-current,south,Lower Water Current,363
 landmark-bottom-right-stairs,southeast,Bottom Right Stairs,364
 landmark-lantern-09,south,Lantern 9,365
 landmark-detail-person-098,southwest,"Person · 213, 954",366
@@ -369,16 +369,16 @@ landmark-foreground-peony-leaf-central-west-heart,southwest,Foreground Peony Lea
 landmark-foreground-peony-leaf-central-west,southwest,Foreground Peony Leaf Central West,368
 landmark-east-foreground-leaf-fan,southeast,East Foreground Leaf Fan,369
 landmark-foreground-peony-leaf-east-heart,south,Foreground Peony Leaf East Heart,370
-landmark-reserve-southern-lake-ripple,south,Southern Lake Ripple,371
+landmark-southern-lake-ripple,south,Southern Lake Ripple,371
 landmark-east-foreground-pink-blossom,southeast,East Foreground Pink Blossom,372
 landmark-foreground-peony-stem-central,southwest,Foreground Peony Stem Central,373
-landmark-reserve-lower-lake-ripple,south,Lower Lake Ripple,374
+landmark-lower-lake-ripple,south,Lower Lake Ripple,374
 landmark-detail-rock-095,southwest,"Rock · 342, 973",375
 landmark-foreground-wisteria,southwest,Foreground Wisteria,376
 landmark-detail-blossom-087,southeast,"Blossom · 1187, 976",377
 landmark-detail-rock-093,south,"Rock · 629, 970",378
 landmark-detail-bamboo-084,southeast,"Bamboo · 1477, 978",379
-landmark-reserve-south-lake-ripple,south,South Lake Ripple,380
+landmark-south-lake-ripple,south,South Lake Ripple,380
 landmark-foreground-lake-rail,south,Foreground Lake Rail,381
 landmark-detail-blossom-086,southeast,"Blossom · 1244, 988",382
 landmark-detail-blossom-088,southeast,"Blossom · 1134, 998",383

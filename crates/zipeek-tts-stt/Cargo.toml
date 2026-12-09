@@ -23,3 +23,4 @@ opus-pure = "=0.2.3"
 shine-rs = "=0.1.5"
 serde_json = { workspace = true }
 
+sha2 = { workspace = true }
