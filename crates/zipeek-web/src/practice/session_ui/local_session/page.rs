@@ -1,3 +1,4 @@
+use crate::practice::history::discard_saved;
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -175,9 +176,9 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             let database = database.clone();
             let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
-                let result = crate::practice::history::discard_saved(
-                    storage, database, &current, &store, &learning_notifications,
-                ).await;
+                let result =
+                    discard_saved(storage, database, &current, &store, &learning_notifications)
+                        .await;
                 if !*mounted.borrow() {
                     return;
                 }

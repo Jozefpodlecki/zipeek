@@ -15,12 +15,11 @@ pub enum InputKind {
 
 impl InputKind {
     pub fn from_browser(value: RecognitionInputKind) -> Self {
-        use zipeek_browser::recognition_workspace::RecognitionInputKind as BrowserKind;
         match value {
-            BrowserKind::Empty => Self::Empty,
-            BrowserKind::Drawing => Self::Drawing,
-            BrowserKind::Image => Self::Image,
-            BrowserKind::Mixed => Self::Mixed,
+            RecognitionInputKind::Empty => Self::Empty,
+            RecognitionInputKind::Drawing => Self::Drawing,
+            RecognitionInputKind::Image => Self::Image,
+            RecognitionInputKind::Mixed => Self::Mixed,
         }
     }
 

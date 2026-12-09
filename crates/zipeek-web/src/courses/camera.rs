@@ -83,7 +83,10 @@ impl Camera {
     }
 
     pub fn fit(&mut self) {
-        *self = Self { fit: true, ..Self::default() };
+        *self = Self {
+            fit: true,
+            ..Self::default()
+        };
     }
 
     pub fn pan(&mut self, viewport: Viewport, dx: f64, dy: f64) {
@@ -117,14 +120,23 @@ impl Camera {
         let Some(viewport) = Viewport::read(host) else {
             return;
         };
-        let Some(svg) = host.cast::<Element>().and_then(|element| element.first_element_child()) else {
+        let Some(svg) = host
+            .cast::<Element>()
+            .and_then(|element| element.first_element_child())
+        else {
             return;
         };
         self.constrain(viewport);
         let scale = self.scale(viewport);
         let width = viewport.width / scale;
         let height = viewport.height / scale;
-        let view_box = format!("{} {} {} {}", self.center_x - width / 2.0, self.center_y - height / 2.0, width, height);
+        let view_box = format!(
+            "{} {} {} {}",
+            self.center_x - width / 2.0,
+            self.center_y - height / 2.0,
+            width,
+            height
+        );
         if svg.get_attribute("viewBox").as_deref() != Some(view_box.as_str()) {
             if let Err(error) = svg.set_attribute("viewBox", &view_box) {
                 log::warn!("Could not update world camera: {error:?}");

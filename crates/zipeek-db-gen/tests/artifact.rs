@@ -32,7 +32,7 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
     .await?;
     assert_eq!(
         first.rows,
-        include_str!("../../zipeek-data-compiler/data/001.jsonl")
+        include_str!("fixtures/canonical-regression.jsonl")
             .lines()
             .count()
     );
@@ -147,7 +147,7 @@ async fn quoted_output_paths_are_sql_literals_and_missing_databases_are_not_crea
     .await?;
     assert_eq!(
         verify_database(&output.join("hanzi.duckdb"))?.rows.len(),
-        include_str!("../../zipeek-data-compiler/data/001.jsonl")
+        include_str!("fixtures/canonical-regression.jsonl")
             .lines()
             .count()
     );

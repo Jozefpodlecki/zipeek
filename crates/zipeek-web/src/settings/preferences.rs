@@ -1,26 +1,22 @@
-use crate::platform::image_generation::DEFAULT_URL;
-use crate::platform::image_generation::validate_api_url;
+use crate::app::DrawerDestination;
+use crate::platform::image_generation::{DEFAULT_URL, validate_api_url};
 use crate::platform::storage::StorageGeneration;
 use crate::speech::{SttProvider, TtsProvider};
+use yew::prelude::Classes;
+use zipeek_pedagogy::RecognitionPolicy;
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use web_sys::Storage;
 use zipeek_exercises::practice_draft::HskBand;
 
-use crate::appearance::AppearanceSettings;
-use crate::appearance::CharacterSize;
-use crate::appearance::Density;
-use crate::appearance::HanziFont;
-use crate::appearance::Preset;
+use crate::appearance::{AppearanceSettings, CharacterSize, Density, HanziFont, Preset};
 
 pub const KEY: &str = "zipeek.preferences.v1";
 
-/// Persistent default for NEW dictionary Practice sessions. Existing sessions own their snapshot.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HskPreferences {
-    /// 2 = HSK 2.0, 3 = HSK 3.0, 0 = Mixed.
     pub standard: u8,
     pub bands: Vec<(u8, u8)>,
 }
@@ -70,7 +66,6 @@ impl HskPreferences {
             return;
         }
         if self.bands.contains(&key) {
-            // Do not leave the preference with no levels.
             if self.selected_bands().len() == 1 {
                 return;
             }
@@ -82,8 +77,6 @@ impl HskPreferences {
     }
 }
 
-/// Playback speed for Hanzi Writer guides, stroke replay, and assistance.
-/// This affects presentation only, not handwriting recognition or assessment.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HanziAnimationSpeed {
@@ -118,7 +111,6 @@ impl HanziAnimationSpeed {
             .map(|(speed, _)| *speed)
     }
 
-    /// One stroke's full replay interval, including the short pause between strokes.
     pub const fn stroke_interval_ms(self) -> usize {
         match self {
             Self::Slow => 1200,
@@ -215,14 +207,14 @@ pub struct ExerciseTypography {
 }
 
 impl ExerciseTypography {
-    pub fn prompt(self) -> yew::prelude::Classes {
+    pub fn prompt(self) -> Classes {
         yew::classes!(
             self.size.prompt_class(),
             self.spacing.class(),
             "leading-relaxed"
         )
     }
-    pub fn tile(self) -> yew::prelude::Classes {
+    pub fn tile(self) -> Classes {
         yew::classes!(
             self.size.tile_class(),
             self.spacing.class(),
@@ -278,13 +270,13 @@ pub struct Preferences {
     pub exercise_hanzi_spacing: ExerciseHanziSpacing,
     pub ambient_practice_vocabulary: bool,
     pub matching_mistake_tolerance: u8,
-    pub recognition_policy: zipeek_pedagogy::RecognitionPolicy,
+    pub recognition_policy: RecognitionPolicy,
     pub evidence_submission: EvidenceSubmission,
     pub hanzi_animation_speed: HanziAnimationSpeed,
     pub learning_history_enabled: bool,
     pub review_focus: ReviewFocus,
     pub hidden_drawer_items: Vec<String>,
-    pub drawer_order: Vec<crate::app::DrawerDestination>,
+    pub drawer_order: Vec<DrawerDestination>,
     pub hsk_defaults: HskPreferences,
     pub learning_target: Option<(u8, u8)>,
     pub image_server_url: Option<String>,
@@ -465,7 +457,7 @@ impl PreferencesService {
         self.update(|settings| settings.evidence_submission = value)
     }
 
-    pub fn set_recognition_policy(&self, policy: zipeek_pedagogy::RecognitionPolicy) -> Result<(), String> {
+    pub fn set_recognition_policy(&self, policy: RecognitionPolicy) -> Result<(), String> {
         if !policy.valid() {
             return Err("Invalid recognition policy".to_owned());
         }

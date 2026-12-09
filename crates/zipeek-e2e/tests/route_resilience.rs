@@ -8,10 +8,7 @@ async fn direct_deep_links_survive_reload(ctx: ScenarioContext) -> HarnessResult
         ("/#/browse", "[data-component='browse-page']"),
         ("/#/word-sets", "[data-component='word-sets-page']"),
         ("/#/settings", "[data-component='settings-page']"),
-        (
-            "/#/courses",
-            "[data-component='courses-world']",
-        ),
+        ("/#/courses", "[data-component='courses-world']"),
         ("/#/games/cloud-match", "[data-component='cloud-match']"),
         ("/#/practice", "[data-practice-setup]"),
     ];

@@ -1,3 +1,4 @@
+use crate::platform::database::hooks::use_dictionary;
 mod ambient;
 mod composition;
 mod stroke_model;
@@ -20,7 +21,7 @@ impl HanziRepository {
 
 #[yew::hook]
 pub fn use_hanzi_repository() -> HanziRepository {
-    let dictionary = crate::platform::database::hooks::use_dictionary();
+    let dictionary = use_dictionary();
     let database = dictionary
         .database()
         .expect("HanziRepository requires a ready DatabaseBoundary");

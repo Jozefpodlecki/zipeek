@@ -116,9 +116,13 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         let recognition_eligible = props.recognition_eligible;
         Callback::from(move |_: MouseEvent| {
             let question = round.as_ref();
-            let Some(assessment) =
-                assessment::evaluate(question, &interaction, mode, matching_mistake_tolerance, recognition_eligible)
-            else {
+            let Some(assessment) = assessment::evaluate(
+                question,
+                &interaction,
+                mode,
+                matching_mistake_tolerance,
+                recognition_eligible,
+            ) else {
                 return;
             };
             on_assessed.emit(assessment);

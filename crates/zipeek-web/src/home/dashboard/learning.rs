@@ -1,6 +1,7 @@
 use super::controller::{HomeLearningState, use_home_learning};
 use crate::app::{Route, use_required_navigator};
 use crate::statistics::{AnalysisState, LearningSummary, use_pedagogy_analysis};
+use crate::word_sets::MIN_PRACTICE_WORDS;
 use std::collections::HashMap;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -139,7 +140,7 @@ fn learning_summary(
                     <h3 class="text-sm font-medium">{"Review your learning"}</h3>
                     <p class="text-xs text-muted">{review_hint.unwrap_or("Inspect recorded mistakes and recognition gaps in Statistics.").to_owned()}</p>
                 </div>
-                if review_count >= crate::word_sets::MIN_PRACTICE_WORDS {
+                if review_count >= MIN_PRACTICE_WORDS {
                     <button type="button" class={ACTION} onclick={open_review}>{"Practice recall review"}</button>
                 }
                 <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-1 text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">{"View evidence"}<Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15px" height="15px" /></Link<Route>>

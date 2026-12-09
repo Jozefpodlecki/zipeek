@@ -73,7 +73,8 @@ mod tests {
     fn acquisition_is_idempotent_and_does_not_write_learning_evidence()
     -> Result<(), Box<dyn std::error::Error>> {
         let database = super::super::GeneratorDatabase::open()?;
-        super::super::learning::NativeLearningRepository::new(database.connection()).initialize()?;
+        super::super::learning::NativeLearningRepository::new(database.connection())
+            .initialize()?;
         let store = NativeMaterialAcquisitions::new(database.connection());
         assert!(store.execute(AcquisitionOperation::List)?.is_empty());
         let set_id = "shared-material".parse()?;
@@ -87,21 +88,42 @@ mod tests {
             Parameters::None,
         )?;
         let chunk = result.next_chunk()?.ok_or("Missing evidence count")?;
-        assert_eq!(chunk.get_vector_at::<i64>(0)?.reader()?.iter().next().flatten().copied(), Some(0));
+        assert_eq!(
+            chunk
+                .get_vector_at::<i64>(0)?
+                .reader()?
+                .iter()
+                .next()
+                .flatten()
+                .copied(),
+            Some(0)
+        );
         Ok(())
     }
 
     #[test]
-    fn acquisition_survives_checkpoint_detach_and_reopen() -> Result<(), Box<dyn std::error::Error>> {
+    fn acquisition_survives_checkpoint_detach_and_reopen() -> Result<(), Box<dyn std::error::Error>>
+    {
         let database = super::super::GeneratorDatabase::open()?;
-        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_nanos();
-        let path = std::env::temp_dir().join(format!("zipeek-acquisition-{}-{nonce}.duckdb", std::process::id()));
-        let escaped = path.to_string_lossy().replace('\\', "/").replace('\'', "''");
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "zipeek-acquisition-{}-{nonce}.duckdb",
+            std::process::id()
+        ));
+        let escaped = path
+            .to_string_lossy()
+            .replace('\\', "/")
+            .replace('\'', "''");
         let session = DatabaseSession::new(database.connection());
         session.execute(&format!("ATTACH '{escaped}' AS owned"))?;
         session.execute("USE owned")?;
-        let operation = AcquisitionOperation::Acquire { set_id: "retained-set".parse()? };
-        let saved = NativeMaterialAcquisitions::new(database.connection()).execute(operation.clone())?;
+        let operation = AcquisitionOperation::Acquire {
+            set_id: "retained-set".parse()?,
+        };
+        let saved =
+            NativeMaterialAcquisitions::new(database.connection()).execute(operation.clone())?;
         session.execute("CHECKPOINT owned")?;
         session.execute("USE memory")?;
         session.execute("DETACH owned")?;

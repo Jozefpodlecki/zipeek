@@ -6,7 +6,6 @@ use super::model::{
     RecognitionProjection, RecognitionState,
 };
 
-
 pub fn project_recognition<I: super::model::RecognitionIdentity>(
     events: &[RecognitionEvent<I>],
     as_of_utc_ms: i64,

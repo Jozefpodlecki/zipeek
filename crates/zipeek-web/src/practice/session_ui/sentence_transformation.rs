@@ -1,24 +1,22 @@
 use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use web_sys::HtmlTextAreaElement;
+use yew::{Reducible, TargetCast};
 
 use super::feedback::{ExerciseReview, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::sentence_presentation::{SentenceActionKind, SentenceActions, SentencePrompt};
 use super::surface::ExerciseSurface;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
-use crate::translation::SentenceWordBank;
-use crate::translation::WordBankPresentation;
+use crate::translation::{SentenceWordBank, WordBankPresentation};
 use std::rc::Rc;
-use yew::TargetCast;
 use yew::prelude::*;
 use zipeek_exercises::sentence_transformation::{
     self, AnswerMode, GeneratedTransformation, TransformationAction, TransformationState,
 };
 
 use crate::practice::options::SentenceTransformationOptions;
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseVerdict;
+use crate::practice::session_store::{ExerciseAssessment, ExerciseVerdict};
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceTransformationProps {
@@ -57,7 +55,7 @@ impl Deref for TransformationUiState {
     }
 }
 
-impl yew::Reducible for TransformationUiState {
+impl Reducible for TransformationUiState {
     type Action = (
         TransformationAction,
         Rc<GeneratedTransformation>,

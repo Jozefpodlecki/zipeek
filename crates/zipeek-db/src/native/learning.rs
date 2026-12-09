@@ -110,7 +110,10 @@ impl<'a> NativeLearningRepository<'a> {
         })
     }
 
-    pub fn refresh_material_progress(&self, refresh: MaterialProgressRefresh) -> Result<bool, LearningStorageError> {
+    pub fn refresh_material_progress(
+        &self,
+        refresh: MaterialProgressRefresh,
+    ) -> Result<bool, LearningStorageError> {
         let statements = refresh.statements().map_err(invalid_data)?;
         let mut published = false;
         self.transaction(|| {

@@ -1,21 +1,28 @@
 use super::error_page::ErrorPage;
+#[cfg(all(not(debug_assertions), not(feature = "release-e2e")))]
+use super::release_deterrent::ReleaseDeterrent;
 use super::storage_lifecycle::{StorageLifecycle, use_storage_lifecycle};
 use crate::documents::DocumentService;
 use crate::home::LandingPage;
 use crate::platform::ai::AiRuntime;
+use crate::platform::database::context::DatabaseStatus;
+use crate::platform::database::hooks::{use_database_status, use_dictionary};
 use crate::platform::performance_clock::PerformanceClock;
 use crate::platform::storage::use_local_storage;
 use crate::platform::storage::{
     AppStorageSession, StorageGeneration, finish_reset_onboarding, personal_data::OpfsStore,
 };
-use crate::practice::PracticeProfilesStore;
-use crate::practice::PracticeSessionStore;
-use crate::settings::PREFERENCES_KEY;
-use crate::settings::PreferencesService;
-use crate::shared::notifications::AppNotifications;
+use crate::practice::{
+    PlannedSessionProvider, PracticeProfilesStore, PracticeSessionStore, QuizSessionProvider,
+};
+use crate::settings::{PREFERENCES_KEY, PreferencesService};
+use crate::shared::notifications::{AppNotifications, NotificationProvider};
 use crate::speech::SpeechService;
+use web_sys::{Document, Navigator, Storage, Window};
 use yew::*;
 use yew_router::{HashRouter, Switch, prelude::use_route};
+use zipeek_browser::document::BrowserDocument;
+use zipeek_services::{AppServices, RuntimeKind};
 
 use crate::app::environment::{AppEnvironment, OperationalCapabilities};
 use crate::app::routing::{Route, switch};
@@ -29,9 +36,6 @@ use crate::platform::database::provider::DatabaseProvider;
 use crate::platform::desktop::lifecycle::DesktopLifecycle;
 use crate::platform::desktop::maintenance::MaintenanceProvider;
 use crate::platform::desktop::window::WindowChromeProvider;
-use crate::practice::PlannedSessionProvider;
-use crate::practice::QuizSessionProvider;
-use crate::shared::notifications::NotificationProvider;
 use crate::simulator::SimulatorTaskProvider;
 use crate::statistics::{LearningTargetProvider, PedagogyAnalysisProvider};
 use crate::word_sets::WordSetRepository;
@@ -47,10 +51,9 @@ pub fn app(props: &AppEnvironment) -> Html {
     {
         let document = props.document.clone();
         let enabled = lifecycle == StorageLifecycle::Ready
-            && props.services.runtime() == zipeek_services::RuntimeKind::Browser;
+            && props.services.runtime() == RuntimeKind::Browser;
         use_effect_with(enabled, move |enabled| {
-            let deterrent =
-                (*enabled).then(|| super::release_deterrent::ReleaseDeterrent::start(document));
+            let deterrent = (*enabled).then(|| ReleaseDeterrent::start(document));
             move || drop(deterrent)
         });
     }
@@ -85,12 +88,12 @@ pub fn app(props: &AppEnvironment) -> Html {
         },
     };
     let application = match props.services.runtime() {
-        zipeek_services::RuntimeKind::Desktop => html! {
+        RuntimeKind::Desktop => html! {
             <WindowChromeProvider>
                 <DesktopLifecycle>{application}</DesktopLifecycle>
             </WindowChromeProvider>
         },
-        zipeek_services::RuntimeKind::Browser => application,
+        RuntimeKind::Browser => application,
     };
 
     html! {
@@ -113,12 +116,9 @@ struct EntryProps {
 #[function_component(EntryBoundary)]
 fn entry_boundary(props: &EntryProps) -> Html {
     let storage = use_local_storage();
-    let database_status = crate::platform::database::hooks::use_database_status();
-    let ready = matches!(
-        database_status,
-        crate::platform::database::context::DatabaseStatus::Ready(_)
-    );
-    let dictionary = crate::platform::database::hooks::use_dictionary();
+    let database_status = use_database_status();
+    let ready = matches!(database_status, DatabaseStatus::Ready(_));
+    let dictionary = use_dictionary();
     let route = use_route::<Route>();
     let forced = use_state_eq(|| props.environment.reset_onboarding);
     let entered = use_state_eq(move || {
@@ -203,27 +203,27 @@ fn entry_providers(props: &CapabilityProvidersProps) -> Html {
     html! {
         <ContextProvider<Option<AppStorageSession>> context={environment.storage_session.clone()}>
             <ContextProvider<Option<StorageGeneration>> context={environment.storage_generation.clone()}>
-                <ContextProvider<web_sys::Window> context={environment.window.clone()}>
-                    <ContextProvider<web_sys::Document> context={environment.document.clone()}>
-                        <ContextProvider<zipeek_browser::document::BrowserDocument> context={environment.browser_document.clone()}>
-                            <ContextProvider<web_sys::Navigator> context={environment.navigator.clone()}>
-                                <ContextProvider<web_sys::Storage> context={environment.local_storage.clone()}>
+                <ContextProvider<Window> context={environment.window.clone()}>
+                    <ContextProvider<Document> context={environment.document.clone()}>
+                        <ContextProvider<BrowserDocument> context={environment.browser_document.clone()}>
+                            <ContextProvider<Navigator> context={environment.navigator.clone()}>
+                                <ContextProvider<Storage> context={environment.local_storage.clone()}>
                                     <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
                                         <ContextProvider<WordSetRepository> context={environment.word_sets.clone()}>
                                             <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
                                                 <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
-                                                    <ContextProvider<zipeek_services::AppServices> context={environment.services.clone()}>
+                                                    <ContextProvider<AppServices> context={environment.services.clone()}>
                                                         {props.children.clone()}
-                                                    </ContextProvider<zipeek_services::AppServices>>
+                                                    </ContextProvider<AppServices>>
                                                 </ContextProvider<AppNotifications>>
                                             </ContextProvider<PerformanceClock>>
                                         </ContextProvider<WordSetRepository>>
                                     </ContextProvider<PreferencesService>>
-                                </ContextProvider<web_sys::Storage>>
-                            </ContextProvider<web_sys::Navigator>>
-                        </ContextProvider<zipeek_browser::document::BrowserDocument>>
-                    </ContextProvider<web_sys::Document>>
-                </ContextProvider<web_sys::Window>>
+                                </ContextProvider<Storage>>
+                            </ContextProvider<Navigator>>
+                        </ContextProvider<BrowserDocument>>
+                    </ContextProvider<Document>>
+                </ContextProvider<Window>>
             </ContextProvider<Option<StorageGeneration>>>
         </ContextProvider<Option<AppStorageSession>>>
     }

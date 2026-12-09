@@ -1,3 +1,4 @@
+use web_sys::{FocusOptions, HtmlElement};
 mod header;
 mod other_tab;
 mod session_background;
@@ -8,7 +9,6 @@ use self::workspace::Workspace;
 use crate::platform::browser::use_browser_document;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
-use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_router::prelude::*;
 
@@ -52,7 +52,7 @@ pub fn app_shell(props: &AppShellProps) -> Html {
                 route.as_ref().map_or("Page not found", Route::title)
             ));
             if let Some(element) = content.cast::<HtmlElement>() {
-                let options = web_sys::FocusOptions::new();
+                let options = FocusOptions::new();
                 options.set_prevent_scroll(true);
                 if let Err(error) = element.focus_with_options(&options) {
                     log::warn!("Could not focus route content: {error:?}");

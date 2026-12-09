@@ -3,7 +3,9 @@ use crate::courses::{MaterialRadical, MaterialRepository};
 use crate::platform::database::queries::DbError;
 use crate::simulator::{SimulatorCharacter, SimulatorRepository, SimulatorVocabulary};
 use thiserror::Error;
+use zipeek_pedagogy::learning::LearningItem;
 use zipeek_pedagogy::learning::games::GameResult;
+use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, StudyItem, StudyKind};
 
 use zipeek_simulator::{LearningSubject, ScenarioConfiguration, SimulatedAttempt};
 
@@ -166,11 +168,7 @@ impl SimulatorCatalogue {
         Ok(())
     }
 
-    pub fn study_sets(
-        &self,
-        seed: u64,
-    ) -> Vec<zipeek_pedagogy::learning::study_sets::CharacterStudySet> {
-        use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, StudyItem, StudyKind};
+    pub fn study_sets(&self, seed: u64) -> Vec<CharacterStudySet> {
         let characters = self
             .hanzi
             .iter()
@@ -226,8 +224,7 @@ impl SimulatorCatalogue {
     pub fn learning_item(
         &self,
         attempt: &SimulatedAttempt,
-    ) -> Result<zipeek_pedagogy::learning::LearningItem, CatalogueError> {
-        use zipeek_pedagogy::learning::LearningItem;
+    ) -> Result<LearningItem, CatalogueError> {
         match attempt.subject {
             LearningSubject::Vocabulary => self
                 .vocabulary

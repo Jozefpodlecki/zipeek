@@ -1,4 +1,6 @@
+use crate::settings::EvidenceSubmission;
 use chrono::Utc;
+use uuid::Uuid;
 
 use std::collections::{BTreeMap, BTreeSet};
 use zipeek_core::practice::ExerciseVariant;
@@ -215,7 +217,7 @@ impl PracticeSession {
 
     pub fn submits_incrementally(&self) -> bool {
         self.session_mode.is_endless()
-            || self.evidence_submission == crate::settings::EvidenceSubmission::Incremental
+            || self.evidence_submission == EvidenceSubmission::Incremental
     }
 
     pub fn is_completed(&self) -> bool {
@@ -224,8 +226,7 @@ impl PracticeSession {
 }
 
 pub fn valid_session_id(id: &str) -> bool {
-    uuid::Uuid::parse_str(id)
-        .is_ok_and(|uuid| uuid.get_version_num() == 7 && uuid.to_string() == id)
+    Uuid::parse_str(id).is_ok_and(|uuid| uuid.get_version_num() == 7 && uuid.to_string() == id)
 }
 
 mod codec;

@@ -1,21 +1,18 @@
 use super::canvas_input::{ActivePointer, canvas_pointer_handlers, use_writing_canvas};
 use super::canvas_resize::use_canvas_resize;
 use super::commands::use_writing_commands;
+use super::evidence::completed_evidence;
 use super::lifecycle::use_writing_assistance;
 use super::reference_request::use_reference_request;
-use super::standalone::standalone_header;
-use super::standalone::target_summary;
+use super::standalone::{HanziTargetPicker, standalone_header, target_summary};
 use crate::hanzi::use_hanzi_repository;
 use crate::platform::browser::use_browser_window;
-use crate::settings::use_preferences_service;
+use crate::settings::{HanziAnimationSpeed, use_preferences_service};
+use zipeek_pedagogy::writing::WritingCharacterPolicy;
 
-use crate::appearance::use_appearance;
-use crate::appearance::use_theme;
+use crate::appearance::{use_appearance, use_theme};
 use crate::hanzi::stroke_reference::HanziStrokeReference;
-use crate::practice::StrokeAssistance;
-use crate::practice::WriteHanziOptions;
-use crate::practice::WritingGuidance;
-use crate::settings::HanziAnimationSpeed;
+use crate::practice::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
@@ -23,7 +20,6 @@ use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
 use super::board::WritingBoard;
 use super::controller::WritingState;
 use super::controls::WritingControls;
-use super::standalone::HanziTargetPicker;
 use super::stroke_progress::StrokeProgress;
 use super::targets::TARGETS;
 use super::training_status::HanziTrainingStatus;
@@ -52,7 +48,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
     let theme = use_theme();
     let is_practice = props.options.is_some();
     let practice_options = props.options.unwrap_or(WriteHanziOptions {
-        character_policy: zipeek_pedagogy::writing::WritingCharacterPolicy::IncludeAll,
+        character_policy: WritingCharacterPolicy::IncludeAll,
         mode: Default::default(),
         prefill: Default::default(),
         guidance: WritingGuidance::FullGuide,
@@ -157,7 +153,7 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                 .and_then(|result| result.as_ref().ok())
                 .and_then(|study| {
                     character.chars().next().and_then(|character| {
-                        super::evidence::completed_evidence(
+                        completed_evidence(
                             &study.session,
                             character,
                             state.watch_count,

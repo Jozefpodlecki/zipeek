@@ -1,3 +1,4 @@
+use js_sys::Array;
 use std::{cell::Cell, rc::Rc};
 
 use gloo::events::EventListener;
@@ -41,10 +42,9 @@ pub fn use_canvas_resize(
             });
             let window_callback = on_resize.clone();
             let listener = EventListener::new(&window, "resize", move |_| window_callback());
-            let observer_callback = Closure::wrap(Box::new(
-                move |_: js_sys::Array, _: ResizeObserver| on_resize(),
-            )
-                as Box<dyn FnMut(js_sys::Array, ResizeObserver)>);
+            let observer_callback =
+                Closure::wrap(Box::new(move |_: Array, _: ResizeObserver| on_resize())
+                    as Box<dyn FnMut(Array, ResizeObserver)>);
             let observer = ResizeObserver::new(observer_callback.as_ref().unchecked_ref()).ok();
             if let (Some(observer), Some(element)) =
                 (&observer, observed_canvas.cast::<HtmlCanvasElement>())

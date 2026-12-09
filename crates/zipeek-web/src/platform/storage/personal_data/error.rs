@@ -1,5 +1,7 @@
+use std::rc::Rc;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
+use zipeek_db::wasm::PrivateStorageError;
 
 #[derive(Debug, Error)]
 pub enum PersonalDataError {
@@ -14,9 +16,9 @@ pub enum PersonalDataError {
     #[error("Private file operation failed: {0}")]
     Opfs(String),
     #[error(transparent)]
-    StorageOperation(#[from] zipeek_db::wasm::PrivateStorageError),
+    StorageOperation(#[from] PrivateStorageError),
     #[error("Private storage is unavailable: {0}")]
-    PrivateStorage(#[source] std::rc::Rc<zipeek_db::wasm::PrivateStorageError>),
+    PrivateStorage(#[source] Rc<PrivateStorageError>),
     #[error("{operation}; cleanup also failed: {cleanup}")]
     Cleanup {
         #[source]

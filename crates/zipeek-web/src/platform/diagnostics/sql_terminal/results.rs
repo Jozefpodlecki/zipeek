@@ -1,3 +1,4 @@
+use super::cell_interactions::CellAction;
 use super::cell_interactions::{CellInteractionState, CellOverlay, GridCell, use_cell_copy};
 use serde_json::{Map, Value};
 use std::rc::Rc;
@@ -64,7 +65,7 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
     {
         let dispatcher = state.dispatcher();
         use_effect_with((props.rows.clone(), page, size), move |_| {
-            dispatcher.dispatch(super::cell_interactions::CellAction::Clear)
+            dispatcher.dispatch(CellAction::Clear)
         });
     }
     html! {

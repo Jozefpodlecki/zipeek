@@ -1,3 +1,6 @@
+use crate::courses::use_material_repository;
+use zipeek_core::WordId;
+use zipeek_db::wasm::BrowserLockError;
 mod coordinator;
 mod evidence;
 
@@ -26,7 +29,7 @@ pub enum AnalysisError {
     #[error(transparent)]
     Worker(#[from] WorkerClientError),
     #[error(transparent)]
-    Lock(#[from] zipeek_db::wasm::BrowserLockError),
+    Lock(#[from] BrowserLockError),
     #[error("Learning preferences unavailable: {0}")]
     Preference(String),
     #[error("Invalid committed recognition evidence: {0}")]
@@ -53,9 +56,9 @@ impl AnalysisResult {
         self.items.iter().map(|item| item.supporting_attempts).sum()
     }
 
-    pub fn review_word_ids(&self) -> impl Iterator<Item = zipeek_core::WordId> + '_ {
+    pub fn review_word_ids(&self) -> impl Iterator<Item = WordId> + '_ {
         self.review_items().filter_map(|item| match item {
-            LearningItem::Vocabulary(id) => zipeek_core::WordId::try_from(i64::from(*id)).ok(),
+            LearningItem::Vocabulary(id) => WordId::try_from(i64::from(*id)).ok(),
             _ => None,
         })
     }
@@ -119,7 +122,7 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
     let preferences = use_preferences_service();
     let notifications = use_notification_bus();
     let database = use_database_service();
-    let materials = crate::courses::use_material_repository();
+    let materials = use_material_repository();
     let window = use_browser_window();
     let document = use_browser_document();
     let simulator = use_context::<SimulatorTaskContext>();

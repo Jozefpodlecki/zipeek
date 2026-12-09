@@ -1,6 +1,11 @@
 use crate::platform::storage::StorageGeneration;
-use crate::simulator::engine::encode_study_sets;
+use crate::simulator::engine::{
+    AdvanceOptions, CancellationToken, RecordingSummary, Scenario, ScenarioBuilder,
+    ScenarioConfiguration, SimulatorCatalogue, encode_study_sets,
+};
+use std::mem::replace;
 use std::rc::Rc;
+use zipeek_db::contracts::HistoryRow;
 
 use chrono::{DateTime, Utc};
 use futures::channel::oneshot;
@@ -9,13 +14,6 @@ use zipeek_services::database::DatabaseService;
 
 use crate::courses::MaterialRepository;
 use crate::simulator::SimulatorRepository;
-use crate::simulator::engine::AdvanceOptions;
-use crate::simulator::engine::CancellationToken;
-use crate::simulator::engine::RecordingSummary;
-use crate::simulator::engine::Scenario;
-use crate::simulator::engine::ScenarioBuilder;
-use crate::simulator::engine::ScenarioConfiguration;
-use crate::simulator::engine::SimulatorCatalogue;
 use crate::simulator::engine::{EventPersistenceError, prepare_event};
 use crate::statistics::LearningHistoryRepository;
 use zipeek_db::learning::simulation::IMPORT_BATCH_EVENTS;
@@ -156,7 +154,7 @@ async fn generate(
 async fn record(
     scenario: &Scenario,
     catalogue: &SimulatorCatalogue,
-    sets: &[zipeek_db::contracts::HistoryRow],
+    sets: &[HistoryRow],
     seed: u64,
     cancellation: &CancellationToken,
     controller: &SimulatorTaskController,
@@ -206,7 +204,7 @@ async fn record(
             controller.batch_started(RecordingBatchKind::LearningEvents);
             database
                 .import_simulation_batch(
-                    std::mem::replace(&mut rows, Vec::with_capacity(IMPORT_BATCH_EVENTS)),
+                    replace(&mut rows, Vec::with_capacity(IMPORT_BATCH_EVENTS)),
                     controller.batch_progress(),
                     controller.worker_diagnostics(),
                 )

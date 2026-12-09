@@ -1,3 +1,4 @@
+use super::state::InputKind;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -24,7 +25,7 @@ pub fn recognition_controls(props: &RecognitionControlsProps) -> Html {
                 disabled={state.busy || !state.input.accepts_strokes()}
                 class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-4 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-50"
                 data-recognition-strokes=""
-                title={if state.input == super::state::InputKind::Image || state.input == super::state::InputKind::Mixed { "Recognize strokes works with drawings only" } else { "Recognize a drawn Chinese character offline" }}
+                title={if state.input == InputKind::Image || state.input == InputKind::Mixed { "Recognize strokes works with drawings only" } else { "Recognize a drawn Chinese character offline" }}
                 aria-busy={recognizing_strokes.to_string()}
             >
                 <Icon data={if recognizing_strokes { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_PENCIL }} width="19px" height="19px" class={if recognizing_strokes {"animate-spin motion-reduce:animate-none"} else {""}} />

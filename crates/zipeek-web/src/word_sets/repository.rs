@@ -1,4 +1,5 @@
 use std::future::Future;
+use zipeek_services::message as service_message;
 
 use thiserror::Error;
 use web_sys::Storage;
@@ -8,8 +9,7 @@ use zipeek_services::database::DatabaseService;
 use crate::settings::PreferencesService;
 use crate::shared::notifications::AppNotifications;
 use crate::word_sets::model as word_sets;
-use crate::word_sets::model::UserWordSet;
-use crate::word_sets::model::WordSetId;
+use crate::word_sets::model::{UserWordSet, WordSetId};
 use zipeek_db::wasm::{BrowserLockError, BrowserLockService};
 
 const TRANSFER_KEY: &str = "zipeek.word_sets_transfer_pending.v1";
@@ -192,7 +192,7 @@ impl WordSetRepository {
         let pending = self
             .storage
             .get_item(TRANSFER_KEY)
-            .map_err(zipeek_services::message)?
+            .map_err(service_message)?
             .is_some();
         if !enabled && !pending {
             return Ok(local.unwrap_or_default());
@@ -209,7 +209,7 @@ impl WordSetRepository {
                 self.preferences.ensure_current()?;
                 self.storage
                     .remove_item(word_sets::KEY)
-                    .map_err(zipeek_services::message)?;
+                    .map_err(service_message)?;
             }
         } else {
             if local.is_none() {
@@ -223,7 +223,7 @@ impl WordSetRepository {
             self.preferences.ensure_current()?;
             self.storage
                 .remove_item(TRANSFER_KEY)
-                .map_err(zipeek_services::message)?;
+                .map_err(service_message)?;
         }
         Ok(sets)
     }
@@ -231,7 +231,7 @@ impl WordSetRepository {
     fn read_local(&self) -> Result<Option<Vec<UserWordSet>>, String> {
         self.storage
             .get_item(word_sets::KEY)
-            .map_err(zipeek_services::message)?
+            .map_err(service_message)?
             .map(|raw| word_sets::decode(&raw))
             .transpose()
     }
@@ -249,7 +249,7 @@ impl WordSetRepository {
         self.preferences.ensure_current()?;
         self.storage
             .set_item(TRANSFER_KEY, "pending")
-            .map_err(zipeek_services::message)
+            .map_err(service_message)
     }
 
     fn publish_revision(&self) {
@@ -260,7 +260,7 @@ impl WordSetRepository {
         match word_sets::generate_id().and_then(|revision| {
             self.storage
                 .set_item(REVISION_KEY, revision.as_str())
-                .map_err(zipeek_services::message)
+                .map_err(service_message)
         }) {
             Ok(()) => {}
             Err(error) => log::warn!("Word Sets committed but change notification failed: {error}"),

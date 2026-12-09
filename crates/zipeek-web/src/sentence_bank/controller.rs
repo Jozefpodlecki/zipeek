@@ -1,4 +1,5 @@
 use thiserror::Error;
+use uuid::Uuid;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
 use zipeek_core::material::{
     Revision, SentenceDraft, SentenceMaterial, SentenceOrigin, SentenceSet, ValidatedSentence,
@@ -124,7 +125,7 @@ impl BankController {
     }
 
     pub async fn create_set(&self, name: &str) -> Result<String, BankError> {
-        let id = uuid::Uuid::now_v7()
+        let id = Uuid::now_v7()
             .simple()
             .to_string()
             .parse()
@@ -181,7 +182,7 @@ impl BankController {
         };
         let change = match content {
             SaveContent::New(content) => {
-                let id = uuid::Uuid::now_v7()
+                let id = Uuid::now_v7()
                     .simple()
                     .to_string()
                     .parse()

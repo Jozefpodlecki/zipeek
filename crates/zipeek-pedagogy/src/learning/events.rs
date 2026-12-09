@@ -177,9 +177,13 @@ impl LearningEvent {
         if let Some(session) = &self.practice_session_id {
             let ordinal = self.id.0.strip_prefix(&format!("{}/round/", session.0));
             let valid_ordinal = ordinal.is_some_and(|value| {
-                value.parse::<usize>().is_ok_and(|index| index < MAX_ATTEMPTS && index.to_string() == value)
+                value
+                    .parse::<usize>()
+                    .is_ok_and(|index| index < MAX_ATTEMPTS && index.to_string() == value)
             });
-            if !session.valid() || !valid_ordinal || self.source != RecordingSource::Learner
+            if !session.valid()
+                || !valid_ordinal
+                || self.source != RecordingSource::Learner
                 || !matches!(&self.activity, LearningEventKind::Practice { attempts } if attempts.len() == 1)
             {
                 return Err(RecordingError::InvalidIdentity);

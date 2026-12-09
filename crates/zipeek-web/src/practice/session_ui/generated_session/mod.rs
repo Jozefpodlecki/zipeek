@@ -1,3 +1,6 @@
+use crate::practice::session_store::ExerciseAssessment;
+use yew_icons::{Icon, IconData};
+use zipeek_exercises::ai_narrative::{GenerationWarning, NarrativeSettings};
 mod dialogue_response;
 mod image;
 mod narrative;
@@ -18,13 +21,13 @@ pub struct GeneratedPracticeProps {
     #[prop_or_default]
     pub show_slots: bool,
     #[prop_or_default]
-    pub narrative_settings: zipeek_exercises::ai_narrative::NarrativeSettings,
+    pub narrative_settings: NarrativeSettings,
     #[prop_or(false)]
     pub highlight_boundary_words: bool,
     #[prop_or(false)]
     pub play_source_audio: bool,
     pub on_scored: Callback<bool>,
-    pub on_assessed: Callback<crate::practice::session_store::ExerciseAssessment>,
+    pub on_assessed: Callback<ExerciseAssessment>,
     pub on_regenerate: Callback<MouseEvent>,
 }
 
@@ -50,7 +53,7 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                     <div role="alert" class="mx-auto max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-5">
                         <p>{format!("The saved picture exercise is invalid: {error}")}</p>
                         <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white"
-                            title="Regenerate image" aria-label="Regenerate image" onclick={props.on_regenerate.clone()}><yew_icons::Icon data={yew_icons::IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" /></button>
+                            title="Regenerate image" aria-label="Regenerate image" onclick={props.on_regenerate.clone()}><Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" /></button>
                     </div>
                 }
             } else {
@@ -119,13 +122,11 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 struct GenerationWarningsProps {
-    warnings: Vec<zipeek_exercises::ai_narrative::GenerationWarning>,
+    warnings: Vec<GenerationWarning>,
 }
 
 #[function_component(GenerationWarnings)]
 fn generation_warnings(props: &GenerationWarningsProps) -> Html {
-    use yew_icons::{Icon, IconData};
-    use zipeek_exercises::ai_narrative::GenerationWarning;
     let dismissed = use_state(|| false);
     let dismiss = {
         let dismissed = dismissed.clone();

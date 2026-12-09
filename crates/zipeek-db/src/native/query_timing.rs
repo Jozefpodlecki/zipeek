@@ -16,7 +16,9 @@ impl QueryTimer {
         sql.hash(&mut hasher);
         let fingerprint = hasher.finish();
         if std::env::var("ZIPEEK_DUCKDB_QUERY_TRACE").as_deref() == Ok("1") {
-            eprintln!("DEBUG DuckDB query started operation={operation} fingerprint={fingerprint:016x}");
+            eprintln!(
+                "DEBUG DuckDB query started operation={operation} fingerprint={fingerprint:016x}"
+            );
         }
         Self {
             started: Instant::now(),

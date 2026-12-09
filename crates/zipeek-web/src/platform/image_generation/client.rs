@@ -1,8 +1,7 @@
-use super::require_image_backend;
-use super::validate_api_url;
+use super::{require_image_backend, validate_api_url};
+use futures::channel::oneshot;
 
-use gloo::net::http::Request;
-use gloo::net::http::Response;
+use gloo::net::http::{Request, Response};
 use gloo::timers::callback::Timeout;
 use zipeek_services::image::ImageService;
 
@@ -56,7 +55,7 @@ pub async fn generate(image: &ImageService, api_url: &str, prompt: &str) -> Resu
         return Err("Image server rejected the submitted image job".into());
     }
     for _ in 0..90 {
-        let (sender, receiver) = futures::channel::oneshot::channel();
+        let (sender, receiver) = oneshot::channel();
         let timer = Timeout::new(2000, move || {
             let _ = sender.send(());
         });

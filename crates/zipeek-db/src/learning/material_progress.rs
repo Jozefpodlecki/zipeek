@@ -90,10 +90,18 @@ impl ProgressDomain {
 
     fn valid_item(&self, id: &str) -> bool {
         match self {
-            Self::Vocabulary => id.parse::<i32>().is_ok_and(|n| n > 0 && n.to_string() == id),
-            Self::Hanzi => id.parse::<char>().is_ok_and(|c| LearningItem::Hanzi(c).valid()),
-            Self::Grammar => id.parse::<u32>().is_ok_and(|n| n > 0 && n.to_string() == id),
-            Self::Radical => id.parse::<u16>().is_ok_and(|n| (1..=214).contains(&n) && n.to_string() == id),
+            Self::Vocabulary => id
+                .parse::<i32>()
+                .is_ok_and(|n| n > 0 && n.to_string() == id),
+            Self::Hanzi => id
+                .parse::<char>()
+                .is_ok_and(|c| LearningItem::Hanzi(c).valid()),
+            Self::Grammar => id
+                .parse::<u32>()
+                .is_ok_and(|n| n > 0 && n.to_string() == id),
+            Self::Radical => id
+                .parse::<u16>()
+                .is_ok_and(|n| (1..=214).contains(&n) && n.to_string() == id),
             Self::Pinyin => id.parse::<zipeek_core::material::PinyinItemId>().is_ok(),
         }
     }
@@ -136,7 +144,8 @@ pub fn dirty_plan(items: &[LearningItem]) -> Vec<QueryPlan> {
         });
     }
     plans.push(QueryPlan {
-        sql: "UPDATE learning_material_progress_state SET revision = revision + 1 WHERE active".into(),
+        sql: "UPDATE learning_material_progress_state SET revision = revision + 1 WHERE active"
+            .into(),
         parameters: Vec::new(),
     });
     plans
@@ -147,15 +156,20 @@ pub fn dirty_plan(items: &[LearningItem]) -> Vec<QueryPlan> {
 pub fn count_plan(members: &[ProgressMember]) -> Result<QueryPlan, String> {
     if members.is_empty()
         || members.len() > MEMBER_BATCH_SIZE as usize
-        || members.iter().any(|row| !row.domain.valid_item(&row.item_id))
+        || members
+            .iter()
+            .any(|row| !row.domain.valid_item(&row.item_id))
         || members.iter().collect::<BTreeSet<_>>().len() != members.len()
     {
         return Err("Invalid material progress member batch".into());
     }
     // IDs have been validated and cannot contain the transport delimiters.
     // One scalar parameter avoids thousands of WASM prepared-statement slots.
-    let packed = members.iter().map(|row| format!("{}|{}|{}", row.set_id, row.domain.as_str(), row.item_id))
-        .collect::<Vec<_>>().join(",");
+    let packed = members
+        .iter()
+        .map(|row| format!("{}|{}|{}", row.set_id, row.domain.as_str(), row.item_id))
+        .collect::<Vec<_>>()
+        .join(",");
     Ok(QueryPlan {
         sql: r#"
 WITH members AS (
@@ -168,7 +182,8 @@ SELECT m.set_id, count(*)::UINTEGER AS total_items,
 FROM members m
 LEFT JOIN learning_recognition r ON r.domain = m.domain AND r.item_id = m.item_id
 GROUP BY m.set_id ORDER BY m.set_id
-"#.into(),
+"#
+        .into(),
         parameters: vec![json!(packed)],
     })
 }
@@ -176,14 +191,20 @@ GROUP BY m.set_id ORDER BY m.set_id
 /// Transport for bounded reverse membership lookups. Valid identities cannot
 /// contain a comma or pipe, so the scalar is not an SQL expression.
 pub fn pack_identities(items: &[ProgressIdentity]) -> Result<String, String> {
-    if items.is_empty() || items.len() > MEMBER_BATCH_SIZE as usize
-        || items.iter().any(|item| !item.domain.valid_item(&item.item_id))
+    if items.is_empty()
+        || items.len() > MEMBER_BATCH_SIZE as usize
+        || items
+            .iter()
+            .any(|item| !item.domain.valid_item(&item.item_id))
         || items.iter().collect::<BTreeSet<_>>().len() != items.len()
     {
         return Err("Invalid material progress identity batch".into());
     }
-    Ok(items.iter().map(|item| format!("{}|{}", item.domain.as_str(), item.item_id))
-        .collect::<Vec<_>>().join(","))
+    Ok(items
+        .iter()
+        .map(|item| format!("{}|{}", item.domain.as_str(), item.item_id))
+        .collect::<Vec<_>>()
+        .join(","))
 }
 
 /// All changed aggregates and the dirty queue are published atomically.
@@ -200,7 +221,11 @@ pub struct MaterialProgressRefresh {
 impl MaterialProgressRefresh {
     pub fn statements(&self) -> Result<Vec<QueryPlan>, String> {
         let current = self.current_sets.iter().collect::<BTreeSet<_>>();
-        let changed = self.rows.iter().map(|row| &row.set_id).collect::<BTreeSet<_>>();
+        let changed = self
+            .rows
+            .iter()
+            .map(|row| &row.set_id)
+            .collect::<BTreeSet<_>>();
         if self.current_sets.len() > MAX_SETS
             || current.len() != self.current_sets.len()
             || changed.len() != self.rows.len()
@@ -208,10 +233,14 @@ impl MaterialProgressRefresh {
             || self.projected_at_ms <= 0
             || self.projected_at_ms > zipeek_pedagogy::learning::MAX_TIMESTAMP_MS
             || self.rows.iter().any(|row| {
-                row.total_items == 0 || row.learned_items > row.total_items
+                row.total_items == 0
+                    || row.learned_items > row.total_items
                     || row.projection_version != PROJECTION_VERSION
                     || row.membership_fingerprint.len() != 64
-                    || !row.membership_fingerprint.bytes().all(|byte| byte.is_ascii_hexdigit())
+                    || !row
+                        .membership_fingerprint
+                        .bytes()
+                        .all(|byte| byte.is_ascii_hexdigit())
             })
         {
             return Err("Invalid material progress refresh".into());
@@ -244,7 +273,8 @@ ON CONFLICT (set_id) DO UPDATE SET
             parameters: Vec::new(),
         });
         statements.push(QueryPlan {
-            sql: "UPDATE learning_material_progress_state SET revision = revision + 1 WHERE active".into(),
+            sql: "UPDATE learning_material_progress_state SET revision = revision + 1 WHERE active"
+                .into(),
             parameters: Vec::new(),
         });
         Ok(statements)

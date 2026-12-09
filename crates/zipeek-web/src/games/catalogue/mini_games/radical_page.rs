@@ -27,7 +27,7 @@ pub fn radical_page() -> Html {
             .0
             .complete()
             .then(|| RecordedGameDetails::RadicalForge {
-                characters: zipeek_exercises::mini_games::radical::QUESTIONS
+                characters: QUESTIONS
                     .iter()
                     .map(|question| question.character.to_owned())
                     .collect(),

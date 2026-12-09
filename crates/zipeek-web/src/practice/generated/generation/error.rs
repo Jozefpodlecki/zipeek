@@ -1,5 +1,7 @@
 use crate::practice::generated::models::GeneratedInstanceError;
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use std::fmt::{Display, Formatter, Result as FmtResult};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -79,8 +81,8 @@ impl From<String> for GenerationFailure {
     }
 }
 
-impl std::fmt::Display for GenerationFailure {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for GenerationFailure {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.write_str(&self.message)
     }
 }
@@ -126,7 +128,7 @@ impl GenerationTrace {
         Self {
             stage: GenerationStage::Preparation,
             model,
-            started_ms: chrono::Utc::now().timestamp_millis(),
+            started_ms: Utc::now().timestamp_millis(),
             response: None,
             response_truncated: false,
             secret,
@@ -174,7 +176,7 @@ impl GenerationTrace {
             stage,
             model: (!model.is_empty()).then_some(model),
             elapsed_ms: Some(
-                chrono::Utc::now()
+                Utc::now()
                     .timestamp_millis()
                     .saturating_sub(self.started_ms)
                     .max(0) as u64,

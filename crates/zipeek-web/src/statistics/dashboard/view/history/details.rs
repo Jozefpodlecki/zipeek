@@ -3,6 +3,8 @@ use super::super::CONTROL;
 use super::detail_loader::DetailLoadState;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_exercises::definition::exercise_title;
+use zipeek_games::icon_pairs::all_words;
 use zipeek_games::{OutcomeProgress, SegmentState};
 use zipeek_pedagogy::learning::assessment::{AssessmentCapability, ExerciseOutcome};
 use zipeek_pedagogy::learning::games::{Game, GameResult, RoundOutcome};
@@ -55,7 +57,7 @@ pub fn history_details(props: &HistoryDetailsProps) -> Html {
                     <ul class="divide-y divide-line">
                         {for attempts.iter().skip(current * ATTEMPTS_PER_PAGE).take(ATTEMPTS_PER_PAGE).map(|attempt| html! {
                             <li key={attempt.id.0.clone()} class="flex flex-wrap justify-between gap-3 py-2 text-sm">
-                                <span>{zipeek_exercises::definition::exercise_title(&attempt.exercise_id)}</span>
+                                <span>{exercise_title(&attempt.exercise_id)}</span>
                                 <span class="text-muted">{outcome_label(&attempt.outcome)}</span>
                                 if let ExerciseOutcome::Assessed(assessment) = &attempt.outcome {
                                     {for assessment.item_evidence.iter().filter(|evidence| evidence.capability == AssessmentCapability::LexicalCombination).map(|evidence| html! {
@@ -237,7 +239,7 @@ fn synthetic_outcomes_view(props: &SyntheticOutcomesProps) -> Html {
 
 fn game_details(result: &GameResult) -> Html {
     if let Some(pairs) = icon_pairs(result) {
-        let catalogue = zipeek_games::icon_pairs::all_words();
+        let catalogue = all_words();
         let segments = pairs
             .iter()
             .map(|pair| match pair.outcome {

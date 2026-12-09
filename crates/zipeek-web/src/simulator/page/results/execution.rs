@@ -1,3 +1,4 @@
+use super::history::HistoryReport;
 use crate::app::Route;
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::performance_clock::use_performance_clock;
@@ -81,7 +82,7 @@ pub fn execution_report(props: &ExecutionReportProps) -> Html {
             <div class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4" key={tab.label()}>
             {match tab {
                 ReportTab::Overview => html! {<Overview task={task.clone()} />},
-                ReportTab::Learning => html! {<super::history::HistoryReport scenario={task.scenario.clone()} />},
+                ReportTab::Learning => html! {<HistoryReport scenario={task.scenario.clone()} />},
                 ReportTab::Exercises | ReportTab::Games => html! {<ActivityBreakdown task={task.clone()} games={tab == ReportTab::Games} />},
                 ReportTab::Performance => html! {<Performance task={task.clone()} />},
                 ReportTab::Diagnostics => html! {<ExecutionDetails task={task.clone()} configuration={props.configuration} />},

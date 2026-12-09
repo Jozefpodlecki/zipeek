@@ -1,3 +1,4 @@
+use super::order::shuffled_indices;
 mod actions;
 mod answer_actions;
 mod prompt;
@@ -14,10 +15,9 @@ use super::super::{
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use crate::translation::BoundaryWordHints;
-use crate::translation::SentenceWordBank;
-use crate::translation::WordBankPresentation;
-use crate::translation::canonical_tile_positions;
+use crate::translation::{
+    BoundaryWordHints, SentenceWordBank, WordBankPresentation, canonical_tile_positions,
+};
 use yew::prelude::*;
 use zipeek_ai_protocol::Sentence;
 use zipeek_core::sentence_tiles::{TileMove, is_complete};
@@ -80,7 +80,7 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
     } else {
         BoundaryWordHints::default()
     };
-    let tile_order = super::order::shuffled_indices(sentence.word_bank.len(), props.seed);
+    let tile_order = shuffled_indices(sentence.word_bank.len(), props.seed);
     let on_continue_translation = {
         let on_scored = props.on_scored.clone();
         let correct = evaluation

@@ -1,7 +1,7 @@
 mod evidence;
 mod model;
-mod projection;
 mod policy;
+mod projection;
 
 pub use policy::RecognitionPolicy;
 

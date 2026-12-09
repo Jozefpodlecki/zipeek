@@ -1,3 +1,4 @@
+use js_sys::Array;
 use std::{cell::RefCell, rc::Rc};
 
 use gloo::events::EventListener;
@@ -84,17 +85,17 @@ impl Drop for FieldLifecycle {
 
 struct LayoutObserver {
     observer: ResizeObserver,
-    _callback: Closure<dyn FnMut(js_sys::Array, ResizeObserver)>,
+    _callback: Closure<dyn FnMut(Array, ResizeObserver)>,
 }
 
 impl LayoutObserver {
     fn new(controller: &Rc<RefCell<Controller>>, field: &Element, panel: &Element) -> Option<Self> {
         let controller = Rc::downgrade(controller);
-        let callback = Closure::wrap(Box::new(move |_: js_sys::Array, _: ResizeObserver| {
+        let callback = Closure::wrap(Box::new(move |_: Array, _: ResizeObserver| {
             if let Some(controller) = controller.upgrade() {
                 Controller::schedule_measure(&controller);
             }
-        }) as Box<dyn FnMut(js_sys::Array, ResizeObserver)>);
+        }) as Box<dyn FnMut(Array, ResizeObserver)>);
         match ResizeObserver::new(callback.as_ref().unchecked_ref()) {
             Ok(observer) => {
                 observer.observe(field);

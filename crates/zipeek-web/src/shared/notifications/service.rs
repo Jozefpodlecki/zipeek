@@ -3,6 +3,7 @@ use std::{
     fmt,
     rc::{Rc, Weak},
 };
+use yew::Reducible;
 
 type Listener = dyn Fn();
 
@@ -108,7 +109,7 @@ impl fmt::Debug for SpeechNotifications {
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Revision(pub u64);
 
-impl yew::Reducible for Revision {
+impl Reducible for Revision {
     type Action = ();
 
     fn reduce(self: Rc<Self>, (): ()) -> Rc<Self> {

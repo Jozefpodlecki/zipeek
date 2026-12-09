@@ -1,6 +1,7 @@
+use std::slice::from_ref;
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
-use zipeek_ai_protocol::sentence_insights::LexicalCoverage;
+use zipeek_ai_protocol::sentence_insights::{LexicalCoverage, grammar_evidence_set};
 use zipeek_pedagogy::grammar::matching::{GrammarMatchKind, match_catalogue_grammar};
 
 use super::state::TranslationDirection;
@@ -136,7 +137,7 @@ pub fn translator_insights(props: &TranslatorInsightsProps) -> Html {
                                     class="text-xs text-muted"
                                 >
                                     {{
-                                        let matches = zipeek_ai_protocol::sentence_insights::grammar_evidence_set(chinese, std::slice::from_ref(item));
+                                        let matches = grammar_evidence_set(chinese, from_ref(item));
                                         let families = matches.families();
                                         if families.is_empty() { "Other structure (AI identified)".to_owned() }
                                         else { families.iter().map(|family| family.label()).collect::<Vec<_>>().join(" · ") }

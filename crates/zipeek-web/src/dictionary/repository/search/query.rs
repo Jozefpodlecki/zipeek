@@ -82,10 +82,7 @@ impl BrowseQuery {
                 HskSystem::Hsk2 => "w.hsk2_level = ?",
                 HskSystem::Hsk3 => "w.hsk3_level = ?",
             };
-            query.filter(SqlFragment::new(
-                system,
-                [json!(level.as_i32())],
-            ));
+            query.filter(SqlFragment::new(system, [json!(level.as_i32())]));
         }
         Self::entry_type(query, criteria.entry_type);
         if let Some(subtype) = &criteria.expression_subtype {

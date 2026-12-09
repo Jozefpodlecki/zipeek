@@ -3,6 +3,7 @@ use chrono::{DateTime, Utc};
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_simulator::LearningSubject;
 
 use super::charts::{ActivityTimeline, DailyActivityChart, StageChart};
 
@@ -83,7 +84,6 @@ pub fn history_report(props: &HistoryReportProps) -> Html {
                         <table class="w-full text-left text-sm">
                             <thead class="text-xs text-muted"><tr><th scope="col">{"Subject"}</th><th scope="col">{"Successes / attempts"}</th><th scope="col">{"Points"}</th><th scope="col" title="Items with all required chunks in the simulated competency">{"Full chunks"}</th><th scope="col">{"Debt"}</th></tr></thead>
                             <tbody>{for preview.rows.iter().map(|row| {
-                                use zipeek_simulator::LearningSubject;
                                 let label = match row.subject {
                                     LearningSubject::Hanzi => "Hanzi recognition",
                                     LearningSubject::Vocabulary => "Vocabulary recognition",

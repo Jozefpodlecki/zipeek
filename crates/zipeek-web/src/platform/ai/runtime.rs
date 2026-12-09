@@ -1,7 +1,7 @@
+use zipeek_browser::ai_configuration::{AiConfigurationStore, ExternalAiEndpoint};
 use zipeek_services::ServiceError;
 
 use web_sys::Storage;
-use zipeek_browser::ai_configuration::AiConfigurationStore;
 use zipeek_services::ai::AiService;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -54,10 +54,7 @@ impl AiRuntime {
         }
     }
 
-    pub fn save_external_endpoint(
-        &self,
-        endpoint: &zipeek_browser::ai_configuration::ExternalAiEndpoint,
-    ) -> Result<(), String> {
+    pub fn save_external_endpoint(&self, endpoint: &ExternalAiEndpoint) -> Result<(), String> {
         self.store.save_external_endpoint(endpoint)
     }
 
@@ -67,8 +64,7 @@ impl AiRuntime {
 
     pub fn save_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
         if self.capability.enabled() && url.trim_end_matches('/') != "http://127.0.0.1:1430/v1" {
-            let endpoint = zipeek_browser::ai_configuration::ExternalAiEndpoint::parse(url)
-                .map_err(|error| error.to_string())?;
+            let endpoint = ExternalAiEndpoint::parse(url).map_err(|error| error.to_string())?;
             self.store.save_configuration(endpoint.as_str(), model, key)
         } else {
             self.store.save_configuration(url, model, key)

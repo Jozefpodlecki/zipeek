@@ -1,4 +1,6 @@
+use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
+use web_sys::console::warn_1;
 use web_sys::{CompositionEvent, HtmlInputElement, InputEvent, KeyboardEvent};
 use yew::prelude::*;
 use zipeek_core::{PinyinTone, format_pinyin_syllable, pinyin_candidates};
@@ -33,7 +35,7 @@ fn apply_edit(input: &HtmlInputElement, edit: &Edit) {
     if input.value() != edit.value {
         input.set_value(&edit.value);
         if let Err(error) = input.set_selection_range(edit.caret, edit.caret) {
-            web_sys::console::warn_1(&error);
+            warn_1(&error);
         }
     }
 }
@@ -94,24 +96,22 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
             let listeners = input_ref.cast::<HtmlInputElement>().map(|input| {
                 let start_state = state.clone();
                 let start_composing = composing.clone();
-                let start =
-                    gloo::events::EventListener::new(&input, "compositionstart", move |_| {
-                        *start_composing.borrow_mut() = true;
-                        start_state.dispatch(PickerAction::Composition(true));
-                    });
+                let start = EventListener::new(&input, "compositionstart", move |_| {
+                    *start_composing.borrow_mut() = true;
+                    start_state.dispatch(PickerAction::Composition(true));
+                });
                 let end_input = input.clone();
-                let end =
-                    gloo::events::EventListener::new(&input, "compositionend", move |event| {
-                        if event.dyn_ref::<CompositionEvent>().is_none() {
-                            return;
-                        }
-                        *composing.borrow_mut() = false;
-                        state.dispatch(PickerAction::Composition(false));
-                        let edit = editing::numbered(&end_input.value(), caret(&end_input));
-                        apply_edit(&end_input, &edit);
-                        let publish = latest_publish.borrow().clone();
-                        publish.emit(edit);
-                    });
+                let end = EventListener::new(&input, "compositionend", move |event| {
+                    if event.dyn_ref::<CompositionEvent>().is_none() {
+                        return;
+                    }
+                    *composing.borrow_mut() = false;
+                    state.dispatch(PickerAction::Composition(false));
+                    let edit = editing::numbered(&end_input.value(), caret(&end_input));
+                    apply_edit(&end_input, &edit);
+                    let publish = latest_publish.borrow().clone();
+                    publish.emit(edit);
+                });
                 (start, end)
             });
             move || drop(listeners)
@@ -150,7 +150,7 @@ pub fn pinyin_input(props: &PinyinInputProps) -> Html {
             publish.emit(edit);
             state.dispatch(PickerAction::Dismiss);
             if let Err(error) = input.focus() {
-                web_sys::console::warn_1(&error);
+                warn_1(&error);
             }
         })
     };

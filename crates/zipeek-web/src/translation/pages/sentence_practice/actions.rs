@@ -1,3 +1,4 @@
+use crate::dictionary::complete_pinyin;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_ai_client::StreamUpdate;
@@ -8,10 +9,8 @@ use zipeek_ai_protocol::{
 use zipeek_core::sentence_tiles::{TileMove, assembled_answer_with_separator};
 use zipeek_exercises::{session::ExerciseResult, translation::TranslationDirection};
 
-use crate::shared::randomness::random_index;
-use crate::shared::randomness::random_seed;
-use crate::translation::instance as translation_instance;
-use crate::translation::vocabulary as translation_vocabulary;
+use crate::shared::randomness::{random_index, random_seed};
+use crate::translation::{instance as translation_instance, vocabulary as translation_vocabulary};
 
 use super::state::{SessionAction, Stage, TranslationController};
 
@@ -157,8 +156,7 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
                     {
                         Ok(candidates) => {
                             sentence.pinyin =
-                                crate::dictionary::complete_pinyin(&sentence.chinese, &candidates)
-                                    .unwrap_or_default();
+                                complete_pinyin(&sentence.chinese, &candidates).unwrap_or_default();
                         }
                         Err(error) => log::warn!("Translation pronunciation unavailable: {error}"),
                     }

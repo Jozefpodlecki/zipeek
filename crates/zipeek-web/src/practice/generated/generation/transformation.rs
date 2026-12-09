@@ -3,8 +3,12 @@ use crate::courses::MaterialRepository;
 use crate::dictionary::complete_pinyin;
 use crate::practice::PracticeRepository;
 use crate::practice::grammar_selection::GrammarSelection;
-use zipeek_ai_protocol::prompts::sentence_transformation::TransformationDraft;
+use std::iter::once;
+use zipeek_ai_protocol::prompts::sentence_transformation::{
+    TransformationDraft, messages as transformation_messages,
+};
 use zipeek_ai_protocol::structured_schema::sentence_transformation;
+use zipeek_exercises::sentence_transformation::answer as transformation_answer;
 
 use super::super::GeneratedInstance;
 use crate::platform::ai::AiRuntime;
@@ -41,12 +45,7 @@ pub async fn generate(
                 .to_owned(),
         );
     }
-    let mut messages = zipeek_ai_protocol::prompts::sentence_transformation::messages(
-        &entry.label,
-        vocabulary,
-        vocabulary_metadata,
-        seed,
-    );
+    let mut messages = transformation_messages(&entry.label, vocabulary, vocabulary_metadata, seed);
     if let Some(message) = messages.last_mut() {
         let mut payload: serde_json::Value =
             serde_json::from_str(message["content"].as_str().unwrap_or_default())
@@ -77,9 +76,7 @@ pub async fn generate(
         content.original.contains(word.as_str())
             && content.accepted_orders.iter().all(|order| {
                 content
-                    .with_item(|item| {
-                        zipeek_exercises::sentence_transformation::answer(item, order)
-                    })
+                    .with_item(|item| transformation_answer(item, order))
                     .is_some_and(|answer| answer.contains(word.as_str()))
             })
     }) {
@@ -88,12 +85,11 @@ pub async fn generate(
     Ok(GeneratedInstance::SentenceTransformation { content })
 }
 
-/// Preserve saved source readings and resolve only newly generated text.
 pub async fn enrich_readings(instance: &mut GeneratedInstance, repository: &PracticeRepository) {
     let GeneratedInstance::SentenceTransformation { content } = instance else {
         return;
     };
-    let text = std::iter::once(content.original.as_str())
+    let text = once(content.original.as_str())
         .chain(content.bank.iter().map(String::as_str))
         .collect::<Vec<_>>()
         .join("\n");

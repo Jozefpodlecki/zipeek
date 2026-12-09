@@ -1,4 +1,5 @@
 use std::{cell::RefCell, rc::Rc};
+use uuid::Uuid;
 
 use futures::{
     channel::oneshot,
@@ -49,7 +50,7 @@ impl AiRuntime {
             .map(serde_json::from_value::<RealtimeMessage>)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| "Invalid Local AI translation messages")?;
-        let request_id = uuid::Uuid::now_v7().to_string();
+        let request_id = Uuid::now_v7().to_string();
         let request = RealtimeGenerationRequest {
             messages,
             format: match task {

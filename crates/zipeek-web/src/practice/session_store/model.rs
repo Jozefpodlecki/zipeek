@@ -1,20 +1,21 @@
+use super::SentenceSnapshot;
 use crate::practice::generated::GenerationFailure;
 use crate::practice::grammar_selection::GrammarSelection;
-use crate::practice::options::AuthoredOptions;
-use crate::practice::options::MosaicOptions;
-use crate::practice::options::SentenceTransformationOptions;
+use crate::practice::options::{
+    AuthoredOptions, CharacterBuilderOptions, ListeningChoiceOptions, MosaicOptions,
+    SentenceBuilderOptions, SentenceTransformationOptions, TypeExerciseOptions,
+    VocabularyExerciseOptions, WriteHanziOptions,
+};
+use crate::settings::EvidenceSubmission;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
+use zipeek_exercises::build_hanzi::BuildHanziOptions;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 use zipeek_exercises::phrase_builder::PhraseOptions;
+use zipeek_pedagogy::RecognitionPolicy;
+use zipeek_pedagogy::learning::LearningTime;
 
 use super::assessment::ExerciseOutcome;
 use crate::practice::observations::ObservationFailure;
-use crate::practice::options::CharacterBuilderOptions;
-use crate::practice::options::ListeningChoiceOptions;
-use crate::practice::options::SentenceBuilderOptions;
-use crate::practice::options::TypeExerciseOptions;
-use crate::practice::options::VocabularyExerciseOptions;
-use crate::practice::options::WriteHanziOptions;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -140,7 +141,7 @@ pub enum ExerciseConfiguration {
     ImageVocabulary(ImageVocabularyOptions),
     TypeExercise(TypeExerciseOptions),
     WriteHanzi(WriteHanziOptions),
-    BuildHanzi(zipeek_exercises::build_hanzi::BuildHanziOptions),
+    BuildHanzi(BuildHanziOptions),
     ListeningChoice(ListeningChoiceOptions),
     Matching(MatchingConfiguration),
     MultipleChoice(MultipleChoiceConfiguration),
@@ -239,7 +240,7 @@ pub struct PracticeStep {
     pub outcome: Option<ExerciseOutcome>,
     pub started_at: Option<DateTime<Utc>>,
     pub finished_at: Option<DateTime<Utc>>,
-    pub learning_time: Option<zipeek_pedagogy::learning::LearningTime>,
+    pub learning_time: Option<LearningTime>,
     pub generated_instance: Option<String>,
     pub generation_attempt: u32,
     #[serde(default)]
@@ -270,7 +271,7 @@ pub struct PracticeSession {
     pub current: usize,
     pub vocabulary: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sentences: Option<super::SentenceSnapshot>,
+    pub sentences: Option<SentenceSnapshot>,
     pub exercise_configurations: BTreeMap<String, ExerciseConfiguration>,
     pub created_at: DateTime<Utc>,
     pub started_at: Option<DateTime<Utc>>,
@@ -280,8 +281,8 @@ pub struct PracticeSession {
     pub scheduling_seed: u64,
     #[serde(default)]
     pub matching_mistake_tolerance: u8,
-    pub recognition_policy: zipeek_pedagogy::RecognitionPolicy,
-    pub evidence_submission: crate::settings::EvidenceSubmission,
+    pub recognition_policy: RecognitionPolicy,
+    pub evidence_submission: EvidenceSubmission,
 
     pub completed_at: Option<DateTime<Utc>>,
     pub steps: Vec<PracticeStep>,

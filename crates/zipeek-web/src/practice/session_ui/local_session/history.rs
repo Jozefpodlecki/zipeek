@@ -1,4 +1,5 @@
 use crate::practice::session_store::PracticeSessionStore;
+use crate::shared::notifications::{use_notification_bus, use_notification_service};
 use zipeek_services::database::DatabaseService;
 
 use std::{cell::Cell, rc::Rc};
@@ -8,9 +9,7 @@ use web_sys::Storage;
 use yew::prelude::*;
 
 use super::state::SessionState;
-use crate::practice::history as practice_history;
-use crate::practice::history::CompletionDisposition;
-use crate::shared::notifications::use_notification_service;
+use crate::practice::history::{CompletionDisposition, finalize_completed, flush_saved};
 
 #[hook]
 pub fn use_history_finalization(
@@ -20,11 +19,17 @@ pub fn use_history_finalization(
     database: DatabaseService,
     store: PracticeSessionStore,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
-    let notifications = crate::shared::notifications::use_notification_bus().learning;
+    let notifications = use_notification_bus().learning;
     let feedback = use_notification_service();
     let result = use_state(|| None::<Result<CompletionDisposition, String>>);
-    let snapshot = session.snapshot.as_ref().and_then(|value| value.as_ref().ok()).cloned();
-    let key = snapshot.as_ref().map(|saved| (saved.id.clone(), saved.current, saved.is_completed()));
+    let snapshot = session
+        .snapshot
+        .as_ref()
+        .and_then(|value| value.as_ref().ok())
+        .cloned();
+    let key = snapshot
+        .as_ref()
+        .map(|saved| (saved.id.clone(), saved.current, saved.is_completed()));
     {
         let result = result.clone();
         use_effect_with((key, retry), move |_| {
@@ -37,9 +42,11 @@ pub fn use_history_finalization(
                     let active_for_result = active.clone();
                     spawn_local(async move {
                         let outcome = if completed {
-                            practice_history::finalize_completed(storage, database, saved, &store, &notifications).await
+                            finalize_completed(storage, database, saved, &store, &notifications)
+                                .await
                         } else {
-                            practice_history::flush_saved(storage, database, &saved.id, &store, &notifications).await
+                            flush_saved(storage, database, &saved.id, &store, &notifications)
+                                .await
                                 .map_err(|error| error.to_string())
                         };
                         if active_for_result.get() {

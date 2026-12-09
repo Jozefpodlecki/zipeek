@@ -2,9 +2,9 @@ use crate::app::{StageAnimation, StageEntrance};
 use crate::dictionary::WordQueryService;
 use crate::platform::browser::use_document_root;
 use crate::platform::database::context::DatabaseStatus;
-use crate::platform::database::hooks::use_database_commands;
-use crate::platform::database::hooks::use_database_status;
-use crate::platform::database::hooks::use_dictionary;
+use crate::platform::database::hooks::{
+    use_database_commands, use_database_status, use_dictionary,
+};
 use crate::platform::diagnostics::DatabaseDebugService;
 use crate::settings::use_preferences_service;
 use crate::shared::ui::{Loader, TechnicalDetails};
@@ -12,6 +12,7 @@ use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_browser::document::BrowserDocumentError;
 
 #[derive(Properties, PartialEq)]
 pub struct DatabaseBoundaryProps {
@@ -32,19 +33,26 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
             let result = (|| {
                 document.set_root_attribute("data-database-state", state)?;
                 if let DatabaseStatus::Ready(metadata) = status {
-                    document.set_root_attribute("data-database-rows", &metadata.row_count.to_string())?;
+                    document.set_root_attribute(
+                        "data-database-rows",
+                        &metadata.row_count.to_string(),
+                    )?;
                     document.set_root_attribute("data-database-engine", &metadata.engine)?;
                 } else {
                     document.remove_root_attribute("data-database-rows")?;
                     document.remove_root_attribute("data-database-engine")?;
                 }
-                Ok::<(), zipeek_browser::document::BrowserDocumentError>(())
+                Ok::<(), BrowserDocumentError>(())
             })();
             if let Err(error) = result {
                 log::warn!("Could not publish database state: {error}");
             }
             move || {
-                for attribute in ["data-database-state", "data-database-rows", "data-database-engine"] {
+                for attribute in [
+                    "data-database-state",
+                    "data-database-rows",
+                    "data-database-engine",
+                ] {
                     if let Err(error) = document.remove_root_attribute(attribute) {
                         log::warn!("Could not clear database state: {error}");
                     }

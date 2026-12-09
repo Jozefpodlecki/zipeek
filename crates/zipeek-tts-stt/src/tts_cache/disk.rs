@@ -56,7 +56,8 @@ impl DiskCache {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error),
         };
-        if !metadata.is_file() || metadata.len() > MAX_FILE_BYTES || metadata.len() > self.max_bytes {
+        if !metadata.is_file() || metadata.len() > MAX_FILE_BYTES || metadata.len() > self.max_bytes
+        {
             if metadata.is_file() {
                 fs::remove_file(&path)?;
             }
@@ -92,7 +93,10 @@ impl DiskCache {
         let temporary = self.directory.join(format!(
             ".tts-{}-{}-{}.part",
             std::process::id(),
-            SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_nanos(),
+            SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos(),
             TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed)
         ));
         let mut options = OpenOptions::new();
@@ -131,7 +135,10 @@ impl DiskCache {
             let Some(name) = name.to_str() else { continue };
             let metadata = item.metadata()?;
             if name.starts_with(".tts-") && name.ends_with(".part") {
-                if metadata.modified().ok().and_then(|modified| modified.elapsed().ok())
+                if metadata
+                    .modified()
+                    .ok()
+                    .and_then(|modified| modified.elapsed().ok())
                     .is_some_and(|age| age > Duration::from_secs(86_400))
                 {
                     remove_if_present(&item.path())?;
@@ -153,7 +160,9 @@ impl DiskCache {
             });
         }
         entries.sort_by(|left, right| {
-            left.last_used.cmp(&right.last_used).then_with(|| left.path.cmp(&right.path))
+            left.last_used
+                .cmp(&right.last_used)
+                .then_with(|| left.path.cmp(&right.path))
         });
         let mut remaining = entries.len();
         let mut evicted = 0usize;
@@ -178,7 +187,10 @@ impl DiskCache {
 
 fn is_cache_filename(name: &str) -> bool {
     name.strip_suffix(".wav").is_some_and(|digest| {
-        digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        digest.len() == 64
+            && digest
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     })
 }
 
@@ -208,11 +220,19 @@ mod tests {
     use crate::speech::encode_native_tts_waveform;
 
     fn directory() -> PathBuf {
-        std::env::temp_dir().join(format!("zipeek-tts-cache-test-{}-{}", std::process::id(), TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed)))
+        std::env::temp_dir().join(format!(
+            "zipeek-tts-cache-test-{}-{}",
+            std::process::id(),
+            TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+        ))
     }
 
     fn open(directory: &Path, max_bytes: u64) -> DiskCache {
-        DiskCache::open(DiskConfig { directory: directory.to_owned(), max_bytes }).unwrap()
+        DiskCache::open(DiskConfig {
+            directory: directory.to_owned(),
+            max_bytes,
+        })
+        .unwrap()
     }
 
     #[test]
@@ -223,7 +243,7 @@ mod tests {
         open(&directory, 1024).insert(&key, &wav).unwrap();
         let cache = open(&directory, 1024);
         assert_eq!(cache.get(&key).unwrap(), Some(wav.clone()));
-        fs::write(cache.path(&key), &wav[..wav.len()-1]).unwrap();
+        fs::write(cache.path(&key), &wav[..wav.len() - 1]).unwrap();
         assert_eq!(cache.get(&key).unwrap(), None);
         assert!(!cache.path(&key).exists());
         fs::remove_dir_all(directory).unwrap();

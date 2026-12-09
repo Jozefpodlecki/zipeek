@@ -1,15 +1,12 @@
-use crate::appearance::AppearanceManager;
+use crate::appearance::{AppearanceManager, ThemeManager};
 use crate::documents::{DocumentError, DocumentService};
 use crate::platform::ai::AiRuntime;
-use crate::practice::PracticeProfilesStore;
-use crate::practice::PracticeSessionStore;
-use crate::settings::PreferencesService;
-use crate::settings::PreferencesStore;
+use crate::practice::{PracticeProfilesStore, PracticeSessionStore};
+use crate::settings::{PreferencesService, PreferencesStore};
 use crate::shared::notifications::AppNotifications;
 use crate::word_sets::WordSetRepository;
-use zipeek_services::AppServices;
-use zipeek_services::RuntimeKind;
-use zipeek_services::ServiceFactory;
+use zipeek_browser::local_speech::configure_origin;
+use zipeek_services::{AppServices, RuntimeKind, ServiceFactory};
 
 use std::str::FromStr;
 
@@ -27,10 +24,8 @@ use zipeek_db::wasm::{
     BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
 };
 
-use crate::appearance::ThemeManager;
 use crate::speech;
-use crate::speech::SpeechMode;
-use crate::speech::SpeechService;
+use crate::speech::{SpeechMode, SpeechService};
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
@@ -231,10 +226,10 @@ impl OperationalCapabilities {
         });
 
         match window.location().origin() {
-            Ok(origin) => zipeek_browser::local_speech::configure_origin(window, &origin),
+            Ok(origin) => configure_origin(window, &origin),
             Err(error) => {
                 log::warn!("Could not determine local speech origin: {error:?}");
-                zipeek_browser::local_speech::configure_origin(window, "");
+                configure_origin(window, "");
             }
         }
         let speech_settings = window

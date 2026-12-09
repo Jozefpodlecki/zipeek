@@ -1,8 +1,15 @@
 use serde_json::json;
+use std::collections::BTreeSet;
+use zipeek_core::material::{
+    AcquirableMaterial, AcquisitionKind, MaterialAcquisition, PinyinItemId,
+};
 use zipeek_core::material::{
     MaterialSet, MaterialSetId, WorldFeature, WorldFeatureId, WorldRegion,
 };
+use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::world::{self, MaterialPreview, MembershipRow};
+use zipeek_services::ServiceError;
+use zipeek_services::database::DatabaseService;
 
 use super::MaterialRepository;
 use crate::platform::database::queries::DbError;
@@ -12,7 +19,7 @@ pub enum MaterialAcquisitionError {
     #[error(transparent)]
     Dictionary(#[from] DbError),
     #[error(transparent)]
-    Storage(#[from] zipeek_services::ServiceError),
+    Storage(#[from] ServiceError),
     #[error("Material set no longer exists")]
     Missing,
     #[error("Material set is empty")]
@@ -22,9 +29,9 @@ pub enum MaterialAcquisitionError {
 impl MaterialRepository {
     pub async fn acquire_set(
         &self,
-        personal: &zipeek_services::database::DatabaseService,
+        personal: &DatabaseService,
         id: &MaterialSetId,
-    ) -> Result<Vec<zipeek_core::material::MaterialAcquisition>, MaterialAcquisitionError> {
+    ) -> Result<Vec<MaterialAcquisition>, MaterialAcquisitionError> {
         let set = self
             .material_set(id)
             .await?
@@ -33,39 +40,59 @@ impl MaterialRepository {
             return Err(MaterialAcquisitionError::Empty);
         }
         Ok(personal
-            .material_acquisitions(zipeek_db::acquisition::AcquisitionOperation::Acquire {
-                set_id: id.clone(),
-            })
+            .material_acquisitions(AcquisitionOperation::Acquire { set_id: id.clone() })
             .await?)
     }
 
     pub async fn acquired_vocabulary_sets(
         &self,
-        personal: &zipeek_services::database::DatabaseService,
+        personal: &DatabaseService,
     ) -> Result<Vec<MaterialSet>, MaterialAcquisitionError> {
-        let owned = personal.material_acquisitions(zipeek_db::acquisition::AcquisitionOperation::List).await?;
-        let ids = owned.into_iter().map(|row| row.set_id).collect::<std::collections::BTreeSet<_>>();
-        Ok(self.material_sets().await?.into_iter().filter(|set| {
-            set.kind == zipeek_core::material::AcquisitionKind::Vocabulary && ids.contains(&set.id)
-        }).collect())
+        let owned = personal
+            .material_acquisitions(AcquisitionOperation::List)
+            .await?;
+        let ids = owned
+            .into_iter()
+            .map(|row| row.set_id)
+            .collect::<BTreeSet<_>>();
+        Ok(self
+            .material_sets()
+            .await?
+            .into_iter()
+            .filter(|set| set.kind == AcquisitionKind::Vocabulary && ids.contains(&set.id))
+            .collect())
     }
 
     pub async fn acquired_vocabulary_ids(
         &self,
-        personal: &zipeek_services::database::DatabaseService,
+        personal: &DatabaseService,
         id: &MaterialSetId,
     ) -> Result<Vec<i32>, MaterialAcquisitionError> {
-        let set = self.acquired_vocabulary_sets(personal).await?.into_iter()
-            .find(|set| &set.id == id).ok_or(MaterialAcquisitionError::Missing)?;
+        let set = self
+            .acquired_vocabulary_sets(personal)
+            .await?
+            .into_iter()
+            .find(|set| &set.id == id)
+            .ok_or(MaterialAcquisitionError::Missing)?;
         if set.member_count > 1000 {
-            return Err(DbError::InvalidRequest("Collection exceeds the Practice snapshot limit".into()).into());
+            return Err(DbError::InvalidRequest(
+                "Collection exceeds the Practice snapshot limit".into(),
+            )
+            .into());
         }
         let mut ids = Vec::new();
         for offset in (0..set.member_count).step_by(200) {
             for row in self.material_members(id, offset, 200).await? {
-                match row.material().map_err(|error| DbError::Decode(error.to_string()))? {
-                    zipeek_core::material::AcquirableMaterial::Vocabulary(word) => ids.push(word.as_i32()),
-                    _ => return Err(DbError::Decode("Unexpected vocabulary membership".into()).into()),
+                match row
+                    .material()
+                    .map_err(|error| DbError::Decode(error.to_string()))?
+                {
+                    AcquirableMaterial::Vocabulary(word) => ids.push(word.as_i32()),
+                    _ => {
+                        return Err(
+                            DbError::Decode("Unexpected vocabulary membership".into()).into()
+                        );
+                    }
                 }
             }
         }
@@ -76,14 +103,14 @@ impl MaterialRepository {
 
     pub async fn acquired_members(
         &self,
-        personal: &zipeek_services::database::DatabaseService,
-        kind: zipeek_core::material::AcquisitionKind,
+        personal: &DatabaseService,
+        kind: AcquisitionKind,
         offset: u32,
         limit: u32,
     ) -> Result<Vec<MembershipRow>, MaterialAcquisitionError> {
         validate_limit(limit)?;
         let acquired = personal
-            .material_acquisitions(zipeek_db::acquisition::AcquisitionOperation::List)
+            .material_acquisitions(AcquisitionOperation::List)
             .await?;
         if acquired.is_empty() {
             return Ok(Vec::new());
@@ -144,7 +171,10 @@ LIMIT ? OFFSET ?
     ) -> Result<Vec<MaterialSet>, DbError> {
         validate_limit(limit)?;
         self.0
-            .query(world::FEATURE_SET_PAGE, vec![json!(id), json!(limit), json!(offset)])
+            .query(
+                world::FEATURE_SET_PAGE,
+                vec![json!(id), json!(limit), json!(offset)],
+            )
             .await
     }
 
@@ -192,10 +222,7 @@ LIMIT ? OFFSET ?
             .await
     }
 
-    pub async fn pinyin_examples(
-        &self,
-        id: &zipeek_core::material::PinyinItemId,
-    ) -> Result<Vec<PinyinExample>, DbError> {
+    pub async fn pinyin_examples(&self, id: &PinyinItemId) -> Result<Vec<PinyinExample>, DbError> {
         self.0.query("SELECT position, example_text, explanation FROM pinyin_examples WHERE item_id = ? ORDER BY position", vec![json!(id)]).await
     }
 }

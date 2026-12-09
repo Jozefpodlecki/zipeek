@@ -1,17 +1,19 @@
 use super::WordRowError;
 use thiserror::Error;
 use zipeek_db::dictionary::DictionarySchemaError;
+use zipeek_db::wasm::{BaseBundleError, DbError as BrowserDbError};
+use zipeek_services::ServiceError;
 
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error(transparent)]
     Schema(#[from] DictionarySchemaError),
     #[error(transparent)]
-    Browser(#[from] zipeek_db::wasm::DbError),
+    Browser(#[from] BrowserDbError),
     #[error(transparent)]
-    Native(#[from] zipeek_services::ServiceError),
+    Native(#[from] ServiceError),
     #[error(transparent)]
-    Bundle(#[from] zipeek_db::wasm::BaseBundleError),
+    Bundle(#[from] BaseBundleError),
     #[error("Dictionary full-text search unavailable: {0}")]
     SearchUnavailable(String),
     #[error("Dictionary is not ready; wait for readiness or retry initialization")]

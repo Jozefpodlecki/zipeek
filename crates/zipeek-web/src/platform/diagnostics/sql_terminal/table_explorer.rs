@@ -1,3 +1,4 @@
+use web_sys::{HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -23,7 +24,7 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
             (props.selected.clone(), *collapsed),
             move |(_, collapsed)| {
                 if !*collapsed {
-                    if let Some(element) = node.cast::<web_sys::HtmlElement>() {
+                    if let Some(element) = node.cast::<HtmlElement>() {
                         element.scroll_into_view();
                     }
                 }
@@ -39,7 +40,7 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
     let on_filter = {
         let filter = filter.clone();
         Callback::from(move |event: InputEvent| {
-            if let Some(input) = event.target_dyn_into::<web_sys::HtmlInputElement>() {
+            if let Some(input) = event.target_dyn_into::<HtmlInputElement>() {
                 filter.set(input.value());
             }
         })

@@ -15,8 +15,8 @@ mod recognition;
 pub use calendar::{CalendarError, local_day_number};
 pub use recognition::{
     AssessmentFormat, DailyStatus, DaySummary, EvidenceError, MistakeAllowance, RecognitionEvent,
-    RecognitionIdentity, RecognitionPolicy, RecognitionProjection, RecognitionState, SessionEvidence,
-    project_recognition,
+    RecognitionIdentity, RecognitionPolicy, RecognitionProjection, RecognitionState,
+    SessionEvidence, project_recognition,
 };
 
 pub use journal::{EvidenceJournal, JournalError, append_and_verify, project_committed};

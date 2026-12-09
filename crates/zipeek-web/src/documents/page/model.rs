@@ -86,37 +86,36 @@ pub fn display_name(value: &str) -> String {
 }
 
 pub fn document_metadata(path: &str) -> DocumentMetadata {
-    use DocumentationSection as Section;
     let name = path.rsplit('/').next().unwrap_or(path);
     let status = DocumentStatus::Maintained;
     let section = if path == "README.md" || path.starts_with("getting-started/") {
-        Section::GettingStarted
+        DocumentationSection::GettingStarted
     } else if path.starts_with("product-ux/") {
-        Section::ProductUx
+        DocumentationSection::ProductUx
     } else if path.starts_with("learning-practice/") {
-        Section::LearningPractice
+        DocumentationSection::LearningPractice
     } else if path.starts_with("games/") {
-        Section::Games
+        DocumentationSection::Games
     } else if path.starts_with("dictionary-data/") {
-        Section::DictionaryData
+        DocumentationSection::DictionaryData
     } else if path.starts_with("architecture/") {
-        Section::Architecture
+        DocumentationSection::Architecture
     } else if path.starts_with("engineering/") {
-        Section::Engineering
+        DocumentationSection::Engineering
     } else if path.starts_with("testing-quality/") {
-        Section::TestingQuality
+        DocumentationSection::TestingQuality
     } else if path.starts_with("build-deployment/") {
-        Section::BuildDeployment
+        DocumentationSection::BuildDeployment
     } else if path.starts_with("project-management/") {
-        Section::ProjectManagement
+        DocumentationSection::ProjectManagement
     } else if path.starts_with("issues/") {
-        Section::Issues
+        DocumentationSection::Issues
     } else {
-        Section::GettingStarted
+        DocumentationSection::GettingStarted
     };
     let topic = match section {
-        Section::GettingStarted => "Overview".into(),
-        Section::Issues => {
+        DocumentationSection::GettingStarted => "Overview".into(),
+        DocumentationSection::Issues => {
             let area = path
                 .strip_prefix("issues/")
                 .unwrap_or(path)
@@ -137,48 +136,48 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
                 _ => "Other".into(),
             }
         }
-        Section::ProductUx => match path.split('/').nth(1).unwrap_or("") {
+        DocumentationSection::ProductUx => match path.split('/').nth(1).unwrap_or("") {
             "foundation" => "Foundation".into(),
             "practice" => "Practice interface".into(),
             "pages" => "Pages".into(),
             "references" => "Visual references".into(),
             _ => "Overview".into(),
         },
-        Section::DictionaryData => match path.split('/').nth(1).unwrap_or("") {
+        DocumentationSection::DictionaryData => match path.split('/').nth(1).unwrap_or("") {
             "schema" => "Database".into(),
             "personal" => "Personal storage".into(),
             "vocabulary" => "Vocabulary".into(),
             _ => "Dictionary".into(),
         },
-        Section::Architecture => {
+        DocumentationSection::Architecture => {
             if path.starts_with("architecture/modules/") {
                 "Components".into()
             } else {
                 "System".into()
             }
         }
-        Section::Engineering => "Development".into(),
-        Section::LearningPractice => match path.split('/').nth(1).unwrap_or("") {
+        DocumentationSection::Engineering => "Development".into(),
+        DocumentationSection::LearningPractice => match path.split('/').nth(1).unwrap_or("") {
             "hanzi" => "Hanzi writing".into(),
             "courses" => "Courses".into(),
             "translation" => "Sentences".into(),
             "practice" => "Practice".into(),
             _ => "Overview".into(),
         },
-        Section::Games => "Game systems".into(),
-        Section::TestingQuality => match path.split('/').nth(1).unwrap_or("") {
+        DocumentationSection::Games => "Game systems".into(),
+        DocumentationSection::TestingQuality => match path.split('/').nth(1).unwrap_or("") {
             "e2e" => "E2E and evidence".into(),
             "acceptance" => "Acceptance and quality".into(),
             _ => "Verification".into(),
         },
-        Section::BuildDeployment => {
+        DocumentationSection::BuildDeployment => {
             if path.starts_with("build-deployment/services/") {
                 "Services".into()
             } else {
                 "Build and release".into()
             }
         }
-        Section::ProjectManagement => {
+        DocumentationSection::ProjectManagement => {
             if path.starts_with("project-management/decisions/") {
                 "Decisions".into()
             } else if path.starts_with("project-management/plans/") {

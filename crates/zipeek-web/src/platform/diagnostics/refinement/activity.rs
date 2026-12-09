@@ -1,4 +1,6 @@
 use super::controller::PendingCommand;
+use js_sys::Date;
+use wasm_bindgen::JsValue;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{WorkerPhase, WorkerStatus};
@@ -42,7 +44,7 @@ fn stage_label(stage: &str) -> String {
 }
 
 fn time_label(timestamp_ms: u64) -> String {
-    let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(timestamp_ms as f64));
+    let date = Date::new(&JsValue::from_f64(timestamp_ms as f64));
     format!(
         "{:02}:{:02}:{:02}",
         date.get_hours(),

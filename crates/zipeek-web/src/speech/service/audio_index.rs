@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::mem::take;
 
 use serde::Deserialize;
 use zipeek_core::normalize_for_comparison;
@@ -113,7 +114,7 @@ fn syllable_keys(reading: &str) -> Option<Vec<String>> {
                 key.push(character);
             } else if matches!(character, '1'..='5') && !key.is_empty() {
                 key.push(character);
-                keys.push(std::mem::take(&mut key));
+                keys.push(take(&mut key));
             } else {
                 return None;
             }

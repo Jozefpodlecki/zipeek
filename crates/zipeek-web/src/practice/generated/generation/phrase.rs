@@ -1,3 +1,4 @@
+use std::iter::once;
 use zipeek_ai_protocol::prompts::phrase_builder::{messages, parse, schema};
 use zipeek_core::Word;
 use zipeek_exercises::phrase_builder::{PhraseChallenge, PhraseOptions, is_hanzi};
@@ -77,7 +78,7 @@ pub async fn generate(
         .await?;
     trace.received(&raw);
     let draft = parse(&raw, &target, options)?;
-    let lookup_text = std::iter::once(draft.phrase.as_str())
+    let lookup_text = once(draft.phrase.as_str())
         .chain(draft.distractors.iter().map(String::as_str))
         .collect::<Vec<_>>()
         .join(" ");

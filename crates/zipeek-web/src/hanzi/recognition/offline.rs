@@ -1,3 +1,4 @@
+use std::array::from_fn;
 use std::cmp::Ordering;
 
 use crate::hanzi::RecognitionStrokeReference;
@@ -75,7 +76,7 @@ fn sample(stroke: &[Point]) -> Option<[Point; POINTS_PER_STROKE]> {
         return None;
     }
     let mut index = 1;
-    Some(std::array::from_fn(|step| {
+    Some(from_fn(|step| {
         let target = total * step as f64 / (POINTS_PER_STROKE - 1) as f64;
         while index + 1 < lengths.len() && lengths[index] < target {
             index += 1;

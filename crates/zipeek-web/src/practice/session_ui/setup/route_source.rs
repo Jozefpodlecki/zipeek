@@ -1,6 +1,7 @@
 use crate::practice::state::setup_flow::PracticeSetupFlow;
 use crate::settings::HskPreferences;
 use crate::word_sets::WordSetId;
+use zipeek_core::material::MaterialSetId;
 use zipeek_exercises::practice_draft::VocabularySource;
 
 use std::collections::HashMap;
@@ -20,8 +21,10 @@ pub fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
         .and_then(|query| query.get("source"))
         .filter(|source| {
             source.as_str() == "recall-review"
-                || source.strip_prefix("acquired:")
-                    .and_then(|id| id.parse::<zipeek_core::material::MaterialSetId>().ok()).is_some()
+                || source
+                    .strip_prefix("acquired:")
+                    .and_then(|id| id.parse::<MaterialSetId>().ok())
+                    .is_some()
                 || source
                     .strip_prefix("saved:")
                     .and_then(|id| id.parse::<WordSetId>().ok())

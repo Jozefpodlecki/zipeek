@@ -1,4 +1,5 @@
 use std::{collections::BTreeSet, rc::Rc};
+use zipeek_exercises::image_questions::toggle_selection as toggle_image_selection;
 
 use yew::Reducible;
 use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode};
@@ -131,5 +132,5 @@ pub fn toggle_selection(
     mode: ImageQuestionMode,
     id: i32,
 ) -> BTreeSet<i32> {
-    zipeek_exercises::image_questions::toggle_selection(current, mode, id)
+    toggle_image_selection(current, mode, id)
 }

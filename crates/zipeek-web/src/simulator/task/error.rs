@@ -1,15 +1,16 @@
+use crate::platform::storage::StorageGenerationError;
+use std::fmt::{Display, Formatter, Result as FmtResult};
 use std::rc::Rc;
 use thiserror::Error;
 use zipeek_simulator::ScenarioBuildError;
 
-use crate::simulator::engine::CatalogueError;
-use crate::simulator::engine::EventPersistenceError;
+use crate::simulator::engine::{CatalogueError, EventPersistenceError};
 use crate::statistics::LearningHistoryError;
 
 #[derive(Debug, Error)]
 pub enum SimulatorTaskError {
     #[error(transparent)]
-    StorageGeneration(#[from] crate::platform::storage::StorageGenerationError),
+    StorageGeneration(#[from] StorageGenerationError),
     #[error(transparent)]
     Simulation(#[from] ScenarioBuildError),
     #[error(transparent)]
@@ -67,8 +68,8 @@ impl PartialEq for SimulatorFailure {
     }
 }
 
-impl std::fmt::Display for SimulatorFailure {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        std::fmt::Display::fmt(self.0.as_ref(), formatter)
+impl Display for SimulatorFailure {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
+        Display::fmt(self.0.as_ref(), formatter)
     }
 }

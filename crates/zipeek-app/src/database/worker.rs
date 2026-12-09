@@ -233,7 +233,8 @@ pub fn worker(
                         .refresh_material_progress(refresh)
                         .map_err(|error| error.to_string())?;
                     if published {
-                        connection.execute("CHECKPOINT personal", Parameters::None)
+                        connection
+                            .execute("CHECKPOINT personal", Parameters::None)
                             .map_err(|error| error.to_string())?;
                     }
                     Ok(published)

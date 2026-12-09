@@ -1,3 +1,4 @@
+use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::use_notification_bus;
 use std::{cell::Cell, rc::Rc};
@@ -5,18 +6,14 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use super::CharacterSetRepository;
-use super::CharacterStudySet;
+use super::{CharacterSetRepository, CharacterStudySet};
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::use_database_status;
 use crate::simulator::SimulatorTaskContext;
 
 #[hook]
 pub fn use_character_set_repository() -> CharacterSetRepository {
-    CharacterSetRepository::new(
-        use_database_service(),
-        crate::courses::use_material_repository(),
-    )
+    CharacterSetRepository::new(use_database_service(), use_material_repository())
 }
 
 #[hook]

@@ -1,4 +1,5 @@
 use js_sys::Array;
+use web_sys::window as browser_window;
 
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, PointerEvent};
@@ -48,7 +49,7 @@ pub fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     let height = f64::from(canvas.height());
     context.clear_rect(0.0, 0.0, width, height);
     let style =
-        web_sys::window().and_then(|window| window.get_computed_style(canvas).ok().flatten());
+        browser_window().and_then(|window| window.get_computed_style(canvas).ok().flatten());
     let color = |property: &str, fallback: &str| {
         style
             .as_ref()

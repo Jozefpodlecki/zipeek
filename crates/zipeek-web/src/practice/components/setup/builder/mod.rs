@@ -1,3 +1,5 @@
+use crate::practice::components::descriptor::{EXERCISES, ExerciseCategory};
+use yew_icons::{Icon, IconData};
 mod exercise_selector;
 use self::exercise_selector::ExerciseSelector;
 pub(super) use self::exercise_selector::eligible_exercise_ids;
@@ -30,9 +32,6 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
     }
 
     if props.section == ExerciseStage::Configure {
-        use crate::practice::components::descriptor::EXERCISES;
-        use crate::practice::components::descriptor::ExerciseCategory;
-        use yew_icons::{Icon, IconData};
         return html! {
             <nav class="min-w-0 max-h-56 overflow-y-auto rounded-xl border border-line bg-surface p-2 md:max-h-none text-sm" data-component="practice-builder" aria-label="Exercise settings">
                 <div role="tablist" aria-label="Exercise settings" data-practice-config-tabs="" class="space-y-2">

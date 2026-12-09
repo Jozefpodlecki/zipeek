@@ -50,12 +50,14 @@ fn mixed_features_share_sets_and_all_membership_kinds_are_queryable() -> Result<
         zipeek_db::world::INVENTORY.to_owned(),
         zipeek_db::world::sets_query(false),
     ] {
-        connection.query(&query, Parameters::None)?;
+        connection.query(&query, Parameters::None)?.drain()?;
     }
-    connection.query(
-        zipeek_db::world::PREVIEW,
-        Parameters::Positional(&[&"vocabulary", &10_u32, &0_u32]),
-    )?;
+    connection
+        .query(
+            zipeek_db::world::PREVIEW,
+            Parameters::Positional(&[&"vocabulary", &10_u32, &0_u32]),
+        )?
+        .drain()?;
     Ok(())
 }
 

@@ -1,5 +1,9 @@
+use crate::platform::service_hooks::use_database_service;
+use crate::platform::storage::use_local_storage;
+use crate::practice::history::discard_saved;
 use crate::practice::session_store::inventory::PracticeSessionInventory;
 use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
+use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -23,9 +27,9 @@ impl PartialEq for RecoveryControllerProps {
 
 #[function_component(RecoveryController)]
 pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
-    let storage = crate::platform::storage::use_local_storage();
-    let database = crate::platform::service_hooks::use_database_service();
-    let learning_notifications = crate::shared::notifications::use_notification_bus().learning;
+    let storage = use_local_storage();
+    let database = use_database_service();
+    let learning_notifications = use_notification_bus().learning;
     let blocked_feedback = use_state(|| None::<String>);
     let inventory_result = props.inventory.as_ref();
     let existing = inventory_result
@@ -73,9 +77,15 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
             let database = database.clone();
             let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
-                match crate::practice::history::discard_saved(
-                    storage, database, &expected, &store, &learning_notifications,
-                ).await {
+                match discard_saved(
+                    storage,
+                    database,
+                    &expected,
+                    &store,
+                    &learning_notifications,
+                )
+                .await
+                {
                     Ok(()) => {
                         blocked_feedback.set(None);
                     }

@@ -1,3 +1,4 @@
+use zipeek_hanzi_writing::is_hanzi_character;
 mod query;
 mod sql;
 
@@ -197,9 +198,7 @@ impl DictionaryRepository<'_> {
         _folded: &str,
         limit: u32,
     ) -> Result<Vec<Word>, DbError> {
-        let field = if !text.trim().is_empty()
-            && text.trim().chars().all(zipeek_hanzi_writing::is_hanzi_character)
-        {
+        let field = if !text.trim().is_empty() && text.trim().chars().all(is_hanzi_character) {
             BrowseField::Hanzi
         } else {
             BrowseField::All

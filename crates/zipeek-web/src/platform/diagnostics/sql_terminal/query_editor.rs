@@ -1,3 +1,4 @@
+use super::query_selection::selected_statement;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -85,8 +86,7 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
                 return;
             }
             let statement = match input_ref.cast::<HtmlTextAreaElement>() {
-                Some(input) => match super::query_selection::selected_statement(&input, &statement)
-                {
+                Some(input) => match selected_statement(&input, &statement) {
                     Ok(statement) => statement,
                     Err(message) => {
                         workspace.dispatch(WorkspaceAction::Begin(id, statement.clone()));

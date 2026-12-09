@@ -1,9 +1,17 @@
-use crate::practice::options::AuthoredOptions;
-use crate::practice::options::MosaicOptions;
-use zipeek_exercises::definition::definition as exercise_definition;
+use crate::practice::options::{
+    AnswerPolicy, AudioPreference, AuthoredOptions, ListeningHintVisibility, MosaicOptions,
+    PracticeExerciseOptions, StrokeAssistance, TypeExerciseOptions, TypePromptKind,
+    TypedAnswerKind, WritingGuidance,
+};
+use zipeek_core::material::MaterialSetId;
+use zipeek_exercises::ai_narrative::StoryPinyinVisibility;
+use zipeek_exercises::build_hanzi::BuildHanziOptions;
+use zipeek_exercises::definition::{definition as exercise_definition, is_quick_exercise};
+use zipeek_exercises::material::SentenceSource;
+use zipeek_exercises::phrase_builder::PhraseOptions;
+use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
 
 use crate::practice::grammar_selection::GrammarSelection;
-use crate::practice::options::StrokeAssistance;
 use crate::word_sets::WordSetId;
 use zipeek_exercises::sentence_transformation::AnswerMode;
 
@@ -22,16 +30,6 @@ use zipeek_exercises::practice_draft::{
 };
 
 use crate::practice::components::setup::flow_navigation::PracticeStep;
-use crate::practice::options::AnswerPolicy;
-use crate::practice::options::AudioPreference;
-use crate::practice::options::ListeningHintVisibility;
-use crate::practice::options::PracticeExerciseOptions;
-use crate::practice::options::TypeExerciseOptions;
-use crate::practice::options::TypePromptKind;
-use crate::practice::options::TypedAnswerKind;
-use crate::practice::options::WritingGuidance;
-
-use zipeek_exercises::definition::is_quick_exercise;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExerciseStage {
@@ -74,7 +72,7 @@ pub enum PracticeSetupAction {
     SetDebugLoadMs(u32),
     SelectTab(&'static str),
     SetVocabulary(VocabularySource),
-    SetSentenceSource(zipeek_exercises::material::SentenceSource),
+    SetSentenceSource(SentenceSource),
     ToggleHskBand(HskBand),
     SelectHskStandard(u8),
     ToggleFormat(ExerciseVariant),
@@ -84,21 +82,21 @@ pub enum PracticeSetupAction {
     SetImageCorrectCount(u8),
     SetPassageSentences(u8),
     SetStoryGaps(u8),
-    SetStoryPinyin(zipeek_exercises::ai_narrative::StoryPinyinVisibility),
+    SetStoryPinyin(StoryPinyinVisibility),
     SetReadingPinyin(bool),
     SetConversationPinyin(bool),
     SetDialogueTurns(u8),
     SetChatChoices(u8),
     SetNarrativeGrammar(GrammarSelection),
-    SetBuildHanzi(zipeek_exercises::build_hanzi::BuildHanziOptions),
+    SetBuildHanzi(BuildHanziOptions),
     SetMosaic(MosaicOptions),
     SetAuthored(AuthoredOptions),
     SetMatchingShowPinyin(bool),
     SetMatchingPlayHanziAudio(bool),
     SetWritingGuidance(WritingGuidance),
-    SetWritingMode(zipeek_pedagogy::writing::WritingMode),
-    SetWritingPrefill(zipeek_pedagogy::writing::PrefillAmount),
-    SetWritingCharacterPolicy(zipeek_pedagogy::writing::WritingCharacterPolicy),
+    SetWritingMode(WritingMode),
+    SetWritingPrefill(PrefillAmount),
+    SetWritingCharacterPolicy(WritingCharacterPolicy),
     SetWritingAnimation(bool),
     SetWritingAssistance(StrokeAssistance),
     SetWritingPinyin(bool),
@@ -115,7 +113,7 @@ pub enum PracticeSetupAction {
     SetTranslationShowPinyin(bool),
     SetTranslationShowSlots(bool),
     SetSentenceBuilderShowSlots(bool),
-    SetPhraseOptions(zipeek_exercises::phrase_builder::PhraseOptions),
+    SetPhraseOptions(PhraseOptions),
     SetTranslationHighlightBoundaryWords(bool),
     SetTranslationPlaySourceAudio(bool),
     SetHuntDifficulty(HuntDifficulty),
@@ -159,8 +157,10 @@ impl PracticeSetupFlow {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids.clear();
         draft.length = SessionLength::Fixed(5);
-        let acquired = source.as_deref().and_then(|value| value.strip_prefix("acquired:"))
-            .and_then(|id| id.parse::<zipeek_core::material::MaterialSetId>().ok());
+        let acquired = source
+            .as_deref()
+            .and_then(|value| value.strip_prefix("acquired:"))
+            .and_then(|id| id.parse::<MaterialSetId>().ok());
         let mut exercise_options = PracticeExerciseOptions::default();
         if let Some(id) = acquired {
             draft.vocabulary = VocabularySource::AcquiredSet(id);

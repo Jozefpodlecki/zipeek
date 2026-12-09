@@ -105,3 +105,70 @@ fn latest_release_in(downloads: &Path) -> crate::error::Result<PathBuf> {
             .into()
         })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{latest_release_in, release_key};
+    use crate::{
+        archive::{paths::SourceFiles, unpack},
+        error::Result,
+    };
+    use std::{
+        env, fs,
+        path::Path,
+        process,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    #[tokio::test]
+    #[ignore = "Requires ZIPEEK_SOURCE_ARCHIVE pointing to the complete handoff ZIP"]
+    async fn full_handoff_matches_source_after_native_unpack() -> Result<()> {
+        let archive = env::var_os("ZIPEEK_SOURCE_ARCHIVE")
+            .ok_or("Set ZIPEEK_SOURCE_ARCHIVE to the complete handoff ZIP")?;
+        let archive = fs::canonicalize(archive)?;
+        let name = archive
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or("Archive filename must be UTF-8")?;
+        assert!(
+            release_key(name).is_some(),
+            "Unrecognized handoff filename: {name}"
+        );
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()?;
+        let scratch = source.join("target").join(format!(
+            "handoff-acceptance-{}-{}",
+            process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
+        ));
+        let restored = scratch.join("restored");
+        fs::create_dir_all(&restored)?;
+        let result = async {
+            let candidate = scratch.join(name);
+            fs::copy(&archive, &candidate)?;
+            assert_eq!(latest_release_in(&scratch)?, candidate);
+            unpack(&restored, &candidate).await?;
+            let mut files = SourceFiles::new(&source);
+            let mut count = 0;
+            while let Some(file) = files.next_file().await? {
+                let relative = file.strip_prefix(&source)?;
+                assert_eq!(
+                    fs::read(&file)?,
+                    fs::read(restored.join(relative))?,
+                    "Restored content differs: {}",
+                    relative.display()
+                );
+                count += 1;
+            }
+            for required in ["Cargo.toml", "Cargo.lock", "AGENTS.md", "RELEASE_NOTES.md"] {
+                assert!(restored.join(required).is_file());
+            }
+            println!("Verified native unpack and source equality for {count} files");
+            Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+        }
+        .await;
+        fs::remove_dir_all(&scratch)?;
+        result
+    }
+}

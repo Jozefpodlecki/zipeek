@@ -3,6 +3,7 @@ use serde::Deserialize;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_services::database::DatabaseService;
 
 #[derive(Clone, Deserialize, PartialEq)]
 struct Extension {
@@ -30,9 +31,7 @@ struct Snapshot {
     dirty: u64,
 }
 
-async fn snapshot(
-    database: &zipeek_services::database::DatabaseService,
-) -> Result<Snapshot, String> {
+async fn snapshot(database: &DatabaseService) -> Result<Snapshot, String> {
     let extensions: Vec<Extension> = database.query("SELECT installed, loaded, install_path, extension_version FROM duckdb_extensions() WHERE extension_name = 'fts'", vec![]).await.map_err(|error| error.to_string())?;
     let extension = extensions
         .into_iter()

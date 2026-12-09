@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::{collections::BTreeSet, rc::Rc};
 use yew::prelude::*;
 
@@ -14,7 +15,7 @@ pub struct QuizInteractionState {
     pub(super) matched: BTreeSet<i32>,
     pub(super) last_matched: Option<i32>,
     pub(super) wrong_attempts: u32,
-    pub(super) item_mistakes: std::collections::BTreeMap<i32, u16>,
+    pub(super) item_mistakes: BTreeMap<i32, u16>,
     pub(super) pairing_error: Option<String>,
     pub(super) last_incorrect: Option<(i32, i32)>,
 }

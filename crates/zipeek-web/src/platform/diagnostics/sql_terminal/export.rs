@@ -1,6 +1,7 @@
 use crate::platform::browser::use_browser_document;
 use crate::platform::diagnostics::use_database_debug_service;
 use crate::platform::service_hooks::{use_is_desktop, use_native_file_export};
+use chrono::Utc;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Element;
 use yew::prelude::*;
@@ -8,10 +9,9 @@ use yew_icons::{Icon, IconData};
 use zipeek_services::file_export::{ExportFormat, ExportSource, QueryFileRequest};
 
 use crate::platform::browser::file_export::FileExportService;
-use crate::shared::notifications::ExportOperation;
-use crate::shared::notifications::Notification;
-use crate::shared::notifications::NotificationKind;
-use crate::shared::notifications::use_notification_service;
+use crate::shared::notifications::{
+    ExportOperation, Notification, NotificationKind, use_notification_service,
+};
 
 #[derive(Properties, PartialEq)]
 pub struct ExportButtonsProps {
@@ -60,7 +60,7 @@ pub fn export_buttons(props: &ExportButtonsProps) -> Html {
             let columns = columns.clone();
             spawn_local(async move {
                 let result: Result<Notification, String> = async {
-                    let timestamp = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
+                    let timestamp = Utc::now().format("%Y%m%d-%H%M%S").to_string();
                     let request = QueryFileRequest::new(
                         source, format, &name, &timestamp, statement, columns,
                     )

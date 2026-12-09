@@ -1,28 +1,11 @@
-//! Project canonical material difficulty into the packaged dictionary.
-use zipeek_data_protocol::difficulty::{
-    AssessmentMethod, DifficultyAssessmentOrigin, DifficultyDataset, DifficultyEntity,
-    DifficultyTarget,
+use super::{
+    batch::insert_rows,
+    value::{Row, cell, row},
 };
+use crate::bulk::BULK_ROWS;
+use crate::lexical::LexicalImportError;
+use zipeek_data_protocol::difficulty::{DifficultyDataset, DifficultyTarget};
 use zipeek_db::native::Connection;
-
-use super::{Cell, LexicalImportError, Row, SqlCell, cell, insert_rows, label};
-
-impl SqlCell for DifficultyEntity {
-    fn into_cell(self) -> Result<Cell, LexicalImportError> {
-        label(self)
-    }
-}
-impl SqlCell for AssessmentMethod {
-    fn into_cell(self) -> Result<Cell, LexicalImportError> {
-        label(self)
-    }
-}
-impl SqlCell for DifficultyAssessmentOrigin {
-    fn into_cell(self) -> Result<Cell, LexicalImportError> {
-        label(self)
-    }
-}
-
 pub fn insert_difficulty(
     connection: &Connection,
     data: &DifficultyDataset,
@@ -124,9 +107,7 @@ pub fn insert_difficulty(
         &calibration_values,
     )?;
 
-    // Process bounded chunks. A target key is a deterministic SQL projection of
-    // the typed target, not a second canonical identity or a model-assigned ID.
-    for chunk in data.assessments.chunks(super::BATCH_ROWS) {
+    for chunk in data.assessments.chunks(BULK_ROWS) {
         let mut assessments: Vec<Row> = Vec::new();
         let mut values: Vec<Row> = Vec::new();
         for assessment in chunk {
@@ -192,7 +173,6 @@ pub fn insert_difficulty(
                 ]);
             }
         }
-        // All referenced character, lexical and grammar rows already exist.
         insert_rows(connection, "difficulty_assessments", &assessments)?;
         insert_rows(connection, "difficulty_assessment_values", &values)?;
     }

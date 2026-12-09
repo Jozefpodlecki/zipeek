@@ -1,3 +1,4 @@
+use uuid::Uuid;
 use wasm_bindgen_futures::spawn_local;
 
 use std::{cell::Cell, rc::Rc};
@@ -93,7 +94,7 @@ pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
         let clock = clock.clone();
         Callback::from(move |_: MouseEvent| {
             state.dispatch(SimulationAction::Start {
-                id: uuid::Uuid::now_v7().to_string(),
+                id: Uuid::now_v7().to_string(),
                 at: clock.now_ms(),
             });
         })

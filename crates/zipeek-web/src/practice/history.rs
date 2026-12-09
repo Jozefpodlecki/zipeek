@@ -1,11 +1,13 @@
+use crate::shared::notifications::Notifications;
 use std::collections::BTreeSet;
 
 use serde::Deserialize;
 use zipeek_db::learning::queries::LearningQuery;
-use zipeek_pedagogy::learning::{EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind, RecordingSource};
+use zipeek_pedagogy::learning::{
+    EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind, RecordingSource,
+};
 
-use crate::statistics::LearningClock;
-use crate::statistics::LearningHistoryRepository;
+use crate::statistics::{LearningClock, LearningHistoryRepository};
 
 use zipeek_services::database::DatabaseService;
 
@@ -13,9 +15,7 @@ use web_sys::Storage;
 
 use crate::settings::PreferencesStore;
 
-use crate::practice::session_store::PracticeSession;
-use crate::practice::session_store::PracticeSessionError;
-use crate::practice::session_store::PracticeSessionStore;
+use crate::practice::session_store::{PracticeSession, PracticeSessionError, PracticeSessionStore};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RecordingPreference {
@@ -94,9 +94,13 @@ pub fn capture_incremental_rounds(
         return Ok(());
     }
     for step in &mut session.steps[previous_current..session.current] {
-        let timestamp = step.finished_at.ok_or(PracticeSessionError::InvalidResult)?;
-        step.learning_time = Some(LearningClock::capture(timestamp.timestamp_millis())
-            .map_err(|error| PracticeSessionError::Storage(error.to_string()))?);
+        let timestamp = step
+            .finished_at
+            .ok_or(PracticeSessionError::InvalidResult)?;
+        step.learning_time = Some(
+            LearningClock::capture(timestamp.timestamp_millis())
+                .map_err(|error| PracticeSessionError::Storage(error.to_string()))?,
+        );
     }
     Ok(())
 }
@@ -106,8 +110,14 @@ fn round_event_id(session: &PracticeSession, index: usize) -> String {
 }
 
 fn encode_round(session: &PracticeSession, index: usize) -> Result<String, PracticeSessionError> {
-    let step = session.steps.get(index).ok_or(PracticeSessionError::InvalidResult)?;
-    let time = step.learning_time.clone().ok_or(PracticeSessionError::InvalidResult)?;
+    let step = session
+        .steps
+        .get(index)
+        .ok_or(PracticeSessionError::InvalidResult)?;
+    let time = step
+        .learning_time
+        .clone()
+        .ok_or(PracticeSessionError::InvalidResult)?;
     let id = round_event_id(session, index);
     LearningEvent {
         version: EVIDENCE_VERSION,
@@ -123,10 +133,15 @@ fn encode_round(session: &PracticeSession, index: usize) -> Result<String, Pract
                 id: EventId(format!("{id}:0")),
                 exercise_id: step.exercise_id.clone(),
                 occurred_at: time,
-                outcome: step.outcome.clone().ok_or(PracticeSessionError::InvalidResult)?,
+                outcome: step
+                    .outcome
+                    .clone()
+                    .ok_or(PracticeSessionError::InvalidResult)?,
             }],
         },
-    }.encode().map_err(|error| PracticeSessionError::Storage(error.to_string()))
+    }
+    .encode()
+    .map_err(|error| PracticeSessionError::Storage(error.to_string()))
 }
 
 #[derive(Deserialize)]
@@ -138,30 +153,46 @@ async fn submit_incremental(
     storage: &Storage,
     database: DatabaseService,
     session: &PracticeSession,
-    notifications: &crate::shared::notifications::Notifications,
+    notifications: &Notifications,
 ) -> Result<CompletionDisposition, PracticeSessionError> {
     if !session.submits_incrementally() {
         return Ok(CompletionDisposition::NotRecorded);
     }
     session.validate()?;
-    let eligible = session.steps.iter().take(session.current).enumerate()
-        .filter(|(_, step)| step.learning_time.is_some()).collect::<Vec<_>>();
+    let eligible = session
+        .steps
+        .iter()
+        .take(session.current)
+        .enumerate()
+        .filter(|(_, step)| step.learning_time.is_some())
+        .collect::<Vec<_>>();
     if eligible.is_empty() {
         return Ok(CompletionDisposition::NotRecorded);
     }
     let repository = LearningHistoryRepository::new(database);
-    let existing = repository.query_rows::<RecordedRound>(LearningQuery::PracticeRoundEvents {
-        session_id: session.id.clone(),
-    }).await.map_err(|error| PracticeSessionError::Storage(error.to_string()))?
-        .into_iter().map(|row| row.event_id).collect::<BTreeSet<_>>();
-    let pending = eligible.into_iter().filter(|(index, _)| !existing.contains(&round_event_id(session, *index)));
+    let existing = repository
+        .query_rows::<RecordedRound>(LearningQuery::PracticeRoundEvents {
+            session_id: session.id.clone(),
+        })
+        .await
+        .map_err(|error| PracticeSessionError::Storage(error.to_string()))?
+        .into_iter()
+        .map(|row| row.event_id)
+        .collect::<BTreeSet<_>>();
+    let pending = eligible
+        .into_iter()
+        .filter(|(index, _)| !existing.contains(&round_event_id(session, *index)));
     for (index, _) in pending {
-        if recording_preference(storage).map_err(PracticeSessionError::Storage)? == RecordingPreference::Disabled {
+        if recording_preference(storage).map_err(PracticeSessionError::Storage)?
+            == RecordingPreference::Disabled
+        {
             return Err(PracticeSessionError::Storage("Learning history is disabled; enable it to submit previously recorded pending rounds".into()));
         }
         let id = round_event_id(session, index);
         let evidence = encode_round(session, index)?;
-        repository.commit(&id, &evidence).await
+        repository
+            .commit(&id, &evidence)
+            .await
             .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
         notifications.publish();
     }
@@ -173,12 +204,14 @@ pub async fn flush_saved(
     database: DatabaseService,
     id: &str,
     store: &PracticeSessionStore,
-    notifications: &crate::shared::notifications::Notifications,
+    notifications: &Notifications,
 ) -> Result<CompletionDisposition, PracticeSessionError> {
     let notifications = notifications.clone();
-    store.submit_saved(id, move |session| async move {
-        submit_incremental(&storage, database, &session, &notifications).await
-    }).await
+    store
+        .submit_saved(id, move |session| async move {
+            submit_incremental(&storage, database, &session, &notifications).await
+        })
+        .await
 }
 
 pub async fn discard_saved(
@@ -186,33 +219,39 @@ pub async fn discard_saved(
     database: DatabaseService,
     session: &PracticeSession,
     store: &PracticeSessionStore,
-    notifications: &crate::shared::notifications::Notifications,
+    notifications: &Notifications,
 ) -> Result<(), PracticeSessionError> {
     let notifications = notifications.clone();
-    store.discard_after(session, move |saved| async move {
-        if saved.is_completed() {
-            submit_completed(&storage, database, &saved, &notifications).await?;
-        } else {
-            submit_incremental(&storage, database, &saved, &notifications).await?;
-        }
-        Ok(())
-    }).await
+    store
+        .discard_after(session, move |saved| async move {
+            if saved.is_completed() {
+                submit_completed(&storage, database, &saved, &notifications).await?;
+            } else {
+                submit_incremental(&storage, database, &saved, &notifications).await?;
+            }
+            Ok(())
+        })
+        .await
 }
 
 async fn submit_completed(
     storage: &Storage,
     database: DatabaseService,
     saved: &PracticeSession,
-    notifications: &crate::shared::notifications::Notifications,
+    notifications: &Notifications,
 ) -> Result<CompletionDisposition, PracticeSessionError> {
     if saved.submits_incrementally() {
         return submit_incremental(storage, database, saved, notifications).await;
     }
-    if recording_preference(storage).map_err(PracticeSessionError::Storage)? == RecordingPreference::Disabled {
+    if recording_preference(storage).map_err(PracticeSessionError::Storage)?
+        == RecordingPreference::Disabled
+    {
         return Ok(CompletionDisposition::NotRecorded);
     }
     let evidence = encode_evidence(saved)?;
-    LearningHistoryRepository::new(database).commit(&saved.id, &evidence).await
+    LearningHistoryRepository::new(database)
+        .commit(&saved.id, &evidence)
+        .await
         .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
     notifications.publish();
     Ok(CompletionDisposition::Recorded)
@@ -223,11 +262,14 @@ pub async fn finalize_completed(
     database: DatabaseService,
     session: PracticeSession,
     store: &PracticeSessionStore,
-    notifications: &crate::shared::notifications::Notifications,
+    notifications: &Notifications,
 ) -> Result<CompletionDisposition, String> {
     let saved = session.clone();
     let notifications = notifications.clone();
-    store.finalize(&session, move || async move {
-        submit_completed(&storage, database, &saved, &notifications).await
-    }).await.map_err(|error| error.to_string())
+    store
+        .finalize(&session, move || async move {
+            submit_completed(&storage, database, &saved, &notifications).await
+        })
+        .await
+        .map_err(|error| error.to_string())
 }

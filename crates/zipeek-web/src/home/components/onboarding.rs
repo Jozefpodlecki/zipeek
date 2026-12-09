@@ -1,3 +1,5 @@
+use crate::platform::database::context::DatabaseStatus;
+use crate::platform::database::hooks::{use_database_status, use_dictionary};
 use crate::settings::use_preferences_service;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
@@ -6,8 +8,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use super::welcome_panel::WelcomePanel;
-use crate::appearance::Preset;
-use crate::appearance::use_appearance;
+use crate::appearance::{Preset, use_appearance};
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -17,12 +18,9 @@ pub struct Props {
 
 #[function_component(OnboardingForm)]
 pub fn onboarding_form(props: &Props) -> Html {
-    let database_status = crate::platform::database::hooks::use_database_status();
-    let ready = matches!(
-        database_status,
-        crate::platform::database::context::DatabaseStatus::Ready(_)
-    );
-    let dictionary = crate::platform::database::hooks::use_dictionary();
+    let database_status = use_database_status();
+    let ready = matches!(database_status, DatabaseStatus::Ready(_));
+    let dictionary = use_dictionary();
     let cap_preferences = use_preferences_service();
     let cap_word_sets = use_word_set_repository();
     let appearance = use_appearance();

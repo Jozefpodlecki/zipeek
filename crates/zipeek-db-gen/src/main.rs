@@ -1,8 +1,10 @@
 use std::{
+    env::{self, VarError},
     ffi::OsString,
     path::{Path, PathBuf},
     process::ExitCode,
 };
+use tracing_subscriber::EnvFilter;
 use zipeek_db_gen::{artifact::generate, import_primary, prepare};
 
 enum Command {
@@ -100,8 +102,20 @@ async fn run_cli(command: Command) -> ExitCode {
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+    let filter = match env::var("RUST_LOG") {
+        Ok(value) => match EnvFilter::try_new(value) {
+            Ok(filter) => filter,
+            Err(error) => {
+                eprintln!("Invalid RUST_LOG filter: {error}");
+                return ExitCode::FAILURE;
+            }
+        },
+        Err(VarError::NotPresent) => EnvFilter::new("info"),
+        Err(error) => {
+            eprintln!("Invalid RUST_LOG filter: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
     if let Err(error) = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_target(false)
@@ -111,7 +125,7 @@ async fn main() -> ExitCode {
         eprintln!("Unable to initialize logging: {error}");
         return ExitCode::FAILURE;
     }
-    match parse_command(std::env::args_os().skip(1)) {
+    match parse_command(env::args_os().skip(1)) {
         Ok(command) => run_cli(command).await,
         Err(error) => {
             eprintln!("zipeek-db-gen: {error}");

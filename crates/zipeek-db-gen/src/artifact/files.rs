@@ -1,5 +1,4 @@
 use crate::sha256_hex;
-use std::error::Error as StdError;
 use std::io::Error as IoError;
 
 use std::io::ErrorKind;
@@ -138,6 +137,7 @@ pub(super) fn cleanup(stage: &Path) {
 mod tests {
     use super::*;
     use std::env::temp_dir;
+    use std::error::Error as StdError;
     use std::process::id;
     use std::time::{SystemTime, UNIX_EPOCH};
 

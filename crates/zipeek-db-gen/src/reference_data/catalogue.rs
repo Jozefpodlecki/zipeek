@@ -1,13 +1,15 @@
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet},
     num::NonZeroU32,
     sync::LazyLock,
 };
 use thiserror::Error;
+#[cfg(test)]
 use zipeek_ai_protocol::prompts::classification::CategoryDefinition;
 
 const HEADER: &str = "id,slug,label,parent_id,taxonomy_version,status,description";
-pub(crate) const TAXONOMY_VERSION: u32 = 4;
+pub const TAXONOMY_VERSION: u32 = 4;
 
 #[derive(Debug, Error)]
 pub enum CatalogueError {
@@ -30,7 +32,9 @@ impl CategoryId {
 
 struct Catalogue {
     levels: Vec<Vec<CategoryId>>,
+    #[cfg(test)]
     codes: Vec<&'static str>,
+    #[cfg(test)]
     definitions: Vec<CategoryDefinition>,
 }
 
@@ -41,21 +45,23 @@ pub(super) fn validate() -> Result<(), &'static CatalogueError> {
     CATALOGUE.as_ref().map(|_| ())
 }
 
-pub(crate) fn categories() -> &'static [&'static str] {
+#[cfg(test)]
+pub fn categories() -> &'static [&'static str] {
     &CATALOGUE
         .as_ref()
         .expect("invalid embedded category catalogue")
         .codes
 }
 
-pub(crate) fn category_definitions() -> &'static [CategoryDefinition] {
+#[cfg(test)]
+pub fn category_definitions() -> &'static [CategoryDefinition] {
     &CATALOGUE
         .as_ref()
         .expect("invalid embedded category catalogue")
         .definitions
 }
 
-pub(crate) fn category_levels() -> impl Iterator<Item = String> {
+pub fn category_levels() -> impl Iterator<Item = String> {
     CATALOGUE
         .as_ref()
         .expect("invalid embedded category catalogue")
@@ -70,10 +76,7 @@ pub(crate) fn category_levels() -> impl Iterator<Item = String> {
         })
 }
 
-fn parse_record(
-    mut line: &'static str,
-) -> Result<Vec<std::borrow::Cow<'static, str>>, &'static str> {
-    use std::borrow::Cow;
+fn parse_record(mut line: &'static str) -> Result<Vec<Cow<'static, str>>, &'static str> {
     let mut fields = Vec::new();
     loop {
         let (value, rest) = if let Some(quoted) = line.strip_prefix('"') {
@@ -121,6 +124,7 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
     }
     let mut slugs = BTreeSet::new();
     let mut identities = BTreeMap::new();
+    #[cfg(test)]
     let mut rows = Vec::new();
     for (index, line) in lines.enumerate() {
         let row = index + 2;
@@ -156,9 +160,10 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
         if !matches!(status.as_ref(), "active" | "retired") {
             return Err(fail("invalid category status"));
         }
+        #[cfg(test)]
         rows.push((id, slug, label, parent, status, description));
     }
-    if rows.is_empty() {
+    if identities.is_empty() {
         return Err(CatalogueError::Empty);
     }
     let mut levels: Vec<Vec<CategoryId>> = Vec::new();
@@ -182,12 +187,14 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
         }
         levels[depth].push(*id);
     }
-    fn retain(value: std::borrow::Cow<'static, str>) -> &'static str {
+    #[cfg(test)]
+    fn retain(value: Cow<'static, str>) -> &'static str {
         match value {
-            std::borrow::Cow::Borrowed(s) => s,
-            std::borrow::Cow::Owned(s) => Box::leak(s.into_boxed_str()),
+            Cow::Borrowed(s) => s,
+            Cow::Owned(s) => Box::leak(s.into_boxed_str()),
         }
     }
+    #[cfg(test)]
     let definitions: Vec<_> = rows
         .into_iter()
         .filter(|(_, _, _, _, status, _)| status == "active")
@@ -200,9 +207,12 @@ fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
             },
         )
         .collect();
+    #[cfg(test)]
     let codes = definitions.iter().map(|category| category.slug).collect();
     Ok(Catalogue {
+        #[cfg(test)]
         codes,
+        #[cfg(test)]
         definitions,
         levels,
     })

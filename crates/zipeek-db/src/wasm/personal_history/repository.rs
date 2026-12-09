@@ -61,41 +61,65 @@ impl PersonalLearningHistory {
             .await
     }
 
-    pub async fn refresh_material_progress(&self, refresh: MaterialProgressRefresh) -> Result<bool, DbError> {
-        let statements = refresh.statements().map_err(PersonalHistoryError::Validation)?;
+    pub async fn refresh_material_progress(
+        &self,
+        refresh: MaterialProgressRefresh,
+    ) -> Result<bool, DbError> {
+        let statements = refresh
+            .statements()
+            .map_err(PersonalHistoryError::Validation)?;
         let database = self.database.clone();
-        self.lock.run(move || async move {
-            let mut session = database.connect().await?;
-            let result = async {
-                initialize(session.connection()).await?;
-                let mut transaction = session.begin_transaction().await?;
-                let operation = async {
-                    let raw = transaction.connection().query(material_progress::REVISION).await
-                        .map_err(|error| js_error("Reading material progress revision", error))?;
-                    #[derive(Deserialize)]
-                    struct Revision { revision: u32 }
-                    let rows: Vec<Revision> = decode_rows(raw)?;
-                    let [row] = rows.as_slice() else {
-                        return Err(PersonalHistoryError::Validation("Missing material progress revision".into()).into());
-                    };
-                    if row.revision != refresh.revision {
-                        return Ok(false);
+        self.lock
+            .run(move || async move {
+                let mut session = database.connect().await?;
+                let result = async {
+                    initialize(session.connection()).await?;
+                    let mut transaction = session.begin_transaction().await?;
+                    let operation = async {
+                        let raw = transaction
+                            .connection()
+                            .query(material_progress::REVISION)
+                            .await
+                            .map_err(|error| {
+                                js_error("Reading material progress revision", error)
+                            })?;
+                        #[derive(Deserialize)]
+                        struct Revision {
+                            revision: u32,
+                        }
+                        let rows: Vec<Revision> = decode_rows(raw)?;
+                        let [row] = rows.as_slice() else {
+                            return Err(PersonalHistoryError::Validation(
+                                "Missing material progress revision".into(),
+                            )
+                            .into());
+                        };
+                        if row.revision != refresh.revision {
+                            return Ok(false);
+                        }
+                        for statement in statements {
+                            transaction
+                                .connection()
+                                .execute_prepared(
+                                    &statement.sql,
+                                    &parameters(&statement.parameters)?,
+                                    "Saving material progress",
+                                )
+                                .await?;
+                        }
+                        Ok(true)
                     }
-                    for statement in statements {
-                        transaction.connection().execute_prepared(
-                            &statement.sql, &parameters(&statement.parameters)?, "Saving material progress",
-                        ).await?;
+                    .await;
+                    let published = transaction.complete(operation).await?;
+                    if published {
+                        checkpoint(session.connection(), "Checkpointing material progress").await?;
                     }
-                    Ok(true)
-                }.await;
-                let published = transaction.complete(operation).await?;
-                if published {
-                    checkpoint(session.connection(), "Checkpointing material progress").await?;
+                    Ok(published)
                 }
-                Ok(published)
-            }.await;
-            session.finish(result).await
-        }).await
+                .await;
+                session.finish(result).await
+            })
+            .await
     }
 
     pub async fn save_analysis_checkpoints(
@@ -879,9 +903,13 @@ async fn mark_material_dirty(
     items: &[zipeek_pedagogy::learning::LearningItem],
 ) -> Result<(), DbError> {
     for statement in material_progress::dirty_plan(items) {
-        connection.execute_prepared(
-            &statement.sql, &parameters(&statement.parameters)?, "Invalidating material progress",
-        ).await?;
+        connection
+            .execute_prepared(
+                &statement.sql,
+                &parameters(&statement.parameters)?,
+                "Invalidating material progress",
+            )
+            .await?;
     }
     Ok(())
 }

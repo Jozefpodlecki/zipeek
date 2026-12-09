@@ -49,12 +49,20 @@ use super::history_query::{history_calendar_sql, history_page_sql};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "query", rename_all = "snake_case")]
 pub enum LearningQuery {
-    PracticeRoundEvents { session_id: String },
+    PracticeRoundEvents {
+        session_id: String,
+    },
     MaterialProgressState,
     MaterialProgressRows,
-    MaterialProgressDirty { offset: u32 },
-    MaterialProgressLearned { offset: u32 },
-    MaterialProgressCounts { members: Vec<super::material_progress::ProgressMember> },
+    MaterialProgressDirty {
+        offset: u32,
+    },
+    MaterialProgressLearned {
+        offset: u32,
+    },
+    MaterialProgressCounts {
+        members: Vec<super::material_progress::ProgressMember>,
+    },
     Membership {
         items: Vec<zipeek_pedagogy::learning::LearningItem>,
     },

@@ -6,6 +6,7 @@ use super::{
     },
 };
 use std::rc::Rc;
+use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::learning::queries::{HistoryCategory, HistoryOrigin, HistoryPageSize};
@@ -46,7 +47,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         html! { <button type="button" class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} aria-pressed={selected.to_string()} onclick={select}>{tab.secondary_label()}</button> }
                     })}
                 </div>
-                <label class="flex items-center text-sm text-muted"><select aria-label="Reporting period" class="appearance-auto rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" value={state.days.to_string()} onchange={{let state = state.clone(); Callback::from(move |event: Event| { if let Ok(days) = event.target_unchecked_into::<web_sys::HtmlSelectElement>().value().parse::<u16>() { state.dispatch(DashboardAction::Period(days)); } })}}>
+                <label class="flex items-center text-sm text-muted"><select aria-label="Reporting period" class="appearance-auto rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" value={state.days.to_string()} onchange={{let state = state.clone(); Callback::from(move |event: Event| { if let Ok(days) = event.target_unchecked_into::<HtmlSelectElement>().value().parse::<u16>() { state.dispatch(DashboardAction::Period(days)); } })}}>
                     <option value="30">{"30 days"}</option><option value="90">{"90 days"}</option><option value="0">{"All time"}</option>
                 </select></label>
             </div>
@@ -65,7 +66,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     }} onchange={{
                         let state = state.clone();
                         Callback::from(move |event: Event| {
-                            let origin = match event.target_unchecked_into::<web_sys::HtmlSelectElement>().value().as_str() {
+                            let origin = match event.target_unchecked_into::<HtmlSelectElement>().value().as_str() {
                                 "learner" => HistoryOrigin::Learner,
                                 "simulator" => HistoryOrigin::Simulator,
                                 _ => HistoryOrigin::All,
@@ -79,7 +80,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     </select>
                     <input type="search" aria-label="Search history" placeholder="Search saved evidence" class={CONTROL} maxlength="256" value={state.history_filter.search.clone()}
                         onchange={{let state = state.clone(); Callback::from(move |event: Event| {
-                            let value = event.target_unchecked_into::<web_sys::HtmlInputElement>().value();
+                            let value = event.target_unchecked_into::<HtmlInputElement>().value();
                             state.dispatch(DashboardAction::HistorySearch(value));
                         })}} />
                 </div>
@@ -179,9 +180,7 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
     let on_page_size = {
         let state = state.clone();
         Callback::from(move |event: Event| {
-            let value = event
-                .target_unchecked_into::<web_sys::HtmlSelectElement>()
-                .value();
+            let value = event.target_unchecked_into::<HtmlSelectElement>().value();
             let size = match value.as_str() {
                 "25" => HistoryPageSize::TwentyFive,
                 "50" => HistoryPageSize::Fifty,

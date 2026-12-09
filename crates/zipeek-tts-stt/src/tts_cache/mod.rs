@@ -59,7 +59,8 @@ impl TtsCache {
                 return Ok(Self::memory_only());
             }
         };
-        let identities = BackendIdentities::from_assets(qwen_checkpoint, device, espeak, espeak_data);
+        let identities =
+            BackendIdentities::from_assets(qwen_checkpoint, device, espeak, espeak_data);
         Ok(Self::new(Some(disk), identities))
     }
 
@@ -78,7 +79,11 @@ impl TtsCache {
     }
 
     pub async fn guard(&self, key: &CacheKey) -> Result<RequestGuard, SpeechError> {
-        let slot = self.requests.clone().try_acquire_owned().map_err(|_| SpeechError::Busy)?;
+        let slot = self
+            .requests
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| SpeechError::Busy)?;
         let gate = {
             let mut gates = lock(&self.gates);
             gates.retain(|_, gate| gate.strong_count() > 0);
@@ -93,7 +98,10 @@ impl TtsCache {
         let key = tokio::time::timeout(DUPLICATE_WAIT, gate.lock_owned())
             .await
             .map_err(|_| SpeechError::Timeout("waiting for duplicate TTS request timed out"))?;
-        Ok(RequestGuard { _slot: slot, _key: key })
+        Ok(RequestGuard {
+            _slot: slot,
+            _key: key,
+        })
     }
 
     pub async fn get(self: &Arc<Self>, key: &CacheKey) -> Option<Vec<u8>> {
@@ -109,13 +117,18 @@ impl TtsCache {
         match tokio::task::spawn_blocking(move || {
             let wav = {
                 let disk = lock(&cache.disk);
-                disk.as_ref().map(|disk| disk.get(&key)).transpose()?.flatten()
+                disk.as_ref()
+                    .map(|disk| disk.get(&key))
+                    .transpose()?
+                    .flatten()
             };
             if let Some(ref wav) = wav {
                 lock(&cache.memory).insert(key, wav.clone());
             }
             Ok::<_, io::Error>(wav)
-        }).await {
+        })
+        .await
+        {
             Ok(Ok(Some(wav))) => {
                 tracing::info!(bytes = wav.len(), "TTS disk cache hit");
                 Some(wav)
@@ -149,7 +162,9 @@ impl TtsCache {
                 disk.insert(&key, &wav)?;
             }
             Ok::<(), io::Error>(())
-        }).await {
+        })
+        .await
+        {
             Ok(Ok(())) => {}
             Ok(Err(error)) => tracing::warn!(%error, "TTS disk cache write failed"),
             Err(error) => tracing::warn!(%error, "TTS disk cache write task failed"),

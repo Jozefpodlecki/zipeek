@@ -1,4 +1,5 @@
 use std::{error::Error, fmt, rc::Rc};
+use wasm_bindgen::JsValue;
 
 use zipeek_db::wasm::JsInteropError;
 
@@ -68,7 +69,7 @@ pub enum ObservationStorageError {
 }
 
 impl ObservationStorageError {
-    pub fn browser(operation: StorageOperation, error: wasm_bindgen::JsValue) -> Self {
+    pub fn browser(operation: StorageOperation, error: JsValue) -> Self {
         let operation = match operation {
             StorageOperation::Read => "Reading Practice observations",
             StorageOperation::Write => "Saving Practice observations",

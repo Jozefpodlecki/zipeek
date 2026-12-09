@@ -2,6 +2,7 @@ use futures::future::{AbortHandle, Abortable};
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Document;
+use zipeek_browser::release_deterrent::checkpoint;
 
 const INTERVAL_MS: u32 = 5_000;
 
@@ -17,7 +18,7 @@ impl ReleaseDeterrent {
                 loop {
                     TimeoutFuture::new(INTERVAL_MS).await;
                     if !document.hidden() {
-                        zipeek_browser::release_deterrent::checkpoint();
+                        checkpoint();
                     }
                 }
             };

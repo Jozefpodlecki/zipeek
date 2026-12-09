@@ -4,8 +4,11 @@ use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::storage::use_local_storage;
 use crate::shared::ui::Drawer;
 use js_sys::{Function, Promise, Reflect};
+use std::cell::Cell;
+use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
+use web_sys::{Navigator, Storage};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -32,7 +35,7 @@ async fn call_storage(storage: &JsValue, name: &str) -> Option<JsValue> {
     JsFuture::from(Promise::resolve(&result)).await.ok()
 }
 
-fn local_storage_bytes(storage: &web_sys::Storage) -> Option<usize> {
+fn local_storage_bytes(storage: &Storage) -> Option<usize> {
     let mut total = 0usize;
     for index in 0..storage.length().ok()? {
         let key = storage.key(index).ok()??;
@@ -43,11 +46,7 @@ fn local_storage_bytes(storage: &web_sys::Storage) -> Option<usize> {
     Some(total)
 }
 
-async fn collect(
-    navigator: web_sys::Navigator,
-    storage: web_sys::Storage,
-    desktop: bool,
-) -> RuntimeSnapshot {
+async fn collect(navigator: Navigator, storage: Storage, desktop: bool) -> RuntimeSnapshot {
     let user_agent = navigator.user_agent().unwrap_or_default();
     let identity = RuntimeIdentity::collect(&navigator, &user_agent, desktop).await;
     let manager = property(navigator.as_ref(), "storage");
@@ -114,7 +113,7 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
         let storage = cap_local_storage.clone();
         use_effect_with(*refresh, move |_| {
             snapshot.set(None);
-            let active = std::rc::Rc::new(std::cell::Cell::new(true));
+            let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             spawn_local(async move {
                 let result = collect(navigator, storage, desktop).await;

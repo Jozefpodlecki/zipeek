@@ -1,3 +1,6 @@
+use web_sys::HtmlElement;
+use yew::create_portal;
+use zipeek_services::ServiceError;
 mod models;
 mod progress;
 mod state;
@@ -83,7 +86,7 @@ pub fn maintenance_provider(props: &Props) -> Html {
                         if active.get() && ticket == generation.get() {
                             state.dispatch(Action::Snapshot(update, models));
                         }
-                        Ok::<_, zipeek_services::ServiceError>(())
+                        Ok::<_, ServiceError>(())
                     }
                     .await;
                     polling.set(false);
@@ -165,7 +168,7 @@ pub fn maintenance_provider(props: &Props) -> Html {
     {
         let status_panel = status_panel.clone();
         use_effect_with(installing, move |installing| {
-            if *installing && let Some(panel) = status_panel.cast::<web_sys::HtmlElement>() {
+            if *installing && let Some(panel) = status_panel.cast::<HtmlElement>() {
                 let _ = panel.focus();
             }
             || ()
@@ -184,7 +187,7 @@ pub fn maintenance_provider(props: &Props) -> Html {
     let body = cap_document
         .body()
         .expect("The application document must have a body");
-    let surface = yew::create_portal(surface, body.into());
+    let surface = create_portal(surface, body.into());
     html! {
         <ContextProvider<MaintenanceContext> {context}>
             if !installing {

@@ -1,8 +1,7 @@
+use super::builder::eligible_exercise_ids;
 use yew::prelude::*;
 
-use crate::practice::state::setup_flow::ExerciseStage;
-use crate::practice::state::setup_flow::PracticeSetupAction;
-use crate::practice::state::setup_flow::PracticeSetupFlow;
+use crate::practice::state::setup_flow::{ExerciseStage, PracticeSetupAction, PracticeSetupFlow};
 
 use super::{
     builder::PracticeBuilder, exercise_settings::PracticeExerciseSettings,
@@ -44,7 +43,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
         let flow = flow.clone();
         let active_skill = active_skill.clone();
         Callback::from(move |selected| {
-            let ids = super::builder::eligible_exercise_ids(flow.advanced, *active_skill);
+            let ids = eligible_exercise_ids(flow.advanced, *active_skill);
             flow.dispatch(PracticeSetupAction::SetExercises { ids, selected });
         })
     };
@@ -54,7 +53,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
             flow.dispatch(PracticeSetupAction::SelectTab(tab));
         })
     };
-    let eligible = super::builder::eligible_exercise_ids(flow.advanced, *active_skill);
+    let eligible = eligible_exercise_ids(flow.advanced, *active_skill);
     let can_select_all = eligible.iter().any(|id| !flow.draft.has_exercise(id));
     let can_clear = eligible.iter().any(|id| flow.draft.has_exercise(id));
     html! {
@@ -65,7 +64,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                 on_select_skill={on_select_skill}
                 has_exercises={!flow.draft.exercise_ids.is_empty()}
                 selected_count={flow.draft.exercise_ids.len()}
-                total_count={super::builder::eligible_exercise_ids(flow.advanced, None).len()}
+                total_count={eligible_exercise_ids(flow.advanced, None).len()}
                 on_select={on_select_stage}
                 on_bulk={on_bulk}
                 {can_select_all}

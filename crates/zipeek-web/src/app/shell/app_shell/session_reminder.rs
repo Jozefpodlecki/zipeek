@@ -1,4 +1,10 @@
-use crate::practice::PracticeSessionInventory;
+use crate::platform::service_hooks::use_database_service;
+use crate::platform::storage::use_local_storage;
+use crate::practice::{
+    PracticeSession, PracticeSessionError, PracticeSessionInventory, discard_saved, flush_saved,
+    use_practice_session_inventory, use_practice_session_store,
+};
+use crate::shared::notifications::use_notification_bus;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -6,10 +12,6 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
 use crate::app::routing::Route;
-use crate::practice::PracticeSession;
-use crate::practice::PracticeSessionError;
-use crate::practice::use_practice_session_inventory;
-use crate::practice::use_practice_session_store;
 
 #[derive(Properties, PartialEq)]
 pub struct SessionReminderProps {
@@ -77,9 +79,9 @@ fn progress_percent(current: usize, total: usize) -> usize {
 #[function_component(SessionReminder)]
 pub fn session_reminder(props: &SessionReminderProps) -> Html {
     let store = use_practice_session_store();
-    let storage = crate::platform::storage::use_local_storage();
-    let database = crate::platform::service_hooks::use_database_service();
-    let notifications = crate::shared::notifications::use_notification_bus().learning;
+    let storage = use_local_storage();
+    let database = use_database_service();
+    let notifications = use_notification_bus().learning;
     let inventory_snapshot = use_practice_session_inventory();
     let inventory = reminder_inventory(inventory_snapshot.result.as_ref());
     let dismissed = use_state(|| None::<ReminderIdentity>);
@@ -91,9 +93,11 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         Some(Route::LocalPracticeSession { .. })
     );
     {
-        let pending = inventory.stored.as_ref().filter(|session| {
-            !in_session && session.submits_incrementally() && session.current > 0
-        }).map(|session| (session.id.clone(), session.current));
+        let pending = inventory
+            .stored
+            .as_ref()
+            .filter(|session| !in_session && session.submits_incrementally() && session.current > 0)
+            .map(|session| (session.id.clone(), session.current));
         let store = store.clone();
         let storage = storage.clone();
         let database = database.clone();
@@ -103,11 +107,11 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             if let Some((id, _)) = pending {
                 let id = id.clone();
                 spawn_local(async move {
-                    match crate::practice::flush_saved(
-                        storage, database, &id, &store, &notifications,
-                    ).await {
+                    match flush_saved(storage, database, &id, &store, &notifications).await {
                         Ok(_) | Err(PracticeSessionError::NotFound) => error.set(None),
-                        Err(failure) => error.set(Some(format!("Pending learning evidence: {failure}"))),
+                        Err(failure) => {
+                            error.set(Some(format!("Pending learning evidence: {failure}")))
+                        }
                     }
                 });
             }
@@ -163,7 +167,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             let database = database.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
-                match crate::practice::discard_saved(storage, database, &expected, &store, &notifications).await {
+                match discard_saved(storage, database, &expected, &store, &notifications).await {
                     Ok(()) => {
                         error.set(None);
                     }

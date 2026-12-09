@@ -1,4 +1,5 @@
 use super::super::{grammar_catalogue::GrammarCatalogueExplorer, records::SectionPayload};
+use super::CONTROL;
 use super::{
     CARD,
     charts::{ActivityChart, RecognitionSummary},
@@ -7,10 +8,16 @@ use super::{
     loader::CalendarLoadState,
     state::{DashboardState, DashboardTab, EvidenceView},
 };
+use crate::app::{Route, use_required_navigator};
 use crate::settings::use_preferences_service;
+use crate::statistics::{AnalysisState, TargetSelector, use_pedagogy_analysis};
+use crate::word_sets::MIN_PRACTICE_WORDS;
+use chrono::NaiveDate;
+use std::collections::HashMap;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_exercises::definition::exercise_title;
 
 #[derive(Properties, PartialEq)]
 pub struct SectionProps {
@@ -19,7 +26,7 @@ pub struct SectionProps {
     pub on_section: Callback<DashboardTab>,
     pub history_view: HistoryView,
     pub on_history_view: Callback<HistoryView>,
-    pub on_history_day: Callback<Option<chrono::NaiveDate>>,
+    pub on_history_day: Callback<Option<NaiveDate>>,
     pub calendar: CalendarLoadState,
     pub learning_revision: u64,
     pub busy: bool,
@@ -29,16 +36,16 @@ pub struct SectionProps {
 pub fn statistics_section(props: &SectionProps) -> Html {
     let data = &props.data;
     let review_focus = use_preferences_service().read().review_focus;
-    let analysis = crate::statistics::use_pedagogy_analysis();
+    let analysis = use_pedagogy_analysis();
     let review_count = match &analysis.state {
-        crate::statistics::AnalysisState::Ready(value) => value.review_word_ids().count(),
+        AnalysisState::Ready(value) => value.review_word_ids().count(),
         _ => 0,
     };
-    let navigator = crate::app::use_required_navigator();
+    let navigator = use_required_navigator();
     let start_review = Callback::from(move |_: MouseEvent| {
         if let Err(error) = navigator.push_with_query(
-            &crate::app::Route::PracticeSetup,
-            &std::collections::HashMap::from([("source", "recall-review")]),
+            &Route::PracticeSetup,
+            &HashMap::from([("source", "recall-review")]),
         ) {
             log::warn!("Could not open recall review: {error}");
         }
@@ -49,19 +56,19 @@ pub fn statistics_section(props: &SectionProps) -> Html {
                 (IconData::LUCIDE_BOOK_OPEN, "Recognized words · lifetime", data.recognition.vocabulary.stages[7].items.to_string()), (IconData::LUCIDE_SCAN_LINE, "Recognized Hanzi · lifetime", data.recognition.hanzi.stages[7].items.to_string()),
                 (IconData::LUCIDE_CLOCK, "Active days", data.overview.active_days.to_string()), (IconData::LUCIDE_CHECK, "Assessed accuracy", if data.overview.assessed == 0 { "—".into() } else { format!("{:.0}%", data.overview.correct as f64 * 100.0 / data.overview.assessed as f64) }),
              ].map(|(icon, label, value)| html! { <div class={CARD}><div class="flex items-center justify-between gap-2"><p class="text-xs font-medium text-muted">{label}</p><Icon data={icon} width="18px" height="18px" class="shrink-0 text-accent"/></div><p class="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{value}</p></div> })}</div>
-            <section class={CARD}><crate::statistics::TargetSelector /></section>
+            <section class={CARD}><TargetSelector /></section>
             <div class="grid items-start gap-4 2xl:grid-cols-2"><ActivityChart timeline={data.activity.clone()} /><RecognitionSummary distribution={data.recognition.clone()} /></div>
             <section class={classes!(CARD, "flex", "items-center", "gap-3")}>
                 <div class="min-w-0 flex-1"><h2 class="font-semibold">{"Recall review"}</h2><p class="text-sm text-muted">{if review_count > 0 { format!("{review_count} words with unresolved recall mistakes") } else { "Inspect available review evidence.".into() }}</p></div>
-                if review_count >= crate::word_sets::MIN_PRACTICE_WORDS {
-                    <button type="button" onclick={start_review.clone()} title="Start recall review" aria-label="Start recall review" class="grid size-10 place-items-center rounded-lg bg-brand-action text-white"><yew_icons::Icon data={yew_icons::IconData::LUCIDE_PLAY} width="20px" height="20px" /></button>
+                if review_count >= MIN_PRACTICE_WORDS {
+                    <button type="button" onclick={start_review.clone()} title="Start recall review" aria-label="Start recall review" class="grid size-10 place-items-center rounded-lg bg-brand-action text-white"><Icon data={IconData::LUCIDE_PLAY} width="20px" height="20px" /></button>
                 } else {
-                    <button type="button" class={super::CONTROL} onclick={{let callback = props.on_section.clone(); Callback::from(move |_: MouseEvent| callback.emit(DashboardTab::Review))}}>{"Review"}</button>
+                    <button type="button" class={CONTROL} onclick={{let callback = props.on_section.clone(); Callback::from(move |_: MouseEvent| callback.emit(DashboardTab::Review))}}>{"Review"}</button>
                 }
             </section>
         </> },
         DashboardTab::Activity => {
-            html! { <><ActivityChart timeline={data.activity.clone()} /><section class={CARD}><h2 class="font-semibold">{"Exercise activity"}</h2><div class="mt-3 divide-y divide-line">{for data.exercises.iter().map(|row| html! { <div key={row.name.clone()} class="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{zipeek_exercises::definition::exercise_title(&row.name)}</span><span class="text-xs text-muted">{format!("{} attempts ? {} assessed ? {} correct",row.attempts,row.assessed,row.correct)}</span></div> })}</div></section></> }
+            html! { <><ActivityChart timeline={data.activity.clone()} /><section class={CARD}><h2 class="font-semibold">{"Exercise activity"}</h2><div class="mt-3 divide-y divide-line">{for data.exercises.iter().map(|row| html! { <div key={row.name.clone()} class="flex flex-wrap justify-between gap-2 py-3 text-sm"><span>{exercise_title(&row.name)}</span><span class="text-xs text-muted">{format!("{} attempts ? {} assessed ? {} correct",row.attempts,row.assessed,row.correct)}</span></div> })}</div></section></> }
         }
         DashboardTab::Vocabulary
         | DashboardTab::Characters

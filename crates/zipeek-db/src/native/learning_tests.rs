@@ -571,20 +571,40 @@ fn incremental_rounds_share_one_recognition_session_and_replay_idempotently() {
     let second = make_round("incremental-session", 1, 2);
     let third = make_round("another-session", 0, 3);
     for event in [&first, &second, &first] {
-        repository.record(&event.id.0, &event.encode().unwrap()).unwrap();
+        repository
+            .record(&event.id.0, &event.encode().unwrap())
+            .unwrap();
     }
-    let rows = repository.query(LearningQuery::Overview { period: ReportingPeriod::default() }).unwrap();
+    let rows = repository
+        .query(LearningQuery::Overview {
+            period: ReportingPeriod::default(),
+        })
+        .unwrap();
     assert_eq!(rows[0]["sessions"], 1);
     assert_eq!(rows[0]["attempts"], 2);
-    let pending = repository.query(LearningQuery::PracticeRoundEvents { session_id: "incremental-session".into() }).unwrap();
+    let pending = repository
+        .query(LearningQuery::PracticeRoundEvents {
+            session_id: "incremental-session".into(),
+        })
+        .unwrap();
     assert_eq!(pending.len(), 2);
-    let item_rows = repository.query(LearningQuery::RecognitionItems {
-        as_of_ms: second.completed_at.utc_ms, domain: "hanzi".into(), offset: 0,
-    }).unwrap();
+    let item_rows = repository
+        .query(LearningQuery::RecognitionItems {
+            as_of_ms: second.completed_at.utc_ms,
+            domain: "hanzi".into(),
+            offset: 0,
+        })
+        .unwrap();
     assert_eq!(item_rows[0]["acquired"], false);
-    repository.record(&third.id.0, &third.encode().unwrap()).unwrap();
-    let item_rows = repository.query(LearningQuery::RecognitionItems {
-        as_of_ms: third.completed_at.utc_ms, domain: "hanzi".into(), offset: 0,
-    }).unwrap();
+    repository
+        .record(&third.id.0, &third.encode().unwrap())
+        .unwrap();
+    let item_rows = repository
+        .query(LearningQuery::RecognitionItems {
+            as_of_ms: third.completed_at.utc_ms,
+            domain: "hanzi".into(),
+            offset: 0,
+        })
+        .unwrap();
     assert_eq!(item_rows[0]["acquired"], true);
 }

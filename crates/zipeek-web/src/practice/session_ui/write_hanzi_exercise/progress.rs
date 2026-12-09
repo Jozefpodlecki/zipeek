@@ -3,6 +3,7 @@ use crate::practice::session_store::{
 };
 use std::rc::Rc;
 use yew::prelude::*;
+use zipeek_pedagogy::writing::assessment::summarize as summarize_writing;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum CharacterPosition {
@@ -31,7 +32,7 @@ impl CharacterProgress {
         if self.position != CharacterPosition::Finished {
             return None;
         }
-        zipeek_pedagogy::writing::assessment::summarize(&self.evidence)
+        summarize_writing(&self.evidence)
     }
 }
 

@@ -1,7 +1,11 @@
+use crate::courses::use_material_repository;
+use crate::platform::service_hooks::use_database_service;
 use crate::settings::HskPreferencesSelector;
+use web_sys::HtmlSelectElement;
 use web_sys::{HtmlInputElement, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_core::material::MaterialSet;
 use zipeek_exercises::practice_draft::{DictionaryFilters, HskBand, VocabularySource};
 
 mod category_controls;
@@ -32,9 +36,9 @@ pub struct PracticeVocabularySourceProps {
 #[function_component(PracticeVocabularySource)]
 pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     let is_acquired = matches!(&props.source, VocabularySource::AcquiredSet(_));
-    let materials = crate::courses::use_material_repository();
-    let personal = crate::platform::service_hooks::use_database_service();
-    let acquired = use_state_eq(|| None::<Result<Vec<zipeek_core::material::MaterialSet>, String>>);
+    let materials = use_material_repository();
+    let personal = use_database_service();
+    let acquired = use_state_eq(|| None::<Result<Vec<MaterialSet>, String>>);
     {
         let acquired = acquired.clone();
         use_effect_with(materials.clone(), move |materials| {
@@ -42,27 +46,41 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
             let pending = alive.clone();
             let materials = materials.clone();
             spawn_local(async move {
-                let result = materials.acquired_vocabulary_sets(&personal).await.map_err(|error| error.to_string());
-                if pending.get() { acquired.set(Some(result)); }
+                let result = materials
+                    .acquired_vocabulary_sets(&personal)
+                    .await
+                    .map_err(|error| error.to_string());
+                if pending.get() {
+                    acquired.set(Some(result));
+                }
             });
             move || alive.set(false)
         });
     }
-    let first_acquired = acquired.as_ref().and_then(|result| result.as_ref().ok())
-        .and_then(|sets| sets.iter().find(|set| set.member_count as usize >= word_sets::MIN_PRACTICE_WORDS))
+    let first_acquired = acquired
+        .as_ref()
+        .and_then(|result| result.as_ref().ok())
+        .and_then(|sets| {
+            sets.iter()
+                .find(|set| set.member_count as usize >= word_sets::MIN_PRACTICE_WORDS)
+        })
         .map(|set| set.id.clone());
     let on_acquired = {
         let on_change = props.on_change.clone();
         let first = first_acquired.clone();
         Callback::from(move |_: MouseEvent| {
-            if let Some(id) = &first { on_change.emit(VocabularySource::AcquiredSet(id.clone())); }
+            if let Some(id) = &first {
+                on_change.emit(VocabularySource::AcquiredSet(id.clone()));
+            }
         })
     };
     let on_acquired_choice = {
         let on_change = props.on_change.clone();
         Callback::from(move |event: Event| {
-            let value = event.target_unchecked_into::<web_sys::HtmlSelectElement>().value();
-            if let Ok(id) = value.parse() { on_change.emit(VocabularySource::AcquiredSet(id)); }
+            let value = event.target_unchecked_into::<HtmlSelectElement>().value();
+            if let Ok(id) = value.parse() {
+                on_change.emit(VocabularySource::AcquiredSet(id));
+            }
         })
     };
     let is_personal = matches!(&props.source, VocabularySource::PersonalSet { .. });
@@ -190,7 +208,10 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     };
     let vocabulary_source_content = {
         if is_acquired {
-            let selected = match &props.source { VocabularySource::AcquiredSet(id) => id.to_string(), _ => String::new() };
+            let selected = match &props.source {
+                VocabularySource::AcquiredSet(id) => id.to_string(),
+                _ => String::new(),
+            };
             match acquired.as_ref() {
                 Some(Ok(sets)) => html! {
                     <label class="flex flex-col gap-2 text-sm font-semibold">
@@ -201,7 +222,9 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                     </label>
                 },
                 Some(Err(error)) => html! { <p role="alert" class="text-sm text-ink">{error}</p> },
-                None => html! { <p role="status" class="text-sm text-muted">{"Loading acquired vocabulary…"}</p> },
+                None => {
+                    html! { <p role="status" class="text-sm text-muted">{"Loading acquired vocabulary…"}</p> }
+                }
             }
         } else if is_review {
             let message = match props.review_count {

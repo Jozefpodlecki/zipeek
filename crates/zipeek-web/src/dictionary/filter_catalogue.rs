@@ -1,5 +1,6 @@
 use super::criteria::{BrowseFilter, LexicalFilter};
 use crate::dictionary::{BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata};
+use std::iter::once;
 use zipeek_core::HskSystem;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,7 +25,7 @@ enum MatchRank {
 
 impl FilterChoice {
     fn new(filter: BrowseFilter, label: String, terms: &[&str]) -> Self {
-        let search_keys = std::iter::once(label.as_str())
+        let search_keys = once(label.as_str())
             .chain(terms.iter().copied())
             .map(str::to_lowercase)
             .collect();

@@ -178,7 +178,9 @@ pub fn practice_setup() -> Html {
     let local_available = speech_readiness.local_available;
     let personal_reference = match &draft.vocabulary {
         VocabularySource::PersonalSet { reference } => reference.as_str(),
-        VocabularySource::Dictionary(_) | VocabularySource::RecallReview | VocabularySource::AcquiredSet(_) => "",
+        VocabularySource::Dictionary(_)
+        | VocabularySource::RecallReview
+        | VocabularySource::AcquiredSet(_) => "",
     };
     let snapshot_error = match personal_sets {
         Ok(sets) => word_sets::practice_snapshot(sets, personal_reference).err(),

@@ -1,5 +1,6 @@
-use crate::courses::GrammarPatternRow;
-use crate::courses::use_material_repository;
+use crate::courses::{GrammarPatternRow, use_material_repository};
+use std::cell::Cell;
+use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
@@ -15,7 +16,7 @@ pub fn use_grammar_catalogue() -> (
         let catalogue = catalogue.clone();
         use_effect_with((service, *retry), move |(service, _)| {
             let service = service.clone();
-            let cancelled = std::rc::Rc::new(std::cell::Cell::new(false));
+            let cancelled = Rc::new(Cell::new(false));
             let task_cancelled = cancelled.clone();
             catalogue.set(None);
             spawn_local(async move {

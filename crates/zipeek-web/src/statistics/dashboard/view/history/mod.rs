@@ -178,7 +178,9 @@ fn entry_title(entry: &HistoryEntry) -> String {
         return "Unreadable activity".into();
     };
     match &summary.activity {
-        HistoryActivitySummary::Practice { incremental: true, .. } => "Practice round".into(),
+        HistoryActivitySummary::Practice {
+            incremental: true, ..
+        } => "Practice round".into(),
         HistoryActivitySummary::Practice { .. } => "Practice".into(),
         HistoryActivitySummary::Game { game, .. } => game.title().into(),
         HistoryActivitySummary::StudySet { title, .. } => title.clone(),

@@ -19,8 +19,8 @@ use crate::{
     },
     candle_tts::{KokoroAssets, waveform},
     runtime::models::QwenTtsAssets,
-    tts_cache::{Backend, TtsCache},
     speech_workers::{ComputeDevice, EngineStatus, SttWorker, TtsWorker},
+    tts_cache::{Backend, TtsCache},
 };
 
 use std::{
@@ -339,7 +339,11 @@ impl Speech {
             ));
         }
         let neural = self.qwen_tts_checkpoint_present() && NEURAL_WAVEFORM_DECODER_READY;
-        let backend = if neural { Backend::Qwen } else { Backend::Espeak };
+        let backend = if neural {
+            Backend::Qwen
+        } else {
+            Backend::Espeak
+        };
         let cache_key = self.tts_cache.key(backend, text);
         let _request = self.tts_cache.guard(&cache_key).await?;
         if let Some(cached) = self.tts_cache.get(&cache_key).await {

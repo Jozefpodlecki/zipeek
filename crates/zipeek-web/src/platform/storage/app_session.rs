@@ -1,3 +1,4 @@
+use std::future::Future;
 use thiserror::Error;
 use web_sys::{EventTarget, Navigator};
 use zipeek_db::wasm::{BrowserLockError, BrowserLockService, LockManager};
@@ -42,7 +43,7 @@ impl AppStorageSession {
         T: 'static,
         E: From<AppStorageError> + From<BrowserLockError> + 'static,
         F: FnOnce() -> Fut + 'static,
-        Fut: std::future::Future<Output = Result<T, E>> + 'static,
+        Fut: Future<Output = Result<T, E>> + 'static,
     {
         let locks = self.0.clone();
         self.0
@@ -66,7 +67,7 @@ impl AppStorageSession {
     pub async fn try_exclusive<F, Fut>(&self, operation: F) -> Result<(), AppStorageError>
     where
         F: FnOnce() -> Fut + 'static,
-        Fut: std::future::Future<Output = Result<(), AppStorageError>> + 'static,
+        Fut: Future<Output = Result<(), AppStorageError>> + 'static,
     {
         let locks = self.0.clone();
         self.0

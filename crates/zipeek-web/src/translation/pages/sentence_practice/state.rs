@@ -1,3 +1,4 @@
+use crate::practice::{PracticeRepository, QuizSessionContext};
 use crate::word_sets::WordSetRepository;
 
 use crate::platform::ai::AiRuntime;
@@ -11,7 +12,6 @@ use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 use zipeek_exercises::{session::ExerciseInstance, translation::DirectionSelection};
 
 use crate::dictionary::WordQueryService;
-use crate::practice::QuizSessionContext;
 
 #[derive(Clone, PartialEq)]
 pub enum Stage {
@@ -165,7 +165,7 @@ pub struct TranslationController {
     pub session: UseReducerHandle<TranslationSession>,
     pub runtime: Rc<RefCell<TranslationRuntime>>,
     pub word_queries: WordQueryService,
-    pub practice: crate::practice::PracticeRepository,
+    pub practice: PracticeRepository,
     pub storage: WordSetRepository,
     pub round_limit: Option<u32>,
     pub quiz_session: QuizSessionContext,

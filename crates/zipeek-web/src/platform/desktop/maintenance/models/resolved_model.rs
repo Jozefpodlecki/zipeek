@@ -1,6 +1,7 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_services::maintenance::AiModelResolution;
 use zipeek_services::process::ServiceStatus;
 
@@ -43,7 +44,7 @@ pub fn resolved_model(props: &ResolvedModelProps) -> Html {
                     let path = path.clone();
                     let notifications = notifications.clone();
                     spawn_local(async move {
-                        match zipeek_browser::clipboard::copy_hanzi(&clipboard, &path).await {
+                        match copy_hanzi(&clipboard, &path).await {
                             Ok(()) => notifications.success("Model path copied"),
                             Err(_) => notifications.error("Could not copy model path"),
                         }

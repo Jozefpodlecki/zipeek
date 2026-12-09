@@ -21,7 +21,15 @@ cargo run -p zipeek-cli -- unpack C:\path\to\archive.zip
 
 Before delivering an archive, validate that its filename is recognized by the actual parser in `crates/zipeek-cli/src/archive/discovery.rs`. Check the ZIP structure for `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, the `crates/` and `docs/` trees at the ZIP root, with no wrapper directory. The CLI also validates required source files before modifying the checkout. Preserve local edits and backups before unpacking.
 
-ZIP entries with non-ASCII paths must use UTF-8 filename bytes and set general-purpose bit 11 in both local and central headers. Validate decoded entry names against the source inventory, including `crates/zipeek-db-gen/data/成语及俗语词典.json`; a CRC-only integrity check does not validate filename encoding.
+ZIP entries with non-ASCII paths must use UTF-8 filename bytes and set general-purpose bit 11 in both local and central headers. Validate decoded entry names against the actual source inventory; a CRC-only integrity check does not validate filename encoding. The current idiom source is `crates/zipeek-db-gen/data/chinese_idioms_and_sayings.json`, matching the compiler source manifest. Do not rename it to a historical non-ASCII name.
+
+After packing, run the native handoff acceptance test with `ZIPEEK_SOURCE_ARCHIVE` set to the archive's absolute path:
+
+```powershell
+cargo test --locked -p zipeek-cli full_handoff_matches_source_after_native_unpack -- --ignored --nocapture
+```
+
+This checks the actual release filename parser and discovery, extracts through the native CRC/path/size guards into an isolated directory under `target/`, and compares restored source bytes with the packer's current source inventory. It does not restore over the working checkout.
 
 The legacy `unpack.ps1` expects an older date-only naming format. The current time-stamped handoff contract is authoritative for `cargo make unpack`; do not assume legacy PowerShell acceptance. Do not silently rename an old archive to a higher release number.
 

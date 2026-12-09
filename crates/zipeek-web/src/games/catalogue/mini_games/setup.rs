@@ -36,11 +36,11 @@ impl Reducible for GameFlow {
     type Action = GameFlowAction;
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        use GameFlowAction::*;
         let next = match (self.phase, action) {
-            (GamePhase::Setup, Start) | (GamePhase::Results, PlayAgain) => GamePhase::Playing,
-            (GamePhase::Playing, Finish) => GamePhase::Results,
-            (_, ChangeSetup) => GamePhase::Setup,
+            (GamePhase::Setup, GameFlowAction::Start)
+            | (GamePhase::Results, GameFlowAction::PlayAgain) => GamePhase::Playing,
+            (GamePhase::Playing, GameFlowAction::Finish) => GamePhase::Results,
+            (_, GameFlowAction::ChangeSetup) => GamePhase::Setup,
             (phase, _) => phase,
         };
         Rc::new(Self { phase: next })

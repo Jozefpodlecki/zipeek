@@ -95,7 +95,11 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         )?,
         character_readings: query_strings(connection, queries::CHARACTER_READINGS, true)?,
         word_characters: query_strings(connection, queries::WORD_CHARACTERS, true)?,
-        ambient_characters: query_strings(connection, "SELECT to_json(ambient_characters)::VARCHAR FROM ambient_characters ORDER BY position", true)?,
+        ambient_characters: query_strings(
+            connection,
+            "SELECT to_json(ambient_characters)::VARCHAR FROM ambient_characters ORDER BY position",
+            true,
+        )?,
         categories: query_strings(connection, queries::CATEGORIES, true)?,
         parts_of_speech: query_strings(connection, queries::PARTS_OF_SPEECH, true)?,
         columns: query_strings(connection, queries::COLUMNS, false)?,

@@ -1,4 +1,5 @@
 use wasm_bindgen::JsCast;
+use web_sys::Element;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -51,7 +52,7 @@ pub fn pagination_controls(props: &PaginationProps) -> Html {
         Callback::from(move |event: MouseEvent| {
             let Some(button) = event
                 .current_target()
-                .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+                .and_then(|target| target.dyn_into::<Element>().ok())
             else {
                 return;
             };

@@ -83,7 +83,11 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
 async fn standalone_replay_preserves_progress(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/write-hanzi").await?;
-    driver.query_single(writing::SEARCH).await?.send_keys("你好").await?;
+    driver
+        .query_single(writing::SEARCH)
+        .await?
+        .send_keys("你好")
+        .await?;
     driver
         .query_wait_first(
             "#write-hanzi-suggestions button[data-word-id]",
@@ -106,7 +110,10 @@ async fn standalone_replay_preserves_progress(ctx: ScenarioContext) -> HarnessRe
     zipeek_e2e::e2e_ensure_eq!(during.attr("aria-valuenow").await?, before.clone());
     zipeek_e2e::e2e_ensure_eq!(during.attr("aria-valuemax").await?, maximum.clone());
     zipeek_e2e::e2e_ensure!(
-        driver.find_all_css("[data-hanzi-training-progress] [data-stroke-state='replay']").await?.is_empty(),
+        driver
+            .find_all_css("[data-hanzi-training-progress] [data-stroke-state='replay']")
+            .await?
+            .is_empty(),
         "Demonstration must never replace assessed stroke segments"
     );
     writing::wait_for_replay_to_finish(driver).await?;
@@ -660,7 +667,10 @@ async fn writing_interactions() -> HarnessResult<()> {
         )
         .await?;
     harness
-        .run("standalone-writing-stable-progress", standalone_replay_preserves_progress)
+        .run(
+            "standalone-writing-stable-progress",
+            standalone_replay_preserves_progress,
+        )
         .await?;
     harness
         .run(

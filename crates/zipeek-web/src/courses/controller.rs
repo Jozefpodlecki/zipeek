@@ -1,3 +1,5 @@
+use crate::platform::database::queries::DbError;
+use crate::shared::notifications::{Revision, use_notification_bus};
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -26,10 +28,10 @@ pub struct CoursesWorld {
 pub fn use_courses_world() -> CoursesWorld {
     let repository = use_material_repository();
     let personal = use_database_service();
-    let notifications = crate::shared::notifications::use_notification_bus();
+    let notifications = use_notification_bus();
     let state = use_reducer(WorldState::default);
     let retry = use_state(|| 0_u64);
-    let progress_revision = use_reducer(crate::shared::notifications::Revision::default);
+    let progress_revision = use_reducer(Revision::default);
     let epoch = use_mut_ref(|| 0_u64);
     let mounted = use_mut_ref(|| true);
     {
@@ -63,7 +65,7 @@ pub fn use_courses_world() -> CoursesWorld {
                     let regions = repository.world_regions().await?;
                     let features = repository.world_inventory().await?;
                     let links = repository.world_set_links().await?;
-                    Ok::<_, crate::platform::database::queries::DbError>(WorldInventory {
+                    Ok::<_, DbError>(WorldInventory {
                         regions,
                         features,
                         links,
@@ -101,18 +103,24 @@ pub fn use_courses_world() -> CoursesWorld {
     {
         let state = state.clone();
         let personal = personal.clone();
-        use_effect_with((repository.clone(), progress_revision.0, *retry), move |(repository, _, _)| {
-            let repository = repository.clone();
-            let cancelled = Rc::new(Cell::new(false));
-            let task_cancelled = cancelled.clone();
-            spawn_local(async move {
-                let result = repository.refresh_progress(&personal).await.map_err(|error| error.to_string());
-                if !task_cancelled.get() {
-                    state.dispatch(WorldAction::Progress(result));
-                }
-            });
-            move || cancelled.set(true)
-        });
+        use_effect_with(
+            (repository.clone(), progress_revision.0, *retry),
+            move |(repository, _, _)| {
+                let repository = repository.clone();
+                let cancelled = Rc::new(Cell::new(false));
+                let task_cancelled = cancelled.clone();
+                spawn_local(async move {
+                    let result = repository
+                        .refresh_progress(&personal)
+                        .await
+                        .map_err(|error| error.to_string());
+                    if !task_cancelled.get() {
+                        state.dispatch(WorldAction::Progress(result));
+                    }
+                });
+                move || cancelled.set(true)
+            },
+        );
     }
     let request_page = {
         let state = state.clone();
@@ -141,8 +149,16 @@ pub fn use_courses_world() -> CoursesWorld {
     let select = request_page.reform(|feature: Option<WorldFeatureId>| (feature, 0));
     let set_page = {
         let selection = state.selection.clone();
-        let count = state.inventory.as_ref().and_then(|result| result.as_ref().ok())
-            .and_then(|inventory| inventory.features.iter().find(|feature| Some(&feature.id) == selection.as_ref()))
+        let count = state
+            .inventory
+            .as_ref()
+            .and_then(|result| result.as_ref().ok())
+            .and_then(|inventory| {
+                inventory
+                    .features
+                    .iter()
+                    .find(|feature| Some(&feature.id) == selection.as_ref())
+            })
             .map_or(0, |feature| feature.set_count);
         Callback::from(move |page: u32| {
             if selection.is_some() && page < count.div_ceil(SET_PAGE_SIZE) {

@@ -1,5 +1,6 @@
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_is_desktop;
+use zipeek_browser::clipboard::copy_hanzi;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -50,7 +51,7 @@ pub fn app_update_settings() -> Html {
             let clipboard = clipboard.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
-                match zipeek_browser::clipboard::copy_hanzi(&clipboard, &value).await {
+                match copy_hanzi(&clipboard, &value).await {
                     Ok(_) => {
                         notifications.success("Diagnostics copied");
                     }

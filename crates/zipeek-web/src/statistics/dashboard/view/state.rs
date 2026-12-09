@@ -1,6 +1,8 @@
+use crate::statistics::LearningClock;
 use chrono::{Datelike, Duration, NaiveDate, Utc};
 use std::rc::Rc;
 use yew::Reducible;
+use yew_icons::IconData;
 use zipeek_db::learning::queries::{
     HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek, PAGE_SIZE,
 };
@@ -55,8 +57,7 @@ impl DashboardTab {
         }
     }
 
-    pub const fn icon(self) -> yew_icons::IconData {
-        use yew_icons::IconData;
+    pub const fn icon(self) -> IconData {
         match self.group() {
             Self::Overview => IconData::LUCIDE_LAYOUT_GRID,
             Self::Vocabulary => IconData::LUCIDE_BOOK_OPEN,
@@ -155,7 +156,7 @@ pub struct DashboardState {
 impl DashboardState {
     pub fn initial() -> Self {
         let now = Utc::now();
-        let today = crate::statistics::LearningClock::capture(now.timestamp_millis())
+        let today = LearningClock::capture(now.timestamp_millis())
             .ok()
             .and_then(|time| NaiveDate::parse_from_str(&time.local_date, "%Y-%m-%d").ok())
             .unwrap_or_else(|| now.date_naive());

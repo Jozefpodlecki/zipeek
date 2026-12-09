@@ -1,4 +1,6 @@
+use std::fmt::Result as FmtResult;
 use std::fmt::{Display, Formatter};
+use zipeek_services::{ServiceError, TauriError};
 
 use zipeek_db::dictionary::DictionarySchemaError;
 use zipeek_db::wasm::{DbError as BrowserDbError, DictionaryTransportError};
@@ -22,13 +24,13 @@ impl From<DbError> for DatabaseFailure {
                 Self::Download(details)
             }
             DbError::SearchUnavailable(_) => Self::Search(details),
-            DbError::Native(zipeek_services::ServiceError::Native(
-                zipeek_services::TauriError::Rejected { kind, .. },
-            )) => match kind.as_str() {
-                "extension_unavailable" | "search_unavailable" => Self::Search(details),
-                "schema_mismatch" => Self::Schema(details),
-                _ => Self::Initialization(details),
-            },
+            DbError::Native(ServiceError::Native(TauriError::Rejected { kind, .. })) => {
+                match kind.as_str() {
+                    "extension_unavailable" | "search_unavailable" => Self::Search(details),
+                    "schema_mismatch" => Self::Schema(details),
+                    _ => Self::Initialization(details),
+                }
+            }
             _ => Self::Initialization(details),
         }
     }
@@ -72,7 +74,7 @@ impl DatabaseFailure {
 }
 
 impl Display for DatabaseFailure {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::Schema(details)
             | Self::Download(details)

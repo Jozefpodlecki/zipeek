@@ -8,7 +8,7 @@ use zipeek_assets::inputs::VerifiedInputs;
 
 mod catalogue;
 pub use catalogue::CatalogueError;
-pub(crate) use catalogue::{TAXONOMY_VERSION, categories, category_definitions, category_levels};
+pub use catalogue::{TAXONOMY_VERSION, category_levels};
 
 const SOURCE_NAME: &str = "vocabulary-categories";
 const CATEGORY_SOURCE: &[u8] =
@@ -142,6 +142,7 @@ fn verify_count(
 
 #[cfg(test)]
 mod tests {
+    use super::catalogue::{categories, category_definitions};
     use super::*;
     use crate::{database::GeneratorDatabase, schema::create_schema};
     use std::{collections::BTreeSet, path::Path};

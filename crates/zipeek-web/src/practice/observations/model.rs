@@ -1,12 +1,10 @@
 use super::error::PracticeObservationError;
-use crate::practice::session_store::valid_session_id;
+use crate::practice::session_store::{
+    AssessmentCapability, ExerciseOutcome, PracticeStep, valid_session_id,
+};
 
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::definition::supports_resumable_session_host;
-
-use crate::practice::session_store::AssessmentCapability;
-use crate::practice::session_store::ExerciseOutcome;
-use crate::practice::session_store::PracticeStep;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -105,7 +103,6 @@ impl PracticeObservation {
     }
 
     pub fn is_construction_only(&self) -> bool {
-        use crate::practice::session_store::AssessmentCapability;
         match &self.outcome {
             ExerciseOutcome::Assessed(assessment) => {
                 !assessment.item_evidence.is_empty()

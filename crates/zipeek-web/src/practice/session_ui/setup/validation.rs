@@ -41,7 +41,9 @@ pub fn evaluate(
                 || !filters.categories.is_empty()
                 || !filters.parts_of_speech.is_empty()
         }
-        VocabularySource::PersonalSet { .. } | VocabularySource::RecallReview | VocabularySource::AcquiredSet(_) => true,
+        VocabularySource::PersonalSet { .. }
+        | VocabularySource::RecallReview
+        | VocabularySource::AcquiredSet(_) => true,
     };
     let vocabulary_ready = !draft.requires_vocabulary()
         || match &draft.vocabulary {
@@ -92,7 +94,11 @@ pub fn evaluate(
             None,
         )
     } else if !acquired_exercises_valid {
-        ("Acquired vocabulary supports local Matching and Multiple Choice in this checkpoint.".to_owned(), None)
+        (
+            "Acquired vocabulary supports local Matching and Multiple Choice in this checkpoint."
+                .to_owned(),
+            None,
+        )
     } else if !review_exercises_valid {
         ("Recall review supports Multiple Choice and dictionary-based Matching. Choose those exercises or change vocabulary source.".to_owned(), None)
     } else if matches!(draft.vocabulary, VocabularySource::RecallReview) && !vocabulary_ready {

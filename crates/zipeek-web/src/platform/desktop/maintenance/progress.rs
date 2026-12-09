@@ -1,4 +1,6 @@
 use super::bytes;
+use gloo::timers::callback::Interval;
+use js_sys::Date;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -20,7 +22,7 @@ pub fn transfer_progress(props: &TransferProgressProps) -> Html {
         use_effect_with(
             (props.received, props.verifying),
             move |(received, verifying)| {
-                let now = js_sys::Date::now();
+                let now = Date::now();
                 let mut previous = sample.borrow_mut();
                 if !*verifying && previous.1 > 0.0 && now > previous.1 && *received >= previous.0 {
                     let measured = (*received - previous.0) as f64 / ((now - previous.1) / 1000.0);
@@ -43,9 +45,9 @@ pub fn transfer_progress(props: &TransferProgressProps) -> Html {
         let sample = sample.clone();
         let rate = rate.clone();
         use_effect_with((), move |_| {
-            let interval = gloo::timers::callback::Interval::new(1000, move || {
+            let interval = Interval::new(1000, move || {
                 let last = sample.borrow().1;
-                if last > 0.0 && js_sys::Date::now() - last > 5000.0 {
+                if last > 0.0 && Date::now() - last > 5000.0 {
                     rate.set(0.0);
                 }
             });

@@ -1,14 +1,15 @@
 use super::{MatchingProps, waveform::MatchingWaveform};
 use crate::dictionary::SenseBadges;
-use crate::practice::session_ui::feedback::ContinueExercise;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
-use crate::practice::session_ui::local_quiz_session::tile::matching_tile_classes;
-use crate::practice::session_ui::local_quiz_session::tile::matching_tile_indicator;
+use crate::practice::session_ui::feedback::{ContinueExercise, ContinueExerciseKind};
+use crate::practice::session_ui::local_quiz_session::tile::{
+    matching_tile_classes, matching_tile_indicator,
+};
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_browser::local_speech;
+use zipeek_core::seeded_random::SeededRandom;
 
 #[derive(Properties, PartialEq)]
 pub struct MatchingBoardProps {
@@ -51,7 +52,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
             .collect::<Vec<_>>()
     } else {
         let mut answers = question.words.iter().collect::<Vec<_>>();
-        let mut rng = zipeek_core::seeded_random::SeededRandom::new(props.seed ^ 0x9e3779b97f4a7c15);
+        let mut rng = SeededRandom::new(props.seed ^ 0x9e3779b97f4a7c15);
         rng.shuffle(&mut answers);
         answers
     };

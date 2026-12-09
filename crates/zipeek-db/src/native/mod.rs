@@ -1,5 +1,5 @@
-pub mod refinement;
 mod query_timing;
+pub mod refinement;
 pub use query_timing::QueryTimer;
 mod session;
 mod transaction;

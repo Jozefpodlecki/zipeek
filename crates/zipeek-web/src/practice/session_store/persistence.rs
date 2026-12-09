@@ -1,14 +1,12 @@
 use crate::platform::storage::StorageGeneration;
-use crate::practice::observations::reconcile;
-use crate::practice::observations::reconcile_progress;
+use crate::practice::history::capture_incremental_rounds;
+use crate::practice::observations::{reconcile, reconcile_progress};
 use js_sys::Object;
 use std::future::Future;
 use zipeek_db::wasm::{BrowserLockError, BrowserLockService, JsInteropError};
 
 use crate::shared::notifications::Notifications;
-use std::fmt::Debug;
-use std::fmt::Formatter;
-use std::fmt::Result as FmtResult;
+use std::fmt::{Debug, Formatter, Result as FmtResult};
 
 use super::codec::decode_stored_session;
 use super::inventory::{
@@ -130,7 +128,11 @@ impl PracticeSessionStore {
             .await
     }
 
-    pub async fn submit_saved<T, F, Fut>(&self, id: &str, submit: F) -> Result<T, PracticeSessionError>
+    pub async fn submit_saved<T, F, Fut>(
+        &self,
+        id: &str,
+        submit: F,
+    ) -> Result<T, PracticeSessionError>
     where
         T: 'static,
         F: FnOnce(PracticeSession) -> Fut + 'static,
@@ -141,10 +143,15 @@ impl PracticeSessionStore {
         self.locked(move || async move {
             let saved = store.load(&id)?;
             submit(saved).await
-        }).await
+        })
+        .await
     }
 
-    pub async fn discard_after<F, Fut>(&self, expected: &PracticeSession, submit: F) -> Result<(), PracticeSessionError>
+    pub async fn discard_after<F, Fut>(
+        &self,
+        expected: &PracticeSession,
+        submit: F,
+    ) -> Result<(), PracticeSessionError>
     where
         F: FnOnce(PracticeSession) -> Fut + 'static,
         Fut: Future<Output = Result<(), PracticeSessionError>> + 'static,
@@ -159,7 +166,8 @@ impl PracticeSessionStore {
             submit(stored).await?;
             store.ensure_current()?;
             store.discard_locked(&expected)
-        }).await
+        })
+        .await
     }
 
     pub async fn clear_invalid_sessions(&self) -> Result<usize, PracticeSessionError> {
@@ -255,7 +263,7 @@ impl PracticeSessionStore {
                     MutationKind::Save => store.save_locked(&session)?,
                     MutationKind::Progress => {
                         if session.submits_incrementally() && session.current > previous_current {
-                            crate::practice::history::capture_incremental_rounds(
+                            capture_incremental_rounds(
                                 &store.storage,
                                 &mut session,
                                 previous_current,

@@ -1,3 +1,6 @@
+use super::page::{ExecutionReport, report_state_icon, report_stop_action};
+use crate::shared::ui::Drawer;
+use web_sys::Document;
 mod error;
 mod run;
 
@@ -17,10 +20,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::courses::use_material_repository;
-use crate::simulator::engine::CancellationToken;
-use crate::simulator::engine::RecordingSummary;
-use crate::simulator::engine::Scenario;
-use crate::simulator::engine::ScenarioConfiguration;
+use crate::simulator::engine::{
+    CancellationToken, RecordingSummary, Scenario, ScenarioConfiguration,
+};
 use crate::simulator::use_simulator_repository;
 
 mod report;
@@ -157,7 +159,7 @@ impl Heartbeat {
     }
 }
 
-fn start_heartbeat(controller: SimulatorTaskController, document: web_sys::Document) -> Heartbeat {
+fn start_heartbeat(controller: SimulatorTaskController, document: Document) -> Heartbeat {
     let clock = controller.1.clone();
     let previous = Rc::new(Cell::new(clock.now_ms()));
     let visibility = EventListener::new(&document, "visibilitychange", {
@@ -366,10 +368,10 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
             }
             if *report_open {
                 if let Some(configuration) = state.configuration {
-                    <crate::shared::ui::Drawer wide={true} title="Execution report" on_close={close_report} independent_content_scroll={true}
-                        title_suffix={super::page::report_state_icon(&state)} header_actions={super::page::report_stop_action(&state, onstop.clone())}>
-                        <super::page::ExecutionReport task={(*state).clone()} {configuration} />
-                    </crate::shared::ui::Drawer>
+                    <Drawer wide={true} title="Execution report" on_close={close_report} independent_content_scroll={true}
+                        title_suffix={report_state_icon(&state)} header_actions={report_stop_action(&state, onstop.clone())}>
+                        <ExecutionReport task={(*state).clone()} {configuration} />
+                    </Drawer>
                 }
             }
         </ContextProvider<SimulatorTaskContext>>

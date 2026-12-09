@@ -5,23 +5,24 @@ use tokio::fs;
 use super::Result;
 
 pub(super) fn ignored(name: &str) -> bool {
-    name.starts_with("duckdb_temp_") || matches!(
-        name,
-        ".git"
-            | "target"
-            | ".tmp"
-            | "node_modules"
-            | "dist"
-            | "dist-desktop"
-            | ".desktop-assets"
-            | "index.desktop.html"
-            | "index.web.html"
-            | "kaikki.org-dictionary-Chinese-words.jsonl"
-            | ".unpack-backups"
-            | "__pycache__"
-            | ".venv"
-            | ".idea"
-    )
+    name.starts_with("duckdb_temp_")
+        || matches!(
+            name,
+            ".git"
+                | "target"
+                | ".tmp"
+                | "node_modules"
+                | "dist"
+                | "dist-desktop"
+                | ".desktop-assets"
+                | "index.desktop.html"
+                | "index.web.html"
+                | "kaikki.org-dictionary-Chinese-words.jsonl"
+                | ".unpack-backups"
+                | "__pycache__"
+                | ".venv"
+                | ".idea"
+        )
 }
 
 fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {

@@ -34,10 +34,9 @@ pub fn set_panel(props: &SetPanelProps) -> Html {
         let id = props.set.id.clone();
         Callback::from(move |_: MouseEvent| {
             let source = format!("acquired:{id}");
-            if let Err(error) = navigator.push_with_query(
-                &Route::PracticeSetup,
-                &[("source", source.as_str())],
-            ) {
+            if let Err(error) =
+                navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())])
+            {
                 log::error!("Could not open acquired material: {error}");
             }
         })
@@ -57,7 +56,12 @@ pub fn set_panel(props: &SetPanelProps) -> Html {
     };
     let count = props.progress.as_ref().map_or_else(
         || format!("{} {units}", props.set.member_count),
-        |progress| format!("{} / {} {units} learned", progress.learned_items, progress.total_items),
+        |progress| {
+            format!(
+                "{} / {} {units} learned",
+                progress.learned_items, progress.total_items
+            )
+        },
     );
     html! {
         <article data-component="world-material-set" data-material-set={props.set.id.to_string()}

@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use std::array::from_fn;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct RecognitionBucket {
@@ -41,7 +42,7 @@ impl RecognitionSubject {
         Self {
             label,
             total: 0,
-            stages: std::array::from_fn(|stage| RecognitionStage {
+            stages: from_fn(|stage| RecognitionStage {
                 stage,
                 items: 0,
                 height_percent: 0,

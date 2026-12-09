@@ -52,7 +52,9 @@ pub fn reconcile_progress(
         .checked_sub(1)
         .and_then(|index| session.steps.get(index))
     {
-        if step.outcome.is_some() && (!session.submits_incrementally() || step.learning_time.is_some()) {
+        if step.outcome.is_some()
+            && (!session.submits_incrementally() || step.learning_time.is_some())
+        {
             record_step(storage, session, step)?;
         }
     }

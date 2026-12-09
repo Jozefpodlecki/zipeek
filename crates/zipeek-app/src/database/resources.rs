@@ -1,6 +1,5 @@
 use std::{
-    env,
-    fs,
+    env, fs,
     path::PathBuf,
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -37,7 +36,9 @@ pub fn configure(connection: &Connection) -> Result<(), String> {
     let directory = root.join(format!("{}-{sequence}", std::process::id()));
     fs::create_dir_all(&directory)
         .map_err(|error| format!("Create DuckDB temporary directory: {error}"))?;
-    let path = directory.to_str().ok_or("DuckDB temporary directory is not UTF-8")?;
+    let path = directory
+        .to_str()
+        .ok_or("DuckDB temporary directory is not UTF-8")?;
     let path = path.replace('\\', "/").replace('\'', "''");
     let mut statements = vec![
         format!("SET temp_directory = '{path}'"),

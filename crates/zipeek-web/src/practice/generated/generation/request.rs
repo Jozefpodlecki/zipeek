@@ -1,5 +1,7 @@
 use crate::practice::grammar_selection::GrammarSelection;
 use std::collections::HashMap;
+use zipeek_db::sentence_bank::SentenceRecord;
+use zipeek_exercises::phrase_builder::PhraseOptions;
 
 use super::error::GenerationError;
 
@@ -14,7 +16,7 @@ use crate::settings::PreferencesService;
 pub struct GenerationRequest<'a> {
     pub exercise_id: &'a str,
     pub vocabulary: &'a HashMap<String, String>,
-    pub saved_sentences: Option<&'a [zipeek_db::sentence_bank::SentenceRecord]>,
+    pub saved_sentences: Option<&'a [SentenceRecord]>,
     pub seed: u64,
     pub translation_direction: &'a str,
     pub translation_ordinal: usize,
@@ -22,7 +24,7 @@ pub struct GenerationRequest<'a> {
     pub narrative: NarrativeSettings,
     pub narrative_patterns: GrammarSelection,
     pub image_options: ImageVocabularyOptions,
-    pub phrase_options: zipeek_exercises::phrase_builder::PhraseOptions,
+    pub phrase_options: PhraseOptions,
 }
 
 pub struct GenerationServices<'a> {

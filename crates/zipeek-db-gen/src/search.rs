@@ -1,4 +1,3 @@
-use std::error::Error as StdError;
 use zipeek_db::native::{Connection, Parameters};
 
 use crate::artifact::ArtifactError;
@@ -111,6 +110,7 @@ pub(crate) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
 mod tests {
     use super::*;
     use crate::{database::GeneratorDatabase, schema::create_schema};
+    use std::error::Error as StdError;
 
     #[test]
     fn populated_keys_normalize_pinyin_and_keep_original_word_ids() -> Result<(), Box<dyn StdError>>

@@ -51,9 +51,7 @@ impl BackendIdentities {
         let qwen = qwen_checkpoint
             .parent()
             .filter(|root| root.join("model.safetensors").is_file())
-            .and_then(|root| {
-                fingerprint(Backend::Qwen, || qwen_fingerprint(root, device))
-            });
+            .and_then(|root| fingerprint(Backend::Qwen, || qwen_fingerprint(root, device)));
         let espeak = if espeak.is_file() && espeak_data.join("espeak-ng-data").is_dir() {
             fingerprint(Backend::Espeak, || espeak_fingerprint(espeak, espeak_data))
         } else {
@@ -81,7 +79,10 @@ impl BackendIdentities {
 
 fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> Option<String> {
     let started = std::time::Instant::now();
-    tracing::info!(backend = backend.contract(), "fingerprinting TTS cache assets");
+    tracing::info!(
+        backend = backend.contract(),
+        "fingerprinting TTS cache assets"
+    );
     match read() {
         Ok(identity) => {
             tracing::info!(
@@ -141,7 +142,10 @@ fn tree(hash: &mut Sha256, root: &Path, directory: &Path) -> io::Result<()> {
             })?;
             file(hash, name.replace('\\', "/").as_bytes(), &path)?;
         } else {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported TTS asset"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "unsupported TTS asset",
+            ));
         }
     }
     Ok(())
@@ -169,7 +173,10 @@ fn field(hash: &mut Sha256, bytes: &[u8]) {
 }
 
 fn hex(hash: Sha256) -> String {
-    hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+    hash.finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 #[cfg(test)]
@@ -183,16 +190,34 @@ mod tests {
             espeak: Some("espeak-data".into()),
         };
         let first = identities.key(Backend::Qwen, "你好");
-        assert_eq!(first.digest(), identities.key(Backend::Qwen, "你好").digest());
-        assert_ne!(first.digest(), identities.key(Backend::Qwen, "你好！").digest());
-        assert_ne!(first.digest(), identities.key(Backend::Espeak, "你好").digest());
+        assert_eq!(
+            first.digest(),
+            identities.key(Backend::Qwen, "你好").digest()
+        );
+        assert_ne!(
+            first.digest(),
+            identities.key(Backend::Qwen, "你好！").digest()
+        );
+        assert_ne!(
+            first.digest(),
+            identities.key(Backend::Espeak, "你好").digest()
+        );
         let revised = BackendIdentities {
             qwen: Some("second-model".into()),
             espeak: None,
         };
         assert_ne!(first.digest(), revised.key(Backend::Qwen, "你好").digest());
-        assert_ne!(first.digest(), BackendIdentities::default().key(Backend::Qwen, "你好").digest());
+        assert_ne!(
+            first.digest(),
+            BackendIdentities::default()
+                .key(Backend::Qwen, "你好")
+                .digest()
+        );
         assert!(first.persistent());
-        assert!(!BackendIdentities::default().key(Backend::Qwen, "你好").persistent());
+        assert!(
+            !BackendIdentities::default()
+                .key(Backend::Qwen, "你好")
+                .persistent()
+        );
     }
 }

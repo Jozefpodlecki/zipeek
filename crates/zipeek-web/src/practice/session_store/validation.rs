@@ -1,10 +1,12 @@
+use crate::practice::generated::GeneratedInstance;
 use zipeek_exercises::practice_queue::requires_generation;
 
-use zipeek_exercises::definition::definition as exercise_definition;
+use zipeek_exercises::definition::{
+    definition as exercise_definition, supports_resumable_session_host,
+};
 
 use std::collections::BTreeSet;
 use zipeek_exercises::character_hunt::Difficulty;
-use zipeek_exercises::definition::supports_resumable_session_host;
 
 use super::{
     ExerciseConfiguration, ExerciseOutcome, ExerciseReadiness, PracticeSession,
@@ -167,7 +169,9 @@ impl PracticeSession {
                 || step.learning_time.as_ref().is_some_and(|time| {
                     !self.submits_incrementally()
                         || time.validate().is_err()
-                        || step.finished_at.is_none_or(|at| at.timestamp_millis() != time.utc_ms)
+                        || step
+                            .finished_at
+                            .is_none_or(|at| at.timestamp_millis() != time.utc_ms)
                         || index >= self.current
                 })
                 || (index < self.current && step.outcome.is_none())
@@ -193,7 +197,6 @@ impl PracticeSession {
                     _ => step.quiz_format.is_some() || step.reverse_matching,
                 })
                 || step.generated_instance.as_ref().is_some_and(|instance| {
-                    use crate::practice::generated::GeneratedInstance;
                     match GeneratedInstance::decode(instance, &step.exercise_id) {
                         Err(_) => true,
                         Ok(GeneratedInstance::PhraseBuilder { content }) => self

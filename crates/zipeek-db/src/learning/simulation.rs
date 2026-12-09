@@ -650,7 +650,10 @@ mod tests {
                     time_json: String::new(),
                     details_json: String::new(),
                     assisted: false,
-                    policy_json: serde_json::to_string(&zipeek_pedagogy::RecognitionPolicy::default()).unwrap(),
+                    policy_json: serde_json::to_string(
+                        &zipeek_pedagogy::RecognitionPolicy::default(),
+                    )
+                    .unwrap(),
                 },
             })
             .collect();

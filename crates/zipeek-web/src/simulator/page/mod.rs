@@ -1,5 +1,6 @@
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog, Drawer};
 use web_sys::HtmlInputElement;
+use zipeek_exercises::definition::exercise_title;
 
 mod range_field;
 mod setup;
@@ -15,9 +16,7 @@ pub use results::{ExecutionReport, report_state_icon, report_stop_action};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::simulator::engine::EXERCISES;
-use crate::simulator::engine::GAMES;
-use crate::simulator::engine::ScenarioConfiguration;
+use crate::simulator::engine::{EXERCISES, GAMES, ScenarioConfiguration};
 use crate::simulator::task::TaskPhase;
 use crate::simulator::task::{RunMode, SimulatorTaskContext};
 
@@ -528,7 +527,7 @@ pub fn learning_simulator() -> Html {
                             let weight = configuration.activity_distribution.exercises[index];
                             html! {
                                 <RangeField key={exercise.slug()}
-                                    label={zipeek_exercises::definition::exercise_title(exercise.slug())} icon={RangeFieldIcon::Exercise} field_id={exercise.slug()}
+                                    label={exercise_title(exercise.slug())} icon={RangeFieldIcon::Exercise} field_id={exercise.slug()}
                                     min={0} max={100} step={1} value={usize::from(weight)} compact={true}
                                     on_change={on_change} />
                             }

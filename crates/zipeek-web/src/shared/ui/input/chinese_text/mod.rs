@@ -1,3 +1,5 @@
+use gloo::events::EventListener;
+use web_sys::Element;
 mod state;
 
 use wasm_bindgen::JsCast;
@@ -142,19 +144,17 @@ pub fn chinese_text_input(props: &ChineseTextInputProps) -> Html {
         let on_composition_start = on_composition_start.clone();
         let on_composition_end = on_composition_end.clone();
         use_effect_with(props.multiline, move |_| {
-            let listeners = input_ref.cast::<web_sys::Element>().map(|element| {
-                let start =
-                    gloo::events::EventListener::new(&element, "compositionstart", move |event| {
-                        if let Some(event) = event.dyn_ref::<CompositionEvent>() {
-                            on_composition_start.emit(event.clone());
-                        }
-                    });
-                let end =
-                    gloo::events::EventListener::new(&element, "compositionend", move |event| {
-                        if let Some(event) = event.dyn_ref::<CompositionEvent>() {
-                            on_composition_end.emit(event.clone());
-                        }
-                    });
+            let listeners = input_ref.cast::<Element>().map(|element| {
+                let start = EventListener::new(&element, "compositionstart", move |event| {
+                    if let Some(event) = event.dyn_ref::<CompositionEvent>() {
+                        on_composition_start.emit(event.clone());
+                    }
+                });
+                let end = EventListener::new(&element, "compositionend", move |event| {
+                    if let Some(event) = event.dyn_ref::<CompositionEvent>() {
+                        on_composition_end.emit(event.clone());
+                    }
+                });
                 (start, end)
             });
             move || drop(listeners)

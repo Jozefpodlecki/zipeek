@@ -1,6 +1,7 @@
 use js_sys::{Array, Function, Promise, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
+use web_sys::Navigator;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum OperatingSystem {
@@ -282,7 +283,7 @@ pub struct RuntimeIdentity {
 }
 
 impl RuntimeIdentity {
-    pub async fn collect(navigator: &web_sys::Navigator, ua: &str, desktop: bool) -> Self {
+    pub async fn collect(navigator: &Navigator, ua: &str, desktop: bool) -> Self {
         let data = property(navigator.as_ref(), "userAgentData")
             .filter(|value| !value.is_null() && !value.is_undefined());
         let platform = data

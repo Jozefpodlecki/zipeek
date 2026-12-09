@@ -1,4 +1,6 @@
+use js_sys::Array;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
+use web_sys::FocusOptions;
 
 use gloo::events::{EventListener, EventListenerOptions};
 use gloo::render::{AnimationFrame, request_animation_frame};
@@ -9,7 +11,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::material::{WorldFeature, WorldFeatureId};
 
 use super::camera::{Camera, Viewport};
-use super::illumination::{FeatureProgress, prepare_mask, paint_progress};
+use super::illumination::{FeatureProgress, paint_progress, prepare_mask};
 
 const ART: &str = include_str!("../../static/courses/world.svg");
 const MAP_CLASSES: &str = "absolute inset-0 touch-none select-none overflow-hidden text-accent cursor-theme-grab
@@ -37,7 +39,11 @@ const MAP_CLASSES: &str = "absolute inset-0 touch-none select-none overflow-hidd
     [&_.world-feature[data-enabled=true][aria-selected=true]]:[stroke-width:2]";
 const CONTROL_CLASSES: &str = "grid size-9 place-items-center rounded-md text-ink cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent";
 
-fn schedule_paint(camera: &Rc<RefCell<Camera>>, host: &NodeRef, pending: &Rc<RefCell<Option<AnimationFrame>>>) {
+fn schedule_paint(
+    camera: &Rc<RefCell<Camera>>,
+    host: &NodeRef,
+    pending: &Rc<RefCell<Option<AnimationFrame>>>,
+) {
     if pending.borrow().is_some() {
         return;
     }
@@ -55,13 +61,19 @@ fn schedule_paint(camera: &Rc<RefCell<Camera>>, host: &NodeRef, pending: &Rc<Ref
 
 fn hit(event: &PointerEvent) -> Option<WorldFeatureId> {
     let element = event.target()?.dyn_into::<Element>().ok()?;
-    element.closest("[data-world-feature][data-enabled='true']").ok()??
-        .get_attribute("data-world-feature")?.parse().ok()
+    element
+        .closest("[data-world-feature][data-enabled='true']")
+        .ok()??
+        .get_attribute("data-world-feature")?
+        .parse()
+        .ok()
 }
 
 fn set_panning(host: &NodeRef, panning: bool) {
     if let Some(element) = host.cast::<Element>() {
-        if let Err(error) = element.set_attribute("data-panning", if panning { "true" } else { "false" }) {
+        if let Err(error) =
+            element.set_attribute("data-panning", if panning { "true" } else { "false" })
+        {
             log::warn!("Could not update map pointer state: {error:?}");
         }
     }
@@ -84,7 +96,10 @@ impl Gesture {
         } else {
             self.moved = true;
         }
-        self.pointers.insert(event.pointer_id(), (f64::from(event.client_x()), f64::from(event.client_y())));
+        self.pointers.insert(
+            event.pointer_id(),
+            (f64::from(event.client_x()), f64::from(event.client_y())),
+        );
     }
 
     fn motion(&mut self, event: &PointerEvent, viewport: Viewport, camera: &mut Camera) -> bool {
@@ -97,7 +112,12 @@ impl Gesture {
         let dy = new.1 - old.1;
         self.travel += dx.hypot(dy);
         self.moved |= self.travel > 4.0;
-        if let Some(other) = self.pointers.iter().find(|(key, _)| **key != id).map(|(_, point)| *point) {
+        if let Some(other) = self
+            .pointers
+            .iter()
+            .find(|(key, _)| **key != id)
+            .map(|(_, point)| *point)
+        {
             let before = (old.0 - other.0).hypot(old.1 - other.1);
             let after = (new.0 - other.0).hypot(new.1 - other.1);
             self.moved = true;
@@ -135,36 +155,65 @@ impl Gesture {
 fn feature_center(host: &Element, feature: &WorldFeature) -> Option<(f64, f64)> {
     let element = host.query_selector(&format!("#{}", feature.id)).ok()??;
     let bounds = element.get_bounding_client_rect();
-    Some((bounds.left() + bounds.width() / 2.0, bounds.top() + bounds.height() / 2.0))
+    Some((
+        bounds.left() + bounds.width() / 2.0,
+        bounds.top() + bounds.height() / 2.0,
+    ))
 }
 
-fn directional_neighbor(host: &NodeRef, features: &[WorldFeature], current: usize, direction: (f64, f64)) -> Option<usize> {
+fn directional_neighbor(
+    host: &NodeRef,
+    features: &[WorldFeature],
+    current: usize,
+    direction: (f64, f64),
+) -> Option<usize> {
     let host = host.cast::<Element>()?;
     let origin = feature_center(&host, features.get(current)?)?;
-    features.iter().enumerate().filter_map(|(index, feature)| {
-        if index == current {
-            return None;
-        }
-        let center = feature_center(&host, feature)?;
-        let dx = center.0 - origin.0;
-        let dy = center.1 - origin.1;
-        let forward = dx * direction.0 + dy * direction.1;
-        if forward <= 0.0 {
-            return None;
-        }
-        let sideways = (dx * direction.1 - dy * direction.0).abs();
-        Some((index, forward + sideways * 2.0))
-    }).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(index, _)| index)
+    features
+        .iter()
+        .enumerate()
+        .filter_map(|(index, feature)| {
+            if index == current {
+                return None;
+            }
+            let center = feature_center(&host, feature)?;
+            let dx = center.0 - origin.0;
+            let dy = center.1 - origin.1;
+            let forward = dx * direction.0 + dy * direction.1;
+            if forward <= 0.0 {
+                return None;
+            }
+            let sideways = (dx * direction.1 - dy * direction.0).abs();
+            Some((index, forward + sideways * 2.0))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(index, _)| index)
 }
 
-fn reveal_keyboard_feature(host: &NodeRef, camera: &Rc<RefCell<Camera>>, pending: &Rc<RefCell<Option<AnimationFrame>>>, feature: &WorldFeature) {
-    let Some(viewport) = Viewport::read(host) else { return; };
-    let Some(element) = host.cast::<Element>() else { return; };
-    let Some(center) = feature_center(&element, feature) else { return; };
+fn reveal_keyboard_feature(
+    host: &NodeRef,
+    camera: &Rc<RefCell<Camera>>,
+    pending: &Rc<RefCell<Option<AnimationFrame>>>,
+    feature: &WorldFeature,
+) {
+    let Some(viewport) = Viewport::read(host) else {
+        return;
+    };
+    let Some(element) = host.cast::<Element>() else {
+        return;
+    };
+    let Some(center) = feature_center(&element, feature) else {
+        return;
+    };
     let anchor = (center.0 - viewport.left, center.1 - viewport.top);
-    let target = (anchor.0.clamp(viewport.width * 0.1, viewport.width * 0.9), anchor.1.clamp(viewport.height * 0.1, viewport.height * 0.9));
+    let target = (
+        anchor.0.clamp(viewport.width * 0.1, viewport.width * 0.9),
+        anchor.1.clamp(viewport.height * 0.1, viewport.height * 0.9),
+    );
     if target != anchor {
-        camera.borrow_mut().pan(viewport, target.0 - anchor.0, target.1 - anchor.1);
+        camera
+            .borrow_mut()
+            .pan(viewport, target.0 - anchor.0, target.1 - anchor.1);
         schedule_paint(camera, host, pending);
     }
 }
@@ -184,7 +233,12 @@ pub fn world_map(props: &WorldMapProps) -> Html {
     let pending = use_mut_ref(|| None::<AnimationFrame>);
     let gesture = use_mut_ref(Gesture::default);
     let active = use_state_eq(|| 0_usize);
-    let enabled = props.features.iter().filter(|feature| feature.set_count > 0).cloned().collect::<Vec<_>>();
+    let enabled = props
+        .features
+        .iter()
+        .filter(|feature| feature.set_count > 0)
+        .cloned()
+        .collect::<Vec<_>>();
     {
         let host = host.clone();
         let camera = camera.clone();
@@ -198,9 +252,9 @@ pub fn world_map(props: &WorldMapProps) -> Html {
             let resize_host = host.clone();
             let resize_camera = camera.clone();
             let resize_pending = pending.clone();
-            let callback = Closure::wrap(Box::new(move |_: js_sys::Array, _: ResizeObserver| {
+            let callback = Closure::wrap(Box::new(move |_: Array, _: ResizeObserver| {
                 schedule_paint(&resize_camera, &resize_host, &resize_pending);
-            }) as Box<dyn FnMut(js_sys::Array, ResizeObserver)>);
+            }) as Box<dyn FnMut(Array, ResizeObserver)>);
             let observer = match ResizeObserver::new(callback.as_ref().unchecked_ref()) {
                 Ok(observer) => Some(observer),
                 Err(error) => {
@@ -237,35 +291,62 @@ pub fn world_map(props: &WorldMapProps) -> Html {
     }
     {
         let host = host.clone();
-        use_effect_with((props.features.clone(), props.selected.clone(), *active), move |(features, selected, index)| {
-            if let Some(element) = host.cast::<Element>() {
-                let mut i = 0;
-                for feature in features {
-                    let enabled = feature.set_count > 0;
-                    if let Ok(Some(path)) = element.query_selector(&format!("#{}", feature.id)) {
-                        let _ = path.set_attribute("data-enabled", if enabled { "true" } else { "false" });
-                        let _ = path.set_attribute("role", if enabled { "option" } else { "presentation" });
-                        let _ = path.set_attribute("aria-selected", if selected.as_ref() == Some(&feature.id) { "true" } else { "false" });
-                        let _ = path.set_attribute("data-keyboard-active", if enabled && i == *index { "true" } else { "false" });
-                    }
-                    if enabled {
-                        i += 1;
+        use_effect_with(
+            (props.features.clone(), props.selected.clone(), *active),
+            move |(features, selected, index)| {
+                if let Some(element) = host.cast::<Element>() {
+                    let mut i = 0;
+                    for feature in features {
+                        let enabled = feature.set_count > 0;
+                        if let Ok(Some(path)) = element.query_selector(&format!("#{}", feature.id))
+                        {
+                            let _ = path.set_attribute(
+                                "data-enabled",
+                                if enabled { "true" } else { "false" },
+                            );
+                            let _ = path.set_attribute(
+                                "role",
+                                if enabled { "option" } else { "presentation" },
+                            );
+                            let _ = path.set_attribute(
+                                "aria-selected",
+                                if selected.as_ref() == Some(&feature.id) {
+                                    "true"
+                                } else {
+                                    "false"
+                                },
+                            );
+                            let _ = path.set_attribute(
+                                "data-keyboard-active",
+                                if enabled && i == *index {
+                                    "true"
+                                } else {
+                                    "false"
+                                },
+                            );
+                        }
+                        if enabled {
+                            i += 1;
+                        }
                     }
                 }
-            }
-            || ()
-        });
+                || ()
+            },
+        );
     }
     {
         let host = host.clone();
-        use_effect_with((props.features.clone(), props.progress.clone()), move |(features, progress)| {
-            if let Some(element) = host.cast::<Element>() {
-                if let Err(error) = paint_progress(&element, features, progress) {
-                    log::error!("Painting world illumination failed: {error:?}");
+        use_effect_with(
+            (props.features.clone(), props.progress.clone()),
+            move |(features, progress)| {
+                if let Some(element) = host.cast::<Element>() {
+                    if let Err(error) = paint_progress(&element, features, progress) {
+                        log::error!("Painting world illumination failed: {error:?}");
+                    }
                 }
-            }
-            || ()
-        });
+                || ()
+            },
+        );
     }
     {
         let host = host.clone();
@@ -273,20 +354,32 @@ pub fn world_map(props: &WorldMapProps) -> Html {
         let pending = pending.clone();
         use_effect_with((), move |_| {
             let listener = host.cast::<Element>().map(|element| {
-                EventListener::new_with_options(&element, "wheel", EventListenerOptions::enable_prevent_default(), move |event| {
-                    let Some(event) = event.dyn_ref::<WheelEvent>() else { return; };
-                    let Some(viewport) = Viewport::read(&host) else { return; };
-                    event.prevent_default();
-                    let unit = match event.delta_mode() {
-                        1 => 16.0,
-                        2 => viewport.height,
-                        _ => 1.0,
-                    };
-                    let delta = (event.delta_y() * unit).clamp(-1000.0, 1000.0);
-                    let anchor = viewport.anchor(f64::from(event.client_x()), f64::from(event.client_y()));
-                    camera.borrow_mut().zoom(viewport, (-delta * 0.0015).exp(), anchor);
-                    schedule_paint(&camera, &host, &pending);
-                })
+                EventListener::new_with_options(
+                    &element,
+                    "wheel",
+                    EventListenerOptions::enable_prevent_default(),
+                    move |event| {
+                        let Some(event) = event.dyn_ref::<WheelEvent>() else {
+                            return;
+                        };
+                        let Some(viewport) = Viewport::read(&host) else {
+                            return;
+                        };
+                        event.prevent_default();
+                        let unit = match event.delta_mode() {
+                            1 => 16.0,
+                            2 => viewport.height,
+                            _ => 1.0,
+                        };
+                        let delta = (event.delta_y() * unit).clamp(-1000.0, 1000.0);
+                        let anchor = viewport
+                            .anchor(f64::from(event.client_x()), f64::from(event.client_y()));
+                        camera
+                            .borrow_mut()
+                            .zoom(viewport, (-delta * 0.0015).exp(), anchor);
+                        schedule_paint(&camera, &host, &pending);
+                    },
+                )
             });
             move || drop(listener)
         });
@@ -300,7 +393,7 @@ pub fn world_map(props: &WorldMapProps) -> Html {
             }
             gesture.borrow_mut().begin(&event);
             if let Some(element) = host.cast::<HtmlElement>() {
-                let options = web_sys::FocusOptions::new();
+                let options = FocusOptions::new();
                 options.set_prevent_scroll(true);
                 let _ = element.focus_with_options(&options);
                 if let Err(error) = element.set_pointer_capture(event.pointer_id()) {
@@ -315,8 +408,13 @@ pub fn world_map(props: &WorldMapProps) -> Html {
         let camera = camera.clone();
         let pending = pending.clone();
         Callback::from(move |event: PointerEvent| {
-            let Some(viewport) = Viewport::read(&host) else { return; };
-            if gesture.borrow_mut().motion(&event, viewport, &mut camera.borrow_mut()) {
+            let Some(viewport) = Viewport::read(&host) else {
+                return;
+            };
+            if gesture
+                .borrow_mut()
+                .motion(&event, viewport, &mut camera.borrow_mut())
+            {
                 set_panning(&host, true);
                 schedule_paint(&camera, &host, &pending);
             }
@@ -357,7 +455,8 @@ pub fn world_map(props: &WorldMapProps) -> Html {
         let pending = pending.clone();
         Callback::from(move |event: MouseEvent| {
             if let Some(viewport) = Viewport::read(&host) {
-                let anchor = viewport.anchor(f64::from(event.client_x()), f64::from(event.client_y()));
+                let anchor =
+                    viewport.anchor(f64::from(event.client_x()), f64::from(event.client_y()));
                 camera.borrow_mut().zoom(viewport, 1.5, anchor);
                 schedule_paint(&camera, &host, &pending);
             }
@@ -408,7 +507,9 @@ pub fn world_map(props: &WorldMapProps) -> Html {
                 if factor == 0.0 {
                     camera.borrow_mut().fit();
                 } else {
-                    camera.borrow_mut().zoom(viewport, factor, viewport.center());
+                    camera
+                        .borrow_mut()
+                        .zoom(viewport, factor, viewport.center());
                 }
                 schedule_paint(&camera, &host, &pending);
             }

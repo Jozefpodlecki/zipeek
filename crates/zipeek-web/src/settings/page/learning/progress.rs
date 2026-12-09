@@ -1,12 +1,12 @@
 use crate::settings::{EvidenceSubmission, use_preferences_service};
 use crate::shared::ui::ConfigRangeField;
+use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_pedagogy::RecognitionPolicy;
-use zipeek_ui::icon_control::MODAL_ICON_SECONDARY_CLASS;
-use yew::prelude::*;
 use zipeek_ui::config::{
     CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
 };
+use zipeek_ui::icon_control::MODAL_ICON_SECONDARY_CLASS;
 
 use crate::settings::preferences::HanziAnimationSpeed;
 
@@ -21,13 +21,15 @@ pub fn progression_settings() -> Html {
         let preferences = cap_preferences.clone();
         let submission = submission.clone();
         let error = error.clone();
-        Callback::from(move |value| match preferences.set_evidence_submission(value) {
-            Ok(()) => {
-                submission.set(value);
-                error.set(None);
-            }
-            Err(message) => error.set(Some(message)),
-        })
+        Callback::from(
+            move |value| match preferences.set_evidence_submission(value) {
+                Ok(()) => {
+                    submission.set(value);
+                    error.set(None);
+                }
+                Err(message) => error.set(Some(message)),
+            },
+        )
     };
     let policy = use_state_eq(|| cap_preferences.read().recognition_policy);
     let save_policy = {
@@ -36,7 +38,10 @@ pub fn progression_settings() -> Html {
         let error = error.clone();
         Callback::from(move |value: RecognitionPolicy| {
             match preferences.set_recognition_policy(value) {
-                Ok(()) => { policy.set(value); error.set(None); }
+                Ok(()) => {
+                    policy.set(value);
+                    error.set(None);
+                }
                 Err(message) => error.set(Some(message)),
             }
         })
@@ -47,17 +52,61 @@ pub fn progression_settings() -> Html {
     };
     let fast_policy = {
         let save_policy = save_policy.clone();
-        Callback::from(move |_: MouseEvent| save_policy.emit(RecognitionPolicy {
-            required_days: 1, interval_hours: 0, daily_successes: 3,
-            minimum_sessions: 1,
-        }))
+        Callback::from(move |_: MouseEvent| {
+            save_policy.emit(RecognitionPolicy {
+                required_days: 1,
+                interval_hours: 0,
+                daily_successes: 3,
+                minimum_sessions: 1,
+            })
+        })
     };
-    type PolicyField = (&'static str, &'static str, IconData, u16, u16, u16, fn(&mut RecognitionPolicy, u16));
+    type PolicyField = (
+        &'static str,
+        &'static str,
+        IconData,
+        u16,
+        u16,
+        u16,
+        fn(&mut RecognitionPolicy, u16),
+    );
     let fields: [PolicyField; 4] = [
-        ("days", "Qualifying days", IconData::LUCIDE_CLOCK, policy.required_days, 1, 365, |p, v| p.required_days = v),
-        ("interval", "Interval (hours)", IconData::LUCIDE_CLOCK, policy.interval_hours, 0, 24, |p, v| p.interval_hours = v),
-        ("successes", "Correct answers per day", IconData::LUCIDE_CHECK_CIRCLE, policy.daily_successes, 1, 1000, |p, v| p.daily_successes = v),
-        ("sessions", "Minimum sessions per day", IconData::LUCIDE_REPEAT, policy.minimum_sessions, 1, 1000, |p, v| p.minimum_sessions = v),
+        (
+            "days",
+            "Qualifying days",
+            IconData::LUCIDE_CLOCK,
+            policy.required_days,
+            1,
+            365,
+            |p, v| p.required_days = v,
+        ),
+        (
+            "interval",
+            "Interval (hours)",
+            IconData::LUCIDE_CLOCK,
+            policy.interval_hours,
+            0,
+            24,
+            |p, v| p.interval_hours = v,
+        ),
+        (
+            "successes",
+            "Correct answers per day",
+            IconData::LUCIDE_CHECK_CIRCLE,
+            policy.daily_successes,
+            1,
+            1000,
+            |p, v| p.daily_successes = v,
+        ),
+        (
+            "sessions",
+            "Minimum sessions per day",
+            IconData::LUCIDE_REPEAT,
+            policy.minimum_sessions,
+            1,
+            1000,
+            |p, v| p.minimum_sessions = v,
+        ),
     ];
     let set_tolerance = {
         let preferences = cap_preferences.clone();

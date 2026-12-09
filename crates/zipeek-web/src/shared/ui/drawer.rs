@@ -3,6 +3,7 @@ use crate::shared::notifications::use_notification_service;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlDialogElement, HtmlElement};
+use yew::create_portal;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -97,7 +98,7 @@ pub fn drawer(props: &DrawerProps) -> Html {
         </dialog>
     };
     match document.body() {
-        Some(body) => yew::create_portal(surface, body.into()),
+        Some(body) => create_portal(surface, body.into()),
         None => surface,
     }
 }

@@ -1,13 +1,15 @@
 use zipeek_ai_protocol::parse_sentence_for_vocabulary;
+use zipeek_exercises::phrase_builder::PhraseChallenge;
+use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use thiserror::Error;
 use zipeek_ai_protocol::{Sentence, SentenceVocabulary};
-use zipeek_exercises::translation::TranslationDirection;
-use zipeek_exercises::{
-    ai_narrative::{ConversationPractice, DialogueResponse, ReadingComprehension, StoryBuilder},
+use zipeek_exercises::ai_narrative::{
+    ConversationPractice, DialogueResponse, ReadingComprehension, StoryBuilder,
 };
+use zipeek_exercises::translation::TranslationDirection;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GeneratedImageChoice {
@@ -32,13 +34,13 @@ pub enum GeneratedInstance {
         content: DialogueResponse,
     },
     SentenceTransformation {
-        content: zipeek_exercises::sentence_transformation::GeneratedTransformation,
+        content: GeneratedTransformation,
     },
     SentenceTranslation {
         sentence: Sentence,
     },
     PhraseBuilder {
-        content: zipeek_exercises::phrase_builder::PhraseChallenge,
+        content: PhraseChallenge,
     },
     ImageVocabulary {
         choices: Vec<GeneratedImageChoice>,

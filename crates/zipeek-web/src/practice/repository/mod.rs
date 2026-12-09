@@ -1,3 +1,5 @@
+use crate::dictionary::{DictionaryRepository, TextReadingCandidates};
+use crate::platform::database::hooks::use_dictionary;
 mod filters;
 mod quiz_vocabulary;
 mod sql;
@@ -21,8 +23,8 @@ impl PracticeRepository {
     pub async fn text_reading_candidates(
         &self,
         text: &str,
-    ) -> Result<crate::dictionary::TextReadingCandidates, DbError> {
-        crate::dictionary::DictionaryRepository::new(&self.0)
+    ) -> Result<TextReadingCandidates, DbError> {
+        DictionaryRepository::new(&self.0)
             .text_reading_candidates(text)
             .await
     }
@@ -101,7 +103,7 @@ fn exact_set_pool(words: Vec<Word>) -> CandidatePool {
 
 #[yew::hook]
 pub fn use_practice_repository() -> PracticeRepository {
-    let dictionary = crate::platform::database::hooks::use_dictionary();
+    let dictionary = use_dictionary();
     let database = dictionary
         .database()
         .expect("PracticeRepository requires a ready DatabaseBoundary");

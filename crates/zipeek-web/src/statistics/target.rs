@@ -6,6 +6,8 @@ use crate::shared::notifications::{Revision, use_notification_bus, use_notificat
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
 use serde::Deserialize;
 use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
+use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_db::learning::queries::LearningQuery;
@@ -87,7 +89,7 @@ pub fn learning_target_provider(props: &LearningTargetProviderProps) -> Html {
                 {
                     let pending = active.clone();
                     let revision = *revision;
-                    wasm_bindgen_futures::spawn_local(async move {
+                    spawn_local(async move {
                         let result = async {
                             let ids = words
                                 .hsk_member_ids(target)
@@ -165,9 +167,7 @@ pub fn target_selector() -> Html {
     let onchange = {
         let select = context.select.clone();
         Callback::from(move |event: Event| {
-            let value = event
-                .target_unchecked_into::<web_sys::HtmlSelectElement>()
-                .value();
+            let value = event.target_unchecked_into::<HtmlSelectElement>().value();
             let target = value
                 .split_once(':')
                 .and_then(|(system, level)| {

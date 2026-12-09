@@ -1,4 +1,5 @@
 use std::{cell::Cell, rc::Rc};
+use zipeek_pedagogy::writing::{PrefillAmount, WritingMode};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -15,8 +16,8 @@ pub fn use_reference_request(
     character: String,
     selected_target: Option<usize>,
     retry: u64,
-    mode: zipeek_pedagogy::writing::WritingMode,
-    prefill: zipeek_pedagogy::writing::PrefillAmount,
+    mode: WritingMode,
+    prefill: PrefillAmount,
     seed: u64,
 ) {
     let sequence = use_mut_ref(|| 0_u64);

@@ -134,7 +134,9 @@ pub async fn detail_grammar_and_sense_relationship_navigation(
             .is_some_and(|href| href.ends_with("#/courses"))
     );
     grammar.click().await?;
-    driver.query_single("[data-component='courses-world']").await?;
+    driver
+        .query_single("[data-component='courses-world']")
+        .await?;
     ctx.open_route("/browse/65").await?;
     let sense = driver.query_single("[data-dictionary-sense]").await?;
     let outgoing = sense

@@ -204,10 +204,6 @@ mod tests {
                 .iter()
                 .any(|case| case.path.starts_with("/practice/session/"))
         );
-        assert!(
-            ROUTES
-                .iter()
-                .any(|case| case.path.starts_with("/docs/"))
-        );
+        assert!(ROUTES.iter().any(|case| case.path.starts_with("/docs/")));
     }
 }

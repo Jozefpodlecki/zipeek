@@ -1,7 +1,6 @@
-use crate::settings::preferences::ExerciseHanziSize;
-use crate::settings::preferences::ExerciseHanziSpacing;
-use crate::settings::preferences::ExerciseTypography;
+use crate::settings::preferences::{ExerciseHanziSize, ExerciseHanziSpacing, ExerciseTypography};
 use crate::settings::use_preferences_service;
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 
 #[function_component(ExerciseSettings)]
@@ -44,7 +43,7 @@ pub fn exercise_settings() -> Html {
         let ambient = ambient.clone();
         let error = error.clone();
         Callback::from(move |event: Event| {
-            let input = event.target_unchecked_into::<web_sys::HtmlInputElement>();
+            let input = event.target_unchecked_into::<HtmlInputElement>();
             let value = input.checked();
             match preferences.update(|settings| settings.ambient_practice_vocabulary = value) {
                 Ok(()) => {

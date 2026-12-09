@@ -1,4 +1,6 @@
+use super::{AnalysisError, AnalysisResult};
 use std::collections::{BTreeMap, BTreeSet};
+use std::mem::take;
 
 use zipeek_db::learning::{
     analysis::{AnalysisCheckpoint, EvidenceRevision, EvidenceRow, ManifestEntry, ManifestRow},
@@ -9,7 +11,6 @@ use zipeek_pedagogy::learning::{
     analysis::{ANALYSIS_BATCH_ITEMS, ANALYSIS_BATCH_ROWS, ItemAnalysis, ItemEvidence},
 };
 
-use super::AnalysisError;
 use crate::statistics::LearningHistoryRepository;
 
 pub async fn manifest(
@@ -34,13 +35,13 @@ pub async fn manifest(
 
 pub async fn current_analysis(
     repository: &LearningHistoryRepository,
-) -> Result<super::AnalysisResult, AnalysisError> {
+) -> Result<AnalysisResult, AnalysisError> {
     analysis_from_manifest(manifest(repository).await?)
 }
 
 pub fn analysis_from_manifest(
     entries: Vec<ManifestEntry>,
-) -> Result<super::AnalysisResult, AnalysisError> {
+) -> Result<AnalysisResult, AnalysisError> {
     let items = entries
         .into_iter()
         .map(|entry| {
@@ -50,7 +51,7 @@ pub fn analysis_from_manifest(
                 .ok_or(AnalysisError::EvidenceChanged)
         })
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(super::AnalysisResult { items })
+    Ok(AnalysisResult { items })
 }
 
 pub fn pending_batches(entries: &[ManifestEntry]) -> Vec<Vec<EvidenceRevision>> {
@@ -62,7 +63,7 @@ pub fn pending_batches(entries: &[ManifestEntry]) -> Vec<Vec<EvidenceRevision>> 
         if !batch.is_empty()
             && (batch.len() == ANALYSIS_BATCH_ITEMS || rows + count > ANALYSIS_BATCH_ROWS)
         {
-            batches.push(std::mem::take(&mut batch));
+            batches.push(take(&mut batch));
             rows = 0;
         }
         batch.push(entry.revision.clone());

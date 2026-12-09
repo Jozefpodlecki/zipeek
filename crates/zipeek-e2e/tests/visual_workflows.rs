@@ -4,9 +4,21 @@ use zipeek_e2e::{
 
 async fn courses_owns_the_available_viewport(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.open_route("/courses").await?;
-    ctx.driver.query_single("[data-component='courses-world'][data-state='ready']").await?;
-    let fills_viewport = ctx.driver.execute(include_str!("../fixtures/browser_probes/courses_world_viewport.js"), vec![]).await?.convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(fills_viewport, "Courses must fill the shell content viewport without padding");
+    ctx.driver
+        .query_single("[data-component='courses-world'][data-state='ready']")
+        .await?;
+    let fills_viewport = ctx
+        .driver
+        .execute(
+            include_str!("../fixtures/browser_probes/courses_world_viewport.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(
+        fills_viewport,
+        "Courses must fill the shell content viewport without padding"
+    );
     ctx.checkpoint("courses-world-viewport").await?;
     Ok(())
 }

@@ -1,6 +1,7 @@
 use crate::settings::use_preferences_service;
 use web_sys::{DragEvent, KeyboardEvent};
 use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 
 use super::{BoundaryWordHints, WordBankPresentation};
 
@@ -176,7 +177,7 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                         aria-label={format!("Move {} left", props.words[index])}
                                         onclick={on_add_separator}
                                     >
-                                        {html! { <yew_icons::Icon data={yew_icons::IconData::LUCIDE_CHEVRON_LEFT} width="15" height="15" /> }}
+                                        {html! { <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="15" height="15" /> }}
                                     </button>
                                     <button
                                         type="button"
@@ -186,7 +187,7 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                         aria-label={format!("Move {} right", props.words[index])}
                                         onclick={on_add_space}
                                     >
-                                        {html! { <yew_icons::Icon data={yew_icons::IconData::LUCIDE_CHEVRON_RIGHT} width="15" height="15" /> }}
+                                        {html! { <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15" height="15" /> }}
                                     </button>
                                 </div> } } }
                             </div>

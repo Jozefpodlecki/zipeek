@@ -1,7 +1,16 @@
+use crate::appearance::{use_appearance, use_theme};
+use crate::platform::browser::use_browser_window;
 use crate::simulator::engine::{Scenario, SimulatedActivity};
+use serde::Serialize;
+use serde_wasm_bindgen::Serializer;
+use std::cell::{Cell, RefCell};
 use std::{collections::BTreeMap, rc::Rc};
+use wasm_bindgen::JsValue;
+use wasm_bindgen_futures::spawn_local;
+use web_sys::HtmlCanvasElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_browser::charts::ChartInstance;
 
 #[derive(Properties, PartialEq)]
 pub struct StageChartProps {
@@ -93,19 +102,12 @@ pub fn activity_timeline(props: &ActivityTimelineProps) -> Html {
     }
 }
 
-/// Mounted only on the generated-learning report tab, after recording ends.
 #[function_component(DailyActivityChart)]
 pub fn daily_activity_chart(props: &ActivityTimelineProps) -> Html {
-    use serde::Serialize;
-    use std::cell::{Cell, RefCell};
-    use wasm_bindgen_futures::spawn_local;
-    use web_sys::HtmlCanvasElement;
-    use zipeek_browser::charts::ChartInstance;
-
     let canvas = use_node_ref();
-    let window = crate::platform::browser::use_browser_window();
-    let preset = crate::appearance::use_appearance().preset;
-    let theme = crate::appearance::use_theme();
+    let window = use_browser_window();
+    let preset = use_appearance().preset;
+    let theme = use_theme();
     let unavailable = use_state(|| false);
     {
         let canvas = canvas.clone();
@@ -157,11 +159,9 @@ pub fn daily_activity_chart(props: &ActivityTimelineProps) -> Html {
                     let instance = instance.clone();
                     unavailable.set(false);
                     spawn_local(async move {
-                        let result = match config
-                            .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
-                        {
+                        let result = match config.serialize(&Serializer::json_compatible()) {
                             Ok(config) => ChartInstance::create(&canvas, &config).await,
-                            Err(error) => Err(wasm_bindgen::JsValue::from_str(&error.to_string())),
+                            Err(error) => Err(JsValue::from_str(&error.to_string())),
                         };
                         if active.get() {
                             match result {

@@ -3,10 +3,13 @@ use super::{
     super::canvas::normalized_pointer,
     controller::{WritingAction, WritingState},
 };
-use crate::appearance::Preset;
-use crate::appearance::Theme;
+use crate::appearance::{Preset, Theme};
+use std::cell::RefCell;
+use std::rc::Rc;
+use web_sys::window as browser_window;
 use web_sys::{HtmlCanvasElement, PointerEvent};
 use yew::prelude::*;
+use zipeek_hanzi_writing::InkCapture;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct CanvasGeometry {
@@ -25,7 +28,7 @@ impl CanvasGeometry {
             top: bounds.top(),
             width: bounds.width(),
             height: bounds.height(),
-            dpr: web_sys::window().map_or(1.0, |window| window.device_pixel_ratio()),
+            dpr: browser_window().map_or(1.0, |window| window.device_pixel_ratio()),
         }
     }
 }
@@ -36,7 +39,7 @@ pub struct ActivePointer {
     geometry: CanvasGeometry,
 }
 
-pub type CanvasCapture = std::rc::Rc<std::cell::RefCell<Option<ActivePointer>>>;
+pub type CanvasCapture = Rc<RefCell<Option<ActivePointer>>>;
 
 fn release(canvas: &HtmlCanvasElement, pointer: i32) {
     if canvas.has_pointer_capture(pointer) {
@@ -178,7 +181,7 @@ pub fn canvas_pointer_handlers(
 #[hook]
 pub fn use_writing_canvas(
     canvas: NodeRef,
-    ink: zipeek_hanzi_writing::InkCapture,
+    ink: InkCapture,
     resize_epoch: u64,
     device_pixel_ratio: f64,
     theme: Theme,

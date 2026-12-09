@@ -32,7 +32,11 @@ fn material_panel(props: &MaterialPanelProps) -> Html {
         let page = world.state.set_page;
         Callback::from(move |_: MouseEvent| set_page.emit(page))
     };
-    let acquired = world.state.acquisitions.as_ref().and_then(|result| result.as_ref().ok());
+    let acquired = world
+        .state
+        .acquisitions
+        .as_ref()
+        .and_then(|result| result.as_ref().ok());
     let pages = props.set_count.div_ceil(SET_PAGE_SIZE);
     let content = match &world.state.details {
         None => html! { <Loader /> },
@@ -45,7 +49,9 @@ fn material_panel(props: &MaterialPanelProps) -> Html {
                 </button>
             </div>
         },
-        Some(Ok(sets)) if sets.is_empty() => html! { <p class="text-sm text-muted">{"No material sets"}</p> },
+        Some(Ok(sets)) if sets.is_empty() => {
+            html! { <p class="text-sm text-muted">{"No material sets"}</p> }
+        }
         Some(Ok(sets)) => html! {
             <div class="space-y-2" data-component="world-material-sets">
                 {for sets.iter().map(|set| html! {
@@ -96,7 +102,10 @@ pub fn courses_page() -> Html {
             }} on_retry={world.retry.clone()} />
         },
         Some(Ok(inventory)) => {
-            let progress = feature_progress(inventory, world.state.progress.as_deref().unwrap_or_default());
+            let progress = feature_progress(
+                inventory,
+                world.state.progress.as_deref().unwrap_or_default(),
+            );
             html! {
                 <WorldMap features={inventory.features.clone()} {progress}
                     selected={world.state.selection.clone()} on_select={world.select.clone()} />
@@ -115,8 +124,17 @@ pub fn courses_page() -> Html {
     } else {
         "loading"
     };
-    let selected = world.state.inventory.as_ref().and_then(|result| result.as_ref().ok())
-        .and_then(|inventory| inventory.features.iter().find(|feature| Some(&feature.id) == world.state.selection.as_ref()));
+    let selected = world
+        .state
+        .inventory
+        .as_ref()
+        .and_then(|result| result.as_ref().ok())
+        .and_then(|inventory| {
+            inventory
+                .features
+                .iter()
+                .find(|feature| Some(&feature.id) == world.state.selection.as_ref())
+        });
     html! {
         <div data-component="courses-world" data-state={status} data-progress-state={progress_status}
             class="relative h-full min-h-0 w-full overflow-hidden bg-canvas" aria-label="Courses">

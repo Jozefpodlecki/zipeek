@@ -134,9 +134,10 @@ impl HistoryActivitySummary {
 
     fn valid(&self) -> bool {
         match self {
-            Self::Practice { attempts, incremental } => {
-                (1..=MAX_ATTEMPTS).contains(attempts) && (!incremental || *attempts == 1)
-            }
+            Self::Practice {
+                attempts,
+                incremental,
+            } => (1..=MAX_ATTEMPTS).contains(attempts) && (!incremental || *attempts == 1),
             Self::Game {
                 game,
                 rounds,

@@ -1,12 +1,11 @@
+use web_sys::StorageManager;
 use web_sys::{Storage, Window};
 use zipeek_db::wasm::{PrivateDirectory, PrivateStorage};
 
 use super::policy::{owns_private_entry, owns_storage_key};
 use zipeek_services::message;
 
-pub async fn private_directory(
-    storage: web_sys::StorageManager,
-) -> Result<PrivateDirectory, String> {
+pub async fn private_directory(storage: StorageManager) -> Result<PrivateDirectory, String> {
     PrivateStorage::new(storage)
         .map_err(|error| error.to_string())?
         .root()

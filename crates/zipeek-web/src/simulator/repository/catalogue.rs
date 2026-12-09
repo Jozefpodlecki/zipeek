@@ -1,11 +1,10 @@
+use crate::platform::database::queries::{DbError, WordRowError};
 use serde::Deserialize;
 use serde_json::json;
 use zipeek_core::WordId;
 
 use crate::courses::MaterialRadical;
 use zipeek_db::dictionary::MeaningSelection;
-
-use crate::platform::database::queries::DbError;
 
 use super::SimulatorRepository;
 
@@ -30,7 +29,6 @@ impl TryFrom<VocabularyRow> for SimulatorVocabulary {
     type Error = DbError;
 
     fn try_from(row: VocabularyRow) -> Result<Self, DbError> {
-        use crate::platform::database::queries::WordRowError;
         let id = WordId::try_from(i64::from(row.id)).map_err(|source| DbError::InvalidRow {
             id: row.id,
             source: source.into(),

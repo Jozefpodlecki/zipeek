@@ -1,6 +1,4 @@
-use js_sys::Object;
-
-use js_sys::Reflect;
+use js_sys::{Error as JavaScriptError, Object, Reflect};
 
 use std::{
     error::Error,
@@ -93,7 +91,7 @@ impl From<JsValue> for AppError {
             return Self::with_source(AppErrorKind::Js, s, value);
         }
 
-        if let Some(err) = value.dyn_ref::<js_sys::Error>() {
+        if let Some(err) = value.dyn_ref::<JavaScriptError>() {
             return Self::with_source(AppErrorKind::Js, err.message(), value);
         }
 

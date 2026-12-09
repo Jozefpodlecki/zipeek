@@ -5,6 +5,7 @@ use thiserror::Error;
 use zipeek_core::material::AcquisitionKind;
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, StudyItem, StudyKind};
+use zipeek_services::ServiceError;
 use zipeek_services::database::DatabaseService;
 
 #[derive(Debug, Error)]
@@ -12,7 +13,7 @@ pub enum CharacterSetError {
     #[error(transparent)]
     Dictionary(#[from] DbError),
     #[error(transparent)]
-    Storage(#[from] zipeek_services::ServiceError),
+    Storage(#[from] ServiceError),
     #[error("Acquired material membership is incomplete")]
     Incomplete,
 }

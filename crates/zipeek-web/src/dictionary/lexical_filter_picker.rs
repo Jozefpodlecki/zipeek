@@ -1,4 +1,5 @@
 use std::rc::Rc;
+use web_sys::HtmlElement;
 
 use crate::shared::ui::InlineError;
 use gloo::events::EventListener;
@@ -188,7 +189,7 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
         Callback::from(move |event: KeyboardEvent| {
             if event.key() == "Escape" && !event.is_composing() {
                 dispatch.dispatch(PickerAction::Close);
-                if let Some(button) = toggle_ref.cast::<web_sys::HtmlElement>() {
+                if let Some(button) = toggle_ref.cast::<HtmlElement>() {
                     let _ = button.focus();
                 }
                 event.stop_propagation();

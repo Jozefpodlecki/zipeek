@@ -1,3 +1,4 @@
+use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::rc::Rc;
 
 use zipeek_db::wasm::{PrivateStorage, PrivateStorageError};
@@ -20,8 +21,8 @@ pub struct OpfsDirectoryListing {
 #[derive(Clone)]
 pub struct OpfsStore(Rc<Result<PrivateStorage, Rc<PrivateStorageError>>>);
 
-impl std::fmt::Debug for OpfsStore {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Debug for OpfsStore {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter.debug_struct("OpfsStore").finish_non_exhaustive()
     }
 }

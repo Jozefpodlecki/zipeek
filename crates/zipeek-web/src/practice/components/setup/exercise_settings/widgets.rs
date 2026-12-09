@@ -1,4 +1,4 @@
-use web_sys::HtmlInputElement;
+use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::config::{CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, CONFIG_INPUT_CLASS};
@@ -345,11 +345,7 @@ pub struct ConfigSelectProps {
 #[function_component(ConfigSelect)]
 pub fn config_select(props: &ConfigSelectProps) -> Html {
     let onchange = props.on_change.reform(|event: Event| {
-        AttrValue::from(
-            event
-                .target_unchecked_into::<web_sys::HtmlSelectElement>()
-                .value(),
-        )
+        AttrValue::from(event.target_unchecked_into::<HtmlSelectElement>().value())
     });
     html! {
         <ConfigField label={props.label.clone()}>

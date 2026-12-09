@@ -3,6 +3,9 @@ use crate::app::shell::navigation::Navigation;
 use crate::app::stage_transition::{StageAnimation, StageAnimator};
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
+use gloo::events::EventListener;
+use wasm_bindgen::JsCast;
+use web_sys::KeyboardEvent;
 use yew::prelude::*;
 
 use super::header::ShellHeader;
@@ -48,7 +51,7 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
             let media = window.match_media("(min-width: 768px)").ok().flatten();
             let listener = media.as_ref().map(|media| {
                 let current = media.clone();
-                gloo::events::EventListener::new(media, "change", move |_| {
+                EventListener::new(media, "change", move |_| {
                     desktop.set(current.matches());
                     if current.matches() {
                         mobile_open.set(false);
@@ -67,10 +70,9 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         let window = window.clone();
         use_effect_with(*mobile_open, move |open| {
             let listener = open.then(|| {
-                gloo::events::EventListener::new(&window, "keydown", move |event| {
-                    use wasm_bindgen::JsCast;
+                EventListener::new(&window, "keydown", move |event| {
                     if event
-                        .dyn_ref::<web_sys::KeyboardEvent>()
+                        .dyn_ref::<KeyboardEvent>()
                         .is_some_and(|event| event.key() == "Escape")
                     {
                         mobile_open.set(false);

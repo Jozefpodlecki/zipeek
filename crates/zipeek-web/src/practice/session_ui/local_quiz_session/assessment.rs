@@ -1,6 +1,6 @@
 use super::state::{LocalQuizMode, QuizInteractionState};
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseVerdict;
+use crate::practice::session_store::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::local_quiz::QuizRound;
 use zipeek_pedagogy::learning::{
     LearningItem,
@@ -60,7 +60,6 @@ fn item_evidence(
     mode: LocalQuizMode,
     recognition_eligible: bool,
 ) -> Vec<AssessmentEvidence> {
-    use zipeek_core::practice::ExerciseVariant;
     let capability = match question.format {
         ExerciseVariant::MatchingHanziMeaning
         | ExerciseVariant::MultipleChoiceHanziMeaning
@@ -91,8 +90,12 @@ fn item_evidence(
                 recognition_validated: recognition_eligible
                     && capability == AssessmentCapability::VocabularyMeaningMatching
                     && question.words.len() >= 4
-                    && question.words.iter().all(|choice| choice.sense_id.is_some())
-                    && (mode != LocalQuizMode::Matching || interaction.last_matched != Some(word.id)),
+                    && question
+                        .words
+                        .iter()
+                        .all(|choice| choice.sense_id.is_some())
+                    && (mode != LocalQuizMode::Matching
+                        || interaction.last_matched != Some(word.id)),
                 capability,
                 target: word.hanzi.clone(),
                 verdict: if mistakes == 0 {

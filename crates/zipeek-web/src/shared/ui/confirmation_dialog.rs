@@ -1,9 +1,9 @@
-use crate::app::StageAnimation;
-use crate::app::StageAnimator;
+use crate::app::{StageAnimation, StageAnimator};
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::performance_clock::use_performance_clock;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::HtmlElement;
+use yew::create_portal;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::icon_control::{MODAL_ICON_DESTRUCTIVE_CLASS, MODAL_ICON_SECONDARY_CLASS};
@@ -224,7 +224,7 @@ pub fn confirmation_dialog(props: &ConfirmationDialogProps) -> Html {
         </div>
     };
     match cap_document.body() {
-        Some(body) => yew::create_portal(surface, body.into()),
+        Some(body) => create_portal(surface, body.into()),
         None => surface,
     }
 }

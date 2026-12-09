@@ -13,6 +13,6 @@ mod controller;
 pub use controller::{CoursesWorld, use_courses_world};
 
 mod camera;
-mod map;
 mod illumination;
+mod map;
 mod panel;

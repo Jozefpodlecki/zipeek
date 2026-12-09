@@ -5,7 +5,7 @@ use crate::database::Transaction;
 use std::path::Path;
 
 use zipeek_db::{
-    dictionary::{DictionarySchema, DictionarySchemaError, SCHEMA_SQL},
+    dictionary::{DictionarySchema, DictionarySchemaError},
     native::Connection,
 };
 
@@ -68,7 +68,10 @@ async fn build(
     tracing::info!("Building full-text search index");
     let started = std::time::Instant::now();
     create(connection)?;
-    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "Full-text search index completed");
+    tracing::info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "Full-text search index completed"
+    );
     tracing::info!("Checkpointing artifact database");
     session.execute("CHECKPOINT")?;
     session.execute("USE memory")?;
@@ -167,8 +170,11 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
                 transaction.execute(&format!(
                     "INSERT INTO artifact.{table} SELECT * FROM memory.{table}"
                 ))?;
-                tracing::info!(table = *table, elapsed_ms = started.elapsed().as_millis() as u64,
-                    "Dictionary table copy completed");
+                tracing::info!(
+                    table = *table,
+                    elapsed_ms = started.elapsed().as_millis() as u64,
+                    "Dictionary table copy completed"
+                );
                 Ok(())
             })
     })();
@@ -178,8 +184,10 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
             let started = std::time::Instant::now();
             match transaction.commit() {
                 Ok(()) => {
-                    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64,
-                        "Artifact table copy committed");
+                    tracing::info!(
+                        elapsed_ms = started.elapsed().as_millis() as u64,
+                        "Artifact table copy committed"
+                    );
                     Ok(())
                 }
                 Err(source) => rollback_copy(
@@ -218,6 +226,7 @@ mod tests {
         process::id,
         time::{SystemTime, UNIX_EPOCH},
     };
+    use zipeek_db::dictionary::SCHEMA_SQL;
     use zipeek_db::native::Parameters;
 
     use super::*;

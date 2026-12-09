@@ -3,6 +3,7 @@ use crate::simulator::task::{SimulatorStage, SimulatorTaskState, TaskPhase};
 use gloo::timers::callback::Interval;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_db::learning::simulation::ArrowFallbackReason;
 
 use super::ReportTaskProps;
 
@@ -108,12 +109,9 @@ fn worker_metrics(props: &WorkerMetricsProps) -> Html {
     let Some(metrics) = props.task.worker_metrics else {
         return html! {<p class="text-sm text-muted">{"Browser worker measurements unavailable."}</p>};
     };
-    let fallback_reason = metrics.last_arrow_fallback.map(|reason| {
-        use zipeek_db::learning::simulation::ArrowFallbackReason;
-        match reason {
-            ArrowFallbackReason::Budget { bytes } => format!("{} ({bytes} bytes)", reason.label()),
-            _ => reason.label().to_owned(),
-        }
+    let fallback_reason = metrics.last_arrow_fallback.map(|reason| match reason {
+        ArrowFallbackReason::Budget { bytes } => format!("{} ({bytes} bytes)", reason.label()),
+        _ => reason.label().to_owned(),
     });
     let cleanup_time = if metrics.timed_cleanup_sessions == 0 {
         "—".to_owned()

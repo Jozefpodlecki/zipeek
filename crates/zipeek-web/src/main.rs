@@ -1,3 +1,5 @@
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    zipeek_web::run()
+use std::error::Error as StdError;
+use zipeek_web::run;
+fn main() -> Result<(), Box<dyn StdError>> {
+    run()
 }

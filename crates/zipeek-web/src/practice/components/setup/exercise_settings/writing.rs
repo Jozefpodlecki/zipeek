@@ -2,11 +2,10 @@ use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
     PanelMarker, RadioMarker, SwitchMarker,
 };
-use crate::practice::options::StrokeAssistance;
-use crate::practice::options::WriteHanziOptions;
-use crate::practice::options::WritingGuidance;
+use crate::practice::options::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
+use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
 
 #[derive(Properties, PartialEq)]
 pub struct WritingSettingsProps {
@@ -16,7 +15,6 @@ pub struct WritingSettingsProps {
 
 #[function_component(WritingSettings)]
 pub fn writing_settings(props: &WritingSettingsProps) -> Html {
-    use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
     let on_mode = props.on_action.reform(PracticeSetupAction::SetWritingMode);
     let on_prefill = props
         .on_action

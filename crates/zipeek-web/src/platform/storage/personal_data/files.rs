@@ -1,5 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 use web_sys::Event;
+use zipeek_db::contracts::validate_learning_snapshot_size;
 
 use futures::channel::oneshot;
 use js_sys::{Array, Uint8Array};
@@ -23,8 +24,7 @@ pub fn download_learning_database(
     document: &Document,
     bytes: &[u8],
 ) -> Result<(), PersonalDataError> {
-    zipeek_db::contracts::validate_learning_snapshot_size(bytes.len() as u64)
-        .map_err(PersonalDataError::File)?;
+    validate_learning_snapshot_size(bytes.len() as u64).map_err(PersonalDataError::File)?;
     let data = Array::new();
     data.push(&Uint8Array::from(bytes));
     let blob = Blob::new_with_u8_array_sequence(&data).map_err(PersonalDataError::from)?;

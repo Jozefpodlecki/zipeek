@@ -6,7 +6,7 @@ All raw lexical inputs remain under `crates/zipeek-db-gen/data/` for editorial r
 | --- | --- | ---: | --- |
 | 1 | `cedict_ts.u8` | 125,568 | approved |
 | 2 | `chinese_proverbs.csv` | 3,036 | approved |
-| 3 | `成语及俗语词典.json` | 30,310 | unverified |
+| 3 | `chinese_idioms_and_sayings.json` | 30,310 | unverified |
 | 5 | `hsk-complete-a66fd30.json` | 11,494 | approved |
 
 CC-CEDICT data retains CC BY-SA 4.0 attribution. Preserve the HSK source licence and README, CC-CEDICT notice, proverb notice, and the source provenance recorded in the compiled dictionary. The retired deterministic classification export is excluded from generation and refinement evidence. Unverified redistribution rights must be resolved before final publication. See [Credits](../../CREDITS.md) and the original notices in the data directory.

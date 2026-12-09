@@ -1,6 +1,9 @@
+use super::grammar_selection::GrammarSelection;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
+use zipeek_exercises::build_hanzi::BuildHanziOptions;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 use zipeek_exercises::phrase_builder::PhraseOptions;
+use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
 
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::sentence_transformation::AnswerMode;
@@ -160,14 +163,13 @@ impl TypeExerciseOptions {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct SentenceTransformationOptions {
-    pub patterns: super::grammar_selection::GrammarSelection,
+    pub patterns: GrammarSelection,
     pub answer_mode: AnswerMode,
     pub show_pinyin: bool,
 }
 
 impl<'de> Deserialize<'de> for SentenceTransformationOptions {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        use super::grammar_selection::GrammarSelection;
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Wire {
@@ -232,11 +234,11 @@ impl StrokeAssistance {
 #[serde(deny_unknown_fields)]
 pub struct WriteHanziOptions {
     #[serde(default)]
-    pub character_policy: zipeek_pedagogy::writing::WritingCharacterPolicy,
+    pub character_policy: WritingCharacterPolicy,
     #[serde(default)]
-    pub mode: zipeek_pedagogy::writing::WritingMode,
+    pub mode: WritingMode,
     #[serde(default)]
-    pub prefill: zipeek_pedagogy::writing::PrefillAmount,
+    pub prefill: PrefillAmount,
     pub guidance: WritingGuidance,
     pub animation: bool,
     pub show_pinyin: bool,
@@ -292,13 +294,13 @@ pub fn default_matching_pinyin() -> bool {
 #[serde(deny_unknown_fields)]
 pub struct PracticeExerciseOptions {
     #[serde(default)]
-    pub build_hanzi: zipeek_exercises::build_hanzi::BuildHanziOptions,
+    pub build_hanzi: BuildHanziOptions,
     #[serde(default)]
     pub mosaic: MosaicOptions,
     #[serde(default)]
     pub authored: AuthoredOptions,
     #[serde(default)]
-    pub narrative_patterns: super::grammar_selection::GrammarSelection,
+    pub narrative_patterns: GrammarSelection,
     pub matching_pairs: u8,
     #[serde(default = "default_matching_pinyin")]
     pub translation_show_pinyin: bool,

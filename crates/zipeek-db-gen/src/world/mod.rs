@@ -1,7 +1,14 @@
-use crate::staged_csv::StagedCsv;
+use crate::{
+    grammar::{self, GrammarImportError},
+    staged_csv::StagedCsv,
+};
+use std::{io::Error as IoError, time::Instant};
 use thiserror::Error;
 use zipeek_assets::inputs::VerifiedInputs;
-use zipeek_db::native::{Connection, DatabaseSession};
+use zipeek_db::{
+    native::{Connection, DatabaseSession, Error as DatabaseError, StatementError},
+    world,
+};
 
 #[derive(Debug, Error)]
 pub enum WorldImportError {
@@ -10,16 +17,18 @@ pub enum WorldImportError {
     #[error("Invalid world CSV header: {0}")]
     Header(&'static str),
     #[error(transparent)]
-    Io(#[from] std::io::Error),
+    Io(#[from] IoError),
     #[error(transparent)]
-    Statement(#[from] zipeek_db::native::StatementError),
+    Statement(#[from] StatementError),
     #[error(transparent)]
-    Database(#[from] zipeek_db::native::Error),
+    Database(#[from] DatabaseError),
     #[error(transparent)]
-    Validation(#[from] crate::grammar::GrammarImportError),
+    Validation(#[from] GrammarImportError),
     #[error("World material inventory contains empty sets")]
     InvalidInventory,
-    #[error("CC-CEDICT vocabulary assignments are incomplete, duplicated or invalid ({0} violations)")]
+    #[error(
+        "CC-CEDICT vocabulary assignments are incomplete, duplicated or invalid ({0} violations)"
+    )]
     InvalidVocabularyAssignments(i64),
     #[error("Resolved CC-CEDICT vocabulary coverage is incomplete ({0} missing entries)")]
     IncompleteVocabularyCoverage(i64),
@@ -143,7 +152,8 @@ fn validate_vocabulary_assignments(
     connection: &Connection,
     reader: &str,
 ) -> Result<(), WorldImportError> {
-    let query = format!(r#"
+    let query = format!(
+        r#"
 WITH assignments AS (SELECT * FROM {reader}), records AS (
     SELECT r.record_id FROM lexical_source_resolutions r
     JOIN lexical_source_snapshots snap ON snap.id = r.snapshot_id
@@ -162,8 +172,9 @@ WITH assignments AS (SELECT * FROM {reader}), records AS (
     WHERE NOT EXISTS (SELECT 1 FROM assignments a WHERE a.record_id = r.record_id)
 )
 SELECT count(*) FROM violations
-"#);
-    let violations = crate::grammar::count(connection, &query)?;
+"#
+    );
+    let violations = grammar::count(connection, &query)?;
     if violations != 0 {
         return Err(WorldImportError::InvalidVocabularyAssignments(violations));
     }
@@ -171,13 +182,16 @@ SELECT count(*) FROM violations
 }
 
 fn validate_vocabulary_coverage(connection: &Connection) -> Result<(), WorldImportError> {
-    let missing = crate::grammar::count(connection, r#"
+    let missing = grammar::count(
+        connection,
+        r#"
 SELECT count(DISTINCT r.entry_id)
 FROM lexical_source_resolutions r
 JOIN lexical_source_snapshots snap ON snap.id = r.snapshot_id
 WHERE snap.kind = 'cc_cedict' AND r.entry_id IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM material_vocabulary_members m WHERE m.entry_id = r.entry_id)
-"#)?;
+"#,
+    )?;
     if missing != 0 {
         return Err(WorldImportError::IncompleteVocabularyCoverage(missing));
     }
@@ -204,8 +218,12 @@ fn import_files(connection: &Connection, files: &[&[u8]]) -> Result<(), WorldImp
         if !text.lines().skip(1).any(|line| !line.trim().is_empty()) {
             continue;
         }
-        let started = std::time::Instant::now();
-        tracing::info!(source = source.name, bytes = bytes.len(), "World source import started");
+        let started = Instant::now();
+        tracing::info!(
+            source = source.name,
+            bytes = bytes.len(),
+            "World source import started"
+        );
         let staged = StagedCsv::new(bytes)?;
         let path = staged.escaped_path()?;
         let reader = format!(
@@ -228,35 +246,49 @@ fn import_files(connection: &Connection, files: &[&[u8]]) -> Result<(), WorldImp
         if source.name == "materials-vocabulary" {
             validate_vocabulary_coverage(connection)?;
         }
-        tracing::info!(source = source.name, elapsed_ms = started.elapsed().as_millis() as u64,
-            "World source import completed");
+        tracing::info!(
+            source = source.name,
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "World source import completed"
+        );
     }
-    if crate::grammar::count(connection, zipeek_db::world::EMPTY_SETS)? != 0 {
+    if grammar::count(connection, world::EMPTY_SETS)? != 0 {
         return Err(WorldImportError::InvalidInventory);
     }
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     tracing::info!("Building material member lookup");
     transaction.execute(&format!(
         "INSERT INTO material_member_lookup (domain, item_id, set_id) \
          SELECT CASE WHEN kind = 'character' THEN 'hanzi' ELSE kind END, material_id, set_id \
          FROM ({}) membership",
-        zipeek_db::world::MEMBERSHIP
+        world::MEMBERSHIP
     ))?;
-    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "Material member lookup completed");
-    let started = std::time::Instant::now();
+    tracing::info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "Material member lookup completed"
+    );
+    let started = Instant::now();
     tracing::info!("Building material progress manifest");
-    transaction.execute(r#"
+    transaction.execute(
+        r#"
 INSERT INTO material_progress_manifest (set_id, total_items, membership_fingerprint)
 SELECT set_id, count(*)::UINTEGER,
     sha256(string_agg(sha256(domain || ':' || item_id), '' ORDER BY domain, item_id))
 FROM material_member_lookup
 GROUP BY set_id
-"#)?;
-    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "Material progress manifest completed");
+"#,
+    )?;
+    tracing::info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "Material progress manifest completed"
+    );
     tracing::info!("Committing world inventory transaction");
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     transaction.commit()?;
-    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64, "World inventory transaction committed");
+    tracing::info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "World inventory transaction committed"
+    );
     Ok(())
 }
 

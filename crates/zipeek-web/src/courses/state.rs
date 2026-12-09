@@ -1,8 +1,10 @@
+use super::WorldSetLink;
 use std::{collections::BTreeSet, rc::Rc};
 use yew::Reducible;
 use zipeek_core::material::{
     MaterialSet, MaterialSetId, WorldFeature, WorldFeatureId, WorldRegion,
 };
+use zipeek_db::learning::material_progress::MaterialProgress;
 
 #[derive(Clone, PartialEq, Default)]
 pub struct WorldState {
@@ -12,7 +14,7 @@ pub struct WorldState {
     pub details: Option<Result<Vec<MaterialSet>, String>>,
     pub acquisitions: Option<Result<BTreeSet<MaterialSetId>, String>>,
     pub acquiring: BTreeSet<MaterialSetId>,
-    pub progress: Option<Vec<zipeek_db::learning::material_progress::MaterialProgress>>,
+    pub progress: Option<Vec<MaterialProgress>>,
     pub progress_error: Option<String>,
     pub acquisition_error: Option<String>,
     epoch: u64,
@@ -22,13 +24,13 @@ pub struct WorldState {
 pub struct WorldInventory {
     pub regions: Vec<WorldRegion>,
     pub features: Vec<WorldFeature>,
-    pub links: Vec<super::WorldSetLink>,
+    pub links: Vec<WorldSetLink>,
 }
 
 pub enum WorldAction {
     Loading,
     ResetProgress,
-    Progress(Result<Vec<zipeek_db::learning::material_progress::MaterialProgress>, String>),
+    Progress(Result<Vec<MaterialProgress>, String>),
     Inventory(Result<WorldInventory, String>),
     Select(u64, Option<WorldFeatureId>, u32),
     Details(u64, Result<Vec<MaterialSet>, String>),

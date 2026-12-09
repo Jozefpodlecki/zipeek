@@ -38,10 +38,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
     })?;
     let output = match action.as_str() {
-        "index" => serde_json::to_string_pretty(sources.prepare_kaikki().await?)?,
-        "status" => serde_json::to_string_pretty(sources.status().await?)?,
+        "index" => serde_json::to_string_pretty(&sources.prepare_kaikki().await?)?,
+        "status" => serde_json::to_string_pretty(&sources.status().await?)?,
         "lookup" | "baidu" => serde_json::to_string_pretty(
-            sources
+            &sources
                 .lookup(LookupRequest {
                     provider: if action == "lookup" {
                         Provider::Kaikki

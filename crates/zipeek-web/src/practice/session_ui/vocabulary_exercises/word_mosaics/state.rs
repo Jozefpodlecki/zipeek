@@ -1,4 +1,5 @@
 use super::super::mosaic::{MosaicChoice, MosaicTile, choose_tile};
+use std::iter::once;
 use std::{
     collections::{BTreeMap, BTreeSet},
     rc::Rc,
@@ -51,11 +52,7 @@ impl Reducible for MosaicState {
                             }
                         }
                         next.selected = None;
-                        next.incorrect = self
-                            .selected
-                            .into_iter()
-                            .chain(std::iter::once(index))
-                            .collect();
+                        next.incorrect = self.selected.into_iter().chain(once(index)).collect();
                     }
                     MosaicChoice::Unavailable => {}
                 }

@@ -38,8 +38,15 @@ async fn browser_exposes_shared_service_status_without_process_controls(
 
 async fn courses_does_not_offer_inline_ai_generation(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.open_route("/courses").await?;
-    ctx.driver.query_single("[data-component='courses-world']").await?;
-    zipeek_e2e::e2e_ensure!(ctx.driver.find_all_css("[data-grammar-ai-example]").await?.is_empty());
+    ctx.driver
+        .query_single("[data-component='courses-world']")
+        .await?;
+    zipeek_e2e::e2e_ensure!(
+        ctx.driver
+            .find_all_css("[data-grammar-ai-example]")
+            .await?
+            .is_empty()
+    );
     Ok(())
 }
 

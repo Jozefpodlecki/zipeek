@@ -1,4 +1,5 @@
 use super::super::activity::{ActivityGrouping, ActivityTimeline};
+use super::super::recognition::RecognitionDistribution;
 use super::{CARD, CONTROL};
 use yew::prelude::*;
 
@@ -53,7 +54,7 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 pub struct RecognitionSummaryProps {
-    pub distribution: super::super::recognition::RecognitionDistribution,
+    pub distribution: RecognitionDistribution,
 }
 
 #[function_component(RecognitionSummary)]

@@ -1,14 +1,18 @@
 use crate::{
     database::{DbError, GeneratorDatabase},
     decompositions::{self, DecompositionImportError},
-    lexical::{self, CompiledDictionary, LexicalImportError},
+    grammar::{self, GrammarImportError},
+    lexical::{self, CompiledDictionary, IngestionSummary, LexicalImportError},
+    reference_data::{self, ReferenceDataError},
     schema::create_schema,
     strokes::{self, StrokeImportError},
     unicode::{self, UnicodeImportError},
+    world::{self, WorldImportError},
 };
-use std::path::Path;
+use std::{path::Path, time::Instant};
 use thiserror::Error;
 use zipeek_assets::inputs::{InputError, VerifiedInputs, verify};
+use zipeek_data_protocol::ReviewStatus;
 
 #[derive(Debug, Error)]
 pub enum GeneratorError {
@@ -25,11 +29,11 @@ pub enum GeneratorError {
     #[error(transparent)]
     Unicode(#[from] UnicodeImportError),
     #[error(transparent)]
-    Grammar(#[from] crate::grammar::GrammarImportError),
+    Grammar(#[from] GrammarImportError),
     #[error(transparent)]
-    ReferenceData(#[from] crate::reference_data::ReferenceDataError),
+    ReferenceData(#[from] ReferenceDataError),
     #[error(transparent)]
-    World(#[from] crate::world::WorldImportError),
+    World(#[from] WorldImportError),
 }
 
 #[derive(Debug)]
@@ -49,7 +53,7 @@ impl PreparedGeneration {
 
 #[derive(Debug)]
 pub struct GenerationSummary {
-    pub ingestion: crate::lexical::IngestionSummary,
+    pub ingestion: IngestionSummary,
     pub entries: usize,
     pub senses: usize,
     pub pending: usize,
@@ -77,18 +81,24 @@ pub async fn import_primary(
         .collect();
     let connection = prepared.database.connection();
     let inputs = &prepared.inputs;
-    let reference_data = crate::reference_data::import_reference_data(connection, inputs)?;
+    let reference_data = reference_data::import_reference_data(connection, inputs)?;
     tracing::info!(?reference_data, "Dictionary reference data imported");
-    let grammar = crate::grammar::import_grammar(connection, inputs)?;
+    let grammar = grammar::import_grammar(connection, inputs)?;
     tracing::info!(?grammar, "Grammar catalogue imported");
     let (records, summary) = lexical::ingest(&mut compiled, inputs)?;
     tracing::info!(?summary, "Comprehensive source reconciliation complete");
-    let started = std::time::Instant::now();
-    tracing::info!(entries = compiled.dictionary.entries.len(), raw_records = records.len(),
-        authored_entries = authored.len(), "Reconciled lexical database import started");
+    let started = Instant::now();
+    tracing::info!(
+        entries = compiled.dictionary.entries.len(),
+        raw_records = records.len(),
+        authored_entries = authored.len(),
+        "Reconciled lexical database import started"
+    );
     lexical::import_reconciled(connection, &compiled, inputs, &records, &authored)?;
-    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64,
-        "Reconciled lexical database import completed");
+    tracing::info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "Reconciled lexical database import completed"
+    );
     tracing::info!("Unicode catalogue import started");
     unicode::import_unicode(connection, inputs).await?;
     tracing::info!("Hanzi Writer geometry import started");
@@ -104,10 +114,12 @@ pub async fn import_primary(
     tracing::info!("Material difficulty import started");
     lexical::import_difficulty(connection, &compiled.dictionary)?;
     tracing::info!("World and material inventory import started");
-    let started = std::time::Instant::now();
-    crate::world::import_world(connection, inputs)?;
-    tracing::info!(elapsed_ms = started.elapsed().as_millis() as u64,
-        "World and material inventory import completed");
+    let started = Instant::now();
+    world::import_world(connection, inputs)?;
+    tracing::info!(
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        "World and material inventory import completed"
+    );
     Ok(GenerationSummary {
         ingestion: summary,
         entries: compiled.dictionary.entries.len(),
@@ -121,7 +133,7 @@ pub async fn import_primary(
             .dictionary
             .entries
             .iter()
-            .filter(|entry| entry.review_status == zipeek_data_protocol::ReviewStatus::Pending)
+            .filter(|entry| entry.review_status == ReviewStatus::Pending)
             .count(),
         dictionary_sha256: compiled.sha256,
         dictionary_size_bytes: compiled.size_bytes,

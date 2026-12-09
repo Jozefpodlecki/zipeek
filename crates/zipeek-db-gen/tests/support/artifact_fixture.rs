@@ -41,10 +41,12 @@ impl Fixture {
             dictionary.retired_sense_ids.clear();
             dictionary.omissions.clear();
         } else {
-            dictionary.entries = include_str!("../../../zipeek-data-compiler/data/001.jsonl")
+            dictionary.entries = include_str!("../fixtures/canonical-regression.jsonl")
                 .lines()
                 .map(serde_json::from_str)
                 .collect::<Result<_, _>>()?;
+            dictionary.entry_id_high_water = 2854;
+            dictionary.sense_id_high_water = 3808;
         }
         fs::write(&path, zipeek_data_protocol::encode_dictionary(dictionary)?)?;
         Ok(path)
@@ -103,7 +105,10 @@ impl Fixture {
                 let text = fs::read_to_string(&file)?;
                 let filtered = if matches!(
                     name,
-                    "materials-vocabulary" | "materials-characters" | "materials-radicals" | "world-feature-sets"
+                    "materials-vocabulary"
+                        | "materials-characters"
+                        | "materials-radicals"
+                        | "world-feature-sets"
                 ) {
                     format!("{}\n", text.lines().next().ok_or("Missing header")?)
                 } else if name == "materials-sets" {
@@ -304,9 +309,19 @@ fn stage_file(source: &Path, destination: &Path) -> Result<(), Box<dyn Error>> {
     if let Some(parent) = destination.parent() {
         fs::create_dir_all(parent)?;
     }
-    if fs::hard_link(source, destination).is_err() {
-        fs::copy(source, destination)?;
-    }
+    fs::copy(source, destination)?;
+    Ok(())
+}
+
+#[test]
+fn editing_staged_fixture_preserves_source_bytes() -> Result<(), Box<dyn Error>> {
+    let fixture = Fixture::new()?;
+    let source = fixture.directory("source.csv");
+    let staged = fixture.directory("staged/source.csv");
+    fs::write(&source, "authoritative source")?;
+    stage_file(&source, &staged)?;
+    fs::write(staged, "filtered fixture")?;
+    assert_eq!(fs::read_to_string(source)?, "authoritative source");
     Ok(())
 }
 

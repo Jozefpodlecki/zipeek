@@ -1,11 +1,8 @@
-use zipeek_ai_client::ResponseFormat;
+use zipeek_ai_client::{ResponseFormat, discover_models as discover_provider_models};
 
-use zipeek_ai_protocol::sentence_analysis::messages;
-use zipeek_ai_protocol::sentence_analysis::parse;
-
-use zipeek_ai_protocol::sentence_analysis::json_schema as sentence_analysis_schema;
-
-use zipeek_ai_protocol::sentence_analysis::repair_messages;
+use zipeek_ai_protocol::sentence_analysis::{
+    json_schema as sentence_analysis_schema, messages, parse, repair_messages,
+};
 
 use super::completion::structured_request_rejected;
 use super::generation::{MAX_SENTENCE_TARGETS, SentenceComplexity, SentenceTarget};
@@ -368,7 +365,7 @@ impl AiRuntime {
         if self.capability.enabled() {
             return native_ai::models(&self.capability, url, key).await;
         }
-        zipeek_ai_client::discover_models(url, key)
+        discover_provider_models(url, key)
             .await
             .map_err(|error| error.to_string())
     }

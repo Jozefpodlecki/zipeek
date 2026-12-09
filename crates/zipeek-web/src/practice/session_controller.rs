@@ -1,5 +1,12 @@
 use super::recall_review::{RecallReviewError, RecallReviewSource, use_recall_review_source};
-use std::collections::BTreeMap;
+use crate::courses::{MaterialRepository, use_material_repository};
+use crate::practice::{PracticeRepository, use_practice_repository};
+use crate::settings::{PreferencesService, use_preferences_service};
+use std::collections::{BTreeMap, BTreeSet};
+use uuid::Uuid;
+use zipeek_ai_protocol::saved_sentence_exercises::prepare_translation;
+use zipeek_core::WordId;
+use zipeek_exercises::translation::TranslationDirection as ExerciseTranslationDirection;
 
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::randomness::random_seed;
@@ -45,9 +52,9 @@ pub struct SessionController {
     store: PracticeSessionStore,
     recall_review: RecallReviewSource,
     database: DatabaseService,
-    preferences: crate::settings::PreferencesService,
-    materials: crate::courses::MaterialRepository,
-    practice: crate::practice::PracticeRepository,
+    preferences: PreferencesService,
+    materials: MaterialRepository,
+    practice: PracticeRepository,
 }
 
 pub struct SessionLaunchRequest<'a> {
@@ -110,9 +117,9 @@ impl SessionController {
         speech: SpeechService,
         recall_review: RecallReviewSource,
         database: DatabaseService,
-        preferences: crate::settings::PreferencesService,
-        materials: crate::courses::MaterialRepository,
-        practice: crate::practice::PracticeRepository,
+        preferences: PreferencesService,
+        materials: MaterialRepository,
+        practice: PracticeRepository,
     ) -> Self {
         Self {
             ai,
@@ -146,26 +153,50 @@ impl SessionController {
         };
         let acquired_ids = if let VocabularySource::AcquiredSet(id) = &request.draft.vocabulary {
             if !request.draft.supports_recall_review() {
-                return Err(SessionLaunchError::AcquiredVocabulary("Choose local Matching or Multiple Choice for acquired vocabulary".into()));
+                return Err(SessionLaunchError::AcquiredVocabulary(
+                    "Choose local Matching or Multiple Choice for acquired vocabulary".into(),
+                ));
             }
-            let ids = self.materials.acquired_vocabulary_ids(&self.database, id).await
+            let ids = self
+                .materials
+                .acquired_vocabulary_ids(&self.database, id)
+                .await
                 .map_err(|error| SessionLaunchError::AcquiredVocabulary(error.to_string()))?;
-            let identities = ids.into_iter().map(|id| zipeek_core::WordId::try_from(i64::from(id)))
-                .collect::<Result<std::collections::BTreeSet<_>, _>>()
+            let identities = ids
+                .into_iter()
+                .map(|id| WordId::try_from(i64::from(id)))
+                .collect::<Result<BTreeSet<_>, _>>()
                 .map_err(|error| SessionLaunchError::AcquiredVocabulary(error.to_string()))?;
-            let eligible = self.practice.practice_eligible_words_by_ids(&identities).await
+            let eligible = self
+                .practice
+                .practice_eligible_words_by_ids(&identities)
+                .await
                 .map_err(|error| SessionLaunchError::AcquiredVocabulary(error.to_string()))?;
-            let ids = eligible.into_iter().filter(|word| !word.simplified.trim().is_empty() && !word.pinyin.trim().is_empty())
-                .map(|word| word.id.as_i32()).collect::<Vec<_>>();
+            let ids = eligible
+                .into_iter()
+                .filter(|word| !word.simplified.trim().is_empty() && !word.pinyin.trim().is_empty())
+                .map(|word| word.id.as_i32())
+                .collect::<Vec<_>>();
             if ids.len() < word_sets::MIN_PRACTICE_WORDS {
-                return Err(SessionLaunchError::AcquiredVocabulary("Not enough words in the collection".into()));
+                return Err(SessionLaunchError::AcquiredVocabulary(
+                    "Not enough words in the collection".into(),
+                ));
             }
             Some(ids)
-        } else { None };
+        } else {
+            None
+        };
         let sentences = self.resolve_sentences(request.draft).await?;
-        let mut session = self.prepare(request, review_ids.as_deref(), acquired_ids.as_deref(), sentences)?;
+        let mut session = self.prepare(
+            request,
+            review_ids.as_deref(),
+            acquired_ids.as_deref(),
+            sentences,
+        )?;
         self.apply_learning_preferences(&mut session)?;
-        session.validate().map_err(SessionLaunchError::InvalidSession)?;
+        session
+            .validate()
+            .map_err(SessionLaunchError::InvalidSession)?;
         self.store
             .create(&session)
             .await
@@ -200,24 +231,20 @@ impl SessionController {
         if draft.has_exercise("sentence-translation") {
             let directions = match draft.translation.direction {
                 TranslationDirection::ChineseToEnglish => {
-                    &[zipeek_exercises::translation::TranslationDirection::ChineseToEnglish][..]
+                    &[ExerciseTranslationDirection::ChineseToEnglish][..]
                 }
                 TranslationDirection::EnglishToChinese => {
-                    &[zipeek_exercises::translation::TranslationDirection::EnglishToChinese][..]
+                    &[ExerciseTranslationDirection::EnglishToChinese][..]
                 }
                 TranslationDirection::Mixed => &[
-                    zipeek_exercises::translation::TranslationDirection::ChineseToEnglish,
-                    zipeek_exercises::translation::TranslationDirection::EnglishToChinese,
+                    ExerciseTranslationDirection::ChineseToEnglish,
+                    ExerciseTranslationDirection::EnglishToChinese,
                 ][..],
             };
             for direction in directions {
                 let eligible = snapshot.records().iter().any(|record| {
                     record.material().is_ok_and(|material| {
-                        zipeek_ai_protocol::saved_sentence_exercises::prepare_translation(
-                            material.content(),
-                            *direction,
-                        )
-                        .is_ok()
+                        prepare_translation(material.content(), *direction).is_ok()
                     })
                 });
                 if !eligible {
@@ -267,10 +294,12 @@ impl SessionController {
         }
         let seed = random_seed().map_err(SessionLaunchError::Randomness)?;
         let mut session = saved
-            .replay(uuid::Uuid::now_v7().to_string(), seed)
+            .replay(Uuid::now_v7().to_string(), seed)
             .map_err(SessionLaunchError::Preparation)?;
         self.apply_learning_preferences(&mut session)?;
-        session.validate().map_err(SessionLaunchError::InvalidSession)?;
+        session
+            .validate()
+            .map_err(SessionLaunchError::InvalidSession)?;
         self.store
             .create(&session)
             .await
@@ -278,10 +307,18 @@ impl SessionController {
         Ok(session.id)
     }
 
-    fn apply_learning_preferences(&self, session: &mut PracticeSession) -> Result<(), SessionLaunchError> {
-        let preferences = self.preferences.read_checked().map_err(SessionLaunchError::RecognitionPolicy)?;
+    fn apply_learning_preferences(
+        &self,
+        session: &mut PracticeSession,
+    ) -> Result<(), SessionLaunchError> {
+        let preferences = self
+            .preferences
+            .read_checked()
+            .map_err(SessionLaunchError::RecognitionPolicy)?;
         if !preferences.recognition_policy.valid() {
-            return Err(SessionLaunchError::RecognitionPolicy("Invalid recognition policy".into()));
+            return Err(SessionLaunchError::RecognitionPolicy(
+                "Invalid recognition policy".into(),
+            ));
         }
         session.recognition_policy = preferences.recognition_policy;
         session.evidence_submission = preferences.evidence_submission;
@@ -350,7 +387,7 @@ impl SessionController {
                 draft.hunt_difficulty.key().to_owned(),
             );
         }
-        let uuid = uuid::Uuid::now_v7();
+        let uuid = Uuid::now_v7();
         let seed = u64::from_le_bytes(uuid.as_bytes()[..8].try_into().expect("eight UUID bytes"));
         let mut session = PracticeSession::new(
             uuid.to_string(),
@@ -529,8 +566,16 @@ fn session_vocabulary_query(
     let mut query = BTreeMap::new();
     match source {
         VocabularySource::AcquiredSet(_) => {
-            let ids = acquired_ids.ok_or_else(|| SessionLaunchError::AcquiredVocabulary("Collection unavailable".into()))?;
-            query.insert("set_ids".into(), ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(","));
+            let ids = acquired_ids.ok_or_else(|| {
+                SessionLaunchError::AcquiredVocabulary("Collection unavailable".into())
+            })?;
+            query.insert(
+                "set_ids".into(),
+                ids.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(","),
+            );
         }
         VocabularySource::RecallReview => {
             let ids = review_ids.ok_or_else(|| RecallReviewError::Unavailable)?;
@@ -566,8 +611,17 @@ pub fn use_session_controller() -> SessionController {
     let speech = use_speech_service();
     let recall_review = use_recall_review_source();
     let database = use_database_service();
-    let preferences = crate::settings::use_preferences_service();
-    let materials = crate::courses::use_material_repository();
-    let practice = crate::practice::use_practice_repository();
-    SessionController::new(ai, store, speech, recall_review, database, preferences, materials, practice)
+    let preferences = use_preferences_service();
+    let materials = use_material_repository();
+    let practice = use_practice_repository();
+    SessionController::new(
+        ai,
+        store,
+        speech,
+        recall_review,
+        database,
+        preferences,
+        materials,
+        practice,
+    )
 }
