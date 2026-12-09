@@ -1,6 +1,6 @@
 use super::grammar_picker::GrammarPatternPicker;
 use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
-use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_application::practice::GrammarSelection;
 
 use yew::prelude::*;
 use zipeek_exercises::ai_narrative::{NarrativeSettings, StoryPinyinVisibility};

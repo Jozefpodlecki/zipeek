@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, ButtonVariant};
 use uuid::Uuid;
 use wasm_bindgen_futures::spawn_local;
 
@@ -140,12 +142,12 @@ pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
     let running = state.phase == SimulationPhase::Running;
     html! {
         <div class="mt-5 border-t border-line pt-4" data-persistence-simulator="">
-            <h4 class="font-semibold">{"Personal DuckDB / OPFS persistence simulator"}</h4>
+            <h4 class={Typography::Heading.class()}>{"Personal DuckDB / OPFS persistence simulator"}</h4>
             <p class="mt-1 text-xs text-muted">{"Development-only. Writes an isolated synthetic session every 5 seconds, up to 10 cycles, using the existing personal database and exclusive Web Lock. Each cycle closes and reopens the database to verify its revision. No learner scores are changed."}</p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <button type="button" class="rounded-lg bg-accent px-3 py-2 text-sm text-white disabled:opacity-50" onclick={on_start} disabled={props.disabled || running || state.busy || state.verifying}>{"Start simulation"}</button>
-                <button type="button" class="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50" onclick={on_stop} disabled={!running}>{"Stop"}</button>
-                <button type="button" class="rounded-lg border border-line px-3 py-2 text-sm disabled:opacity-50" disabled={props.disabled || running || state.busy || state.verifying} onclick={on_verify}>{"Verify saved state after reload"}</button>
+                <Button class="rounded-lg bg-accent px-3 py-2 text-sm text-white disabled:opacity-50" on_click={on_start} disabled={props.disabled || running || state.busy || state.verifying}>{"Start simulation"}</Button>
+                <Button variant={ButtonVariant::CompactOutline} on_click={on_stop} disabled={!running}>{"Stop"}</Button>
+                <Button variant={ButtonVariant::CompactOutline} disabled={props.disabled || running || state.busy || state.verifying} on_click={on_verify}>{"Verify saved state after reload"}</Button>
             </div>
             <p class="mt-2 text-sm" role="status">{format!("{} | {} of 10 completed", match &state.phase {
                 SimulationPhase::Running => "Running",

@@ -1,3 +1,6 @@
+use zipeek_ui::input::TextArea;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use super::query_selection::selected_statement;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -5,7 +8,7 @@ use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use crate::platform::diagnostics::use_database_debug_service;
 
@@ -160,12 +163,7 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
                     <QueryExamples on_example={on_example} />
-                    <button type="button" data-debug-sql-run="" onclick={on_click}
-                        disabled={selected.is_none_or(|tab| matches!(&tab.result, Some(QueryResult::Running)) || tab.statement.trim().is_empty())}
-                        aria-label="Execute SQL query" title="Execute SQL query (Ctrl+Enter)"
-                        class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent">
-                        <Icon data={IconData::LUCIDE_PLAY} width="17" height="17" />
-                    </button>
+                    <IconButton on_click={on_click} disabled={selected.is_none_or(|tab| matches!(&tab.result, Some(QueryResult::Running)) || tab.statement.trim().is_empty())} label="Execute SQL query" title="Execute SQL query (Ctrl+Enter)" class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-debug-sql-run", "")} icon={IconData::LUCIDE_PLAY} width="17" height="17" />
                 </div>
             </div>
             {if let Some(tab) = selected {
@@ -180,9 +178,18 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
                 };
                 html! {
                     <div key={id} class="flex shrink-0 flex-col">
-                        <textarea ref={input_ref.clone()} id="debug-sql-input" aria-label="SQL editor" data-debug-sql-input=""
-                            value={tab.statement.clone()} oninput={on_input} onkeydown={on_keydown.clone()} rows="5" spellcheck="false"
-                            class="block h-36 min-h-16 max-h-[35dvh] w-full resize-y border border-line bg-surface p-2 font-mono text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-accent" />
+                        <TextArea
+                            node_ref={input_ref.clone()}
+                            id="debug-sql-input"
+                            label="SQL editor"
+                            value={tab.statement.clone()}
+                            on_input={on_input}
+                            on_keydown={on_keydown.clone()}
+                            rows="5"
+                            spellcheck="false"
+                            class="block h-36 min-h-16 max-h-[35dvh] w-full resize-y border border-line bg-surface p-2 font-mono text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-accent"
+                            data={DataAttributes::default().with("data-debug-sql-input", "")}
+                        />
                     </div>
                 }
             } else { Html::default() }}

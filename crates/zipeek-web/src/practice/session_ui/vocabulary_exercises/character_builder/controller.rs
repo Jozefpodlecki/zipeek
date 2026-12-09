@@ -11,10 +11,10 @@ use super::{
     timing::ClickSuppression,
 };
 use crate::platform::performance_clock::use_performance_clock;
-use crate::practice::options::AnswerPolicy;
-use crate::practice::session_store::AssessmentCapability;
-use crate::practice::session_store::AssessmentEvidence;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_application::practice::AnswerPolicy;
+use zipeek_pedagogy::learning::assessment::AssessmentCapability;
+use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;

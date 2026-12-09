@@ -1,24 +1,25 @@
-use crate::practice::options::{
+use zipeek_application::practice::{
     AnswerPolicy, AudioPreference, AuthoredOptions, ListeningHintVisibility, MosaicOptions,
-    PracticeExerciseOptions, StrokeAssistance, TypeExerciseOptions, TypePromptKind,
+    PracticeExerciseOptions, StrokeAssistance, TypePromptKind,
     TypedAnswerKind, WritingGuidance,
 };
-use zipeek_core::material::MaterialSetId;
 use zipeek_exercises::ai_narrative::StoryPinyinVisibility;
 use zipeek_exercises::build_hanzi::BuildHanziOptions;
-use zipeek_exercises::definition::{definition as exercise_definition, is_quick_exercise};
+use zipeek_exercises::definition::{
+    ExerciseId, configuration_tab, definition as exercise_definition, is_quick_exercise,
+};
 use zipeek_exercises::material::SentenceSource;
 use zipeek_exercises::phrase_builder::PhraseOptions;
 use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
 
-use crate::practice::grammar_selection::GrammarSelection;
-use crate::word_sets::WordSetId;
+use zipeek_application::practice::GrammarSelection;
 use zipeek_exercises::sentence_transformation::AnswerMode;
 
 use std::rc::Rc;
 
-mod exercise;
 mod navigation;
+pub use navigation::SetupNavigation;
+pub use vocabulary::PracticeRouteSource;
 mod vocabulary;
 
 use yew::Reducible;
@@ -40,12 +41,8 @@ pub enum ExerciseStage {
 #[derive(Clone, PartialEq)]
 pub struct PracticeSetupFlow {
     pub draft: PracticeDraft,
+    pub navigation: SetupNavigation,
     pub hsk_standard: u8,
-    pub step: PracticeStep,
-    pub furthest: PracticeStep,
-    pub exercise_stage: ExerciseStage,
-    pub advanced: bool,
-    pub active_tab: &'static str,
     pub exercise_options: PracticeExerciseOptions,
     #[cfg(debug_assertions)]
     pub debug_load_ms: u32,
@@ -143,6 +140,14 @@ impl PracticeSetupFlow {
         }
     }
 
+    fn normalize_session_length(&mut self) {
+        if matches!(self.draft.length, SessionLength::Endless)
+            && !self.draft.supports_endless_session()
+        {
+            self.draft.length = SessionLength::Fixed(5);
+        }
+    }
+
     fn preferred_configuration_tab(&self) -> &'static str {
         self.draft
             .configuration_tabs()
@@ -155,37 +160,27 @@ impl PracticeSetupFlow {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids.clear();
         draft.length = SessionLength::Fixed(5);
-        let acquired = source
-            .as_deref()
-            .and_then(|value| value.strip_prefix("acquired:"))
-            .and_then(|id| id.parse::<MaterialSetId>().ok());
         let mut exercise_options = PracticeExerciseOptions::default();
-        if let Some(id) = acquired {
-            draft.vocabulary = VocabularySource::AcquiredSet(id);
-            draft.exercise_ids.insert("matching".to_owned());
-            exercise_options.matching_show_pinyin = false;
-            exercise_options.matching_play_hanzi_audio = false;
-        } else if source.as_deref() == Some("recall-review") {
-            draft.vocabulary = VocabularySource::RecallReview;
-            draft.exercise_ids.insert("multiple-choice".to_owned());
-        } else if let Some(reference) = source
-            .as_deref()
-            .and_then(|value| value.strip_prefix("saved:"))
-        {
-            if reference.parse::<WordSetId>().is_ok() {
-                draft.vocabulary = VocabularySource::PersonalSet {
-                    reference: reference.to_owned(),
-                };
+        match source.as_deref().and_then(PracticeRouteSource::parse) {
+            Some(PracticeRouteSource::Acquired(id)) => {
+                draft.vocabulary = VocabularySource::AcquiredSet(id);
+                draft.exercise_ids.insert(ExerciseId::Matching.as_str().to_owned());
+                exercise_options.matching_show_pinyin = false;
+                exercise_options.matching_play_hanzi_audio = false;
             }
+            Some(PracticeRouteSource::RecallReview) => {
+                draft.vocabulary = VocabularySource::RecallReview;
+                draft.exercise_ids.insert(ExerciseId::MultipleChoice.as_str().to_owned());
+            }
+            Some(PracticeRouteSource::Personal(reference)) => {
+                draft.vocabulary = VocabularySource::PersonalSet { reference };
+            }
+            None => {}
         }
         Self {
             draft,
             hsk_standard: 3,
-            step: PracticeStep::Path,
-            furthest: PracticeStep::Path,
-            exercise_stage: ExerciseStage::Choose,
-            advanced: false,
-            active_tab: "matching",
+            navigation: SetupNavigation::default(),
             exercise_options,
             #[cfg(debug_assertions)]
             debug_load_ms: 5_000,
@@ -204,64 +199,45 @@ impl Reducible for PracticeSetupFlow {
                 options,
                 advanced,
             } => {
-                next.hsk_standard = match &draft.vocabulary {
-                    VocabularySource::Dictionary(filters) => {
-                        let two = filters.hsk.iter().any(|band| band.system == 2);
-                        let three = filters.hsk.iter().any(|band| band.system == 3);
-                        if two && three {
-                            0
-                        } else if two {
-                            2
-                        } else {
-                            3
-                        }
-                    }
-                    _ => 3,
-                };
+                next.hsk_standard = vocabulary::hsk_standard(&draft.vocabulary);
                 next.draft = draft;
                 next.exercise_options = options;
-                next.advanced = advanced;
-                next.step = PracticeStep::Summary;
-                next.furthest = PracticeStep::Summary;
-                next.exercise_stage = ExerciseStage::Choose;
-                next.active_tab = next.preferred_configuration_tab();
+                next.navigation.enter(PracticeStep::Summary, advanced);
+                next.navigation.active_tab = next.preferred_configuration_tab();
             }
             PracticeSetupAction::SelectPath(advanced) => {
                 if !advanced {
                     next.draft
                         .exercise_ids
                         .retain(|id| is_quick_exercise(id.as_str()));
-                    if matches!(next.draft.length, SessionLength::Endless)
-                        && !next.draft.supports_endless_session()
-                    {
-                        next.draft.length = SessionLength::Fixed(5);
-                    }
-                    next.active_tab = next.preferred_configuration_tab();
+                    next.normalize_session_length();
+                    next.navigation.active_tab = next.preferred_configuration_tab();
                 }
-                next.advanced = advanced;
-                next.step = PracticeStep::Exercises;
-                next.furthest = PracticeStep::Exercises;
-                next.exercise_stage = ExerciseStage::Choose;
+                next.navigation.enter(PracticeStep::Exercises, advanced);
             }
             PracticeSetupAction::SelectStep(step) => {
-                if !navigation::select_step(&mut next, step) {
+                if !next.navigation.select_step(step) {
                     return self;
                 }
             }
             PracticeSetupAction::SelectExerciseStage(stage) => {
-                if !navigation::select_exercise_stage(&mut next, stage) {
+                if !next.navigation.select_exercise_stage(stage, !next.draft.exercise_ids.is_empty()) {
                     return self;
                 }
             }
-            PracticeSetupAction::Back => navigation::back(&mut next),
+            PracticeSetupAction::Back => next.navigation.back(),
             PracticeSetupAction::Continue => {
-                if !navigation::continue_to_next_step(&mut next) {
+                if !next.navigation.continue_to_next_step(!next.draft.exercise_ids.is_empty()) {
                     return self;
                 }
             }
             PracticeSetupAction::ToggleExercise(id) => {
-                if exercise_definition(id).is_none()
-                    || (!next.advanced && !is_quick_exercise(id) && id != "test-exercise")
+                let Some(definition) = exercise_definition(id) else {
+                    return self;
+                };
+                if !next.navigation.advanced
+                    && !definition.presentation.quick
+                    && definition.identity != ExerciseId::TestExercise
                 {
                     return self;
                 }
@@ -269,22 +245,19 @@ impl Reducible for PracticeSetupFlow {
                     log::error!("Could not toggle practice exercise: {error:?}");
                     return self;
                 }
-                if matches!(next.draft.length, SessionLength::Endless)
-                    && !next.draft.supports_endless_session()
-                {
-                    next.draft.length = SessionLength::Fixed(5);
-                }
+                next.normalize_session_length();
                 if next.draft.has_exercise(id) {
-                    next.active_tab = exercise::configuration_tab(id);
-                } else if !next.draft.configuration_tabs().contains(&next.active_tab) {
-                    next.active_tab = next.preferred_configuration_tab();
+                    next.navigation.active_tab = configuration_tab(id);
+                } else if !next.draft.configuration_tabs().contains(&next.navigation.active_tab) {
+                    next.navigation.active_tab = next.preferred_configuration_tab();
                 }
             }
             PracticeSetupAction::SetExercises { ids, selected } => {
                 for id in ids {
-                    if exercise_definition(id).is_none()
-                        || (!next.advanced && !is_quick_exercise(id))
-                    {
+                    let Some(definition) = exercise_definition(id) else {
+                        continue;
+                    };
+                    if !next.navigation.advanced && !definition.presentation.quick {
                         continue;
                     }
                     if selected {
@@ -293,23 +266,19 @@ impl Reducible for PracticeSetupFlow {
                         next.draft.exercise_ids.remove(id);
                     }
                 }
-                if matches!(next.draft.length, SessionLength::Endless)
-                    && !next.draft.supports_endless_session()
-                {
-                    next.draft.length = SessionLength::Fixed(5);
-                }
-                if !next.draft.configuration_tabs().contains(&next.active_tab) {
-                    next.active_tab = next.preferred_configuration_tab();
+                next.normalize_session_length();
+                if !next.draft.configuration_tabs().contains(&next.navigation.active_tab) {
+                    next.navigation.active_tab = next.preferred_configuration_tab();
                 }
                 if next.draft.exercise_ids.is_empty() {
-                    next.exercise_stage = ExerciseStage::Choose;
+                    next.navigation.exercise_stage = ExerciseStage::Choose;
                 }
             }
             PracticeSetupAction::SelectTab(tab) => {
                 if !next.draft.configuration_tabs().contains(&tab) {
                     return self;
                 }
-                next.active_tab = tab;
+                next.navigation.active_tab = tab;
             }
             #[cfg(debug_assertions)]
             PracticeSetupAction::SetDebugLoadMs(duration) => {
@@ -342,16 +311,10 @@ impl Reducible for PracticeSetupFlow {
                 next.draft.matching_column_order = order;
             }
             PracticeSetupAction::SetPassageSentences(count) => {
-                if (5..=10).contains(&count) {
-                    next.exercise_options.narrative.passage_sentences = count;
-                    next.exercise_options.narrative.story_gaps =
-                        next.exercise_options.narrative.story_gaps.min(count);
-                }
+                next.exercise_options.narrative.set_passage_sentences(count);
             }
             PracticeSetupAction::SetStoryGaps(count) => {
-                if (2..=6.min(next.exercise_options.narrative.passage_sentences)).contains(&count) {
-                    next.exercise_options.narrative.story_gaps = count;
-                }
+                next.exercise_options.narrative.set_story_gaps(count);
             }
             PracticeSetupAction::SetStoryPinyin(visibility) => {
                 next.exercise_options.narrative.story_pinyin = visibility;
@@ -383,14 +346,10 @@ impl Reducible for PracticeSetupFlow {
                 }
             }
             PracticeSetupAction::SetChatChoices(count) => {
-                if matches!(count, 2 | 3) {
-                    next.exercise_options.narrative.chat_choices = count;
-                }
+                next.exercise_options.narrative.set_chat_choices(count);
             }
             PracticeSetupAction::SetDialogueTurns(count) => {
-                if (5..=10).contains(&count) {
-                    next.exercise_options.narrative.dialogue_turns = count;
-                }
+                next.exercise_options.narrative.set_dialogue_turns(count);
             }
             PracticeSetupAction::SetMatchingShowPinyin(enabled) => {
                 next.exercise_options.matching_show_pinyin = enabled;
@@ -499,18 +458,10 @@ impl Reducible for PracticeSetupFlow {
                 next.draft.hunt_difficulty = difficulty
             }
             PracticeSetupAction::SetCharacterBuilderRetry(value) => {
-                next.exercise_options.character_builder.answer_policy = if value {
-                    AnswerPolicy::RetryUntilCorrect
-                } else {
-                    AnswerPolicy::Advance
-                };
+                next.exercise_options.character_builder.answer_policy = AnswerPolicy::from_retry(value);
             }
             PracticeSetupAction::SetTypeExerciseRetry(value) => {
-                next.exercise_options.type_exercise.answer_policy = if value {
-                    AnswerPolicy::RetryUntilCorrect
-                } else {
-                    AnswerPolicy::Advance
-                };
+                next.exercise_options.type_exercise.answer_policy = AnswerPolicy::from_retry(value);
             }
             PracticeSetupAction::SetSentenceBuilderAutoCheck(value) => {
                 next.exercise_options.sentence_builder.automatic_check = value;
@@ -526,15 +477,8 @@ impl Reducible for PracticeSetupFlow {
                     next.exercise_options.type_exercise.with_answer_kind(kind);
             }
             PracticeSetupAction::SetTypePromptKind(kind) => {
-                let options = &mut next.exercise_options.type_exercise;
-                if (TypeExerciseOptions {
-                    prompt_kind: kind,
-                    ..*options
-                })
-                .valid()
-                {
-                    options.prompt_kind = kind;
-                }
+                next.exercise_options.type_exercise =
+                    next.exercise_options.type_exercise.with_prompt_kind(kind);
             }
             PracticeSetupAction::SetTypeExerciseHint(value) => {
                 next.exercise_options.type_exercise.show_hint = value;

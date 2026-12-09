@@ -1,8 +1,11 @@
+use zipeek_ui::input::{Combobox, FormField, NumberField, SelectField};
+use zipeek_ui::button::IconButton;
 use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::config::{CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, CONFIG_INPUT_CLASS};
-pub use zipeek_ui::config::{ConfigField, ConfigLayout, ConfigOptionGroup, ConfigSection};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::config::{ChoiceCard, NumberPicker, RadioCard, Switch, CONFIG_INPUT_CLASS};
+pub use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection};
 
 #[derive(Properties, PartialEq)]
 pub struct ConfigSwitchProps {
@@ -17,21 +20,16 @@ pub struct ConfigSwitchProps {
 
 #[function_component(ConfigSwitch)]
 pub fn config_switch(props: &ConfigSwitchProps) -> Html {
-    let onchange = props
-        .on_change
-        .reform(|event: Event| event.target_unchecked_into::<HtmlInputElement>().checked());
-    html! { <label class="flex min-h-9 cursor-theme-pointer items-center justify-between gap-4 rounded-lg border border-line px-2.5 py-1.5">
-        <span class="min-w-0"><span class="block font-medium">{&props.label}</span>
-        if !props.description.is_empty() { <span class="block text-xs text-muted">{&props.description}</span> }</span>
-        <input type="checkbox" role="switch" checked={props.checked} {onchange} class="relative h-[1.375rem] w-10 shrink-0 cursor-theme-pointer appearance-none rounded-full border border-line bg-raised after:absolute after:left-[.15rem] after:top-[.15rem] after:size-[.95rem] after:rounded-full after:bg-ink after:content-[''] checked:border-accent checked:bg-accent-soft checked:after:left-[1.2rem] checked:after:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            data-practice-option={props.marker.practice_id()}
-            data-practice-retry-incorrect={(props.marker == SwitchMarker::Retry).then_some("")}
-            data-practice-show-audio={(props.marker == SwitchMarker::Audio).then_some("")}
-            data-practice-pinyin-hint={(props.marker == SwitchMarker::Hint).then_some("")}
-            data-practice-auto-check={(props.marker == SwitchMarker::AutoCheck).then_some("")}
-            data-writing-animation-enabled={(props.marker == SwitchMarker::WritingAnimation).then_some("")}
-            data-writing-prompt-option={props.marker.writing_id()} />
-    </label> }
+    let data = DataAttributes::default()
+        .with("data-practice-option", props.marker.practice_id())
+        .with("data-practice-retry-incorrect", (props.marker == SwitchMarker::Retry).then_some(""))
+        .with("data-practice-show-audio", (props.marker == SwitchMarker::Audio).then_some(""))
+        .with("data-practice-pinyin-hint", (props.marker == SwitchMarker::Hint).then_some(""))
+        .with("data-practice-auto-check", (props.marker == SwitchMarker::AutoCheck).then_some(""))
+        .with("data-writing-animation-enabled", (props.marker == SwitchMarker::WritingAnimation).then_some(""))
+        .with("data-writing-prompt-option", props.marker.writing_id());
+    html! { <Switch label={props.label.clone()} description={props.description.clone()}
+        checked={props.checked} on_change={props.on_change.clone()} {data} /> }
 }
 
 #[derive(Clone, PartialEq)]
@@ -109,6 +107,21 @@ pub enum ButtonMarker {
     TranslationDirection,
 }
 
+impl ButtonMarker {
+    const fn attribute(self) -> Option<&'static str> {
+        match self {
+            Self::None => None,
+            Self::PairCount => Some("data-pair-count"),
+            Self::MatchingOrder => Some("data-matching-order"),
+            Self::Format => Some("data-setup-choice"),
+            Self::ImageGrid => Some("data-image-grid-size"),
+            Self::ImageCorrect => Some("data-image-correct-count"),
+            Self::HuntDifficulty => Some("data-hunt-difficulty"),
+            Self::TranslationDirection => Some("data-translation-direction"),
+        }
+    }
+}
+
 #[derive(Properties, PartialEq)]
 pub struct ConfigButtonProps {
     pub id: AttrValue,
@@ -129,30 +142,14 @@ pub struct ConfigButtonProps {
 
 #[function_component(ConfigButton)]
 pub fn config_button(props: &ConfigButtonProps) -> Html {
-    let onclick = props.on_select.reform(|_: MouseEvent| ());
-    let marker = |kind| (props.marker == kind).then(|| props.id.clone());
+    let mut data = DataAttributes::default().with("data-config-choice", props.id.clone());
+    if let Some(marker) = props.marker.attribute() {
+        data = data.with(marker, props.id.clone());
+    }
     html! {
-        <button type="button" aria-pressed={props.selected.to_string()} {onclick}
-            data-config-choice={props.id.clone()}
-            data-pair-count={marker(ButtonMarker::PairCount)}
-            data-matching-order={marker(ButtonMarker::MatchingOrder)}
-            data-setup-choice={marker(ButtonMarker::Format)}
-            data-image-grid-size={marker(ButtonMarker::ImageGrid)}
-            data-image-correct-count={marker(ButtonMarker::ImageCorrect)}
-            data-hunt-difficulty={marker(ButtonMarker::HuntDifficulty)}
-            data-translation-direction={marker(ButtonMarker::TranslationDirection)}
-            class={classes!(CONFIG_CHOICE_CLASS, if props.compact { CONFIG_COMPACT_CLASS } else { "text-left" })}>
-            <span class="flex items-center gap-2">
-                if let Some((left, right)) = props.label.split_once(" → ") {
-                    <span>{left}</span><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16px" height="16px" /><span>{right}</span>
-                } else {
-                    if let Some(icon) = props.icon { <Icon data={icon} width="16px" height="16px" /> }
-                    <span class="flex-1 font-medium">{&props.label}</span>
-                }
-                if props.selected && props.show_check { <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /> }
-            </span>
-            if !props.description.is_empty() { <span class="block text-xs text-muted">{&props.description}</span> }
-        </button>
+        <ChoiceCard label={props.label.clone()} description={props.description.clone()}
+            icon={props.icon} selected={props.selected} show_check={props.show_check}
+            compact={props.compact} on_select={props.on_select.clone()} {data} />
     }
 }
 
@@ -171,16 +168,10 @@ pub struct ConfigNumberPickerProps {
 
 #[function_component(ConfigNumberPicker)]
 pub fn config_number_picker(props: &ConfigNumberPickerProps) -> Html {
+    let marker = props.marker.attribute();
     html! {
-        <ConfigSection label={props.label.clone()} description={props.description.clone()}>
-            <ConfigOptionGroup layout={ConfigLayout::Segments}>
-                {for (props.min..=props.max).map(|number| {
-                    let on_select = props.on_change.reform(move |()| number);
-                    html! { <ConfigButton key={number} id={number.to_string()} label={number.to_string()}
-                        selected={props.selected == number} marker={props.marker} compact={true} {on_select} /> }
-                })}
-            </ConfigOptionGroup>
-        </ConfigSection>
+        <NumberPicker label={props.label.clone()} description={props.description.clone()}
+            min={props.min} max={props.max} selected={props.selected} on_change={props.on_change.clone()} {marker} />
     }
 }
 
@@ -214,23 +205,18 @@ pub struct ConfigRadioProps {
 
 #[function_component(ConfigRadio)]
 pub fn config_radio(props: &ConfigRadioProps) -> Html {
-    let onchange = props.on_select.reform(|_: Event| ());
     let marker = |kind| (props.marker == kind).then(|| props.id.clone());
-    html! {
-        <label class={classes!("relative", "flex", "min-h-9", "cursor-theme-pointer", "gap-2.5", "rounded-lg", "border", "border-line", "bg-surface", "px-3", "py-1.5", "[overflow-wrap:anywhere]", "has-[:checked]:border-accent", "has-[:checked]:bg-accent-soft", "has-[:focus-visible]:outline-2", "has-[:focus-visible]:outline-offset-2", "has-[:focus-visible]:outline-accent", if props.compact { "min-w-11 flex-auto items-center justify-center text-center" } else { "items-start" })}>
-            <input type="radio" class="absolute inset-0 m-0 h-full w-full cursor-theme-pointer opacity-0" name={props.name.clone()} value={props.id.clone()} checked={props.checked} {onchange}
-                data-listening-visibility={marker(RadioMarker::Listening)}
-                data-writing-guidance-option={marker(RadioMarker::WritingGuidance)}
-                data-writing-mode={marker(RadioMarker::WritingMode)}
-                data-writing-prefill={marker(RadioMarker::WritingPrefill)}
-                data-writing-character-policy={marker(RadioMarker::WritingCharacterPolicy)}
-                data-writing-assistance-option={marker(RadioMarker::WritingAssistance)}
-                data-practice-choice={marker(RadioMarker::TypedChoice)} />
-            <span class="min-w-0"><span class="block font-medium">{&props.label}</span>
-                if !props.description.is_empty() { <span class="block text-xs text-muted">{&props.description}</span> }
-            </span>
-        </label>
-    }
+    let data = DataAttributes::default()
+        .with("data-listening-visibility", marker(RadioMarker::Listening))
+        .with("data-writing-guidance-option", marker(RadioMarker::WritingGuidance))
+        .with("data-writing-mode", marker(RadioMarker::WritingMode))
+        .with("data-writing-prefill", marker(RadioMarker::WritingPrefill))
+        .with("data-writing-character-policy", marker(RadioMarker::WritingCharacterPolicy))
+        .with("data-writing-assistance-option", marker(RadioMarker::WritingAssistance))
+        .with("data-practice-choice", marker(RadioMarker::TypedChoice));
+    html! { <RadioCard name={props.name.clone()} id={props.id.clone()} label={props.label.clone()}
+        checked={props.checked} on_select={props.on_select.clone()} description={props.description.clone()}
+        compact={props.compact} {data} /> }
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -316,13 +302,18 @@ pub fn config_numeric_input(props: &ConfigNumericInputProps) -> Html {
         })
     };
     html! {
-        <ConfigField label={props.label.clone()}>
-            <input type="number" min={props.min.to_string()} max={props.max.to_string()} step={props.step.to_string()} value={props.value.to_string()}
-                data-image-correct-count={(props.marker == NumberFieldMarker::ImageCorrectCount).then_some("")}
-                data-test-exercise-duration={(props.marker == NumberFieldMarker::DebugDuration).then_some("")}
+        <FormField label={props.label.clone()}>
+            <NumberField
+                min={props.min.to_string()}
+                max={props.max.to_string()}
+                step={props.step.to_string()}
+                value={props.value.to_string()}
                 id={(props.marker == NumberFieldMarker::DebugDuration).then_some("test-exercise-duration")}
-                class={CONFIG_INPUT_CLASS} {onchange} />
-        </ConfigField>
+                class={CONFIG_INPUT_CLASS}
+                on_change={onchange}
+                data={DataAttributes::default().with("data-image-correct-count", (props.marker == NumberFieldMarker::ImageCorrectCount).then_some("")).with("data-test-exercise-duration", (props.marker == NumberFieldMarker::DebugDuration).then_some(""))}
+            />
+        </FormField>
     }
 }
 
@@ -348,13 +339,18 @@ pub fn config_select(props: &ConfigSelectProps) -> Html {
         AttrValue::from(event.target_unchecked_into::<HtmlSelectElement>().value())
     });
     html! {
-        <ConfigField label={props.label.clone()}>
-            <select class={CONFIG_INPUT_CLASS} value={props.selected.clone()} {onchange} data-image-grid-size={props.image_grid.then_some("")}>
+        <FormField label={props.label.clone()}>
+            <SelectField
+                class={CONFIG_INPUT_CLASS}
+                value={props.selected.clone()}
+                on_change={onchange}
+                data={DataAttributes::default().with("data-image-grid-size", props.image_grid.then_some(""))}
+            >
                 {for props.options.iter().map(|option| html! {
                     <option key={option.value.to_string()} value={option.value.clone()} selected={props.selected == option.value}>{&option.label}</option>
                 })}
-            </select>
-        </ConfigField>
+            </SelectField>
+        </FormField>
     }
 }
 
@@ -383,14 +379,11 @@ pub fn config_autocomplete(props: &ConfigAutocompleteProps) -> Html {
     html! {
         <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-3 focus-within:border-accent [&>svg]:shrink-0">
             <Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" />
-            <input class="min-h-9 min-w-0 flex-1 bg-transparent" id={props.id.clone()} aria-label={props.label.clone()} role="combobox" aria-autocomplete="list"
-                aria-activedescendant={if props.open { props.active_id.clone() } else { None }} aria-expanded={props.open.to_string()}
-                aria-controls={if props.open { Some(props.controls.clone()) } else { None }} autocomplete="off" type="search"
-                data-transformation-pattern-search={props.grammar_search.then_some("")}
-                value={props.value.clone()} {oninput} onkeydown={props.on_key.clone()} placeholder={props.placeholder.clone()} />
-            <button type="button" aria-label="Toggle search results" aria-expanded={props.open.to_string()} onclick={props.on_toggle.clone()} class="min-h-9 px-2">
-                <Icon data={IconData::LUCIDE_CHEVRON_DOWN} width="18px" height="18px" />
-            </button>
+            <Combobox class="min-h-9 min-w-0 flex-1 bg-transparent" id={props.id.clone()} label={props.label.clone()}
+                active_id={if props.open { props.active_id.clone() } else { None }} expanded={props.open}
+                controls={if props.open { Some(props.controls.clone()) } else { None }} autocomplete="off" search=true
+                value={props.value.clone()} on_input={oninput} on_keydown={props.on_key.clone()} placeholder={props.placeholder.clone()}  data={DataAttributes::default().with("data-transformation-pattern-search", props.grammar_search.then_some(""))} />
+            <IconButton label="Toggle search results" expanded={props.open.to_string()} on_click={props.on_toggle.clone()} class="min-h-9 px-2" icon={IconData::LUCIDE_CHEVRON_DOWN} width="18px" height="18px" />
         </div>
     }
 }

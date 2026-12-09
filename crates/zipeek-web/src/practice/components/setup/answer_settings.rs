@@ -1,7 +1,7 @@
 use super::exercise_settings::widgets::{ConfigPanel, ConfigSwitch, SwitchMarker};
 use yew::prelude::*;
 
-use crate::practice::options::VocabularyExerciseOptions;
+use zipeek_application::practice::VocabularyExerciseOptions;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeAnswerSettingsProps {

@@ -1,9 +1,9 @@
 use super::super::super::feedback::ContinueExercise;
 use super::inspector::MosaicInspector;
 use super::tile::MosaicBoard;
-use crate::practice::session_store::AssessmentCapability;
-use crate::practice::session_store::AssessmentEvidence;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_pedagogy::learning::assessment::AssessmentCapability;
+use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
@@ -29,7 +29,7 @@ pub struct WordMosaicsProps {
 
 #[function_component(WordMosaics)]
 pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let game = use_reducer_eq(MosaicState::default);
     {
         let game = game.clone();

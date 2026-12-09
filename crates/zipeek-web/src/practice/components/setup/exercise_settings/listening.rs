@@ -1,9 +1,10 @@
+use zipeek_ui::typography::Typography;
 use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
     PanelMarker, RadioMarker,
 };
-use crate::practice::options::ListeningChoiceOptions;
-use crate::practice::options::ListeningHintVisibility;
+use zipeek_application::practice::ListeningChoiceOptions;
+use zipeek_application::practice::ListeningHintVisibility;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 
@@ -26,7 +27,7 @@ pub fn listening_settings(props: &ListeningSettingsProps) -> Html {
         .reform(PracticeSetupAction::SetListeningAutoplay);
     html! {
         <ConfigPanel marker={PanelMarker::Listening}>
-            <p class="text-sm text-muted">{"Choose when to reveal learning aids. Hints apply to every answer choice."}</p>
+            <p class={Typography::BodyMuted.class()}>{"Choose when to reveal learning aids. Hints apply to every answer choice."}</p>
             {for [("pinyin", "Show pinyin", props.options.pinyin, on_pinyin), ("meaning", "Show meanings", props.options.meaning, on_meaning)].into_iter().map(|(id, title, selected, on_change)| html! {
                 <ConfigSection key={id} label={title}>
                     <ConfigOptionGroup layout={ConfigLayout::Segments}>

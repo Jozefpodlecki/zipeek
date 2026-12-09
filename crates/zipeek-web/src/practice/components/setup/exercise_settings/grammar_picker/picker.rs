@@ -1,3 +1,7 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::{OptionList, OptionListKind};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use super::super::widgets::{ConfigAutocomplete, ConfigSection};
 use super::badge::GrammarBadge;
 use super::interaction::{focus_search, keyboard_handler, use_picker_interaction};
@@ -5,7 +9,7 @@ use super::pagination::GrammarPagination;
 use super::state::{Navigation, PickerAction, PickerState};
 use super::suggestion::GrammarSuggestion;
 use crate::courses::use_grammar_catalogue;
-use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_application::practice::GrammarSelection;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -49,11 +53,10 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
             return html! {
                 <div role="alert" class="space-y-2">
                     <p>{"Grammar catalogue unavailable. Rebuild the dictionary if required."}</p>
-                    <p class="text-xs text-muted">{error}</p>
-                    <button type="button" class={CONFIG_CHOICE_CLASS} {onclick}
-                        aria-label="Retry" title="Retry">
+                    <p class={Typography::Caption.class()}>{error}</p>
+                    <Button class={CONFIG_CHOICE_CLASS} on_click={onclick} label="Retry" title="Retry">
                         <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" />
-                    </button>
+                    </Button>
                 </div>
             };
         }
@@ -149,16 +152,13 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
                     <Icon data={IconData::LUCIDE_BOOK_OPEN} width="17px" />
                     {count}
                 </span>
-                <button type="button" data-transformation-pattern-all=""
-                    aria-label="Use all patterns" title="Use all patterns"
-                    aria-pressed={props.selected.all().to_string()} onclick={all}
-                    class={classes!(CONFIG_CHOICE_CLASS, "inline-flex", "items-center", "gap-1")}>
+                <Button label="Use all patterns" title="Use all patterns" pressed={props.selected.all().to_string()} on_click={all} class={classes!(CONFIG_CHOICE_CLASS, "inline-flex", "items-center", "gap-1")} data={DataAttributes::default().with("data-transformation-pattern-all", "")}>
                     <Icon data={IconData::LUCIDE_CHECK} width="17px" />
-                </button>
+                </Button>
                 if props.compact {
-                    <button ref={search_trigger} type="button" data-grammar-search-toggle="" aria-label="Search grammar patterns" title="Search grammar patterns" aria-expanded={state.open.to_string()} aria-controls="grammar-pattern-results" onclick={on_toggle.clone()} class={CONFIG_CHOICE_CLASS}>
+                    <Button node_ref={search_trigger} label="Search grammar patterns" title="Search grammar patterns" expanded={state.open.to_string()} controls="grammar-pattern-results" on_click={on_toggle.clone()} class={CONFIG_CHOICE_CLASS} data={DataAttributes::default().with("data-grammar-search-toggle", "")}>
                         <Icon data={IconData::LUCIDE_SEARCH} width="17px" />
-                    </button>
+                    </Button>
                 }
             </div>
             if !props.selected.all() {
@@ -182,14 +182,14 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
                             on_input={on_input} on_key={on_key} on_toggle={on_toggle} grammar_search={true} />
                     }
                     if total == 0 { <p class="p-3 text-sm text-muted">{"No matching patterns"}</p> }
-                    <div id="grammar-pattern-options" class="space-y-1 max-h-[min(28rem,55dvh)] overflow-y-auto p-1" role="listbox" aria-multiselectable="true" aria-label="Matching grammar patterns">
+                    <OptionList id="grammar-pattern-options" class="space-y-1 max-h-[min(28rem,55dvh)] overflow-y-auto p-1" kind={OptionListKind::Block} multiple=true label="Matching grammar patterns">
                     {for visible.map(|entry| html! {
                         <GrammarSuggestion key={entry.id.to_string()} entry={entry.clone()}
                             selected={props.selected.contains(entry.id)}
                             active={highlighted == Some(entry.id)} disabled={!state.open}
                             on_highlight={on_highlight.clone()} on_select={on_suggestion_select.clone()} />
                     })}
-                    </div>
+                    </OptionList>
                     <GrammarPagination {page} {page_size} {total} open={state.open}
                         on_previous={previous} on_next={next} />
                 </div>

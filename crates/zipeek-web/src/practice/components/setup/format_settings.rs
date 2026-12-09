@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use super::exercise_settings::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigMultiSelect, ConfigNumberPicker,
     ConfigOptionGroup, ConfigPanel, MultiSelectChoice,
@@ -82,7 +83,7 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
         Html::default()
     } else {
         html! {
-            <p role="status" class="text-xs text-muted">
+            <p role="status" class={Typography::Caption.class()}>
                 {"Choose at least one format before starting this exercise."}
             </p>
         }

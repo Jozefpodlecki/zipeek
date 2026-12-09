@@ -1,5 +1,8 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use super::technical_details::TechnicalDetails;
 use crate::platform::database::{context::DatabaseStatus, hooks::use_database_commands};
@@ -29,20 +32,11 @@ pub fn welcome_database_status(props: &Props) -> Html {
                 role="alert"
                 class="w-full space-y-3 rounded-xl border border-white/35 bg-black/30 p-4 text-left"
             >
-                <h2 class="font-semibold">{failure.title()}</h2>
+                <h2 class={Typography::Heading.class()}>{failure.title()}</h2>
                 <p data-database-error-message="" class="text-sm">
                     {failure.message()}
                 </p>
-                <button
-                    type="button"
-                    data-database-retry=""
-                    onclick={retry}
-                    aria-label="Try again"
-                    title="Try again"
-                    class="grid size-10 place-items-center rounded-lg border border-white/40 cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
-                </button>
+                <IconButton on_click={retry} label="Try again" title="Try again" class="grid size-10 place-items-center rounded-lg border border-white/40 cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" data={DataAttributes::default().with("data-database-retry", "")} icon={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
                 <TechnicalDetails code={failure.code()} details={failure.to_string()} />
             </section>
         },

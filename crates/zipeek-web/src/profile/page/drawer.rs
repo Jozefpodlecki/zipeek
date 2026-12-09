@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::Checkbox;
+use zipeek_ui::button::Button;
 use crate::app::{drawer_item_is_required, ordered_drawer_items};
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
@@ -41,7 +44,7 @@ pub fn drawer_preferences() -> Html {
     };
     html! {
         <section data-component="profile-drawer-settings" class="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-4 sm:p-5">
-            <div class="mb-3 flex items-center justify-between gap-3"><h2 class="font-semibold">{"Navigation order"}</h2><button type="button" onclick={reset} title="Reset order" aria-label="Reset order" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></button></div>
+            <div class="mb-3 flex items-center justify-between gap-3"><h2 class={Typography::Heading.class()}>{"Navigation order"}</h2><Button on_click={reset} title="Reset order" label="Reset order" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" /></Button></div>
             {if let Some(message) = &*error { html! { <p role="alert" class="mb-3 text-sm text-danger">{message}</p> } } else { Html::default() }}
             <ol class="divide-y divide-line">
                 {for items.into_iter().enumerate().map(|(index, item)| {
@@ -86,12 +89,12 @@ pub fn drawer_preferences() -> Html {
                                 Err(message) => error.set(Some(message)),
                             }
                         });
-                        html! { <button type="button" {onclick} {disabled} title={label.clone()} aria-label={label} class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={match movement { Movement::Up => IconData::LUCIDE_ARROW_UP, Movement::Down => IconData::LUCIDE_ARROW_DOWN }} width="17px" /></button> }
+                        html! { <Button on_click={onclick} disabled={disabled} title={label.clone()} label={label} class="grid size-9 place-items-center rounded-md text-muted hover:bg-raised hover:text-ink disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={match movement { Movement::Up => IconData::LUCIDE_ARROW_UP, Movement::Down => IconData::LUCIDE_ARROW_DOWN }} width="17px" /></Button> }
                     };
                     html! {
                         <li key={item.label} class="flex items-center gap-2 py-1.5 text-sm">
                             <span class="w-6 text-center text-xs tabular-nums text-muted">{index + 1}</span>
-                            <label class="flex min-w-0 flex-1 cursor-theme-pointer items-center gap-3 py-2"><Icon data={item.icon} width="18px" height="18px" /><span class="flex-1">{item.label}</span><input type="checkbox" class="size-5 accent-[var(--color-brand-action)]" checked={checked} disabled={required} {onchange} aria-label={format!("Show {} in drawer", item.label)} /></label>
+                            <label class="flex min-w-0 flex-1 cursor-theme-pointer items-center gap-3 py-2"><Icon data={item.icon} width="18px" height="18px" /><span class="flex-1">{item.label}</span><Checkbox class="size-5 accent-[var(--color-brand-action)]" checked={checked} disabled={required} on_change={onchange} label={format!("Show {} in drawer", item.label)} /></label>
                             {move_button(Movement::Up)}{move_button(Movement::Down)}
                         </li>
                     }

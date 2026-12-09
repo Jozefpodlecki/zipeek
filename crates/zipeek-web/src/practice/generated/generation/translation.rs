@@ -1,4 +1,4 @@
-use super::error::GenerationTrace;
+use zipeek_application::practice::GenerationTrace;
 use zipeek_ai_protocol::{generation_messages_for_vocabulary, parse_sentence_for_vocabulary};
 use zipeek_exercises::translation::TranslationDirection;
 

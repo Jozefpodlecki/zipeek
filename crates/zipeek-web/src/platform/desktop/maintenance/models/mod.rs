@@ -1,10 +1,11 @@
+use zipeek_ui::typography::Typography;
 mod model_pack;
 mod model_slot;
 mod resolved_model;
 
 use yew::prelude::*;
 use zipeek_services::maintenance::ModelSlot;
-use zipeek_ui::status::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
 use crate::platform::service_hooks::{use_ai_service, use_is_desktop};
 
@@ -45,9 +46,9 @@ pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
     html! {
         <section class={container} data-model-downloads="" aria-label="Local model downloads">
             if !props.embedded {
-                <h2 class="text-lg font-semibold">{"Local models"}</h2>
+                <h2 class={Typography::SectionTitle.class()}>{"Local models"}</h2>
             }
-            <p class="text-xs text-muted">{"Model selection applies on the next service start."}</p>
+            <p class={Typography::Caption.class()}>{"Model selection applies on the next service start."}</p>
             {for props.slots.iter().copied().map(|slot| html! {
                 <ModelSlotView {slot} models={state.models.clone()} ai_status={service.status.clone()}
                     act={maintenance.act.clone()} {busy} {pending} embedded={props.embedded}
@@ -57,7 +58,7 @@ pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
                 <StatusNotice kind={StatusKind::Error} message={error.clone()} />
             }
             if pending {
-                <p role="status" class="text-sm text-muted">{"Checking your selection..."}</p>
+                <p role="status" class={Typography::BodyMuted.class()}>{"Checking your selection..."}</p>
             }
         </section>
     }

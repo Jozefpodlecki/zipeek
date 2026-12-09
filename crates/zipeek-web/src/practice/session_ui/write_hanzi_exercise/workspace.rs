@@ -1,10 +1,12 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use std::{collections::HashMap, rc::Rc};
 
 use yew::prelude::*;
 
 use crate::hanzi::HanziWriting;
 use crate::practice::WriteHanziOptions;
-use crate::practice::session_store::{AssessmentEvidence, ExerciseAssessment};
+use zipeek_pedagogy::learning::assessment::{AssessmentEvidence, ExerciseAssessment};
 
 use super::loader::{PreparedWritingWord, WordPreparation, use_writing_word};
 use super::progress::{CharacterPosition, CharacterProgress};
@@ -40,8 +42,7 @@ pub fn write_hanzi_exercise(props: &WriteHanziExerciseProps) -> Html {
         WordPreparation::Failed(error) => html! {
             <div class="space-y-3" role="alert">
                 <p>{error}</p>
-                <button type="button" data-action="retry-writing-vocabulary" onclick={loaded.retry}
-                    class="min-h-11 rounded-lg border border-line px-4 font-semibold">{"Retry loading vocabulary"}</button>
+                <Button on_click={loaded.retry} class="min-h-11 rounded-lg border border-line px-4 font-semibold" data={DataAttributes::default().with("data-action", "retry-writing-vocabulary")}>{"Retry loading vocabulary"}</Button>
             </div>
         },
         WordPreparation::Ready(prepared) => html! {

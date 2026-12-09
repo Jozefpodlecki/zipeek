@@ -4,11 +4,11 @@ use crate::shared::notifications::Revision;
 use crate::shared::notifications::use_notification_bus;
 
 mod monitor;
-mod probe;
+use zipeek_services::monitoring as probe;
 mod state;
 
 use monitor::use_service_handle;
-pub use probe::with_timeout;
+pub use zipeek_services::monitoring::with_timeout;
 use yew::prelude::*;
 use zipeek_services::process::ServiceStatus;
 

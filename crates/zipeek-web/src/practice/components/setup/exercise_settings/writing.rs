@@ -2,7 +2,7 @@ use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
     PanelMarker, RadioMarker, SwitchMarker,
 };
-use crate::practice::options::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
+use zipeek_application::practice::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};

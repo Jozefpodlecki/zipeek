@@ -1,17 +1,19 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
 use crate::practice::session_ui::sentence_presentation::SentenceActions;
 use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedSentencePrompt;
 use std::{ops::Deref, rc::Rc};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_exercises::sentence_builder::{
     self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
 };
 
-use crate::practice::options::SentenceBuilderOptions;
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_application::practice::SentenceBuilderOptions;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::practice::session_ui::feedback::ExerciseFeedback;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -160,7 +162,7 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
                 if verdict == Verdict::Incorrect && props.options.retry_incorrect {
                     <ExerciseFeedback verdict={FeedbackVerdict::Incorrect}>
                         <p class="text-sm text-ink">{"Try another order"}</p>
-                        <button type="button" onclick={retry} title="Try again" aria-label="Try again" class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-surface"><Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" /></button>
+                        <IconButton on_click={retry} title="Try again" label="Try again" class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-surface" icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
                     </ExerciseFeedback>
                 } else {
                     <ExerciseReview
@@ -174,7 +176,7 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
                                 <p lang="zh-CN">{solution}</p>
                             }
                         }
-                        <p class="text-sm text-muted">{prompt.explanation}</p>
+                        <p class={Typography::BodyMuted.class()}>{prompt.explanation}</p>
                     </ExerciseReview>
                 }
             }

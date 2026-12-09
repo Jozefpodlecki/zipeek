@@ -1,3 +1,6 @@
+use zipeek_ui::input::{FieldStyle, TextField, TextFieldKind};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::feedback::LoadingState;
 mod member_browser;
 mod member_row;
 mod resource;
@@ -8,7 +11,7 @@ use crate::app::Route;
 use crate::courses::{MaterialPresentation, use_material_repository};
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::{Revision, use_notification_bus};
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState, Spinner};
+use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use crate::statistics::use_material_progress;
 use member_browser::MemberBrowser;
 use resource::{CollectionResource, use_collection_resource};
@@ -63,7 +66,7 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
     };
     let content = match collections {
         CollectionResource::Loading => html! {
-            <div class="grid place-items-center p-6" role="status" aria-label="Loading acquired collections"><Spinner /></div>
+            <LoadingState class="grid place-items-center p-6" label="Loading acquired collections" />
         },
         CollectionResource::Failed(error) => html! {
             <ErrorState error={ErrorPresentation {
@@ -94,8 +97,14 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                             <label class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3">
                                 <Icon data={IconData::LUCIDE_SEARCH} width="17px" height="17px" />
                                 <span class="sr-only">{"Search collections"}</span>
-                                <input type="search" maxlength="128" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
-                                    placeholder="Search collections" value={(*search).clone()} oninput={on_search} />
+                                <TextField
+                                    maxlength="128"
+                                    style={FieldStyle::SearchInline}
+                                    placeholder="Search collections"
+                                    value={(*search).clone()}
+                                    on_input={on_search}
+                                    kind={TextFieldKind::Search}
+                                />
                             </label>
                             <span class="text-xs text-muted tabular-nums">{format!("{} / {} sets", filtered.len(), sets.len())}</span>
                             <Link<Route> to={Route::Courses} classes="text-sm text-accent hover:underline">{"Browse Courses"}</Link<Route>>
@@ -125,7 +134,7 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
     html! {
         <section class="space-y-3" data-component="profile-acquired-collections" data-material-kind={presentation.collection}>
             if props.kind == AcquisitionKind::Vocabulary {
-                <h2 class="text-lg font-semibold">{"Acquired word sets"}</h2>
+                <h2 class={Typography::SectionTitle.class()}>{"Acquired word sets"}</h2>
             }
             {content}
         </section>

@@ -3,7 +3,7 @@ use std::{rc::Rc, string::FromUtf8Error};
 
 use serde_json::{Map, Value};
 
-use crate::platform::database::queries::{Database, DbError};
+use zipeek_services::dictionary::{Database, DbError};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TablePageSize {

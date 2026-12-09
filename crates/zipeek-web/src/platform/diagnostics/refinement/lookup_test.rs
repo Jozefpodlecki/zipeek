@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::TextField;
+use zipeek_ui::button::Button;
 use super::{BUTTON, FIELD, field_change};
 use crate::platform::{
     performance_clock::use_performance_clock, service_hooks::use_refinement_service,
@@ -72,15 +76,21 @@ pub fn lookup_test(props: &Props) -> Html {
     html! {
         <div class="space-y-2 border-t border-line pt-3">
             <label class="block text-xs text-muted">{"Functional lookup test"}</label>
-            <div class="flex flex-wrap gap-2">
-                <input class={FIELD} aria-label="Provider lookup query" value={(*query).clone()} oninput={field_change(query.clone())} disabled={busy} />
-                <button type="button" class={BUTTON} onclick={lookup.clone()} disabled={!props.enabled || !valid || busy}>
+            <div class={FlowStyle::WrappingRow.class()}>
+                <TextField
+                    class={FIELD}
+                    label="Provider lookup query"
+                    value={(*query).clone()}
+                    on_input={field_change(query.clone())}
+                    disabled={busy}
+                />
+                <Button class={BUTTON} on_click={lookup.clone()} disabled={!props.enabled || !valid || busy}>
                     <Icon data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_SEARCH }} width="16" height="16" class={classes!(busy.then_some("motion-safe:animate-spin"))} />
                     {if busy { "Checking" } else { "Test lookup" }}
-                </button>
+                </Button>
             </div>
             {match &*state {
-                TestState::NotChecked => html! { <p class="text-xs text-muted">{"Not tested. No automatic external requests."}</p> },
+                TestState::NotChecked => html! { <p class={Typography::Caption.class()}>{"Not tested. No automatic external requests."}</p> },
                 TestState::Checking(query) => html! { <p role="status" class="text-sm">{format!("Looking up {query}…")}</p> },
                 TestState::Failed { query, error } => html! { <InlineError message="Provider lookup failed" code="PROVIDER_LOOKUP" details={format!("{query}: {error}")} on_retry={Some(lookup.clone())} /> },
                 TestState::Finished { evidence, elapsed_ms } => {
@@ -95,14 +105,14 @@ pub fn lookup_test(props: &Props) -> Html {
                                 <Icon data={if evidence.entries.is_empty() { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_CHECK_CIRCLE }} width="16" height="16" />
                                 {format!("{} · {} records · {elapsed_ms} ms", evidence.query, evidence.entries.len())}
                             </p>
-                            <p class="text-xs text-muted">{origin}{if evidence.truncated { " · bounded response" } else { "" }}</p>
+                            <p class={Typography::Caption.class()}>{origin}{if evidence.truncated { " · bounded response" } else { "" }}</p>
                             if evidence.entries.is_empty() { <p class="text-muted">{"Lookup succeeded, but no matching evidence was returned."}</p> }
                             <div class="max-h-64 space-y-2 overflow-auto">
                                 {for evidence.entries.iter().map(|entry| html! {
                                     <div class="border-t border-line pt-2">
                                         <p class="font-medium">{&entry.word}{" "}{entry.pinyin.as_deref().unwrap_or("")}</p>
                                         if !entry.readings.is_empty() {
-                                            <p class="text-xs text-muted">{entry.readings.iter().map(|reading| reading.pinyin.as_str()).collect::<Vec<_>>().join(" · ")}</p>
+                                            <p class={Typography::Caption.class()}>{entry.readings.iter().map(|reading| reading.pinyin.as_str()).collect::<Vec<_>>().join(" · ")}</p>
                                         }
                                         if let Some(definition) = &entry.definition_zh { <p>{definition}</p> }
                                         {for entry.senses.iter().map(|sense| html! { <p class="text-muted">{sense.glosses.join("; ")}</p> })}

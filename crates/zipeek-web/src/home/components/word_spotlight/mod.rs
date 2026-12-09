@@ -1,3 +1,5 @@
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_navigator;
 use zipeek_browser::clipboard::copy_hanzi;
@@ -232,12 +234,10 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             {spotlight_content}
             if !props.daily {
                 <div class="mt-4 flex items-center justify-center gap-3 border-t border-line pt-3" aria-label="Discovery history">
-                    <button type="button" data-discover-previous="" aria-label="Previous discovery" title="Previous discovery" disabled={!configured || state.is_loading() || !state.can_previous()} onclick={on_previous} class="grid size-9 place-items-center rounded-lg border border-line text-muted hover:text-ink disabled:opacity-35">
-                        <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                    </button>
-                    <button type="button" data-next-random-word="" data-action="refresh-spotlight-word" aria-label="Next discovery" title="Next discovery" disabled={!configured || !matches!(state.status, SpotlightStatus::Ready)} onclick={on_next} class="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-action px-3 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-40">
+                    <IconButton label="Previous discovery" title="Previous discovery" disabled={!configured || state.is_loading() || !state.can_previous()} on_click={on_previous} class="grid size-9 place-items-center rounded-lg border border-line text-muted hover:text-ink disabled:opacity-35" data={DataAttributes::default().with("data-discover-previous", "")} icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
+                    <Button label="Next discovery" title="Next discovery" disabled={!configured || !matches!(state.status, SpotlightStatus::Ready)} on_click={on_next} class="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-action px-3 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-40" data={DataAttributes::default().with("data-next-random-word", "").with("data-action", "refresh-spotlight-word")}>
                         <Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />{"Discover"}
-                    </button>
+                    </Button>
                 </div>
             }
         </section>

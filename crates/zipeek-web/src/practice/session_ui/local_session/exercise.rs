@@ -1,8 +1,7 @@
 use yew::prelude::*;
 
-use crate::practice::session_store::{
-    ExerciseConfiguration, ExerciseReadiness, PracticeSession, PracticeStep,
-};
+use zipeek_application::practice::session::{ExerciseReadiness, PracticeSession, PracticeStep};
+use zipeek_application::practice::{ExerciseConfiguration};
 use crate::practice::session_ui::preparation::PreparedExercise;
 
 use super::content::ExerciseActions;

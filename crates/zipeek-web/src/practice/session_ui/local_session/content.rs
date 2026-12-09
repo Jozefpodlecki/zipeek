@@ -4,9 +4,10 @@ use yew::prelude::*;
 use yew_router::prelude::Link;
 
 use crate::app::Route;
-use crate::practice::PracticeSession;
-use crate::practice::history::CompletionDisposition;
-use crate::practice::session_store::{ExerciseOutcome, ExerciseReadiness};
+use zipeek_application::practice::session::PracticeSession;
+use zipeek_application::practice::session::CompletionDisposition;
+use zipeek_application::practice::session::{ExerciseReadiness};
+use zipeek_pedagogy::learning::assessment::{ExerciseOutcome};
 use crate::practice::session_ui::preparation::{PreparationFailure, PreparedExercise};
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 

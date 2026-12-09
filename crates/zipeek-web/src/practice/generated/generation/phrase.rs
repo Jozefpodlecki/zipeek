@@ -7,7 +7,8 @@ use crate::dictionary::{TextReadingCandidates, resolve_segment_readings};
 use crate::platform::ai::AiRuntime;
 use crate::practice::PracticeRepository;
 
-use super::{GeneratedInstance, error::GenerationTrace};
+use super::GeneratedInstance;
+use zipeek_application::practice::GenerationTrace;
 
 fn grouped_readings(
     segments: &[String],

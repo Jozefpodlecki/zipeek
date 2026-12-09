@@ -1,5 +1,5 @@
 use std::future::Future;
-use zipeek_db::wasm::BrowserLockService;
+use zipeek_browser::storage::BrowserLockService;
 use super::super::PracticeSessionError;
 use super::PracticeSessionStore;
 

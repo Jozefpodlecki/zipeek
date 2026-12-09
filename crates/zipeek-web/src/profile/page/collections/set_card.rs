@@ -1,6 +1,7 @@
+use zipeek_ui::button::IconButton;
 use crate::courses::{MATERIAL_ACTION_CLASSES, MaterialPracticeAction, MaterialSetSummary};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_core::material::{MaterialSet, MaterialSetId};
 use zipeek_db::learning::material_progress::MaterialProgress;
 
@@ -23,10 +24,7 @@ pub fn acquired_set_card(props: &AcquiredSetCardProps) -> Html {
         <article {class} data-component="profile-material-set" data-material-set={props.set.id.to_string()}>
             <MaterialSetSummary set={props.set.clone()} progress={props.progress.clone()} />
             <div class="flex shrink-0 flex-col gap-1">
-                <button type="button" title={label} aria-label={label} aria-pressed={props.selected.to_string()}
-                    onclick={on_select} class={MATERIAL_ACTION_CLASSES}>
-                    <Icon data={if props.selected { IconData::LUCIDE_X } else { IconData::LUCIDE_EYE }} width="18px" height="18px" />
-                </button>
+                <IconButton title={label} label={label} pressed={props.selected.to_string()} on_click={on_select} class={MATERIAL_ACTION_CLASSES} icon={if props.selected { IconData::LUCIDE_X } else { IconData::LUCIDE_EYE }} width="18px" height="18px" />
                 <MaterialPracticeAction set={props.set.clone()} />
             </div>
         </article>

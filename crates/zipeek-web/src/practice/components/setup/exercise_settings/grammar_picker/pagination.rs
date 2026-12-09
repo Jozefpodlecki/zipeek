@@ -1,5 +1,6 @@
+use zipeek_ui::button::IconButton;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
 
 #[derive(Properties, PartialEq)]
@@ -26,17 +27,9 @@ pub fn grammar_pagination(props: &GrammarPaginationProps) -> Html {
     };
     html! {
         <div class="flex items-center justify-between gap-2 p-2 text-xs text-muted">
-            <button type="button" class={CONFIG_CHOICE_CLASS} aria-label="Previous page"
-                title="Previous page" onclick={props.on_previous.clone()}
-                disabled={!props.open || props.page == 0}>
-                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" height="16px" />
-            </button>
+            <IconButton class={CONFIG_CHOICE_CLASS} label="Previous page" title="Previous page" on_click={props.on_previous.clone()} disabled={!props.open || props.page == 0} icon={IconData::LUCIDE_CHEVRON_LEFT} width="16px" height="16px" />
             <span>{range}</span>
-            <button type="button" class={CONFIG_CHOICE_CLASS} aria-label="Next page"
-                title="Next page" onclick={props.on_next.clone()}
-                disabled={!props.open || end >= props.total}>
-                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" height="16px" />
-            </button>
+            <IconButton class={CONFIG_CHOICE_CLASS} label="Next page" title="Next page" on_click={props.on_next.clone()} disabled={!props.open || end >= props.total} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" height="16px" />
         </div>
     }
 }

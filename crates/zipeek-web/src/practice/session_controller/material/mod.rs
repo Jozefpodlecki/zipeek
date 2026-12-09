@@ -7,7 +7,7 @@ use crate::practice::PracticeRepository;
 use zipeek_services::database::DatabaseService;
 
 use super::{SessionLaunchError, SessionLaunchSpec};
-use crate::practice::session_store::{SentenceSnapshot, SessionVocabulary};
+use zipeek_application::practice::{SentenceSnapshot, SessionVocabulary};
 
 #[derive(Clone)]
 pub(super) struct MaterialResolver {

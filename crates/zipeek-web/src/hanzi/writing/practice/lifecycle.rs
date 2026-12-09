@@ -3,7 +3,7 @@ use super::animation::{
 };
 use super::controller::{WritingAction, WritingState};
 use crate::practice::StrokeAssistance;
-use crate::settings::HanziAnimationSpeed;
+use zipeek_application::preferences::HanziAnimationSpeed;
 use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 

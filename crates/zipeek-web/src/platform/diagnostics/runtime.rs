@@ -1,3 +1,7 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::progress::LinearProgress;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use super::runtime_identity::RuntimeIdentity;
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_is_desktop;
@@ -10,7 +14,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Navigator, Storage};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Clone, PartialEq)]
 struct RuntimeSnapshot {
@@ -140,16 +144,16 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
     html! {
         <section class="space-y-2 border-t border-line pt-3" aria-label={if props.storage { "Storage diagnostics" } else { "Runtime diagnostics" }} data-runtime-diagnostics="">
             <div class="flex items-center justify-between gap-3">
-                <h3 class="font-semibold">{if props.storage { "WebView storage" } else { "Runtime environment" }}</h3>
-                <button type="button" onclick={on_refresh} disabled={loading} title="Refresh diagnostics" aria-label="Refresh diagnostics" data-runtime-refresh="" class="inline-flex size-10 items-center justify-center rounded-md hover:bg-raised disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }} /></button>
+                <h3 class={Typography::Heading.class()}>{if props.storage { "WebView storage" } else { "Runtime environment" }}</h3>
+                <IconButton on_click={on_refresh} disabled={loading} title="Refresh diagnostics" label="Refresh diagnostics" class="inline-flex size-10 items-center justify-center rounded-md hover:bg-raised disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-runtime-refresh", "")} icon={IconData::LUCIDE_REFRESH_CW} width="18" height="18" icon_class={if loading { "animate-spin motion-reduce:animate-none" } else { "" }} />
             </div>
             if let Some(data) = &*snapshot {
                 if props.storage {
                     if let (Some(used), Some(quota)) = (data.origin_used, data.origin_quota) {
                         if quota.is_finite() && quota > 0.0 && used.is_finite() && used >= 0.0 {
                             <div class="space-y-2">
-                                <div class="flex flex-wrap items-baseline justify-between gap-2"><strong class="text-xl">{format_size(used)}</strong><span class="text-sm text-muted">{format!("{} estimated quota", format_size(quota))}</span></div>
-                                <div class="h-2 rounded-full bg-surface overflow-hidden" role="progressbar" aria-label="Estimated origin storage usage" aria-valuemin="0" aria-valuemax="100" aria-valuenow={format!("{:.1}", (used / quota * 100.0).clamp(0.0,100.0))}><div class="h-full rounded-full bg-accent" style={format!("width:{}%", (used / quota * 100.0).clamp(0.0,100.0))}/></div>
+                                <div class="flex flex-wrap items-baseline justify-between gap-2"><strong class="text-xl">{format_size(used)}</strong><span class={Typography::BodyMuted.class()}>{format!("{} estimated quota", format_size(quota))}</span></div>
+                                <LinearProgress class="h-2 rounded-full bg-surface overflow-hidden" label="Estimated origin storage usage" maximum="100" value={format!("{:.1}", (used / quota * 100.0).clamp(0.0,100.0))}><div class="h-full rounded-full bg-accent" style={format!("width:{}%", (used / quota * 100.0).clamp(0.0,100.0))}/></LinearProgress>
                             </div>
                         }
                     }
@@ -161,7 +165,7 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
                         <dt class="text-muted">{"localStorage readable"}</dt><dd>{if data.local_storage_bytes.is_some() { "Yes" } else { "Unavailable" }}</dd>
                         <dt class="text-muted">{"localStorage (approximate)"}</dt><dd>{data.local_storage_bytes.map(|bytes| format_size(bytes as f64)).unwrap_or_else(|| "Unavailable".into())}</dd>
                     </dl>
-                    <p class="text-xs text-muted">{"Origin quota and usage are browser estimates, not physical disk free space. localStorage is an approximate UTF-16 payload size and may be included in origin usage."}</p>
+                    <p class={Typography::Caption.class()}>{"Origin quota and usage are browser estimates, not physical disk free space. localStorage is an approximate UTF-16 payload size and may be included in origin usage."}</p>
                 } else {
                     <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                         <dt class="text-muted">{"Host"}</dt><dd>{data.identity.host()}</dd>
@@ -171,7 +175,7 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
                         <dt class="text-muted">{"Locale"}</dt><dd>{if data.language.is_empty() { "Unavailable" } else { &data.language }}</dd>
                         <dt class="text-muted">{"Connectivity (browser report)"}</dt><dd>{match data.online { Some(true) => "Online", Some(false) => "Offline", None => "Unavailable" }}</dd>
                     </dl>
-                    <button type="button" onclick={open_raw} data-runtime-raw="" class="text-sm text-muted underline focus-visible:outline-2 focus-visible:outline-accent">{"Raw runtime information"}</button>
+                    <Button on_click={open_raw} class="text-sm text-muted underline focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-runtime-raw", "")}>{"Raw runtime information"}</Button>
                     if *raw_open {
                         <Drawer title="Raw runtime information" on_close={close_raw}>
                             <dl class="space-y-2 text-sm">
@@ -183,7 +187,7 @@ pub fn runtime_diagnostics(props: &RuntimeDiagnosticsProps) -> Html {
                     }
                 }
             } else {
-                <p role="status" class="text-sm text-muted">{"Loading diagnostics"}</p>
+                <p role="status" class={Typography::BodyMuted.class()}>{"Loading diagnostics"}</p>
             }
         </section>
     }

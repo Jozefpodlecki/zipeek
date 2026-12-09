@@ -1,8 +1,8 @@
-use super::error::GenerationTrace;
+use zipeek_application::practice::GenerationTrace;
 use crate::courses::MaterialRepository;
 use crate::dictionary::complete_pinyin;
 use crate::practice::PracticeRepository;
-use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_application::practice::GrammarSelection;
 use std::iter::once;
 use zipeek_ai_protocol::prompts::sentence_transformation::{
     TransformationDraft, messages as transformation_messages,

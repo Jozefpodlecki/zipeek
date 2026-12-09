@@ -1,7 +1,7 @@
 use std::future::Future;
 use thiserror::Error;
 use web_sys::{EventTarget, Navigator};
-use zipeek_db::wasm::{BrowserLockError, BrowserLockService, LockManager};
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager};
 
 pub const APP_STORAGE_SESSION: &str = "zipeek-app-storage-session";
 const APP_STORAGE_GATE: &str = "zipeek-app-storage-gate";

@@ -1,3 +1,5 @@
+use zipeek_ui::navigation::TabButton;
+use zipeek_ui::button::IconButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -32,29 +34,22 @@ pub fn query_tabs(props: &QueryTabsProps) -> Html {
                         "flex", "shrink-0", "items-center", "rounded-md",
                         if active { "bg-accent-soft" } else { "hover:bg-surface" }
                     )}>
-                        <button type="button" role="tab" aria-selected={active.to_string()} onclick={select}
-                            class="flex min-h-9 items-center gap-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent">
+                        <TabButton selected={active} on_select={select} class="flex min-h-9 items-center gap-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent">
                             <Icon data={IconData::LUCIDE_FILE_CODE} width="16" height="16" />
                             {format!("Query {id}")}
                             {if matches!(&tab.result, Some(QueryResult::Running)) {
                                 html! { <Icon data={IconData::LUCIDE_REFRESH_CW} width="13" height="13" class="animate-spin motion-reduce:animate-none" /> }
                             } else { Html::default() }}
-                        </button>
+                        </TabButton>
                         {if props.tabs.len() > 1 {
                             html! {
-                                <button type="button" aria-label={format!("Close Query {id}")} onclick={close}
-                                    class="flex size-8 items-center justify-center rounded-md text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent">
-                                    <Icon data={IconData::LUCIDE_X} width="14" height="14" />
-                                </button>
+                                <IconButton label={format!("Close Query {id}")} on_click={close} class="flex size-8 items-center justify-center rounded-md text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_X} width="14" height="14" />
                             }
                         } else { Html::default() }}
                     </div>
                 }
             })}
-            <button type="button" onclick={on_new} aria-label="New SQL query tab" title="New query"
-                class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent">
-                <Icon data={IconData::LUCIDE_PLUS} width="17" height="17" />
-            </button>
+            <IconButton on_click={on_new} label="New SQL query tab" title="New query" class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_PLUS} width="17" height="17" />
         </div>
     }
 }

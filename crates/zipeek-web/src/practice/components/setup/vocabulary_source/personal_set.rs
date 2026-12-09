@@ -1,3 +1,5 @@
+use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::attributes::DataAttributes;
 use crate::word_sets::{MIN_PRACTICE_WORDS, UserWordSet};
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
@@ -24,12 +26,11 @@ pub fn personal_word_set_selector(props: &PersonalWordSetSelectorProps) -> Html 
     html! {
         <label class="flex flex-col gap-2 text-sm font-semibold" data-component="practice-personal-word-set-selector">
             {"Selected Word Set"}
-            <select
-                data-vocabulary-set=""
-                data-action="select-personal-word-set"
+            <SelectField
                 value={props.selected_reference.clone()}
-                onchange={on_saved}
-                class="min-h-11 rounded-lg border border-line bg-raised px-3"
+                on_change={on_saved}
+                style={FieldStyle::RaisedSelect}
+                data={DataAttributes::default().with("data-vocabulary-set", "").with("data-action", "select-personal-word-set")}
             >
                 {for props.personal_sets.iter().map(|set| html! {
                     <option
@@ -41,7 +42,7 @@ pub fn personal_word_set_selector(props: &PersonalWordSetSelectorProps) -> Html 
                             if set.word_ids.len() < MIN_PRACTICE_WORDS { " - needs 10" } else { "" })}
                     </option>
                 })}
-            </select>
+            </SelectField>
             <span class="text-xs font-normal text-muted">
                 {format!("This set is the entire vocabulary source. HSK filters do not apply. Practice requires at least {} distinct saved words.", MIN_PRACTICE_WORDS)}
             </span>

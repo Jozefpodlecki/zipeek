@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
 use crate::practice::session_ui::{
     feedback::{AnswerState, ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
@@ -18,7 +20,7 @@ pub struct DialogueResponseProps {
 
 #[function_component(DialogueResponseView)]
 pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let speech = use_speech_service();
     let selected = use_state(|| None::<usize>);
     let verdict = use_state(|| None::<bool>);
@@ -82,11 +84,11 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                     <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-raised border border-line"><Icon data={IconData::LUCIDE_USER} width="24" height="24" /></span>
                     <div class="min-w-0 rounded-2xl rounded-tl-sm border border-line bg-surface p-3 space-y-1">
                         <div class="flex items-start gap-2">
-                            <button type="button" title="Play utterance" aria-label="Play utterance" class="shrink-0 text-accent" onclick={on_play}><Icon data={IconData::LUCIDE_VOLUME_2} width="24" height="24" /></button>
+                            <IconButton title="Play utterance" label="Play utterance" class="shrink-0 text-accent" on_click={on_play} icon={IconData::LUCIDE_VOLUME_2} width="24" height="24" />
                             <p class={classes!(typography.tile(), "break-words")} lang="zh-Hans">{&props.content.speaker_text}</p>
                         </div>
                         if props.show_pinyin && !props.content.speaker_pinyin.is_empty() {
-                            <p class="text-sm text-muted" lang="zh-Latn">{&props.content.speaker_pinyin}</p>
+                            <p class={Typography::BodyMuted.class()} lang="zh-Latn">{&props.content.speaker_pinyin}</p>
                         }
                     </div>
                 </div>
@@ -116,16 +118,16 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                 if let Some(result) = *verdict {
                     <ExerciseReview verdict={if result { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} {on_continue}>
                         <div class="flex items-center gap-2">
-                            <button type="button" title="Play correct reply" aria-label="Play correct reply" onclick={on_play_reply} class="text-accent"><Icon data={IconData::LUCIDE_VOLUME_2} width="20" height="20" /></button>
+                            <IconButton title="Play correct reply" label="Play correct reply" on_click={on_play_reply} class="text-accent" icon={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
                             <p lang="zh-Hans">{&props.content.choices[correct]}</p>
                         </div>
                         <p>{&props.content.correct_translation}</p>
-                        <p class="text-sm text-muted">{&props.content.explanation}</p>
+                        <p class={Typography::BodyMuted.class()}>{&props.content.explanation}</p>
                     </ExerciseReview>
                 } else {
                     <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={selected.is_none()} />
                 }
-                if let Some(error) = &*audio_error { <p role="alert" class="text-sm text-muted">{error}</p> }
+                if let Some(error) = &*audio_error { <p role="alert" class={Typography::BodyMuted.class()}>{error}</p> }
             </ExerciseSurface>
         </div>
     }

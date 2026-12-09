@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -16,17 +19,17 @@ pub fn image_review(props: &ImageReviewProps) -> Html {
             class="rounded-xl border border-line p-4 space-y-3"
         >
             <p
-                class="text-sm font-semibold"
+                class={Typography::SmallHeading.class()}
             >
                 {"Review this generated image"}
             </p>
             <p
-                class="text-sm text-muted"
+                class={Typography::BodyMuted.class()}
             >
                 {"Does it clearly show the requested subject(s)? If not, generate another image. The question cannot be answered until you approve the picture."}
             </p>
             <p
-                class="text-xs text-muted"
+                class={Typography::Caption.class()}
             >
                 {&props.prompt}
             </p>
@@ -41,15 +44,9 @@ pub fn image_review(props: &ImageReviewProps) -> Html {
                     role="status"
                 >{"Loading generated image…"}</p>
             }
-            <button
-                data-image-review-approve="true"
-                type="button"
-                disabled={!props.image_loaded || props.image_failed}
-                onclick={props.on_approve.clone()}
-                class="rounded-lg bg-brand-action px-4 py-2 text-white disabled:opacity-50"
-            >
+            <Button disabled={!props.image_loaded || props.image_failed} on_click={props.on_approve.clone()} class="rounded-lg bg-brand-action px-4 py-2 text-white disabled:opacity-50" data={DataAttributes::default().with("data-image-review-approve", "true")}>
                 {"Approve image and start"}
-            </button>
+            </Button>
         </div>
     }
 }

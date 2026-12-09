@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use std::rc::Rc;
 
 use crate::practice::session_ui::instruction::InstructionIcon;
@@ -6,8 +7,8 @@ use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use crate::practice::options::AudioPreference;
-use crate::practice::options::CharacterBuilderOptions;
+use zipeek_application::practice::AudioPreference;
+use zipeek_application::practice::CharacterBuilderOptions;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -79,7 +80,7 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
     html! {
         <div class={element_classes_1} data-exercise="character-builder" data-auto-check={props.options.automatic_check.to_string()}>
             <ExerciseSurface icon={InstructionIcon::Exercise("character-builder")} instruction="">
-            <h2 class="text-3xl font-bold">{concise_prompt_meaning(&props.word).unwrap_or_default()}</h2>
+            <h2 class={Typography::PageTitle.class()}>{concise_prompt_meaning(&props.word).unwrap_or_default()}</h2>
             <SelectedCharacters
                 state={state.clone()} bank={bank.clone()} word={props.word.clone()} words={props.words.clone()}
                 dragged_tile={dragged_tile} pointer_drag={pointer_drag} suppress_click={suppress_click}

@@ -1,3 +1,5 @@
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlDialogElement, HtmlElement};
@@ -87,25 +89,12 @@ pub fn session_exit_dialog(props: &SessionExitDialogProps) -> Html {
             <header class="mb-4 flex items-center gap-2">
                 <Icon data={IconData::LUCIDE_LOG_OUT} width="22px" height="22px" />
                 <h2 class="flex-1 text-lg font-semibold">{"Leave practice?"}</h2>
-                <button ref={cancel} type="button" onclick={on_cancel} title="Cancel" aria-label="Cancel"
-                    class="grid size-9 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent">
-                    <Icon data={IconData::LUCIDE_X} width="19px" height="19px" />
-                </button>
+                <IconButton node_ref={cancel} on_click={on_cancel} title="Cancel" label="Cancel" class="grid size-9 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_X} width="19px" height="19px" />
             </header>
             <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick={save} title="Save and leave; resume later" aria-label="Save and leave; resume later"
-                    data-practice-leave="" class="grid min-h-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent">
-                    <Icon data={IconData::LUCIDE_SAVE} width="24px" height="24px" />
-                </button>
-                <button type="button" onclick={finish} title={finish_label} aria-label={finish_label}
-                    disabled={!props.can_finish} data-practice-finish-endless="" class={action}>
-                    <Icon data={IconData::LUCIDE_SQUARE} width="24px" height="24px" />
-                </button>
-                <button type="button" onclick={discard} title="Discard unfinished session; completed learning history is kept" aria-label="Discard unfinished session; completed learning history is kept"
-                    data-practice-discard=""
-                    class={classes!(action, "text-danger")}>
-                    <Icon data={IconData::LUCIDE_TRASH_2} width="24px" height="24px" />
-                </button>
+                <IconButton on_click={save} title="Save and leave; resume later" label="Save and leave; resume later" class="grid min-h-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-practice-leave", "")} icon={IconData::LUCIDE_SAVE} width="24px" height="24px" />
+                <IconButton on_click={finish} title={finish_label} label={finish_label} disabled={!props.can_finish} class={action} data={DataAttributes::default().with("data-practice-finish-endless", "")} icon={IconData::LUCIDE_SQUARE} width="24px" height="24px" />
+                <IconButton on_click={discard} title="Discard unfinished session; completed learning history is kept" label="Discard unfinished session; completed learning history is kept" class={classes!(action, "text-danger")} data={DataAttributes::default().with("data-practice-discard", "")} icon={IconData::LUCIDE_TRASH_2} width="24px" height="24px" />
             </div>
         </dialog>
     };

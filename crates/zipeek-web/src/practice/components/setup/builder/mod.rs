@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::TabButton;
 use crate::practice::components::descriptor::{EXERCISES, ExerciseCategory};
 use yew_icons::{Icon, IconData};
 mod exercise_selector;
@@ -41,15 +43,14 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
                             {for EXERCISES.iter().filter(|entry| entry.category == category && props.draft.has_exercise(entry.id)).map(|entry| {
                                 let tab = entry.tab; let selected = props.active_tab == tab;
                                 let on_tab = props.on_tab.clone(); let onclick = Callback::from(move |_: MouseEvent| on_tab.emit(tab));
-                                html! { <button key={tab} type="button" role="tab" aria-selected={selected.to_string()} data-practice-config-tab={tab}
-                                    class={CONFIG_NAV_ITEM_CLASS} {onclick}>
+                                html! { <TabButton key={tab} selected={selected} class={CONFIG_NAV_ITEM_CLASS} on_select={onclick} data={DataAttributes::default().with("data-practice-config-tab", tab)}>
                                     <Icon data={entry.icon} width="16px" height="16px" /> <span>{entry.title}</span>
-                                </button> }
+                                </TabButton> }
                             })}
                         </div>
                     })}
                     if cfg!(debug_assertions) && props.draft.has_exercise("test-exercise") {
-                        <button type="button" role="tab" aria-selected={(props.active_tab == "test-exercise").to_string()} data-practice-config-tab="test-exercise" class={CONFIG_NAV_ITEM_CLASS} onclick={props.on_tab.reform(|_: MouseEvent| "test-exercise")}><Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />{"Test Exercise"}</button>
+                        <TabButton selected={(props.active_tab == "test-exercise")} class={CONFIG_NAV_ITEM_CLASS} on_select={props.on_tab.reform(|_: MouseEvent| "test-exercise")} data={DataAttributes::default().with("data-practice-config-tab", "test-exercise")}><Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />{"Test Exercise"}</TabButton>
                     }
                 </div>
             </nav>

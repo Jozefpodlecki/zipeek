@@ -1,3 +1,4 @@
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
 use crate::platform::browser::{use_browser_navigator, use_browser_window};
 use std::rc::Rc;
 
@@ -266,9 +267,9 @@ pub fn cell_overlay(props: &CellOverlayProps) -> Html {
             html! {
                 <div role="group" aria-label="Cell actions" {onkeydown} style={format!("left:{x}px;top:{y}px")}
                     class="fixed z-[112] flex w-48 flex-col gap-1 rounded-lg border border-line bg-raised p-1.5 shadow-xl text-xs">
-                    <button type="button" ref={first.clone()} onclick={copy_cell} class="flex items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_COPY} width="14" height="14" />{"Copy cell"}</button>
-                    <button type="button" onclick={copy_row} class="flex items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_COPY} width="14" height="14" />{"Copy row as JSON"}</button>
-                    <button type="button" onclick={inspect} class="flex items-center gap-2 rounded-md px-2 py-2 text-left hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"><Icon data={IconData::LUCIDE_SEARCH} width="14" height="14" />{"Inspect value"}</button>
+                    <Button node_ref={first.clone()} on_click={copy_cell} variant={ButtonVariant::MenuAction}><Icon data={IconData::LUCIDE_COPY} width="14" height="14" />{"Copy cell"}</Button>
+                    <Button on_click={copy_row} variant={ButtonVariant::MenuAction}><Icon data={IconData::LUCIDE_COPY} width="14" height="14" />{"Copy row as JSON"}</Button>
+                    <Button on_click={inspect} variant={ButtonVariant::MenuAction}><Icon data={IconData::LUCIDE_SEARCH} width="14" height="14" />{"Inspect value"}</Button>
                 </div>
             }
         }
@@ -276,8 +277,8 @@ pub fn cell_overlay(props: &CellOverlayProps) -> Html {
             <section role="dialog" aria-label="Full cell value" {onkeydown} class="fixed left-1/2 top-1/2 z-[112] w-[min(44rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line bg-raised p-4 shadow-xl">
                 <div class="flex items-center gap-2">
                     <strong class="min-w-0 flex-1 truncate text-sm">{&cell.column}</strong>
-                    <button type="button" onclick={copy_cell} title="Copy value" aria-label="Copy value" class="grid size-8 place-items-center rounded-md border border-line hover:bg-accent-soft"><Icon data={IconData::LUCIDE_COPY} width="15" height="15" /></button>
-                    <button type="button" ref={first.clone()} onclick={close.clone()} title="Close inspector" aria-label="Close inspector" class="grid size-8 place-items-center rounded-md border border-line hover:bg-accent-soft"><Icon data={IconData::LUCIDE_X} width="15" height="15" /></button>
+                    <IconButton on_click={copy_cell} title="Copy value" label="Copy value" class="grid size-8 place-items-center rounded-md border border-line hover:bg-accent-soft" icon={IconData::LUCIDE_COPY} width="15" height="15" />
+                    <IconButton node_ref={first.clone()} on_click={close.clone()} title="Close inspector" label="Close inspector" class="grid size-8 place-items-center rounded-md border border-line hover:bg-accent-soft" icon={IconData::LUCIDE_X} width="15" height="15" />
                 </div>
                 <pre class="mt-3 max-h-[60vh] overflow-auto whitespace-pre-wrap break-all text-xs select-text">{cell.value()}</pre>
             </section>

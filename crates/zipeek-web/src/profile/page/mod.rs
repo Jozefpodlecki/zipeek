@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 mod acquisition_backup;
 mod collections;
 mod drawer;
@@ -203,7 +204,7 @@ pub fn profile_page() -> Html {
             class="mx-auto flex w-full max-w-7xl flex-col gap-5 py-4"
         >
             <header>
-                <h1 class="text-2xl font-bold">{"Profile"}</h1>
+                <h1 class={Typography::PageTitleCompact.class()}>{"Profile"}</h1>
             </header>
             <div
                 role="tablist"

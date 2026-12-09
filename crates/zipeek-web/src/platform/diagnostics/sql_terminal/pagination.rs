@@ -1,6 +1,9 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::SelectField;
+use zipeek_ui::button::IconButton;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use crate::platform::diagnostics::TablePageSize;
 
@@ -43,13 +46,19 @@ pub fn pagination(props: &PaginationProps) -> Html {
     };
     html! {
         <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs text-muted" data-debug-pagination="">
-            <select aria-label="Records per page" title="Records per page" data-debug-page-size=""
-                disabled={props.busy} onchange={on_size} value={props.size.rows().to_string()}
-                class="h-8 rounded-md border border-line bg-surface px-2 focus-visible:outline-2 focus-visible:outline-accent">
+            <SelectField
+                label="Records per page"
+                title="Records per page"
+                disabled={props.busy}
+                on_change={on_size}
+                value={props.size.rows().to_string()}
+                class="h-8 rounded-md border border-line bg-surface px-2 focus-visible:outline-2 focus-visible:outline-accent"
+                data={DataAttributes::default().with("data-debug-page-size", "")}
+            >
                 {for TablePageSize::ALL.into_iter().map(|size| html! {
                     <option value={size.rows().to_string()} selected={props.size == size}>{size.rows()}</option>
                 })}
-            </select>
+            </SelectField>
             <span role="status" data-debug-table-page="">{range}</span>
             <div class="flex items-center gap-1">
                 {props.children.clone()}
@@ -62,10 +71,7 @@ pub fn pagination(props: &PaginationProps) -> Html {
                     let on_page = props.on_page.clone();
                     let onclick = Callback::from(move |_: MouseEvent| on_page.emit(page));
                     html! {
-                        <button type="button" {onclick} aria-label={label} title={label} disabled={disabled || props.busy}
-                            class="inline-flex size-8 items-center justify-center rounded-md border border-line disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent">
-                            <Icon data={icon} width="16" height="16" />
-                        </button>
+                        <IconButton on_click={onclick} label={label} title={label} disabled={disabled || props.busy} class="inline-flex size-8 items-center justify-center rounded-md border border-line disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent" icon={icon} width="16" height="16" />
                     }
                 })}
             </div>

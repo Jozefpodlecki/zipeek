@@ -5,7 +5,7 @@ use super::{
     multiple_choice::MultipleChoice,
     state::{QuizInteractionAction, QuizInteractionState},
 };
-use crate::practice::session_store::ExerciseAssessment;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
 use crate::practice::session_ui::surface::ExerciseSurfaceSize;

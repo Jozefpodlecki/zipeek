@@ -1,5 +1,5 @@
 use crate::platform::service_hooks::use_database_service;
-use crate::practice::session_store::inventory::PracticeSessionInventory;
+use zipeek_application::practice::session::PracticeSessionInventory;
 use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
 use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;

@@ -1,7 +1,7 @@
 use super::failure::DatabaseFailure;
-use crate::platform::database::queries::Database;
-use crate::platform::database::queries::DatabaseInfo;
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::Database;
+use zipeek_services::dictionary::DatabaseInfo;
+use zipeek_services::dictionary::DbError;
 use std::{cell::RefCell, rc::Rc};
 use yew::Callback;
 

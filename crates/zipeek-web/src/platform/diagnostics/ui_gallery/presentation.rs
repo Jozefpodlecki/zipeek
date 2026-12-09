@@ -1,0 +1,30 @@
+use zipeek_ui::layout::{DisclosurePanel, FlowStyle, Panel, PanelStyle};
+use zipeek_ui::typography::Typography;
+use yew::prelude::*;
+use zipeek_ui::display::{Badge, DataTable, MetricCard, TableStyle};
+use zipeek_ui::feedback::{EmptyState, LoadingState, StatusKind, StatusNotice};
+use zipeek_ui::progress::{LinearProgress, OutcomeProgress, SegmentState};
+
+#[function_component(PresentationExamples)]
+pub fn presentation_examples() -> Html {
+    html! {
+        <Panel style={PanelStyle::Standard}>
+            <h4 class={Typography::Heading.class()}>{"Feedback and data presentation"}</h4>
+            <div class={FlowStyle::WrappingRow.class()}><Badge>{"HSK 3"}</Badge><Badge>{"Noun"}</Badge></div>
+            <div class="grid grid-cols-2 gap-3"><MetricCard label="Completed" value="24" /><MetricCard label="Remaining" value="12" /></div>
+            <StatusNotice kind={StatusKind::Success} title="Example completed" message="This is a local presentation example." />
+            <StatusNotice kind={StatusKind::Error} message="Example error state" />
+            <LoadingState label="Example loading" inline=true />
+            <LinearProgress label="Example progress" value="65" class="h-2 overflow-hidden rounded-full bg-raised"><div class="h-full w-[65%] bg-brand-action" /></LinearProgress>
+            <OutcomeProgress label="Example outcomes" item_label="Round" segments={vec![SegmentState::Matched, SegmentState::Assisted, SegmentState::Failed, SegmentState::Pending]} />
+            <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer text-sm font-semibold" summary={html! { {"Example data table"} }}>
+                <DataTable style={TableStyle::Standard}>
+                    <caption class="sr-only">{"Example progress data"}</caption>
+                    <thead><tr><th scope="col">{"Activity"}</th><th scope="col">{"Count"}</th></tr></thead>
+                    <tbody><tr><th scope="row">{"Practice"}</th><td>{24}</td></tr><tr><th scope="row">{"Games"}</th><td>{12}</td></tr></tbody>
+                </DataTable>
+            </DisclosurePanel>
+            <EmptyState title="No matching items" message="An empty result is distinct from a failure." />
+        </Panel>
+    }
+}

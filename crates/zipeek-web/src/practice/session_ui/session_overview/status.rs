@@ -1,8 +1,7 @@
 use yew_icons::IconData;
 
-use crate::practice::session_store::{
-    ExerciseOutcome, ExerciseReadiness, ExerciseVerdict, PracticeStep,
-};
+use zipeek_application::practice::session::{ExerciseReadiness, PracticeStep};
+use zipeek_pedagogy::learning::assessment::{ExerciseOutcome, ExerciseVerdict};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum StepStatus {

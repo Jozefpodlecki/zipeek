@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashMap};
 use zipeek_core::{Word, WordId};
 
 use crate::dictionary::WordQueryService;
-use crate::practice::filter_source as practice_filter_source;
+use zipeek_application::practice::decode_vocabulary_filter;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageSource {
@@ -76,7 +76,7 @@ impl ImageSource {
                 .await
                 .map_err(|error| error.to_string()),
             Self::Filters(encoded) => {
-                let filters = practice_filter_source::decode(encoded)?;
+                let filters = decode_vocabulary_filter(encoded)?;
                 practice
                     .practice_eligible_words_for_filters(&filters, 128)
                     .await

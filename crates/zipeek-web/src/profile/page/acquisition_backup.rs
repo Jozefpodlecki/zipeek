@@ -1,7 +1,11 @@
+use zipeek_ui::layout::{ActionToolbar, PanelStyle};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::input::TextArea;
 use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::{use_notification_bus, use_notification_service};
-use crate::shared::ui::Spinner;
+use zipeek_ui::feedback::Spinner;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
@@ -104,17 +108,23 @@ pub fn acquisition_backup_panel() -> Html {
     };
     let pending = state.pending.is_some();
     html! {
-        <section class="space-y-3 rounded-xl border border-line bg-surface p-4" data-component="acquisition-backup">
-            <h2 class="text-lg font-semibold">{"Acquired collections"}</h2>
-            <p class="text-sm text-muted">{"Copy the ownership backup or paste one to merge acquired sets. Learning history and existing collections are unchanged."}</p>
-            <textarea aria-label="Acquired collection backup JSON" rows="6" maxlength="131072"
+        <section class={PanelStyle::Surface.class()} data-component="acquisition-backup">
+            <h2 class={Typography::SectionTitle.class()}>{"Acquired collections"}</h2>
+            <p class={Typography::BodyMuted.class()}>{"Copy the ownership backup or paste one to merge acquired sets. Learning history and existing collections are unchanged."}</p>
+            <TextArea
+                label="Acquired collection backup JSON"
+                rows="6"
+                maxlength="131072"
                 class="w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-sm text-ink"
-                value={state.text.clone()} disabled={pending} {oninput} />
-            <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised disabled:opacity-50" onclick={export} disabled={pending}>{"Generate backup"}</button>
-                <button type="button" class="rounded-lg bg-brand-action px-3 py-2 text-sm text-white disabled:opacity-50" onclick={merge} disabled={pending || state.text.trim().is_empty()}>{"Merge acquired sets"}</button>
+                value={state.text.clone()}
+                disabled={pending}
+                on_input={oninput}
+            />
+            <ActionToolbar>
+                <Button variant={ButtonVariant::CompactSecondary} on_click={export} disabled={pending}>{"Generate backup"}</Button>
+                <Button variant={ButtonVariant::CompactPrimary} on_click={merge} disabled={pending || state.text.trim().is_empty()}>{"Merge acquired sets"}</Button>
                 if pending { <Spinner /> }
-            </div>
+            </ActionToolbar>
         </section>
     }
 }

@@ -1,3 +1,7 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::Checkbox;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::{use_database_status, use_dictionary};
 use crate::settings::use_preferences_service;
@@ -116,8 +120,7 @@ pub fn onboarding_form(props: &Props) -> Html {
                             },
                         );
                         html! {
-                            <button key={preset.key()} type="button" data-onboarding-theme={preset.key()}
-                                aria-pressed={chosen.to_string()} disabled={*saving} {onclick} class={tile_classes}>
+                            <Button key={preset.key()} pressed={chosen.to_string()} disabled={*saving} on_click={onclick} class={tile_classes} data={DataAttributes::default().with("data-onboarding-theme", preset.key())}>
                                 <img src={format!("backgrounds/{}", preset.background())} alt="" loading="lazy" class="aspect-[2.4/1] w-full rounded-lg object-cover" />
                                 <span class="flex min-h-8 items-center justify-between gap-1 px-1 text-xs font-medium sm:text-sm">
                                     <span class="flex min-w-0 items-center gap-1">
@@ -127,18 +130,24 @@ pub fn onboarding_form(props: &Props) -> Html {
                                     </span>
                                     if chosen { <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /> }
                                 </span>
-                            </button>
+                            </Button>
                         }
                     })}
                 </div>
                 <label class="flex cursor-theme-pointer items-center justify-between gap-4 border-t border-white/20 pt-4">
                     <span class="flex min-w-0 flex-col gap-1">
-                        <span class="font-semibold">{"Track my learning"}</span>
+                        <span class={Typography::Heading.class()}>{"Track my learning"}</span>
                         <span class="text-sm leading-relaxed text-white/85">{"Save your progress and get personalised review recommendations. You can pause recording in Settings."}</span>
                     </span>
                     <span class="relative block h-6 w-11 shrink-0">
-                        <input type="checkbox" role="switch" data-onboarding-recording="" checked={*recording_enabled}
-                            disabled={*saving} onchange={on_recording_change} class="peer absolute inset-0 z-10 size-full cursor-theme-pointer opacity-0" />
+                        <Checkbox
+                            checked={*recording_enabled}
+                            disabled={*saving}
+                            on_change={on_recording_change}
+                            class="peer absolute inset-0 z-10 size-full cursor-theme-pointer opacity-0"
+                            data={DataAttributes::default().with("data-onboarding-recording", "")}
+                            as_switch={true}
+                        />
                         <span aria-hidden="true" class="block h-6 w-11 rounded-full border border-white/35 bg-black/40 transition-colors peer-checked:bg-emerald-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-white peer-disabled:opacity-50 motion-reduce:transition-none" />
                         <span aria-hidden="true" class="pointer-events-none absolute top-1 left-1 size-4 rounded-full bg-white transition-transform peer-checked:translate-x-5 motion-reduce:transition-none" />
                     </span>
@@ -150,10 +159,10 @@ pub fn onboarding_form(props: &Props) -> Html {
                     html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{message.clone()}</p> }
                 } else { Html::default() }}
                 <div class="flex justify-center">
-                    <button type="button" data-onboarding-finish="" disabled={*saving || !ready} onclick={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none">
+                    <Button disabled={*saving || !ready} on_click={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none" data={DataAttributes::default().with("data-onboarding-finish", "")}>
                         {if *saving { "Saving…" } else { "Start" }}
                         <span aria-hidden="true"><Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" /></span>
-                    </button>
+                    </Button>
                 </div>
             </WelcomePanel>
         </main>

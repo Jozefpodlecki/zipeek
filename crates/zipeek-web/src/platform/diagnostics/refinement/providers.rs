@@ -1,3 +1,6 @@
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use super::{BUTTON, lookup_test::LookupTest};
 use crate::platform::{
     performance_clock::use_performance_clock, service_hooks::use_refinement_service,
@@ -91,31 +94,31 @@ pub fn provider_panel(props: &Props) -> Html {
     html! {
         <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class="text-sm text-muted">{"Provider diagnostics are independent of the refinement worker."}</p>
-                <button type="button" class={BUTTON} onclick={refresh} disabled={*checking}>
+                <p class={Typography::BodyMuted.class()}>{"Provider diagnostics are independent of the refinement worker."}</p>
+                <Button class={BUTTON} on_click={refresh} disabled={*checking}>
                     <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" class={classes!((*checking).then_some("motion-safe:animate-spin"))} />
                     {if *checking { "Checking" } else { "Check availability" }}
-                </button>
+                </Button>
             </div>
             if let Some(result) = &*check {
                 {match result {
-                    Ok(message) => html! { <p role="status" class="text-sm text-muted">{message}</p> },
+                    Ok(message) => html! { <p role="status" class={Typography::BodyMuted.class()}>{message}</p> },
                     Err(error) => html! { <p role="alert" class="text-sm text-danger">{error}</p> },
                 }}
             }
             if let Some(error) = &props.error { <p role="alert" class="text-sm text-danger">{error}</p> }
-            <section class="space-y-3 rounded-xl border border-line p-4">
+            <section class={PanelStyle::Standard.class()}>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-muted">
                             <Icon data={IconData::LUCIDE_BOOK_OPEN} width="20" height="20" />
                         </span>
-                        <div><h4 class="font-medium">{"Kaikki · Wiktionary"}</h4><p class="text-xs text-muted">{kaikki}</p></div>
+                        <div><h4 class="font-medium">{"Kaikki · Wiktionary"}</h4><p class={Typography::Caption.class()}>{kaikki}</p></div>
                     </div>
-                    <button type="button" class={BUTTON} disabled={*index_busy || !can_prepare} onclick={prepare}>
+                    <Button class={BUTTON} disabled={*index_busy || !can_prepare} on_click={prepare}>
                         <Icon data={if *index_busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_DATABASE }} width="16" height="16" class={classes!((*index_busy).then_some("motion-safe:animate-spin"))} />
                         {if *index_busy { "Preparing" } else { "Prepare index" }}
-                    </button>
+                    </Button>
                 </div>
                 if let Some(result) = &*index_result {
                     {match result {
@@ -123,17 +126,17 @@ pub fn provider_panel(props: &Props) -> Html {
                         Err(error) => html! { <p role="alert" class="text-sm text-danger">{error}</p> },
                     }}
                 }
-                if !can_lookup { <p class="text-xs text-muted">{"Prepare a valid local index before testing retrieval."}</p> }
+                if !can_lookup { <p class={Typography::Caption.class()}>{"Prepare a valid local index before testing retrieval."}</p> }
                 <LookupTest provider={EvidenceProvider::Kaikki} enabled={can_lookup} />
             </section>
-            <section class="space-y-3 rounded-xl border border-line p-4">
+            <section class={PanelStyle::Standard.class()}>
                 <div class="flex items-center gap-3">
                     <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-muted">
                         <Icon data={IconData::LUCIDE_GLOBE} width="20" height="20" />
                     </span>
-                    <div><h4 class="font-medium">{"Baidu Hanyu"}</h4><p class="text-xs text-muted">{baidu}</p></div>
+                    <div><h4 class="font-medium">{"Baidu Hanyu"}</h4><p class={Typography::Caption.class()}>{baidu}</p></div>
                 </div>
-                <p class="text-xs text-muted">{"Lookup uses native permissions, cache policy, request pacing and the circuit breaker. A cached response does not establish remote availability."}</p>
+                <p class={Typography::Caption.class()}>{"Lookup uses native permissions, cache policy, request pacing and the circuit breaker. A cached response does not establish remote availability."}</p>
                 <LookupTest provider={EvidenceProvider::BaiduHanyu} enabled={baidu_enabled} />
             </section>
         </div>

@@ -1,44 +1,77 @@
-use super::{ExerciseStage, PracticeSetupFlow};
+use super::ExerciseStage;
 use crate::practice::components::setup::flow_navigation::PracticeStep;
 
-pub fn select_step(flow: &mut PracticeSetupFlow, step: PracticeStep) -> bool {
-    if step.index() > flow.furthest.index() {
-        return false;
-    }
-    flow.step = step;
-    true
+#[derive(Clone, PartialEq)]
+pub struct SetupNavigation {
+    pub step: PracticeStep,
+    pub furthest: PracticeStep,
+    pub exercise_stage: ExerciseStage,
+    pub advanced: bool,
+    pub active_tab: &'static str,
 }
 
-pub fn select_exercise_stage(flow: &mut PracticeSetupFlow, stage: ExerciseStage) -> bool {
-    if flow.step != PracticeStep::Exercises {
-        return false;
-    }
-    if stage == ExerciseStage::Configure && flow.draft.exercise_ids.is_empty() {
-        return false;
-    }
-    flow.exercise_stage = stage;
-    true
-}
-
-pub fn back(flow: &mut PracticeSetupFlow) {
-    if flow.step == PracticeStep::Exercises && flow.exercise_stage == ExerciseStage::Configure {
-        flow.exercise_stage = ExerciseStage::Choose;
-    } else if let Some(previous) = flow.step.previous() {
-        flow.step = previous;
+impl Default for SetupNavigation {
+    fn default() -> Self {
+        Self {
+            step: PracticeStep::Path,
+            furthest: PracticeStep::Path,
+            exercise_stage: ExerciseStage::Choose,
+            advanced: false,
+            active_tab: "matching",
+        }
     }
 }
 
-pub fn continue_to_next_step(flow: &mut PracticeSetupFlow) -> bool {
-    if flow.step == PracticeStep::Exercises {
-        if flow.draft.exercise_ids.is_empty() {
+impl SetupNavigation {
+    pub fn select_step(&mut self, step: PracticeStep) -> bool {
+        if step.index() > self.furthest.index() {
             return false;
         }
-        flow.step = PracticeStep::Vocabulary;
-    } else if let Some(following) = flow.step.next() {
-        flow.step = following;
+        self.step = step;
+        true
     }
-    if flow.step.index() > flow.furthest.index() {
-        flow.furthest = flow.step;
+
+    pub fn select_exercise_stage(&mut self, stage: ExerciseStage, has_exercises: bool) -> bool {
+        if self.step != PracticeStep::Exercises
+            || (stage == ExerciseStage::Configure && !has_exercises)
+        {
+            return false;
+        }
+        self.exercise_stage = stage;
+        true
     }
-    true
+
+    pub fn back(&mut self) {
+        if self.step == PracticeStep::Exercises && self.exercise_stage == ExerciseStage::Configure {
+            self.exercise_stage = ExerciseStage::Choose;
+        } else if let Some(previous) = self.step.previous() {
+            self.step = previous;
+        }
+    }
+
+    pub fn can_continue(&self, has_exercises: bool) -> bool {
+        self.step != PracticeStep::Exercises || has_exercises
+    }
+
+    pub fn continue_to_next_step(&mut self, has_exercises: bool) -> bool {
+        if !self.can_continue(has_exercises) {
+            return false;
+        }
+        if self.step == PracticeStep::Exercises {
+            self.step = PracticeStep::Vocabulary;
+        } else if let Some(following) = self.step.next() {
+            self.step = following;
+        }
+        if self.step.index() > self.furthest.index() {
+            self.furthest = self.step;
+        }
+        true
+    }
+
+    pub fn enter(&mut self, step: PracticeStep, advanced: bool) {
+        self.advanced = advanced;
+        self.step = step;
+        self.furthest = step;
+        self.exercise_stage = ExerciseStage::Choose;
+    }
 }

@@ -1,4 +1,4 @@
-use crate::practice::session_store::SentenceSnapshot;
+use zipeek_application::practice::SentenceSnapshot;
 use zipeek_ai_protocol::saved_sentence_exercises::prepare_translation;
 use zipeek_db::sentence_bank::{SentenceBankQuery, SentenceBankResponse};
 use zipeek_exercises::material::SentenceSource;

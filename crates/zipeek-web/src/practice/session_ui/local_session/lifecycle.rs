@@ -4,11 +4,12 @@ use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::practice::session_store::{ExerciseReadiness, PracticeStep};
+use zipeek_application::practice::session::{ExerciseReadiness, PracticeStep};
 use crate::practice::session_ui::preparation::{
     PreparationFailure, PreparationRequest, PreparedExercise,
 };
-use crate::practice::{PracticeRepository, PracticeSession, use_practice_repository};
+use crate::practice::{PracticeRepository, use_practice_repository};
+use zipeek_application::practice::session::{PracticeSession};
 use crate::speech::{SpeechService, use_speech_service};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]

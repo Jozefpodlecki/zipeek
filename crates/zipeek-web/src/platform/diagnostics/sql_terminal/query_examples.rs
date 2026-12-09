@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use crate::platform::browser::use_browser_document;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
@@ -87,10 +88,9 @@ pub fn query_examples(props: &QueryExamplesProps) -> Html {
                                     }
                                 });
                                 html! {
-                                    <button type="button" key={example.label} title={example.sql} {onclick}
-                                        class="min-h-9 rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                                    <Button key={example.label} title={example.sql} on_click={onclick} class="min-h-9 rounded-md px-2 py-2 text-left text-sm text-foreground hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
                                         {example.label}
-                                    </button>
+                                    </Button>
                                 }
                             })}
                         </div>

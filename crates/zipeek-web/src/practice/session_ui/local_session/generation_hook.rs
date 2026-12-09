@@ -1,3 +1,4 @@
+use zipeek_application::practice::session::SessionStateError;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_image;
 use crate::settings::use_preferences_service;
@@ -10,8 +11,9 @@ use yew::prelude::*;
 use crate::courses::use_material_repository;
 use crate::practice::generated as practice_generated;
 use crate::practice::session_hooks::use_practice_session_store;
-use crate::practice::session_store::ExerciseConfiguration;
-use crate::practice::session_store::{ExerciseReadiness, PracticeSessionError};
+use zipeek_application::practice::ExerciseConfiguration;
+use crate::practice::session_store::{PracticeSessionError};
+use zipeek_application::practice::session::{ExerciseReadiness};
 use crate::practice::use_practice_repository;
 
 use super::{
@@ -125,7 +127,7 @@ pub fn use_exercise_generation(
                                     result: Ok(persisted),
                                 }),
                                 Err(error) => {
-                                    let result = if error == PracticeSessionError::OutOfDate {
+                                    let result = if error == PracticeSessionError::State(SessionStateError::OutOfDate) {
                                         store.load(started.id.as_str())
                                     } else {
                                         Err(error)

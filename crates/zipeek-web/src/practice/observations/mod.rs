@@ -1,14 +1,15 @@
 mod error;
-mod model;
 mod storage;
 
-use crate::practice::history::{RecordingPreference, recording_preference};
-use crate::practice::session_store::{PracticeSession, PracticeSessionError, PracticeStep};
+use crate::practice::history::recording_preference;
+use zipeek_application::practice::session::RecordingPreference;
+use crate::practice::session_store::{PracticeSessionError};
+use zipeek_application::practice::session::{PracticeSession, PracticeStep};
 use web_sys::Storage;
 
 pub use error::ObservationFailure;
 use error::ObservationStorageError;
-pub use model::PracticeObservation;
+use zipeek_application::practice::observations::PracticeObservation;
 
 fn recording_enabled(storage: &Storage) -> Result<bool, String> {
     Ok(recording_preference(storage)? == RecordingPreference::Enabled)

@@ -1,3 +1,8 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::TextArea;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use web_sys::HtmlTextAreaElement;
@@ -15,8 +20,8 @@ use zipeek_exercises::sentence_transformation::{
     self, AnswerMode, GeneratedTransformation, TransformationAction, TransformationState,
 };
 
-use crate::practice::options::SentenceTransformationOptions;
-use crate::practice::session_store::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_application::practice::SentenceTransformationOptions;
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceTransformationProps {
@@ -74,7 +79,7 @@ impl Reducible for TransformationUiState {
 #[function_component(TransformationExercise)]
 fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
     let item = &props.item;
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let mode = props.mode;
     let state = use_reducer(|| TransformationUiState(TransformationState::new(mode)));
     let selected = &state.selected;
@@ -206,20 +211,18 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
             <ExerciseSurface icon={InstructionIcon::Exercise("sentence-transformation")} instruction="Rewrite using the requested grammar pattern">
             <SentencePrompt source={item.original.clone()} source_is_chinese=true pinyin={if props.show_pinyin { item.original_pinyin.clone() } else { String::new() }} />
             <div class="space-y-2 rounded-xl border border-line bg-raised/50 p-3 text-center">
-                <p class="text-xs text-muted">{"Target construction"}</p>
+                <p class={Typography::Caption.class()}>{"Target construction"}</p>
                 <p class="text-lg font-semibold text-ink">{&item.target_structure}</p>
                 <p class="text-sm">{&item.instruction}</p>
             </div>
             {if mode == AnswerMode::Both { html! {
-                <div role="group" aria-label="Answer method" data-transformation-method-switch="" class="flex flex-wrap gap-2">
-                    <button type="button" data-transformation-select-method="tiles" onclick={use_tiles_mode} disabled={checked} aria-pressed={use_tiles.to_string()}
-                        class={classes!("rounded-lg", "px-4", "py-2", if use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})}>
+                <div role="group" aria-label="Answer method" data-transformation-method-switch="" class={FlowStyle::WrappingRow.class()}>
+                    <Button on_click={use_tiles_mode} disabled={checked} pressed={use_tiles.to_string()} class={classes!("rounded-lg", "px-4", "py-2", if use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})} data={DataAttributes::default().with("data-transformation-select-method", "tiles")}>
                         {"Word tiles"}
-                    </button>
-                    <button type="button" data-transformation-select-method="typing" onclick={use_typing_mode} disabled={checked} aria-pressed={(!use_tiles).to_string()}
-                        class={classes!("rounded-lg", "px-4", "py-2", if !use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})}>
+                    </Button>
+                    <Button on_click={use_typing_mode} disabled={checked} pressed={(!use_tiles).to_string()} class={classes!("rounded-lg", "px-4", "py-2", if !use_tiles {"bg-brand-action text-white"} else {"border border-line bg-raised"})} data={DataAttributes::default().with("data-transformation-select-method", "typing")}>
                         {"Type answer"}
-                    </button>
+                    </Button>
                 </div>
             }} else {Html::default()}}
             {if use_tiles { html! { <>
@@ -230,10 +233,18 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
             </> }} else {html! {
                 <div class="space-y-2">
                     <label for="transformation-typed-answer" class="block text-sm font-semibold">{"Your Chinese sentence"}</label>
-                    <textarea id="transformation-typed-answer" lang="zh-CN" rows="3" value={typed.to_owned()}
-                        oninput={update_typed} disabled={checked} data-transformation-typed-answer=""
-                        placeholder="Type the complete Chinese sentence" class={classes!("w-full", "rounded-lg", "border", "border-line", "bg-raised", "p-3", "disabled:opacity-70", typography.tile())} />
-                    <p class="text-xs text-muted">{"Spaces and final punctuation are optional. Other variations must match a generated accepted answer."}</p>
+                    <TextArea
+                        id="transformation-typed-answer"
+                        lang="zh-CN"
+                        rows="3"
+                        value={typed.to_owned()}
+                        on_input={update_typed}
+                        disabled={checked}
+                        placeholder="Type the complete Chinese sentence"
+                        class={classes!("w-full", "rounded-lg", "border", "border-line", "bg-raised", "p-3", "disabled:opacity-70", typography.tile())}
+                        data={DataAttributes::default().with("data-transformation-typed-answer", "")}
+                    />
+                    <p class={Typography::Caption.class()}>{"Spaces and final punctuation are optional. Other variations must match a generated accepted answer."}</p>
                 </div>
             }}}
             {if !checked {html! {

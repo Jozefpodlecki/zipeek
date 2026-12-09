@@ -4,7 +4,6 @@ pub mod browser;
 pub mod database;
 pub mod desktop;
 pub mod diagnostics;
-pub mod image_generation;
 pub mod performance_clock;
 pub mod service_hooks;
 pub mod service_management;

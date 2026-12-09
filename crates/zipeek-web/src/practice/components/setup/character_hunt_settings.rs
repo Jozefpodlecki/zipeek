@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use super::exercise_settings::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSection,
     PanelMarker,
@@ -15,7 +16,7 @@ pub struct CharacterHuntSettingsProps {
 pub fn character_hunt_settings(props: &CharacterHuntSettingsProps) -> Html {
     html! {
         <ConfigPanel marker={PanelMarker::Hunt}>
-            <p class="text-xs text-muted">{"Practice-only; does not award mastery evidence."}</p>
+            <p class={Typography::Caption.class()}>{"Practice-only; does not award mastery evidence."}</p>
             <ConfigSection label="Difficulty">
                 <ConfigOptionGroup layout={ConfigLayout::Cards}>
                     {for Difficulty::ALL.into_iter().map(|difficulty| {

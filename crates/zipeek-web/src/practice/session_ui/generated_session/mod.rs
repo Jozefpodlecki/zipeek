@@ -1,4 +1,5 @@
-use crate::practice::session_store::ExerciseAssessment;
+use zipeek_ui::button::IconButton;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::ai_narrative::{GenerationWarning, NarrativeSettings};
 mod dialogue_response;
@@ -52,8 +53,7 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                 html! {
                     <div role="alert" class="mx-auto max-w-xl space-y-3 rounded-2xl border border-line bg-surface p-5">
                         <p>{format!("The saved picture exercise is invalid: {error}")}</p>
-                        <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white"
-                            title="Regenerate image" aria-label="Regenerate image" onclick={props.on_regenerate.clone()}><Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" /></button>
+                        <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white" title="Regenerate image" label="Regenerate image" on_click={props.on_regenerate.clone()} icon={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
                     </div>
                 }
             } else {
@@ -150,7 +150,7 @@ fn generation_warnings(props: &GenerationWarningsProps) -> Html {
                     html! { <p class="text-muted">{message}</p> }
                 })}
             </div>
-            <button type="button" class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent" title="Dismiss warning" aria-label="Dismiss warning" onclick={dismiss}><Icon data={IconData::LUCIDE_X} width="14px" height="14px" /></button>
+            <IconButton class="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent" title="Dismiss warning" label="Dismiss warning" on_click={dismiss} icon={IconData::LUCIDE_X} width="14px" height="14px" />
         </aside>
     }
 }

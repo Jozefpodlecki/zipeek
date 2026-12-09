@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use crate::settings::use_preferences_service;
 use std::{
     cell::Cell,
@@ -6,7 +9,7 @@ use std::{
 };
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_core::hanzi_composition::SlotBounds;
 use zipeek_exercises::build_hanzi::{Assembly, BuildHanziOptions, Puzzle, generate_configured};
 
@@ -78,7 +81,7 @@ pub fn build_hanzi_exercise(props: &BuildHanziExerciseProps) -> Html {
         None => html! { <p role="status">{"Loading Hanzi components..."}</p> },
         Some(Err(error)) => html! {
             <div role="alert" class="space-y-3"><p>{error}</p>
-                <button type="button" onclick={on_retry} class="min-h-11 rounded-lg border border-line px-4">{"Retry loading vocabulary"}</button>
+                <Button on_click={on_retry} class="min-h-11 rounded-lg border border-line px-4">{"Retry loading vocabulary"}</Button>
             </div>
         },
         Some(Ok(None)) => {
@@ -107,7 +110,7 @@ fn slot_style(bounds: SlotBounds) -> String {
 
 #[function_component(AssemblyBoard)]
 fn assembly_board(props: &AssemblyBoardProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let state = use_state(|| Assembly::for_puzzle(&props.puzzle));
     let finished = use_mut_ref(|| false);
     let puzzle = &props.puzzle;
@@ -205,10 +208,9 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                                 })
                             };
                             html! {
-                                <button key={index} type="button" data-build-hanzi-tile="" class={classes!("aspect-square", "min-h-11", "rounded-xl", "border-2", "border-line", "text-3xl", "sm:text-4xl", "focus-visible:outline", "focus-visible:outline-accent", if used { "bg-raised" } else { "bg-surface hover:bg-accent-soft" })}
-                                    aria-label={format!("Component {part}, tile {}", index + 1)} disabled={used || verdict.is_some() || state.ready(puzzle)} onclick={on_select}>
+                                <Button key={index} class={classes!("aspect-square", "min-h-11", "rounded-xl", "border-2", "border-line", "text-3xl", "sm:text-4xl", "focus-visible:outline", "focus-visible:outline-accent", if used { "bg-raised" } else { "bg-surface hover:bg-accent-soft" })} label={format!("Component {part}, tile {}", index + 1)} disabled={used || verdict.is_some() || state.ready(puzzle)} on_click={on_select} data={DataAttributes::default().with("data-build-hanzi-tile", "")}>
                                     <span lang="zh-Hans">{if used { String::new() } else { part.to_string() }}</span>
-                                </button>
+                                </Button>
                             }
                         })}
                     </div>
@@ -222,17 +224,17 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                                 })}
                             </div>
                             <div class="min-w-0 space-y-1">
-                                <p class="text-xs text-muted">{if correct { "Completed character" } else { "Correct character" }}</p>
+                                <p class={Typography::Caption.class()}>{if correct { "Completed character" } else { "Correct character" }}</p>
                                 <p lang="zh-Hans" class={classes!("font-semibold", typography.prompt())}>{puzzle.decomposition.character().to_string()}</p>
                                 <p class={typography.tile()} lang="zh-Hans">{&puzzle.word.simplified}</p>
-                                <p class="text-sm text-muted" lang="zh-Latn">{&puzzle.word.pinyin}</p>
+                                <p class={Typography::BodyMuted.class()} lang="zh-Latn">{&puzzle.word.pinyin}</p>
                             </div>
                         </div>
                     </ExerciseReview>
                 } else {
                     <div class="flex items-center justify-between gap-3">
-                        <button type="button" title="Reset assembly" aria-label="Reset assembly" class="inline-flex size-11 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={state.selected() == puzzle.provided.as_slice()} onclick={on_reset}><Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" /></button>
-                        <button type="button" title="Check answer" aria-label="Check answer" data-practice-primary-action="" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={!state.ready(puzzle)} onclick={on_check}><Icon data={IconData::LUCIDE_CHECK} width="20" height="20" /></button>
+                        <IconButton title="Reset assembly" label="Reset assembly" class="inline-flex size-11 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={state.selected() == puzzle.provided.as_slice()} on_click={on_reset} icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
+                        <IconButton title="Check answer" label="Check answer" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={!state.ready(puzzle)} on_click={on_check} data={DataAttributes::default().with("data-practice-primary-action", "")} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
                     </div>
                 }
             </ExerciseSurface>

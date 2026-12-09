@@ -1,5 +1,7 @@
-use crate::practice::session_store::{PracticeSession, PracticeSessionId, PracticeSessionStore};
-use crate::settings::{EvidenceSubmission, PreferencesService};
+use crate::practice::session_store::{PracticeSessionStore};
+use zipeek_application::practice::session::{PracticeSession, PracticeSessionId};
+use crate::settings::PreferencesService;
+use zipeek_application::preferences::EvidenceSubmission;
 use zipeek_pedagogy::RecognitionPolicy;
 
 use super::SessionLaunchError;

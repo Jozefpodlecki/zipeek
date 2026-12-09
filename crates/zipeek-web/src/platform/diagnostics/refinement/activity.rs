@@ -1,3 +1,6 @@
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::display::MetricCard;
 use super::controller::PendingCommand;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
@@ -104,7 +107,7 @@ pub fn live_session(props: &Props) -> Html {
             _ => None,
         });
     html! {
-        <section class="space-y-3 rounded-xl border border-line p-4" data-refinement-live-session="">
+        <section class={PanelStyle::Standard.class()} data-refinement-live-session="">
             <h4 class="flex items-center gap-2 font-medium">
                 <Icon data={IconData::LUCIDE_ACTIVITY} width="18" height="18" class="text-accent" />
                 {"Current operation"}
@@ -157,7 +160,7 @@ pub fn live_session(props: &Props) -> Html {
                         </div>
                     })}
                 } else {
-                    <p class="text-sm text-muted">{"No worker events recorded yet."}</p>
+                    <p class={Typography::BodyMuted.class()}>{"No worker events recorded yet."}</p>
                 }
             </div>
         </section>
@@ -182,12 +185,7 @@ pub fn activity_panel(props: &Props) -> Html {
                                 <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-muted">
                                     <Icon data={icon} width="19" height="19" />
                                 </span>
-                                <div class="min-w-0">
-                                    <p class="text-xs text-muted">{label}</p>
-                                    <p class="text-xl font-semibold tabular-nums">
-                                        {count.map_or_else(|| "—".into(), |value| value.to_string())}
-                                    </p>
-                                </div>
+                                <MetricCard label={label} value={count.map_or_else(|| "—".to_owned(), |value| value.to_string())} label_first=true />
                             </div>
                         })}
                     </div>

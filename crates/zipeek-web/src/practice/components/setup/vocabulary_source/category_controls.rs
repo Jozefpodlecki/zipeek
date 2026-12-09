@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::input::TextField;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
 
@@ -27,15 +31,9 @@ pub fn category_suggestions(props: &CategorySuggestionsProps) -> Html {
                         on_choose.emit(selected_category.clone());
                     });
                     html! {
-                        <button
-                            type="button"
-                            key={category.clone()}
-                            data-action="choose-practice-category"
-                            class="min-h-9 rounded-lg border border-line bg-raised px-3 text-sm hover:border-accent"
-                            onclick={on_click}
-                        >
+                        <Button key={category.clone()} class="min-h-9 rounded-lg border border-line bg-raised px-3 text-sm hover:border-accent" on_click={on_click} data={DataAttributes::default().with("data-action", "choose-practice-category")}>
                             {category.clone()}
-                        </button>
+                        </Button>
                     }
                 })}
         </div>
@@ -57,29 +55,21 @@ pub fn category_search_input(props: &CategorySearchInputProps) -> Html {
         <div
             data-component="practice-category-search-input"
             data-state={if props.exact_match { "match" } else { "no-match" }}
-            class="flex flex-wrap gap-2"
+            class={FlowStyle::WrappingRow.class()}
         >
-            <input
+            <TextField
                 id="practice-category-input"
-                data-category-input=""
-                type="text"
                 value={props.value.clone()}
-                oninput={props.on_input.clone()}
-                onkeydown={props.on_keydown.clone()}
+                on_input={props.on_input.clone()}
+                on_keydown={props.on_keydown.clone()}
                 placeholder="Filter the category list…"
-                aria-label="Filter available categories"
+                label="Filter available categories"
                 class="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-raised px-3 focus-visible:outline-offset-2 focus-visible:outline-1 focus-visible:outline-brand-action"
+                data={DataAttributes::default().with("data-category-input", "")}
             />
-            <button
-                type="button"
-                data-category-add=""
-                data-action="add-practice-category"
-                disabled={!props.exact_match}
-                onclick={props.on_add.clone()}
-                class="min-h-11 rounded-lg border border-line bg-raised px-4 text-sm font-semibold disabled:opacity-50"
-            >
+            <Button disabled={!props.exact_match} on_click={props.on_add.clone()} class="min-h-11 rounded-lg border border-line bg-raised px-4 text-sm font-semibold disabled:opacity-50" data={DataAttributes::default().with("data-category-add", "").with("data-action", "add-practice-category")}>
                 {"Add exact match"}
-            </button>
+            </Button>
         </div>
     }
 }

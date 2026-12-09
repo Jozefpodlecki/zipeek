@@ -1,4 +1,4 @@
-use super::error::GenerationTrace;
+use zipeek_application::practice::GenerationTrace;
 use web_sys::console::info_1;
 use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate_scene};
 use zipeek_core::Word;
@@ -9,7 +9,7 @@ use zipeek_exercises::image_questions::{
 use zipeek_services::image::ImageService;
 
 use crate::platform::ai::AiRuntime;
-use crate::platform::image_generation;
+use zipeek_services::image_generation;
 use crate::settings::PreferencesService;
 
 use super::super::{GeneratedImageChoice, GeneratedInstance};

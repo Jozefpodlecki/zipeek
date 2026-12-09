@@ -1,3 +1,6 @@
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use super::state::{QuizInteractionAction, QuizInteractionState};
 use crate::dictionary::SenseBadges;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
@@ -18,7 +21,7 @@ pub struct MultipleChoiceProps {
 
 #[function_component(MultipleChoice)]
 pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let question = &props.question;
     let interaction = props.interaction.clone();
     let on_continue = props.on_continue.clone();
@@ -38,7 +41,7 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     html! { <SenseBadges codes={question.answer().parts_of_speech.clone()} categories={question.answer().categories.clone()} /> }
                 } else { Html::default() }}
             </div>
-            <div role="group" aria-label="Choose the correct answer" class="grid gap-3 sm:grid-cols-2">
+            <div role="group" aria-label="Choose the correct answer" class={GridStyle::TwoColumns.class()}>
                 {for question.words.iter().map(|word| {
                     let id = word.id;
                     let is_selected = interaction.selected == Some(id);
@@ -47,18 +50,12 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                     let on_pick = Callback::from(move |_: MouseEvent| interaction_for_click.dispatch(QuizInteractionAction::Select(id)));
                     let appearance = AnswerState::for_choice(verdict, is_selected, is_correct_answer).class();
                     html! {
-                        <button type="button" key={id}
-                            class={classes!("min-h-20", "rounded-xl", "border-2", "px-5", "py-4", "text-lg", "font-semibold", "transition-[border-color,background-color,box-shadow,transform]", "duration-200", "active:scale-[0.985]", "motion-reduce:transition-none", "focus-visible:outline-2", "focus-visible:outline-accent", appearance)}
-                            data-mcq-correct={(verdict.is_some() && is_correct_answer).then_some("")}
-                            data-mcq-incorrect={(verdict == Some(false) && is_selected).then_some("")}
-                            aria-pressed={is_selected.to_string()}
-                            disabled={verdict.is_some()}
-                            onclick={on_pick}>
+                        <Button key={id} class={classes!("min-h-20", "rounded-xl", "border-2", "px-5", "py-4", "text-lg", "font-semibold", "transition-[border-color,background-color,box-shadow,transform]", "duration-200", "active:scale-[0.985]", "motion-reduce:transition-none", "focus-visible:outline-2", "focus-visible:outline-accent", appearance)} pressed={is_selected.to_string()} disabled={verdict.is_some()} on_click={on_pick} data={DataAttributes::default().with("data-mcq-correct", (verdict.is_some() && is_correct_answer).then_some("")).with("data-mcq-incorrect", (verdict == Some(false) && is_selected).then_some(""))}>
                             <span class={classes!("block", "text-center", if question.format == ExerciseVariant::MultipleChoiceMeaningHanzi { typography.tile() } else { Classes::new() })}>{question.option_for(word)}</span>
                             {if question.format == ExerciseVariant::MultipleChoiceHanziMeaning {
                                 html! { <SenseBadges codes={word.parts_of_speech.clone()} categories={word.categories.clone()} /> }
                             } else { Html::default() }}
-                        </button>
+                        </Button>
                     }
                 })}
             </div>

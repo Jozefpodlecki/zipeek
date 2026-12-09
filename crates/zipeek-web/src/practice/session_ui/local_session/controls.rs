@@ -1,5 +1,7 @@
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use super::exit_dialog::{SessionExitDialog, SessionExitIntent};
 
@@ -59,18 +61,9 @@ pub fn session_controls(props: &SessionControlsProps) -> Html {
         <>
             <div class="absolute left-3 right-3 top-3 z-40 flex items-center justify-end gap-2" data-practice-session-controls="">
                 if let Some(error) = &props.history_error {
-                    <button type="button" title={format!("Retry saving learning evidence: {error}")}
-                        aria-label="Retry saving learning evidence" data-practice-history-retry=""
-                        onclick={props.on_retry_history.clone()}
-                        class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-danger hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="19px" height="19px" />
-                    </button>
+                    <IconButton title={format!("Retry saving learning evidence: {error}")} label="Retry saving learning evidence" on_click={props.on_retry_history.clone()} class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-danger hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-practice-history-retry", "")} icon={IconData::LUCIDE_REFRESH_CW} width="19px" height="19px" />
                 }
-                <button type="button" title="Leave practice" aria-label="Leave practice"
-                    data-practice-exit="" onclick={on_exit}
-                    class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                    <Icon data={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" />
-                </button>
+                <IconButton title="Leave practice" label="Leave practice" on_click={on_exit} class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-practice-exit", "")} icon={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" />
             </div>
             if let Some(error) = &props.error {
                 <p role="alert" class="mb-3 text-sm text-danger">{error.clone()}</p>

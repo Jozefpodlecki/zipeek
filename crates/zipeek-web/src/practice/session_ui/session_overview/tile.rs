@@ -2,7 +2,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::practice::components::descriptor::descriptor;
-use crate::practice::session_store::{ExerciseOutcome, ExerciseReadiness, PracticeStep};
+use zipeek_application::practice::session::{ExerciseReadiness, PracticeStep};
+use zipeek_pedagogy::learning::assessment::{ExerciseOutcome};
 
 use super::status::StepStatus;
 

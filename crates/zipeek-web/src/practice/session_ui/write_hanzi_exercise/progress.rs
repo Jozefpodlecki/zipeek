@@ -1,6 +1,4 @@
-use crate::practice::session_store::{
-    AssessmentCapability, AssessmentEvidence, ExerciseAssessment,
-};
+use zipeek_pedagogy::learning::assessment::{AssessmentCapability, AssessmentEvidence, ExerciseAssessment};
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_pedagogy::writing::assessment::summarize as summarize_writing;

@@ -1,13 +1,10 @@
 mod activity_picker;
 mod components;
 mod exercise_types;
-mod filter_source;
 mod generated;
-mod grammar_selection;
 mod history;
 mod loader;
 mod observations;
-mod options;
 mod planned_handoff;
 mod profiles;
 mod recall_review;
@@ -24,16 +21,16 @@ pub use components::session::planned_session_provider::PlannedSessionProvider;
 pub use components::session::quiz_session_provider::{
     QuizSessionContext, QuizSessionProvider, use_quiz_session,
 };
-pub use filter_source::decode as decode_vocabulary_filter;
-pub use grammar_selection::GrammarSelection;
-pub use history::{RecordingPreference, recording_preference};
+pub use zipeek_application::practice::decode_vocabulary_filter;
+pub use zipeek_application::practice::GrammarSelection;
+pub use history::recording_preference;
 pub use observations::erase as erase_observations;
-pub use options::{AuthoredOptions, StrokeAssistance, WriteHanziOptions, WritingGuidance};
+pub use zipeek_application::practice::{AuthoredOptions, StrokeAssistance, WriteHanziOptions, WritingGuidance};
 pub use profiles::PracticeProfilesStore;
 pub use session_hooks::{use_practice_session_inventory, use_practice_session_store};
-pub use session_store::inventory::PracticeSessionInventory;
+pub use zipeek_application::practice::session::PracticeSessionInventory;
 pub use session_store::{
-    PracticeSession, PracticeSessionError, PracticeSessionStore, SESSION_KEY_PREFIX,
+    PracticeSessionError, PracticeSessionStore,
 };
 pub use session_ui::feedback::{ContinueExercise, ContinueExerciseKind};
 pub use session_ui::instruction::InstructionIcon;

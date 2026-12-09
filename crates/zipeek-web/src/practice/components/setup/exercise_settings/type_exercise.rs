@@ -4,10 +4,10 @@ use super::widgets::{
 };
 use yew::prelude::*;
 
-use crate::practice::options::AnswerPolicy;
-use crate::practice::options::TypeExerciseOptions;
-use crate::practice::options::TypePromptKind;
-use crate::practice::options::TypedAnswerKind;
+use zipeek_application::practice::AnswerPolicy;
+use zipeek_application::practice::TypeExerciseOptions;
+use zipeek_application::practice::TypePromptKind;
+use zipeek_application::practice::TypedAnswerKind;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]

@@ -1,5 +1,8 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_exercises::image_questions::ImageQuestionMode;
 
 use super::answer_choices::AnswerChoices;
@@ -30,7 +33,7 @@ pub fn image_question_panel(props: &ImageQuestionPanelProps) -> Html {
     };
     html! {
         <div class="space-y-4">
-            <h2 class="text-lg font-semibold">{title}</h2>
+            <h2 class={Typography::SectionTitle.class()}>{title}</h2>
             if let Some(question) = &session.question {
                 <AnswerChoices
                     question={question.clone()}
@@ -44,15 +47,7 @@ pub fn image_question_panel(props: &ImageQuestionPanelProps) -> Html {
                     {if correct {"Correct!"} else {"Not quite. Review the correct answers."}}
                 </p>
             }
-            <button
-                type="button"
-                data-image-check-answer="true"
-                disabled={session.checked || session.selected.is_empty()}
-                onclick={props.on_check.clone()}
-                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" title="Check answer" aria-label="Check answer"
-            >
-                <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" />
-            </button>
+            <IconButton disabled={session.checked || session.selected.is_empty()} on_click={props.on_check.clone()} class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" title="Check answer" label="Check answer" data={DataAttributes::default().with("data-image-check-answer", "true")} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
         </div>
     }
 }

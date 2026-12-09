@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::{Combobox, ListOption, OptionDirection, OptionList, wrapped_option};
 use crate::word_sets::{UserWordSet, WordSetId};
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -54,12 +56,12 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
         Callback::from(move |event: KeyboardEvent| match event.key().as_str() {
             "ArrowDown" if !options.is_empty() => {
                 event.prevent_default();
-                highlighted.set((*highlighted + 1) % options.len());
+                highlighted.set(wrapped_option(*highlighted, options.len(), OptionDirection::Next).unwrap_or(0));
                 open.set(true);
             }
             "ArrowUp" if !options.is_empty() => {
                 event.prevent_default();
-                highlighted.set((*highlighted + options.len() - 1) % options.len());
+                highlighted.set(wrapped_option(*highlighted, options.len(), OptionDirection::Previous).unwrap_or(0));
                 open.set(true);
             }
             "Enter" if *open => {
@@ -76,24 +78,21 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
     };
     html! {
         <div class="relative" data-write-hanzi-set-picker="">
-            <input
-                type="text"
-                role="combobox"
-                aria-label="Choose word set"
-                aria-autocomplete="list"
-                aria-controls="write-hanzi-word-set-options"
-                aria-expanded={open.to_string()}
-                aria-activedescendant={if *open && !filtered.is_empty() { Some(format!("write-hanzi-set-option-{}", *highlighted)) } else { None }}
+            <Combobox
+                label="Choose word set"
+                controls="write-hanzi-word-set-options"
+                expanded={*open}
+                active_id={if *open && !filtered.is_empty() { Some(AttrValue::from(format!("write-hanzi-set-option-{}", *highlighted))) } else { None }}
                 autocomplete="off"
                 placeholder={chosen.map(|set| set.name.clone()).unwrap_or_else(|| "Find a word set".to_owned())}
                 value={(*query).clone()}
                 class="w-full rounded-lg border border-line bg-raised px-3 py-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                oninput={on_input}
-                onfocus={on_focus}
-                onkeydown={on_keydown}
+                on_input={on_input}
+                on_focus={on_focus}
+                on_keydown={on_keydown}
             />
             if *open {
-                <ul id="write-hanzi-word-set-options" role="listbox"
+                <OptionList id="write-hanzi-word-set-options"
                     class="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-lg">
                     {for filtered.iter().enumerate().map(|(index, set)| {
                         let id = set.id.clone();
@@ -109,22 +108,21 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
                         });
                         html! {
                             <li key={id.to_string()}>
-                                <button type="button" role="option"
+                                <ListOption
                                     id={format!("write-hanzi-set-option-{index}")}
-                                    aria-selected={(props.selected.as_ref() == Some(&id)).to_string()}
-                                    tabindex="-1"
+                                    selected={props.selected.as_ref() == Some(&id)}
                                     class={classes!("w-full", "rounded-lg", "px-3", "py-2", "text-left", "text-sm", "hover:bg-raised", (*highlighted == index).then_some("bg-accent-soft"))}
-                                    onclick={on_choose}>
+                                    on_select={on_choose}>
                                     <span class="block truncate font-medium">{&set.name}</span>
-                                    <span class="text-xs text-muted">{format!("{} words", set.word_ids.len())}</span>
-                                </button>
+                                    <span class={Typography::Caption.class()}>{format!("{} words", set.word_ids.len())}</span>
+                                </ListOption>
                             </li>
                         }
                     })}
                     if filtered.is_empty() {
                         <li class="px-3 py-2 text-sm text-muted">{"No matching sets"}</li>
                     }
-                </ul>
+                </OptionList>
             }
         </div>
     }

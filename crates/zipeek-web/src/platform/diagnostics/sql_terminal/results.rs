@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::display::{DataTable, TableStyle};
 use super::cell_interactions::CellAction;
 use super::cell_interactions::{CellInteractionState, CellOverlay, GridCell, use_cell_copy};
 use serde_json::{Map, Value};
@@ -22,14 +24,14 @@ pub fn render_result(result: &QueryResult, statement: &str, query_id: u64) -> Ht
             html! { <p role="alert" data-debug-sql-error="" class="flex items-start gap-2 text-sm text-foreground"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="17" height="17" />{message}</p> }
         }
         QueryResult::Ready(rows) if rows.is_empty() => {
-            html! { <p role="status" class="text-sm text-muted">{"No rows returned"}</p> }
+            html! { <p role="status" class={Typography::BodyMuted.class()}>{"No rows returned"}</p> }
         }
         QueryResult::Ready(rows) => {
             let columns: Vec<String> = rows[0].keys().cloned().collect();
             html! {
                 <div data-debug-sql-results="" class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
                     <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                        <span role="status" class="text-xs text-muted">{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
+                        <span role="status" class={Typography::Caption.class()}>{format!("{} rows (limit {MAX_ROWS})", rows.len())}</span>
                         <ExportButtons statement={statement.to_owned()} name={format!("query-{query_id}")} columns={columns.clone()} source={ExportSource::QueryResults} />
                     </div>
                     <QueryResultGrid key={format!("{query_id}-{statement}")} rows={rows.clone()} columns={columns} />
@@ -71,7 +73,7 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
     html! {
         <>
             <div class="min-h-0 flex-1 overflow-auto border border-line">
-                <table class="w-full border-collapse text-left text-xs">
+                <DataTable style={TableStyle::SqlGrid}>
                     <thead class="sticky top-0 bg-raised"><tr>{for props.columns.iter().map(|column| html! { <th key={column.clone()} class="whitespace-nowrap border-b border-line p-2">{column}</th> })}</tr></thead>
                     <tbody>{for props.rows.iter().skip(start).take(size.rows()).enumerate().map(|(index, row)| {
                         let row = Rc::new(row.clone());
@@ -81,7 +83,7 @@ fn query_result_grid(props: &QueryResultGridProps) -> Html {
                             })}</tr>
                         }
                     })}</tbody>
-                </table>
+                </DataTable>
             </div>
             <Pagination {page} {size} total={props.rows.len() as u64} {on_page} {on_size} />
             <CellOverlay {state} {copy} />

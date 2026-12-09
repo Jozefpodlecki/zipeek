@@ -6,7 +6,7 @@ use yew::prelude::*;
 use crate::practice::session_controller::{
     SessionLaunchError, SessionLaunchSpec, use_session_launcher,
 };
-use crate::practice::session_store::PracticeSessionId;
+use zipeek_application::practice::session::PracticeSessionId;
 
 #[derive(Clone)]
 struct LaunchTicket(Rc<SessionLaunchSpec>);

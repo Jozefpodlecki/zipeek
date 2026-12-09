@@ -1,17 +1,20 @@
-use crate::practice::options::AuthoredOptions;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_application::practice::AuthoredOptions;
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
 use std::rc::Rc;
 
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_exercises::{audio_dictation, fill_blank};
 
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::ChineseTextInput;
 
@@ -83,7 +86,7 @@ impl Reducible for AuthoredAnswer {
 pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     let cap_preferences = use_preferences_service();
     let cap_speech = use_speech_service();
-    let typography = cap_preferences.read().exercise_typography();
+    let typography = cap_preferences.exercise_typography();
     let answer = use_reducer(AuthoredAnswer::default);
     {
         let answer = answer.clone();
@@ -173,7 +176,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                 icon={InstructionIcon::Exercise(if is_dictation { "audio-dictation" } else { "fill-blank" })}
                 instruction={if is_dictation { "Listen and type the Chinese sentence" } else { "Complete the missing Chinese word" }}
             >
-            <p class="text-sm text-muted">
+            <p class={Typography::BodyMuted.class()}>
                 {"Author-provided practice examples. Feedback here does not award learning mastery."}
             </p>
             {
@@ -181,13 +184,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     html! {
                         <div class="space-y-3">
                             <p>{"Listen and type the Mandarin sentence in Chinese characters. No transcript is shown until you check."}</p>
-                            <button
-                                type="button"
-                                class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title="Play Mandarin audio" aria-label="Play Mandarin audio"
-                                onclick={on_play} disabled={!playback_allowed || answer.checked}
-                            >
-                                <Icon data={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
-                            </button>
+                            <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title="Play Mandarin audio" label="Play Mandarin audio" on_click={on_play} disabled={!playback_allowed || answer.checked} icon={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
                             {if !answer.audio_error.is_empty() {
                                 html! { <p role="alert" class="text-sm text-danger">{answer.audio_error.clone()}</p> }
                             } else { Html::default() }}
@@ -206,7 +203,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
             }
             <form onsubmit={on_check} class="space-y-3">
                 if use_tiles {
-                    <div class="flex flex-wrap gap-2" role="group" aria-label="Missing word choices">
+                    <div class={FlowStyle::WrappingRow.class()} role="group" aria-label="Missing word choices">
                     {for fill_blank::choices(cloze, props.seed).into_iter().map(|word| {
                         let choose = on_input.reform(move |_: MouseEvent| word.to_owned());
                         html! { <button key={word} type="button" onclick={choose} disabled={answer.checked} aria-pressed={(answer.input == word).to_string()} class={classes!("rounded-lg", "border", "border-line", "bg-raised", "px-4", "py-2", "aria-pressed:border-accent", "aria-pressed:bg-accent-soft", "disabled:opacity-60", typography.tile())} lang="zh-Hans">{word}</button> }
@@ -241,7 +238,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                                 format!("{}{}{}", cloze.sentence_before, cloze.accepted_hanzi[0], cloze.sentence_after)
                             }}
                         </p>
-                        <p class="text-sm text-muted">
+                        <p class={Typography::BodyMuted.class()}>
                             {if is_dictation { dictation.meaning } else { cloze.explanation }}
                         </p>
                     </ExerciseReview>

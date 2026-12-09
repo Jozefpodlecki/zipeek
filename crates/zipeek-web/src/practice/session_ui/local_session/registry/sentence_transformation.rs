@@ -1,5 +1,5 @@
 use crate::practice::generated::GeneratedInstance;
-use crate::practice::session_store::ExerciseConfiguration;
+use zipeek_application::practice::ExerciseConfiguration;
 
 use super::ExerciseRenderContext;
 use crate::practice::session_ui::sentence_transformation::SentenceTransformation;

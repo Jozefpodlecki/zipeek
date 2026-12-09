@@ -1,3 +1,5 @@
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::app::{StageAnimation, StageEntrance};
 use crate::dictionary::WordQueryService;
 use crate::platform::browser::use_document_root;
@@ -11,7 +13,7 @@ use crate::shared::ui::{Loader, TechnicalDetails};
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_browser::document::BrowserDocumentError;
 
 #[derive(Properties, PartialEq)]
@@ -114,16 +116,7 @@ pub fn database_boundary(props: &DatabaseBoundaryProps) -> Html {
                         <p role="alert" class="mt-3 text-sm leading-relaxed text-muted">
                             <span data-database-error-message="">{failure.message()}</span>
                         </p>
-                        <button
-                            type="button"
-                            aria-label="Try again"
-                            title="Try again"
-                            class="mx-auto mt-5 grid size-10 place-items-center rounded-lg bg-brand-action text-white cursor-theme-pointer hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                            onclick={on_retry}
-                            data-database-retry=""
-                        >
-                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
-                        </button>
+                        <IconButton label="Try again" title="Try again" class="mx-auto mt-5 grid size-10 place-items-center rounded-lg bg-brand-action text-white cursor-theme-pointer hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" on_click={on_retry} data={DataAttributes::default().with("data-database-retry", "")} icon={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
                         <div class="mt-5">
                             <TechnicalDetails code={failure.code()} details={failure.to_string()} />
                         </div>

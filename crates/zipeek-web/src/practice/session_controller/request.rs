@@ -1,6 +1,6 @@
-use crate::practice::options::PracticeExerciseOptions;
+use zipeek_application::practice::PracticeExerciseOptions;
 use crate::practice::recall_review::RecallReviewError;
-use crate::practice::session_store::SessionVocabulary;
+use zipeek_application::practice::SessionVocabulary;
 use crate::word_sets::{self, UserWordSet};
 use zipeek_core::WordId;
 use zipeek_exercises::material::MaterialPlan;

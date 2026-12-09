@@ -6,11 +6,13 @@ use thiserror::Error;
 use zipeek_exercises::listening_choice::ListeningError;
 use zipeek_exercises::local_quiz::{QuizError, QuizRound};
 
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 use crate::practice::generated::GeneratedInstanceError;
-use crate::practice::options::VocabularyExerciseOptions;
-use crate::practice::session_store::{ExerciseConfiguration, ExerciseReadiness};
-use crate::practice::{PracticeRepository, PracticeSession};
+use zipeek_application::practice::VocabularyExerciseOptions;
+use zipeek_application::practice::session::{ExerciseReadiness};
+use zipeek_application::practice::{ExerciseConfiguration};
+use crate::practice::{PracticeRepository};
+use zipeek_application::practice::session::{PracticeSession};
 
 use super::local_quiz_session::QuizRequest;
 use super::vocabulary_exercises::{

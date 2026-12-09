@@ -1,8 +1,13 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::button::{Button, ButtonKind, IconButton};
+use zipeek_ui::input::SearchField;
+use zipeek_ui::navigation::PageStepper;
 use super::{member_row::MemberRow, resource::{CollectionResource, use_collection_resource}, review::CollectionReview};
 use crate::courses::{MATERIAL_ACTION_CLASSES, use_material_repository};
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 use crate::shared::notifications::Revision;
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState, Spinner};
+use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use std::rc::Rc;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -103,30 +108,25 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                 <div class="min-w-0 space-y-1">
                     <h2 class="font-semibold wrap-break-word">{&props.set.title}</h2>
                     if !props.set.description.is_empty() {
-                        <p class="text-sm text-muted">{&props.set.description}</p>
+                        <p class={Typography::BodyMuted.class()}>{&props.set.description}</p>
                     }
                 </div>
                 if can_review {
-                    <button type="button" title={if *reviewing { "Close review" } else { "Review flashcards" }}
-                        aria-label={if *reviewing { "Close review" } else { "Review flashcards" }} aria-pressed={reviewing.to_string()}
-                        onclick={toggle_review.clone()} class={MATERIAL_ACTION_CLASSES}>
-                        <Icon data={if *reviewing { IconData::LUCIDE_X } else { IconData::LUCIDE_BOOK_OPEN }} width="18px" height="18px" />
-                    </button>
+                    <IconButton title={if *reviewing { "Close review" } else { "Review flashcards" }} label={if *reviewing { "Close review" } else { "Review flashcards" }} pressed={reviewing.to_string()} on_click={toggle_review.clone()} class={MATERIAL_ACTION_CLASSES} icon={if *reviewing { IconData::LUCIDE_X } else { IconData::LUCIDE_BOOK_OPEN }} width="18px" height="18px" />
                 }
             </div>
             if *reviewing && can_review {
                 <CollectionReview set={props.set.clone()} on_close={toggle_review} />
             } else {
                 <form class="flex items-center gap-2 rounded-lg border border-line px-3" onsubmit={submit_search}>
-                    <input type="search" maxlength="128" aria-label="Search collection members" placeholder="Search members"
-                        class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" value={(*search).clone()} oninput={on_search} />
-                    <button type="submit" class={MATERIAL_ACTION_CLASSES} title="Search members" aria-label="Search members">
+                    <SearchField maxlength="128" label="Search collection members" placeholder="Search members" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" value={(*search).clone()} on_input={on_search} />
+                    <Button kind={ButtonKind::Submit} class={MATERIAL_ACTION_CLASSES} title="Search members" label="Search members">
                         <Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" />
-                    </button>
+                    </Button>
                 </form>
                 {match resource {
                     CollectionResource::Loading => html! {
-                        <div class="grid place-items-center p-6" role="status" aria-label="Loading collection members"><Spinner /></div>
+                        <LoadingState class="grid place-items-center p-6" label="Loading collection members" />
                     },
                     CollectionResource::Failed(error) => html! {
                         <ErrorState error={ErrorPresentation {
@@ -147,15 +147,9 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                 }}
                 if query.page > 0 || has_next {
                     <nav aria-label="Collection member pages" class="flex items-center justify-center gap-3 border-t border-line pt-3">
-                        <button type="button" class={MATERIAL_ACTION_CLASSES} disabled={pending || query.page == 0}
-                            title="Previous page" aria-label="Previous member page" onclick={previous}>
-                            <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                        </button>
-                        <span aria-live="polite" class="text-sm tabular-nums text-muted">{format!("Page {}", query.page + 1)}</span>
-                        <button type="button" class={MATERIAL_ACTION_CLASSES} disabled={pending || !has_next}
-                            title="Next page" aria-label="Next member page" onclick={next}>
-                            <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
-                        </button>
+                        <PageStepper button_class={MATERIAL_ACTION_CLASSES} previous_disabled={pending || query.page == 0} next_disabled={pending || !has_next} previous_label="Previous member page" next_label="Next member page" on_previous={previous} on_next={next}>
+                            <span aria-live="polite" class="text-sm tabular-nums text-muted">{format!("Page {}", query.page + 1)}</span>
+                        </PageStepper>
                     </nav>
                 }
             }

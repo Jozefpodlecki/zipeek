@@ -1,6 +1,6 @@
 use super::failure::DatabaseFailure;
 use crate::platform::database::context::DatabaseStatus;
-use crate::platform::database::queries::DatabaseInfo;
+use zipeek_services::dictionary::DatabaseInfo;
 use std::rc::Rc;
 use yew::Reducible;
 

@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::button::Button;
 use crate::{platform::service_hooks::use_database_service, shared::ui::InlineError};
 use serde::Deserialize;
 use wasm_bindgen_futures::spawn_local;
@@ -134,9 +137,9 @@ pub fn fts_diagnostics() -> Html {
         <section class="mt-4 min-w-0 space-y-3 rounded-xl border border-line bg-surface p-3" data-component="fts-diagnostics">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="flex items-center gap-2 font-semibold"><Icon data={IconData::LUCIDE_SEARCH} width="18" height="18" />{"Full-text search"}</h4>
-                <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised disabled:opacity-50" onclick={refresh.clone()} disabled={*busy}><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />{"Refresh"}</button>
+                <Button class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised disabled:opacity-50" on_click={refresh.clone()} disabled={*busy}><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />{"Refresh"}</Button>
             </div>
-            if *busy { <p role="status" class="text-sm text-muted">{if *rebuilding { "Rebuilding search index…" } else { "Checking search index…" }}</p> }
+            if *busy { <p role="status" class={Typography::BodyMuted.class()}>{if *rebuilding { "Rebuilding search index…" } else { "Checking search index…" }}</p> }
             if let Some(Err(error)) = &*result { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={error.clone()} on_retry={Some(refresh)} /> }
             if let Some(Ok(data)) = &*result {
                 <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
@@ -146,18 +149,17 @@ pub fn fts_diagnostics() -> Html {
                     <dt class="text-muted">{"Updated entries using fallback search"}</dt><dd class="tabular-nums">{data.dirty}</dd>
                     <dt class="text-muted">{"Index freshness"}</dt><dd class={if data.dirty == 0 { "text-success" } else { "text-warning" }}>{if data.dirty == 0 { "Current" } else { "Rebuild recommended" }}</dd>
                 </dl>
-                <details class="text-xs text-muted">
-                    <summary class="cursor-theme-pointer">{"Extension and security settings"}</summary>
+                <DisclosurePanel class="text-xs text-muted" summary_class="cursor-theme-pointer" summary={html! {{"Extension and security settings"}}}>
                     <p class="break-all py-2">{data.extension.install_path.as_deref().unwrap_or("No installation path reported")}</p>
                     <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
                         {for data.settings.iter().map(|setting| html! { <><dt class="break-all">{&setting.name}</dt><dd class="break-all">{&setting.value}</dd></> })}
                     </dl>
-                </details>
-                <p class="text-xs text-muted">{"Rebuilding updates the BM25 index from current dictionary documents. It is serialized with other dictionary operations and may temporarily delay searches. No lexical entries are deleted."}</p>
-                <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised disabled:opacity-50" onclick={rebuild} disabled={*busy || !data.extension.loaded}>
+                </DisclosurePanel>
+                <p class={Typography::Caption.class()}>{"Rebuilding updates the BM25 index from current dictionary documents. It is serialized with other dictionary operations and may temporarily delay searches. No lexical entries are deleted."}</p>
+                <Button class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised disabled:opacity-50" on_click={rebuild} disabled={*busy || !data.extension.loaded}>
                     <Icon data={IconData::LUCIDE_DATABASE} width="16" height="16" />{if *confirm { "Confirm rebuild" } else { "Rebuild index" }}
-                </button>
-                if *confirm { <button type="button" class="ml-2 text-sm text-muted" onclick={Callback::from(move |_| confirm.set(false))}>{"Cancel"}</button> }
+                </Button>
+                if *confirm { <Button class="ml-2 text-sm text-muted" on_click={Callback::from(move |_| confirm.set(false))}>{"Cancel"}</Button> }
             }
             if *rebuilt && !*busy { <p role="status" class="flex items-center gap-2 text-sm text-success"><Icon data={IconData::LUCIDE_CHECK_CIRCLE} width="16" height="16" />{"Search index rebuilt"}</p> }
             if let Some(error) = &*action_error { <InlineError message="Could not rebuild search index" code="FTS_REBUILD" details={error.clone()} /> }

@@ -1,3 +1,4 @@
+use zipeek_browser::motion::reduced_motion_query;
 use gloo::events::EventListener;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Event, HtmlVideoElement};
@@ -23,10 +24,7 @@ pub fn welcome_video(props: &Props) -> Html {
             let lifecycle = (|| {
                 let video = node.cast::<HtmlVideoElement>()?;
                 let document = window.document()?;
-                let media = window
-                    .match_media("(prefers-reduced-motion: reduce)")
-                    .ok()
-                    .flatten()?;
+                let media = reduced_motion_query(&window)?;
                 let update = {
                     let video = video.clone();
                     let document = document.clone();

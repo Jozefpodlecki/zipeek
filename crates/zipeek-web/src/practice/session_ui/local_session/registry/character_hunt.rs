@@ -1,6 +1,6 @@
 use super::ExerciseRenderContext;
 use crate::games::ResumableCharacterHunt;
-use crate::practice::session_store::ExerciseConfiguration;
+use zipeek_application::practice::ExerciseConfiguration;
 use yew::prelude::*;
 
 pub fn render(context: &ExerciseRenderContext<'_>) -> Html {

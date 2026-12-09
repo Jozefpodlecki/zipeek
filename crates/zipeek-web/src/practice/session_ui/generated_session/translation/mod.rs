@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use super::order::shuffled_indices;
 mod actions;
 mod answer_actions;
@@ -100,7 +101,7 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
                 pinyin={if source_is_chinese && props.show_pinyin { sentence.pinyin.clone() } else { String::new() }}
             />
             {if let Some(message) = audio_error.as_ref() {
-                html! { <p role="alert" class="text-sm text-muted">{message}</p> }
+                html! { <p role="alert" class={Typography::BodyMuted.class()}>{message}</p> }
             } else { Html::default() }}
             <span class="sr-only" data-generated-translation-target="">
                 {if source_is_chinese {"English"} else {"Chinese"}}

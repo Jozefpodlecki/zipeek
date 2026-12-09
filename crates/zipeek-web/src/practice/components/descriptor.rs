@@ -14,7 +14,7 @@ pub struct ExerciseDescriptor {
 const fn from_definition(entry: ExerciseDefinition) -> ExerciseDescriptor {
     let p = entry.presentation;
     ExerciseDescriptor {
-        id: entry.id,
+        id: entry.id(),
         title: p.title,
         description: p.description,
         tab: p.tab,

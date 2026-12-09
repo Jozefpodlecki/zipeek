@@ -125,7 +125,7 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
         Callback::from(move |_: MouseEvent| {
             let result = PracticeProfile::capture(
                 &state.name,
-                flow.advanced,
+                flow.navigation.advanced,
                 &flow.draft,
                 flow.exercise_options,
             )

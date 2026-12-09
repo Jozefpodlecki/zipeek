@@ -1,6 +1,6 @@
 use super::stroke_loading::StrokeStudy;
 use yew::prelude::*;
-use zipeek_ui::stroke_progress::{StrokeProgress as ProgressView, StrokeSegment, StrokeState};
+use zipeek_ui::progress::{StrokeProgress as ProgressView, StrokeSegment, StrokeState};
 
 #[derive(Properties, PartialEq)]
 pub struct StrokeProgressProps {

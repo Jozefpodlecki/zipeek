@@ -1,7 +1,6 @@
 mod generation;
-mod models;
 
 pub use generation::{
-    GenerationError, GenerationFailure, GenerationRequest, GenerationServices, prepare,
+    GenerationRequest, GenerationServices, prepare,
 };
-pub use models::{GeneratedImageChoice, GeneratedInstance, GeneratedInstanceError};
+pub use zipeek_application::practice::{GeneratedImageChoice, GeneratedInstance, GeneratedInstanceError};

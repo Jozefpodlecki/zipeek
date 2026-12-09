@@ -2,7 +2,9 @@ use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::{Revision, use_notification_bus};
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
-use crate::statistics::{LearningHistoryRepository, LearningSummary, LearningSummaryError};
+use zipeek_services::learning::{LearningHistoryRepository};
+use zipeek_application::statistics::LearningSummary;
+use crate::statistics::{LearningSummaryError, home_summary};
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -57,8 +59,7 @@ pub fn use_home_learning() -> (HomeLearningState, Callback<MouseEvent>) {
                     let phase = *phase;
                     let pending = active.clone();
                     spawn_local(async move {
-                        let result = repository
-                            .home_summary()
+                        let result = home_summary(&repository)
                             .await
                             .map(Rc::new)
                             .map_err(Rc::new);

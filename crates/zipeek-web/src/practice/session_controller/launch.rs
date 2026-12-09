@@ -1,5 +1,5 @@
 use uuid::Uuid;
-use crate::practice::session_store::{PracticeSession, PracticeSessionId};
+use zipeek_application::practice::session::{PracticeSession, PracticeSessionId};
 
 use super::configuration::configure;
 use super::finalization::SessionFinalizer;

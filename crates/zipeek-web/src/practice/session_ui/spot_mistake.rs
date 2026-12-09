@@ -1,4 +1,7 @@
-use crate::practice::options::AuthoredOptions;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
+use zipeek_application::practice::AuthoredOptions;
 use crate::settings::use_preferences_service;
 use std::rc::Rc;
 
@@ -8,8 +11,8 @@ use zipeek_exercises::spot_mistake::{self, MistakePrompt};
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::ChineseTextInput;
@@ -64,7 +67,7 @@ impl Reducible for SpotAnswer {
 
 #[function_component(SpotMistake)]
 pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let prompt: &'static MistakePrompt =
         &spot_mistake::PROMPTS[props.seed as usize % spot_mistake::PROMPTS.len()];
     let answer = use_reducer(SpotAnswer::default);
@@ -130,16 +133,14 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
         <div class="w-full" data-practice-spot-mistake="">
             <ExerciseSurface icon={InstructionIcon::Exercise("spot-mistake")} instruction={if repair_required { "Find the mistake and enter its correction" } else { "Identify the incorrect phrase" }}>
             if props.options.mistake_meaning { <p>{prompt.meaning}</p> }
-            <div class="flex flex-wrap gap-2" role="group" aria-label="Select the incorrect Chinese phrase" lang="zh-CN">
+            <div class={FlowStyle::WrappingRow.class()} role="group" aria-label="Select the incorrect Chinese phrase" lang="zh-CN">
                 {for prompt.spans.iter().enumerate().map(|(index, span)| {
                     let answer_for_click = answer.clone();
                     let choose = Callback::from(move |_: MouseEvent| answer_for_click.dispatch(SpotAction::Select(index)));
                     html! {
-                        <button key={index.to_string()} type="button" onclick={choose}
-                            disabled={answer.checked} aria-pressed={(answer.selected == Some(index)).to_string()}
-                            class={classes!("rounded-lg", "border", "border-line", "bg-raised", "px-3", "py-3", "text-ink", "disabled:opacity-60", typography.tile())}>
+                        <Button key={index.to_string()} on_click={choose} disabled={answer.checked} pressed={(answer.selected == Some(index)).to_string()} class={classes!("rounded-lg", "border", "border-line", "bg-raised", "px-3", "py-3", "text-ink", "disabled:opacity-60", typography.tile())}>
                             {span.to_string()}
-                        </button>
+                        </Button>
                     }
                 })}
             </div>
@@ -165,7 +166,7 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
                     <p>{if verdict.identified { "Mistake identified correctly" } else { "Mistake not identified" }}</p>
                     if repair_required { <p>{if verdict.repaired { "Correction accepted" } else { "Correction not accepted" }}</p> }
                     <p lang="zh-CN" class={typography.tile()}>{spot_mistake::corrected_sentence(prompt, prompt.accepted_replacements[0]).unwrap_or_default()}</p>
-                    <p class="text-sm text-muted">{prompt.explanation}</p>
+                    <p class={Typography::BodyMuted.class()}>{prompt.explanation}</p>
                 </ExerciseReview>
             }} else { Html::default() }}
             </ExerciseSurface>

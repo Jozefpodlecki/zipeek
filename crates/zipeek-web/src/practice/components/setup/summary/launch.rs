@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::definition::ExternalService;
@@ -40,15 +42,9 @@ pub fn practice_launch_notice(props: &LaunchProps) -> Html {
                             {label}
                         </a>
                         if props.missing_service == Some(ExternalService::ImageGeneration) {
-                            <button
-                                type="button"
-                                data-practice-image-retry=""
-                                disabled={props.image_checking}
-                                onclick={on_retry_image}
-                                class="min-h-9 rounded-lg border border-amber-400/40 bg-surface px-3 font-semibold text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
-                            >
+                            <Button disabled={props.image_checking} on_click={on_retry_image} class="min-h-9 rounded-lg border border-amber-400/40 bg-surface px-3 font-semibold text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50" data={DataAttributes::default().with("data-practice-image-retry", "")}>
                                 {"Retry image service"}
-                            </button>
+                            </Button>
                         }
                         </div>
                     }

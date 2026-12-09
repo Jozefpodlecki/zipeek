@@ -1,3 +1,5 @@
+use zipeek_ui::display::DataTable;
+use zipeek_ui::button::IconButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -20,7 +22,7 @@ pub fn table_structure(props: &StructureProps) -> Html {
                 {format!("{} columns · {} rows", props.details.columns.len(), props.details.total_rows)}
             </div>
             <div class="min-h-0 flex-1 overflow-auto">
-            <table class="w-full border-collapse border border-line text-left text-sm">
+            <DataTable class="w-full border-collapse border border-line text-left text-sm">
                 <thead class="sticky top-0 bg-raised">
                     <tr>
                         <th scope="col" class="p-2">{"Column"}</th>
@@ -46,7 +48,7 @@ pub fn table_structure(props: &StructureProps) -> Html {
                         </tr>
                     })}
                 </tbody>
-            </table>
+            </DataTable>
                 {if !props.details.constraints.is_empty() {
                     html! {
                         <section class="mt-3 space-y-1">
@@ -71,9 +73,7 @@ pub fn table_structure(props: &StructureProps) -> Html {
                         <section class="mt-3 space-y-1" data-debug-table-ddl="">
                             <div class="flex items-center justify-between">
                                 <h4 class="flex items-center gap-2 text-sm font-medium"><Icon data={IconData::LUCIDE_FILE_CODE} width="15" height="15" />{"DDL"}</h4>
-                                <button type="button" aria-label="Copy DDL" title="Copy DDL" {onclick} class="inline-flex size-8 items-center justify-center rounded-md hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                                    <Icon data={IconData::LUCIDE_COPY} width="15" height="15" />
-                                </button>
+                                <IconButton label="Copy DDL" title="Copy DDL" on_click={onclick} class="inline-flex size-8 items-center justify-center rounded-md hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_COPY} width="15" height="15" />
                             </div>
                             <pre class="overflow-auto whitespace-pre-wrap border border-line bg-surface p-2 text-xs">{ddl}</pre>
                         </section>

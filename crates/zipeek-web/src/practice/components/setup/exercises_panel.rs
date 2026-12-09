@@ -43,7 +43,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
         let flow = flow.clone();
         let active_skill = active_skill.clone();
         Callback::from(move |selected| {
-            let ids = eligible_exercise_ids(flow.advanced, *active_skill);
+            let ids = eligible_exercise_ids(flow.navigation.advanced, *active_skill);
             flow.dispatch(PracticeSetupAction::SetExercises { ids, selected });
         })
     };
@@ -53,31 +53,31 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
             flow.dispatch(PracticeSetupAction::SelectTab(tab));
         })
     };
-    let eligible = eligible_exercise_ids(flow.advanced, *active_skill);
+    let eligible = eligible_exercise_ids(flow.navigation.advanced, *active_skill);
     let can_select_all = eligible.iter().any(|id| !flow.draft.has_exercise(id));
     let can_clear = eligible.iter().any(|id| flow.draft.has_exercise(id));
     html! {
         <div data-practice-step-panel="exercises" class="flex min-h-0 flex-col gap-3 md:h-0 md:flex-1 md:overflow-hidden">
             <PracticeExerciseStageTabs
-                selected={flow.exercise_stage}
+                selected={flow.navigation.exercise_stage}
                 selected_skill={*active_skill}
                 on_select_skill={on_select_skill}
                 has_exercises={!flow.draft.exercise_ids.is_empty()}
                 selected_count={flow.draft.exercise_ids.len()}
-                total_count={eligible_exercise_ids(flow.advanced, None).len()}
+                total_count={eligible_exercise_ids(flow.navigation.advanced, None).len()}
                 on_select={on_select_stage}
                 on_bulk={on_bulk}
                 {can_select_all}
                 {can_clear}
             />
             <div data-practice-exercise-scroll="" tabindex="0" role="region" aria-label="Exercise types and settings" class="min-h-0 pr-2 md:flex-1 md:overflow-y-auto md:overscroll-contain md:[scrollbar-gutter:stable]">
-                if flow.exercise_stage == ExerciseStage::Choose {
+                if flow.navigation.exercise_stage == ExerciseStage::Choose {
                     <PracticeBuilder
                         section={ExerciseStage::Choose}
                         draft={flow.draft.clone()}
-                        advanced={flow.advanced}
+                        advanced={flow.navigation.advanced}
                         active_skill={*active_skill}
-                        active_tab={flow.active_tab}
+                        active_tab={flow.navigation.active_tab}
                         on_toggle={on_toggle.clone()}
                         on_tab={on_tab.clone()}
                     />
@@ -86,8 +86,8 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                         <PracticeBuilder
                             section={ExerciseStage::Configure}
                             draft={flow.draft.clone()}
-                            advanced={flow.advanced}
-                            active_tab={flow.active_tab}
+                            advanced={flow.navigation.advanced}
+                            active_tab={flow.navigation.active_tab}
                             on_toggle={on_toggle}
                             on_tab={on_tab}
                         />

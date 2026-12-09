@@ -1,9 +1,16 @@
+use zipeek_ui::typography::Typography;
 mod database_diagnostics;
 mod hooks;
 #[cfg(debug_assertions)]
 mod refinement;
 mod repository;
+#[cfg(debug_assertions)]
+mod ui_gallery;
+#[cfg(debug_assertions)]
+use ui_gallery::UiGallery;
 
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::TabButton;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::storage::use_local_storage;
@@ -19,7 +26,7 @@ mod sql;
 mod sql_examples;
 mod sql_terminal;
 
-use crate::settings::PREFERENCES_KEY;
+use zipeek_application::preferences::KEY as PREFERENCES_KEY;
 use database_diagnostics::DatabaseDiagnostics;
 use yew::prelude::*;
 use yew_router::prelude::*;
@@ -31,6 +38,8 @@ use crate::appearance::Preset;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DebugTab {
     Overview,
+    #[cfg(debug_assertions)]
+    UiGallery,
     Database,
     Sql,
     Opfs,
@@ -41,6 +50,8 @@ enum DebugTab {
 
 const DEBUG_TABS: &[DebugTab] = &[
     DebugTab::Overview,
+    #[cfg(debug_assertions)]
+    DebugTab::UiGallery,
     DebugTab::Database,
     DebugTab::Sql,
     DebugTab::Opfs,
@@ -53,6 +64,8 @@ impl DebugTab {
     const fn label(self) -> &'static str {
         match self {
             Self::Overview => "Overview",
+            #[cfg(debug_assertions)]
+            Self::UiGallery => "UI gallery",
             Self::Database => "DuckDB",
             Self::Sql => "SQL terminal",
             Self::Opfs => "Storage",
@@ -96,6 +109,10 @@ pub fn debug_page() -> Html {
     };
     #[cfg(not(debug_assertions))]
     let refinement = Html::default();
+    #[cfg(debug_assertions)]
+    let gallery = if *tab == DebugTab::UiGallery { html! { <UiGallery /> } } else { Html::default() };
+    #[cfg(not(debug_assertions))]
+    let gallery = Html::default();
     html! {
         <section
             data-component="debug-page"
@@ -131,16 +148,16 @@ pub fn debug_page() -> Html {
                         if active { "border-accent text-ink" } else { "border-transparent text-muted hover:text-ink" },
                     );
                     html! {
-                        <button key={label} type="button" role="tab" data-debug-tab={label} aria-selected={active.to_string()} {onclick} class={tab_classes}>
+                        <TabButton key={label} selected={active} on_select={onclick} class={tab_classes} data={DataAttributes::default().with("data-debug-tab", label)}>
                             {label}
-                        </button>
+                        </TabButton>
                     }
                 })}
             </nav>
             {if *tab == DebugTab::Overview { html! {
             <>
             <section class="space-y-2">
-                <h3 class="font-semibold">{"Application"}</h3>
+                <h3 class={Typography::Heading.class()}>{"Application"}</h3>
                 <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                     <dt class="text-muted">{"Build"}</dt><dd>{"Debug"}</dd>
                     <dt class="text-muted">{"Preferences"}</dt><dd>{if preferences_saved { "Saved · Schema v1" } else { "Not saved" }}</dd>
@@ -150,7 +167,7 @@ pub fn debug_page() -> Html {
             </section>
             <runtime::RuntimeDiagnostics />
             <section class="space-y-2 border-t border-line pt-3">
-                <h3 class="font-semibold">{"AI configuration"}</h3>
+                <h3 class={Typography::Heading.class()}>{"AI configuration"}</h3>
                 <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                     <dt class="text-muted">{"Endpoint"}</dt><dd class="break-all">{config.url}</dd>
                     <dt class="text-muted">{"Model"}</dt><dd class="break-all">{if config.model.is_empty() { "Not configured" } else { config.model.as_str() }}</dd>
@@ -160,6 +177,7 @@ pub fn debug_page() -> Html {
             </>
             } } else { Html::default() }}
             {refinement}
+            {gallery}
             {if *tab == DebugTab::Database { html! { <DatabaseDiagnostics /> } } else { Html::default() }}
             {if *tab == DebugTab::Sql { html! { <sql_terminal::SqlTerminal /> } } else { Html::default() }}
             {if *tab == DebugTab::LearningSimulator { html! { <LearningSimulator /> } } else { Html::default() }}

@@ -1,4 +1,4 @@
-use crate::settings::HskPreferences;
+use zipeek_application::preferences::HskPreferences;
 use crate::settings::HskPreferencesSelector;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;

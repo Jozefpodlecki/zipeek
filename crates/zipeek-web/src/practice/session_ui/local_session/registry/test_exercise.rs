@@ -2,7 +2,7 @@ use super::ExerciseRenderContext;
 use crate::practice::session_ui::local_session::test_exercise::TestExercise;
 use yew::prelude::*;
 
-use crate::practice::session_store::ExerciseConfiguration;
+use zipeek_application::practice::ExerciseConfiguration;
 
 pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
     let duration_ms = match context.saved.exercise_configurations.get("test-exercise") {

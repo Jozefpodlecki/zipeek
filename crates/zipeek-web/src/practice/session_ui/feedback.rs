@@ -1,3 +1,5 @@
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -115,19 +117,9 @@ pub(super) struct ExercisePrimaryActionProps {
 #[function_component(ExercisePrimaryAction)]
 pub(super) fn exercise_primary_action(props: &ExercisePrimaryActionProps) -> Html {
     html! {
-        <button
-            type="button"
-            class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            onclick={props.on_activate.clone()}
-            disabled={props.disabled}
-            title={props.label.clone()} aria-label={props.label.clone()}
-            data-practice-primary-action=""
-            data-generated-translation-check={props.translation.then_some("")}
-            data-sentence-transformation-check={props.sentence_transformation.then_some("")}
-            data-exercise-check={props.vocabulary.then_some("")}
-        >
+        <Button class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" on_click={props.on_activate.clone()} disabled={props.disabled} title={props.label.clone()} label={props.label.clone()} data={DataAttributes::default().with("data-practice-primary-action", "").with("data-generated-translation-check", props.translation.then_some("")).with("data-sentence-transformation-check", props.sentence_transformation.then_some("")).with("data-exercise-check", props.vocabulary.then_some(""))}>
             if props.children.is_empty() { <Icon data={IconData::LUCIDE_CHECK} width="20" height="20" /> } else { {for props.children.iter()} }
-        </button>
+        </Button>
     }
 }
 
@@ -211,22 +203,7 @@ pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
             class="flex flex-wrap items-center justify-end gap-3 pt-1"
             data-practice-actions=""
         >
-            <button
-                type="button"
-                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                title={label.clone()}
-                aria-label={label}
-                onclick={props.on_continue.clone()}
-                disabled={props.disabled}
-                data-practice-continue=""
-                data-exercise-kind={props.kind.key()}
-            >
-                <Icon
-                    data={IconData::LUCIDE_ARROW_RIGHT}
-                    width="18"
-                    height="18"
-                />
-            </button>
+            <IconButton class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" title={label.clone()} label={label} on_click={props.on_continue.clone()} disabled={props.disabled} data={DataAttributes::default().with("data-practice-continue", "").with("data-exercise-kind", props.kind.key())} icon={IconData::LUCIDE_ARROW_RIGHT} width="18" height="18" />
         </div>
     }
 }

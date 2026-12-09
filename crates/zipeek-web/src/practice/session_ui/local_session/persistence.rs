@@ -1,8 +1,8 @@
 use chrono::Utc;
 
-use crate::practice::session_store::{
-    ExerciseOutcome, PracticeSession, PracticeSessionError, PracticeSessionStore,
-};
+use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
+use zipeek_application::practice::session::{PracticeSession};
+use zipeek_pedagogy::learning::assessment::{ExerciseOutcome};
 
 pub fn is_current_step(session: &PracticeSession, step_id: &str) -> bool {
     session

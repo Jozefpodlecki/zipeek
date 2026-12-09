@@ -1,4 +1,4 @@
-use crate::practice::session_store::ExerciseConfiguration;
+use zipeek_application::practice::ExerciseConfiguration;
 use crate::translation::SpeakingPractice;
 
 use super::ExerciseRenderContext;

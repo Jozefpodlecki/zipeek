@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::attributes::DataAttributes;
 use crate::practice::profiles::PracticeProfile;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -96,33 +99,26 @@ fn practice_path_options(props: &PracticePathOptionsProps) -> Html {
                                 },
                             );
                     html! {
-                        <button
-                            key={title}
-                            type="button"
-                            data-practice-path={if is_advanced {
+                        <Button key={title} pressed={(props.advanced == is_advanced).to_string()} class={element_classes_1} on_click={on_choose_path} data={DataAttributes::default().with("data-practice-path", if is_advanced {
                                 "advanced"
                             } else {
                                 "quick"
-                            }}
-                            aria-pressed={(props.advanced == is_advanced).to_string()}
-                            class={element_classes_1}
-                            onclick={on_choose_path}
-                        >
+                            })}>
                             <span class="flex items-center gap-3">
                                 <Icon
                                     data={icon}
                                     width="26px"
                                     height="26px"
                                 />
-                                <span class="text-lg font-semibold">
+                                <span class={Typography::SectionTitle.class()}>
                                     {title}
                                 </span>
                             </span>
 
-                            <span class="text-sm text-muted">
+                            <span class={Typography::BodyMuted.class()}>
                                 {description}
                             </span>
-                        </button>
+                        </Button>
                     }
                 })}
             </div>
@@ -144,7 +140,7 @@ struct SavedPracticeProfilesProps {
 fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
     let content = match &props.profiles {
         Ok(profiles) if profiles.is_empty() => html! {
-            <p class="text-sm text-muted">
+            <p class={Typography::BodyMuted.class()}>
                 {"No saved profiles yet."}
             </p>
         },
@@ -179,53 +175,35 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                                 </p>
 
                                 <div class="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onclick={props.on_confirm_delete.clone()}
-                                        class="rounded-lg border border-red-500 px-3 py-2"
-                                    >
+                                    <Button on_click={props.on_confirm_delete.clone()} class="rounded-lg border border-red-500 px-3 py-2">
                                         <span class="inline-flex items-center gap-2">
                                             <Icon data={IconData::LUCIDE_X} width="16px" height="16px" />
                                             {"Confirm removal"}
                                         </span>
-                                    </button>
+                                    </Button>
 
-                                    <button
-                                        type="button"
-                                        onclick={props.on_cancel_delete.clone()}
-                                        class="rounded-lg border border-line px-3 py-2"
-                                    >
+                                    <Button on_click={props.on_cancel_delete.clone()} variant={ButtonVariant::PaddedCompactOutline}>
                                         {"Cancel"}
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         }
                     } else {
                         html! {
                             <div class="flex gap-2">
-                                <button
-                                    type="button"
-                                    data-practice-profile-load=""
-                                    onclick={load}
-                                    class="rounded-lg bg-brand-action px-4 py-2 font-semibold text-white"
-                                >
+                                <Button on_click={load} class="rounded-lg bg-brand-action px-4 py-2 font-semibold text-white" data={DataAttributes::default().with("data-practice-profile-load", "")}>
                                     <span class="inline-flex items-center gap-2">
                                         <Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16px" height="16px" />
                                         {"Use profile"}
                                     </span>
-                                </button>
+                                </Button>
 
-                                <button
-                                    type="button"
-                                    data-practice-profile-remove=""
-                                    onclick={remove}
-                                    class="rounded-lg border border-line px-4 py-2"
-                                >
+                                <Button on_click={remove} variant={ButtonVariant::Outline} data={DataAttributes::default().with("data-practice-profile-remove", "")}>
                                     <span class="inline-flex items-center gap-2">
                                         <Icon data={IconData::LUCIDE_X} width="16px" height="16px" />
                                         {"Remove"}
                                     </span>
-                                </button>
+                                </Button>
                             </div>
                         }
                     };
@@ -240,7 +218,7 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
                                 {name}
                             </p>
 
-                            <p class="text-xs text-muted">
+                            <p class={Typography::Caption.class()}>
                                 {format!(
                                     "{} · {} exercise types",
                                     if profile.advanced {
@@ -271,7 +249,7 @@ fn saved_practice_profiles(props: &SavedPracticeProfilesProps) -> Html {
             class="space-y-3 border-t border-line pt-5"
             data-practice-saved-profiles=""
         >
-            <h2 class="text-lg font-semibold">
+            <h2 class={Typography::SectionTitle.class()}>
                 {"Saved Practice profiles"}
             </h2>
 

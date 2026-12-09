@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use crate::practice::session_store::SessionVocabulary;
+use zipeek_application::practice::SessionVocabulary;
 use crate::word_sets::MIN_PRACTICE_WORDS;
 use zipeek_exercises::practice_draft::VocabularySource;
 

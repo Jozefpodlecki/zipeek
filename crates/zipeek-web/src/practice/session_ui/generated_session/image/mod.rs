@@ -1,6 +1,9 @@
+use zipeek_ui::layout::PanelStyle;
 mod layout;
 mod state;
 
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use std::collections::BTreeSet;
 
 use yew::prelude::*;
@@ -143,20 +146,18 @@ fn image_panel(props: &ImagePanelProps) -> Html {
             {match props.load {
                 ImageLoad::Loading => html! { <p class="text-center text-sm text-muted" role="status">{"Loading illustration…"}</p> },
                 ImageLoad::Failed => html! {
-                    <div class="space-y-3 rounded-xl border border-line bg-surface p-4" role="alert">
+                    <div class={PanelStyle::Surface.class()} role="alert">
                         <p>{"The illustration could not be loaded."}</p>
-                        <button type="button" class="min-h-11 rounded-lg bg-brand-action px-4 py-2 text-white"
-                            onclick={props.on_regenerate.clone()} data-regenerate-image="">
+                        <Button class="min-h-11 rounded-lg bg-brand-action px-4 py-2 text-white" on_click={props.on_regenerate.clone()} data={DataAttributes::default().with("data-regenerate-image", "")}>
                             {"Regenerate image"}
-                        </button>
+                        </Button>
                     </div>
                 },
                 ImageLoad::Ready => html! {
                     <div class="flex justify-end">
-                        <button type="button" class="rounded-lg px-3 py-2 text-xs text-muted underline-offset-2 hover:underline"
-                            onclick={props.on_regenerate.clone()} data-regenerate-image="">
+                        <Button class="rounded-lg px-3 py-2 text-xs text-muted underline-offset-2 hover:underline" on_click={props.on_regenerate.clone()} data={DataAttributes::default().with("data-regenerate-image", "")}>
                             {"Image doesn't match? Regenerate"}
-                        </button>
+                        </Button>
                     </div>
                 },
             }}

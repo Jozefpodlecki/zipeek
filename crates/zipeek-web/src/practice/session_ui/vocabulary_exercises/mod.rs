@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use crate::practice::session_store::ExerciseAssessment;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 mod answer;
 mod answer_review;

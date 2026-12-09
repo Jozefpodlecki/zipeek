@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::window::WindowAction;
@@ -53,10 +54,9 @@ fn window_button(props: &ControlProps) -> Html {
         },
     );
     html! {
-        <button type="button" class={classes} aria-label={props.label} title={props.label}
-            disabled={props.disabled} {onclick}>
+        <Button class={classes} label={props.label} title={props.label} disabled={props.disabled} on_click={onclick}>
             <span aria-hidden="true"><Icon data={props.icon} width="16px" height="16px" /></span>
-        </button>
+        </Button>
     }
 }
 

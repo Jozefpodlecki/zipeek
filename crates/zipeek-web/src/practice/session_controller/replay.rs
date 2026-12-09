@@ -1,4 +1,5 @@
-use crate::practice::session_store::{ExerciseConfiguration, PracticeSession, PracticeSessionId};
+use zipeek_application::practice::session::{PracticeSession, PracticeSessionId};
+use zipeek_application::practice::{ExerciseConfiguration};
 use crate::shared::randomness::random_seed;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::material::ExerciseMaterialPlan;

@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength};
@@ -18,7 +22,7 @@ pub fn practice_summary_mode(props: &ModeProps) -> Html {
                 {"Session length"}
             </h3>
             if available {
-                <div class="flex flex-wrap gap-2" data-translation-setup-count={props.draft.translation_session_only().then_some("")}>
+                <div class={FlowStyle::WrappingRow.class()} data-translation-setup-count={props.draft.translation_session_only().then_some("")}>
                     {for [SessionLength::Fixed(5), SessionLength::Fixed(10), SessionLength::Fixed(20), SessionLength::Endless]
                         .into_iter()
                         .map(|length| {
@@ -30,10 +34,10 @@ pub fn practice_summary_mode(props: &ModeProps) -> Html {
                         })}
                 </div>
             } else {
-                <p class="text-sm text-muted">{"Select supported exercises and a valid session length."}</p>
+                <p class={Typography::BodyMuted.class()}>{"Select supported exercises and a valid session length."}</p>
             }
             {props.draft.has_exercise("spot-mistake").then(|| html! {
-                <p class="text-sm text-muted" data-spot-mistake-practice-only="">
+                <p class={Typography::BodyMuted.class()} data-spot-mistake-practice-only="">
                     {"Spot the Mistake separates finding the error from repairing it. Example results do not count toward mastery."}
                 </p>
             }).unwrap_or_default()}
@@ -71,21 +75,13 @@ fn session_length_button(
         SessionLength::Fixed(count) => (count.to_string(), format!("{count} rounds")),
     };
     html! {
-        <button
-            type="button"
-            class={button_classes}
-            aria-pressed={selected.to_string()}
-            aria-label={name.clone()}
-            title={name}
-            data-setup-choice={value}
-            onclick={on_select}
-        >
+        <Button class={button_classes} pressed={selected.to_string()} label={name.clone()} title={name} on_click={on_select} data={DataAttributes::default().with("data-setup-choice", value)}>
             {match length {
                 SessionLength::Endless => html! {
                     <Icon data={IconData::LUCIDE_INFINITY} width="29px" height="29px" />
                 },
                 SessionLength::Fixed(count) => html! { <span class="text-base">{count}</span> },
             }}
-        </button>
+        </Button>
     }
 }

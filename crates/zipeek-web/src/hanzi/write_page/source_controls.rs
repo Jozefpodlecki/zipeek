@@ -1,3 +1,7 @@
+use zipeek_ui::input::Combobox;
+use zipeek_ui::input::SearchFrame;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::shared::ui::SearchActions;
 use web_sys::HtmlInputElement;
 use super::{state, word_set_picker::WordSetPicker};
@@ -87,46 +91,35 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                                             if props.mode == value { "text-white" } else { "text-muted" },
                                         );
                             html! {
-                                <button
-                                    key={value.as_str()}
-                                    type="button"
-                                    data-vocabulary-source={value.as_str()}
-                                    disabled={value == state::VocabularyMode::Sets && !has_sets}
-                                    aria-pressed={(props.mode == value).to_string()}
-                                    class={element_classes_1}
-                                    onclick={on_switch_mode}
-                                >
+                                <Button key={value.as_str()} disabled={value == state::VocabularyMode::Sets && !has_sets} pressed={(props.mode == value).to_string()} class={element_classes_1} on_click={on_switch_mode} data={DataAttributes::default().with("data-vocabulary-source", value.as_str())}>
                                     {label}
-                                </button>
+                                </Button>
                             }
                         })}
                     </div>
             {vocabulary_mode_content}
             if props.mode == state::VocabularyMode::Search || has_sets {
             <div class="space-y-2">
-                <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60">
-                    <input
-                        ref={input.clone()}
+                <SearchFrame class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60">
+                    <Combobox
+                        node_ref={input.clone()}
                         id="write-hanzi-search"
-                        type="text"
-                        aria-label="Find a Chinese word"
+                        label="Find a Chinese word"
                         maxlength="128"
-                        role="combobox"
-                        aria-autocomplete="list"
-                        aria-controls="write-hanzi-suggestions"
-                        aria-expanded={props.expanded.to_string()}
-                        aria-activedescendant={if props.expanded && !props.loading {props.active_word_id.map(|id| format!("write-hanzi-suggestion-{id}"))} else {None}}
+                        controls="write-hanzi-suggestions"
+                        expanded={props.expanded}
+                        active_id={if props.expanded && !props.loading {props.active_word_id.map(|id| AttrValue::from(format!("write-hanzi-suggestion-{id}")))} else {None}}
                         autocomplete="off"
                         placeholder={if props.mode == state::VocabularyMode::Sets {"Find in this set"} else {"Find English, Hanzi or pinyin"}}
                         class="min-w-0 flex-1 border-0 bg-transparent px-2 py-2 text-sm outline-none shadow-none focus:outline-none focus:ring-0 focus:shadow-none write-hanzi-combobox"
                         value={props.query.clone()}
-                        oninput={on_query_input}
-                        onkeydown={props.on_keydown.clone()}
-                        onfocus={props.on_focus.clone()}
+                        on_input={on_query_input}
+                        on_keydown={props.on_keydown.clone()}
+                        on_focus={props.on_focus.clone()}
                     />
                     {search_progress_indicator}
                     <SearchActions value={props.query.clone()} input={input} on_change={props.on_query_input.clone()} />
-                </div>
+                </SearchFrame>
             </div>
             }
         </>

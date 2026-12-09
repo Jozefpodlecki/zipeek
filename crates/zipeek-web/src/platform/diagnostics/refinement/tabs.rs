@@ -1,3 +1,4 @@
+use zipeek_ui::navigation::Segment;
 use super::BUTTON;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -37,9 +38,9 @@ pub fn refinement_tabs(props: &Props) -> Html {
                 let selected = props.selected == tab;
                 let onselect = props.onselect.clone();
                 html! {
-                    <button type="button" aria-pressed={selected.to_string()} class={classes!(BUTTON, selected.then_some("bg-raised"), selected.then_some("text-accent"))} onclick={Callback::from(move |_: MouseEvent| onselect.emit(tab))}>
+                    <Segment selected={selected} class={classes!(BUTTON, selected.then_some("bg-raised"), selected.then_some("text-accent"))} on_select={Callback::from(move |_: MouseEvent| onselect.emit(tab))}>
                         <Icon data={icon} width="18" height="18" />{label}
-                    </button>
+                    </Segment>
                 }
             })}
         </nav>

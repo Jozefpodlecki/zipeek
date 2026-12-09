@@ -1,8 +1,8 @@
-use super::error::GenerationTrace;
+use zipeek_application::practice::GenerationTrace;
 use crate::courses::MaterialRepository;
 use crate::dictionary::{TextReadingCandidates, resolve_text_readings};
 use crate::practice::PracticeRepository;
-use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_application::practice::GrammarSelection;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use zipeek_ai_protocol::{

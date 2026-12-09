@@ -1,8 +1,8 @@
 use yew::prelude::*;
 use zipeek_exercises::sentence_builder::{PROMPTS, validate};
 
-use crate::practice::options::SentenceBuilderOptions;
-use crate::practice::session_store::ExerciseAssessment;
+use zipeek_application::practice::SentenceBuilderOptions;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 mod exercise;
 

@@ -1,9 +1,9 @@
-use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_application::practice::GrammarSelection;
 use std::collections::HashMap;
 use zipeek_db::sentence_bank::SentenceRecord;
 use zipeek_exercises::phrase_builder::PhraseOptions;
 
-use super::error::GenerationError;
+use zipeek_application::practice::GenerationError;
 
 use zipeek_exercises::{ai_narrative::NarrativeSettings, image_questions::ImageVocabularyOptions};
 use zipeek_services::image::ImageService;

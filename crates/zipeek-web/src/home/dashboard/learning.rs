@@ -1,6 +1,11 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::display::MetricCard;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use super::controller::{HomeLearningState, use_home_learning};
 use crate::app::{Route, use_required_navigator};
-use crate::statistics::{AnalysisState, LearningSummary, use_pedagogy_analysis};
+use zipeek_application::statistics::LearningSummary;
+use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::MIN_PRACTICE_WORDS;
 use std::collections::HashMap;
 use yew::prelude::*;
@@ -50,10 +55,10 @@ pub fn learning_dashboard() -> Html {
                 <div class="flex items-center gap-3">
                     <Icon data={IconData::LUCIDE_ACTIVITY} width="24px" height="24px" class="shrink-0 text-accent"/>
                     <div class="min-w-0 flex-1 space-y-1">
-                        <h2 class="text-lg font-semibold">{"Your learning"}</h2>
-                        <p class="text-sm text-muted">{"Enable learning history to track progress and review mistakes."}</p>
+                        <h2 class={Typography::SectionTitle.class()}>{"Your learning"}</h2>
+                        <p class={Typography::BodyMuted.class()}>{"Enable learning history to track progress and review mistakes."}</p>
                     </div>
-                    <button type="button" class={ACTION} onclick={open_settings} data-home-enable-learning="" aria-label="Enable learning" title="Enable learning"><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" /></button>
+                    <IconButton class={ACTION} on_click={open_settings} label="Enable learning" title="Enable learning" data={DataAttributes::default().with("data-home-enable-learning", "")} icon={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" />
                 </div>
             </section>
         },
@@ -64,13 +69,13 @@ pub fn learning_dashboard() -> Html {
         },
         HomeLearningState::Simulating => html! {
             <section class={CARD} data-home-learning-state="simulating" role="status">
-                <h2 class="font-semibold">{"Learning simulation in progress"}</h2>
+                <h2 class={Typography::Heading.class()}>{"Learning simulation in progress"}</h2>
                 <p class="mt-1 text-sm text-muted">{"Your dashboard will refresh when the simulator finishes or stops."}</p>
             </section>
         },
         HomeLearningState::Empty => html! {
             <section class={CARD} data-home-learning-state="empty">
-                <h2 class="text-lg font-semibold">{"Start your learning journey"}</h2>
+                <h2 class={Typography::SectionTitle.class()}>{"Start your learning journey"}</h2>
                 <p class="mt-2 text-sm text-muted">{"Learning history is enabled. Complete your first activity to start building your personal progress."}</p>
                 <div class="mt-4 flex flex-wrap gap-2">
                     <Link<Route> to={Route::PracticeSetup} classes={ACTION}><Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" />{"Start practice"}</Link<Route>>
@@ -90,11 +95,11 @@ pub fn learning_dashboard() -> Html {
 fn failure(message: &str, retry: Callback<MouseEvent>) -> Html {
     html! {
         <section class={CARD} data-home-learning-state="failed" role="alert">
-            <h2 class="font-semibold">{"Learning progress is unavailable"}</h2>
+            <h2 class={Typography::Heading.class()}>{"Learning progress is unavailable"}</h2>
             <p class="mt-1 break-words text-sm text-muted">{message.to_owned()}</p>
-            <button type="button" class="mt-3 inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-accent" onclick={retry} data-home-learning-retry="">
+            <Button class="mt-3 inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-accent" on_click={retry} data={DataAttributes::default().with("data-home-learning-retry", "")}>
                 <Icon data={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" />{"Try again"}
-            </button>
+            </Button>
         </section>
     }
 }
@@ -113,7 +118,7 @@ fn learning_summary(
     html! {
         <section class={CARD} data-home-learning-state="available">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">{"Today's activity"}</h2>
+                <h2 class={Typography::SectionTitle.class()}>{"Today's activity"}</h2>
                 <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-1 text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">{"Statistics"}<Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15px" height="15px" /></Link<Route>>
             </div>
             if today_events == 0 && today_attempts == 0 {
@@ -126,7 +131,7 @@ fn learning_summary(
                 </div>
             }
             <div class="mt-4 border-t border-line pt-4">
-                <h3 class="text-sm font-semibold">{"Your learning so far"}</h3>
+                <h3 class={Typography::SmallHeading.class()}>{"Your learning so far"}</h3>
                 <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
                     {metric("Active days", summary.overview.active_days, "active-days")}
                     {metric("Items encountered", summary.overview.items, "items")}
@@ -138,10 +143,10 @@ fn learning_summary(
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
                 <div class="min-w-0">
                     <h3 class="text-sm font-medium">{"Review your learning"}</h3>
-                    <p class="text-xs text-muted">{review_hint.unwrap_or("Inspect recorded mistakes and recognition gaps in Statistics.").to_owned()}</p>
+                    <p class={Typography::Caption.class()}>{review_hint.unwrap_or("Inspect recorded mistakes and recognition gaps in Statistics.").to_owned()}</p>
                 </div>
                 if review_count >= MIN_PRACTICE_WORDS {
-                    <button type="button" class={ACTION} onclick={open_review}>{"Practice recall review"}</button>
+                    <Button class={ACTION} on_click={open_review}>{"Practice recall review"}</Button>
                 }
                 <Link<Route> to={Route::Stats} classes="inline-flex items-center gap-1 text-sm text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">{"View evidence"}<Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="15px" height="15px" /></Link<Route>>
             </div>
@@ -150,10 +155,5 @@ fn learning_summary(
 }
 
 fn metric(label: &'static str, value: usize, key: &'static str) -> Html {
-    html! {
-        <div class="min-w-0">
-            <p class="text-xl font-semibold tabular-nums" data-home-metric={key}>{value}</p>
-            <p class="text-xs text-muted">{label}</p>
-        </div>
-    }
+    html! { <MetricCard label={label} value={value.to_string()} value_data={DataAttributes::default().with("data-home-metric", key)} /> }
 }

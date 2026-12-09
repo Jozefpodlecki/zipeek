@@ -1,9 +1,11 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use super::launch::use_launch;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
 use crate::practice::session_controller::{SessionLaunchSpec, needs_waveform};
-use crate::practice::session_store::PracticeSessionId;
+use zipeek_application::practice::session::PracticeSessionId;
 use crate::settings::use_preferences_service;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::use_word_sets;
@@ -271,10 +273,10 @@ pub fn practice_setup() -> Html {
             flow.dispatch(PracticeSetupAction::SetLength(length));
         })
     };
-    let active_panel = match flow.step {
+    let active_panel = match flow.navigation.step {
         PracticeStep::Path => html! {
             <PracticePathSelector
-                advanced={flow.advanced}
+                advanced={flow.navigation.advanced}
                 on_select={on_path.clone()}
                 profiles={profiles.state.profiles.clone()}
                 pending_delete={profiles.state.pending_delete.clone()}
@@ -345,7 +347,7 @@ pub fn practice_setup() -> Html {
                     profile_error: profiles.state.error.clone(),
                     profile_saved_notice: profiles.state.saved_notice.clone(),
                     loaded_profile: profiles.state.loaded.clone(),
-                    profile_advanced: flow.advanced,
+                    profile_advanced: flow.navigation.advanced,
                     profile_options: flow.exercise_options,
                     on_profile_name: profiles.on_name_change.clone(),
                     on_save_profile: profiles.on_save.clone(),
@@ -369,11 +371,11 @@ pub fn practice_setup() -> Html {
             ref={launch_region}
             data-stage-motion=""
             data-component="practice-setup-page"
-            data-state={flow.step.id()}
+            data-state={flow.navigation.step.id()}
             data-practice-setup=""
             class={classes!(
                 "flex", "w-full", "min-h-0", "flex-col", "gap-3",
-                if flow.step == PracticeStep::Exercises {
+                if flow.navigation.step == PracticeStep::Exercises {
                     classes!("md:h-[calc(100dvh-var(--topbar-height)-1.5rem)]", "md:overflow-hidden")
                 } else {
                     classes!("md:h-full", "md:overflow-y-auto")
@@ -381,17 +383,17 @@ pub fn practice_setup() -> Html {
             )}
         >
             <PracticeFlowNavigation
-                current={flow.step}
-                furthest={flow.furthest}
+                current={flow.navigation.step}
+                furthest={flow.navigation.furthest}
                 on_select={on_select_step.clone()}
-                can_continue={flow.step != PracticeStep::Exercises || !draft.exercise_ids.is_empty()}
+                can_continue={flow.navigation.can_continue(!draft.exercise_ids.is_empty())}
                 on_back={on_back}
                 on_continue={on_continue}
                 start_action={html! {
                     <PracticeStartButton draft={draft.clone()} can_start={can_start && !launching} launching={launching} on_start={on_start_any.clone()} />
                 }}
             />
-            if flow.step == PracticeStep::Exercises {
+            if flow.navigation.step == PracticeStep::Exercises {
                 <div
                     data-practice-exercise-workspace=""
                     class="flex min-h-0 flex-col rounded-xl border border-line bg-surface/95 md:h-0 md:flex-1 md:overflow-hidden"
@@ -403,16 +405,14 @@ pub fn practice_setup() -> Html {
             } else {
                 <div class="min-h-0">
                     {active_panel}
-                    if flow.step == PracticeStep::Summary && needs_tts && local_available && matches!(&**speech_status, Some(Err(_))) {
-                        <button type="button" data-speech-setup-retry=""
-                            class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                            onclick={on_retry_speech}>
+                    if flow.navigation.step == PracticeStep::Summary && needs_tts && local_available && matches!(&**speech_status, Some(Err(_))) {
+                        <Button class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" on_click={on_retry_speech} data={DataAttributes::default().with("data-speech-setup-retry", "")}>
                             {"Retry speech connection"}
-                        </button>
+                        </Button>
                     }
                 </div>
             }
-            {if flow.step != PracticeStep::Summary {
+            {if flow.navigation.step != PracticeStep::Summary {
                 if let Some(error) = &profiles.state.error {
                     html! { <p role="alert" data-practice-profile-error="" class="text-sm text-danger">{error.clone()}</p> }
                 } else { Html::default() }

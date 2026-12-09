@@ -1,6 +1,6 @@
-use crate::practice::session_store::AssessmentEvidence;
-use crate::practice::session_store::ExerciseAssessment;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VocabularyRoundResult {

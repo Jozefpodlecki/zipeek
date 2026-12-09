@@ -1,12 +1,13 @@
-use super::{filter_source::decode, repository::PracticeRepository};
+use super::repository::PracticeRepository;
+use zipeek_application::practice::decode_vocabulary_filter as decode;
 use crate::dictionary::DictionaryRepository;
 
 use std::iter::once;
 
 use zipeek_core::round::CandidatePool;
 
-use crate::platform::database::queries::Database;
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::Database;
+use zipeek_services::dictionary::DbError;
 use std::collections::BTreeMap;
 use thiserror::Error;
 use zipeek_core::{

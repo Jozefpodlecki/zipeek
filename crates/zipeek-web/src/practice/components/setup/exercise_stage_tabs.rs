@@ -1,3 +1,6 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::{Button, IconButton};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -38,36 +41,23 @@ pub fn exercise_stage_tabs(props: &PracticeExerciseStageTabsProps) -> Html {
                 let on_skill = props.on_select_skill.clone();
                 let on_select = Callback::from(move |_| on_skill.emit(skill));
                 html! {
-                    <button type="button" key={label}
-                        data-practice-exercise-skill={skill.unwrap_or("all")}
-                        data-practice-exercise-stage={if skill.is_none() {Some("choose")} else {None}}
-                        aria-pressed={selected.to_string()}
-                        class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
-                            if selected {classes!("bg-brand-action", "text-white")} else {classes!("text-ui-secondary", "hover:bg-raised", "hover:text-ink")})}
-                        onclick={on_select}>
+                    <Segment key={label} selected={selected} class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
+                            if selected {classes!("bg-brand-action", "text-white")} else {classes!("text-ui-secondary", "hover:bg-raised", "hover:text-ink")})} on_select={on_select} data={DataAttributes::default().with("data-practice-exercise-skill", skill.unwrap_or("all")).with("data-practice-exercise-stage", if skill.is_none() {Some("choose")} else {None})}>
                         <Icon data={icon} width="17px" height="17px" />
                         {label}
-                    </button>
+                    </Segment>
                 }
             })}
-            <button type="button" data-practice-exercise-stage="configure"
-                aria-pressed={(props.selected == ExerciseStage::Configure).to_string()}
-                disabled={!props.has_exercises}
-                class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
+            <Button pressed={(props.selected == ExerciseStage::Configure).to_string()} disabled={!props.has_exercises} class={classes!("flex", "min-h-11", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-lg", "px-3", "text-sm", "font-semibold", "transition-colors",
                     if props.selected == ExerciseStage::Configure {classes!("bg-brand-action", "text-white")} else {classes!("text-ui-secondary", "hover:bg-raised", "hover:text-ink")},
-                    if !props.has_exercises {classes!("cursor-theme-disabled", "opacity-50")} else {classes!()})}
-                onclick={{let on_select = props.on_select.clone(); Callback::from(move |_| on_select.emit(ExerciseStage::Configure))}}>
+                    if !props.has_exercises {classes!("cursor-theme-disabled", "opacity-50")} else {classes!()})} on_click={{let on_select = props.on_select.clone(); Callback::from(move |_| on_select.emit(ExerciseStage::Configure))}} data={DataAttributes::default().with("data-practice-exercise-stage", "configure")}>
                 <Icon data={IconData::LUCIDE_SETTINGS} width="17px" height="17px" />
                 {"Configure"}
-            </button>
+            </Button>
             {if props.selected == ExerciseStage::Choose {
                 html! { <div class="ml-auto flex shrink-0 items-center gap-1">
-                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Select all in this category" aria-label="Select all in this category" disabled={!props.can_select_all} onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}}>
-                        <Icon data={IconData::LUCIDE_CHECK_CIRCLE} width="18px" height="18px" />
-                    </button>
-                    <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Clear selection in this category" aria-label="Clear selection in this category" disabled={!props.can_clear} onclick={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}}>
-                        <Icon data={IconData::LUCIDE_X} width="18px" height="18px" />
-                    </button>
+                    <IconButton class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Select all in this category" label="Select all in this category" disabled={!props.can_select_all} on_click={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(true))}} icon={IconData::LUCIDE_CHECK_CIRCLE} width="18px" height="18px" />
+                    <IconButton class="inline-flex size-10 items-center justify-center rounded-lg text-ui-secondary hover:bg-raised hover:text-ink disabled:opacity-40" title="Clear selection in this category" label="Clear selection in this category" disabled={!props.can_clear} on_click={{let on_bulk = props.on_bulk.clone(); Callback::from(move |_| on_bulk.emit(false))}} icon={IconData::LUCIDE_X} width="18px" height="18px" />
                 </div> }
             } else { Html::default() }}
             <span

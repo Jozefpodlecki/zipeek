@@ -1,3 +1,6 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use crate::app::Route;
 use std::collections::HashMap;
 use yew::prelude::*;
@@ -42,12 +45,12 @@ pub fn update_notice() -> Html {
             <div class="flex items-start gap-3">
                 <Icon data={IconData::LUCIDE_DOWNLOAD} width="20px" height="20px" />
                 <div class="min-w-0 flex-1 space-y-2">
-                    <p class="font-semibold">{format!("Zipeek {} is available", update.version.as_deref().unwrap_or_default())}</p>
-                    <p class="text-sm text-muted">{format!("Installed version: {}", update.current)}</p>
+                    <p class={Typography::Heading.class()}>{format!("Zipeek {} is available", update.version.as_deref().unwrap_or_default())}</p>
+                    <p class={Typography::BodyMuted.class()}>{format!("Installed version: {}", update.current)}</p>
                     if let Some(notes) = &update.notes {
                         <p class="line-clamp-2 text-sm text-muted">{notes.chars().take(240).collect::<String>()}</p>
                     }
-                    <p class="text-sm text-muted" role="status">{
+                    <p class={Typography::BodyMuted.class()} role="status">{
                         match update.phase {
                             UpdatePhase::Downloading => format!("Downloaded {}", bytes(update.received)),
                             UpdatePhase::Verifying => "Verifying the download".to_owned(),
@@ -56,9 +59,9 @@ pub fn update_notice() -> Html {
                             _ => "Download and install when you are ready.".to_owned(),
                         }
                     }</p>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" class={BUTTON} onclick={on_review}>{"Download & install"}</button>
-                        <button type="button" class={BUTTON} onclick={maintenance.later}>{"Later"}</button>
+                    <div class={FlowStyle::WrappingRow.class()}>
+                        <Button class={BUTTON} on_click={on_review}>{"Download & install"}</Button>
+                        <Button class={BUTTON} on_click={maintenance.later}>{"Later"}</Button>
                     </div>
                 </div>
             </div>

@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use crate::practice::session_store::PracticeSession;
+use zipeek_application::practice::session::PracticeSession;
 
 use super::tile::exercise_card;
 use super::timeline::session_timeline;

@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use super::{MatchingProps, waveform::MatchingWaveform};
 use crate::dictionary::SenseBadges;
 use crate::practice::session_ui::feedback::{ContinueExercise, ContinueExerciseKind};
@@ -22,7 +24,7 @@ pub struct MatchingBoardProps {
 pub fn matching_board(board: &MatchingBoardProps) -> Html {
     let cap_preferences = use_preferences_service();
     let cap_speech = use_speech_service();
-    let typography = cap_preferences.read().exercise_typography();
+    let typography = cap_preferences.exercise_typography();
     let speech = cap_speech.clone();
     let props = &board.matching;
     let question = &props.question;
@@ -106,17 +108,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                             }
                         });
                         html! {
-                            <button
-                                type="button"
-                                key={id}
-                                class={matching_tile_classes(disabled, was_wrong, is_selected)}
-                                data-matching-selected={is_selected.then_some("")}
-                                data-matching-matched={disabled.then_some("")}
-                                aria-pressed={is_selected.to_string()}
-                                aria-label={if audio_mode { format!("Play audio prompt {} and select it", question.words.iter().position(|item| item.id == id).unwrap_or(0) + 1) } else { (if reverse {question.option_for(word)} else {question.prompt_for(word)}).to_owned() }}
-                                disabled={disabled && !play_hanzi_audio}
-                                onclick={on_pick}
-                            >
+                            <Button key={id} class={matching_tile_classes(disabled, was_wrong, is_selected)} pressed={is_selected.to_string()} label={if audio_mode { format!("Play audio prompt {} and select it", question.words.iter().position(|item| item.id == id).unwrap_or(0) + 1) } else { (if reverse {question.option_for(word)} else {question.prompt_for(word)}).to_owned() }} disabled={disabled && !play_hanzi_audio} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>
                                 {matching_tile_indicator(disabled, is_selected, was_wrong)}
                                 {if audio_mode {
                                     let index = question.words.iter().position(|item| item.id == id).unwrap_or(0);
@@ -133,7 +125,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                         {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}
                                     </>}
                                 }}
-                            </button>
+                            </Button>
                         }
                     })}
                 </div>
@@ -168,18 +160,9 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                             }
                         });
                         html! {
-                            <button
-                                type="button"
-                                key={id}
-                                class={matching_tile_classes(disabled, was_wrong, is_selected)}
-                                data-matching-selected={is_selected.then_some("")}
-                                aria-pressed={is_selected.to_string()}
-                                data-matching-matched={disabled.then_some("")}
-                                disabled={disabled && !play_hanzi_audio}
-                                onclick={on_pick}
-                            >{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
+                            <Button key={id} class={matching_tile_classes(disabled, was_wrong, is_selected)} pressed={is_selected.to_string()} disabled={disabled && !play_hanzi_audio} on_click={on_pick} data={DataAttributes::default().with("data-matching-selected", is_selected.then_some("")).with("data-matching-matched", disabled.then_some(""))}>{matching_tile_indicator(disabled, is_selected, was_wrong)}<span lang={if is_hanzi {"zh"} else {"en"}} class={classes!("block", "text-center", "leading-snug", if is_hanzi { classes!("font-[family-name:var(--hanzi-font)]", "font-semibold", typography.tile()) } else { classes!("text-base") })}>{label}</span>
                                 {if matches!((props.quiz_format.as_str(), reverse), ("hanzi-eng", false) | ("eng-pinyin", true) | ("audio-meaning", false)) { html! { <SenseBadges codes={word.parts_of_speech.clone()} categories={word.categories.clone()} /> } } else { Html::default() }}
-                                {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}</button>
+                                {if is_hanzi && props.show_pinyin { html! {<span class="mt-1 block text-center text-sm text-muted">{&word.pinyin}</span>} } else { Html::default() }}</Button>
                         }
                     })}
                 </div>

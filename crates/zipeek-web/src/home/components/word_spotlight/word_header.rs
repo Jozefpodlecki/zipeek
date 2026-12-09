@@ -1,6 +1,9 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::speech::ListenButton;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Properties, PartialEq)]
 pub struct WordSpotlightHeaderProps {
@@ -45,26 +48,12 @@ pub fn word_spotlight_header(props: &WordSpotlightHeaderProps) -> Html {
                     aria-label="Word actions"
                 >
                     <ListenButton hanzi={props.simplified.clone()} pinyin={Some(AttrValue::from(props.pinyin.clone()))} />
-                    <button
-                        type="button"
-                        data-copy-hanzi=""
-                        data-action="copy-spotlight-hanzi"
-                        onclick={props.on_copy.clone()}
-                        title="Copy Chinese characters"
-                        aria-label="Copy Chinese characters"
-                        class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-raised text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                        <Icon
-                            data={IconData::LUCIDE_COPY}
-                            width="19px"
-                            height="19px"
-                        />
-                    </button>
+                    <IconButton on_click={props.on_copy.clone()} title="Copy Chinese characters" label="Copy Chinese characters" class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-raised text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-copy-hanzi", "").with("data-action", "copy-spotlight-hanzi")} icon={IconData::LUCIDE_COPY} width="19px" height="19px" />
                 </div>
             </div>
             if let Some(traditional) = traditional {
                 <span
-                    class="text-sm text-muted"
+                    class={Typography::BodyMuted.class()}
                     lang="zh-Hant"
                 >
                     {traditional}

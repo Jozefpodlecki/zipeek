@@ -1,6 +1,6 @@
 use super::state::{Navigation, PickerAction, PickerState};
 use crate::platform::browser::use_browser_document;
-use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_application::practice::GrammarSelection;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, HtmlInputElement, Node};

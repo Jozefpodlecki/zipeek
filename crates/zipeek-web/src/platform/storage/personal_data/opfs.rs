@@ -1,13 +1,13 @@
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::rc::Rc;
 
-use zipeek_db::wasm::{PrivateStorage, PrivateStorageError};
+use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 
-use super::backup::{MAX_IMPORT_BYTES, parse};
+use zipeek_application::personal_data::backup::{MAX_IMPORT_BYTES, parse};
 use super::error::PersonalDataError;
 use crate::word_sets::generate_id;
 
-pub use zipeek_db::wasm::{PrivateEntry as OpfsEntry, PrivateEntryKind as OpfsEntryKind};
+pub use zipeek_browser::storage::{PrivateEntry as OpfsEntry, PrivateEntryKind as OpfsEntryKind};
 
 const SNAPSHOT_FILE: &str = "zipeek-learning-snapshot-v1.json";
 const MAX_DIRECTORY_ENTRIES: usize = 500;

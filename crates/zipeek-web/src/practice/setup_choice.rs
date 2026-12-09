@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -47,19 +49,13 @@ pub fn setup_choice(props: &SetupChoiceProps) -> Html {
         (!props.selected).then_some("hover:bg-raised"),
     );
     html! {
-        <button
-            type="button"
-            aria-pressed={props.selected.to_string()}
-            data-setup-choice={props.value.clone()}
-            onclick={on_choose}
-            class={element_classes_1}
-        >
+        <Button pressed={props.selected.to_string()} on_click={on_choose} class={element_classes_1} data={DataAttributes::default().with("data-setup-choice", props.value.clone())}>
             <span
                 class="flex items-center gap-2 font-medium"
             >
                 {props.label.clone()}
             </span>
             {props.children.clone()}
-        </button>
+        </Button>
     }
 }

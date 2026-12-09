@@ -1,5 +1,7 @@
-use crate::practice::generated::GenerationError;
-use crate::practice::session_store::{PracticeSession, PracticeSessionError, PracticeSessionStore};
+use zipeek_application::practice::session::SessionStateError;
+use zipeek_application::practice::GenerationError;
+use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
+use zipeek_application::practice::session::{PracticeSession};
 
 pub async fn reconcile_generation(
     store: &PracticeSessionStore,
@@ -23,11 +25,11 @@ pub async fn reconcile_generation(
                     Ok(true)
                 }
                 Err(
-                    PracticeSessionError::StaleGeneration
-                    | PracticeSessionError::NotReady
-                    | PracticeSessionError::AlreadyFinished,
+                    SessionStateError::StaleGeneration
+                    | SessionStateError::NotReady
+                    | SessionStateError::AlreadyFinished,
                 ) => Ok(false),
-                Err(error) => Err(error),
+                Err(error) => Err(error.into()),
             }
         })
         .await;

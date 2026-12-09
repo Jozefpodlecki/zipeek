@@ -1,7 +1,8 @@
-use super::super::{PracticeSession, PracticeSessionError};
+use super::super::{PracticeSessionError};
+use zipeek_application::practice::session::{PracticeSession};
 use super::transaction::GENERATION_LOCK_NAME;
 use super::PracticeSessionStore;
-use zipeek_db::wasm::BrowserLockError;
+use zipeek_browser::storage::BrowserLockError;
 
 impl PracticeSessionStore {
     pub async fn restore(&self, id: &str) -> Result<PracticeSession, PracticeSessionError> {
@@ -37,11 +38,7 @@ impl PracticeSessionStore {
             if recover_generation && session.recover_interrupted_generation() {
                 session = store.save_locked(&session)?;
             }
-            if session.start_current()? {
-                session.revision = session
-                    .revision
-                    .checked_add(1)
-                    .ok_or(PracticeSessionError::OutOfDate)?;
+            if session.resume_current()? {
                 session = store.save_locked(&session)?;
             }
             Ok(session)

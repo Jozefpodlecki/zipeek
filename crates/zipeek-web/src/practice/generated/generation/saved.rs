@@ -5,10 +5,10 @@ use zipeek_ai_protocol::saved_sentence_exercises::{
 use zipeek_db::sentence_bank::SentenceRecord;
 
 use crate::platform::ai::AiRuntime;
-use crate::practice::grammar_selection::GrammarSelection;
+use zipeek_application::practice::GrammarSelection;
 
 use super::super::GeneratedInstance;
-use super::error::GenerationTrace;
+use zipeek_application::practice::GenerationTrace;
 use super::translation::configured_translation_direction;
 
 const MAX_TRANSFORMATION_ATTEMPTS: usize = 4;

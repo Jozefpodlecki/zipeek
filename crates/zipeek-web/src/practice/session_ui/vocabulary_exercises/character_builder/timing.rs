@@ -1,4 +1,4 @@
-use crate::platform::performance_clock::PerformanceClock;
+use zipeek_browser::time::PerformanceClock;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ClickSuppression {

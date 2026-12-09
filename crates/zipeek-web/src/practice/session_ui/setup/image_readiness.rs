@@ -6,7 +6,7 @@ use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::platform::image_generation;
+use zipeek_services::image_generation;
 use crate::platform::service_hooks::use_image_service;
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_management::with_timeout;

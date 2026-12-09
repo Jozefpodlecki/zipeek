@@ -1,3 +1,6 @@
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -41,7 +44,7 @@ pub struct StoryProps {
 
 #[function_component(StoryPractice)]
 pub fn story_practice(props: &StoryProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let selected = use_state(|| vec![None::<usize>; props.content.gaps.len()]);
     let reviewed = use_state(|| None::<bool>);
     let answered = reviewed.is_some();
@@ -76,7 +79,7 @@ pub fn story_practice(props: &StoryProps) -> Html {
     html! {
         <div class="w-full" data-story-builder="">
             <ExerciseSurface icon={InstructionIcon::Exercise("story-builder")} instruction="Fill the gaps using the word bank">
-            <div class="space-y-3 rounded-xl border border-line bg-surface p-4" lang="zh-Hans">
+            <div class={PanelStyle::Surface.class()} lang="zh-Hans">
                 {for props.content.sentences.iter().enumerate().map(|(sentence_index, sentence)| {
                     let gap = props.content.gaps.iter().enumerate()
                         .find(|(_, gap)| usize::from(gap.sentence_index) == sentence_index);
@@ -94,10 +97,9 @@ pub fn story_practice(props: &StoryProps) -> Html {
                             })
                         };
                         html! { <NarrativeLine {typography} {pinyin}>{parts.0}
-                            <button type="button" class="mx-1 min-w-16 rounded-md border-b-2 border-accent px-2 py-1 text-accent focus-visible:outline focus-visible:outline-2" onclick={on_slot} disabled={answered}
-                                aria-label={format!("Clear gap {}", gap_index + 1)}>
+                            <Button class="mx-1 min-w-16 rounded-md border-b-2 border-accent px-2 py-1 text-accent focus-visible:outline focus-visible:outline-2" on_click={on_slot} disabled={answered} label={format!("Clear gap {}", gap_index + 1)}>
                                 {if answered { gap.answer.clone() } else { current.cloned().unwrap_or_else(|| "____".to_owned()) }}
-                            </button>{parts.1}</NarrativeLine> }
+                            </Button>{parts.1}</NarrativeLine> }
                     } else {
                         html! { <NarrativeLine {typography} {pinyin} children={Children::new(vec![html! { {sentence.clone()} }])} /> }
                     }
@@ -120,7 +122,7 @@ pub fn story_practice(props: &StoryProps) -> Html {
             </div>
             if let Some(correct) = *reviewed {
                 <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} theme_neutral=true {on_continue}>
-                    <p class="text-sm text-muted">{if correct { "All gaps are correct." } else { "Review the completed passage and continue." }}</p>
+                    <p class={Typography::BodyMuted.class()}>{if correct { "All gaps are correct." } else { "Review the completed passage and continue." }}</p>
                 </ExerciseReview>
             } else {
                 <div class="flex justify-end"><ExercisePrimaryAction label="Check answers" on_activate={on_check} disabled={!completed} /></div>
@@ -139,7 +141,7 @@ pub struct ReadingProps {
 
 #[function_component(ReadingPractice)]
 pub fn reading_practice(props: &ReadingProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let selected = use_state(|| None::<u8>);
     let on_check = {
         let selected = selected.clone();
@@ -154,7 +156,7 @@ pub fn reading_practice(props: &ReadingProps) -> Html {
     html! {
         <div class="w-full" data-reading-comprehension="">
             <ExerciseSurface icon={InstructionIcon::Exercise("reading-comprehension")} instruction="Read the passage and choose an answer">
-            <div class="space-y-3 rounded-xl border border-line bg-surface p-4" lang="zh-Hans">
+            <div class={PanelStyle::Surface.class()} lang="zh-Hans">
                 {for props.content.sentences.iter().enumerate().map(|(index, sentence)| {
                     let pinyin = props.show_pinyin.then(|| props.content.sentence_pinyin.get(index).filter(|reading| !reading.is_empty()).cloned()).flatten();
                     html! { <NarrativeLine {typography} {pinyin} children={Children::new(vec![html! { {sentence.clone()} }])} /> }
@@ -229,7 +231,7 @@ pub struct ConversationProps {
 
 #[function_component(ConversationPracticeView)]
 pub fn conversation_practice(props: &ConversationProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let state = use_reducer_eq(ConversationState::default);
     let Some(turn) = props.content.turns.get(state.turn_index) else {
         return html! {};
@@ -259,7 +261,7 @@ pub fn conversation_practice(props: &ConversationProps) -> Html {
     html! {
         <div class="w-full" data-conversation-practice="">
             <ExerciseSurface icon={InstructionIcon::Exercise("conversation-practice")} instruction="Choose how to reply">
-            <p class="text-sm text-muted">{&props.content.scenario} {format!("· Turn {} of {}", state.turn_index + 1, props.content.turns.len())}</p>
+            <p class={Typography::BodyMuted.class()}>{&props.content.scenario} {format!("· Turn {} of {}", state.turn_index + 1, props.content.turns.len())}</p>
             <div class="rounded-2xl border border-line bg-surface p-4"><NarrativeLine {typography} pinyin={(props.show_pinyin && !turn.speaker_pinyin.is_empty()).then(|| turn.speaker_pinyin.clone())} children={Children::new(vec![html! { {turn.speaker_text.clone()} }])} /></div>
             <div role="radiogroup" aria-label="Choose your reply" class="space-y-2">
                 {for turn.choices.iter().enumerate().map(|(answer, text)| {

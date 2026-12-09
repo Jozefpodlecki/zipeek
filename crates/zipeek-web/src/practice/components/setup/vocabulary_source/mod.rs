@@ -1,3 +1,9 @@
+use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::navigation::TabButton;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
 use crate::settings::HskPreferencesSelector;
@@ -6,6 +12,7 @@ use web_sys::{HtmlInputElement, KeyboardEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::material::MaterialSet;
+use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
 use zipeek_exercises::practice_draft::{DictionaryFilters, HskBand, VocabularySource};
 
 mod category_controls;
@@ -31,6 +38,10 @@ pub struct PracticeVocabularySourceProps {
     pub on_change: Callback<VocabularySource>,
     pub on_toggle_hsk_band: Callback<HskBand>,
     pub on_select_hsk_standard: Callback<u8>,
+}
+
+fn eligible_acquired_set(set: &MaterialSet) -> bool {
+    (MIN_PRACTICE_WORDS..=MAX_WORDS).contains(&(set.member_count as usize))
 }
 
 #[function_component(PracticeVocabularySource)]
@@ -62,7 +73,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
         .and_then(|result| result.as_ref().ok())
         .and_then(|sets| {
             sets.iter()
-                .find(|set| (word_sets::MIN_PRACTICE_WORDS..=word_sets::MAX_WORDS).contains(&(set.member_count as usize)))
+                .find(|set| eligible_acquired_set(set))
         })
         .map(|set| set.id.clone());
     let on_acquired = {
@@ -216,14 +227,14 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                 Some(Ok(sets)) => html! {
                     <label class="flex flex-col gap-2 text-sm font-semibold">
                         {"Acquired vocabulary"}
-                        <select value={selected} onchange={on_acquired_choice} class="min-h-11 rounded-lg border border-line bg-raised px-3">
-                            {for sets.iter().map(|set| html! { <option key={set.id.to_string()} value={set.id.to_string()} disabled={!(word_sets::MIN_PRACTICE_WORDS..=word_sets::MAX_WORDS).contains(&(set.member_count as usize))}>{&set.title}</option> })}
-                        </select>
+                        <SelectField value={selected} on_change={on_acquired_choice} style={FieldStyle::RaisedSelect}>
+                            {for sets.iter().map(|set| html! { <option key={set.id.to_string()} value={set.id.to_string()} disabled={!eligible_acquired_set(set)}>{&set.title}</option> })}
+                        </SelectField>
                     </label>
                 },
                 Some(Err(error)) => html! { <p role="alert" class="text-sm text-ink">{error}</p> },
                 None => {
-                    html! { <p role="status" class="text-sm text-muted">{"Loading acquired vocabulary…"}</p> }
+                    html! { <p role="status" class={Typography::BodyMuted.class()}>{"Loading acquired vocabulary…"}</p> }
                 }
             }
         } else if is_review {
@@ -237,7 +248,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                         .to_owned()
                 }
             };
-            html! { <p class="text-sm text-muted">{message}</p> }
+            html! { <p class={Typography::BodyMuted.class()}>{message}</p> }
         } else if is_personal {
             let selected_reference = match &props.source {
                 VocabularySource::PersonalSet { reference } => reference.clone(),
@@ -311,7 +322,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                         on_add={on_add_category}
                     />
                     <div
-                        class="flex flex-wrap gap-2"
+                        class={FlowStyle::WrappingRow.class()}
                         aria-label="Selected categories"
                     >
                         {for active_filters.as_ref().into_iter().flat_map(|filters| filters.categories.iter()).map(|category| {
@@ -325,25 +336,17 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                                     }
                                 });
                             html! {
-                                <button
-                                    type="button"
-                                    key={category.clone()}
-                                    data-category-chip={category.clone()}
-                                    data-action="remove-practice-category"
-                                    aria-label={format!("Remove {category} category")}
-                                    class="min-h-9 rounded-full border border-accent bg-accent-soft px-3 text-sm"
-                                    onclick={on_choose_category}
-                                >
+                                <Button key={category.clone()} label={format!("Remove {category} category")} class="min-h-9 rounded-full border border-accent bg-accent-soft px-3 text-sm" on_click={on_choose_category} data={DataAttributes::default().with("data-category-chip", category.clone()).with("data-action", "remove-practice-category")}>
                                     {format!("{category} ×")}
-                                </button>}
+                                </Button>}
                         })}
                     </div>
                     {(*loading_categories).then(|| html! {
-                        <p role="status" class="text-xs text-muted">{"Loading category choices…"}</p>
+                        <p role="status" class={Typography::Caption.class()}>{"Loading category choices…"}</p>
                     }).unwrap_or_default()}
                     {category_suggestion_list}
                     <p
-                        class="text-xs text-muted"
+                        class={Typography::Caption.class()}
                     >
                         {"Select categories from the list, or filter them by name. Selected categories apply to every exercise in this practice session."}
                     </p>
@@ -407,7 +410,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                 class="flex flex-wrap items-center justify-between gap-2"
             >
                 <h2
-                    class="text-lg font-semibold"
+                    class={Typography::SectionTitle.class()}
                 >
                     {"Select vocabulary"}
                 </h2>
@@ -418,49 +421,26 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                 aria-label="Vocabulary source"
                 class="flex flex-wrap gap-2 rounded-xl border border-line bg-raised p-1"
             >
-                <button
-                    type="button"
-                    data-vocabulary-dictionary=""
-                    data-action="select-dictionary-vocabulary"
-                    role="tab"
-                    aria-selected={(!is_personal && !is_review && !is_acquired).to_string()}
-                    onclick={on_dictionary}
-                    class={element_classes_3}
-                >
+                <TabButton selected={(!is_personal && !is_review && !is_acquired)} on_select={on_dictionary} class={element_classes_3} data={DataAttributes::default().with("data-vocabulary-dictionary", "").with("data-action", "select-dictionary-vocabulary")}>
                     <Icon
                         data={IconData::LUCIDE_BOOK_OPEN}
                         width="17px"
                         height="17px"
                     />{"Dictionary / HSK"}
-                </button>
-                <button
-                    type="button"
-                    data-vocabulary-personal=""
-                    data-action="select-personal-vocabulary"
-                    role="tab"
-                    aria-selected={is_personal.to_string()}
-                    disabled={!props.personal_sets.iter().any(|set| set.word_ids.len() >= word_sets::MIN_PRACTICE_WORDS)}
-                    onclick={on_personal}
-                    class={element_classes_4}
-                >
+                </TabButton>
+                <TabButton selected={is_personal} disabled={!props.personal_sets.iter().any(|set| set.word_ids.len() >= word_sets::MIN_PRACTICE_WORDS)} on_select={on_personal} class={element_classes_4} data={DataAttributes::default().with("data-vocabulary-personal", "").with("data-action", "select-personal-vocabulary")}>
                     <Icon
                         data={IconData::LUCIDE_BOOKMARK}
                         width="17px"
                         height="17px"
                     />{"My Word Sets"}
-                </button>
-                <button type="button" role="tab" data-vocabulary-acquired="" aria-selected={is_acquired.to_string()}
-                    disabled={first_acquired.is_none()} onclick={on_acquired}
-                    class={classes!("inline-flex", "min-h-11", "items-center", "gap-2", "rounded-lg", "border", "px-4", "text-sm", "disabled:opacity-50", if is_acquired { classes!("border-brand-action", "bg-brand-action", "text-white") } else { classes!("border-line", "bg-raised") })}>
+                </TabButton>
+                <TabButton selected={is_acquired} disabled={first_acquired.is_none()} on_select={on_acquired} class={classes!("inline-flex", "min-h-11", "items-center", "gap-2", "rounded-lg", "border", "px-4", "text-sm", "disabled:opacity-50", if is_acquired { classes!("border-brand-action", "bg-brand-action", "text-white") } else { classes!("border-line", "bg-raised") })} data={DataAttributes::default().with("data-vocabulary-acquired", "")}>
                     <Icon data={IconData::LUCIDE_GRADUATION_CAP} width="17px" height="17px" />{"Acquired material"}
-                </button>
-                <button type="button" role="tab" data-vocabulary-review=""
-                    aria-selected={is_review.to_string()}
-                    disabled={props.review_count.is_none_or(|count| count < word_sets::MIN_PRACTICE_WORDS) && !is_review}
-                    onclick={on_review}
-                    class={classes!("inline-flex", "min-h-11", "items-center", "gap-2", "rounded-lg", "border", "px-4", "text-sm", "disabled:opacity-50", if is_review { classes!("border-brand-action", "bg-brand-action", "text-white") } else { classes!("border-line", "bg-raised") })}>
+                </TabButton>
+                <TabButton selected={is_review} disabled={props.review_count.is_none_or(|count| count < word_sets::MIN_PRACTICE_WORDS) && !is_review} on_select={on_review} class={classes!("inline-flex", "min-h-11", "items-center", "gap-2", "rounded-lg", "border", "px-4", "text-sm", "disabled:opacity-50", if is_review { classes!("border-brand-action", "bg-brand-action", "text-white") } else { classes!("border-line", "bg-raised") })} data={DataAttributes::default().with("data-vocabulary-review", "")}>
                     <Icon data={IconData::LUCIDE_REFRESH_CW} width="17px" height="17px" />{"Recall review"}
-                </button>
+                </TabButton>
             </div>
             {vocabulary_source_content}
         </section>

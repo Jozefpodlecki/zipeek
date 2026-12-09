@@ -1,7 +1,10 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_services::maintenance::{DownloadPhase, MaintenanceAction, ModelView};
-use zipeek_ui::status::{StatusKind, StatusNotice};
+use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
 use super::super::{BUTTON, bytes, progress::TransferProgress};
 
@@ -54,8 +57,8 @@ pub fn model_pack(props: &ModelPackProps) -> Html {
             data-model-selected={pack.selected.to_string()}
         >
             <p class="font-medium">{&pack.name}</p>
-            <p class="text-xs text-muted">{format!("Download: {}", bytes(status.total))}</p>
-            <p class="text-xs text-muted">{&pack.hardware}</p>
+            <p class={Typography::Caption.class()}>{format!("Download: {}", bytes(status.total))}</p>
+            <p class={Typography::Caption.class()}>{&pack.hardware}</p>
             <p class="flex flex-wrap gap-3 text-sm">
                 <a href={pack.source.clone()} target="_blank" rel="noopener noreferrer" class="text-accent underline">
                     {"Model source"}
@@ -72,22 +75,13 @@ pub fn model_pack(props: &ModelPackProps) -> Html {
                     label={format!("{} download progress", pack.name)}
                     verifying={status.phase == DownloadPhase::Verifying}
                 />
-                <button type="button" class={BUTTON} data-model-cancel={pack.id.clone()}
-                    onclick={on_cancel} disabled={props.pending} title="Cancel download" aria-label="Cancel download">
-                    <Icon data={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
-                </button>
+                <IconButton class={BUTTON} on_click={on_cancel} disabled={props.pending} title="Cancel download" label="Cancel download" data={DataAttributes::default().with("data-model-cancel", pack.id.clone())} icon={IconData::LUCIDE_SQUARE} width="16px" height="16px" />
             } else if status.phase == DownloadPhase::Installed {
                 if !pack.selected {
-                    <button type="button" class={BUTTON} data-model-select={pack.id.clone()}
-                        onclick={on_select} disabled={global_busy} title="Select downloaded model" aria-label="Select downloaded model">
-                        <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" />
-                    </button>
+                    <IconButton class={BUTTON} on_click={on_select} disabled={global_busy} title="Select downloaded model" label="Select downloaded model" data={DataAttributes::default().with("data-model-select", pack.id.clone())} icon={IconData::LUCIDE_CHECK} width="16px" height="16px" />
                 }
             } else {
-                <button type="button" class={BUTTON} data-model-download={pack.id.clone()}
-                    onclick={on_download} disabled={global_busy} title={download_label} aria-label={download_label}>
-                    <Icon data={download_icon} width="16px" height="16px" />
-                </button>
+                <IconButton class={BUTTON} on_click={on_download} disabled={global_busy} title={download_label} label={download_label} data={DataAttributes::default().with("data-model-download", pack.id.clone())} icon={download_icon} width="16px" height="16px" />
             }
             if let Some(error) = &status.error {
                 <StatusNotice kind={StatusKind::Error} message={error.clone()} />

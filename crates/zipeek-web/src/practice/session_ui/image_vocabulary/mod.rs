@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::app::use_query_params;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_image;
@@ -161,7 +162,7 @@ pub fn image_vocabulary_page() -> Html {
         >
             <header class="space-y-2">
                 <h1 class="text-2xl font-semibold">{"Picture vocabulary"}</h1>
-                <p class="text-sm text-muted">
+                <p class={Typography::BodyMuted.class()}>
                     {"A scene is composed from your selected vocabulary, then illustrated. Review the image before answering."}
                 </p>
             </header>

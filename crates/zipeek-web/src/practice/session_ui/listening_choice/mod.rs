@@ -1,13 +1,17 @@
+use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::typography::Typography;
 mod question;
 mod state;
 
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::speech::use_speech_service;
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_core::WordId;
 use zipeek_exercises::listening_choice::{ListeningWord, prepare};
 
@@ -136,15 +140,15 @@ pub fn listening_choice_page() -> Html {
         >
             <header class="space-y-2">
                 <h1 class="text-2xl font-semibold">{"Listening practice"}</h1>
-                <p class="text-sm text-muted">
+                <p class={Typography::BodyMuted.class()}>
                     {"Listen and choose the correct answer."}
                 </p>
             </header>
             <label class="flex max-w-sm flex-col gap-1 text-sm">
                 {"Word Set"}
-                <select
-                    class="rounded-lg border border-line bg-raised p-2"
-                    onchange={change_set}
+                <SelectField
+                    style={FieldStyle::RaisedSmall}
+                    on_change={change_set}
                     value={selected_set.as_ref().map(ToString::to_string)
                         .or_else(|| saved_sets.and_then(|sets| sets.first()).map(|set| set.id.to_string()))
                         .unwrap_or_default()}
@@ -154,10 +158,10 @@ pub fn listening_choice_page() -> Html {
                             {format!("{} ({} words)", set.name, set.word_ids.len())}
                         </option>
                     })}
-                </select>
+                </SelectField>
             </label>
             {if saved_sets.is_some_and(|items| items.is_empty()) {
-                html! { <p role="status" class="text-sm text-muted">
+                html! { <p role="status" class={Typography::BodyMuted.class()}>
                     {"Create a Word Set in Browse before starting listening practice."}
                 </p> }
             } else { Html::default() }}
@@ -172,16 +176,7 @@ pub fn listening_choice_page() -> Html {
                     />
                 }
             } else { Html::default() }}
-            <button
-                type="button"
-                class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
-                title={if state.question.is_some() {"Next question"} else {"Start listening"}} aria-label={if state.question.is_some() {"Next question"} else {"Start listening"}}
-                data-action="next-question"
-                onclick={next_question}
-                disabled={!has_words}
-            >
-                <Icon data={if state.question.is_some() {IconData::LUCIDE_ARROW_RIGHT} else {IconData::LUCIDE_PLAY}} width="20" height="20" />
-            </button>
+            <IconButton class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" title={if state.question.is_some() {"Next question"} else {"Start listening"}} label={if state.question.is_some() {"Next question"} else {"Start listening"}} on_click={next_question} disabled={!has_words} data={DataAttributes::default().with("data-action", "next-question")} icon={if state.question.is_some() {IconData::LUCIDE_ARROW_RIGHT} else {IconData::LUCIDE_PLAY}} width="20" height="20" />
             {if let Some(error) = &state.error {
                 html! { <p role="alert" class="text-sm text-danger">{error}</p> }
             } else { Html::default() }}

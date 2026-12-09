@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::navigation::TabButton;
+use zipeek_ui::button::IconButton;
 use super::query_editor::SqlQueryEditor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -80,16 +83,14 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                     selected_mode.dispatch(InspectorAction::Mode(choice));
                                 });
                                 html! {
-                                    <button key={label} type="button" role="tab"
-                                        aria-selected={(inspector.mode == choice).to_string()} aria-label={label} title={label} {onclick}
-                                        class={classes!(
+                                    <TabButton key={label} selected={(inspector.mode == choice)} label={label} title={label} on_select={onclick} class={classes!(
                                             "inline-flex", "min-h-9", "items-center", "gap-2",
                                             "rounded-lg", "border", "px-3", "text-xs", "font-medium",
                                             "focus-visible:outline-2", "focus-visible:outline-accent",
                                             if inspector.mode == choice { "border-accent bg-accent-soft" } else { "border-line hover:bg-surface" },
                                         )}>
                                         <Icon data={icon} width="15" height="15" />
-                                    </button>
+                                    </TabButton>
                                 }
                             })}
                         </div>
@@ -109,20 +110,16 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                     {match (&inspector.catalog, inspector.mode, &inspector.result) {
                         (_, InspectorMode::Sql, _) => Html::default(),
                         (CatalogStatus::Loading, _, _) => html! {
-                            <p role="status" class="text-sm text-muted">{"Loading database tables"}</p>
+                            <p role="status" class={Typography::BodyMuted.class()}>{"Loading database tables"}</p>
                         },
                         (CatalogStatus::Failed(message), _, _) => html! {
                             <div role="alert" class="flex items-center gap-3 text-sm">
                                 <span>{message}</span>
-                                <button type="button" onclick={on_refresh.clone()}
-                                    aria-label="Retry table discovery" title="Retry"
-                                    class="inline-flex size-9 items-center justify-center rounded-lg border border-line">
-                                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
-                                </button>
+                                <IconButton on_click={on_refresh.clone()} label="Retry table discovery" title="Retry" class="inline-flex size-9 items-center justify-center rounded-lg border border-line" icon={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
                             </div>
                         },
                         (CatalogStatus::Ready(tables), _, _) if tables.is_empty() => html! {
-                            <p class="text-sm text-muted">{"No database tables found"}</p>
+                            <p class={Typography::BodyMuted.class()}>{"No database tables found"}</p>
                         },
                         (_, _, InspectorResult::Loading) => html! {
                             <p role="status" class="flex items-center gap-2 text-sm text-muted">
@@ -134,11 +131,7 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                         (_, _, InspectorResult::Failed(message)) => html! {
                             <div role="alert" class="flex items-center gap-3 text-sm text-muted">
                                 <span>{message}</span>
-                                <button type="button" onclick={on_refresh.clone()}
-                                    aria-label="Retry table preview" title="Retry"
-                                    class="inline-flex size-9 items-center justify-center rounded-lg border border-line">
-                                    <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
-                                </button>
+                                <IconButton on_click={on_refresh.clone()} label="Retry table preview" title="Retry" class="inline-flex size-9 items-center justify-center rounded-lg border border-line" icon={IconData::LUCIDE_REFRESH_CW} width="16" height="16" />
                             </div>
                         },
                         (_, InspectorMode::Data, InspectorResult::Preview(preview)) => html! {

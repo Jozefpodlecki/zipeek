@@ -5,7 +5,7 @@ use super::{
     state::{BuilderPhase, BuilderState},
     timing::ClickSuppression,
 };
-use crate::platform::performance_clock::PerformanceClock;
+use zipeek_browser::time::PerformanceClock;
 use gloo::events::EventListener;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::JsCast;

@@ -3,14 +3,14 @@ use crate::platform::storage::use_local_storage;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use crate::word_sets::WordSetRepository;
-use zipeek_db::wasm::{BrowserLockError, BrowserLockService, LockManager};
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager};
 use crate::platform::service_hooks::use_database_service;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::platform::database::context::DatabaseCommands;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::context::Dictionary;
-use crate::platform::database::queries::Database;
+use zipeek_services::dictionary::Database;
 use crate::platform::database::state::DatabaseAction;
 use crate::platform::database::state::DatabaseState;
 use std::{

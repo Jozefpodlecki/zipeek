@@ -1,5 +1,6 @@
-use crate::practice::options::PracticeExerciseOptions;
-use crate::practice::session_store::{ExerciseConfiguration, PracticeSession, SessionMode};
+use zipeek_application::practice::PracticeExerciseOptions;
+use zipeek_application::practice::session::{PracticeSession};
+use zipeek_application::practice::{ExerciseConfiguration, SessionMode};
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection};
 
 use super::{SessionLaunchError, SessionLaunchSpec};

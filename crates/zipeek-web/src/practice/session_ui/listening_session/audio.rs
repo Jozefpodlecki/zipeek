@@ -1,6 +1,8 @@
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use crate::speech::{
     AudioWaveform, PlaybackTicket, PreparedPronunciation, SpeechError, WaveformActivity,
@@ -106,17 +108,7 @@ pub fn listening_audio(props: &ListeningAudioProps) -> Html {
     html! {
         <div data-component="listening-audio" data-pronunciation-source={source} class="rounded-xl border border-line bg-raised px-4 py-5">
             <div class="flex min-h-16 items-center justify-center gap-4">
-                <button
-                    type="button"
-                    class="grid size-14 shrink-0 place-items-center rounded-full bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                    aria-label={label}
-                    title={label}
-                    data-listening-play=""
-                    data-playing={playing.to_string()}
-                    {onclick}
-                >
-                    <Icon data={icon} width="26" height="26" />
-                </button>
+                <IconButton class="grid size-14 shrink-0 place-items-center rounded-full bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" label={label} title={label} on_click={onclick} data={DataAttributes::default().with("data-listening-play", "").with("data-playing", playing.to_string())} icon={icon} width="26" height="26" />
                 if let Some(peaks) = waveform {
                     <div class="min-w-0 flex-1">
                         <AudioWaveform peaks={peaks.clone()} activity={if playing { WaveformActivity::Active } else { WaveformActivity::Quiet }} />

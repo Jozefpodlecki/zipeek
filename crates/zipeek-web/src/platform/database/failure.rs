@@ -5,7 +5,7 @@ use zipeek_services::{ServiceError, TauriError};
 use zipeek_db::dictionary::DictionarySchemaError;
 use zipeek_db::wasm::{DbError as BrowserDbError, DictionaryTransportError};
 
-use super::queries::DbError;
+use zipeek_services::dictionary::DbError;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DatabaseFailure {

@@ -1,7 +1,5 @@
-use crate::practice::state::setup_flow::PracticeSetupFlow;
-use crate::settings::HskPreferences;
-use crate::word_sets::WordSetId;
-use zipeek_core::material::MaterialSetId;
+use crate::practice::state::setup_flow::{PracticeRouteSource, PracticeSetupFlow};
+use zipeek_application::preferences::HskPreferences;
 use zipeek_exercises::practice_draft::VocabularySource;
 
 use std::collections::HashMap;
@@ -19,17 +17,7 @@ pub fn initial_practice_flow(source: String, choice: HskPreferences) -> Practice
 pub fn preselected_source(query: Option<&HashMap<String, String>>) -> String {
     query
         .and_then(|query| query.get("source"))
-        .filter(|source| {
-            source.as_str() == "recall-review"
-                || source
-                    .strip_prefix("acquired:")
-                    .and_then(|id| id.parse::<MaterialSetId>().ok())
-                    .is_some()
-                || source
-                    .strip_prefix("saved:")
-                    .and_then(|id| id.parse::<WordSetId>().ok())
-                    .is_some()
-        })
+        .filter(|source| PracticeRouteSource::parse(source).is_some())
         .cloned()
         .unwrap_or_default()
 }

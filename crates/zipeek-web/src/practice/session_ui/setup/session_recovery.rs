@@ -1,9 +1,13 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::layout::ActionToolbar;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
 use crate::app::Route;
-use crate::practice::session_store::PracticeSession;
+use zipeek_application::practice::session::PracticeSession;
 use crate::practice::session_ui::session_overview::session_overview;
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
 
@@ -47,9 +51,9 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
             class="flex w-full min-w-0 flex-col gap-4 md:h-full md:min-h-0 md:overflow-y-auto"
         >
             <header class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface/95 p-3">
-                <h1 class="text-lg font-semibold">{if props.has_invalid_records && props.session.is_none() { "Practice session expired" } else if props.session.as_ref().is_some_and(PracticeSession::is_completed) { "Recover practice results" } else { "Continue practice" }}</h1>
+                <h1 class={Typography::SectionTitle.class()}>{if props.has_invalid_records && props.session.is_none() { "Practice session expired" } else if props.session.as_ref().is_some_and(PracticeSession::is_completed) { "Recover practice results" } else { "Continue practice" }}</h1>
 
-                    <div class="flex flex-wrap items-center gap-2">
+                    <ActionToolbar>
                         {if let Some(session) = &props.session {
                             html! {
                                 <Link<Route>
@@ -65,41 +69,16 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                         } else {
                             Html::default()
                         }}
-                        {if props.session.is_some() { html! { <button
-                            type="button"
-                            aria-label="Delete saved session" title="Delete saved session"
-                            data-action="discard-practice-session"
-                            onclick={ask_discard}
-                            class="inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition hover:bg-raised hover:text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                            disabled={props.session.is_none()}
-                        >
-                            <Icon data={IconData::LUCIDE_TRASH_2} width="18" height="18" />
-                        </button> } } else { Html::default() }}
+                        {if props.session.is_some() { html! { <IconButton label="Delete saved session" title="Delete saved session" on_click={ask_discard} class="inline-flex size-11 items-center justify-center rounded-xl border border-line text-muted transition hover:bg-raised hover:text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" disabled={props.session.is_none()} data={DataAttributes::default().with("data-action", "discard-practice-session")} icon={IconData::LUCIDE_TRASH_2} width="18" height="18" /> } } else { Html::default() }}
                         {if props.has_invalid_records {
                             html! {
-                                <button
-                                    type="button"
-                                    data-action="clear-invalid-practice-sessions"
-                                    aria-label="Discard invalid saved sessions" title="Discard invalid saved sessions"
-                                    onclick={props.on_clear_invalid_records.clone()}
-                                    class="inline-flex size-11 items-center justify-center rounded-lg border border-line transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                                >
-                                    <Icon data={IconData::LUCIDE_TRASH_2} width="16" height="16" />
-                                </button>
+                                <IconButton label="Discard invalid saved sessions" title="Discard invalid saved sessions" on_click={props.on_clear_invalid_records.clone()} class="inline-flex size-11 items-center justify-center rounded-lg border border-line transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-action", "clear-invalid-practice-sessions")} icon={IconData::LUCIDE_TRASH_2} width="16" height="16" />
                             }
                         } else {
                             Html::default()
                         }}
-                        {if !props.has_invalid_records && (props.session.is_none() || props.warning.is_some()) { html! { <button
-                            type="button"
-                            data-action="retry-practice-session-inventory"
-                            aria-label="Retry saved session check" title="Retry saved session check"
-                            onclick={props.on_retry.clone()}
-                            class="inline-flex size-11 items-center justify-center rounded-xl border border-line transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                        >
-                            <Icon data={IconData::LUCIDE_REFRESH_CW} width="18" height="18" />
-                        </button> } } else { Html::default() }}
-                    </div>
+                        {if !props.has_invalid_records && (props.session.is_none() || props.warning.is_some()) { html! { <IconButton label="Retry saved session check" title="Retry saved session check" on_click={props.on_retry.clone()} class="inline-flex size-11 items-center justify-center rounded-xl border border-line transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-action", "retry-practice-session-inventory")} icon={IconData::LUCIDE_REFRESH_CW} width="18" height="18" /> } } else { Html::default() }}
+                    </ActionToolbar>
             </header>
             if let Some(warning) = &props.warning {
                 <p role="status" class="rounded-xl border border-line bg-surface p-3 text-sm text-ink">{warning}</p>

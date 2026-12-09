@@ -1,15 +1,16 @@
-use crate::platform::storage::StorageGeneration;
-use crate::shared::notifications::Notifications;
+use zipeek_browser::storage::StorageGeneration;
+use zipeek_application::notifications::Notifications;
 use js_sys::Object;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use web_sys::Storage;
-use zipeek_db::wasm::{BrowserLockError, BrowserLockService};
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService};
 
 mod inventory;
 mod mutation;
 mod outbox;
 mod recovery;
 mod storage;
+mod submission;
 mod transaction;
 
 #[derive(Clone)]

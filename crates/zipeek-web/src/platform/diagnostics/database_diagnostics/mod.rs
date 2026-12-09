@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_is_desktop;
 use wasm_bindgen_futures::spawn_local;
@@ -156,7 +157,7 @@ pub fn database_diagnostics() -> Html {
 
     html! {
         <section class="rounded-xl border border-line bg-raised p-4" data-duckdb-diagnostics="">
-            <h3 class="font-semibold">{"Loaded dictionary storage"}</h3>
+            <h3 class={Typography::Heading.class()}>{"Loaded dictionary storage"}</h3>
             <p class="mt-1 text-xs text-muted">
                 {if cap_is_desktop { "Live native DuckDB metadata from the desktop dictionary." } else { "Live storage metadata from the loaded dictionary and the browser DuckDB runtime." }}
             </p>

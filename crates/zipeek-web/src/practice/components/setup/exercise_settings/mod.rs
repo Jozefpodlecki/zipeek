@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 mod additional;
 mod answer;
 pub mod grammar_picker;
@@ -35,7 +36,7 @@ pub struct PracticeExerciseSettingsProps {
 #[function_component(PracticeExerciseSettings)]
 pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
     let flow = &props.flow;
-    let description = match flow.active_tab {
+    let description = match flow.navigation.active_tab {
         "build-hanzi" if flow.draft.has_exercise("build-hanzi") => Some((
             "Build Hanzi",
             "Assemble character components in their correct positions. Uses eligible words with database-backed decompositions from your selected vocabulary.",
@@ -54,10 +55,10 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         let flow = flow.clone();
         Callback::from(move |action| flow.dispatch(action))
     };
-    match flow.active_tab {
+    match flow.navigation.active_tab {
         "build-hanzi" => html! { <additional::BuildSettings options={flow.exercise_options.build_hanzi} on_action={on_action}/> },
         "word-mosaics" => html! { <additional::MosaicSettings options={flow.exercise_options.mosaic} on_action={on_action}/> },
-        "fill-blank" | "spot-mistake" | "audio-dictation" | "speaking" => html! { <additional::AuthoredSettings exercise={flow.active_tab} options={flow.exercise_options.authored} on_action={on_action}/> },
+        "fill-blank" | "spot-mistake" | "audio-dictation" | "speaking" => html! { <additional::AuthoredSettings exercise={flow.navigation.active_tab} options={flow.exercise_options.authored} on_action={on_action}/> },
         "test-exercise" if cfg!(debug_assertions) && flow.has_debug_test() => {
             #[cfg(debug_assertions)]
             {
@@ -65,10 +66,10 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
                 let on_duration = on_action.reform(PracticeSetupAction::SetDebugLoadMs);
                 html! {
                     <ConfigPanel marker={PanelMarker::Debug}>
-                        <p class="text-sm text-muted">{"Debug-only unscored exercise. Runs inside a normal Practice session and advances automatically."}</p>
+                        <p class={Typography::BodyMuted.class()}>{"Debug-only unscored exercise. Runs inside a normal Practice session and advances automatically."}</p>
                         <ConfigNumericInput label="Simulated loading duration (milliseconds)" min={500u32} max={60000u32} step={500u32}
                             value={value} marker={NumberFieldMarker::DebugDuration} on_change={on_duration} />
-                        <p class="text-xs text-muted">{"Choose 500 to 60000 milliseconds, then start your Practice session as usual."}</p>
+                        <p class={Typography::Caption.class()}>{"Choose 500 to 60000 milliseconds, then start your Practice session as usual."}</p>
                     </ConfigPanel>
                 }
             }
@@ -81,7 +82,7 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <ImageSettings options={flow.exercise_options.image_vocabulary} on_action={on_action} />
         },
         "matching" | "multiple-choice" => html! {
-            <MatchingSettings draft={flow.draft.clone()} family={flow.active_tab}
+            <MatchingSettings draft={flow.draft.clone()} family={flow.navigation.active_tab}
                 pair_count={flow.exercise_options.matching_pairs}
                 show_pinyin={flow.exercise_options.matching_show_pinyin}
                 play_hanzi_audio={flow.exercise_options.matching_play_hanzi_audio}
@@ -107,7 +108,7 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <TypeSettings options={flow.exercise_options.type_exercise} on_action={on_action} />
         },
         "character-builder" => {
-            flow.exercise_options.for_exercise(flow.active_tab)
+            flow.exercise_options.for_exercise(flow.navigation.active_tab)
                 .map(|options| html! { <AnswerSettings options={options} on_action={on_action} /> })
                 .unwrap_or_default()
         }
@@ -115,8 +116,8 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <HuntSettings selected={flow.draft.hunt_difficulty} on_action={on_action} />
         },
         "story-builder" | "reading-comprehension" | "conversation-practice" | "dialogue-response"
-            if flow.draft.has_exercise(flow.active_tab) => html! {
-            <NarrativeSettingsPanel exercise_id={flow.active_tab} settings={flow.exercise_options.narrative} patterns={flow.exercise_options.narrative_patterns} on_action={on_action} />
+            if flow.draft.has_exercise(flow.navigation.active_tab) => html! {
+            <NarrativeSettingsPanel exercise_id={flow.navigation.active_tab} settings={flow.exercise_options.narrative} patterns={flow.exercise_options.narrative_patterns} on_action={on_action} />
         },
         "translation" if flow.draft.has_exercise("sentence-translation") => html! {
             <TranslationSettings direction={flow.draft.translation.direction} show_pinyin={flow.exercise_options.translation_show_pinyin} show_slots={flow.exercise_options.translation_show_slots} highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words} play_source_audio={flow.exercise_options.translation_play_source_audio} on_action={on_action} />
@@ -134,6 +135,6 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <ConfigPanel marker={PanelMarker::Standalone}>
                 <p class="mt-2 text-sm text-muted">{detail}</p>
             </ConfigPanel>
-        }).unwrap_or_else(|| html! { <ConfigPanel><p class="text-sm text-muted">{"No additional configuration is required for this exercise."}</p></ConfigPanel> }),
+        }).unwrap_or_else(|| html! { <ConfigPanel><p class={Typography::BodyMuted.class()}>{"No additional configuration is required for this exercise."}</p></ConfigPanel> }),
     }
 }

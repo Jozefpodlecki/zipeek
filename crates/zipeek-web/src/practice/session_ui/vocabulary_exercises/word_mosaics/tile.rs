@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use super::super::mosaic::MosaicTile;
 use std::collections::BTreeSet;
 use yew::prelude::*;
@@ -50,7 +51,7 @@ pub fn mosaic_board(props: &MosaicBoardProps) -> Html {
                             class={classes!("relative", "flex", "min-h-24", "w-full", "min-w-0", "flex-col", "items-center", "justify-center", "rounded-lg", "border", "px-2", "py-6", "text-center", "text-ink", "focus-visible:outline", "focus-visible:outline-accent", "transition-[background-color,border-color,box-shadow,transform]", "duration-200", "motion-reduce:transition-none", style)}>
                             <span class={if entry.is_english { classes!("text-sm", "break-normal", "[overflow-wrap:anywhere]") } else { props.hanzi_class.clone() }}>{label}</span>
                             if !entry.is_english && props.show_pinyin {
-                                <span class="text-xs text-muted">{&props.words[entry.pair].pinyin}</span>
+                                <span class={Typography::Caption.class()}>{&props.words[entry.pair].pinyin}</span>
                             }
                         </button>
                     </div>

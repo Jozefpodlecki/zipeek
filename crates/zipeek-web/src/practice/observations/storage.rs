@@ -1,12 +1,11 @@
+use zipeek_browser::storage::KeyInventory;
 use web_sys::Storage;
 
 use super::{
     error::{ObservationStorageError, StorageOperation},
-    model::PracticeObservation,
 };
 
-pub const OBSERVATION_PREFIX: &str = "zipeek.practice.observation.v1.";
-const MAX_OBSERVATION_BYTES: usize = 64 * 1024;
+use zipeek_application::practice::observations::{PracticeObservation, OBSERVATION_PREFIX, MAX_OBSERVATION_BYTES};
 
 type StorageResult<T> = Result<T, ObservationStorageError>;
 
@@ -56,22 +55,9 @@ pub fn record(storage: &Storage, observation: &PracticeObservation) -> StorageRe
 }
 
 fn observation_keys(storage: &Storage) -> StorageResult<Vec<ObservationKey>> {
-    let count = storage
-        .length()
-        .map_err(|error| ObservationStorageError::browser(StorageOperation::Enumerate, error))?;
-    let mut keys = Vec::new();
-    for index in 0..count {
-        if let Some(key) = storage
-            .key(index)
-            .map_err(|error| ObservationStorageError::browser(StorageOperation::Enumerate, error))?
-            .and_then(ObservationKey::parse)
-        {
-            keys.push(key);
-        }
-    }
-    keys.sort_unstable();
-    keys.dedup();
-    Ok(keys)
+    let inventory = KeyInventory::capture(storage, "Enumerating Practice observations", "Enumerating Practice observations")
+        .map_err(ObservationStorageError::BrowserStorage)?;
+    Ok(inventory.into_keys().into_iter().filter_map(ObservationKey::parse).collect())
 }
 
 pub fn read_inbox(storage: &Storage) -> StorageResult<Vec<PracticeObservation>> {

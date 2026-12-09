@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use crate::platform::service_hooks::use_native_lifecycle;
 use zipeek_services::ServiceError;
 
@@ -118,9 +119,9 @@ pub fn desktop_lifecycle(props: &Props) -> Html {
                     {if failed { "Some local services may still be running. You can close Zipeek now." } else { "Stopping local services" }}
                 </p>
                 if failed {
-                    <button type="button" class="rounded-lg bg-brand-action px-4 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-2" onclick={on_close_now}>
+                    <Button class="rounded-lg bg-brand-action px-4 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-2" on_click={on_close_now}>
                         {"Close now"}
-                    </button>
+                    </Button>
                 }
             </div>
         </div>

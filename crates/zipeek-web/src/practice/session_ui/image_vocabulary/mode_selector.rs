@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 use zipeek_exercises::image_questions::ImageQuestionMode;
 
@@ -60,14 +62,8 @@ fn mode_button(props: &ModeButtonProps) -> Html {
         }
     );
     html! {
-        <button
-            type="button"
-            data-action={action}
-            aria-pressed={selected.to_string()}
-            onclick={on_click}
-            class={button_classes}
-        >
+        <Segment selected={selected} on_select={on_click} class={button_classes} data={DataAttributes::default().with("data-action", action)}>
             {props.label}
-        </button>
+        </Segment>
     }
 }

@@ -1,6 +1,9 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::dictionary::DictionaryMeaning;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Properties, PartialEq)]
 pub struct MeaningNavigatorProps {
@@ -27,7 +30,7 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
                 data-spotlight-meaning=""
                 data-component="word-meaning-navigator"
                 data-state="empty"
-                class="text-sm text-muted"
+                class={Typography::BodyMuted.class()}
             >
                 {"No definition available"}
             </p>
@@ -43,18 +46,7 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
         >
             <div class="flex max-w-full items-center justify-center gap-2">
                 if count > 1 {
-                    <button
-                        type="button"
-                        data-previous-meaning=""
-                        data-action="previous-word-meaning"
-                        aria-label="Previous meaning"
-                        title="Previous meaning"
-                        disabled={selected == 0}
-                        onclick={previous}
-                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                        <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16px" height="16px" />
-                    </button>
+                    <IconButton label="Previous meaning" title="Previous meaning" disabled={selected == 0} on_click={previous} class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-previous-meaning", "").with("data-action", "previous-word-meaning")} icon={IconData::LUCIDE_CHEVRON_LEFT} width="16px" height="16px" />
                 }
                 <div
                     class="min-w-0 max-w-64"
@@ -69,18 +61,7 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
                     </p>
                 </div>
                 if count > 1 {
-                    <button
-                        type="button"
-                        data-next-meaning=""
-                        data-action="next-word-meaning"
-                        aria-label="Next meaning"
-                        title="Next meaning"
-                        disabled={selected + 1 >= count}
-                        onclick={next}
-                        class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                        <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" height="16px" />
-                    </button>
+                    <IconButton label="Next meaning" title="Next meaning" disabled={selected + 1 >= count} on_click={next} class="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-raised text-accent transition-[border-color,background-color] duration-200 hover:border-accent motion-reduce:transition-none disabled:cursor-theme-disabled disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-next-meaning", "").with("data-action", "next-word-meaning")} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="16px" height="16px" />
                 }
             </div>
             if !meaning.categories.is_empty() || !meaning.qualifiers.is_empty() {

@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 mod activity;
 mod configuration;
 mod controller;
@@ -7,6 +8,8 @@ mod providers;
 mod queue;
 mod tabs;
 
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::platform::{ai::use_ai_runtime, service_hooks::use_refinement_service};
 use crate::shared::ui::InlineError;
 use controller::{PendingCommand, WorkerCommand, use_worker_controller};
@@ -226,8 +229,8 @@ pub fn refinement_diagnostics() -> Html {
                 <div class="flex items-center gap-3">
                     <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-accent"><Icon data={IconData::LUCIDE_BOOK_OPEN} width="22" height="22" /></span>
                     <div>
-                        <h3 class="font-semibold">{"Dictionary refinement"}</h3>
-                        <p class="text-xs text-muted">{"Native worker · persistent dictionary"}</p>
+                        <h3 class={Typography::Heading.class()}>{"Dictionary refinement"}</h3>
+                        <p class={Typography::Caption.class()}>{"Native worker · persistent dictionary"}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -235,14 +238,14 @@ pub fn refinement_diagnostics() -> Html {
                         <Icon data={phase_icon} width="14" height="14" class={phase_class} />
                         {phase_text}
                     </span>
-                    <button type="button" class={BUTTON} onclick={start} disabled={!can_start} data-refinement-start="" title="Start worker" aria-label="Start worker">
+                    <Button class={BUTTON} on_click={start} disabled={!can_start} title="Start worker" label="Start worker" data={DataAttributes::default().with("data-refinement-start", "")}>
                         <Icon data={IconData::LUCIDE_PLAY} width="16" height="16" />
                         {"Start"}
-                    </button>
-                    <button type="button" class={BUTTON} onclick={stop} disabled={!can_stop} data-refinement-stop="" title="Stop worker" aria-label="Stop worker">
+                    </Button>
+                    <Button class={BUTTON} on_click={stop} disabled={!can_stop} title="Stop worker" label="Stop worker" data={DataAttributes::default().with("data-refinement-stop", "")}>
                         <Icon data={IconData::LUCIDE_SQUARE} width="16" height="16" />
                         {"Stop"}
-                    </button>
+                    </Button>
                 </div>
             </div>
             if let Some(error) = poll_error {

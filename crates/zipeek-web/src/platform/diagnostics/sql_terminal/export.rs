@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::platform::browser::use_browser_document;
 use crate::platform::diagnostics::use_database_debug_service;
 use crate::platform::service_hooks::{use_is_desktop, use_native_file_export};
@@ -8,10 +10,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::file_export::{ExportFormat, ExportSource, QueryFileRequest};
 
-use crate::platform::browser::file_export::FileExportService;
-use crate::shared::notifications::{
-    ExportOperation, Notification, NotificationKind, use_notification_service,
-};
+use zipeek_services::file_export::FileExportService;
+use zipeek_application::notifications::{ExportOperation, Notification, NotificationKind};
+use crate::shared::notifications::use_notification_service;
 
 #[derive(Properties, PartialEq)]
 pub struct ExportButtonsProps {
@@ -124,11 +125,9 @@ pub fn export_buttons(props: &ExportButtonsProps) -> Html {
                     });
                     let label = format!("Export full result as {}", format.label());
                     html! {
-                        <button type="button" key={format.label()} data-debug-sql-export={format.extension()}
-                            title={label.clone()} aria-label={label} disabled={*busy} {onclick}
-                            class="block min-h-8 w-full rounded-sm px-2 text-left text-sm hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
+                        <Button key={format.label()} title={label.clone()} label={label} disabled={*busy} on_click={onclick} class="block min-h-8 w-full rounded-sm px-2 text-left text-sm hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" data={DataAttributes::default().with("data-debug-sql-export", format.extension())}>
                             {format.label()}
-                        </button>
+                        </Button>
                     }
                 })}
             </div>

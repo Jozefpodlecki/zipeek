@@ -1,4 +1,5 @@
-use super::super::{PracticeSession, PracticeSessionError};
+use super::super::{PracticeSessionError};
+use zipeek_application::practice::session::{PracticeSession};
 use super::PracticeSessionStore;
 use crate::practice::history::capture_incremental_rounds;
 use crate::practice::observations::{reconcile, reconcile_progress};

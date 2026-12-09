@@ -1,45 +1,14 @@
 use std::{error::Error, fmt, rc::Rc};
 use wasm_bindgen::JsValue;
 
-use zipeek_db::wasm::JsInteropError;
+use zipeek_browser::js_interop::JsInteropError;
 
-#[derive(Debug)]
-pub enum PracticeObservationError {
-    MissingOutcome,
-    MissingTimestamp,
-    InvalidIdentityOrTimestamp,
-    InvalidAssessment,
-    Json(serde_json::Error),
-}
-
-impl fmt::Display for PracticeObservationError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::MissingOutcome => write!(f, "Missing completed exercise outcome"),
-            Self::MissingTimestamp => write!(f, "Missing completed exercise timestamp"),
-            Self::InvalidIdentityOrTimestamp => {
-                write!(f, "Invalid Practice observation identity or timestamps")
-            }
-            Self::InvalidAssessment => write!(f, "Invalid assessed Practice evidence"),
-            Self::Json(error) => write!(f, "Cannot serialize Practice observation: {error}"),
-        }
-    }
-}
-
-impl Error for PracticeObservationError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::Json(error) => Some(error),
-            _ => None,
-        }
-    }
-}
+use zipeek_application::practice::observations::PracticeObservationError;
 
 #[derive(Clone, Copy, Debug)]
 pub enum StorageOperation {
     Read,
     Write,
-    Enumerate,
     Verify,
     Erase,
 }
@@ -49,7 +18,6 @@ impl fmt::Display for StorageOperation {
         let name = match self {
             Self::Read => "read",
             Self::Write => "save",
-            Self::Enumerate => "enumerate",
             Self::Verify => "verify",
             Self::Erase => "erase",
         };
@@ -73,7 +41,6 @@ impl ObservationStorageError {
         let operation = match operation {
             StorageOperation::Read => "Reading Practice observations",
             StorageOperation::Write => "Saving Practice observations",
-            StorageOperation::Enumerate => "Enumerating Practice observations",
             StorageOperation::Verify => "Verifying Practice observations",
             StorageOperation::Erase => "Erasing Practice observations",
         };

@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::settings::use_preferences_service;
 use std::collections::BTreeSet;
 
@@ -16,7 +18,7 @@ pub struct ImageAnswerGridProps {
 
 #[function_component(ImageAnswerGrid)]
 pub fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let grid_classes = classes!(
         "grid",
         "gap-2",
@@ -45,11 +47,9 @@ pub fn image_answer_grid(props: &ImageAnswerGridProps) -> Html {
                     else { "border-line bg-surface text-ink hover:border-brand-action" },
                 );
                 html! {
-                    <button key={id} type="button" data-image-answer-option={id.to_string()}
-                        class={choice_class} aria-pressed={chosen.to_string()}
-                        disabled={props.checked || props.disabled} onclick={on_choose}>
+                    <Button key={id} class={choice_class} pressed={chosen.to_string()} disabled={props.checked || props.disabled} on_click={on_choose} data={DataAttributes::default().with("data-image-answer-option", id.to_string())}>
                         <span lang="zh-Hans" class={classes!("[overflow-wrap:anywhere]", "text-center", typography.tile())}>{&word.hanzi}</span>
-                    </button>
+                    </Button>
                 }
             })}
         </div>

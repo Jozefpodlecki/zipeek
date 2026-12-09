@@ -1,3 +1,4 @@
+use zipeek_application::practice::session::SessionStateError;
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -178,10 +179,10 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
                 }
                 match result {
                     Ok(()) => navigator.push(&Route::PracticeSetup),
-                    Err(PracticeSessionError::OutOfDate) => {
+                    Err(PracticeSessionError::State(SessionStateError::OutOfDate)) => {
                         let result = store.load(current.id.as_str());
                         session.dispatch(SessionAction::Applied { identity, result });
-                        exit_error.set(Some(PracticeSessionError::OutOfDate));
+                        exit_error.set(Some(PracticeSessionError::State(SessionStateError::OutOfDate)));
                     }
                     Err(error) => exit_error.set(Some(error)),
                 }

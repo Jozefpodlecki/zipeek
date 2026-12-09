@@ -1,3 +1,5 @@
+use zipeek_ui::display::DataTable;
+use zipeek_ui::button::Button;
 use super::cell_interactions::{
     CellAction, CellInteractionState, CellOverlay, GridCell, use_cell_copy,
 };
@@ -46,7 +48,7 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
     html! {
         <div data-debug-table-preview="" class="flex min-h-0 flex-1 flex-col gap-2">
             <div class="min-h-0 flex-1 overflow-auto border border-line">
-                <table class="min-w-full border-collapse text-left text-xs">
+                <DataTable class="min-w-full border-collapse text-left text-xs">
                     <thead class="sticky top-0 z-[1] bg-raised">
                         <tr>
                             {for props.preview.columns.iter().map(|column| {
@@ -67,12 +69,10 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                                 html! {
                                     <th key={column.clone()} scope="col" aria-sort={aria_sort}
                                         class="whitespace-nowrap border-b border-line p-0">
-                                        <button type="button" {onclick} disabled={props.busy} aria-label={format!("Sort by {column}")}
-                                            title={format!("Sort by {column}")}
-                                            class="flex min-h-8 w-full items-center justify-between gap-3 px-3 text-left font-semibold hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
+                                        <Button on_click={onclick} disabled={props.busy} label={format!("Sort by {column}")} title={format!("Sort by {column}")} class="flex min-h-8 w-full items-center justify-between gap-3 px-3 text-left font-semibold hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
                                             <span>{column}</span>
                                             <Icon data={sort_icon} width="13" height="13" class={if active.is_some() { "text-foreground" } else { "text-muted" }} />
-                                        </button>
+                                        </Button>
                                     </th>
                                 }
                             })}
@@ -90,7 +90,7 @@ pub fn table_preview_grid(props: &PreviewProps) -> Html {
                             }
                         })}
                     </tbody>
-                </table>
+                </DataTable>
                 {if props.preview.rows.is_empty() {
                     html! { <p role="status" class="p-4 text-sm text-muted">{"No rows in this table page"}</p> }
                 } else {

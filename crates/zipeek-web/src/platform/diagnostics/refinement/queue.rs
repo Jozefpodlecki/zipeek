@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::NumberField;
+use zipeek_ui::button::Button;
 use super::{BUTTON, FIELD, field_change};
 use crate::platform::service_hooks::use_refinement_service;
 use std::rc::Rc;
@@ -80,44 +84,49 @@ pub fn queue_panel(props: &Props) -> Html {
                                 {"Persistent queue"}
                             </h4>
                             if props.error.is_some() {
-                                <p class="text-xs text-muted">{"Last known queue snapshot"}</p>
+                                <p class={Typography::Caption.class()}>{"Last known queue snapshot"}</p>
                             }
                             if !queue.initialized {
-                                <p class="text-sm text-muted">{"Queue will be prepared when the worker starts or an entry is prioritised."}</p>
+                                <p class={Typography::BodyMuted.class()}>{"Queue will be prepared when the worker starts or an entry is prioritised."}</p>
                             } else {
                                 <div class="flex flex-wrap gap-3">
                                     {for queue.states.iter().map(|item| html! {
                                         <div class="rounded-lg bg-raised px-3 py-2">
-                                            <p class="text-xs text-muted">{item.state.replace('_', " ")}</p>
+                                            <p class={Typography::Caption.class()}>{item.state.replace('_', " ")}</p>
                                             <p class="font-semibold tabular-nums">{item.count}</p>
                                         </div>
                                     })}
                                 </div>
                             }
                             if let Some(totals) = &queue.totals {
-                                <p class="text-sm text-muted">
+                                <p class={Typography::BodyMuted.class()}>
                                     {format!("{} entries · {} raw records · {} eligible jobs · {} entries changed", totals.lexical_entries, totals.raw_records, totals.eligible_jobs, totals.refined_entries)}
                                 </p>
                             }
                         </section>
                     } else {
-                        <p class="text-sm text-muted">{"Waiting for dictionary queue status"}</p>
+                        <p class={Typography::BodyMuted.class()}>{"Waiting for dictionary queue status"}</p>
                     }
                     <section class="space-y-2 rounded-xl border border-line p-3">
                         <h4 class="flex items-center gap-2 font-medium">
                             <Icon data={IconData::LUCIDE_ARROW_UP} width="18" height="18" class="text-muted" />
                             {"Prioritise entry"}
                         </h4>
-                        <div class="flex flex-wrap gap-2">
-                            <input type="number" min="1" class={FIELD} placeholder="Lexical entry ID" aria-label="Lexical entry ID"
-                                value={(*entry_id).clone()} oninput={field_change(entry_id.clone())} />
-                            <button type="button" class={BUTTON} onclick={enqueue} disabled={*busy || !available}
-                                title="Prioritise entry" aria-label="Prioritise entry">
+                        <div class={FlowStyle::WrappingRow.class()}>
+                            <NumberField
+                                min="1"
+                                class={FIELD}
+                                placeholder="Lexical entry ID"
+                                label="Lexical entry ID"
+                                value={(*entry_id).clone()}
+                                on_input={field_change(entry_id.clone())}
+                            />
+                            <Button class={BUTTON} on_click={enqueue} disabled={*busy || !available} title="Prioritise entry" label="Prioritise entry">
                                 <Icon data={IconData::LUCIDE_ARROW_UP} width="16" height="16" />
                                 {"Enqueue"}
-                            </button>
+                            </Button>
                         </div>
-                        <p class="text-xs text-muted">{"Moves an eligible entry ahead of the normal queue. Authored entries are protected."}</p>
+                        <p class={Typography::Caption.class()}>{"Moves an eligible entry ahead of the normal queue. Authored entries are protected."}</p>
                     </section>
         </div>
     }

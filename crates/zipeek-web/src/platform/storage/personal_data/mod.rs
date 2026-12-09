@@ -9,7 +9,7 @@ use std::fmt::Display;
 use zipeek_db::wasm::PersonalDbProbe;
 use zipeek_services::database::DatabaseService;
 
-mod backup;
+use zipeek_application::personal_data::backup;
 mod error;
 mod files;
 mod opfs;
@@ -58,7 +58,7 @@ impl PersonalDataService {
     }
 
     pub fn preview_backup(&self, raw: &str) -> Result<String, PersonalDataError> {
-        backup::preview(raw)
+        backup::preview(raw).map_err(Into::into)
     }
 
     pub async fn import_backup(&self, raw: &str) -> Result<String, PersonalDataError> {

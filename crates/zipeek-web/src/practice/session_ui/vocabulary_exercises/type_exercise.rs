@@ -1,4 +1,4 @@
-use crate::practice::options::TypePromptKind;
+use zipeek_application::practice::TypePromptKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_core::Word;
@@ -9,11 +9,11 @@ use super::super::{
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use crate::practice::options::AnswerPolicy;
-use crate::practice::options::TypeExerciseOptions;
-use crate::practice::options::TypedAnswerKind;
-use crate::practice::session_store::AssessmentEvidence;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_application::practice::AnswerPolicy;
+use zipeek_application::practice::TypeExerciseOptions;
+use zipeek_application::practice::TypedAnswerKind;
+use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::{ChineseTextInput, PinyinInput};
 
@@ -35,7 +35,7 @@ pub struct TypeExerciseProps {
 
 #[function_component(TypeExercise)]
 pub fn type_exercise(props: &TypeExerciseProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let answer = use_reducer(AnswerState::default);
     let input = use_state(String::new);
     let reviewed = matches!(answer.phase, AnswerPhase::Reviewed { .. });

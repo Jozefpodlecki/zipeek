@@ -1,8 +1,11 @@
-use super::super::{PracticeSessionError, SESSION_KEY_PREFIX};
-use super::super::codec::decode_stored_session;
-use super::super::inventory::{PracticeSessionInventory, inventory_keys_match};
+use zipeek_browser::storage::KeyInventory;
+use zipeek_application::practice::session::SessionStateError;
+use super::super::{PracticeSessionError};
+use zipeek_application::practice::session::{SESSION_KEY_PREFIX};
+use zipeek_application::practice::session::decode_stored_session;
+use zipeek_application::practice::session::{PracticeSessionInventory, inventory_keys_match};
 use super::PracticeSessionStore;
-use zipeek_db::wasm::JsInteropError;
+use zipeek_browser::js_interop::JsInteropError;
 
 impl PracticeSessionStore {
     pub async fn clear_invalid_sessions(&self) -> Result<usize, PracticeSessionError> {
@@ -12,25 +15,11 @@ impl PracticeSessionStore {
     }
 
     fn inventory_keys(&self) -> Result<Vec<String>, PracticeSessionError> {
-        let count = self
-            .storage
-            .length()
-            .map_err(|error| JsInteropError::new("Enumerating Practice sessions", error))?;
-        let mut keys = Vec::with_capacity(count as usize);
-        for index in 0..count {
-            let key = self
-                .storage
-                .key(index)
-                .map_err(|error| JsInteropError::new("Reading Practice session key", error))?
-                .ok_or(PracticeSessionError::OutOfDate)?;
-            keys.push(key);
+        let inventory = KeyInventory::capture(&self.storage, "Enumerating Practice sessions", "Reading Practice session key")?;
+        if !inventory.is_complete() {
+            return Err(PracticeSessionError::State(SessionStateError::OutOfDate));
         }
-        keys.sort_unstable();
-        keys.dedup();
-        if keys.len() != count as usize {
-            return Err(PracticeSessionError::OutOfDate);
-        }
-        Ok(keys)
+        Ok(inventory.into_keys())
     }
 
     pub fn recoverable_sessions(&self) -> Result<PracticeSessionInventory, PracticeSessionError> {
@@ -44,22 +33,11 @@ impl PracticeSessionStore {
                 .storage
                 .get_item(key)
                 .map_err(|error| JsInteropError::new("Reading Practice session", error))?
-                .ok_or(PracticeSessionError::OutOfDate)?;
-            match decode_stored_session(id, &raw) {
-                Ok(session) => inventory.sessions.push(session),
-                Err(_) => {
-                    inventory.invalid_records += 1;
-                    inventory.invalid_ids.push(id.to_owned());
-                }
-            }
+                .ok_or(PracticeSessionError::State(SessionStateError::OutOfDate))?;
+            inventory.add_record(id, &raw);
         }
         inventory_keys_match(&keys, &self.inventory_keys()?)?;
-        inventory.sessions.sort_by(|left, right| {
-            right
-                .is_completed()
-                .cmp(&left.is_completed())
-                .then_with(|| left.id.cmp(&right.id))
-        });
+        inventory.order_for_recovery();
         Ok(inventory)
     }
 
@@ -80,7 +58,7 @@ impl PracticeSessionStore {
         {
             None => Ok(()),
             Some(raw) if decode_stored_session(id, &raw).is_ok() => {
-                Err(PracticeSessionError::OutOfDate)
+                Err(PracticeSessionError::State(SessionStateError::OutOfDate))
             }
             Some(_) => {
                 self.storage

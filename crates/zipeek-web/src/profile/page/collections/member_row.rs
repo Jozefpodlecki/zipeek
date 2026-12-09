@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::speech::ListenButton;
 use yew::prelude::*;
 use zipeek_core::material::AcquisitionKind;
@@ -28,7 +29,7 @@ pub fn member_row(props: &MemberRowProps) -> Html {
                     <p class="text-sm leading-relaxed text-ink whitespace-pre-line">{&row.example}</p>
                 }
                 if !row.translation.is_empty() {
-                    <p class="text-sm text-muted">{&row.translation}</p>
+                    <p class={Typography::BodyMuted.class()}>{&row.translation}</p>
                 }
             </div>
             if speakable {

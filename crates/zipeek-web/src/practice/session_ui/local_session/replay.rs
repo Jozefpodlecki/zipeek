@@ -4,9 +4,9 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::app::{Route, use_required_navigator};
-use crate::practice::PracticeSession;
+use zipeek_application::practice::session::PracticeSession;
 use crate::practice::session_controller::{SessionLaunchError, use_session_replayer};
-use crate::practice::session_store::PracticeSessionId;
+use zipeek_application::practice::session::PracticeSessionId;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReplayState {

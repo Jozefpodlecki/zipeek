@@ -1,3 +1,4 @@
+use zipeek_services::dictionary::DbError;
 use std::collections::BTreeSet;
 
 use thiserror::Error;
@@ -7,11 +8,12 @@ use zipeek_core::WordId;
 use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
 
 use crate::platform::{
-    database::queries::DbError, service_hooks::use_database_service, storage::use_local_storage,
+    service_hooks::use_database_service, storage::use_local_storage,
 };
 use crate::profile::read_saved_checked;
 use crate::settings::{PreferencesService, use_preferences_service};
-use crate::statistics::{AnalysisError, LearningHistoryRepository, current_analysis};
+use zipeek_services::learning::{LearningHistoryRepository};
+use crate::statistics::{AnalysisError, current_analysis};
 
 use super::repository::{PracticeRepository, use_practice_repository};
 

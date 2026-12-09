@@ -1,3 +1,4 @@
+use zipeek_ui::input::NumberField;
 use super::FIELD;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -36,10 +37,14 @@ pub fn configuration_panel(props: &Props) -> Html {
                                 <Icon data={IconData::LUCIDE_LAYERS} width="14" height="14" />
                                 {"Context window (tokens)"}
                             </span>
-                            <input type="number" min="4096" max="131072" class={FIELD}
+                            <NumberField
+                                min="4096"
+                                max="131072"
+                                class={FIELD}
                                 value={props.tokens.clone()}
-                                oninput={props.oninput.clone()}
-                                disabled={props.disabled} />
+                                on_input={props.oninput.clone()}
+                                disabled={props.disabled}
+                            />
                         </label>
                         <p class="text-xs text-muted sm:col-span-3">
                             {"Uses the selected AI configuration from Settings. Changes apply to the next run. External Baidu retrieval remains permission-controlled."}

@@ -1,4 +1,3 @@
-mod error;
 mod image;
 mod narrative;
 mod phrase;
@@ -10,8 +9,7 @@ mod vocabulary;
 
 use super::GeneratedInstance;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
-use error::GenerationTrace;
-pub use error::{GenerationError, GenerationFailure};
+use zipeek_application::practice::{GenerationError, GenerationTrace};
 use request::GenerationKind;
 use vocabulary::sentence_vocabulary;
 

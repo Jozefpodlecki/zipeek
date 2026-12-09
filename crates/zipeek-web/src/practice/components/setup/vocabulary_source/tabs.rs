@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -45,21 +47,14 @@ pub fn vocabulary_tabs(props: &VocabularyTabsProps) -> Html {
                                 if selected { "bg-surface text-ink shadow-sm ring-1 ring-line" } else { "text-muted hover:bg-surface/60 hover:text-ink" },
                             );
                 html! {
-                    <button
-                        key={key}
-                        type="button"
-                        data-vocabulary-subtab={key}
-                        aria-pressed={selected.to_string()}
-                        onclick={on_select_tab}
-                        class={element_classes_1}
-                    >
+                    <Segment key={key} selected={selected} on_select={on_select_tab} class={element_classes_1} data={DataAttributes::default().with("data-vocabulary-subtab", key)}>
                         <Icon
                             data={icon}
                             width="15px"
                             height="15px"
                         />
                         {label}
-                    </button>
+                    </Segment>
                 }
             })}
         </div>

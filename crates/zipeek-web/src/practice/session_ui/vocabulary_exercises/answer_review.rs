@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
@@ -49,7 +50,7 @@ pub fn vocabulary_answer_review(props: &VocabularyAnswerReviewProps) -> Html {
             </span>
             <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-baseline gap-x-2">
-                    <span class="text-xl font-semibold" lang="zh-Hans">{&word.simplified}</span>
+                    <span class={Typography::Subheading.class()} lang="zh-Hans">{&word.simplified}</span>
                     <span class="text-muted" lang="zh-Latn-pinyin">{&word.pinyin}</span>
                 </div>
                 if let Some(meaning) = word.english.as_deref().filter(|value| !value.trim().is_empty()) {

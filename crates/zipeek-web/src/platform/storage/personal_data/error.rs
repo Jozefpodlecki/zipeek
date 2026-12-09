@@ -1,14 +1,14 @@
 use std::rc::Rc;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
-use zipeek_db::wasm::PrivateStorageError;
+use zipeek_browser::storage::PrivateStorageError;
 
 #[derive(Debug, Error)]
 pub enum PersonalDataError {
     #[error("Invalid backup: {0}")]
     InvalidBackup(String),
-    #[error("Unsupported personal-data category: {0}")]
-    UnknownCategory(String),
+    #[error(transparent)]
+    Backup(#[from] zipeek_application::personal_data::BackupError),
     #[error("Browser storage operation failed: {0}")]
     Storage(String),
     #[error("Storage mutation failed: {operation}; rollback {rollback}")]

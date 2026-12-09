@@ -1,7 +1,10 @@
+use zipeek_ui::input::TextField;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::practice::options::PracticeExerciseOptions;
+use zipeek_application::practice::PracticeExerciseOptions;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 #[derive(Properties, Clone, PartialEq)]
@@ -67,26 +70,20 @@ pub fn practice_summary_profile(props: &ProfileProps) -> Html {
                         </summary>
                         <div class="mt-2 flex flex-wrap items-center gap-2">
                             <label class="sr-only" for="practice-profile-name">{"Profile name"}</label>
-                            <input
+                            <TextField
                                 id="practice-profile-name"
-                                type="text"
                                 maxlength="64"
                                 value={props.profile_name.clone()}
-                                oninput={props.on_profile_name.clone()}
+                                on_input={props.on_profile_name.clone()}
                                 placeholder="Profile name"
                                 class="min-h-10 w-full max-w-sm rounded-lg border border-line bg-raised px-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             />
-                            <button
-                                type="button"
-                                data-practice-profile-save=""
-                                onclick={props.on_save_profile.clone()}
-                                class="min-h-10 rounded-lg border border-line px-4 font-semibold"
-                            >
+                            <Button on_click={props.on_save_profile.clone()} class="min-h-10 rounded-lg border border-line px-4 font-semibold" data={DataAttributes::default().with("data-practice-profile-save", "")}>
                                 <span class="inline-flex items-center gap-2">
                                     <Icon data={IconData::LUCIDE_SAVE} width="17px" height="17px" />
                                     {save_label}
                                 </span>
-                            </button>
+                            </Button>
                         </div>
                     </details>
                 }

@@ -1,14 +1,18 @@
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::typography::Typography;
 mod audio;
 mod preparation;
 
 pub use preparation::{ListeningRequest, PreparedListening};
 
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use std::rc::Rc;
 
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use crate::practice::session_store::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use crate::settings::use_preferences_service;
 
 use super::{
@@ -33,7 +37,7 @@ pub struct ResumableListeningChoiceProps {
 
 #[function_component(ResumableListeningChoice)]
 pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html {
-    let typography = use_preferences_service().read().exercise_typography();
+    let typography = use_preferences_service().exercise_typography();
     let selected = use_state_eq(|| None::<i32>);
     let prompt = &props.prepared;
     let question = &prompt.question;
@@ -63,7 +67,7 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
         <div data-listening-session="" class="w-full">
             <ExerciseSurface icon={InstructionIcon::Exercise("listening-choice")} instruction="Listen and choose the correct answer">
                 <ListeningAudio pronunciation={prompt.pronunciation.clone()} autoplay={prompt.options.autoplay} />
-                <div role="group" aria-label="Choose the correct answer" class="grid gap-3 sm:grid-cols-3">
+                <div role="group" aria-label="Choose the correct answer" class={GridStyle::ThreeColumns.class()}>
                     {for question.choices.iter().map(|choice| {
                         let id = choice.id;
                         let is_selected = *selected == Some(id);
@@ -74,23 +78,15 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
                             if (*selected).is_none() { selected.set(Some(id)); }
                         });
                         html! {
-                            <button
-                                key={id}
-                                type="button"
-                                data-listening-choice-id={id.to_string()}
-                                class={classes!("flex", "min-h-24", "flex-col", "items-center", "justify-center", "gap-1", "rounded-xl", "border-2", "p-3", "text-center", "transition-colors", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent", appearance.class())}
-                                aria-pressed={is_selected.to_string()}
-                                disabled={answered}
-                                onclick={on_choose}
-                            >
+                            <Button key={id} class={classes!("flex", "min-h-24", "flex-col", "items-center", "justify-center", "gap-1", "rounded-xl", "border-2", "p-3", "text-center", "transition-colors", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent", appearance.class())} pressed={is_selected.to_string()} disabled={answered} on_click={on_choose} data={DataAttributes::default().with("data-listening-choice-id", id.to_string())}>
                                 <span lang="zh-Hans" class={classes!("font-semibold", typography.tile())}>{&choice.hanzi}</span>
                                 if prompt.options.pinyin.visible(answered) {
                                     <span class="text-sm text-accent">{word.map(|word| word.pinyin.as_str()).unwrap_or("")}</span>
                                 }
                                 if prompt.options.meaning.visible(answered) {
-                                    <span class="text-xs text-muted">{word.map(meaning).unwrap_or("")}</span>
+                                    <span class={Typography::Caption.class()}>{word.map(meaning).unwrap_or("")}</span>
                                 }
-                            </button>
+                            </Button>
                         }
                     })}
                 </div>
@@ -101,7 +97,7 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
                                 <p class="text-sm font-medium">{format!("Correct answer: {}", question.spoken_hanzi)}</p>
                             }
                             if prompt.options.pinyin.visible(true) || prompt.options.meaning.visible(true) {
-                                <p class="text-sm text-muted">
+                                <p class={Typography::BodyMuted.class()}>
                                     {if prompt.options.pinyin.visible(true) { correct_word.map(|word| word.pinyin.as_str()).unwrap_or("") } else { "" }}
                                     {if prompt.options.pinyin.visible(true) && prompt.options.meaning.visible(true) { " · " } else { "" }}
                                     {if prompt.options.meaning.visible(true) { correct_word.map(meaning).unwrap_or("") } else { "" }}

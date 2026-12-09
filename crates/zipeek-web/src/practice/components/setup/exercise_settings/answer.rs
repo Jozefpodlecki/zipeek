@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use crate::practice::options::VocabularyExerciseOptions;
+use zipeek_application::practice::VocabularyExerciseOptions;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 
 use super::super::answer_settings::PracticeAnswerSettings;

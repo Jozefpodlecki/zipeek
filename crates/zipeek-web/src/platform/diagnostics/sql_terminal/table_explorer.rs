@@ -1,3 +1,6 @@
+use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
+use zipeek_ui::input::TextField;
+use zipeek_ui::button::IconButton;
 use web_sys::{HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -16,7 +19,7 @@ pub struct TableExplorerProps {
 #[function_component(TableExplorer)]
 pub fn table_explorer(props: &TableExplorerProps) -> Html {
     let filter = use_state(String::new);
-    let collapsed = use_state(|| false);
+    let collapsed = use_disclosure(false);
     let selected_node = use_node_ref();
     {
         let node = selected_node.clone();
@@ -31,10 +34,7 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
             },
         );
     }
-    let toggle = {
-        let collapsed = collapsed.clone();
-        Callback::from(move |_: MouseEvent| collapsed.set(!*collapsed))
-    };
+    let toggle = toggle_disclosure(&collapsed);
     let filtered = matching_tables(&props.tables, &filter);
     let has_matches = !filtered.is_empty();
     let on_filter = {
@@ -53,17 +53,16 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                     <Icon data={IconData::LUCIDE_DATABASE} width="18" height="18" />
                     <span class="flex-1">{"Tables"}</span>
                 }
-                <button type="button" onclick={toggle} aria-expanded={(!*collapsed).to_string()}
-                    aria-label={if *collapsed { "Expand tables" } else { "Collapse tables" }}
-                    title={if *collapsed { "Expand tables" } else { "Collapse tables" }}
-                    class="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
-                    <Icon data={if *collapsed { IconData::LUCIDE_CHEVRON_RIGHT } else { IconData::LUCIDE_CHEVRON_LEFT }} width="16" height="16" />
-                </button>
+                <IconButton on_click={toggle} expanded={(!*collapsed).to_string()} label={if *collapsed { "Expand tables" } else { "Collapse tables" }} title={if *collapsed { "Expand tables" } else { "Collapse tables" }} class="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent" icon={if *collapsed { IconData::LUCIDE_CHEVRON_RIGHT } else { IconData::LUCIDE_CHEVRON_LEFT }} width="16" height="16" />
             </div>
             <div class={if *collapsed { "hidden" } else { "flex min-h-0 flex-1 flex-col gap-2" }}>
-            <input aria-label="Filter database tables" value={(*filter).clone()} oninput={on_filter}
+            <TextField
+                label="Filter database tables"
+                value={(*filter).clone()}
+                on_input={on_filter}
                 placeholder="Filter tables..."
-                class="min-h-9 shrink-0 w-full rounded-lg border border-line bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
+                class="min-h-9 shrink-0 w-full rounded-lg border border-line bg-surface px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent"
+            />
             <nav aria-label="Tables" data-debug-table-list="" class="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain">
                 {for filtered.into_iter().map(|table| {
                     let name = table.name;

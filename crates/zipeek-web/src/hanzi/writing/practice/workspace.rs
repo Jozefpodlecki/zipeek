@@ -1,3 +1,5 @@
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use super::canvas_input::{ActivePointer, canvas_pointer_handlers, use_writing_canvas};
 use super::canvas_resize::use_canvas_resize;
 use super::commands::use_writing_commands;
@@ -7,14 +9,15 @@ use super::reference_request::use_reference_request;
 use super::standalone::{HanziTargetPicker, standalone_header, target_summary};
 use crate::hanzi::use_hanzi_repository;
 use crate::platform::browser::use_browser_window;
-use crate::settings::{HanziAnimationSpeed, use_preferences_service};
+use crate::settings::use_preferences_service;
+use zipeek_application::preferences::HanziAnimationSpeed;
 use zipeek_pedagogy::writing::WritingCharacterPolicy;
 
 use crate::appearance::{use_appearance, use_theme};
 use crate::hanzi::stroke_reference::HanziStrokeReference;
 use crate::practice::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
 
 use super::board::WritingBoard;
@@ -221,23 +224,16 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                             <div class={if is_practice { "flex size-11 shrink-0 items-center justify-end" } else { "flex items-center justify-center" }} data-hanzi-completion-slot="">
                                 if view.complete {
                                     if let Some(on_completed) = &on_completion_clicked {
-                                        <button type="button" data-action="complete-hanzi-exercise"
-                                            onclick={on_completed.clone()}
-                                            aria-label="Continue" title="Continue"
-                                            class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white">
-                                            <Icon data={IconData::LUCIDE_ARROW_RIGHT} width="20" height="20" />
-                                        </button>
+                                        <IconButton on_click={on_completed.clone()} label="Continue" title="Continue" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white" data={DataAttributes::default().with("data-action", "complete-hanzi-exercise")} icon={IconData::LUCIDE_ARROW_RIGHT} width="20" height="20" />
                                     }
                                 }
                             </div>
                         }
                     </div>
                     if matches!(study, Some(Err(_))) {
-                        <button type="button" data-action="retry-hanzi-reference"
-                            onclick={on_retry}
-                            class="rounded-lg border border-line bg-raised px-4 py-2 text-sm font-semibold">
+                        <Button on_click={on_retry} class="rounded-lg border border-line bg-raised px-4 py-2 text-sm font-semibold" data={DataAttributes::default().with("data-action", "retry-hanzi-reference")}>
                             {"Retry loading reference"}
-                        </button>
+                        </Button>
                     }
                     if !is_practice {
                         <StrokeProgress study={(*study).clone()} />

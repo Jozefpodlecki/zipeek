@@ -8,7 +8,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use super::state::SessionState;
-use crate::practice::history::CompletionDisposition;
+use zipeek_application::practice::session::CompletionDisposition;
 
 #[hook]
 pub fn use_history_finalization(

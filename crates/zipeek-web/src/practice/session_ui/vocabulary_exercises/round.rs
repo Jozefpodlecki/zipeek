@@ -2,11 +2,12 @@ use std::rc::Rc;
 
 use zipeek_core::Word;
 
-use crate::practice::options::{
+use zipeek_application::practice::{
     CharacterBuilderOptions, MosaicOptions, TypeExerciseOptions, VocabularyExerciseOptions,
 };
 use crate::practice::session_ui::preparation::PreparationError;
-use crate::practice::{PracticeRepository, PracticeSession};
+use crate::practice::{PracticeRepository};
+use zipeek_application::practice::session::{PracticeSession};
 
 use super::{VocabularySelection, type_assessment};
 

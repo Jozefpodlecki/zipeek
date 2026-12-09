@@ -15,7 +15,7 @@ use zipeek_exercises::{
     },
 };
 
-use crate::practice::options::PracticeExerciseOptions;
+use zipeek_application::practice::PracticeExerciseOptions;
 
 const KEY: &str = "zipeek.practice.profiles.v1";
 const MAX_PROFILES: usize = 20;

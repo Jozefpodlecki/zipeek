@@ -1,5 +1,5 @@
 use super::ExerciseRenderContext;
-use crate::practice::session_store::ExerciseConfiguration;
+use zipeek_application::practice::ExerciseConfiguration;
 use crate::practice::session_ui::authored_exercises::{AuthoredExercise, AuthoredExerciseMode};
 use yew::prelude::*;
 

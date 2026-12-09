@@ -1,9 +1,9 @@
 use zipeek_core::{Word, normalize_for_comparison};
 
-use crate::practice::options::TypeExerciseOptions;
-use crate::practice::options::TypePromptKind;
-use crate::practice::options::TypedAnswerKind;
-use crate::practice::session_store::AssessmentCapability;
+use zipeek_application::practice::TypeExerciseOptions;
+use zipeek_application::practice::TypePromptKind;
+use zipeek_application::practice::TypedAnswerKind;
+use zipeek_pedagogy::learning::assessment::AssessmentCapability;
 
 pub fn prompt(word: &Word, kind: TypePromptKind) -> Option<&str> {
     match kind {

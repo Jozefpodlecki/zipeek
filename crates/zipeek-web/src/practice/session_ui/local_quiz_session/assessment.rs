@@ -1,5 +1,5 @@
 use super::state::{LocalQuizMode, QuizInteractionState};
-use crate::practice::session_store::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::local_quiz::QuizRound;
 use zipeek_pedagogy::learning::{

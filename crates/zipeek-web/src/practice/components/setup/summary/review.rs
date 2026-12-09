@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use crate::practice::components::descriptor::descriptor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -48,12 +49,7 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                         let reversed = is_matching && props.draft.matching_column_order == MatchingColumnOrder::Reversed;
                         html! {
                             <li key={id.clone()}>
-                                <button
-                                    type="button"
-                                    onclick={props.on_edit_exercises.clone()}
-                                    aria-label={format!("Edit {} settings", exercise_label(&id))}
-                                    class="group flex w-full items-center gap-3 rounded-lg border border-line/60 bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-action/60 hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                                >
+                                <Button on_click={props.on_edit_exercises.clone()} label={format!("Edit {} settings", exercise_label(&id))} class="group flex w-full items-center gap-3 rounded-lg border border-line/60 bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-action/60 hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                                     <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-raised text-ink">
                                         <Icon data={exercise_icon(&id)} width="18px" height="18px" />
                                     </span>
@@ -77,7 +73,7 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                                     <span class="shrink-0 text-muted transition-colors group-hover:text-brand-action" aria-hidden="true">
                                         <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
                                     </span>
-                                </button>
+                                </Button>
                             </li>
                         }
                     })}

@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::practice::session_store::PracticeSession;
+use zipeek_application::practice::session::PracticeSession;
 
 use super::status::StepStatus;
 

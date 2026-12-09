@@ -1,6 +1,6 @@
 use zipeek_exercises::sentence_builder::prompt_index_for_session;
 
-use crate::practice::session_store::ExerciseConfiguration;
+use zipeek_application::practice::ExerciseConfiguration;
 
 use super::ExerciseRenderContext;
 use crate::practice::session_ui::sentence_builder::SentenceBuilder;

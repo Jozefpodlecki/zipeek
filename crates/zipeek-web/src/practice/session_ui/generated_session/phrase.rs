@@ -1,6 +1,8 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
 use std::rc::Rc;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_core::sentence_tiles::TileMove;
 use zipeek_exercises::phrase_builder::{PhraseChallenge, PhraseLayout, PhraseState};
 use zipeek_pedagogy::learning::assessment::{
@@ -156,7 +158,7 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                     if challenge.options.show_target {
                         <p lang="zh-Hans" class="text-2xl font-semibold text-accent" data-phrase-target="">{&challenge.target}</p>
                     }
-                    <p class="text-xl font-semibold" data-phrase-cue="">{&challenge.draft.meaning}</p>
+                    <p class={Typography::Subheading.class()} data-phrase-cue="">{&challenge.draft.meaning}</p>
                 </div>
                 <SentenceWordBank
                     words={state.words.as_ref().clone()}
@@ -176,9 +178,9 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                 />
                 if let Some(correct) = verdict {
                     <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
-                        <p class="text-xl font-semibold" lang="zh-Hans" data-phrase-reference="">{&challenge.draft.phrase}</p>
+                        <p class={Typography::Subheading.class()} lang="zh-Hans" data-phrase-reference="">{&challenge.draft.phrase}</p>
                         if let Some(reading) = challenge.answer_reading() {
-                            <p lang="zh-Latn" class="text-sm text-muted">{reading}</p>
+                            <p lang="zh-Latn" class={Typography::BodyMuted.class()}>{reading}</p>
                         }
                         <p>{&challenge.draft.meaning}</p>
                     </ExerciseReview>
@@ -188,11 +190,7 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                     }
                     <div class="flex flex-wrap items-center justify-end gap-3">
                         if challenge.options.enable_hint {
-                            <button type="button" class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
-                                aria-label="Reveal next tile" title="Reveal next tile" disabled={state.state.hint().is_some()}
-                                onclick={hint}>
-                                <Icon data={IconData::LUCIDE_LIGHTBULB} width="20" height="20" />
-                            </button>
+                            <IconButton class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" label="Reveal next tile" title="Reveal next tile" disabled={state.state.hint().is_some()} on_click={hint} icon={IconData::LUCIDE_LIGHTBULB} width="20" height="20" />
                         }
                         <SentenceActions kind={SentenceActionKind::Builder} reset={Some(clear)} check={Some(check)}
                             has_selection={!selected.is_empty()} can_check={state.can_check()} />

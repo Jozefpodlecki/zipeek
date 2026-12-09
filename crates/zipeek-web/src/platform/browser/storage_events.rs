@@ -1,37 +1,23 @@
-use gloo::events::EventListener;
-use wasm_bindgen::JsCast;
-use web_sys::{Storage, StorageEvent, Window};
+use web_sys::{Storage, Window};
+use zipeek_browser::events::StorageEvents;
 
-use crate::practice::SESSION_KEY_PREFIX;
-use crate::settings::PREFERENCES_KEY;
-use crate::shared::notifications::AppNotifications;
+use zipeek_application::practice::session::SESSION_KEY_PREFIX;
+use zipeek_application::preferences::KEY as PREFERENCES_KEY;
+use zipeek_application::notifications::AppNotifications;
 use crate::word_sets::REVISION_KEY;
 
 const WORD_SETS_KEY: &str = "zipeek.user_word_sets.v1";
 const ACTIVE_WORD_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
 
 pub struct BrowserStorageEvents {
-    _listener: EventListener,
+    _subscription: StorageEvents,
 }
 
 impl BrowserStorageEvents {
     pub fn new(window: &Window, local_storage: &Storage, notifications: AppNotifications) -> Self {
-        let local_storage = local_storage.clone();
-        let listener = EventListener::new(window, "storage", move |event| {
-            let Some(event) = event.dyn_ref::<StorageEvent>() else {
-                return;
-            };
-            if !event
-                .storage_area()
-                .is_some_and(|area| area == local_storage)
-            {
-                return;
-            }
-            publish_storage_change(&notifications, event.key().as_deref());
-        });
-        Self {
-            _listener: listener,
-        }
+        Self { _subscription: StorageEvents::subscribe(window, local_storage, move |key| {
+            publish_storage_change(&notifications, key);
+        }) }
     }
 }
 

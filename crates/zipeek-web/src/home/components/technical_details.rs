@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_browser::clipboard::copy_hanzi;
@@ -34,13 +35,9 @@ pub fn technical_details(props: &Props) -> Html {
     html! {
         <details data-component="technical-details" class="text-sm">
             <summary>{props.code}</summary>
-            <button
-                type="button"
-                onclick={copy}
-                class="mt-2 rounded-lg border border-white/40 px-4 py-2"
-            >
+            <Button on_click={copy} class="mt-2 rounded-lg border border-white/40 px-4 py-2">
                 {"Copy details"}
-            </button>
+            </Button>
             if let Some(message) = &*result {
                 <p role="status">{message}</p>
             }

@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::{MaintenanceAction, ModelOverview, ModelSlot as Slot};
@@ -33,7 +35,7 @@ pub fn model_slot_view(props: &ModelSlotProps) -> Html {
     html! {
         <div class={container} data-model-slot={format!("{:?}", slot).to_lowercase()}>
             if props.show_heading {
-                <h3 class="text-sm font-semibold">{slot.label()}</h3>
+                <h3 class={Typography::SmallHeading.class()}>{slot.label()}</h3>
             }
             if let Some(models) = &props.models {
                 if slot == Slot::Ai {
@@ -49,13 +51,12 @@ pub fn model_slot_view(props: &ModelSlotProps) -> Html {
                         busy={props.busy} pending={props.pending} />
                 })}
             } else {
-                <p role="status" class="text-sm text-muted">{"Loading model information..."}</p>
+                <p role="status" class={Typography::BodyMuted.class()}>{"Loading model information..."}</p>
             }
-            <button type="button" class={BUTTON} onclick={on_choose} disabled={props.busy}
-                title="Browse local files" aria-label="Browse local files">
+            <Button class={BUTTON} on_click={on_choose} disabled={props.busy} title="Browse local files" label="Browse local files">
                 <Icon data={IconData::LUCIDE_FOLDER} width="16px" height="16px" />
                 {"Browse local files"}
-            </button>
+            </Button>
         </div>
     }
 }

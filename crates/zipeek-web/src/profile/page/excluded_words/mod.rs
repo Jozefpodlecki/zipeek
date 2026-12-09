@@ -1,3 +1,5 @@
+use zipeek_ui::input::{Combobox, OptionItem, OptionList};
+use zipeek_ui::button::{Button, IconButton};
 use crate::platform::storage::use_local_storage;
 use wasm_bindgen_futures::spawn_local;
 
@@ -133,10 +135,10 @@ pub fn excluded_words() -> Html {
                 <label for="profile-exclude-search" class="sr-only">{"Find a word to exclude"}</label>
                 <div class="flex items-center gap-2 rounded-xl border border-line bg-raised/40 px-3 focus-within:border-accent">
                     <Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" />
-                    <input id="profile-exclude-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded={query_open.to_string()} aria-controls="profile-exclude-options" autocomplete="off" placeholder="Search Chinese, pinyin or English…" value={state.query.clone()} oninput={on_input} onkeydown={on_keydown} class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" />
+                    <Combobox id="profile-exclude-search" search=true   expanded={query_open} controls="profile-exclude-options" autocomplete="off" placeholder="Search Chinese, pinyin or English…" value={state.query.clone()} on_input={on_input} on_keydown={on_keydown} class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" />
                 </div>
                 {if !query_open { Html::default() } else {
-                    html! { <ul id="profile-exclude-options" role="listbox" class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl">
+                    html! { <OptionList id="profile-exclude-options" class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl">
                         {match &state.suggestions {
                             QueryState::Idle | QueryState::Loading => html! { <li role="status" class="px-3 py-2 text-sm text-muted">{"Searching…"}</li> },
                             QueryState::Failed(message) => html! { <li role="alert" class="px-3 py-2 text-sm text-danger">{message}</li> },
@@ -146,17 +148,17 @@ pub fn excluded_words() -> Html {
                                 let excluded = state.ids.contains(&id);
                                 let save = save.clone();
                                 let onclick = Callback::from(move |_| save.emit((id, true)));
-                                html! { <li key={word.id.as_i32()} role="option" aria-selected={(index == state.selected).to_string()}>
-                                    <button type="button" {onclick} disabled={excluded} class={classes!("flex", "w-full", "items-center", "gap-3", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "disabled:opacity-50", if index == state.selected { "bg-raised" } else { "" })}>
+                                html! { <OptionItem key={word.id.as_i32()} selected={index == state.selected}>
+                                    <Button on_click={onclick} disabled={excluded} class={classes!("flex", "w-full", "items-center", "gap-3", "rounded-lg", "px-3", "py-2", "text-left", "hover:bg-raised", "disabled:opacity-50", if index == state.selected { "bg-raised" } else { "" })}>
                                         <strong lang="zh-Hans" class="shrink-0 text-lg">{&word.simplified}</strong>
                                         <span class="shrink-0 text-sm text-accent">{&word.pinyin}</span>
                                         <span class="min-w-0 flex-1 truncate text-sm text-muted">{word.english.as_deref().unwrap_or("")}</span>
                                         {if excluded { html! { <Icon data={IconData::LUCIDE_CHECK} width="16px" height="16px" /> } } else { Html::default() }}
-                                    </button>
-                                </li> }
+                                    </Button>
+                                </OptionItem> }
                             })} </> },
                         }}
-                    </ul> }
+                    </OptionList> }
                 }}
             </div>
             {if let Some(message) = &state.error { html! { <p role="alert" class="mt-2 text-sm text-danger">{message}</p> } } else { Html::default() }}
@@ -173,7 +175,7 @@ pub fn excluded_words() -> Html {
                             <strong lang="zh-Hans" class="text-lg">{&word.simplified}</strong>
                             <span class="text-sm text-accent">{&word.pinyin}</span>
                             <span class="min-w-0 flex-1 truncate text-sm text-muted">{word.english.as_deref().unwrap_or("")}</span>
-                            <button type="button" title="Remove exclusion" aria-label={format!("Remove {} from exclusions", word.simplified)} class="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink" onclick={on_remove}><Icon data={IconData::LUCIDE_X} width="18px" height="18px" /></button>
+                            <IconButton title="Remove exclusion" label={format!("Remove {} from exclusions", word.simplified)} class="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-raised hover:text-ink" on_click={on_remove} icon={IconData::LUCIDE_X} width="18px" height="18px" />
                         </li> }
                     })}
                 </ul> },

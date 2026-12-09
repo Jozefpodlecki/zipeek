@@ -1,3 +1,4 @@
+use zipeek_browser::storage::{commit_key_changes, KeyMutationError};
 use std::collections::HashSet;
 
 use serde_json::{Map, Value};
@@ -5,7 +6,7 @@ use web_sys::Storage;
 
 use crate::word_sets::UserWordSet;
 
-use super::backup::{self, Backup, Category};
+use zipeek_application::personal_data::backup::{self, Backup, Category};
 use super::error::PersonalDataError;
 
 #[derive(Clone)]
@@ -87,46 +88,10 @@ impl PersonalStorage {
     }
 
     fn commit(&self, changes: &[(&str, Option<String>)]) -> Result<(), PersonalDataError> {
-        let previous = changes
-            .iter()
-            .map(|(key, _)| {
-                self.0
-                    .get_item(key)
-                    .map(|value| (*key, value))
-                    .map_err(|error| {
-                        PersonalDataError::Storage(format!(
-                            "Cannot read {key} before mutation: {error:?}"
-                        ))
-                    })
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        for (index, (key, value)) in changes.iter().enumerate() {
-            let result = match value {
-                Some(value) => self.0.set_item(key, value),
-                None => self.0.remove_item(key),
-            };
-            if let Err(error) = result {
-                let mut failures = Vec::new();
-                for (old_key, old_value) in previous[..=index].iter().rev() {
-                    let restored = match old_value {
-                        Some(value) => self.0.set_item(old_key, value),
-                        None => self.0.remove_item(old_key),
-                    };
-                    if let Err(rollback_error) = restored {
-                        failures.push(format!("{old_key}: {rollback_error:?}"));
-                    }
-                }
-                return Err(PersonalDataError::PartialRollback {
-                    operation: format!("{key}: {error:?}"),
-                    rollback: if failures.is_empty() {
-                        "succeeded".into()
-                    } else {
-                        format!("failed for {}", failures.join(", "))
-                    },
-                });
-            }
-        }
-        Ok(())
+        commit_key_changes(&self.0, changes).map_err(|error| match error {
+            KeyMutationError::Read { key, error } => PersonalDataError::Storage(format!("Cannot read {key} before mutation: {error}")),
+            KeyMutationError::PartialRollback { operation, rollback } => PersonalDataError::PartialRollback { operation, rollback },
+        })
     }
 }
 

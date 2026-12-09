@@ -1,6 +1,10 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 mod board;
 mod waveform;
 
+use zipeek_ui::progress::LinearProgress;
+use zipeek_ui::button::Button;
 use self::board::MatchingBoard;
 use super::{audio::AudioPreparation, state::QuizInteractionState};
 use gloo::timers::callback::Interval;
@@ -58,13 +62,10 @@ pub fn matching(props: &MatchingProps) -> Html {
                         {format!("{} of {} audio prompts ready", *audio_progress, question.words.len())}
                     </p>
                 </div>
-                <div class="h-1.5 w-full overflow-hidden rounded-full bg-raised" role="progressbar"
-                    aria-label="Audio preparation" aria-valuemin="0"
-                    aria-valuemax={question.words.len().to_string()}
-                    aria-valuenow={audio_progress.to_string()}>
+                <LinearProgress class="h-1.5 w-full overflow-hidden rounded-full bg-raised" label="Audio preparation" maximum={question.words.len().to_string()} value={audio_progress.to_string()}>
                     <div class="h-full rounded-full bg-brand-action transition-[width] duration-300 motion-reduce:transition-none"
                         style={format!("width: {}%", *audio_progress * 100 / question.words.len().max(1))} />
-                </div>
+                </LinearProgress>
             </div>
         }
     } else if audio_mode && prepared_audio.as_ref().is_some_and(Result::is_err) {
@@ -82,7 +83,7 @@ pub fn matching(props: &MatchingProps) -> Html {
             <div class="mx-auto flex w-full max-w-lg flex-col gap-4 py-4" data-audio-preparation-failed="">
                 <div class="space-y-1">
                     <h2 class="text-lg font-semibold text-ink">{"Audio could not be prepared"}</h2>
-                    <p class="text-sm text-muted" role="alert">{error}</p>
+                    <p class={Typography::BodyMuted.class()} role="alert">{error}</p>
                     {if let Some((index, hanzi)) = failed {
                         html! { <p class="text-sm text-ink" data-audio-failed-word="">
                             {format!("Failed on word {index} of {}: {hanzi}", question.words.len())}
@@ -91,15 +92,15 @@ pub fn matching(props: &MatchingProps) -> Html {
                 </div>
                 <div class="rounded-lg border border-line bg-raised/50 px-4 py-3">
                     <p class="mb-2 text-xs font-medium text-muted">{"Words selected for this round"}</p>
-                    <div class="flex flex-wrap gap-2" data-audio-selected-words="">
+                    <div class={FlowStyle::WrappingRow.class()} data-audio-selected-words="">
                         {for question.words.iter().map(|word| html! {
                             <span key={word.id} lang="zh" class="rounded-md border border-line px-2.5 py-1 text-sm font-[family-name:var(--hanzi-font)] text-ink">{&word.hanzi}</span>
                         })}
                     </div>
                 </div>
-                <button type="button" class="inline-flex min-h-11 w-fit items-center rounded-lg bg-brand-action px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onclick={on_retry}>
+                <Button class="inline-flex min-h-11 w-fit items-center rounded-lg bg-brand-action px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" on_click={on_retry}>
                     {"Try again"}
-                </button>
+                </Button>
             </div>
         }
     } else {

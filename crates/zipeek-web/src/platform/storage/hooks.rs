@@ -1,4 +1,5 @@
-use super::{AppStorageSession, StorageGeneration};
+use super::AppStorageSession;
+use zipeek_browser::storage::StorageGeneration;
 use crate::platform::storage::personal_data::OpfsStore;
 use web_sys::Storage;
 use yew::prelude::*;

@@ -1,5 +1,5 @@
-use crate::practice::session_store::ExerciseOutcome;
-use crate::practice::session_store::ExerciseVerdict;
+use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
+use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 
 #[derive(Default, Debug, PartialEq, Eq)]
 pub struct SummaryTotals {

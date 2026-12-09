@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -13,9 +15,9 @@ pub fn spotlight_status(props: &SpotlightStatusProps) -> Html {
     if let Some(error) = &props.error {
         html! {
             <div data-component="word-spotlight-status" data-state="error" class="space-y-2 py-5 text-center">
-                <p role="alert" class="text-sm text-muted">{error}</p>
+                <p role="alert" class={Typography::BodyMuted.class()}>{error}</p>
                 if let Some(retry) = &props.on_retry {
-                    <button type="button" class="rounded-lg border border-line px-3 py-1.5 text-sm text-accent" onclick={retry.clone()}>{"Retry"}</button>
+                    <Button class="rounded-lg border border-line px-3 py-1.5 text-sm text-accent" on_click={retry.clone()}>{"Retry"}</Button>
                 }
             </div>
         }

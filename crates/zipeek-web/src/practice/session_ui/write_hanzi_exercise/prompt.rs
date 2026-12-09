@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use zipeek_core::Word;
 
@@ -40,7 +41,7 @@ pub fn writing_prompt(props: &WritingPromptProps) -> Html {
                         {for meaning.split(';').map(str::trim).filter(|part| !part.is_empty()).map(|part| html! { <p>{part.to_owned()}</p> })}
                     </div>
                 } else {
-                    <p class="text-sm text-muted" data-writing-meaning-unavailable="">{"Meaning unavailable"}</p>
+                    <p class={Typography::BodyMuted.class()} data-writing-meaning-unavailable="">{"Meaning unavailable"}</p>
                 }
             }
             if props.character_count > 1 {

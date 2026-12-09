@@ -1,7 +1,7 @@
 use super::animation::{ACCEPT_MS, DEMO_FADE_MS, WritingAnimation};
 use crate::hanzi::replay::{StrokeReplay, replay_median_path};
 use crate::practice::WritingGuidance;
-use crate::settings::HanziAnimationSpeed;
+use zipeek_application::preferences::HanziAnimationSpeed;
 
 use super::{
     direction_guide::{DirectionGuide, median_path},

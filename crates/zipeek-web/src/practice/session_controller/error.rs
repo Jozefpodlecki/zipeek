@@ -1,7 +1,9 @@
+use zipeek_application::practice::session::SessionStateError;
 use crate::courses::MaterialAcquisitionError;
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 use crate::practice::recall_review::RecallReviewError;
-use crate::practice::session_store::{PracticeSessionError, SessionVocabularyError};
+use crate::practice::session_store::{PracticeSessionError};
+use zipeek_application::practice::{SessionVocabularyError};
 use crate::speech::SpeechError;
 use thiserror::Error;
 use zipeek_core::WordIdError;
@@ -50,13 +52,13 @@ pub enum SessionLaunchError {
     #[error("Speech preflight failed: {0}")]
     SpeechPreflight(#[source] SpeechError),
     #[error("Cannot prepare local session: {0:?}")]
-    Preparation(#[source] PracticeSessionError),
+    Preparation(#[source] SessionStateError),
     #[error("Cannot prepare exercise formats: {0:?}")]
-    QuizFormats(#[source] PracticeSessionError),
+    QuizFormats(#[source] SessionStateError),
     #[error("{0}")]
     Randomness(String),
     #[error("Invalid prepared session: {0:?}")]
-    InvalidSession(#[source] PracticeSessionError),
+    InvalidSession(#[source] SessionStateError),
     #[error("Cannot save local session: {0:?}")]
     Persistence(#[source] PracticeSessionError),
 }

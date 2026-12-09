@@ -1,6 +1,6 @@
 use super::grammar_picker::GrammarPatternPicker;
 use super::widgets::{ConfigChoice, ConfigOptionCards, ConfigPanel, ConfigSwitch, PanelMarker};
-use crate::practice::options::SentenceTransformationOptions;
+use zipeek_application::practice::SentenceTransformationOptions;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 use yew_icons::IconData;

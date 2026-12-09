@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use super::controller::AttemptFeedback;
 use super::stroke_loading::StrokeStudy;
 use yew::prelude::*;
@@ -36,7 +37,7 @@ pub fn hanzi_training_status(props: &HanziTrainingStatusProps) -> Html {
                 <p
                     role="alert"
                     data-hanzi-training-status="error"
-                    class="text-sm text-muted"
+                    class={Typography::BodyMuted.class()}
                 >
                     {error}
                 </p>

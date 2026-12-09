@@ -1,13 +1,16 @@
+use zipeek_ui::typography::Typography;
 mod totals;
 
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use totals::SummaryTotals;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 
 use crate::app::Route;
-use crate::practice::history::CompletionDisposition;
-use crate::practice::session_store::PracticeSession;
+use zipeek_application::practice::session::CompletionDisposition;
+use zipeek_application::practice::session::PracticeSession;
 
 use super::content::CompletionFeedback;
 use super::replay::ReplayState;
@@ -43,7 +46,7 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                 </div>
             </dl>
             if unreported > 0 {
-                <p class="text-xs text-muted" data-practice-mistakes-coverage="">{format!("{unreported} exercise(s) did not report mistakes.")}</p>
+                <p class={Typography::Caption.class()} data-practice-mistakes-coverage="">{format!("{unreported} exercise(s) did not report mistakes.")}</p>
             }
             <section class="space-y-3" aria-label="Exercise verdicts" data-practice-verdicts="">
                 if totals.assessed() > 0 {
@@ -63,13 +66,13 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                         })}
                     </div>
                 } else {
-                    <p class="text-sm text-muted" data-practice-verdicts-empty="">{"These exercises did not report correctness results."}</p>
+                    <p class={Typography::BodyMuted.class()} data-practice-verdicts-empty="">{"These exercises did not report correctness results."}</p>
                 }
                 if unassessed > 0 && totals.assessed() > 0 {
-                    <p class="text-xs text-muted" data-practice-unassessed-count="">{format!("{unassessed} exercise(s) did not report correctness results.")}</p>
+                    <p class={Typography::Caption.class()} data-practice-unassessed-count="">{format!("{unassessed} exercise(s) did not report correctness results.")}</p>
                 }
                 if totals.skipped > 0 {
-                    <p class="text-xs text-muted">{"Skipped: "}<span data-practice-skipped="">{totals.skipped}</span></p>
+                    <p class={Typography::Caption.class()}>{"Skipped: "}<span data-practice-skipped="">{totals.skipped}</span></p>
                 }
             </section>
             if matches!(history_result, Some(Err(_))) {
@@ -90,14 +93,9 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                             Some(Err(error)) => html! {
                                 <>
                                     <p role="alert">{format!("Your session is still available for recovery: {error}")}</p>
-                                    <button
-                                        type="button"
-                                        class="rounded-lg border border-line px-3 py-2 font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                                        onclick={(*retry_history).clone()}
-                                        data-practice-history-retry=""
-                                    >
+                                    <Button class="rounded-lg border border-line px-3 py-2 font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" on_click={(*retry_history).clone()} data={DataAttributes::default().with("data-practice-history-retry", "")}>
                                         {"Retry saving results"}
-                                    </button>
+                                    </Button>
                                 </>
                             },
                         }
@@ -109,21 +107,13 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                 <p role="alert" class="text-center text-sm text-muted">{"Could not restart practice. Try again."}</p>
             }
             <nav class="flex justify-center gap-3" aria-label="After practice">
-                <button
-                    type="button"
-                    class="grid size-12 place-items-center rounded-xl bg-brand-action text-white hover:bg-brand-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
-                    aria-label="Practice again"
-                    title="Practice again"
-                    data-practice-replay=""
-                    disabled={matches!(replay.state(), ReplayState::Unavailable | ReplayState::Launching)}
-                    onclick={on_replay}
-                >
+                <Button class="grid size-12 place-items-center rounded-xl bg-brand-action text-white hover:bg-brand-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" label="Practice again" title="Practice again" disabled={matches!(replay.state(), ReplayState::Unavailable | ReplayState::Launching)} on_click={on_replay} data={DataAttributes::default().with("data-practice-replay", "")}>
                     if replay.state() == ReplayState::Launching {
                         <span class="loading-spinner" aria-hidden="true" />
                     } else {
                         <Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
                     }
-                </button>
+                </Button>
                 <span title="Explore vocabulary">
                     <Link<Route> to={Route::Browse} classes="grid size-12 place-items-center rounded-xl border border-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent">
                         <Icon data={IconData::LUCIDE_BOOK_OPEN} width="20" height="20" />
