@@ -1,3 +1,5 @@
+use crate::shared::ui::SearchActions;
+use web_sys::HtmlInputElement;
 use super::{state, word_set_picker::WordSetPicker};
 use crate::word_sets::{UserWordSet, WordSetId};
 use yew::prelude::*;
@@ -12,7 +14,7 @@ pub struct VocabularySourceControlsProps {
     pub(super) available_sets: Option<Vec<UserWordSet>>,
     pub(super) on_switch_mode: Callback<state::VocabularyMode>,
     pub(super) on_set_change: Callback<WordSetId>,
-    pub(super) on_query_input: Callback<InputEvent>,
+    pub(super) on_query_input: Callback<String>,
     pub(super) on_keydown: Callback<KeyboardEvent>,
     pub(super) on_focus: Callback<FocusEvent>,
     pub(super) expanded: bool,
@@ -24,7 +26,9 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
     let available_sets = props.available_sets.as_deref();
     let has_sets = available_sets.is_some_and(|items| !items.is_empty());
     let on_set_change = props.on_set_change.clone();
-    let on_query_input = props.on_query_input.clone();
+    let input = use_node_ref();
+    let change = props.on_query_input.clone();
+    let on_query_input = change.reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     let vocabulary_mode_content = {
         if props.mode == state::VocabularyMode::Sets {
             match available_sets {
@@ -102,6 +106,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
             <div class="space-y-2">
                 <div class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60">
                     <input
+                        ref={input.clone()}
                         id="write-hanzi-search"
                         type="text"
                         aria-label="Find a Chinese word"
@@ -120,6 +125,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                         onfocus={props.on_focus.clone()}
                     />
                     {search_progress_indicator}
+                    <SearchActions value={props.query.clone()} input={input} on_change={props.on_query_input.clone()} />
                 </div>
             </div>
             }

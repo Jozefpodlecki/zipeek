@@ -6,24 +6,23 @@ use zipeek_exercises::definition::{
 };
 
 use std::collections::BTreeSet;
-use zipeek_exercises::character_hunt::Difficulty;
 
 use super::{
     ExerciseConfiguration, ExerciseOutcome, ExerciseReadiness, PracticeSession,
-    PracticeSessionError, resumable_scores_supported, valid_session_id,
+    PracticeSessionError, resumable_scores_supported,
     valid_translation_direction,
 };
 use zipeek_core::practice::ExerciseVariant;
 
 impl PracticeSession {
     pub fn validate(&self) -> Result<(), PracticeSessionError> {
-        if !valid_session_id(&self.id)
-            || self.matching_mistake_tolerance > 2
+        if self.matching_mistake_tolerance > 2
             || !self.recognition_policy.valid()
             || self.revision == u64::MAX
             || self.steps.is_empty()
             || self.steps.len() > 1_000
             || self.current > self.steps.len()
+            || !self.evidence.valid_for(self)
             || (self.completed_at.is_some() && !self.is_completed())
             || self.created_at.timestamp() <= 0
             || self.started_at.is_some_and(|at| at < self.created_at)
@@ -127,7 +126,6 @@ impl PracticeSession {
                             _ => true,
                         }
                 })
-            || self.vocabulary.len() > 2
             || self.sentences.as_ref().is_some_and(|snapshot| {
                 snapshot.validate().is_err()
                     || !self.exercise_configurations.keys().any(|id| {
@@ -135,26 +133,12 @@ impl PracticeSession {
                             .is_some_and(|entry| entry.material.accepts_saved_sentences())
                     })
             })
-            || (if self.vocabulary.is_empty() {
-                self.sentences.is_none()
+            || (self.vocabulary.is_empty()
+                && (self.sentences.is_none()
                     || self.exercise_configurations.keys().any(|id| {
                         !exercise_definition(id)
                             .is_some_and(|entry| entry.material.accepts_saved_sentences())
-                    })
-            } else {
-                self.vocabulary.contains_key("source") == self.vocabulary.contains_key("set_ids")
-            })
-            || !self
-                .vocabulary
-                .iter()
-                .all(|(key, value)| match key.as_str() {
-                    "source" | "set_ids" => !value.is_empty() && value.len() <= 16_384,
-                    "difficulty" => {
-                        Difficulty::parse(value).is_some()
-                            && self.exercise_configurations.contains_key("character-hunt")
-                    }
-                    _ => false,
-                })
+                    })))
         {
             return Err(PracticeSessionError::InvalidStoredSession);
         }

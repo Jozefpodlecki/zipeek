@@ -54,7 +54,7 @@ fn mixed_features_share_sets_and_all_membership_kinds_are_queryable() -> Result<
     }
     connection
         .query(
-            zipeek_db::world::PREVIEW,
+            &zipeek_db::world::preview_query(false),
             Parameters::Positional(&[&"vocabulary", &10_u32, &0_u32]),
         )?
         .drain()?;

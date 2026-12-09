@@ -40,6 +40,7 @@ A new substantial handwritten runtime `.js` module needs a documented technical 
 
 - `zipeek-browser` provides the Rust speech and recognition-workspace browser adapters; `zipeek-web` consumes their typed interfaces.
 - `zipeek-browser` owns the Chart.js import and instance lifetime. Chart configuration specific to the application belongs in Rust application code, while the pinned Chart.js bundle remains a third-party asset.
+- `zipeek-browser::http` owns static-resource GET transport, abortable request leases, cache policy, typed response errors and bounded decoded-body consumption using the existing web-sys stream bindings. The application environment injects a reusable `StaticAssetClient`; Docs and `WorldArtworkLoader` share it. `zipeek-browser::world_artwork` owns SVG parsing, validation and scoped DOM attachment. Courses owns revision-correlated resource state and passes typed geographical identities rather than Window/Document handles. No new dependency version or handwritten JavaScript is introduced.
 - `zipeek-db/src/wasm/` follows the same pattern for its specialized DuckDB-WASM transport and worker integration, while keeping the database adapter in its owning crate.
 
 These examples establish the intended boundary. R541 and earlier WIP migrations still require target compilation and browser acceptance before their behavior can be considered verified.

@@ -111,7 +111,14 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                 let selected_set = selected_set.clone();
                 let ids = ids.clone();
                 let submitted = submitted.clone();
-                if *source_ready {
+                if *source_ready && source_mode == state::VocabularyMode::Search && submitted.is_empty() {
+                    state.dispatch(WriteHanziAction::SearchLoaded {
+                        mode: source_mode,
+                        selected_set,
+                        submitted,
+                        result: Ok(Vec::new()),
+                    });
+                } else if *source_ready {
                     state.dispatch(WriteHanziAction::SearchLoading);
                     let state = state.clone();
                     spawn_local(async move {

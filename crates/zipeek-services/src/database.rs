@@ -271,11 +271,7 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
-    pub async fn replace_word_sets(&self, change: ReplaceWordSets) -> Result<(), ServiceError> {
-        #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
-            return Ok(self.personal_history()?.replace_word_sets(change).await?);
-        }
+    pub async fn replace_native_word_sets(&self, change: ReplaceWordSets) -> Result<(), ServiceError> {
         self.0
             .native()?
             .execute::<commands::ReplaceWordSetsCommand>(&commands::ReplaceWordSetsArguments {

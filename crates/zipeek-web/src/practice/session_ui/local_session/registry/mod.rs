@@ -17,12 +17,7 @@ pub struct ExerciseRenderContext<'a> {
 
 impl ExerciseRenderContext<'_> {
     pub fn vocabulary_query(&self) -> HashMap<String, String> {
-        let mut query = self
-            .saved
-            .vocabulary
-            .iter()
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect::<HashMap<_, _>>();
+        let mut query = self.saved.vocabulary.query();
         query.insert("rounds".to_owned(), "1".to_owned());
         query
     }

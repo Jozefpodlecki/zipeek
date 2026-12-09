@@ -19,7 +19,94 @@ pub struct AudioIndex {
     word_readings: BTreeMap<String, BTreeSet<String>>,
 }
 
+pub const RECORDING_PAGE_SIZE: usize = 5;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordingAsset {
+    pub(super) key: String,
+    pub(super) readings: Vec<String>,
+    pub(super) syllable: bool,
+    pub(super) clip: Clip,
+    pub(super) revision: String,
+}
+
+impl RecordingAsset {
+    pub fn key(&self) -> &str { &self.key }
+    pub fn readings(&self) -> &[String] { &self.readings }
+    pub fn is_syllable(&self) -> bool { self.syllable }
+    pub fn offset(&self) -> usize { self.clip[0] }
+    pub fn byte_length(&self) -> usize { self.clip[1] }
+    pub fn revision(&self) -> &str { &self.revision }
+    pub fn filename(&self) -> String { format!("recording-{}-{}.mp3", self.clip[0], self.clip[1]) }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordingPage {
+    pub assets: Vec<RecordingAsset>,
+    pub total: usize,
+}
+
+fn folded(value: &str) -> String {
+    normalize_for_comparison(value).chars().filter(|c| !c.is_ascii_digit() && !c.is_whitespace()).collect()
+}
+
 impl AudioIndex {
+    pub(super) fn search(&self, query: &str, page: usize) -> RecordingPage {
+        let query = query.trim();
+        let normalized = normalize_for_comparison(query);
+        if normalized.is_empty() {
+            return RecordingPage { assets: Vec::new(), total: 0 };
+        }
+        let plain = folded(query);
+        let has_tone = normalized.bytes().any(|byte| byte.is_ascii_digit())
+            || query.chars().any(|character| matches!(character, 'ā' | 'á' | 'ǎ' | 'à' | 'ē' | 'é' | 'ě' | 'è' | 'ī' | 'í' | 'ǐ' | 'ì' | 'ō' | 'ó' | 'ǒ' | 'ò' | 'ū' | 'ú' | 'ǔ' | 'ù' | 'ǖ' | 'ǘ' | 'ǚ' | 'ǜ'));
+        let reading_rank = |value: &str| {
+            let value = if has_tone { normalize_for_comparison(value) } else { folded(value) };
+            let needle = if has_tone { &normalized } else { &plain };
+            if needle.is_empty() { return None; }
+            if value == *needle { Some(0) }
+            else if value.starts_with(needle.as_str()) { Some(1) }
+            else if value.contains(needle.as_str()) { Some(2) }
+            else { None }
+        };
+        let word_rank = |key: &str| {
+            if key == query { Some(0) }
+            else if key.starts_with(query) { Some(1) }
+            else if key.contains(query) { Some(2) }
+            else { None }
+        };
+        let words = self.words.iter().filter_map(|(key, clip)| {
+            let readings = self.word_readings.get(key);
+            let rank = word_rank(key).into_iter().chain(
+                readings.into_iter().flat_map(|values| values.iter().filter_map(&reading_rank))
+            ).min()?;
+            Some((rank, false, key, clip, readings))
+        });
+        let syllables = self.syllables.iter().filter_map(|(key, clip)| {
+            Some((reading_rank(key)?, true, key, clip, None))
+        });
+        let mut matches = words.chain(syllables).collect::<Vec<_>>();
+        matches.sort_unstable_by(|a, b| (a.0, a.1, a.2).cmp(&(b.0, b.1, b.2)));
+        let total = matches.len();
+        let assets = matches.into_iter()
+            .skip(page.saturating_mul(RECORDING_PAGE_SIZE))
+            .take(RECORDING_PAGE_SIZE)
+            .map(|(_, syllable, key, clip, readings)| RecordingAsset {
+                key: key.clone(),
+                readings: readings.map(|values| values.iter().cloned().collect()).unwrap_or_default(),
+                syllable,
+                clip: *clip,
+                revision: self.revision.clone(),
+            })
+            .collect();
+        RecordingPage { assets, total }
+    }
+
+    pub(super) fn contains_asset(&self, asset: &RecordingAsset) -> bool {
+        let entries = if asset.syllable { &self.syllables } else { &self.words };
+        self.revision == asset.revision && entries.get(&asset.key) == Some(&asset.clip)
+    }
+
     pub(super) fn counts(&self) -> (usize, usize) {
         (self.words.len(), self.syllables.len())
     }

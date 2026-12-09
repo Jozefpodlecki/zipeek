@@ -26,6 +26,7 @@ impl PracticeOutcomeSummary {
         let mut result = Self::default();
         let mut dates = BTreeSet::new();
         let mut ids = BTreeSet::new();
+        let mut sessions = BTreeSet::new();
         for (id, json) in rows {
             let event = LearningEvent::decode(json)
                 .map_err(|error| EvidenceError::Decode(error.to_string()))?;
@@ -34,10 +35,11 @@ impl PracticeOutcomeSummary {
                     "Invalid or duplicate event identity".into(),
                 ));
             }
+            let session_id = event.logical_session_id().0.clone();
             let LearningEventKind::Practice { attempts } = event.activity else {
                 continue;
             };
-            result.sessions += 1;
+            sessions.insert(session_id);
             dates.insert(event.completed_at.utc_ms.div_euclid(86_400_000));
             for attempt in attempts {
                 match attempt.outcome {
@@ -57,6 +59,7 @@ impl PracticeOutcomeSummary {
                 }
             }
         }
+        result.sessions = sessions.len() as u64;
         result.utc_completion_dates = dates.len() as u64;
         Ok(result)
     }

@@ -11,7 +11,7 @@ use crate::learning::{
     recording_plan, schema,
 };
 use crate::word_sets::{
-    READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet, assemble,
+    READ_MEMBERS, READ_SETS, READ_STATE, MemberCheckError, ReplaceWordSets, UserWordSet, assemble, member_checks,
 };
 
 use super::{
@@ -29,6 +29,8 @@ pub enum LearningStorageError {
     Projection(String),
     #[error("Invalid learning data: {0}")]
     InvalidData(String),
+    #[error(transparent)]
+    WordSetMembership(#[from] MemberCheckError),
     #[error("Invalid database parameter")]
     InvalidParameter,
     #[error("Null learning database row")]
@@ -70,14 +72,15 @@ impl<'a> NativeLearningRepository<'a> {
     }
 
     fn read(&self, sql: &str, values: &[Value]) -> Result<Vec<Value>, LearningStorageError> {
-        let mut timer = QueryTimer::new("personal.learning.read", sql);
+        Self::read_rows(self.0.connection(), "personal.learning.read", sql, values)
+    }
+
+    fn read_rows(connection: &Connection, operation: &'static str, sql: &str, values: &[Value]) -> Result<Vec<Value>, LearningStorageError> {
+        let mut timer = QueryTimer::new(operation, sql);
         let owned = owned_parameters(values)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
         let json_sql = format!("SELECT to_json(row_value)::VARCHAR FROM ({sql}) row_value");
-        let mut result = self
-            .0
-            .connection()
-            .query(json_sql.as_str(), Parameters::Positional(&borrowed))?;
+        let mut result = connection.query(json_sql.as_str(), Parameters::Positional(&borrowed))?;
         let mut rows = Vec::new();
         while let Some(chunk) = result.next_chunk()? {
             for value in chunk.get_vector_at::<String>(0)?.reader()?.iter() {
@@ -235,7 +238,15 @@ impl<'a> NativeLearningRepository<'a> {
         .map_err(invalid_data)
     }
 
-    pub fn replace_word_sets(&self, change: ReplaceWordSets) -> Result<(), LearningStorageError> {
+    pub fn replace_word_sets(&self, dictionary: &Connection, change: ReplaceWordSets) -> Result<(), LearningStorageError> {
+        change.validate().map_err(invalid_data)?;
+        if let Some(sets) = &change.replacement {
+            for check in member_checks(sets).map_err(invalid_data)? {
+                let statement = check.statement();
+                let rows = Self::read_rows(dictionary, "native.dictionary.word_sets.membership", statement.sql, &statement.parameters)?;
+                check.verify(decode(rows)?)?;
+            }
+        }
         let statements = change.statements().map_err(invalid_data)?;
         self.transaction(|| {
             change

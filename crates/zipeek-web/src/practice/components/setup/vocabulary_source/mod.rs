@@ -62,7 +62,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
         .and_then(|result| result.as_ref().ok())
         .and_then(|sets| {
             sets.iter()
-                .find(|set| set.member_count as usize >= word_sets::MIN_PRACTICE_WORDS)
+                .find(|set| (word_sets::MIN_PRACTICE_WORDS..=word_sets::MAX_WORDS).contains(&(set.member_count as usize)))
         })
         .map(|set| set.id.clone());
     let on_acquired = {
@@ -217,7 +217,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                     <label class="flex flex-col gap-2 text-sm font-semibold">
                         {"Acquired vocabulary"}
                         <select value={selected} onchange={on_acquired_choice} class="min-h-11 rounded-lg border border-line bg-raised px-3">
-                            {for sets.iter().map(|set| html! { <option key={set.id.to_string()} value={set.id.to_string()} disabled={(set.member_count as usize) < word_sets::MIN_PRACTICE_WORDS}>{&set.title}</option> })}
+                            {for sets.iter().map(|set| html! { <option key={set.id.to_string()} value={set.id.to_string()} disabled={!(word_sets::MIN_PRACTICE_WORDS..=word_sets::MAX_WORDS).contains(&(set.member_count as usize))}>{&set.title}</option> })}
                         </select>
                     </label>
                 },

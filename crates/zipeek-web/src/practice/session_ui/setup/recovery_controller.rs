@@ -1,6 +1,4 @@
 use crate::platform::service_hooks::use_database_service;
-use crate::platform::storage::use_local_storage;
-use crate::practice::history::discard_saved;
 use crate::practice::session_store::inventory::PracticeSessionInventory;
 use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
 use crate::shared::notifications::use_notification_bus;
@@ -27,7 +25,6 @@ impl PartialEq for RecoveryControllerProps {
 
 #[function_component(RecoveryController)]
 pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
-    let storage = use_local_storage();
     let database = use_database_service();
     let learning_notifications = use_notification_bus().learning;
     let blocked_feedback = use_state(|| None::<String>);
@@ -73,16 +70,11 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
             let store = store.clone();
             let refresh = refresh.clone();
             let blocked_feedback = blocked_feedback.clone();
-            let storage = storage.clone();
             let database = database.clone();
             let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
-                match discard_saved(
-                    storage,
-                    database,
-                    &expected,
-                    &store,
-                    &learning_notifications,
+                match store.discard_with_history(
+                    &expected, database, &learning_notifications,
                 )
                 .await
                 {

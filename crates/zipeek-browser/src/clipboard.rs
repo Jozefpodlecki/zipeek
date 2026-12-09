@@ -16,3 +16,11 @@ pub async fn copy_hanzi(clipboard: &Clipboard, text: &str) -> Result<(), JsValue
     JsFuture::from(clipboard.write_text(text)).await?;
     Ok(())
 }
+
+pub async fn read_text(clipboard: &Clipboard) -> Result<String, JsValue> {
+    let value = JsValue::from(clipboard.clone());
+    if value.is_undefined() || value.is_null() {
+        return Err(JsValue::from_str("Clipboard is unavailable"));
+    }
+    JsFuture::from(clipboard.read_text()).await?.as_string().ok_or_else(|| JsValue::from_str("Clipboard text unavailable"))
+}

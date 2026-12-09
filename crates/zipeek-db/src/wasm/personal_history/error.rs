@@ -1,5 +1,6 @@
 use super::super::private_storage::PrivateStorageError;
 use thiserror::Error;
+use crate::word_sets::MemberCheckError;
 use zipeek_pedagogy::learning::RecordingError;
 
 #[derive(Debug, Error)]
@@ -22,6 +23,8 @@ pub enum PersonalHistoryError {
     InconsistentSimulationBatch,
     #[error("Invalid session count")]
     InvalidSessionCount,
+    #[error(transparent)]
+    WordSetMembership(#[from] MemberCheckError),
     #[error("Word Set {0} read-back mismatch")]
     WordSetReadBack(&'static str),
     #[error("Conflicting event {0}")]

@@ -11,6 +11,7 @@ use crate::shared::notifications::SpeechNotification;
 use crate::speech::{NoSpeechProvider, SpeechOperation, TtsProvider};
 
 use super::{PlaybackTicket, SpeechError, SpeechEvent, SpeechMode, SpeechService};
+use super::audio_index::{Clip, RecordingAsset};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PronunciationSource {
@@ -54,6 +55,7 @@ struct PronunciationAudio {
     source: PronunciationSource,
     clips: AudioClips,
     waveform: Option<WaveformPeaks>,
+    recording_ranges: Vec<Clip>,
 }
 
 impl PronunciationAudio {
@@ -61,6 +63,7 @@ impl PronunciationAudio {
         source: PronunciationSource,
         clips: AudioClips,
         presentation: PronunciationPresentation,
+        recording_ranges: Vec<Clip>,
     ) -> Self {
         let waveform = if presentation == PronunciationPresentation::Waveform {
             match clips.waveform().await {
@@ -77,6 +80,7 @@ impl PronunciationAudio {
             source,
             clips,
             waveform,
+            recording_ranges,
         }
     }
 }
@@ -225,12 +229,12 @@ impl SpeechService {
                     .local
                     .prepare(&request.text)
                     .await
-                    .map(Some)
+                    .map(|clips| Some((clips, Vec::new())))
                     .map_err(SpeechError::Local),
             };
             match result {
-                Ok(Some(clips)) => {
-                    let audio = PronunciationAudio::prepare(source, clips, presentation).await;
+                Ok(Some((clips, ranges))) => {
+                    let audio = PronunciationAudio::prepare(source, clips, presentation, ranges).await;
                     if source == PronunciationSource::Local {
                         self.state.retry_after_ms.set(0.0);
                     }
@@ -308,6 +312,39 @@ impl SpeechService {
         })
     }
 
+    pub fn inspect_pronunciation(&self, text: &str, reading: Option<&str>) -> Result<PronunciationPlayback, SpeechError> {
+        let (sender, completion) = oneshot::channel();
+        self.start_pronunciation(text, "zh-CN", reading, Some(sender))?;
+        Ok(PronunciationPlayback { ticket: self.state.current_ticket(), completion })
+    }
+
+    pub fn recording_ranges(&self, ticket: PlaybackTicket) -> Vec<Clip> {
+        if self.state.is_current(ticket) { self.state.recording_ranges.borrow().clone() } else { Vec::new() }
+    }
+
+    pub fn play_exact_recording(&self, asset: RecordingAsset) -> PronunciationPlayback {
+        let (sender, completion) = oneshot::channel();
+        let ticket = self.begin_pronunciation(Some(sender));
+        let service = self.clone();
+        let (abort, registration) = AbortHandle::new_pair();
+        self.state.register_preparation(ticket, abort);
+        spawn_local(async move {
+            let loaded = Abortable::new(service.recorded.exact_blob(&asset), registration).await;
+            if !service.state.is_current(ticket) { return; }
+            let result = match loaded {
+                Ok(Ok(blob)) => {
+                    service.state.source.set(Some(PronunciationSource::Recorded));
+                    *service.state.recording_ranges.borrow_mut() = vec![asset.clip];
+                    service.audio_player.play(&blob, || {}).await.map_err(SpeechError::AudioPlayback)
+                }
+                Ok(Err(error)) => Err(SpeechError::RecordedPlayback(error)),
+                Err(_) => Err(SpeechError::Cancelled),
+            };
+            service.state.complete_playback(ticket, result);
+        });
+        PronunciationPlayback { ticket, completion }
+    }
+
     pub fn pronunciation_source(&self, ticket: PlaybackTicket) -> Option<PronunciationSource> {
         if self.state.is_current(ticket) {
             self.state.source.get()
@@ -321,8 +358,8 @@ impl SpeechService {
         completion: Option<oneshot::Sender<Result<(), SpeechError>>>,
     ) -> PlaybackTicket {
         let ticket = self.state.begin_playback(completion);
+        self.audio_player.cancel();
         if self.mode != SpeechMode::Silent {
-            self.audio_player.cancel();
             self.local.cancel();
             self.browser.cancel();
         }
@@ -428,10 +465,10 @@ impl SpeechService {
             return;
         }
         self.state.next_request();
+        self.audio_player.cancel();
         if self.mode == SpeechMode::Silent {
             self.record(SpeechEvent::Cancel);
         } else {
-            self.audio_player.cancel();
             self.browser.cancel();
         }
     }
@@ -455,6 +492,10 @@ impl SpeechService {
             return Err(SpeechError::Cancelled);
         }
         self.state.source.set(prepared.source());
+        *self.state.recording_ranges.borrow_mut() = match &prepared.payload {
+            PronunciationPayload::Audio(audio) => audio.recording_ranges.clone(),
+            _ => Vec::new(),
+        };
         let PreparedPronunciation { request, payload } = prepared;
         match payload {
             PronunciationPayload::Silent => {

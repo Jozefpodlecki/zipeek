@@ -1,6 +1,7 @@
 use crate::shared::notifications::use_notification_bus;
 use crate::word_sets::use_word_set_repository;
 use yew::prelude::*;
+use zipeek_core::WordId;
 
 use super::controller::{WordSetsBindings, use_word_sets_controller};
 use crate::word_sets::model as word_sets;
@@ -13,7 +14,7 @@ pub enum WordSetsCommand {
     Create(String),
     Rename(String),
     Delete,
-    Toggle(i32),
+    SetMembership { set: word_sets::WordSetId, word: WordId, included: bool },
     Import(String),
 }
 
@@ -77,6 +78,14 @@ impl WordSetsContext {
 
     pub fn reload(&self) {
         self.reload.emit(());
+    }
+
+    pub fn set_membership(&self, set: word_sets::WordSetId, word: WordId, included: bool) {
+        self.emit(WordSetsCommand::SetMembership { set, word, included });
+    }
+
+    pub fn busy(&self) -> bool {
+        self.state.busy
     }
 
     pub fn emit(&self, command: WordSetsCommand) {

@@ -16,7 +16,7 @@ pub fn continue_learning() -> Html {
     let (route, label, detail) = match saved {
         Some(session) => (
             Route::LocalPracticeSession {
-                id: session.id.clone(),
+                id: session.id.to_string(),
             },
             if session.is_completed() {
                 "View practice results"

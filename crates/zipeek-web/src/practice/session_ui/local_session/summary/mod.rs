@@ -16,6 +16,10 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
     let history_result = &feedback.result;
     let retry_history = &feedback.retry;
     let replay = &feedback.replay;
+    let on_replay = {
+        let replay = (*replay).clone();
+        Callback::from(move |_: MouseEvent| replay.replay())
+    };
     let totals =
         SummaryTotals::from_outcomes(saved.steps.iter().filter_map(|step| step.outcome.as_ref()));
     let unreported = totals.completed - totals.mistake_reports;
@@ -101,7 +105,7 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                 </div>
             </aside>
             }
-            if replay.state == ReplayState::Failed {
+            if replay.state() == ReplayState::Failed {
                 <p role="alert" class="text-center text-sm text-muted">{"Could not restart practice. Try again."}</p>
             }
             <nav class="flex justify-center gap-3" aria-label="After practice">
@@ -111,10 +115,10 @@ pub fn render(saved: &PracticeSession, feedback: &CompletionFeedback) -> Html {
                     aria-label="Practice again"
                     title="Practice again"
                     data-practice-replay=""
-                    disabled={matches!(replay.state, ReplayState::Unavailable | ReplayState::Launching)}
-                    onclick={replay.on_replay.clone()}
+                    disabled={matches!(replay.state(), ReplayState::Unavailable | ReplayState::Launching)}
+                    onclick={on_replay}
                 >
-                    if replay.state == ReplayState::Launching {
+                    if replay.state() == ReplayState::Launching {
                         <span class="loading-spinner" aria-hidden="true" />
                     } else {
                         <Icon data={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />

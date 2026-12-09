@@ -16,12 +16,14 @@ pub struct WordSetsState {
     pub sets: Result<Vec<UserWordSet>, String>,
     pub target: Option<WordSetId>,
     pub feedback: Option<WordSetsFeedback>,
+    pub busy: bool,
 }
 
 pub enum WordSetsAction {
     Loaded(Result<Vec<UserWordSet>, String>),
     Select(Option<WordSetId>),
     Feedback(WordSetsFeedback),
+    Busy(bool),
     Committed(Vec<UserWordSet>, String),
     Removed(Vec<UserWordSet>, String),
 }
@@ -39,6 +41,7 @@ impl WordSetsState {
             sets: Err("Loading Word Sets".into()),
             target,
             feedback: None,
+            busy: false,
         }
     }
 }
@@ -73,6 +76,10 @@ impl Reducible for WordSetsState {
                 }) {
                     next.target = target;
                 }
+            }
+            WordSetsAction::Busy(busy) => {
+                next.busy = busy;
+                if busy { next.feedback = None; }
             }
             WordSetsAction::Feedback(feedback) => {
                 next.feedback = Some(feedback);

@@ -3,7 +3,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::speech::ListenButton;
-use crate::word_sets::{WordSetsCommand, use_word_sets};
+use crate::word_sets::use_word_sets;
+use zipeek_core::WordId;
 
 use super::state::{RecognitionEngine, RecognitionFailure};
 use super::{DictionaryMatch, RecognitionHit};
@@ -79,7 +80,11 @@ pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
     let selected_set = sets.selected_set().cloned();
     let on_add_word = {
         let sets = sets.clone();
-        Callback::from(move |id: i32| sets.emit(WordSetsCommand::Toggle(id)))
+        Callback::from(move |(id, included): (i32, bool)| {
+            if let (Some(set), Ok(word)) = (sets.selected_set(), WordId::try_from(i64::from(id))) {
+                sets.set_membership(set.id.clone(), word, included);
+            }
+        })
     };
     html! {
         <section ref={props.panel_ref.clone()} class="flex min-w-0 min-h-0 flex-col scroll-mt-4 rounded-2xl border border-line bg-surface p-3 shadow-sm lg:h-full lg:max-h-[calc(100dvh-10rem)]" aria-label="Recognition candidates" aria-busy={props.busy.to_string()} data-recognition-results="">
@@ -116,7 +121,7 @@ pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
                         let word_id = word.id;
                         let saved = set.word_ids.contains(&word_id);
                         let title = if saved { format!("Remove from {}", set.name) } else { format!("Save to {}", set.name) };
-                        SaveAction { callback: on_add_word.reform(move |_: MouseEvent| word_id), title, saved }
+                        SaveAction { callback: on_add_word.reform(move |_: MouseEvent| (word_id, !saved)), title, saved }
                     }));
                     let candidate_key = hit.candidate.clone();
                     html! { <CandidateRow key={candidate_key} hit={hit} save_action={save_action} /> }

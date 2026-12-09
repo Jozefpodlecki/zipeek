@@ -17,7 +17,7 @@ use std::{
     rc::Rc,
 };
 use wasm_bindgen::JsValue;
-use web_sys::Window;
+use web_sys::{Blob, Window};
 use zipeek_browser::{audio::AudioPlayer, local_speech};
 
 use crate::platform::performance_clock::PerformanceClock;
@@ -26,6 +26,7 @@ use browser::BrowserSpeechService;
 use local::LocalSpeechService;
 pub use pronunciation::{PreparedPronunciation, PronunciationSource};
 pub use recorded::RecordedAudioStatus;
+pub use audio_index::{RecordingAsset, RecordingPage, RECORDING_PAGE_SIZE};
 use recorded::RecordedSpeechService;
 pub use state::PlaybackTicket;
 use state::SpeechState;
@@ -185,6 +186,14 @@ impl SpeechService {
         }
     }
 
+    pub async fn search_recordings(&self, query: &str, page: usize) -> Result<RecordingPage, String> {
+        self.recorded.search(query, page).await
+    }
+
+    pub async fn recording_blob(&self, asset: &RecordingAsset) -> Result<Blob, String> {
+        self.recorded.exact_blob(asset).await
+    }
+
     pub async fn recorded_audio_status(&self) -> Result<RecordedAudioStatus, String> {
         self.recorded.status().await
     }
@@ -325,11 +334,11 @@ impl SpeechService {
             .set(self.recognition_generation.get().wrapping_add(1));
         self.recognition.borrow_mut().take();
         self.state.next_request();
+        self.audio_player.cancel();
         if self.mode == SpeechMode::Silent {
             self.record(SpeechEvent::Cancel);
             return Ok(());
         }
-        self.audio_player.cancel();
         self.local.cancel();
         self.browser.cancel();
         Ok(())

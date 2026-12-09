@@ -85,6 +85,25 @@ async fn browse_without_selected_set_links_to_word_sets(ctx: ScenarioContext) ->
     Ok(())
 }
 
+async fn profile_word_set_lookup_round_trip(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/profile").await?;
+    page_objects::word_sets::create(driver, "Profile lookup E2E").await?;
+    let input = driver.query_single("[data-word-set-lookup-input]").await?;
+    input.send_keys(FIXTURE_WORD).await?;
+    let row = driver.query_first_named("[data-word-set-lookup-result]", "Profile dictionary lookup").await?;
+    let id = row.attr("data-word-set-lookup-result").await?.ok_or("Missing dictionary identity")?;
+    row.query_single("[data-word-set-lookup-add]").await?.click().await?;
+    driver.query_single(&format!("[data-word-set-word-id='{id}']")).await?;
+    driver.query_single("[data-word-set-count='1']").await?;
+    driver.refresh().await?;
+    driver.query_single(&format!("[data-word-set-word-id='{id}']")).await?;
+    driver.query_single(&format!("[data-remove-word-id='{id}']")).await?.click().await?;
+    driver.query_single("[data-word-set-count='0']").await?;
+    ctx.checkpoint("profile-word-set-lookup").await?;
+    Ok(())
+}
+
 async fn browse_save_remove_persists_across_reload(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/profile").await?;
@@ -400,6 +419,9 @@ async fn browse_interactions() -> HarnessResult<()> {
             "browse_word_set_membership",
             browse_save_remove_persists_across_reload,
         )
+        .await?;
+    harness
+        .run("profile_word_set_lookup", profile_word_set_lookup_round_trip)
         .await?;
     harness
         .run("browse_listen_accessibility", browse_audio_is_accessible)

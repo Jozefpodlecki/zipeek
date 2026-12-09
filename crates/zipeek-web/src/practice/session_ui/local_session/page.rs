@@ -1,4 +1,3 @@
-use crate::practice::history::discard_saved;
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -7,7 +6,6 @@ use yew::prelude::*;
 
 use crate::app::{Route, use_required_navigator};
 use crate::platform::service_hooks::use_database_service;
-use crate::platform::storage::use_local_storage;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_ui::session_unavailable::SessionUnavailable;
@@ -29,7 +27,6 @@ use super::{
 
 #[function_component(LocalPracticeSessionPage)]
 pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
-    let storage = use_local_storage();
     let database = use_database_service();
     let store = use_practice_session_store();
     let session = use_reducer_eq(SessionState::default);
@@ -83,7 +80,6 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let history_result = history::use_history_finalization(
         session.clone(),
         *history_retry,
-        storage.clone(),
         database.clone(),
         store.clone(),
     );
@@ -158,7 +154,6 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         let store = store.clone();
         let session = session.clone();
         let exit_error = exit_error.clone();
-        let storage = storage.clone();
         let database = database.clone();
         let learning_notifications = learning_notifications.clone();
         Callback::from(move |()| {
@@ -172,12 +167,11 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             let mounted = mounted.clone();
             let session = session.clone();
             let identity = session.operation(&current);
-            let storage = storage.clone();
-            let database = database.clone();
+                let database = database.clone();
             let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
                 let result =
-                    discard_saved(storage, database, &current, &store, &learning_notifications)
+                    store.discard_with_history(&current, database, &learning_notifications)
                         .await;
                 if !*mounted.borrow() {
                     return;
@@ -185,7 +179,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
                 match result {
                     Ok(()) => navigator.push(&Route::PracticeSetup),
                     Err(PracticeSessionError::OutOfDate) => {
-                        let result = store.load(&current.id);
+                        let result = store.load(current.id.as_str());
                         session.dispatch(SessionAction::Applied { identity, result });
                         exit_error.set(Some(PracticeSessionError::OutOfDate));
                     }
@@ -257,13 +251,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         .as_ref()
         .as_deref()
         .filter(|saved| !saved.is_completed())
-        .map(|saved| {
-            saved
-                .vocabulary
-                .iter()
-                .map(|(key, value)| (key.clone(), value.clone()))
-                .collect()
-        });
+        .map(|saved| saved.vocabulary.query());
     let controls = desired
         .as_ref()
         .as_deref()

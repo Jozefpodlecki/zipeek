@@ -32,7 +32,7 @@ pub fn render_exercise(
         },
         ExerciseReadiness::Failed(failure) => html! {
             <GenerationErrorView key={format!("{}:{}", step.id, step.generation_attempt)}
-                failure={failure.clone()} exercise_id={step.exercise_id.clone()} session_id={saved.id.clone()}
+                failure={failure.clone()} exercise_id={step.exercise_id.clone()} session_id={saved.id.to_string()}
                 position={if saved.session_mode.is_endless() { (saved.current + 1).to_string() } else { format!("{} / {}", saved.current + 1, saved.steps.len()) }}
                 attempt={step.generation_attempt}
                 settings={saved.exercise_configurations.get(&step.configuration_id).and_then(ExerciseConfiguration::narrative_settings)}

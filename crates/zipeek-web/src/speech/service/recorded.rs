@@ -7,7 +7,7 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{Blob, Response, Url, Window};
 use zipeek_browser::audio::AudioClips;
 
-use super::audio_index::AudioIndex;
+use super::audio_index::{AudioIndex, RecordingAsset, RecordingPage, Clip};
 
 type Cached<T> = Rc<RefCell<Option<Shared<LocalBoxFuture<'static, Result<Rc<T>, String>>>>>>;
 
@@ -110,27 +110,35 @@ impl RecordedSpeechService {
         })
     }
 
+    pub async fn search(&self, query: &str, page: usize) -> Result<RecordingPage, String> {
+        self.clear_failed_loads();
+        Ok(self.load_index().await?.search(query, page))
+    }
+
+    pub async fn exact_blob(&self, asset: &RecordingAsset) -> Result<Blob, String> {
+        self.clear_failed_loads();
+        let index = self.load_index().await?;
+        if !index.contains_asset(asset) { return Err("Recording identity is no longer valid".into()); }
+        let archive = self.load_archive(&index).await?;
+        slice(&archive, asset.clip)
+    }
+
     pub async fn prepare(
         &self,
         text: &str,
         reading: Option<&str>,
-    ) -> Result<Option<AudioClips>, String> {
+    ) -> Result<Option<(AudioClips, Vec<Clip>)>, String> {
         let index = self.load_index().await?;
         let Some(clips) = index.clips(text, reading) else {
             return Ok(None);
         };
         let archive = self.load_archive(&index).await?;
-        let clips = clips
-            .into_iter()
-            .map(|[start, length]| {
-                let end = start.checked_add(length).ok_or("Audio clip overflow")?;
-                archive
-                    .slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg")
-                    .map_err(|error| format!("Cannot slice audio: {error:?}"))
-            })
+        let blobs = clips
+            .iter()
+            .map(|clip| slice(&archive, *clip))
             .collect::<Result<Vec<_>, _>>()?;
-        AudioClips::new(clips)
-            .map(Some)
+        AudioClips::new(blobs)
+            .map(|audio| Some((audio, clips)))
             .map_err(|error| format!("Invalid recorded audio: {error:?}"))
     }
 }
@@ -156,4 +164,9 @@ fn clear_failed<T>(slot: &Cached<T>) {
     {
         value.take();
     }
+}
+
+fn slice(archive: &Blob, [start, length]: Clip) -> Result<Blob, String> {
+    let end = start.checked_add(length).ok_or("Audio clip overflow")?;
+    archive.slice_with_f64_and_f64_and_content_type(start as f64, end as f64, "audio/mpeg").map_err(|error| format!("Cannot slice audio: {error:?}"))
 }

@@ -17,5 +17,5 @@ pub use record::RecordPage;
 pub use service::{E2E_SETTINGS_KEY, SpeechMode, SpeechService, speech_mode};
 pub use service::{
     MicrophoneStatus, PlaybackTicket, PreparedPronunciation, PronunciationSource,
-    RecordedAudioStatus, SpeechError,
+    RecordedAudioStatus, RecordingAsset, RecordingPage, RECORDING_PAGE_SIZE, SpeechError,
 };

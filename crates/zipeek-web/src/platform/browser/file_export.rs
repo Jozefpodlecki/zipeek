@@ -53,15 +53,20 @@ impl FileExportService {
         data.push(&JsValue::from_str(&request.contents));
         let blob = Blob::new_with_str_sequence(&data)
             .map_err(|error| FileExportError::Blob(format!("{error:?}")))?;
+        self.browser_blob(&blob, &filename)?;
+        Ok(filename)
+    }
+
+    pub fn browser_blob(&self, blob: &Blob, filename: &str) -> Result<(), FileExportError> {
         let link: HtmlAnchorElement = self
             .document
             .create_element("a")
             .map_err(|error| FileExportError::Browser(format!("{error:?}")))?
             .unchecked_into();
-        let url = Url::create_object_url_with_blob(&blob)
+        let url = Url::create_object_url_with_blob(blob)
             .map_err(|error| FileExportError::Browser(format!("{error:?}")))?;
         link.set_href(&url);
-        link.set_download(&filename);
+        link.set_download(filename);
         link.click();
         Timeout::new(1000, move || {
             if let Err(error) = Url::revoke_object_url(&url) {
@@ -69,6 +74,6 @@ impl FileExportService {
             }
         })
         .forget();
-        Ok(filename)
+        Ok(())
     }
 }

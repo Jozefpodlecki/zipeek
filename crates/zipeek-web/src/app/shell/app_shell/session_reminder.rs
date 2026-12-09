@@ -1,7 +1,6 @@
 use crate::platform::service_hooks::use_database_service;
-use crate::platform::storage::use_local_storage;
 use crate::practice::{
-    PracticeSession, PracticeSessionError, PracticeSessionInventory, discard_saved, flush_saved,
+    PracticeSession, PracticeSessionError, PracticeSessionInventory,
     use_practice_session_inventory, use_practice_session_store,
 };
 use crate::shared::notifications::use_notification_bus;
@@ -36,7 +35,7 @@ struct ReminderInventory {
 impl ReminderInventory {
     fn identity(&self) -> Option<ReminderIdentity> {
         if let Some(session) = &self.stored {
-            Some(ReminderIdentity::Session(session.id.clone()))
+            Some(ReminderIdentity::Session(session.id.to_string()))
         } else if self.invalid_records > 0 {
             Some(ReminderIdentity::InvalidRecords)
         } else if self.warning.is_some() {
@@ -79,7 +78,6 @@ fn progress_percent(current: usize, total: usize) -> usize {
 #[function_component(SessionReminder)]
 pub fn session_reminder(props: &SessionReminderProps) -> Html {
     let store = use_practice_session_store();
-    let storage = use_local_storage();
     let database = use_database_service();
     let notifications = use_notification_bus().learning;
     let inventory_snapshot = use_practice_session_inventory();
@@ -97,9 +95,8 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             .stored
             .as_ref()
             .filter(|session| !in_session && session.submits_incrementally() && session.current > 0)
-            .map(|session| (session.id.clone(), session.current));
+            .map(|session| (session.id.to_string(), session.current));
         let store = store.clone();
-        let storage = storage.clone();
         let database = database.clone();
         let notifications = notifications.clone();
         let error = error.clone();
@@ -107,7 +104,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             if let Some((id, _)) = pending {
                 let id = id.clone();
                 spawn_local(async move {
-                    match flush_saved(storage, database, &id, &store, &notifications).await {
+                    match store.flush_history(&id, database, &notifications).await {
                         Ok(_) | Err(PracticeSessionError::NotFound) => error.set(None),
                         Err(failure) => {
                             error.set(Some(format!("Pending learning evidence: {failure}")))
@@ -136,7 +133,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
         .stored
         .as_ref()
         .map(|session| Route::LocalPracticeSession {
-            id: session.id.clone(),
+            id: session.id.to_string(),
         });
 
     let progress = inventory.stored.as_ref().and_then(|session| {
@@ -163,11 +160,10 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             let store = store.clone();
             let refresh = refresh.clone();
             let error = error.clone();
-            let storage = storage.clone();
             let database = database.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
-                match discard_saved(storage, database, &expected, &store, &notifications).await {
+                match store.discard_with_history(&expected, database, &notifications).await {
                     Ok(()) => {
                         error.set(None);
                     }

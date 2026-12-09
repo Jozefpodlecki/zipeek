@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use web_sys::Storage;
+use zipeek_core::WordId;
 
 use zipeek_db::word_sets::{MAX_SETS, MAX_WORDS, valid_set_name, validate};
 pub use zipeek_db::word_sets::{MIN_PRACTICE_WORDS, UserWordSet, WordSetId, decode};
@@ -156,23 +157,21 @@ pub(super) fn browse_snapshot(
     Ok(Some(set.word_ids.clone()))
 }
 
-pub(super) fn toggle_word(
+pub(super) fn set_membership(
     sets: &mut [UserWordSet],
     set_id: &WordSetId,
-    id: i32,
+    id: WordId,
+    included: bool,
 ) -> Result<(), String> {
-    if id <= 0 {
-        return Err("Invalid word ID".to_owned());
-    }
+    let id = id.as_i32();
     let set = find_mut(sets, set_id)?;
-    match set.word_ids.binary_search(&id) {
-        Ok(position) => {
-            set.word_ids.remove(position);
-        }
-        Err(position) if set.word_ids.len() < MAX_WORDS => {
+    match (set.word_ids.binary_search(&id), included) {
+        (Ok(position), false) => { set.word_ids.remove(position); }
+        (Err(position), true) if set.word_ids.len() < MAX_WORDS => {
             set.word_ids.insert(position, id);
         }
-        Err(_) => return Err("Word Set contains too many words".to_owned()),
+        (Err(_), true) => return Err("Word Set contains too many words".to_owned()),
+        _ => {}
     }
     Ok(())
 }

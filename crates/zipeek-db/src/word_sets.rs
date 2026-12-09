@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
-use std::{fmt, str::FromStr};
+use std::{collections::BTreeSet, fmt, str::FromStr};
+use thiserror::Error;
+use zipeek_core::WordId;
 
 use crate::learning::RecordingStatement;
 
@@ -94,6 +96,57 @@ pub fn decode(raw: &str) -> Result<Vec<UserWordSet>, String> {
         .map_err(|error| format!("Invalid saved Word Set data: {error}"))?;
     validate(&sets)?;
     Ok(sets)
+}
+
+const MEMBER_CHECK_BATCH: usize = 512;
+
+#[derive(Debug, Error)]
+pub enum MemberCheckError {
+    #[error("Word Set member {0} does not exist in the installed dictionary")]
+    UnknownWord(WordId),
+    #[error("Unexpected dictionary membership response")]
+    UnexpectedResponse,
+}
+
+pub struct MemberCheck {
+    ids: Vec<WordId>,
+}
+
+impl MemberCheck {
+    pub fn statement(&self) -> RecordingStatement {
+        RecordingStatement {
+            sql: "SELECT id FROM lexical_entries WHERE id IN (SELECT CAST(unnest(string_split(CAST(? AS VARCHAR), ',')) AS INTEGER))",
+            parameters: vec![serde_json::json!(self.ids.iter().map(WordId::to_string).collect::<Vec<_>>().join(","))],
+        }
+    }
+
+    pub fn verify(&self, rows: Vec<DictionaryMemberRow>) -> Result<(), MemberCheckError> {
+        let count = rows.len();
+        let found = rows.into_iter().map(|row| WordId::try_from(i64::from(row.id)))
+            .collect::<Result<BTreeSet<_>, _>>()
+            .map_err(|_| MemberCheckError::UnexpectedResponse)?;
+        if let Some(id) = self.ids.iter().find(|id| !found.contains(id)) {
+            return Err(MemberCheckError::UnknownWord(*id));
+        }
+        if count != self.ids.len() || found.len() != count {
+            return Err(MemberCheckError::UnexpectedResponse);
+        }
+        Ok(())
+    }
+}
+
+#[derive(Deserialize)]
+pub struct DictionaryMemberRow {
+    id: i32,
+}
+
+pub fn member_checks(sets: &[UserWordSet]) -> Result<Vec<MemberCheck>, String> {
+    validate(sets)?;
+    let ids = sets.iter().flat_map(|set| set.word_ids.iter().copied())
+        .map(|id| WordId::try_from(i64::from(id)))
+        .collect::<Result<BTreeSet<_>, _>>().map_err(|error| error.to_string())?
+        .into_iter().collect::<Vec<_>>();
+    Ok(ids.chunks(MEMBER_CHECK_BATCH).map(|ids| MemberCheck { ids: ids.to_vec() }).collect())
 }
 
 pub const READ_STATE: &str = "SELECT active FROM word_set_repository";
@@ -231,6 +284,31 @@ mod repository_tests {
             name: "Review".into(),
             word_ids: vec![1, 12],
         }
+    }
+
+    #[test]
+    fn dictionary_checks_reject_missing_and_unexpected_members() {
+        let mut checks = member_checks(&[sample()]).unwrap();
+        let check = checks.pop().unwrap();
+        assert!(checks.is_empty());
+        assert!(check.verify(vec![DictionaryMemberRow { id: 12 }, DictionaryMemberRow { id: 1 }]).is_ok());
+        assert!(matches!(check.verify(vec![DictionaryMemberRow { id: 1 }]), Err(MemberCheckError::UnknownWord(_))));
+        assert!(matches!(check.verify(vec![DictionaryMemberRow { id: 1 }, DictionaryMemberRow { id: 12 }, DictionaryMemberRow { id: 12 }]), Err(MemberCheckError::UnexpectedResponse)));
+        assert!(matches!(check.verify(vec![DictionaryMemberRow { id: 1 }, DictionaryMemberRow { id: 12 }, DictionaryMemberRow { id: 13 }]), Err(MemberCheckError::UnexpectedResponse)));
+    }
+
+    #[test]
+    fn dictionary_checks_are_bounded_and_deduplicated() {
+        let mut first = sample();
+        first.word_ids = (1..=600).collect();
+        let mut second = sample();
+        second.id = "1123456789abcdef0123456789abcdef".parse().unwrap();
+        second.name = "Other".into();
+        let checks = member_checks(&[first, second]).unwrap();
+        assert_eq!(checks.len(), 2);
+        assert_eq!(checks[0].ids.len(), MEMBER_CHECK_BATCH);
+        assert_eq!(checks[1].ids.len(), 600 - MEMBER_CHECK_BATCH);
+        assert_eq!(checks[0].statement().parameters.len(), 1);
     }
 
     #[test]

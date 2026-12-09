@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use crate::practice::session_store::{PracticeSession, PracticeSessionError};
+use crate::practice::session_store::{PracticeSession, PracticeSessionError, PracticeSessionId};
 
 #[derive(Clone, PartialEq, Eq, Default)]
 pub struct SessionState {
@@ -13,7 +13,7 @@ pub struct SessionState {
 #[derive(Clone)]
 pub struct OperationIdentity {
     epoch: u32,
-    session_id: String,
+    session_id: PracticeSessionId,
     revision: u64,
 }
 

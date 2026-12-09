@@ -4,6 +4,9 @@
 #![allow(unused_imports)]
 
 pub mod document;
+pub mod http;
+pub mod static_assets;
+pub mod world_artwork;
 
 pub mod microphone;
 

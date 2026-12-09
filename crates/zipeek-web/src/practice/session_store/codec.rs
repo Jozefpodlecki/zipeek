@@ -7,7 +7,7 @@ pub fn decode_stored_session(id: &str, raw: &str) -> Result<PracticeSession, Pra
     let session: PracticeSession =
         serde_json::from_str(raw).map_err(|_| PracticeSessionError::InvalidStoredSession)?;
     session.validate()?;
-    if session.id != id {
+    if session.id.as_str() != id {
         return Err(PracticeSessionError::WrongSession);
     }
     Ok(session)

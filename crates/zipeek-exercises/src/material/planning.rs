@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use zipeek_core::material::SentenceSetId;
 
-use crate::definition::{DEFINITIONS, ExternalService, VerdictAuthority};
+use crate::definition::{DEFINITIONS, ExternalService, VerdictAuthority, ExerciseDefinition};
 use crate::practice_draft::{PracticeDraft, VocabularySource};
 
 use super::PreparationKind;
@@ -64,6 +64,34 @@ pub enum MaterialPlanError {
     MissingSentenceSource(&'static str),
 }
 
+impl ExerciseMaterialPlan {
+    fn new(definition: &ExerciseDefinition, preparation: PreparationKind) -> Self {
+        Self {
+            exercise_id: definition.id,
+            preparation,
+            preparation_services: preparation.preparation_services(definition.external_services),
+            assessment_authority: definition.verdict_authority,
+            requires_grammar: definition.material.requires_grammar(),
+        }
+    }
+
+    pub fn for_saved_session(exercise_id: &str, has_sentence_snapshot: bool) -> Result<Self, MaterialPlanError> {
+        let definition = DEFINITIONS.iter().find(|entry| entry.id == exercise_id)
+            .ok_or_else(|| MaterialPlanError::UnknownExercise(exercise_id.to_owned()))?;
+        let preparation = if has_sentence_snapshot {
+            definition.material.saved_preparation().unwrap_or(PreparationKind::Vocabulary)
+        } else {
+            PreparationKind::Vocabulary
+        };
+        Ok(Self::new(definition, preparation))
+    }
+
+    pub fn requires_text_ai(&self) -> bool {
+        self.preparation_services.contains(&ExternalService::AiText)
+            || self.assessment_authority == VerdictAuthority::TranslationEvaluator
+    }
+}
+
 impl MaterialPlan {
     pub fn build(
         exercise_ids: &BTreeSet<String>,
@@ -100,14 +128,7 @@ impl MaterialPlan {
                 }
                 needs_vocabulary = true;
             }
-            exercises.push(ExerciseMaterialPlan {
-                exercise_id: definition.id,
-                preparation,
-                preparation_services: preparation
-                    .preparation_services(definition.external_services),
-                assessment_authority: definition.verdict_authority,
-                requires_grammar: definition.material.requires_grammar(),
-            });
+            exercises.push(ExerciseMaterialPlan::new(definition, preparation));
         }
         Ok(Self {
             vocabulary: if needs_vocabulary {
@@ -131,11 +152,7 @@ impl MaterialPlan {
     }
 
     pub fn requires_text_ai(&self) -> bool {
-        self.requires_preparation_service(ExternalService::AiText)
-            || self
-                .exercises
-                .iter()
-                .any(|entry| entry.assessment_authority == VerdictAuthority::TranslationEvaluator)
+        self.exercises.iter().any(ExerciseMaterialPlan::requires_text_ai)
     }
 
     pub fn from_draft(draft: &PracticeDraft) -> Result<Self, MaterialPlanError> {
@@ -235,6 +252,22 @@ mod tests {
         draft.sentence_source = SentenceSource::GeneratedFromVocabulary;
         assert!(draft.requires_vocabulary());
         assert!(draft.validate().is_err());
+    }
+
+    #[test]
+    fn replay_uses_the_same_material_requirements_as_launch() {
+        for source in [SentenceSource::GeneratedFromVocabulary, SentenceSource::AllSaved] {
+            let mut draft = PracticeDraft::default();
+            draft.exercise_ids = selection(&["matching", "sentence-translation"]);
+            draft.sentence_source = source;
+            let plan = MaterialPlan::from_draft(&draft).unwrap();
+            for entry in plan.exercises {
+                let replay = ExerciseMaterialPlan::for_saved_session(
+                    entry.exercise_id, draft.sentence_source.is_saved(),
+                ).unwrap();
+                assert_eq!(entry, replay);
+            }
+        }
     }
 
     #[test]

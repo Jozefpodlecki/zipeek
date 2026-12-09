@@ -1,6 +1,7 @@
 use web_sys::{Document, Navigator, Window};
 use yew::prelude::*;
 use zipeek_browser::document::BrowserDocument;
+use zipeek_browser::static_assets::StaticAssetClient;
 
 #[hook]
 pub fn use_browser_window() -> Window {
@@ -20,4 +21,9 @@ pub fn use_document_root() -> BrowserDocument {
 #[hook]
 pub fn use_browser_navigator() -> Navigator {
     use_context::<Navigator>().expect("Application navigator provider is required")
+}
+
+#[hook]
+pub fn use_static_assets() -> StaticAssetClient {
+    use_context::<StaticAssetClient>().expect("Application static asset client provider is required")
 }

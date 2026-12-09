@@ -1,11 +1,12 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use thiserror::Error;
 use zipeek_core::{Word, WordId};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 use crate::platform::database::queries::DbError;
-use crate::practice::{PracticeRepository, PracticeSession, decode_vocabulary_filter};
+use crate::practice::{PracticeRepository, PracticeSession};
+use crate::practice::session_store::{SessionVocabulary, SessionVocabularyError};
 
 use super::distinct_eligible_words;
 
@@ -17,64 +18,33 @@ pub enum VocabularySelection {
 
 #[derive(Debug, Error)]
 pub enum VocabularySelectionError {
-    #[error("Select one vocabulary source")]
-    Ambiguous,
     #[error("Choose a vocabulary source in Practice setup")]
     Missing,
-    #[error("The selected Word Set is empty")]
-    Empty,
-    #[error("The selected Word Set exceeds the practice limit")]
-    TooLarge,
-    #[error("Invalid Word Set identifier")]
-    InvalidId,
-    #[error("Invalid vocabulary filters: {0}")]
-    Filters(String),
+    #[error(transparent)]
+    Source(#[from] SessionVocabularyError),
 }
 
 impl VocabularySelection {
     pub fn from_session(session: &PracticeSession) -> Result<Self, VocabularySelectionError> {
-        Self::decode(
-            session.vocabulary.get("set_ids").map(String::as_str),
-            session.vocabulary.get("source").map(String::as_str),
-        )
+        Self::from_vocabulary(&session.vocabulary)
+    }
+
+    fn from_vocabulary(vocabulary: &SessionVocabulary) -> Result<Self, VocabularySelectionError> {
+        if let Some(filters) = vocabulary.filters() {
+            Ok(Self::Dictionary(filters.clone()))
+        } else if let Some(words) = vocabulary.words() {
+            Ok(Self::Words(words.iter().copied().collect()))
+        } else {
+            Err(VocabularySelectionError::Missing)
+        }
     }
 
     pub fn from_query(query: &HashMap<String, String>) -> Result<Self, VocabularySelectionError> {
-        Self::decode(
-            query.get("set_ids").map(String::as_str),
-            query.get("source").map(String::as_str),
-        )
-    }
-
-    fn decode(ids: Option<&str>, filters: Option<&str>) -> Result<Self, VocabularySelectionError> {
-        match (ids, filters) {
-            (Some(_), Some(_)) => Err(VocabularySelectionError::Ambiguous),
-            (None, None) => Err(VocabularySelectionError::Missing),
-            (Some(ids), None) => {
-                if ids.is_empty() {
-                    return Err(VocabularySelectionError::Empty);
-                }
-                if ids.len() > 16_384 {
-                    return Err(VocabularySelectionError::TooLarge);
-                }
-                let ids = ids
-                    .split(',')
-                    .map(|id| {
-                        let id = id
-                            .parse::<i64>()
-                            .map_err(|_| VocabularySelectionError::InvalidId)?;
-                        WordId::try_from(id).map_err(|_| VocabularySelectionError::InvalidId)
-                    })
-                    .collect::<Result<BTreeSet<_>, _>>()?;
-                if ids.len() > 1_000 {
-                    return Err(VocabularySelectionError::TooLarge);
-                }
-                Ok(Self::Words(ids))
-            }
-            (None, Some(filters)) => decode_vocabulary_filter(filters)
-                .map(Self::Dictionary)
-                .map_err(VocabularySelectionError::Filters),
-        }
+        let source: BTreeMap<String, String> = ["source", "set_ids"]
+            .into_iter()
+            .filter_map(|key| query.get(key).map(|value| (key.to_owned(), value.clone())))
+            .collect();
+        Self::from_vocabulary(&SessionVocabulary::try_from(source)?)
     }
 
     pub fn filters(&self) -> Option<&DictionaryFilters> {

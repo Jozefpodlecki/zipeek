@@ -22,6 +22,7 @@ use web_sys::{Document, Navigator, Storage, Window};
 use yew::*;
 use yew_router::{HashRouter, Switch, prelude::use_route};
 use zipeek_browser::document::BrowserDocument;
+use zipeek_browser::static_assets::StaticAssetClient;
 use zipeek_services::{AppServices, RuntimeKind};
 
 use crate::app::environment::{AppEnvironment, OperationalCapabilities};
@@ -38,7 +39,6 @@ use crate::platform::desktop::maintenance::MaintenanceProvider;
 use crate::platform::desktop::window::WindowChromeProvider;
 use crate::simulator::SimulatorTaskProvider;
 use crate::statistics::{LearningTargetProvider, PedagogyAnalysisProvider};
-use crate::word_sets::WordSetRepository;
 
 #[function_component(App)]
 pub fn app(props: &AppEnvironment) -> Html {
@@ -206,10 +206,10 @@ fn entry_providers(props: &CapabilityProvidersProps) -> Html {
                 <ContextProvider<Window> context={environment.window.clone()}>
                     <ContextProvider<Document> context={environment.document.clone()}>
                         <ContextProvider<BrowserDocument> context={environment.browser_document.clone()}>
-                            <ContextProvider<Navigator> context={environment.navigator.clone()}>
-                                <ContextProvider<Storage> context={environment.local_storage.clone()}>
-                                    <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
-                                        <ContextProvider<WordSetRepository> context={environment.word_sets.clone()}>
+                            <ContextProvider<StaticAssetClient> context={environment.static_assets.clone()}>
+                                <ContextProvider<Navigator> context={environment.navigator.clone()}>
+                                    <ContextProvider<Storage> context={environment.local_storage.clone()}>
+                                        <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
                                             <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
                                                 <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
                                                     <ContextProvider<AppServices> context={environment.services.clone()}>
@@ -217,10 +217,10 @@ fn entry_providers(props: &CapabilityProvidersProps) -> Html {
                                                     </ContextProvider<AppServices>>
                                                 </ContextProvider<AppNotifications>>
                                             </ContextProvider<PerformanceClock>>
-                                        </ContextProvider<WordSetRepository>>
-                                    </ContextProvider<PreferencesService>>
-                                </ContextProvider<Storage>>
-                            </ContextProvider<Navigator>>
+                                        </ContextProvider<PreferencesService>>
+                                    </ContextProvider<Storage>>
+                                </ContextProvider<Navigator>>
+                            </ContextProvider<StaticAssetClient>>
                         </ContextProvider<BrowserDocument>>
                     </ContextProvider<Document>>
                 </ContextProvider<Window>>

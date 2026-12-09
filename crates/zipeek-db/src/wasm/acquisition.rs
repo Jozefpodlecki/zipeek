@@ -26,6 +26,7 @@ impl PersonalMaterialAcquisitions {
         &self,
         operation: AcquisitionOperation,
     ) -> Result<Vec<MaterialAcquisition>, DbError> {
+        operation.validate().map_err(|error| DbError::Decode(error.to_string()))?;
         let database = self.database.clone();
         self.lock
             .run(move || async move {
@@ -36,19 +37,21 @@ impl PersonalMaterialAcquisitions {
                         .query(acquisition::INITIALIZE)
                         .await
                         .map_err(|error| js_error("Initializing material acquisitions", error))?;
-                    if let Some(id) = operation.requested_set() {
+                    if !operation.requested_sets().is_empty() {
                         let mut transaction = session.begin_transaction().await?;
                         let result = async {
-                            let parameters = Array::of1(&JsValue::from_str(id.as_str()));
-                            transaction
-                                .connection()
-                                .execute_prepared(
-                                    acquisition::ACQUIRE,
-                                    &parameters,
-                                    "Acquiring material",
-                                )
-                                .await?;
-                            verify(read(transaction.connection()).await?, &operation)
+                            for id in operation.requested_sets() {
+                                let parameters = Array::of1(&JsValue::from_str(id.as_str()));
+                                transaction
+                                    .connection()
+                                    .execute_prepared(
+                                        acquisition::ACQUIRE,
+                                        &parameters,
+                                        "Acquiring material",
+                                    )
+                                    .await?;
+                            }
+                            verify(&read(transaction.connection()).await?, &operation)
                         }
                         .await;
                         transaction.complete(result).await?;
@@ -62,13 +65,13 @@ impl PersonalMaterialAcquisitions {
                 }
                 .await;
                 let rows = session.finish(result).await?;
-                if operation.requested_set().is_none() {
+                if operation.requested_sets().is_empty() {
                     return Ok(rows);
                 }
                 let reopened = database.connect().await?;
                 let result = async {
                     let rows = read(reopened.connection()).await?;
-                    verify(rows.clone(), &operation)?;
+                    verify(&rows, &operation)?;
                     Ok(rows)
                 }
                 .await;
@@ -78,11 +81,8 @@ impl PersonalMaterialAcquisitions {
     }
 }
 
-fn verify(rows: Vec<MaterialAcquisition>, operation: &AcquisitionOperation) -> Result<(), DbError> {
-    if operation
-        .requested_set()
-        .is_some_and(|id| !rows.iter().any(|row| &row.set_id == id))
-    {
+fn verify(rows: &[MaterialAcquisition], operation: &AcquisitionOperation) -> Result<(), DbError> {
+    if !operation.retained(rows) {
         return Err(DbError::Decode(
             "Material acquisition was not retained".into(),
         ));

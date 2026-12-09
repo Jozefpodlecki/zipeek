@@ -483,27 +483,14 @@ pub async fn character_hunt_easy_session_launch(ctx: ScenarioContext) -> Harness
         .await?
         .click()
         .await?;
-    let mut url = driver.current_url().await?;
-    let route_query = url
-        .fragment()
-        .and_then(|fragment| fragment.split_once('?'))
-        .map(|(_, query)| query.to_owned())
-        .expect("Character Hunt route must carry a vocabulary query");
-    url.set_fragment(None);
-    url.set_query(Some(&route_query));
-    let source = url
-        .query_pairs()
-        .find(|(key, _)| key == "source")
-        .map(|(_, value)| value.into_owned());
-    zipeek_e2e::e2e_ensure!(
-        source
-            .as_deref()
-            .is_some_and(|value| value.starts_with("filters:3.1,3.2|")),
-        "Character Hunt must preserve multiple selected HSK bands: {source:?}",
-    );
     driver
         .query_single("[data-component='character-hunt'] [data-hunt-grid-size='2']")
         .await?;
+    let typed_session = driver.execute(
+        include_str!("../../../fixtures/browser_probes/practice/typed_hunt_session.js"),
+        vec![],
+    ).await?.convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(typed_session, "Character Hunt must preserve the selected HSK bands and typed difficulty in its persisted session");
     zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-hunt-tile]").await?.len(), 4);
     let hint = driver.find_css("[data-hunt-hint]").await?;
     zipeek_e2e::e2e_ensure!(

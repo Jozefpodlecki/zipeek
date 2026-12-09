@@ -1,18 +1,22 @@
 use crate::settings::EvidenceSubmission;
 use chrono::Utc;
-use uuid::Uuid;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::definition::supports_resumable_session_host;
 use zipeek_exercises::practice_queue::{Preparation, schedule};
 
 mod assessment;
 mod generation;
+mod evidence;
+mod identity;
+pub use identity::{PracticeSessionId, PracticeRoundId};
 mod model;
 mod sentences;
 mod transitions;
 mod validation;
+mod vocabulary;
+pub use vocabulary::{SessionVocabulary, SessionVocabularyError};
 pub use sentences::SentenceSnapshot;
 
 pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
@@ -36,15 +40,12 @@ use model::{resumable_scores_supported, valid_translation_direction};
 
 impl PracticeSession {
     pub fn new(
-        id: String,
+        id: PracticeSessionId,
         exercises: &BTreeSet<String>,
         count: usize,
         seed: u64,
-        vocabulary: BTreeMap<String, String>,
+        vocabulary: SessionVocabulary,
     ) -> Result<Self, PracticeSessionError> {
-        if !valid_session_id(&id) {
-            return Err(PracticeSessionError::InvalidId);
-        }
         let scheduled = schedule(exercises, count, seed)
             .map_err(|error| PracticeSessionError::InvalidSchedule(format!("{error:?}")))?;
         let steps = scheduled
@@ -102,6 +103,7 @@ impl PracticeSession {
             matching_mistake_tolerance: 0,
             recognition_policy: Default::default(),
             evidence_submission: Default::default(),
+            evidence: Default::default(),
             completed_at: None,
             steps,
         };
@@ -184,7 +186,7 @@ impl PracticeSession {
         self.validate()
     }
 
-    pub fn replay(&self, id: String, seed: u64) -> Result<Self, PracticeSessionError> {
+    pub fn replay(&self, id: PracticeSessionId, seed: u64) -> Result<Self, PracticeSessionError> {
         self.validate()?;
         if !self.is_completed() {
             return Err(PracticeSessionError::NotReady);
@@ -226,7 +228,7 @@ impl PracticeSession {
 }
 
 pub fn valid_session_id(id: &str) -> bool {
-    Uuid::parse_str(id).is_ok_and(|uuid| uuid.get_version_num() == 7 && uuid.to_string() == id)
+    id.parse::<PracticeSessionId>().is_ok()
 }
 
 mod codec;

@@ -28,7 +28,7 @@ The inspected but browser-unverified source includes an unverified opt-in Practi
 
 - Translation utility: `crates/zipeek-web/src/translation/pages/sentence_translator/`.
 - Retained older generated component source: `crates/zipeek-web/src/translation/pages/sentence_practice/`; it is not a registered standalone Practice route.
-- Persisted Practice: `crates/zipeek-web/src/practice/session_controller.rs`, `practice/generated/`, `practice/session_store/mod.rs` and `practice/session_ui/`.
+- Persisted Practice: `crates/zipeek-web/src/practice/session_controller/`, `practice/generated/`, `practice/session_store/mod.rs` and `practice/session_ui/`.
 - AI config and request clients: `crates/zipeek-web/src/platform/ai/`, `crates/zipeek-browser/src/ai_configuration.rs`, `crates/zipeek-browser/src/text_socket.rs` and `crates/zipeek-ai-client/`.
 - Deterministic HTTP and actual server-backed realtime Chrome tests: `crates/zipeek-e2e/tests/translation_fixture.rs` and `translation_realtime.rs`. `ai_learner.rs` is optional live-model acceptance.
 

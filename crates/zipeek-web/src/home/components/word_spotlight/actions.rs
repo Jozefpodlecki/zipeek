@@ -1,5 +1,5 @@
 use crate::app::Route;
-use crate::word_sets::{WordSetsCommand, use_word_sets};
+use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -33,9 +33,12 @@ fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
         } else {
             format!("Save to {}", set.name)
         };
-        let toggle = Callback::from(move |_: MouseEvent| sets.emit(WordSetsCommand::Toggle(id)));
+        let set_id = set.id.clone();
+        let word = props.word_id;
+        let busy = sets.busy();
+        let toggle = Callback::from(move |_: MouseEvent| sets.set_membership(set_id.clone(), word, !included));
         html! {
-            <button type="button" data-discover-bookmark="" title={title.clone()} aria-label={title} aria-pressed={included.to_string()} onclick={toggle} class="grid size-10 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
+            <button type="button" data-discover-bookmark="" title={title.clone()} aria-label={title} aria-pressed={included.to_string()} disabled={busy} onclick={toggle} class="grid size-10 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
                 <Icon data={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
             </button>
         }

@@ -77,10 +77,12 @@ async fn independent_preferences_persist(ctx: ScenarioContext) -> HarnessResult<
             "[data-speech-preference=tts][data-speech-provider=recorded][aria-pressed=true]",
         )
         .await?;
-    driver.query_single("[data-recorded-audio-check]").await?;
     driver
         .query_single("[data-speech-preference=tts][data-speech-provider=recorded] svg")
         .await?;
+    driver.click("[data-speech-subtab=recorded-audio]").await?;
+    driver.query_single("[data-recorded-audio-check]").await?;
+    driver.click("[data-speech-subtab=provider]").await?;
     driver
         .query_single("[data-speech-preference=tts][data-speech-provider=local]")
         .await?
@@ -136,6 +138,7 @@ async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
         .await?
         .click()
         .await?;
+    driver.click("[data-speech-subtab=recorded-audio]").await?;
     driver
         .query_with_text("[data-recorded-audio-status]", "Not checked")
         .await?;
@@ -147,6 +150,7 @@ async fn automatic_fallback_preserves_preferences_and_cancels_on_navigation(
     driver
         .query_with_text("[data-recorded-audio-status]", "Audio assets unavailable")
         .await?;
+    driver.click("[data-speech-subtab=provider]").await?;
     driver
         .query_single("[data-speech-preference=tts][data-speech-provider=local]")
         .await?
@@ -396,8 +400,33 @@ async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
     Ok(())
 }
 
+async fn recorded_audio_lookup_paginates_without_loading_archive(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/recorded_audio_index.js")).await?;
+    driver.refresh().await?;
+    ctx.open_route("/settings?section=speech").await?;
+    driver.click("[data-speech-subtab=recorded-audio]").await?;
+    driver.query_single("[data-recorded-audio-inspector]").await?;
+    driver.query_single("[data-recording-search]").await?.send_keys("流浪").await?;
+    driver.query_with_text("[aria-label='Recording pages']", "1 / 2").await?;
+    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-recording-result]").await?.len(), 5);
+    driver.query_first("[data-recording-result]").await?.query_single("[data-recording-details]").await?.click().await?;
+    driver.query_with_text("[data-recording-result] dl", "Archive offset").await?;
+    driver.click("[aria-label='Next page']").await?;
+    driver.query_with_text("[aria-label='Recording pages']", "2 / 2").await?;
+    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-recording-result]").await?.len(), 1);
+    driver.click("[aria-label='Clear search']").await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-recording-result]").await?.is_empty());
+    driver.query_single("[data-recording-search]").await?.send_keys("liu2lang4han4").await?;
+    driver.query_with_text("[data-recording-result]", "流浪汉").await?;
+    let requests = driver.execute("return recordedIndexFixture.archiveRequests;", vec![]).await?.convert::<u32>()?;
+    zipeek_e2e::e2e_ensure_eq!(requests, 0);
+    Ok(())
+}
+
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
     vec![
+        zipeek_e2e::ScenarioCase::new("recorded_audio_lookup", recorded_audio_lookup_paginates_without_loading_archive),
         zipeek_e2e::ScenarioCase::new(
             "speech_playback_lifecycle",
             playback_lifecycle_waits_for_completion_and_supports_cancellation,

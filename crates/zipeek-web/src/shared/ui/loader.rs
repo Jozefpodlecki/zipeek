@@ -1,3 +1,4 @@
+use super::Spinner;
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
@@ -15,11 +16,7 @@ pub fn loader(_props: &Props) -> Html {
             <div
                 class="loading-panel"
             >
-                <span
-                    class="loading-spinner"
-                    aria-hidden="true"
-                >
-                </span>
+                <Spinner />
                 <p>
                     {"Preparing Zipeek"}
                 </p>

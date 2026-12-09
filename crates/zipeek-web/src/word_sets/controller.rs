@@ -4,6 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::dictionary::BrowseController;
+use crate::shared::notifications::{NotificationService, use_notification_service};
 
 use super::model as word_sets;
 use super::provider::WordSetsCommand;
@@ -57,6 +58,7 @@ impl OperationState {
 struct WordSetsController {
     state: UseReducerHandle<WordSetsState>,
     storage: WordSetRepository,
+    notifications: NotificationService,
     operations: Rc<RefCell<OperationState>>,
     latest_browse: Rc<RefCell<Option<BrowseController>>>,
 }
@@ -66,6 +68,7 @@ impl WordSetsController {
         let state = self.state.clone();
         let storage = self.storage.clone();
         let operations = self.operations.clone();
+        let notifications = self.notifications.clone();
         Callback::from(move |command: WordSetsCommand| {
             if !operations.borrow().can_start() {
                 return;
@@ -77,6 +80,7 @@ impl WordSetsController {
                 return;
             };
             let mut next = existing.clone();
+            let membership = matches!(&command, WordSetsCommand::SetMembership { .. });
             let mutation = match command {
                 WordSetsCommand::Create(name) => word_sets::create(&mut next, &name)
                     .map(|_| ("Word Set created".to_owned(), false, None)),
@@ -92,14 +96,12 @@ impl WordSetsController {
                     .ok_or_else(|| "Choose a personal Word Set".to_owned())
                     .and_then(|id| word_sets::delete(&mut next, id))
                     .map(|_| ("Word Set deleted".to_owned(), true, None)),
-                WordSetsCommand::Toggle(word_id) => state
-                    .target
-                    .as_ref()
-                    .ok_or_else(|| "Choose a personal Word Set".to_owned())
-                    .and_then(|set_id| {
-                        word_sets::toggle_word(&mut next, set_id, word_id)?;
-                        Ok(("Word Set updated".to_owned(), false, Some(set_id.clone())))
-                    }),
+                WordSetsCommand::SetMembership { set, word, included } => {
+                    word_sets::set_membership(&mut next, &set, word, included).map(|()| {
+                        let message = if included { "Word added to set" } else { "Word removed from set" };
+                        (message.to_owned(), false, Some(set))
+                    })
+                }
                 WordSetsCommand::Import(raw) => {
                     word_sets::merge_import(&mut next, &raw).map(|added| {
                         (
@@ -116,15 +118,19 @@ impl WordSetsController {
             let (message, invalidate, changed_id) = match mutation {
                 Ok(result) => result,
                 Err(error) => {
+                    if membership { notifications.error(error.clone()); }
                     state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
                     return;
                 }
             };
+            if membership && next == expected { return; }
             operations.borrow_mut().begin_mutation();
+            state.dispatch(WordSetsAction::Busy(true));
             let state = state.clone();
             let storage = storage.clone();
             let browse = browse.clone();
             let operations = operations.clone();
+            let notifications = notifications.clone();
             spawn_local(async move {
                 let result = storage.write(expected, next.clone()).await;
                 if !operations.borrow().mounted {
@@ -133,6 +139,7 @@ impl WordSetsController {
                 }
                 match result.map(|()| (message, invalidate, changed_id)) {
                     Ok((message, invalidate, changed_id)) => {
+                        if membership { notifications.success(message.clone()); }
                         if invalidate {
                             let _ = storage.set_active_dictionary_set(None);
                             if let Some(browse) = &browse {
@@ -160,10 +167,12 @@ impl WordSetsController {
                             return;
                         }
                         state.dispatch(WordSetsAction::Loaded(refreshed));
+                        if membership { notifications.error(error.clone()); }
                         state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
                     }
                 }
                 operations.borrow_mut().finish_mutation();
+                state.dispatch(WordSetsAction::Busy(false));
             });
         })
     }
@@ -252,9 +261,11 @@ pub fn use_word_sets_controller(
     let browse = use_context::<BrowseController>();
     let latest_browse = use_mut_ref(|| browse.clone());
     *latest_browse.borrow_mut() = browse.clone();
+    let notifications = use_notification_service();
     let controller = WordSetsController {
         state,
         storage,
+        notifications,
         operations,
         latest_browse,
     };

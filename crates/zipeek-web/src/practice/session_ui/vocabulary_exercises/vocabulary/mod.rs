@@ -2,7 +2,7 @@ mod selection;
 pub use selection::{VocabularySelection, VocabularySelectionError};
 use std::collections::{BTreeSet, HashMap};
 
-use zipeek_core::{Word, WordId};
+use zipeek_core::Word;
 
 use crate::practice::PracticeRepository;
 
@@ -36,31 +36,6 @@ pub fn distinct_eligible_words(words: Vec<Word>, unique_meanings: bool) -> Vec<W
             !unique_meanings || meanings.insert(meaning(word).unwrap_or_default().to_lowercase())
         })
         .collect()
-}
-
-pub fn parse_word_ids(raw: &str) -> Result<BTreeSet<WordId>, String> {
-    if raw.len() > 16_384 {
-        return Err("Word Set selection is too long".to_owned());
-    }
-    if raw.is_empty() {
-        return Err("The selected Word Set is empty".to_owned());
-    }
-    let ids = raw
-        .split(',')
-        .map(|id| {
-            let id = id
-                .parse::<i64>()
-                .map_err(|_| "Invalid Word Set identifier")?;
-            WordId::try_from(id).map_err(|_| "Invalid Word Set identifier".to_owned())
-        })
-        .collect::<Result<BTreeSet<_>, _>>()?;
-    if ids.is_empty() {
-        return Err("The selected Word Set is empty".to_owned());
-    }
-    if ids.len() > 1_000 {
-        return Err("The selected Word Set exceeds the 1,000-word practice limit".to_owned());
-    }
-    Ok(ids)
 }
 
 pub async fn load_words(

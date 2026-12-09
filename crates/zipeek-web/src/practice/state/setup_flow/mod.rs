@@ -46,7 +46,6 @@ pub struct PracticeSetupFlow {
     pub exercise_stage: ExerciseStage,
     pub advanced: bool,
     pub active_tab: &'static str,
-    pub start_error: Option<String>,
     pub exercise_options: PracticeExerciseOptions,
     #[cfg(debug_assertions)]
     pub debug_load_ms: u32,
@@ -117,7 +116,6 @@ pub enum PracticeSetupAction {
     SetTranslationHighlightBoundaryWords(bool),
     SetTranslationPlaySourceAudio(bool),
     SetHuntDifficulty(HuntDifficulty),
-    StartFailed(Option<String>),
     SetCharacterBuilderRetry(bool),
     SetTypeExerciseRetry(bool),
     SetCharacterBuilderAudio(bool),
@@ -188,7 +186,6 @@ impl PracticeSetupFlow {
             exercise_stage: ExerciseStage::Choose,
             advanced: false,
             active_tab: "matching",
-            start_error: None,
             exercise_options,
             #[cfg(debug_assertions)]
             debug_load_ms: 5_000,
@@ -201,7 +198,6 @@ impl Reducible for PracticeSetupFlow {
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
-        next.start_error = None;
         match action {
             PracticeSetupAction::LoadProfile {
                 draft,
@@ -502,7 +498,6 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetHuntDifficulty(difficulty) => {
                 next.draft.hunt_difficulty = difficulty
             }
-            PracticeSetupAction::StartFailed(error) => next.start_error = error,
             PracticeSetupAction::SetCharacterBuilderRetry(value) => {
                 next.exercise_options.character_builder.answer_policy = if value {
                     AnswerPolicy::RetryUntilCorrect

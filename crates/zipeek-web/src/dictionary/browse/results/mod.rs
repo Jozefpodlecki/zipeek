@@ -12,7 +12,7 @@ use yew::prelude::*;
 use crate::dictionary::state::PAGE_SIZE;
 use crate::dictionary::state::SearchMode;
 use crate::dictionary::state::SearchState;
-use crate::word_sets::WordSetsCommand;
+use zipeek_core::WordId;
 
 use self::{
     pagination::BrowsePagination,
@@ -38,7 +38,11 @@ pub fn browse_results() -> Html {
     };
     let on_toggle = {
         let sets = sets.clone();
-        Callback::from(move |id: i32| sets.emit(WordSetsCommand::Toggle(id)))
+        Callback::from(move |(id, included): (WordId, bool)| {
+            if let Some(set) = sets.selected_set() {
+                sets.set_membership(set.id.clone(), id, included);
+            }
+        })
     };
     let selected_set = sets.selected_set();
 
@@ -87,6 +91,7 @@ pub fn browse_results() -> Html {
                                     word={word.clone()}
                                     included={included}
                                     on_toggle={on_toggle.clone()}
+                                    busy={sets.busy()}
                                 />
                             }
                         })}

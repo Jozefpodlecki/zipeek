@@ -1,4 +1,9 @@
-use crate::platform::browser::use_browser_document;
+use crate::platform::browser::{use_browser_document, use_browser_navigator, use_browser_window};
+use crate::platform::storage::use_local_storage;
+use crate::settings::use_preferences_service;
+use crate::shared::notifications::use_notification_bus;
+use crate::word_sets::WordSetRepository;
+use zipeek_db::wasm::{BrowserLockError, BrowserLockService, LockManager};
 use crate::platform::service_hooks::use_database_service;
 use wasm_bindgen_futures::spawn_local;
 
@@ -110,11 +115,29 @@ pub fn database_provider(props: &DatabaseProviderProps) -> Html {
         });
     }
     let dictionary = Dictionary::new(owner.borrow().slot.clone());
+    let storage = use_local_storage();
+    let navigator = use_browser_navigator();
+    let secure = use_browser_window().is_secure_context();
+    let preferences = use_preferences_service();
+    let notifications = use_notification_bus();
+    let word_sets = use_memo(
+        (storage, navigator, secure, cap_database_service, dictionary.clone(), preferences, notifications),
+        |(storage, navigator, secure, service, dictionary, preferences, notifications)| {
+            let locks = if *secure {
+                LockManager::from_navigator(navigator).map(BrowserLockService::new)
+            } else {
+                Err(BrowserLockError::Unavailable)
+            };
+            WordSetRepository::new(storage.clone(), locks, service.clone(), dictionary.clone(), preferences.clone(), notifications.clone())
+        },
+    );
     html! {
         <ContextProvider<Dictionary> context={dictionary}>
             <ContextProvider<DatabaseCommands> context={DatabaseCommands::new(retry)}>
                 <ContextProvider<DatabaseStatus> context={state.status.clone()}>
-                    {props.children.clone()}
+                    <ContextProvider<WordSetRepository> context={(*word_sets).clone()}>
+                        {props.children.clone()}
+                    </ContextProvider<WordSetRepository>>
                 </ContextProvider<DatabaseStatus>>
             </ContextProvider<DatabaseCommands>>
         </ContextProvider<Dictionary>>

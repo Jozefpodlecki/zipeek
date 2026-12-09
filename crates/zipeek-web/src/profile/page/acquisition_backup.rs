@@ -1,0 +1,120 @@
+use crate::courses::use_material_repository;
+use crate::platform::service_hooks::use_database_service;
+use crate::shared::notifications::{use_notification_bus, use_notification_service};
+use crate::shared::ui::Spinner;
+use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
+use web_sys::HtmlTextAreaElement;
+use yew::prelude::*;
+
+#[derive(Clone, PartialEq)]
+enum Request {
+    Export,
+    Merge(String),
+}
+
+#[derive(Default, PartialEq)]
+struct BackupState {
+    text: String,
+    pending: Option<Request>,
+}
+
+enum Action {
+    Edit(String),
+    Export,
+    Merge,
+    Complete(Option<String>),
+}
+
+impl Reducible for BackupState {
+    type Action = Action;
+
+    fn reduce(self: Rc<Self>, action: Action) -> Rc<Self> {
+        match action {
+            Action::Complete(text) if self.pending.is_some() => Rc::new(Self {
+                text: text.unwrap_or_else(|| self.text.clone()), pending: None,
+            }),
+            Action::Edit(text) if self.pending.is_none() => Rc::new(Self { text, pending: None }),
+            Action::Export if self.pending.is_none() => Rc::new(Self {
+                text: self.text.clone(), pending: Some(Request::Export),
+            }),
+            Action::Merge if self.pending.is_none() && !self.text.trim().is_empty() => Rc::new(Self {
+                text: self.text.clone(), pending: Some(Request::Merge(self.text.clone())),
+            }),
+            _ => self,
+        }
+    }
+}
+
+#[function_component(AcquisitionBackupPanel)]
+pub fn acquisition_backup_panel() -> Html {
+    let repository = use_material_repository();
+    let personal = use_database_service();
+    let notifications = use_notification_service();
+    let bus = use_notification_bus();
+    let state = use_reducer_eq(BackupState::default);
+    {
+        let dispatcher = state.dispatcher();
+        use_effect_with((repository, personal, state.pending.clone()), move |(repository, personal, request)| {
+            let active = Rc::new(Cell::new(true));
+            if let Some(request) = request.clone() {
+                let repository = repository.clone();
+                let personal = personal.clone();
+                let active = active.clone();
+                spawn_local(async move {
+                    let result = match request {
+                        Request::Export => repository.export_acquisitions(&personal).await.map(Some),
+                        Request::Merge(text) => repository.restore_acquisitions(&personal, &text).await.map(|()| None),
+                    };
+                    let text = match result {
+                        Ok(Some(text)) => {
+                            notifications.success("Acquired collection backup prepared");
+                            Some(text)
+                        }
+                        Ok(None) => {
+                            bus.materials.publish();
+                            notifications.success("Acquired collections restored");
+                            None
+                        }
+                        Err(error) => {
+                            log::error!("Acquisition backup operation failed: {error}");
+                            notifications.error(format!("Collection backup: {error}"));
+                            None
+                        }
+                    };
+                    if active.get() {
+                        dispatcher.dispatch(Action::Complete(text));
+                    }
+                });
+            }
+            move || active.set(false)
+        });
+    }
+    let oninput = {
+        let dispatcher = state.dispatcher();
+        Callback::from(move |event: InputEvent| dispatcher.dispatch(Action::Edit(event.target_unchecked_into::<HtmlTextAreaElement>().value())))
+    };
+    let export = {
+        let dispatcher = state.dispatcher();
+        Callback::from(move |_: MouseEvent| dispatcher.dispatch(Action::Export))
+    };
+    let merge = {
+        let dispatcher = state.dispatcher();
+        Callback::from(move |_: MouseEvent| dispatcher.dispatch(Action::Merge))
+    };
+    let pending = state.pending.is_some();
+    html! {
+        <section class="space-y-3 rounded-xl border border-line bg-surface p-4" data-component="acquisition-backup">
+            <h2 class="text-lg font-semibold">{"Acquired collections"}</h2>
+            <p class="text-sm text-muted">{"Copy the ownership backup or paste one to merge acquired sets. Learning history and existing collections are unchanged."}</p>
+            <textarea aria-label="Acquired collection backup JSON" rows="6" maxlength="131072"
+                class="w-full rounded-lg border border-line bg-surface px-3 py-2 font-mono text-sm text-ink"
+                value={state.text.clone()} disabled={pending} {oninput} />
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="rounded-lg border border-line px-3 py-2 text-sm hover:bg-raised disabled:opacity-50" onclick={export} disabled={pending}>{"Generate backup"}</button>
+                <button type="button" class="rounded-lg bg-brand-action px-3 py-2 text-sm text-white disabled:opacity-50" onclick={merge} disabled={pending || state.text.trim().is_empty()}>{"Merge acquired sets"}</button>
+                if pending { <Spinner /> }
+            </div>
+        </section>
+    }
+}

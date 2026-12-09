@@ -26,7 +26,7 @@ pub use components::session::quiz_session_provider::{
 };
 pub use filter_source::decode as decode_vocabulary_filter;
 pub use grammar_selection::GrammarSelection;
-pub use history::{RecordingPreference, discard_saved, flush_saved, recording_preference};
+pub use history::{RecordingPreference, recording_preference};
 pub use observations::erase as erase_observations;
 pub use options::{AuthoredOptions, StrokeAssistance, WriteHanziOptions, WritingGuidance};
 pub use profiles::PracticeProfilesStore;

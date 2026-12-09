@@ -83,6 +83,21 @@ ORDER BY a.display_order, s.id
 LIMIT ? OFFSET ?
 "#;
 
+pub const ACQUIRED_SETS: &str = r#"
+SELECT s.id, s.kind, s.title, s.description, p.total_items AS member_count
+FROM material_sets s
+JOIN material_progress_manifest p ON p.set_id = s.id
+WHERE s.id IN (SELECT unnest(string_split(?, ',')))
+ORDER BY s.display_order, s.id
+"#;
+
+pub const MATERIAL_SET: &str = r#"
+SELECT s.id, s.kind, s.title, s.description, p.total_items AS member_count
+FROM material_sets s
+JOIN material_progress_manifest p ON p.set_id = s.id
+WHERE s.id = ?
+"#;
+
 pub fn sets_query(for_feature: bool) -> String {
     let association = if for_feature {
         "JOIN world_feature_sets a ON a.set_id = s.id WHERE a.feature_id = ?"
@@ -111,8 +126,8 @@ pub fn members_query() -> String {
     )
 }
 
-pub const PREVIEW: &str = r#"
-WITH previews AS (
+const PREVIEW_ROWS: &str = r#"
+WITH selected_set AS (SELECT ? AS id), previews AS (
     SELECT m.set_id, m.kind, m.position, CAST(m.entry_id AS VARCHAR) AS material_id,
         e.simplified AS label, e.pinyin AS pronunciation,
         coalesce((SELECT string_agg(g.gloss, '; ' ORDER BY s.sense_order, g.gloss_order)
@@ -120,24 +135,29 @@ WITH previews AS (
             WHERE s.entry_id = e.id), '') AS explanation,
         '' AS example, '' AS translation
     FROM material_vocabulary_members m
+    JOIN selected_set selected ON selected.id = m.set_id
     JOIN lexical_entries e
         ON e.id = m.entry_id
     UNION ALL
     SELECT m.set_id, m.kind, m.position, CAST(m.pattern_id AS VARCHAR), p.label,
         coalesce(p.pinyin, ''), p.explanation, coalesce(t.hanzi, ''), coalesce(t.translation, '')
     FROM material_grammar_members m
+    JOIN selected_set selected ON selected.id = m.set_id
     JOIN grammar_patterns p
         ON p.id = m.pattern_id
     LEFT JOIN grammar_teaching t
         ON t.id = (SELECT min(g.id) FROM grammar_teaching g WHERE g.pattern_id = p.id)
     UNION ALL
     SELECT m.set_id, m.kind, m.position, m.character, m.character,
-        coalesce((SELECT min(r.pinyin_numeric) FROM character_readings r WHERE r.character = m.character), ''),
-        '', '', ''
+        coalesce((SELECT string_agg(r.pinyin_numeric, ' · ' ORDER BY r.pinyin_numeric) FROM character_readings r WHERE r.character = m.character), ''),
+        coalesce((SELECT CAST(min(c.stroke_count) AS VARCHAR) || ' strokes' FROM character_stroke_counts c WHERE c.character = m.character), ''), '', ''
     FROM material_character_members m
+    JOIN selected_set selected ON selected.id = m.set_id
     UNION ALL
-    SELECT m.set_id, m.kind, m.position, CAST(m.radical_number AS VARCHAR), r.radical_glyph, '', '', '', ''
+    SELECT m.set_id, m.kind, m.position, CAST(m.radical_number AS VARCHAR), r.radical_glyph, '', 'Kangxi radical ' || CAST(r.radical_number AS VARCHAR),
+        coalesce((SELECT string_agg(DISTINCT f.unified_ideograph, ' · ' ORDER BY f.unified_ideograph) FROM radical_forms f WHERE f.radical_number = r.radical_number), ''), ''
     FROM material_radical_members m
+    JOIN selected_set selected ON selected.id = m.set_id
     JOIN radicals r
         ON r.radical_number = m.radical_number
     UNION ALL
@@ -145,15 +165,23 @@ WITH previews AS (
         coalesce((SELECT string_agg(x.example_text || ' — ' || x.explanation, chr(10) ORDER BY x.position)
             FROM pinyin_examples x WHERE x.item_id = p.id), ''), ''
     FROM material_pinyin_members m
+    JOIN selected_set selected ON selected.id = m.set_id
     JOIN pinyin_items p
         ON p.id = m.item_id
 )
 SELECT kind, position, material_id, label, pronunciation, explanation, example, translation
 FROM previews
-WHERE set_id = ?
-ORDER BY position
-LIMIT ? OFFSET ?
+WHERE true
 "#;
+
+pub fn preview_query(filtered: bool) -> String {
+    let filter = if filtered {
+        "AND contains(lower(concat_ws(' ', label, pronunciation, explanation, example, translation)), lower(?))"
+    } else {
+        ""
+    };
+    format!("{PREVIEW_ROWS} {filter} ORDER BY position LIMIT ? OFFSET ?")
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct MembershipRow {

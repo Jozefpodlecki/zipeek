@@ -1,8 +1,11 @@
-use crate::courses::use_material_repository;
 use zipeek_core::WordId;
 use zipeek_db::wasm::BrowserLockError;
 mod coordinator;
 mod evidence;
+mod material_progress;
+
+pub use material_progress::use_material_progress;
+use material_progress::MaterialProgressProvider;
 
 pub use evidence::current_analysis;
 
@@ -122,7 +125,6 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
     let preferences = use_preferences_service();
     let notifications = use_notification_bus();
     let database = use_database_service();
-    let materials = use_material_repository();
     let window = use_browser_window();
     let document = use_browser_document();
     let simulator = use_context::<SimulatorTaskContext>();
@@ -138,8 +140,6 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
         use_state(move || {
             Rc::new(AnalysisCoordinator::new(
                 LearningHistoryRepository::new(database.clone()),
-                materials,
-                database,
                 window,
                 document,
                 Callback::from(move |value| state.set(value)),
@@ -190,7 +190,11 @@ pub fn pedagogy_analysis_provider(props: &PedagogyAnalysisProviderProps) -> Html
         state: (*state).clone(),
         refresh,
     };
-    html! { <ContextProvider<PedagogyAnalysisContext> context={context}>{for props.children.iter()}</ContextProvider<PedagogyAnalysisContext>> }
+    html! {
+        <ContextProvider<PedagogyAnalysisContext> context={context}>
+            <MaterialProgressProvider>{for props.children.iter()}</MaterialProgressProvider>
+        </ContextProvider<PedagogyAnalysisContext>>
+    }
 }
 
 #[hook]

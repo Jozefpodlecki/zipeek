@@ -1,4 +1,3 @@
-use web_sys::HtmlInputElement;
 
 mod data;
 mod pagination;
@@ -64,9 +63,8 @@ pub fn write_hanzi_page() -> Html {
     };
     let on_query_input = {
         let state = state.clone();
-        Callback::from(move |event: InputEvent| {
-            let input: HtmlInputElement = event.target_unchecked_into();
-            state.dispatch(WriteHanziAction::QueryChanged(input.value()));
+        Callback::from(move |value: String| {
+            state.dispatch(WriteHanziAction::QueryChanged(value));
         })
     };
 

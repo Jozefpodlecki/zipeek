@@ -7,11 +7,12 @@ use crate::word_sets::use_word_sets;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_core::Word;
+use zipeek_core::{Word, WordId};
 
 use crate::dictionary::WordSetPanel;
 use crate::speech::ListenButton;
-use crate::word_sets::provider::WordSetsCommand;
+use crate::shared::ui::{SearchActions, Spinner};
+use super::lookup::WordSetLookup;
 
 #[function_component(WordSetsPage)]
 pub fn word_sets_page() -> Html {
@@ -22,43 +23,49 @@ pub fn word_sets_page() -> Html {
         .as_ref()
         .map(|set| set.word_ids.clone())
         .unwrap_or_default();
-    let result = use_state(|| None::<Result<Vec<Word>, String>>);
+    let result = use_state(|| None::<(Vec<i32>, Result<Vec<Word>, String>)>);
     let search = use_state(String::new);
-    let on_search = {
+    let input = use_node_ref();
+    let on_change = {
         let search = search.clone();
-        Callback::from(move |event: InputEvent| {
-            search.set(event.target_unchecked_into::<HtmlInputElement>().value());
-        })
+        Callback::from(move |text: String| search.set(text.chars().take(128).collect()))
     };
+    let on_search = on_change.reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     {
         let search = search.clone();
-        use_effect_with((sets.target().clone(), ids.clone()), move |_| {
+        use_effect_with(sets.target().clone(), move |_| {
             search.set(String::new());
         });
     }
     {
-        let word_queries = word_queries.clone();
         let result = result.clone();
-        use_effect_with(ids.clone(), move |ids| {
+        use_effect_with((word_queries, ids.clone()), move |(word_queries, ids)| {
             let active = Rc::new(Cell::new(true));
             let pending = active.clone();
             let ids = ids.clone();
             result.set(None);
-            spawn_local(async move {
-                let loaded = word_queries
-                    .by_ids(ids)
-                    .await
-                    .map_err(|error| error.to_string());
-                if pending.get() {
-                    result.set(Some(loaded));
-                }
-            });
+            if !ids.is_empty() {
+                let word_queries = word_queries.clone();
+                spawn_local(async move {
+                    let loaded = word_queries
+                        .by_ids(ids.iter().copied())
+                        .await
+                        .map_err(|error| error.to_string());
+                    if pending.get() {
+                        result.set(Some((ids, loaded)));
+                    }
+                });
+            }
             move || active.set(false)
         });
     }
     let remove = {
         let sets = sets.clone();
-        Callback::from(move |id: i32| sets.emit(WordSetsCommand::Toggle(id)))
+        Callback::from(move |id: WordId| {
+            if let Some(set) = sets.selected_set() {
+                sets.set_membership(set.id.clone(), id, false);
+            }
+        })
     };
     let word_set_content = {
         if selected.is_none() {
@@ -66,19 +73,11 @@ pub fn word_sets_page() -> Html {
             <div class="flex flex-col items-center justify-center gap-2 py-10 text-muted"><Icon data={IconData::LUCIDE_BOOK_OPEN} width="24px" height="24px" /><span class="text-sm">{"Select a set"}</span></div>}
         } else if ids.is_empty() {
             html! {
-            <div class="space-y-3 py-4">
-                <p class="text-sm text-muted">{"This set is empty. Add words from Dictionary."}</p>
-                <a href="#/browse" class="inline-flex min-h-10 items-center rounded-lg border border-line px-3 text-sm font-semibold text-accent hover:bg-raised" data-word-set-add-words="">{"Browse Dictionary"}</a>
-            </div>}
+            <p class="py-4 text-sm text-muted">{"This set is empty."}</p>}
         } else {
-            match &*result {
+            match result.as_ref().filter(|(loaded, _)| loaded == &ids).map(|(_, result)| result) {
                 None => html! {
-                <p
-                    role="status"
-                    class="text-sm text-muted"
-                >
-                    {"Loading saved vocabulary…"}
-                </p>},
+                <div class="grid place-items-center py-4" role="status" aria-label="Loading saved vocabulary"><Spinner /></div>},
                 Some(Err(error)) => html! {
                 <p
                     role="alert"
@@ -112,7 +111,8 @@ pub fn word_sets_page() -> Html {
                             {for filtered.into_iter().map(|word| {
                                 let id = word.id.as_i32();
                                 let remove = remove.clone();
-                                let on_remove_word = Callback::from(move |_| remove.emit(id));
+                                let word_id = word.id;
+                                let on_remove_word = Callback::from(move |_| remove.emit(word_id));
                                 html! {
                                     <li
                                         key={id}
@@ -140,10 +140,11 @@ pub fn word_sets_page() -> Html {
                                         />
                                         <button
                                             type="button"
-                                            class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-500 focus-visible:bg-raised"
+                                            class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-raised disabled:opacity-40"
                                             data-remove-word-id={id.to_string()}
                                             aria-label={format!("Remove {} from this Word Set", word.simplified)}
                                             title="Remove word"
+                                            disabled={sets.busy()}
                                             onclick={on_remove_word}
                                         >
                                             <Icon data={IconData::LUCIDE_TRASH_2} width="17px" height="17px" />
@@ -176,19 +177,23 @@ pub fn word_sets_page() -> Html {
                         <h2 class="min-w-0 break-words text-xl font-semibold">
                             {selected.as_ref().map(|set| set.name.clone()).unwrap_or_else(|| "My vocabulary".to_owned())}
                         </h2>
-                        {selected.as_ref().map(|set| html! {
-                            <span class="shrink-0 rounded-lg bg-raised px-3 py-1 text-xs font-semibold text-muted">
-                                {format!("{} words", set.word_ids.len())}
-                            </span>
-                        }).unwrap_or_default()}
+                        if let Some(set) = selected.as_ref() {
+                            <div class="flex items-center gap-2">
+                                <span data-word-set-count={set.word_ids.len().to_string()} class="shrink-0 rounded-lg bg-raised px-3 py-1 text-xs font-semibold text-muted">{format!("{} words", set.word_ids.len())}</span>
+                                <a href="#/browse" class="grid size-9 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" data-word-set-add-words="" aria-label="Browse Dictionary" title="Browse Dictionary"><Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" /></a>
+                            </div>
+                        }
                     </div>
+                    if let Some(set) = selected.as_ref() {
+                        <WordSetLookup key={set.id.to_string()} set={set.clone()} />
+                    }
                     {if !ids.is_empty() {
                         html! {
-                            <label class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
+                            <div class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3">
                                 <Icon data={IconData::LUCIDE_SEARCH} width="17px" height="17px" />
-                                <span class="sr-only">{"Search words in selected set"}</span>
-                                <input data-word-set-search="" type="search" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Search Hanzi, pinyin or meaning" value={(*search).clone()} oninput={on_search}/>
-                            </label>
+                                <input ref={input.clone()} data-word-set-search="" type="text" aria-label="Search words in selected set" maxlength="128" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" placeholder="Filter saved words" value={(*search).clone()} oninput={on_search}/>
+                                <SearchActions value={(*search).clone()} {input} {on_change} />
+                            </div>
                         }
                     } else { Html::default() }}
                     <div data-word-set-scroll="" tabindex="0" role="region" aria-label="Words in selected set" class="max-h-[65vh] min-h-0 overflow-y-auto overscroll-contain pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

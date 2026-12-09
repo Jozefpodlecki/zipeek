@@ -7,7 +7,7 @@ pub(super) fn completed_removal_allowed(
     if !expected.is_completed() {
         return Err(PracticeSessionError::NotReady);
     }
-    if !stored.is_completed() || stored != expected {
+    if !stored.is_completed() || !stored.same_progress_as(expected) {
         return Err(PracticeSessionError::OutOfDate);
     }
     Ok(())

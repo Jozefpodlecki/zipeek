@@ -262,15 +262,17 @@ pub fn worker(
                 let _ = reply.send(result);
             }
             Request::ReplaceWordSets(change, reply) => {
-                let result = personal_connection(connections.as_ref()).and_then(|connection| {
+                let result = (|| {
+                    let connections = connections.as_ref().ok_or("Open native database before editing Word Sets")?;
+                    let connection = personal_connection(Some(connections))?;
                     NativeLearningRepository::new(connection)
-                        .replace_word_sets(change)
+                        .replace_word_sets(&connections.dictionary, change)
                         .map_err(|error| error.to_string())?;
                     connection
                         .execute("CHECKPOINT personal", Parameters::None)
                         .map_err(|error| error.to_string())?;
                     Ok(())
-                });
+                })();
                 let _ = reply.send(result);
             }
             Request::MaterialAcquisitions(operation, reply) => {

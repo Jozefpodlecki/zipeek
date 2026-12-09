@@ -1,9 +1,9 @@
-use super::launch::LaunchRequest;
-use super::launch::start;
+use super::launch::use_launch;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
-use crate::practice::session_controller::use_session_controller;
+use crate::practice::session_controller::{SessionLaunchSpec, needs_waveform};
+use crate::practice::session_store::PracticeSessionId;
 use crate::settings::use_preferences_service;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::use_word_sets;
@@ -15,7 +15,6 @@ use super::sentence_sources::use_sentence_sources;
 use super::speech_readiness::start_gate_message;
 use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
-use super::validation::needs_local_tts;
 use crate::practice::components::setup::sentence_source::PracticeSentenceSource;
 use zipeek_exercises::material::SentenceSource;
 
@@ -61,7 +60,6 @@ use crate::profile::use_saved_exclusions;
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
     let state = use_reducer_eq(SetupState::default);
-    let launching = use_state(|| false);
     let launch_region = use_node_ref();
     let launch_animation = use_mut_ref(|| None::<AnimationHandle>);
     let clock = use_performance_clock();
@@ -70,7 +68,6 @@ pub fn practice_setup() -> Html {
     let cap_preferences = use_preferences_service();
     let cap_window = use_browser_window();
     let store = use_practice_session_store();
-    let controller = use_session_controller();
     let session_inventory = use_practice_session_inventory();
     let saved = use_saved_exclusions();
     let analysis = use_pedagogy_analysis();
@@ -172,7 +169,7 @@ pub fn practice_setup() -> Html {
     let needs_ai = MaterialPlan::from_draft(draft).is_ok_and(|plan| plan.requires_text_ai());
     let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
-    let needs_tts = needs_local_tts(&selected_variants);
+    let needs_tts = needs_waveform(selected_variants.iter().copied());
     let speech_readiness = use_speech_readiness(needs_tts);
     let speech_status = &speech_readiness.status;
     let local_available = speech_readiness.local_available;
@@ -219,7 +216,7 @@ pub fn practice_setup() -> Html {
         let region = launch_region.clone();
         let animation = launch_animation.clone();
         let window = cap_window.clone();
-        Callback::from(move |id: String| {
+        Callback::from(move |id: PracticeSessionId| {
             let navigator = navigator.clone();
             let animator = StageAnimator::new(clock.clone(), region.clone(), window.clone());
             let handle = animator.play(
@@ -227,25 +224,40 @@ pub fn practice_setup() -> Html {
                 0.18,
                 None,
                 Some(Box::new(move || {
-                    navigator.push(&Route::LocalPracticeSession { id })
+                    navigator.push(&Route::LocalPracticeSession { id: id.into() })
                 })),
             );
             *animation.borrow_mut() = Some(handle);
         })
     };
-    let on_start_any = start(LaunchRequest {
-        controller,
-        on_session_ready,
-        launching: launching.clone(),
-        draft: (*draft).clone(),
-        personal_sets: (*personal_sets).clone(),
-        exercise_options: flow.exercise_options,
-        debug_load_ms: flow.test_duration_ms(),
-        matching_mistake_tolerance: cap_preferences.matching_mistake_tolerance(),
-        can_start,
-        needs_tts,
-        flow: flow.clone(),
-    });
+    let launch = use_launch(on_session_ready);
+    let launching = launch.busy();
+    let debug_load_ms = flow.test_duration_ms();
+    let matching_tolerance = cap_preferences.matching_mistake_tolerance();
+    {
+        let launch = launch.clone();
+        use_effect_with(
+            ((*draft).clone(), flow.exercise_options, debug_load_ms, matching_tolerance),
+            move |_| launch.clear_failure(),
+        );
+    }
+    let on_start_any = {
+        let launch = launch.clone();
+        let draft = (*draft).clone();
+        let personal_sets = (*personal_sets).clone();
+        let exercise_options = flow.exercise_options;
+        Callback::from(move |_: MouseEvent| {
+            if can_start && !launch.busy() {
+                launch.start(SessionLaunchSpec::new(
+                    draft.clone(),
+                    &personal_sets,
+                    exercise_options,
+                    matching_tolerance,
+                    debug_load_ms,
+                ));
+            }
+        })
+    };
 
     let on_edit_exercises = {
         let flow = flow.clone();
@@ -304,7 +316,7 @@ pub fn practice_setup() -> Html {
             <PracticeSetupSummary
                 launch={LaunchProps {
                     can_start,
-                    start_error: flow.start_error.clone(),
+                    start_error: launch.error(),
                     gate_message: start_gate_message.clone(),
                     missing_service: eligibility.missing_service,
                     on_retry_image: on_retry_image.clone(),
@@ -342,7 +354,7 @@ pub fn practice_setup() -> Html {
         },
     };
 
-    if session_creation_blocked && !*launching {
+    if session_creation_blocked && !launching {
         return html! {
             <RecoveryController
                 inventory={session_inventory.result.clone()}
@@ -376,7 +388,7 @@ pub fn practice_setup() -> Html {
                 on_back={on_back}
                 on_continue={on_continue}
                 start_action={html! {
-                    <PracticeStartButton draft={draft.clone()} can_start={can_start && !*launching} launching={*launching} on_start={on_start_any.clone()} />
+                    <PracticeStartButton draft={draft.clone()} can_start={can_start && !launching} launching={launching} on_start={on_start_any.clone()} />
                 }}
             />
             if flow.step == PracticeStep::Exercises {

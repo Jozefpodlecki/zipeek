@@ -9,6 +9,8 @@ pub struct ErrorStateProps {
     pub error: ErrorPresentation,
     #[prop_or_default]
     pub on_retry: Option<Callback<MouseEvent>>,
+    #[prop_or_default]
+    pub retry_icon_only: bool,
 }
 
 #[function_component(ErrorState)]
@@ -44,10 +46,16 @@ pub fn error_state(props: &ErrorStateProps) -> Html {
                         <button
                             type="button"
                             onclick={on_retry}
-                            class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-accent"
+                            aria-label="Try again"
+                            title="Try again"
+                            class={if props.retry_icon_only {
+                                "grid size-11 place-items-center rounded-lg bg-brand-action text-white cursor-theme-pointer hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-accent"
+                            } else {
+                                "inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-accent"
+                            }}
                         >
                             <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
-                            {"Try again"}
+                            if !props.retry_icon_only { {"Try again"} }
                         </button>
                     }
                     if diagnostics {

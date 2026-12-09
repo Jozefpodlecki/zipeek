@@ -2,7 +2,7 @@ mod decoder;
 mod playback;
 mod waveform;
 
-pub use decoder::AudioDecoder;
+pub use decoder::{AudioDecoder, DecodedAudioMetadata};
 pub use playback::AudioPlayer;
 pub use waveform::WaveformPeaks;
 

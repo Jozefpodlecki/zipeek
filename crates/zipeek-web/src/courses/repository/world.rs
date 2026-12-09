@@ -1,13 +1,14 @@
 use serde_json::json;
-use std::collections::BTreeSet;
+use zipeek_core::WordId;
 use zipeek_core::material::{
     AcquirableMaterial, AcquisitionKind, MaterialAcquisition, PinyinItemId,
 };
 use zipeek_core::material::{
     MaterialSet, MaterialSetId, WorldFeature, WorldFeatureId, WorldRegion,
 };
-use zipeek_db::acquisition::AcquisitionOperation;
+use zipeek_db::acquisition::{AcquisitionOperation, AcquisitionBackupError, decode_backup, encode_backup};
 use zipeek_db::world::{self, MaterialPreview, MembershipRow};
+use zipeek_db::word_sets::MAX_WORDS;
 use zipeek_services::ServiceError;
 use zipeek_services::database::DatabaseService;
 
@@ -24,6 +25,15 @@ pub enum MaterialAcquisitionError {
     Missing,
     #[error("Material set is empty")]
     Empty,
+    #[error("Material set has not been acquired")]
+    NotAcquired,
+    #[error(transparent)]
+    Backup(#[from] AcquisitionBackupError),
+}
+
+pub struct AcquisitionReceipt {
+    pub set: MaterialSet,
+    pub owned: Vec<MaterialAcquisition>,
 }
 
 impl MaterialRepository {
@@ -31,7 +41,7 @@ impl MaterialRepository {
         &self,
         personal: &DatabaseService,
         id: &MaterialSetId,
-    ) -> Result<Vec<MaterialAcquisition>, MaterialAcquisitionError> {
+    ) -> Result<AcquisitionReceipt, MaterialAcquisitionError> {
         let set = self
             .material_set(id)
             .await?
@@ -39,27 +49,64 @@ impl MaterialRepository {
         if set.member_count == 0 {
             return Err(MaterialAcquisitionError::Empty);
         }
-        Ok(personal
+        let owned = personal
             .material_acquisitions(AcquisitionOperation::Acquire { set_id: id.clone() })
-            .await?)
+            .await?;
+        if !owned.iter().any(|row| &row.set_id == id) {
+            return Err(MaterialAcquisitionError::NotAcquired);
+        }
+        Ok(AcquisitionReceipt { set, owned })
     }
 
-    pub async fn acquired_vocabulary_sets(
+    pub async fn export_acquisitions(&self, personal: &DatabaseService) -> Result<String, MaterialAcquisitionError> {
+        let rows = personal.material_acquisitions(AcquisitionOperation::List).await?;
+        Ok(encode_backup(&rows)?)
+    }
+
+    pub async fn restore_acquisitions(&self, personal: &DatabaseService, text: &str) -> Result<(), MaterialAcquisitionError> {
+        let set_ids = decode_backup(text)?;
+        if set_ids.is_empty() {
+            return Ok(());
+        }
+        let ids = set_ids.iter().map(MaterialSetId::as_str).collect::<Vec<_>>().join(",");
+        let sets: Vec<MaterialSet> = self.0.query(world::ACQUIRED_SETS, vec![json!(ids)]).await?;
+        if set_ids.iter().any(|id| !sets.iter().any(|set| &set.id == id)) {
+            return Err(MaterialAcquisitionError::Missing);
+        }
+        if sets.iter().any(|set| set.member_count == 0) {
+            return Err(MaterialAcquisitionError::Empty);
+        }
+        let operation = AcquisitionOperation::Merge { set_ids };
+        let rows = personal.material_acquisitions(operation.clone()).await?;
+        if !operation.retained(&rows) {
+            return Err(MaterialAcquisitionError::NotAcquired);
+        }
+        Ok(())
+    }
+
+    pub async fn acquired_sets(
         &self,
         personal: &DatabaseService,
     ) -> Result<Vec<MaterialSet>, MaterialAcquisitionError> {
         let owned = personal
             .material_acquisitions(AcquisitionOperation::List)
             .await?;
-        let ids = owned
-            .into_iter()
-            .map(|row| row.set_id)
-            .collect::<BTreeSet<_>>();
+        if owned.is_empty() {
+            return Ok(Vec::new());
+        }
+        let ids = owned.iter().map(|row| row.set_id.as_str()).collect::<Vec<_>>().join(",");
+        Ok(self.0.query(world::ACQUIRED_SETS, vec![json!(ids)]).await?)
+    }
+
+    pub async fn acquired_vocabulary_sets(
+        &self,
+        personal: &DatabaseService,
+    ) -> Result<Vec<MaterialSet>, MaterialAcquisitionError> {
         Ok(self
-            .material_sets()
+            .acquired_sets(personal)
             .await?
             .into_iter()
-            .filter(|set| set.kind == AcquisitionKind::Vocabulary && ids.contains(&set.id))
+            .filter(|set| set.kind == AcquisitionKind::Vocabulary)
             .collect())
     }
 
@@ -67,14 +114,14 @@ impl MaterialRepository {
         &self,
         personal: &DatabaseService,
         id: &MaterialSetId,
-    ) -> Result<Vec<i32>, MaterialAcquisitionError> {
+    ) -> Result<Vec<WordId>, MaterialAcquisitionError> {
         let set = self
             .acquired_vocabulary_sets(personal)
             .await?
             .into_iter()
             .find(|set| &set.id == id)
             .ok_or(MaterialAcquisitionError::Missing)?;
-        if set.member_count > 1000 {
+        if set.member_count as usize > MAX_WORDS {
             return Err(DbError::InvalidRequest(
                 "Collection exceeds the Practice snapshot limit".into(),
             )
@@ -87,7 +134,7 @@ impl MaterialRepository {
                     .material()
                     .map_err(|error| DbError::Decode(error.to_string()))?
                 {
-                    AcquirableMaterial::Vocabulary(word) => ids.push(word.as_i32()),
+                    AcquirableMaterial::Vocabulary(word) => ids.push(word),
                     _ => {
                         return Err(
                             DbError::Decode("Unexpected vocabulary membership".into()).into()
@@ -183,9 +230,7 @@ LIMIT ? OFFSET ?
     }
 
     pub async fn material_set(&self, id: &MaterialSetId) -> Result<Option<MaterialSet>, DbError> {
-        let query = world::sets_query(false);
-        let query = format!("SELECT * FROM ({query}) sets WHERE id = ?");
-        let mut rows: Vec<MaterialSet> = self.0.query(&query, vec![json!(id)]).await?;
+        let mut rows: Vec<MaterialSet> = self.0.query(world::MATERIAL_SET, vec![json!(id)]).await?;
         Ok(rows.pop())
     }
 
@@ -216,10 +261,33 @@ LIMIT ? OFFSET ?
         offset: u32,
         limit: u32,
     ) -> Result<Vec<MaterialPreview>, DbError> {
+        self.search_material_previews(id, "", offset, limit).await
+    }
+
+    pub async fn search_material_previews(
+        &self,
+        id: &MaterialSetId,
+        search: &str,
+        offset: u32,
+        limit: u32,
+    ) -> Result<Vec<MaterialPreview>, DbError> {
         validate_limit(limit)?;
-        self.0
-            .query(world::PREVIEW, vec![json!(id), json!(limit), json!(offset)])
-            .await
+        let search = search.trim();
+        if search.len() > 512 {
+            return Err(DbError::InvalidRequest("Material search is too long".into()));
+        }
+        let mut parameters = vec![json!(id)];
+        if !search.is_empty() {
+            parameters.push(json!(search));
+        }
+        parameters.extend([json!(limit), json!(offset)]);
+        let rows: Vec<MaterialPreview> = self.0
+            .query(&world::preview_query(!search.is_empty()), parameters)
+            .await?;
+        for row in &rows {
+            row.membership.material().map_err(|error| DbError::Decode(error.to_string()))?;
+        }
+        Ok(rows)
     }
 
     pub async fn pinyin_examples(&self, id: &PinyinItemId) -> Result<Vec<PinyinExample>, DbError> {

@@ -2,21 +2,11 @@ use zipeek_exercises::material::MaterialPlan;
 
 use super::ai_readiness::AiReadiness;
 use crate::platform::service_management::ServiceAvailability;
-use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::definition::ExternalService;
 use zipeek_exercises::practice_draft::{PracticeDraft, VocabularySource};
 
 use crate::word_sets;
 use crate::word_sets::UserWordSet;
-
-pub fn needs_local_tts(variants: &[ExerciseVariant]) -> bool {
-    variants.iter().any(|variant| {
-        matches!(
-            variant,
-            ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning
-        )
-    })
-}
 
 pub struct StartEligibility {
     pub can_start: bool,

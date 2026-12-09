@@ -19,7 +19,7 @@ fn record_step(
     session: &PracticeSession,
     step: &PracticeStep,
 ) -> Result<(), PracticeSessionError> {
-    let observation = PracticeObservation::from_step(&session.id, step)
+    let observation = PracticeObservation::from_step(session.id.as_str(), step)
         .map_err(ObservationStorageError::from)
         .map_err(ObservationFailure::new)?;
     storage::record(storage, &observation).map_err(ObservationFailure::new)?;

@@ -585,9 +585,27 @@ fn incremental_rounds_share_one_recognition_session_and_replay_idempotently() {
     let pending = repository
         .query(LearningQuery::PracticeRoundEvents {
             session_id: "incremental-session".into(),
+            event_ids: vec![first.id.0.clone(), second.id.0.clone()],
         })
         .unwrap();
     assert_eq!(pending.len(), 2);
+    let selected = repository.query(LearningQuery::PracticeRoundEvents {
+        session_id: "incremental-session".into(),
+        event_ids: vec![second.id.0.clone()],
+    }).unwrap();
+    assert_eq!(selected.len(), 1);
+    assert_eq!(selected[0]["event_id"], second.id.0.as_str());
+    assert_eq!(selected[0]["evidence"], second.encode().unwrap());
+    assert!(LearningQuery::PracticeRoundEvents {
+        session_id: "incremental-session".into(),
+        event_ids: vec![third.id.0.clone()],
+    }.plan().is_err());
+    for event_ids in [vec![], vec![first.id.0.clone(); 65], vec!["incremental-session/round/01".into()]] {
+        assert!(LearningQuery::PracticeRoundEvents {
+            session_id: "incremental-session".into(),
+            event_ids,
+        }.plan().is_err());
+    }
     let item_rows = repository
         .query(LearningQuery::RecognitionItems {
             as_of_ms: second.completed_at.utc_ms,
@@ -607,4 +625,34 @@ fn incremental_rounds_share_one_recognition_session_and_replay_idempotently() {
         })
         .unwrap();
     assert_eq!(item_rows[0]["acquired"], true);
+}
+
+#[test]
+fn word_set_replacement_rejects_unknown_dictionary_ids_before_mutation() {
+    use crate::word_sets::{ReplaceWordSets, UserWordSet};
+    let environment = Environment::new().unwrap();
+    let dictionary = environment.open(StorageLocation::InMemory).unwrap();
+    let dictionary = dictionary.connect().unwrap();
+    dictionary.execute("CREATE TABLE lexical_entries (id INTEGER PRIMARY KEY)", Parameters::None).unwrap();
+    dictionary.execute("INSERT INTO lexical_entries VALUES (1), (12)", Parameters::None).unwrap();
+    let personal = environment.open(StorageLocation::InMemory).unwrap();
+    let connection = personal.connect().unwrap();
+    let repository = NativeLearningRepository::new(&connection);
+    repository.initialize().unwrap();
+    let set = UserWordSet {
+        id: "0123456789abcdef0123456789abcdef".parse().unwrap(),
+        name: "Learner's review; SELECT 1".into(),
+        word_ids: vec![1, 12],
+    };
+    repository.replace_word_sets(&dictionary, ReplaceWordSets {
+        expected: None,
+        replacement: Some(vec![set.clone()]),
+    }).unwrap();
+    let mut invalid = set.clone();
+    invalid.word_ids.push(i32::MAX);
+    assert!(repository.replace_word_sets(&dictionary, ReplaceWordSets {
+        expected: Some(vec![set.clone()]),
+        replacement: Some(vec![invalid]),
+    }).is_err());
+    assert_eq!(repository.word_sets().unwrap(), Some(vec![set]));
 }

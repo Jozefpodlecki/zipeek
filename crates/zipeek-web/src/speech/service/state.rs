@@ -2,7 +2,7 @@ use std::cell::{Cell, RefCell};
 
 use futures::{channel::oneshot, future::AbortHandle};
 
-use super::{SpeechError, pronunciation::PronunciationSource};
+use super::{SpeechError, audio_index::Clip, pronunciation::PronunciationSource};
 use crate::shared::notifications::SpeechNotification;
 use crate::shared::notifications::SpeechNotifications;
 
@@ -20,6 +20,7 @@ pub struct SpeechState {
     pub(super) retry_after_ms: Cell<f64>,
     pub(super) recorded_retry_after_ms: Cell<f64>,
     pub(super) source: Cell<Option<PronunciationSource>>,
+    pub(super) recording_ranges: RefCell<Vec<Clip>>,
     request_id: Cell<PlaybackTicket>,
     preparation: RefCell<Option<AbortHandle>>,
     completion: RefCell<Option<oneshot::Sender<Result<(), SpeechError>>>>,
@@ -35,6 +36,7 @@ impl SpeechState {
             let _ = sender.send(Err(SpeechError::Cancelled));
         }
         self.source.set(None);
+        self.recording_ranges.borrow_mut().clear();
         let next = self.request_id.get().next();
         self.request_id.set(next);
         next

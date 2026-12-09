@@ -11,6 +11,8 @@ All web assets have one source root: `crates/zipeek-web/static/`. Trunk copies t
 
 Source-owned assets include `brand/`, `backgrounds/`, `landing/`, `courses/` and `practice/`. Generated domains include `vendor/`, `pedagogy-worker/`, `docs/`, `hanzi-strokes/`, `province-quest/`, dictionary bundle files and recorded audio. The archive's shared asset classification defaults to source-owned, excluding the explicit generated domains and generated file paths. Pack, extraction and installation use that same classification. Source-only directories present in the archive are restored transactionally; mixed directories are restored file by file to preserve generated files. An absent source directory is not removed merely because a checkpoint omitted it.
 
+`courses/world.svg` stays in this static distribution, including the native desktop staging copy. Courses loads it asynchronously through the browser capability adapter when its map is mounted; it is never a Rust include, encoded string or WASM data segment. The shared static-asset client resolves validated relative asset paths against the document deployment base and provides default browser HTTP caching and same-URL conditional revalidation on retry. Docs uses the same GET transport. The V28 SVG remains byte-for-byte unchanged. Parsing/attachment validation and lifecycle ownership are specified in [Courses world](../../learning-practice/courses/unified-world.md).
+
 The six original preset WebPs must be present in `static/backgrounds/`; `cargo make prepare-backgrounds` validates their format and updates the embedded first-paint image. Preserve the original assets rather than replacing them with a different palette.
 
 ## Commands (repository root)

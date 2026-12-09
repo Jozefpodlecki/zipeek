@@ -77,6 +77,10 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
         1,
         "Searching must not change the selected vocabulary source"
     );
+    driver.query_single("[aria-label='Paste from clipboard']").await?;
+    driver.click("[aria-label='Clear search']").await?;
+    zipeek_e2e::e2e_ensure_eq!(field.prop("value").await?.as_deref(), Some(""));
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[aria-label='Clear search']").await?.is_empty());
     Ok(())
 }
 

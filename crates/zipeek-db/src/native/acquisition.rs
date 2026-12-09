@@ -2,7 +2,7 @@ use thiserror::Error;
 use zipeek_core::material::MaterialAcquisition;
 
 use super::{Connection, DatabaseSession, Parameters};
-use crate::acquisition::{self, AcquisitionOperation};
+use crate::acquisition::{self, AcquisitionBatchError, AcquisitionOperation};
 
 #[derive(Debug, Error)]
 pub enum AcquisitionStorageError {
@@ -12,6 +12,8 @@ pub enum AcquisitionStorageError {
     InvalidIdentity,
     #[error("Material acquisition was not retained")]
     NotRetained,
+    #[error(transparent)]
+    Batch(#[from] AcquisitionBatchError),
 }
 
 pub struct NativeMaterialAcquisitions<'a>(&'a Connection);
@@ -25,23 +27,20 @@ impl<'a> NativeMaterialAcquisitions<'a> {
         &self,
         operation: AcquisitionOperation,
     ) -> Result<Vec<MaterialAcquisition>, AcquisitionStorageError> {
+        operation.validate()?;
         self.0.execute(acquisition::INITIALIZE, Parameters::None)?;
-        if let Some(id) = operation.requested_set() {
+        if !operation.requested_sets().is_empty() {
             let mut transaction = DatabaseSession::new(self.0).transaction()?;
-            self.0.execute(
-                acquisition::ACQUIRE,
-                Parameters::Positional(&[&id.as_str()]),
-            )?;
-            if !self.read()?.iter().any(|row| &row.set_id == id) {
+            for id in operation.requested_sets() {
+                self.0.execute(acquisition::ACQUIRE, Parameters::Positional(&[&id.as_str()]))?;
+            }
+            if !operation.retained(&self.read()?) {
                 return Err(AcquisitionStorageError::NotRetained);
             }
             transaction.commit()?;
         }
         let rows = self.read()?;
-        if operation
-            .requested_set()
-            .is_some_and(|id| !rows.iter().any(|row| &row.set_id == id))
-        {
+        if !operation.retained(&rows) {
             return Err(AcquisitionStorageError::NotRetained);
         }
         Ok(rows)
@@ -98,6 +97,20 @@ mod tests {
                 .copied(),
             Some(0)
         );
+        Ok(())
+    }
+
+    #[test]
+    fn merge_acquisitions_is_additive_and_idempotent() -> Result<(), Box<dyn std::error::Error>> {
+        let database = super::super::GeneratorDatabase::open()?;
+        let store = NativeMaterialAcquisitions::new(database.connection());
+        store.execute(AcquisitionOperation::Acquire { set_id: "original".parse()? })?;
+        let operation = AcquisitionOperation::Merge { set_ids: vec!["grammar".parse()?, "pinyin".parse()?] };
+        let merged = store.execute(operation.clone())?;
+        assert_eq!(merged.len(), 3);
+        assert_eq!(store.execute(operation)?, merged);
+        assert!(store.execute(AcquisitionOperation::Merge { set_ids: vec!["duplicate".parse()?, "duplicate".parse()?] }).is_err());
+        assert_eq!(store.execute(AcquisitionOperation::List)?, merged);
         Ok(())
     }
 

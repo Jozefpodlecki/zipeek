@@ -4,7 +4,6 @@ use crate::platform::ai::AiRuntime;
 use crate::practice::{PracticeProfilesStore, PracticeSessionStore};
 use crate::settings::{PreferencesService, PreferencesStore};
 use crate::shared::notifications::AppNotifications;
-use crate::word_sets::WordSetRepository;
 use zipeek_browser::local_speech::configure_origin;
 use zipeek_services::{AppServices, RuntimeKind, ServiceFactory};
 
@@ -20,8 +19,10 @@ use thiserror::Error;
 use wasm_bindgen::JsCast;
 use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
+use zipeek_browser::http::BrowserHttpClient;
+use zipeek_browser::static_assets::StaticAssetClient;
 use zipeek_db::wasm::{
-    BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
+    BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
 };
 
 use crate::speech;
@@ -34,6 +35,7 @@ pub struct AppEnvironment {
     pub window: Window,
     pub document: Document,
     pub browser_document: BrowserDocument,
+    pub static_assets: StaticAssetClient,
     pub document_service: DocumentService,
     pub storage_session: Option<AppStorageSession>,
     pub storage_generation: Option<StorageGeneration>,
@@ -42,7 +44,6 @@ pub struct AppEnvironment {
     pub(super) appearance_manager: AppearanceManager,
     pub local_storage: Storage,
     pub(super) preferences: PreferencesService,
-    pub(super) word_sets: WordSetRepository,
     pub navigator: Navigator,
     pub(super) performance_clock: PerformanceClock,
     pub services: AppServices,
@@ -117,11 +118,11 @@ impl AppEnvironment {
         );
 
         let browser_document = BrowserDocument::new(document.clone())?;
-        let base = document
-            .base_uri()
-            .map_err(|_| DocumentError::MissingBase)?
-            .ok_or(DocumentError::MissingBase)?;
-        let document_service = DocumentService::new(&base)?;
+        let static_assets = StaticAssetClient::new(
+            BrowserHttpClient::new(window.clone()),
+            browser_document.clone(),
+        );
+        let document_service = DocumentService::new(static_assets.clone())?;
         let local_storage = window
             .local_storage()
             .map_err(|error| AppEnvironmentError::NoStorage(format!("{error:?}")))?
@@ -157,24 +158,12 @@ impl AppEnvironment {
         let theme_manager = ThemeManager::new(browser_document.clone(), preferences.clone());
         let appearance_manager = AppearanceManager::new(browser_document.clone());
 
-        let word_set_locks = if window.is_secure_context() {
-            LockManager::from_navigator(&navigator).map(BrowserLockService::new)
-        } else {
-            Err(BrowserLockError::Unavailable)
-        };
-        let word_sets = WordSetRepository::new(
-            local_storage.clone(),
-            word_set_locks,
-            services.database(),
-            preferences.clone(),
-            notifications.clone(),
-        );
-
         Ok(Self {
             root,
             window,
             document,
             browser_document,
+            static_assets,
             document_service,
             storage_session,
             storage_generation,
@@ -183,7 +172,6 @@ impl AppEnvironment {
             appearance_manager,
             local_storage,
             preferences,
-            word_sets,
             navigator,
             performance_clock,
             services,

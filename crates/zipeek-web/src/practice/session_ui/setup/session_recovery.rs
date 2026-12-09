@@ -53,7 +53,7 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                         {if let Some(session) = &props.session {
                             html! {
                                 <Link<Route>
-                                    to={Route::LocalPracticeSession { id: session.id.clone() }}
+                                    to={Route::LocalPracticeSession { id: session.id.to_string() }}
                                     classes="inline-flex size-11 items-center justify-center rounded-xl bg-brand-action text-white transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
                                 >
                                     <span title={if session.is_completed() { "Recover results" } else { "Resume practice" }} class="grid size-full place-items-center">

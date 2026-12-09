@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 pub const PAGE_SIZE: usize = 100;
+pub const PRACTICE_ROUND_BATCH_SIZE: usize = 64;
 use super::analysis::{EvidenceRevision, evidence_plan, manifest_plan};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -51,6 +52,7 @@ use super::history_query::{history_calendar_sql, history_page_sql};
 pub enum LearningQuery {
     PracticeRoundEvents {
         session_id: String,
+        event_ids: Vec<String>,
     },
     MaterialProgressState,
     MaterialProgressRows,
@@ -148,13 +150,24 @@ impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
         use super::material_progress as progress;
         match self {
-            Self::PracticeRoundEvents { session_id } => {
-                if session_id.is_empty() || session_id.len() > 160 {
-                    return Err("Invalid Practice session identity".into());
+            Self::PracticeRoundEvents { session_id, event_ids } => {
+                let prefix = format!("{session_id}/round/");
+                if session_id.is_empty() || session_id.len() > 160
+                    || event_ids.is_empty() || event_ids.len() > PRACTICE_ROUND_BATCH_SIZE
+                    || event_ids.iter().any(|id| {
+                        id.len() > 160 || id.strip_prefix(prefix.as_str()).is_none_or(|ordinal| {
+                            !ordinal.parse::<u64>().is_ok_and(|value| value.to_string() == ordinal)
+                        })
+                    })
+                {
+                    return Err("Invalid Practice round acknowledgement request".into());
                 }
+                let placeholders = vec!["?"; event_ids.len()].join(",");
+                let mut parameters = vec![json!(session_id)];
+                parameters.extend(event_ids.iter().map(|id| json!(id)));
                 return Ok(QueryPlan {
-                    sql: "SELECT event_id FROM learning_events WHERE event_id >= ? AND event_id < ? AND kind='practice' AND practice_session_id = ? ORDER BY event_id".into(),
-                    parameters: vec![json!(format!("{session_id}/round/")), json!(format!("{session_id}/round0")), json!(session_id)],
+                    sql: format!("SELECT event_id, evidence_json AS evidence FROM learning_events WHERE practice_session_id = ? AND kind='practice' AND event_id IN ({placeholders}) ORDER BY event_id"),
+                    parameters,
                 });
             }
             Self::MaterialProgressState => return Ok(QueryPlan { sql: progress::STATE.into(), parameters: vec![] }),

@@ -31,8 +31,6 @@ pub enum RecallReviewError {
     InsufficientWords { minimum: usize, available: usize },
     #[error("Recall review supports Multiple Choice and dictionary-based Matching")]
     UnsupportedExercise,
-    #[error("Current review vocabulary is unavailable")]
-    Unavailable,
 }
 
 #[derive(Clone)]
@@ -56,7 +54,7 @@ impl RecallReviewSource {
         read_saved_checked(&self.storage).map_err(RecallReviewError::Exclusions)
     }
 
-    pub async fn snapshot(&self) -> Result<Vec<i32>, RecallReviewError> {
+    pub async fn snapshot(&self) -> Result<Vec<WordId>, RecallReviewError> {
         self.require_consent()?;
         let analysis = current_analysis(&self.history).await?;
         self.require_consent()?;
@@ -88,7 +86,6 @@ impl RecallReviewSource {
             .into_iter()
             .filter(|id| still_review.contains(id) && !excluded.contains(id))
             .take(MAX_WORDS)
-            .map(WordId::as_i32)
             .collect();
         if ids.len() < MIN_PRACTICE_WORDS {
             return Err(RecallReviewError::InsufficientWords {

@@ -1,4 +1,6 @@
-use super::SentenceSnapshot;
+use super::{PracticeSessionId, SentenceSnapshot, SessionVocabulary};
+use super::evidence::SessionEvidenceState;
+use zipeek_exercises::character_hunt::Difficulty as HuntDifficulty;
 use crate::practice::generated::GenerationFailure;
 use crate::practice::grammar_selection::GrammarSelection;
 use crate::practice::options::{
@@ -113,7 +115,9 @@ pub struct ConversationPracticeConfiguration(
 pub struct SpeakingConfiguration(pub AuthoredOptions);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CharacterHuntConfiguration;
+pub struct CharacterHuntConfiguration {
+    pub difficulty: HuntDifficulty,
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WordMosaicsConfiguration(pub MosaicOptions);
@@ -209,7 +213,7 @@ impl ExerciseConfiguration {
                 Self::SentenceTranslation(SentenceTranslationConfiguration::default())
             }
             "speaking" => Self::Speaking(SpeakingConfiguration::default()),
-            "character-hunt" => Self::CharacterHunt(CharacterHuntConfiguration),
+            "character-hunt" => Self::CharacterHunt(CharacterHuntConfiguration::default()),
             "word-mosaics" => Self::WordMosaics(WordMosaicsConfiguration::default()),
             "fill-blank" => Self::FillBlank(FillBlankConfiguration::default()),
             "audio-dictation" => Self::AudioDictation(AudioDictationConfiguration::default()),
@@ -266,10 +270,10 @@ impl SessionMode {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PracticeSession {
-    pub id: String,
+    pub id: PracticeSessionId,
     pub revision: u64,
     pub current: usize,
-    pub vocabulary: BTreeMap<String, String>,
+    pub vocabulary: SessionVocabulary,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sentences: Option<SentenceSnapshot>,
     pub exercise_configurations: BTreeMap<String, ExerciseConfiguration>,
@@ -283,6 +287,8 @@ pub struct PracticeSession {
     pub matching_mistake_tolerance: u8,
     pub recognition_policy: RecognitionPolicy,
     pub evidence_submission: EvidenceSubmission,
+    #[serde(default, skip_serializing_if = "SessionEvidenceState::is_pending")]
+    pub(super) evidence: SessionEvidenceState,
 
     pub completed_at: Option<DateTime<Utc>>,
     pub steps: Vec<PracticeStep>,
@@ -308,6 +314,10 @@ pub enum PracticeSessionError {
     AlreadyFinished,
     #[error("An unfinished Practice session already exists")]
     ExistingSession,
+    #[error("Previously recorded Practice evidence conflicts with the saved round")]
+    ConflictingEvidence,
+    #[error("Learning history is disabled; enable it to submit previously captured evidence")]
+    RecordingDisabled,
     #[error("Invalid Practice exercise result")]
     InvalidResult,
     #[error("Stale Practice generation response")]

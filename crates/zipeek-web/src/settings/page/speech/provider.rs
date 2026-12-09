@@ -1,8 +1,5 @@
-use std::{cell::Cell, rc::Rc};
-
 use crate::settings::use_preferences_service;
-use crate::speech::{RecordedAudioStatus, SttProvider, TtsProvider, use_speech_service};
-use wasm_bindgen_futures::spawn_local;
+use crate::speech::{SttProvider, TtsProvider};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -40,73 +37,6 @@ fn provider_card(
             <Icon data={icon} width="28px" height="28px" />
             {label}
         </button>
-    }
-}
-
-#[derive(Clone, PartialEq, Eq)]
-enum AssetCheck {
-    Unchecked,
-    Checking,
-    Complete(Result<RecordedAudioStatus, String>),
-}
-
-#[function_component(RecordedAssets)]
-fn recorded_assets() -> Html {
-    let speech = use_speech_service();
-    let status = use_state(|| AssetCheck::Unchecked);
-    let live = use_mut_ref(|| Rc::new(Cell::new(true)));
-    let pending = use_mut_ref(|| Rc::new(Cell::new(false)));
-    {
-        let live = live.borrow().clone();
-        use_effect_with((), move |_| move || live.set(false));
-    }
-    let check = {
-        let status = status.clone();
-        let live = live.borrow().clone();
-        let pending = pending.borrow().clone();
-        Callback::from(move |_: MouseEvent| {
-            if pending.replace(true) {
-                return;
-            }
-            status.set(AssetCheck::Checking);
-            let speech = speech.clone();
-            let status = status.clone();
-            let live = live.clone();
-            let pending = pending.clone();
-            spawn_local(async move {
-                let result = speech.recorded_audio_status().await;
-                pending.set(false);
-                if live.get() {
-                    status.set(AssetCheck::Complete(result));
-                }
-            });
-        })
-    };
-    html! {
-        <div class="space-y-2 rounded-xl border border-line p-4 text-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="font-semibold">{"Recorded audio assets"}</h3>
-                <button type="button" data-recorded-audio-check="" onclick={check}
-                    disabled={*status == AssetCheck::Checking}
-                    class="rounded-lg border border-line px-3 py-2 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent">
-                    {"Check assets"}
-                </button>
-            </div>
-            <div data-recorded-audio-status="" aria-live="polite" class="text-muted">
-                {match &*status {
-                    AssetCheck::Unchecked => html! {<p>{"Not checked. Checking downloads and validates the shared audio archive."}</p>},
-                    AssetCheck::Checking => html! {<p>{"Checking audio index and archive…"}</p>},
-                    AssetCheck::Complete(Ok(info)) => html! {
-                        <div class="space-y-1">
-                            <p>{format!("Available · {} word recordings · {} syllable recordings", info.words, info.syllables)}</p>
-                            <p>{format!("{:.1} MiB · revision {}", info.byte_length as f64 / 1_048_576.0, info.revision)}</p>
-                        </div>
-                    },
-                    AssetCheck::Complete(Err(error)) => html! {<p>{format!("Audio assets unavailable: {error}")}</p>},
-                }}
-            </div>
-            <p class="text-muted">{"Install optional assets in the source checkout with "}<code>{"cargo make audio-install"}</code>{" and rebuild or redeploy."}</p>
-        </div>
     }
 }
 
@@ -159,7 +89,6 @@ pub fn speech_provider() -> Html {
                     })}
                 </div>
             </fieldset>
-            if snapshot.tts_provider == TtsProvider::Recorded { <RecordedAssets /> }
             <fieldset class="space-y-2" aria-label="Speech recognition">
                 <legend class="font-semibold">{"Speech recognition"}</legend>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

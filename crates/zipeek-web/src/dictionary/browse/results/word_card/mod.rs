@@ -7,12 +7,14 @@ use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_core::WordId;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseWordCardProps {
     pub word: DictionaryEntrySummary,
     pub included: Option<bool>,
-    pub on_toggle: Callback<i32>,
+    pub on_toggle: Callback<(WordId, bool)>,
+    pub busy: bool,
 }
 
 #[function_component(BrowseWordCard)]
@@ -49,7 +51,8 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
         .unwrap_or_default();
     let toggle_button = if let Some(included) = props.included {
         let on_toggle = props.on_toggle.clone();
-        let on_toggle_saved_word = Callback::from(move |_| on_toggle.emit(id));
+        let word_id = word.id;
+        let on_toggle_saved_word = Callback::from(move |_| on_toggle.emit((word_id, !included)));
         let label = if included {
             "Remove from Word Set"
         } else {
@@ -63,6 +66,7 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
                 title={label}
                 aria-pressed={included.to_string()}
                 class="grid size-10 shrink-0 place-items-center rounded-lg text-accent hover:text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                disabled={props.busy}
                 onclick={on_toggle_saved_word}
             >
                 <Icon

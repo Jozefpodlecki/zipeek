@@ -1,6 +1,7 @@
 use super::WordRowError;
 use thiserror::Error;
 use zipeek_db::dictionary::DictionarySchemaError;
+use zipeek_db::word_sets::MemberCheckError;
 use zipeek_db::wasm::{BaseBundleError, DbError as BrowserDbError};
 use zipeek_services::ServiceError;
 
@@ -29,6 +30,8 @@ pub enum DbError {
         #[source]
         source: WordRowError,
     },
+    #[error(transparent)]
+    WordSetMembership(#[from] MemberCheckError),
     #[error("Invalid dictionary request: {0}")]
     InvalidRequest(String),
     #[error("Cannot decode dictionary response: {0}")]

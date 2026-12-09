@@ -3,9 +3,10 @@ use std::rc::Rc;
 use web_sys::Document;
 use zipeek_db::{
     dictionary::{DictionarySchema, DictionarySchemaError},
-    wasm::{BaseBundle, DuckDb},
+    wasm::{BaseBundle, DuckDb, PersonalLearningHistory},
+    word_sets::{ReplaceWordSets, UserWordSet, member_checks},
 };
-use zipeek_services::{RuntimeKind, database::DatabaseService};
+use zipeek_services::{RuntimeKind, ServiceError, database::DatabaseService};
 
 use super::DbError;
 
@@ -107,6 +108,26 @@ impl Database {
             return Err(DbError::SearchUnavailable(
                 "Dictionary search returned an invalid score".into(),
             ));
+        }
+        Ok(())
+    }
+
+    pub async fn validate_word_set_members(&self, sets: &[UserWordSet]) -> Result<(), DbError> {
+        for check in member_checks(sets).map_err(DbError::InvalidRequest)? {
+            let statement = check.statement();
+            let rows = self.query(statement.sql, statement.parameters).await?;
+            check.verify(rows)?;
+        }
+        Ok(())
+    }
+
+    pub async fn replace_word_sets(&self, personal: &DatabaseService, change: ReplaceWordSets) -> Result<(), DbError> {
+        match &self.handle {
+            DatabaseHandle::Browser(dictionary) => {
+                let personal = personal.personal_database().map_err(ServiceError::from)?;
+                PersonalLearningHistory::new(personal).replace_word_sets(dictionary, change).await?;
+            }
+            DatabaseHandle::Native(native) => native.replace_native_word_sets(change).await?,
         }
         Ok(())
     }

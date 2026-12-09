@@ -1,10 +1,11 @@
-mod character_sets;
+mod acquisition_backup;
+mod collections;
 mod drawer;
 mod excluded_words;
 mod hsk;
 
 use self::{
-    character_sets::ProfileCharacterSets, drawer::DrawerPreferences, excluded_words::ExcludedWords,
+    acquisition_backup::AcquisitionBackupPanel, collections::AcquiredCollections, drawer::DrawerPreferences, excluded_words::ExcludedWords,
     hsk::HskSettings,
 };
 use crate::dictionary::WordSetsBackupPage;
@@ -13,11 +14,15 @@ use crate::word_sets::WordSetsPage;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, HtmlElement, KeyboardEvent};
 use yew::prelude::*;
+use zipeek_core::material::AcquisitionKind;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ProfileTab {
     WordSets,
     CharacterSets,
+    RadicalSets,
+    GrammarSets,
+    PinyinSets,
     SentenceSets,
     ExcludedWords,
     Hsk,
@@ -26,9 +31,12 @@ enum ProfileTab {
 }
 
 impl ProfileTab {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 10] = [
         Self::WordSets,
         Self::CharacterSets,
+        Self::RadicalSets,
+        Self::GrammarSets,
+        Self::PinyinSets,
         Self::SentenceSets,
         Self::ExcludedWords,
         Self::Hsk,
@@ -40,7 +48,10 @@ impl ProfileTab {
         match self {
             Self::WordSets => "Word Sets",
             Self::Backup => "Backup & Restore",
-            Self::CharacterSets => "Character Sets",
+            Self::CharacterSets => "Hanzi Sets",
+            Self::RadicalSets => "Radical Sets",
+            Self::GrammarSets => "Grammar Sets",
+            Self::PinyinSets => "Pinyin Sets",
             Self::SentenceSets => "Sentence Sets",
             Self::ExcludedWords => "Excluded Words",
             Self::Hsk => "HSK",
@@ -53,6 +64,9 @@ impl ProfileTab {
             Self::WordSets => "word-sets",
             Self::Backup => "backup",
             Self::CharacterSets => "character-sets",
+            Self::RadicalSets => "radical-sets",
+            Self::GrammarSets => "grammar-sets",
+            Self::PinyinSets => "pinyin-sets",
             Self::SentenceSets => "sentence-sets",
             Self::ExcludedWords => "excluded-words",
             Self::Hsk => "hsk",
@@ -65,6 +79,9 @@ impl ProfileTab {
             Self::WordSets => "profile-tab-word-sets",
             Self::Backup => "profile-tab-backup",
             Self::CharacterSets => "profile-tab-character-sets",
+            Self::RadicalSets => "profile-tab-radical-sets",
+            Self::GrammarSets => "profile-tab-grammar-sets",
+            Self::PinyinSets => "profile-tab-pinyin-sets",
             Self::SentenceSets => "profile-tab-sentence-sets",
             Self::ExcludedWords => "profile-tab-excluded-words",
             Self::Hsk => "profile-tab-hsk",
@@ -72,28 +89,14 @@ impl ProfileTab {
         }
     }
 
-    const fn next(self) -> Self {
-        match self {
-            Self::WordSets => Self::CharacterSets,
-            Self::CharacterSets => Self::SentenceSets,
-            Self::SentenceSets => Self::ExcludedWords,
-            Self::ExcludedWords => Self::Hsk,
-            Self::Hsk => Self::Drawer,
-            Self::Drawer => Self::Backup,
-            Self::Backup => Self::WordSets,
-        }
+    fn next(self) -> Self {
+        let index = Self::ALL.iter().position(|tab| *tab == self).unwrap_or_default();
+        Self::ALL[(index + 1) % Self::ALL.len()]
     }
 
-    const fn previous(self) -> Self {
-        match self {
-            Self::WordSets => Self::Backup,
-            Self::Backup => Self::Drawer,
-            Self::CharacterSets => Self::WordSets,
-            Self::ExcludedWords => Self::SentenceSets,
-            Self::SentenceSets => Self::CharacterSets,
-            Self::Hsk => Self::ExcludedWords,
-            Self::Drawer => Self::Hsk,
-        }
+    fn previous(self) -> Self {
+        let index = Self::ALL.iter().position(|tab| *tab == self).unwrap_or_default();
+        Self::ALL[(index + Self::ALL.len() - 1) % Self::ALL.len()]
     }
 }
 
@@ -205,7 +208,7 @@ pub fn profile_page() -> Html {
             <div
                 role="tablist"
                 aria-label="Profile settings"
-                class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:grid-cols-3 lg:grid-cols-7"
+                class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-10"
             >
                 {for ProfileTab::ALL.into_iter().map(|item| html! {
                     <ProfileTabButton
@@ -223,9 +226,17 @@ pub fn profile_page() -> Html {
                 tabindex="0"
             >
                 {match *tab {
-                    ProfileTab::WordSets => html! { <WordSetsPage /> },
-                    ProfileTab::Backup => html! { <WordSetsBackupPage /> },
-                    ProfileTab::CharacterSets => html! { <ProfileCharacterSets /> },
+                    ProfileTab::WordSets => html! {
+                        <div class="space-y-5">
+                            <AcquiredCollections key="vocabulary" kind={AcquisitionKind::Vocabulary} />
+                            <WordSetsPage />
+                        </div>
+                    },
+                    ProfileTab::Backup => html! { <div class="space-y-5"><AcquisitionBackupPanel /><WordSetsBackupPage /></div> },
+                    ProfileTab::CharacterSets => html! { <AcquiredCollections key="character" kind={AcquisitionKind::Character} /> },
+                    ProfileTab::RadicalSets => html! { <AcquiredCollections key="radical" kind={AcquisitionKind::Radical} /> },
+                    ProfileTab::GrammarSets => html! { <AcquiredCollections key="grammar" kind={AcquisitionKind::Grammar} /> },
+                    ProfileTab::PinyinSets => html! { <AcquiredCollections key="pinyin" kind={AcquisitionKind::Pinyin} /> },
                     ProfileTab::SentenceSets => html! { <SentenceSetsPage /> },
                     ProfileTab::ExcludedWords => html! { <ExcludedWords /> },
                     ProfileTab::Hsk => html! { <HskSettings /> },

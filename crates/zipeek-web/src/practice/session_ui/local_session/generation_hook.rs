@@ -2,7 +2,7 @@ use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_image;
 use crate::settings::use_preferences_service;
 use futures::future::{AbortHandle, Abortable};
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -93,11 +93,7 @@ pub fn use_exercise_generation(
                         let image = image.clone();
                         let ai_service = ai_service.clone();
                         let preferences = preferences.clone();
-                        let vocabulary = started
-                            .vocabulary
-                            .iter()
-                            .map(|(key, value)| (key.clone(), value.clone()))
-                            .collect::<HashMap<_, _>>();
+                        let vocabulary = started.vocabulary.query();
                         let mounted = mounted.clone();
                         let active_session_id = active_session_id.clone();
                         let generation_epoch = generation_epoch.clone();
@@ -124,13 +120,13 @@ pub fn use_exercise_generation(
                                 return None;
                             }
                             match saved_result {
-                                Ok(()) => state.dispatch(SessionAction::Applied {
+                                Ok(persisted) => state.dispatch(SessionAction::Applied {
                                     identity: start_identity,
-                                    result: Ok(started.clone()),
+                                    result: Ok(persisted),
                                 }),
                                 Err(error) => {
                                     let result = if error == PracticeSessionError::OutOfDate {
-                                        store.load(&started.id)
+                                        store.load(started.id.as_str())
                                     } else {
                                         Err(error)
                                     };
@@ -244,7 +240,7 @@ pub fn use_exercise_generation(
                             let store = store.clone();
                             let result = generation::reconcile_generation(
                                 &store,
-                                &started.id,
+                                started.id.as_str(),
                                 &step_id,
                                 attempt,
                                 result,
@@ -260,7 +256,7 @@ pub fn use_exercise_generation(
                                 match Abortable::new(operation, registration).await {
                                     Ok(Some(action)) => Ok(Some(action)),
                                     Ok(None) | Err(_) => {
-                                        let recovered = recovery_store.update(&recovery_id, |current| {
+                                        let recovered = recovery_store.update(recovery_id.as_str(), |current| {
                                             Ok(current.recover_interrupted_generation())
                                         }).await;
                                         if let Err(error) = recovered

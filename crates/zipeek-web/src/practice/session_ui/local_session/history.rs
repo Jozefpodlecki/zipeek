@@ -5,17 +5,15 @@ use zipeek_services::database::DatabaseService;
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
-use web_sys::Storage;
 use yew::prelude::*;
 
 use super::state::SessionState;
-use crate::practice::history::{CompletionDisposition, finalize_completed, flush_saved};
+use crate::practice::history::CompletionDisposition;
 
 #[hook]
 pub fn use_history_finalization(
     session: UseReducerHandle<SessionState>,
     retry: u32,
-    storage: Storage,
     database: DatabaseService,
     store: PracticeSessionStore,
 ) -> UseStateHandle<Option<Result<CompletionDisposition, String>>> {
@@ -42,10 +40,10 @@ pub fn use_history_finalization(
                     let active_for_result = active.clone();
                     spawn_local(async move {
                         let outcome = if completed {
-                            finalize_completed(storage, database, saved, &store, &notifications)
-                                .await
+                            store.finalize_history(&saved, database, &notifications)
+                                .await.map_err(|error| error.to_string())
                         } else {
-                            flush_saved(storage, database, &saved.id, &store, &notifications)
+                            store.flush_history(saved.id.as_str(), database, &notifications)
                                 .await
                                 .map_err(|error| error.to_string())
                         };

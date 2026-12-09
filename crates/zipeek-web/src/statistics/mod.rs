@@ -13,5 +13,5 @@ pub use learning_time::{LearningClock, LearningTimeError};
 pub use progress_reset::wipe_progress;
 
 pub use analysis::{
-    AnalysisError, AnalysisState, PedagogyAnalysisProvider, current_analysis, use_pedagogy_analysis,
+    AnalysisError, AnalysisState, PedagogyAnalysisProvider, current_analysis, use_pedagogy_analysis, use_material_progress,
 };

@@ -1,12 +1,12 @@
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
 
-use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::app::{Route, use_required_navigator};
 use crate::practice::PracticeSession;
-use crate::practice::session_controller::use_session_controller;
+use crate::practice::session_controller::{SessionLaunchError, use_session_replayer};
+use crate::practice::session_store::PracticeSessionId;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReplayState {
@@ -16,68 +16,114 @@ pub enum ReplayState {
     Failed,
 }
 
+#[derive(Clone)]
+struct ReplayTicket(Rc<PracticeSession>);
+
+impl PartialEq for ReplayTicket {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+#[derive(Default)]
+enum ReplayLifecycle {
+    #[default]
+    Ready,
+    Launching(ReplayTicket),
+    Failed,
+    Succeeded,
+}
+
+enum ReplayAction {
+    Start(ReplayTicket),
+    Finished(ReplayTicket, Result<PracticeSessionId, SessionLaunchError>),
+}
+
+impl Reducible for ReplayLifecycle {
+    type Action = ReplayAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let next = match action {
+            ReplayAction::Start(ticket) if matches!(&*self, Self::Ready | Self::Failed) => {
+                Self::Launching(ticket)
+            }
+            ReplayAction::Finished(ticket, result)
+                if matches!(&*self, Self::Launching(current) if *current == ticket) =>
+            {
+                if result.is_ok() {
+                    Self::Succeeded
+                } else {
+                    Self::Failed
+                }
+            }
+            _ => return self,
+        };
+        Rc::new(next)
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct ReplayControl {
-    pub state: ReplayState,
-    pub on_replay: Callback<MouseEvent>,
+    state: ReplayState,
+    command: Callback<()>,
+}
+
+impl ReplayControl {
+    pub fn state(&self) -> ReplayState {
+        self.state
+    }
+
+    pub fn replay(&self) {
+        self.command.emit(());
+    }
 }
 
 #[hook]
 pub fn use_replay(saved: Option<Rc<PracticeSession>>, history_ready: bool) -> ReplayControl {
-    let controller = use_session_controller();
+    let replayer = use_session_replayer();
     let navigator = use_required_navigator();
-    let state = use_state_eq(|| ReplayState::Ready);
-    let pending = use_mut_ref(|| None::<AbortHandle>);
+    let lifecycle = use_reducer(ReplayLifecycle::default);
+    let pending = match &*lifecycle {
+        ReplayLifecycle::Launching(ticket) => Some(ticket.clone()),
+        _ => None,
+    };
     {
-        let pending = pending.clone();
-        use_effect_with((), move |_| {
-            move || {
-                if let Some(handle) = pending.borrow_mut().take() {
-                    handle.abort();
-                }
+        let lifecycle = lifecycle.clone();
+        use_effect_with(pending, move |pending| {
+            let active = Rc::new(Cell::new(true));
+            if let Some(ticket) = (*pending).clone() {
+                let active = active.clone();
+                spawn_local(async move {
+                    let result = replayer.replay(&ticket.0).await;
+                    if !active.get() {
+                        return;
+                    }
+                    let id = result.as_ref().ok().cloned();
+                    if let Err(error) = &result {
+                        log::warn!("Practice replay failed: {error}");
+                    }
+                    lifecycle.dispatch(ReplayAction::Finished(ticket, result));
+                    if let Some(id) = id {
+                        navigator.replace(&Route::LocalPracticeSession { id: id.into() });
+                    }
+                });
             }
+            move || active.set(false)
         });
     }
     let available = history_ready && saved.as_ref().is_some_and(|session| session.is_completed());
-    let on_replay = {
-        let pending = pending.clone();
-        let state = state.clone();
-        Callback::from(move |_: MouseEvent| {
-            if !available || pending.borrow().is_some() {
-                return;
-            }
-            let Some(saved) = saved.clone() else {
-                return;
-            };
-            let (handle, registration) = AbortHandle::new_pair();
-            *pending.borrow_mut() = Some(handle);
-            state.set(ReplayState::Launching);
-            let controller = controller.clone();
-            let navigator = navigator.clone();
-            let pending = pending.clone();
-            let state = state.clone();
-            spawn_local(async move {
-                let outcome = Abortable::new(controller.replay(&saved), registration).await;
-                if pending.borrow_mut().take().is_none() {
-                    return;
-                }
-                match outcome {
-                    Ok(Ok(id)) => navigator.replace(&Route::LocalPracticeSession { id }),
-                    Ok(Err(error)) => {
-                        log::warn!("Practice replay failed: {error}");
-                        state.set(ReplayState::Failed);
-                    }
-                    Err(_) => state.set(ReplayState::Ready),
-                }
-            });
-        })
+    let state = match &*lifecycle {
+        ReplayLifecycle::Launching(_) | ReplayLifecycle::Succeeded => ReplayState::Launching,
+        _ if !available => ReplayState::Unavailable,
+        ReplayLifecycle::Ready => ReplayState::Ready,
+        ReplayLifecycle::Failed => ReplayState::Failed,
     };
-    ReplayControl {
-        state: if available {
-            *state
-        } else {
-            ReplayState::Unavailable
-        },
-        on_replay,
-    }
+    let command = Callback::from(move |()| {
+        if available {
+            if let Some(saved) = saved.clone() {
+                lifecycle.dispatch(ReplayAction::Start(ReplayTicket(saved)));
+            }
+        }
+    });
+    ReplayControl { state, command }
 }

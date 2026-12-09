@@ -28,7 +28,7 @@ pub async fn retry_generation(
     let expected = session.clone();
     let step_id = expected_step_id.to_owned();
     store
-        .update(&session.id, move |current| {
+        .update(session.id.as_str(), move |current| {
             if !same_step(&expected, current, &step_id) {
                 return Ok(false);
             }
@@ -46,7 +46,7 @@ pub async fn regenerate_image(
     let expected = session.clone();
     let step_id = expected_step_id.to_owned();
     store
-        .update(&session.id, move |current| {
+        .update(session.id.as_str(), move |current| {
             if !same_step(&expected, current, &step_id) {
                 return Ok(false);
             }
@@ -65,7 +65,7 @@ pub async fn complete_step(
     let expected = session.clone();
     let step_id = expected_step_id.to_owned();
     store
-        .update_progress(&session.id, move |current| {
+        .update_progress(session.id.as_str(), move |current| {
             if !same_step(&expected, current, &step_id) {
                 return Ok(false);
             }
@@ -86,8 +86,8 @@ pub async fn finish_endless(
 ) -> Result<PracticeSession, PracticeSessionError> {
     let expected = session.clone();
     store
-        .update_progress(&session.id, move |current| {
-            if *current != expected {
+        .update_progress(session.id.as_str(), move |current| {
+            if !current.same_progress_as(&expected) {
                 return Ok(false);
             }
             current.finish_endless()?;

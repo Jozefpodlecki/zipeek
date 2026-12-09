@@ -1,9 +1,11 @@
-use std::future::Future;
+use std::{fmt, future::Future};
 use zipeek_services::message as service_message;
 
 use thiserror::Error;
 use web_sys::Storage;
 use zipeek_db::word_sets::{ReplaceWordSets, validate};
+use crate::platform::database::queries::Database;
+use crate::platform::database::context::Dictionary;
 use zipeek_services::database::DatabaseService;
 
 use crate::settings::PreferencesService;
@@ -35,13 +37,20 @@ impl WordSetError {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct WordSetRepository {
     storage: Storage,
     locks: Result<BrowserLockService, BrowserLockError>,
     database: DatabaseService,
+    dictionary: Dictionary,
     preferences: PreferencesService,
     notifications: AppNotifications,
+}
+
+impl fmt::Debug for WordSetRepository {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_struct("WordSetRepository").finish_non_exhaustive()
+    }
 }
 
 impl WordSetRepository {
@@ -49,6 +58,7 @@ impl WordSetRepository {
         storage: Storage,
         locks: Result<BrowserLockService, BrowserLockError>,
         database: DatabaseService,
+        dictionary: Dictionary,
         preferences: PreferencesService,
         notifications: AppNotifications,
     ) -> Self {
@@ -56,9 +66,21 @@ impl WordSetRepository {
             storage,
             locks,
             database,
+            dictionary,
             preferences,
             notifications,
         }
+    }
+
+    fn dictionary(&self) -> Result<Database, String> {
+        self.dictionary.database().map_err(|error| error.to_string())
+    }
+
+    async fn validate_members(&self, sets: &[UserWordSet]) -> Result<(), String> {
+        if sets.iter().all(|set| set.word_ids.is_empty()) {
+            return validate(sets);
+        }
+        self.dictionary()?.validate_word_set_members(sets).await.map_err(|error| error.to_string())
     }
 
     pub async fn read(&self) -> Result<Vec<UserWordSet>, String> {
@@ -108,6 +130,7 @@ impl WordSetRepository {
                     .replace_database(Some(current), Some(replacement))
                     .await?;
             } else {
+                store.validate_members(&replacement).await?;
                 store.write_local(&replacement)?;
             }
             store.publish_revision();
@@ -138,6 +161,7 @@ impl WordSetRepository {
                         store.replace_database(None, Some(current.clone())).await?;
                     }
                 } else {
+                    store.validate_members(&current).await?;
                     store.mark_transfer()?;
                     store.write_local(&current)?;
                 }
@@ -213,6 +237,7 @@ impl WordSetRepository {
             }
         } else {
             if local.is_none() {
+                self.validate_members(&sets).await?;
                 self.write_local(&sets)?;
             }
             if database.is_some() {
@@ -280,12 +305,13 @@ impl WordSetRepository {
         replacement: Option<Vec<UserWordSet>>,
     ) -> Result<(), String> {
         self.preferences.ensure_current()?;
+        let dictionary = self.dictionary()?;
         let change = ReplaceWordSets {
             expected,
             replacement,
         };
-        self.database
-            .replace_word_sets(change)
+        dictionary
+            .replace_word_sets(&self.database, change)
             .await
             .map_err(|error| error.to_string())?;
         self.preferences.ensure_current()

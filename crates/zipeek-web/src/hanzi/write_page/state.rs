@@ -128,7 +128,12 @@ impl Reducible for WriteHanziState {
                     next.page = 0;
                     next.suggestions_open = true;
                     if next.mode == VocabularyMode::Search {
-                        next.results = None;
+                        if next.query.trim().is_empty() {
+                            next.submitted.clear();
+                            next.results = Some(Ok(Vec::new()));
+                        } else {
+                            next.results = None;
+                        }
                     }
                 }
             }
