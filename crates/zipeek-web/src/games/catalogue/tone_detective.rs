@@ -1,3 +1,7 @@
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
 use chrono::Utc;
@@ -20,19 +24,13 @@ fn tone_detective_welcome(props: &ToneDetectiveWelcomeProps) -> Html {
             class="mx-auto flex max-w-xl flex-col items-center gap-5 rounded-2xl border border-line bg-surface p-8 text-center"
         >
             <Icon data={IconData::LUCIDE_EAR} width="48px" height="48px" />
-            <h2 class="text-2xl font-bold">{"Hear the tone. Find the answer."}</h2>
+            <h2 class={Typography::PageTitleCompact.class()}>{"Hear the tone. Find the answer."}</h2>
             <p class="text-muted">
                 {"Listen to a single Mandarin syllable and identify its tone. Each round has 12 questions covering all four tones. Speech playback uses your browser's Mandarin voice."}
             </p>
-            <button
-                type="button"
-                data-tone-start=""
-                data-action="start-tone-detective"
-                onclick={props.on_start.clone()}
-                class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white"
-            >
+            <Button on_click={props.on_start.clone()} class="rounded-xl bg-brand-action px-6 py-3 font-semibold text-white" data={DataAttributes::default().with("data-tone-start", "").with("data-action", "start-tone-detective")}>
                 {"Start game"}
-            </button>
+            </Button>
         </section>
     }
 }
@@ -121,11 +119,11 @@ pub fn tone_detective_page() -> Html {
                     width="48px"
                     height="48px"
                 />
-                <h2 class="text-2xl font-bold">
+                <h2 class={Typography::PageTitleCompact.class()}>
                     {"Investigation complete"}
                 </h2>
                 <p
-                    class="text-3xl font-bold"
+                    class={Typography::PageTitle.class()}
                     data-tone-score=""
                 >
                     {format!("{} / {}", round.correct(), round.total())}
@@ -142,7 +140,7 @@ pub fn tone_detective_page() -> Html {
                             <h3 class="mb-3 text-lg font-semibold">
                                 {"Tones to review"}
                             </h3>
-                            <ul class="grid gap-2 sm:grid-cols-2">
+                            <ul class={GridStyle::CompactTwoColumns.class()}>
                                 {for round.misses().map(|(prompt, selected)| html! {
                                     <li
                                         key={prompt.hanzi}
@@ -150,14 +148,14 @@ pub fn tone_detective_page() -> Html {
                                     >
                                         <span
                                             lang="zh-Hans"
-                                            class="text-xl font-semibold"
+                                            class={Typography::Subheading.class()}
                                         >
                                             {prompt.hanzi}
                                         </span>
                                         <span class="ml-2 text-sm">
                                             {prompt.pinyin}
                                         </span>
-                                        <p class="text-sm text-muted">
+                                        <p class={Typography::BodyMuted.class()}>
                                             {format!("You chose tone {selected}. Correct: tone {}.", prompt.tone)}
                                         </p>
                                     </li>
@@ -169,21 +167,12 @@ pub fn tone_detective_page() -> Html {
                     Html::default()
                 }}
                 <div class="flex flex-wrap justify-center gap-3">
-                    <button
-                        type="button"
-                        onclick={on_new_game.clone()}
-                        data-tone-replay=""
-                        class="rounded-xl bg-brand-action px-5 py-3 font-semibold text-white"
-                    >
+                    <Button on_click={on_new_game.clone()} class="rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" data={DataAttributes::default().with("data-tone-replay", "")}>
                         {"Play again"}
-                    </button>
-                    <button
-                        type="button"
-                        onclick={on_exit}
-                        class="rounded-xl border border-line px-5 py-3 font-semibold"
-                    >
+                    </Button>
+                    <Button on_click={on_exit} class="rounded-xl border border-line px-5 py-3 font-semibold">
                         {"Back to setup"}
-                    </button>
+                    </Button>
                 </div>
             </section>
         },
@@ -225,17 +214,9 @@ pub fn tone_detective_page() -> Html {
                     },
                 );
                 html! {
-                    <button
-                        key={tone}
-                        type="button"
-                        data-tone-answer={tone.to_string()}
-                        disabled={answer.is_some()}
-                        aria-pressed={(answer == Some(tone)).to_string()}
-                        onclick={on_answer}
-                        class={element_classes_1}
-                    >
+                    <Button key={tone} disabled={answer.is_some()} pressed={(answer == Some(tone)).to_string()} on_click={on_answer} class={element_classes_1} data={DataAttributes::default().with("data-tone-answer", tone.to_string())}>
                         {label}
-                    </button>
+                    </Button>
                 }
             });
             html! {
@@ -252,7 +233,7 @@ pub fn tone_detective_page() -> Html {
                         </span>
                     </div>
                     <div class="flex flex-col items-center gap-3 rounded-xl bg-raised p-6 text-center">
-                        <p class="text-sm text-muted">
+                        <p class={Typography::BodyMuted.class()}>
                             {"Listen, then identify the tone"}
                         </p>
                         <p
@@ -261,22 +242,17 @@ pub fn tone_detective_page() -> Html {
                         >
                             {prompt.hanzi}
                         </p>
-                        <p class="text-sm text-muted">
+                        <p class={Typography::BodyMuted.class()}>
                             {prompt.meaning}
                         </p>
-                        <button
-                            type="button"
-                            data-tone-listen=""
-                            onclick={on_listen}
-                            class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent px-5 py-2 font-semibold"
-                        >
+                        <Button on_click={on_listen} class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent px-5 py-2 font-semibold" data={DataAttributes::default().with("data-tone-listen", "")}>
                             <Icon
                                 data={IconData::LUCIDE_VOLUME_2}
                                 width="20px"
                                 height="20px"
                             />
                             {"Play pronunciation"}
-                        </button>
+                        </Button>
                         {if let Some(error) = &*audio_error {
                             html! {
                                 <p
@@ -304,24 +280,19 @@ pub fn tone_detective_page() -> Html {
                                 data-tone-feedback=""
                                 role="status"
                             >
-                                <p class="font-semibold">
+                                <p class={Typography::Heading.class()}>
                                     {if correct { "Correct tone" } else { "Not quite" }}
                                 </p>
                                 <p>
                                     {format!("{} ({}) - tone {}", prompt.hanzi, prompt.pinyin, prompt.tone)}
                                 </p>
-                                <button
-                                    type="button"
-                                    data-tone-next=""
-                                    onclick={on_next}
-                                    class="self-start rounded-xl bg-brand-action px-5 py-3 font-semibold text-white"
-                                >
+                                <Button on_click={on_next} class="self-start rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" data={DataAttributes::default().with("data-tone-next", "")}>
                                     {if round.completed() == round.total() {
                                         "See results"
                                     } else {
                                         "Next question"
                                     }}
-                                </button>
+                                </Button>
                             </div>
                         }
                     } else {
@@ -342,7 +313,7 @@ pub fn tone_detective_page() -> Html {
                 <p class="text-sm font-semibold text-accent">
                     {"Mandarin listening game"}
                 </p>
-                <h1 class="text-3xl font-bold">
+                <h1 class={Typography::PageTitle.class()}>
                     {"Tone Detective"}
                 </h1>
             </header>

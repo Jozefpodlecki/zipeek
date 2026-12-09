@@ -148,7 +148,7 @@ impl PracticeDraft {
         let mut tabs = vec!["general"];
         let mut selected = DEFINITIONS
             .iter()
-            .filter(|entry| self.has_exercise(entry.id))
+            .filter(|entry| self.has_exercise(entry.id()))
             .collect::<Vec<_>>();
         selected.sort_by_key(|entry| entry.presentation.configuration_order);
         tabs.extend(selected.into_iter().map(|entry| entry.presentation.tab));
@@ -158,7 +158,7 @@ impl PracticeDraft {
     pub fn accepts_saved_sentences(&self) -> bool {
         DEFINITIONS
             .iter()
-            .any(|entry| self.has_exercise(entry.id) && entry.material.accepts_saved_sentences())
+            .any(|entry| self.has_exercise(entry.id()) && entry.material.accepts_saved_sentences())
     }
 
     pub fn uses_saved_sentences(&self) -> bool {
@@ -183,7 +183,7 @@ impl PracticeDraft {
             return Err(DraftError::NoExercises);
         }
         for id in &self.exercise_ids {
-            if !DEFINITIONS.iter().any(|definition| definition.id == id) {
+            if definition(id).is_none() {
                 return Err(DraftError::UnknownExercise(id.clone()));
             }
         }

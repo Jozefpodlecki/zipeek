@@ -49,7 +49,7 @@ impl SpeakingTarget {
         let input = self
             .visible_input()
             .map_err(SpeakingInstanceError::InvalidTarget)?;
-        ExerciseInstance::new(self.id, SPEAKING.id, input)
+        ExerciseInstance::new(self.id, SPEAKING.id(), input)
             .map_err(SpeakingInstanceError::InvalidInstance)
     }
 }
@@ -100,7 +100,7 @@ mod tests {
             assert!(ids.insert(target.id));
             assert!(target.validate().is_ok());
             let instance = target.instance().unwrap();
-            assert_eq!(instance.definition_id, SPEAKING.id);
+            assert_eq!(instance.definition_id, SPEAKING.id());
             assert!(instance.visible_input.contains(target.focus_reading));
         }
     }

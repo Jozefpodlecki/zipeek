@@ -1,7 +1,10 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::button::Button;
 use super::{pagination::SetPagination, set_card::SetPanel};
 use crate::courses::controller::CoursesWorld;
 use crate::courses::state::{CatalogueState, LoadState, SET_PAGE_SIZE};
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState, Spinner};
+use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use crate::statistics::use_material_progress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -50,7 +53,7 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
     let content = match world.catalogue() {
         CatalogueState::Closed => Html::default(),
         CatalogueState::Loading(_) => html! {
-            <div class="grid place-items-center p-4" role="status" aria-label="Loading material sets"><Spinner /></div>
+            <LoadingState class="grid place-items-center p-4" label="Loading material sets" />
         },
         CatalogueState::Failed(_, error) => html! {
             <ErrorState error={ErrorPresentation {
@@ -59,7 +62,7 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
             }} on_retry={retry} retry_icon_only={true} />
         },
         CatalogueState::Ready(_, sets) if sets.is_empty() => {
-            html! { <p class="text-sm text-muted">{"No material sets"}</p> }
+            html! { <p class={Typography::BodyMuted.class()}>{"No material sets"}</p> }
         }
         CatalogueState::Ready(_, sets) => html! {
             <div class="space-y-2" data-component="world-material-sets">
@@ -79,10 +82,9 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
             <div class="flex shrink-0 items-center justify-between gap-2">
                 <h2 class="sr-only">{"Material sets"}</h2>
                 <Icon data={IconData::LUCIDE_PACKAGE} width="20px" height="20px" class="text-accent" />
-                <button type="button" title="Close" aria-label="Close location" onclick={close}
-                    class="grid size-8 shrink-0 place-items-center rounded-md hover:bg-raised cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent">
+                <Button title="Close" label="Close location" on_click={close} class="grid size-8 shrink-0 place-items-center rounded-md hover:bg-raised cursor-theme-pointer focus-visible:outline-2 focus-visible:outline-accent">
                     <Icon data={IconData::LUCIDE_X} width="18px" />
-                </button>
+                </Button>
             </div>
             if let LoadState::Failed(error) = world.ownership() {
                 <ErrorState error={ErrorPresentation {

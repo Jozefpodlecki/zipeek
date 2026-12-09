@@ -1,7 +1,11 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, ButtonKind};
+use zipeek_ui::input::TextField;
 mod backup;
 pub use backup::WordSetsBackupPage;
 mod feedback;
 mod manager;
+use zipeek_ui::attributes::DataAttributes;
 use self::{feedback::WordSetMessages, manager::WordSetManager};
 use crate::app::Route;
 use crate::app::use_required_navigator;
@@ -105,15 +109,9 @@ pub fn word_set_panel() -> Html {
     {
         if let Some(set) = word_sets::find(saved, id) {
             html! {
-                <button
-                    type="button"
-                    data-practice-selected-set=""
-                    class="min-h-11 w-full rounded-lg bg-brand-action px-3 text-sm font-semibold text-white disabled:opacity-50"
-                    onclick={open_selected_in_practice}
-                    disabled={set.word_ids.is_empty()}
-                >
+                <Button class="min-h-11 w-full rounded-lg bg-brand-action px-3 text-sm font-semibold text-white disabled:opacity-50" on_click={open_selected_in_practice} disabled={set.word_ids.is_empty()} data={DataAttributes::default().with("data-practice-selected-set", "")}>
                     {"Practice this set"}
-                </button>
+                </Button>
             }
         } else {
             Html::default()
@@ -162,7 +160,7 @@ pub fn word_set_panel() -> Html {
             class="flex min-h-0 flex-col gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
         >
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">{"Word sets"}</h2>
+                <h2 class={Typography::SectionTitle.class()}>{"Word sets"}</h2>
             </div>
             <form class="flex items-center gap-2" onsubmit={Callback::from({
                 let sets = sets.clone();
@@ -176,10 +174,18 @@ pub fn word_set_panel() -> Html {
                 }
             })}>
                 <label class="sr-only" for="new-word-set-name">{"New Word Set name"}</label>
-                <input id="new-word-set-name" data-new-word-set="" class="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm" maxlength="64" value={(*set_name).clone()} oninput={on_set_name} placeholder="My vocabulary" />
-                <button type="submit" data-create-word-set="" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" aria-label="Create Word Set" title="New Word Set" disabled={sets.snapshot().is_err() || set_name.trim().is_empty()}>
+                <TextField
+                    id="new-word-set-name"
+                    class="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm"
+                    maxlength="64"
+                    value={(*set_name).clone()}
+                    on_input={on_set_name}
+                    placeholder="My vocabulary"
+                    data={DataAttributes::default().with("data-new-word-set", "")}
+                />
+                <Button kind={ButtonKind::Submit} data={DataAttributes::default().with("data-create-word-set", "")} class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50" label="Create Word Set" title="New Word Set" disabled={sets.snapshot().is_err() || set_name.trim().is_empty()}>
                     <Icon data={IconData::LUCIDE_PLUS} width="17px" height="17px" />
-                </button>
+                </Button>
             </form>
             <WordSetMessages load_error={sets.snapshot().as_ref().err().cloned()} feedback={sets.feedback().clone()} on_reload={on_reload}/>
             <div class="min-h-0 space-y-2" data-component="word-set-selector">

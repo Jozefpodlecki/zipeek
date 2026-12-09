@@ -1,3 +1,5 @@
+use zipeek_ui::input::TextField;
+use zipeek_ui::button::Button;
 use crate::app::search_context::SearchContext;
 use gloo::timers::callback::Timeout;
 use web_sys::HtmlInputElement;
@@ -67,31 +69,25 @@ pub fn searchbar(props: &SearchProps) -> Html {
         <div
             class={format!("{} flex justify-center", props.class)}
         >
-            <input
-                type="text"
+            <TextField
                 value={(*value).clone()}
-                oninput={on_input}
+                on_input={on_input}
                 placeholder="Search for lexeme/phrase..."
                 class="w-full text-3xl text-white border-transparent focus:border-transparent focus:ring-0 outline-none p-2"
             />
-                <button
-                    disabled={(*value).is_empty()}
-                    type="button"
-                    class="
+                <Button disabled={(*value).is_empty()} class="
                         transition-all
                         text-white
                         hover:opacity-50
 
                         disabled:opacity-30
                         disabled:hover:opacity-30
-                    "
-                    onclick={on_clear}
-                >
+                    " on_click={on_clear}>
                     <Icon
                         data={IconData::LUCIDE_X}
                         width={"20px"}
                     />
-                </button>
+                </Button>
         </div>
     }
 }

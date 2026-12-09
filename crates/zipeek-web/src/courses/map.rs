@@ -1,9 +1,10 @@
+use zipeek_ui::feedback::LoadingState;
 use super::{
     artwork::{ArtworkState, FeatureIdentities, use_world_artwork},
     illumination::FeatureProgress,
     map_canvas::WorldMapCanvas,
 };
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState, Spinner};
+use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use std::{collections::BTreeMap, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::material::{WorldFeature, WorldFeatureId};
@@ -30,9 +31,7 @@ pub fn world_map(props: &WorldMapProps) -> Html {
     };
     let content = match resource.state() {
         ArtworkState::Loading => html! {
-            <div class="absolute inset-0 grid place-items-center" role="status" aria-label="Loading map" aria-busy="true">
-                <Spinner />
-            </div>
+            <LoadingState class="absolute inset-0 grid place-items-center" label="Loading map" busy="true" />
         },
         ArtworkState::Failed(error) => html! {
             <div class="absolute inset-0 grid place-items-center overflow-auto">

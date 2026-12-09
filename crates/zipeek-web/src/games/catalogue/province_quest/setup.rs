@@ -1,3 +1,7 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -57,10 +61,10 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
     ].into_iter().map(|(difficulty, title, description, icon)| {
         let selected = props.config.difficulty == difficulty;
         let onclick = props.on_difficulty.reform(move |_: MouseEvent| difficulty);
-        html! {<button type="button" key={title} class={choice_classes(selected)} aria-pressed={selected.to_string()} disabled={props.loading} onclick={onclick}>
+        html! {<Segment key={title} class={choice_classes(selected)} selected={selected} disabled={props.loading} on_select={onclick}>
             <Icon data={icon} width="24px" height="24px" class="text-accent" />
-            <strong class="text-sm">{title}</strong><span class="text-xs text-muted">{description}</span>
-        </button>}
+            <strong class="text-sm">{title}</strong><span class={Typography::Caption.class()}>{description}</span>
+        </Segment>}
     }).collect::<Html>();
     let support_buttons = [
         (LearningSupport::Guided, "Guided", "汉字 · Pīnyīn · EN", IconData::LUCIDE_GRADUATION_CAP),
@@ -69,10 +73,10 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
     ].into_iter().map(|(support, title, description, icon)| {
         let selected = props.config.support == support;
         let onclick = props.on_support.reform(move |_: MouseEvent| support);
-        html! {<button type="button" key={title} class={choice_classes(selected)} aria-pressed={selected.to_string()} disabled={props.loading} onclick={onclick}>
+        html! {<Segment key={title} class={choice_classes(selected)} selected={selected} disabled={props.loading} on_select={onclick}>
             <Icon data={icon} width="24px" height="24px" class="text-accent" />
-            <strong class="text-sm">{title}</strong><span class="text-xs text-muted">{description}</span>
-        </button>}
+            <strong class="text-sm">{title}</strong><span class={Typography::Caption.class()}>{description}</span>
+        </Segment>}
     }).collect::<Html>();
     html! {
         <section class="m-auto w-full max-w-3xl space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-game-setup="China Map Challenge">
@@ -100,19 +104,17 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
                     <span title="Number of locations" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" /></span>
                     {for [RoundLimit::Five, RoundLimit::Ten, RoundLimit::Twenty, RoundLimit::Endless].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Endless locations".into(), |count| format!("{count} locations"));
-                        html! { <button type="button" aria-label={label.clone()} title={label} aria-pressed={(props.config.rounds == limit).to_string()} class={limit_classes(props.config.rounds == limit)} disabled={props.loading} onclick={props.on_rounds.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</button> }
+                        html! { <Button label={label.clone()} title={label} pressed={(props.config.rounds == limit).to_string()} class={limit_classes(props.config.rounds == limit)} disabled={props.loading} on_click={props.on_rounds.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
                     })}
                 </div>
                 <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Allowed mistakes" data-province-mistakes="">
                     <span title="Allowed mistakes" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_X} width="22px" height="22px" /></span>
                     {for [MistakeAllowance::Zero, MistakeAllowance::One, MistakeAllowance::Two, MistakeAllowance::Unlimited].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Unlimited mistakes".into(), |count| format!("{count} allowed mistakes"));
-                        html! { <button type="button" aria-label={label.clone()} title={label} aria-pressed={(props.config.mistakes == limit).to_string()} class={limit_classes(props.config.mistakes == limit)} disabled={props.loading} onclick={props.on_mistakes.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</button> }
+                        html! { <Button label={label.clone()} title={label} pressed={(props.config.mistakes == limit).to_string()} class={limit_classes(props.config.mistakes == limit)} disabled={props.loading} on_click={props.on_mistakes.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
                     })}
                 </div>
-                <button type="button" data-province-start="" aria-label={if props.loading {"Loading geographic data"} else {"Start"}} title="Start" class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" disabled={props.loading} onclick={props.on_start.clone()}>
-                    <Icon data={if props.loading {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="21px" height="21px" class={if props.loading {"animate-spin motion-reduce:animate-none"} else {""}} />
-                </button>
+                <IconButton label={if props.loading {"Loading geographic data"} else {"Start"}} title="Start" class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" disabled={props.loading} on_click={props.on_start.clone()} data={DataAttributes::default().with("data-province-start", "")} icon={if props.loading {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="21px" height="21px" icon_class={if props.loading {"animate-spin motion-reduce:animate-none"} else {""}} />
             </div>
         </section>
     }

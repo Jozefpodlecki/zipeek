@@ -23,6 +23,7 @@ wasm = [
     "dep:js-sys",
     "dep:serde-wasm-bindgen",
     "dep:web-sys",
+    "dep:zipeek-browser",
 ]
 
 [dependencies]
@@ -47,6 +48,7 @@ features = ["chrono", "r2d2", "uuid"]
 optional = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+zipeek-browser = { path = "../zipeek-browser", default-features = false, features = ["storage"], optional = true }
 wasm-bindgen = { workspace = true, optional = true }
 wasm-bindgen-futures = { workspace = true, optional = true }
 js-sys = { workspace = true , optional = true }
@@ -76,16 +78,6 @@ features = [
     "SubtleCrypto",
     "Navigator",
     "StorageManager",
-    "FileSystemDirectoryHandle",
-    "FileSystemFileHandle",
-    "FileSystemHandle",
-    "FileSystemHandleKind",
-    "FileSystemGetFileOptions",
-    "FileSystemRemoveOptions",
-    "FileSystemWritableFileStream",
-    "WritableStream",
-    "StorageEstimate",
-    "DomException",
     "File",
 ]
 

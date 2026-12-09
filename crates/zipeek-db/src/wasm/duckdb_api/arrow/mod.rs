@@ -3,7 +3,8 @@ use wasm_bindgen::JsValue;
 
 use super::{ConnectionState, DbConnection};
 use crate::learning::arrow::{Layout, MAX_IPC_BYTES};
-use crate::wasm::{DbError, error::js_error, js_interop::JsInteropError};
+use crate::wasm::{DbError, error::js_error, is_memory_trap};
+use zipeek_browser::js_interop::JsInteropError;
 
 impl DbConnection {
     /// Caller owns the transaction. Never fall back in the same transaction after
@@ -36,7 +37,7 @@ impl DbConnection {
             .await
             .map_err(|error| {
                 let error = JsInteropError::new("Importing learning Arrow IPC", error);
-                if error.is_memory_trap() {
+                if is_memory_trap(&error) {
                     self.state.set(ConnectionState::Unusable);
                 }
                 DbError::from(error)

@@ -1,6 +1,7 @@
 use super::{ConnectionState, DbConnection};
 use crate::wasm::DbError;
-use crate::wasm::js_interop::JsInteropError;
+use zipeek_browser::js_interop::JsInteropError;
+use crate::wasm::is_memory_trap;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
 
@@ -68,7 +69,7 @@ impl DbTransaction<'_> {
             }
             Err(error) => {
                 let cause = JsInteropError::new("Committing DuckDB transaction", error);
-                if cause.is_memory_trap() {
+                if is_memory_trap(&cause) {
                     self.connection.state.set(ConnectionState::Unusable);
                     return Err(TransactionError::Commit(cause).into());
                 }

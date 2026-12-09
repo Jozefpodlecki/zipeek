@@ -7,8 +7,13 @@ rust-version.workspace = true
 repository.workspace = true
 license.workspace = true
 
+[features]
+default = ["resolved-catalogue"]
+resolved-catalogue = ["dep:zipeek-core"]
+
 [dependencies]
 chrono = { workspace = true }
 thiserror = { workspace = true }
 rand = { version = "=0.10.4", default-features = false, features = ["std", "chacha"] }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
+zipeek-core = { path = "../zipeek-core", optional = true }

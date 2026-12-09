@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
 use std::rc::Rc;
@@ -75,7 +77,7 @@ pub fn navigator_page() -> Html {
                 } else if flow.phase == GamePhase::Setup {
                     <GameSetup title="Listening Navigator" description="Listen to Mandarin directions and find your way through the city." path="/games/listening-navigator" sets={sets} source={source_label} available={rounds.len()} on_start={on_start} />
                 } else {
-                    <button type="button" data-game-change-setup="" class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent" onclick={on_change_setup}>{"Change setup"}</button>
+                    <Button class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent" on_click={on_change_setup} data={DataAttributes::default().with("data-game-change-setup", "")}>{"Change setup"}</Button>
                     <GameSession key={session_key} rounds={rounds} source={source_label} />
                 }
             } else {

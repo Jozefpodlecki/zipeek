@@ -1,3 +1,8 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::SelectField;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::Button;
 use super::state::{CloudSetupState, SetupAction};
 use crate::word_sets::UserWordSet;
 use web_sys::HtmlSelectElement;
@@ -61,9 +66,9 @@ pub fn vocabulary_source(props: &VocabularySourceProps) -> Html {
     );
     html! {
         <div class="space-y-3">
-            <div class="flex flex-wrap gap-2">
-                <button type="button" class={hsk_classes} aria-pressed={(setup.source == "hsk").to_string()} onclick={on_hsk}>{"HSK vocabulary"}</button>
-                <button type="button" class={sets_classes} aria-pressed={(setup.source == "sets").to_string()} onclick={on_sets}>{"My Word Sets"}</button>
+            <div class={FlowStyle::WrappingRow.class()}>
+                <Button class={hsk_classes} pressed={(setup.source == "hsk").to_string()} on_click={on_hsk}>{"HSK vocabulary"}</Button>
+                <Button class={sets_classes} pressed={(setup.source == "sets").to_string()} on_click={on_sets}>{"My Word Sets"}</Button>
             </div>
             {if setup.source == "hsk" {
                 html! { <HskSelector setup={setup.clone()} /> }
@@ -71,11 +76,11 @@ pub fn vocabulary_source(props: &VocabularySourceProps) -> Html {
                 html! {
                     <div class="space-y-2">
                         <label for="cloud-match-word-set" class="font-semibold">{"Word Set"}</label>
-                        <select id="cloud-match-word-set" class="w-full rounded-lg border border-line bg-raised px-4 py-3" onchange={on_word_set}>
+                        <SelectField id="cloud-match-word-set" class="w-full rounded-lg border border-line bg-raised px-4 py-3" on_change={on_word_set}>
                             {for props.sets.iter().map(|set| html! {
                                 <option value={set.id.to_string()} selected={setup.selected_set == set.id.to_string()}>{format!("{} ({} words)", set.name, set.word_ids.len())}</option>
                             })}
-                        </select>
+                        </SelectField>
                     </div>
                 }
             }}
@@ -93,7 +98,7 @@ fn hsk_selector(props: &HskSelectorProps) -> Html {
     let setup = props.setup.clone();
     html! {
         <div class="space-y-3">
-            <p class="font-semibold">{"HSK standard"}</p>
+            <p class={Typography::Heading.class()}>{"HSK standard"}</p>
             <div class="flex gap-2">
                 {for [2u8, 3u8].into_iter().map(|standard| {
                     let selected = setup.standard == standard;
@@ -102,11 +107,11 @@ fn hsk_selector(props: &HskSelectorProps) -> Html {
                         Callback::from(move |_| setup.dispatch(SetupAction::Standard(standard)))
                     };
                     let standard_classes = classes!("rounded-lg", "px-4", "py-2", if selected {"bg-brand-action"} else {"border"}, if selected {"text-white"} else {"border-line"});
-                    html! {<button type="button" aria-pressed={selected.to_string()} class={standard_classes} onclick={on_select}>{format!("HSK {standard}.0")}</button>}
+                    html! {<Segment selected={selected} class={standard_classes} on_select={on_select}>{format!("HSK {standard}.0")}</Segment>}
                 })}
             </div>
-            <p class="font-semibold">{"Level"}</p>
-            <div class="flex flex-wrap gap-2">
+            <p class={Typography::Heading.class()}>{"Level"}</p>
+            <div class={FlowStyle::WrappingRow.class()}>
                 {for (1..=if setup.standard == 2 {6} else {7}).map(|level| {
                     let selected = setup.level == level;
                     let on_select = {
@@ -114,7 +119,7 @@ fn hsk_selector(props: &HskSelectorProps) -> Html {
                         Callback::from(move |_| setup.dispatch(SetupAction::Level(level)))
                     };
                     let level_classes = classes!("min-w-10", "rounded-lg", "border", "px-3", "py-2", if selected {"border-blue-500"} else {"border-line"}, if selected {"bg-brand-action"} else {""}, if selected {"text-white"} else {""});
-                    html! {<button type="button" aria-pressed={selected.to_string()} class={level_classes} onclick={on_select}>{if level == 7 {"7–9".to_owned()} else {level.to_string()}}</button>}
+                    html! {<Segment selected={selected} class={level_classes} on_select={on_select}>{if level == 7 {"7–9".to_owned()} else {level.to_string()}}</Segment>}
                 })}
             </div>
         </div>

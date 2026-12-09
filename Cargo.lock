@@ -991,30 +991,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "borsh"
-version = "1.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "553c5d846a6ba5150c65e3b1b8ec073bcf1abc20f9b7220de384a4443ea4e20a"
-dependencies = [
- "borsh-derive",
- "bytes",
- "cfg_aliases",
-]
-
-[[package]]
-name = "borsh-derive"
-version = "1.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12cdfe656708a01f89b451a7d36466e6fe6c414de0aa18fc54f864f6f9ca9f56"
-dependencies = [
- "once_cell",
- "proc-macro-crate 3.5.0",
- "proc-macro2",
- "quote",
- "syn 3.0.10",
-]
-
-[[package]]
 name = "brotli"
 version = "9.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8274,23 +8250,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rust_decimal"
-version = "1.43.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7653272e75dcac41dc199fbea6f5797633994fafd339943c06c9af16bf29cd3a"
-dependencies = [
- "arrayvec",
- "borsh",
- "bytes",
- "num-traits",
- "rand 0.8.8",
- "rand 0.9.5",
- "serde",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11270,7 +11229,6 @@ checksum = "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c"
 dependencies = [
  "cfg-if",
  "rustversion",
- "serde",
  "wasm-bindgen-macro",
  "wasm-bindgen-shared",
 ]
@@ -12856,30 +12814,34 @@ dependencies = [
 name = "zipeek-app"
 version = "0.1.0"
 dependencies = [
- "chrono",
- "fs2",
- "iroh",
- "mdns-sd",
- "rand 0.10.4",
- "reqwest 0.13.5",
  "rfd",
- "rust_decimal",
  "serde",
  "serde_json",
- "sha2 0.11.3",
  "tauri",
  "tauri-build",
  "tauri-plugin-updater",
  "thiserror 2.0.21",
  "tokio",
- "zipeek-ai-client",
- "zipeek-ai-server",
- "zipeek-ai-tools",
  "zipeek-db",
- "zipeek-image-server",
  "zipeek-lexical-sources",
+ "zipeek-native",
+]
+
+[[package]]
+name = "zipeek-application"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uuid 1.29.3",
+ "zipeek-ai-protocol",
+ "zipeek-core",
+ "zipeek-db",
+ "zipeek-exercises",
  "zipeek-pedagogy",
- "zipeek-static-server",
+ "zipeek-simulator",
 ]
 
 [[package]]
@@ -12900,10 +12862,15 @@ dependencies = [
 name = "zipeek-browser"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "futures",
+ "gloo 0.13.0",
  "js-sys",
+ "log",
  "postcard",
  "serde-wasm-bindgen",
+ "thiserror 2.0.21",
+ "uuid 1.29.3",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -12993,6 +12960,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zipeek-browser",
  "zipeek-core",
  "zipeek-data-protocol",
  "zipeek-pedagogy",
@@ -13062,6 +13030,7 @@ dependencies = [
  "yew",
  "yew_icons",
  "zipeek-core",
+ "zipeek-ui",
 ]
 
 [[package]]
@@ -13132,6 +13101,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "zipeek-native"
+version = "0.1.0"
+dependencies = [
+ "fs2",
+ "iroh",
+ "mdns-sd",
+ "rand 0.10.4",
+ "reqwest 0.13.5",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror 2.0.21",
+ "tokio",
+ "zipeek-ai-client",
+ "zipeek-ai-server",
+ "zipeek-ai-tools",
+ "zipeek-db",
+ "zipeek-image-server",
+ "zipeek-lexical-sources",
+]
+
+[[package]]
 name = "zipeek-pedagogy"
 version = "0.1.0"
 dependencies = [
@@ -13157,7 +13148,11 @@ dependencies = [
 name = "zipeek-services"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "futures",
+ "gloo 0.13.0",
  "js-sys",
+ "log",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",
@@ -13165,7 +13160,16 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zipeek-ai-protocol",
+ "zipeek-application",
+ "zipeek-browser",
+ "zipeek-core",
  "zipeek-db",
+ "zipeek-docs",
+ "zipeek-exercises",
+ "zipeek-hanzi-writing",
+ "zipeek-pedagogy",
+ "zipeek-simulator",
 ]
 
 [[package]]
@@ -13175,6 +13179,7 @@ dependencies = [
  "chrono",
  "rand 0.10.4",
  "thiserror 2.0.21",
+ "zipeek-core",
  "zipeek-pedagogy",
 ]
 
@@ -13224,6 +13229,7 @@ dependencies = [
 name = "zipeek-ui"
 version = "0.1.0"
 dependencies = [
+ "web-sys",
  "yew",
  "yew_icons",
 ]
@@ -13255,6 +13261,7 @@ dependencies = [
  "yew_icons",
  "zipeek-ai-client",
  "zipeek-ai-protocol",
+ "zipeek-application",
  "zipeek-browser",
  "zipeek-core",
  "zipeek-db",

@@ -1,3 +1,5 @@
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
@@ -42,16 +44,7 @@ pub fn article_header(props: &ArticleHeaderProps) -> Html {
             <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <p class="font-mono text-xs text-muted break-all">{format!("docs/{path}")}</p>
                 <div class="flex items-center gap-2">
-                    <button
-                        type="button"
-                        data-docs-source-toggle=""
-                        class={button_classes.clone()}
-                        title={label}
-                        aria-label={label}
-                        onclick={props.on_toggle_raw.clone()}
-                    >
-                        <Icon data={IconData::LUCIDE_CODE} width="17px" height="17px" />
-                    </button>
+                    <IconButton class={button_classes.clone()} title={label} label={label} on_click={props.on_toggle_raw.clone()} data={DataAttributes::default().with("data-docs-source-toggle", "")} icon={IconData::LUCIDE_CODE} width="17px" height="17px" />
                     <a
                         class={button_classes}
                         title="View on GitHub"

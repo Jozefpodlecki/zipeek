@@ -1,10 +1,10 @@
-use crate::database::PersonalStorageInfo;
+use zipeek_native::database::PersonalStorageInfo;
 
 use serde_json::Value;
 use tauri::{State, command};
 
 use super::error::CommandError;
-use crate::database::{DatabaseError, NativeDatabase};
+use zipeek_native::database::{DatabaseError, NativeDatabase};
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
 
 #[command]
@@ -66,7 +66,7 @@ pub async fn learning_database_export(
 pub async fn personal_data_reset(
     confirmed: bool,
     state: State<'_, NativeDatabase>,
-    downloads: State<'_, crate::downloads::NativeDownloads>,
+    downloads: State<'_, zipeek_native::downloads::NativeDownloads>,
 ) -> Result<(), CommandError> {
     if !confirmed {
         return Err(DatabaseError::Operation("Reset must be explicitly confirmed".into()).into());
@@ -154,7 +154,7 @@ pub async fn database_rebuild_fts(state: State<'_, NativeDatabase>) -> Result<()
 #[tauri::command]
 pub async fn material_acquisitions(
     operation: zipeek_db::acquisition::AcquisitionOperation,
-    state: tauri::State<'_, crate::database::NativeDatabase>,
+    state: tauri::State<'_, zipeek_native::database::NativeDatabase>,
 ) -> Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, CommandError> {
     Ok(state.material_acquisitions(operation).await?)
 }

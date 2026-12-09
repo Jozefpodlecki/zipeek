@@ -7,10 +7,9 @@ use zipeek_db::learning::{
 };
 use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 #[cfg(target_arch = "wasm32")]
-use zipeek_db::wasm::{
-    BrowserLockError, BrowserLockService, LockManager, PersonalDatabase, PersonalLearningHistory,
-    PrivateStorage, PrivateStorageError,
-};
+use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
+#[cfg(target_arch = "wasm32")]
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 use crate::{

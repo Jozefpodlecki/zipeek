@@ -1,3 +1,7 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::layout::PageHeader;
+use zipeek_ui::attributes::DataAttributes;
 use super::{
     ai_content,
     setup::GameSetup,
@@ -67,28 +71,27 @@ fn dialogue_play(props: &DialoguePlayProps) -> Html {
     html! {
         <section data-dialogue-quest="" class="mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8">
             {recording}
-            <header class="flex items-center justify-between gap-3">
-                <h1 class="text-2xl font-bold">{"Dialogue Quest"}</h1>
-                <button type="button" onclick={props.on_setup.clone()} class="rounded-lg border border-line px-4 py-2">{"Change setup"}</button>
-            </header>
-            <p data-game-progress="" class="text-sm text-muted">{format!("{} / {} conversations | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
+            <PageHeader title="Dialogue Quest">
+                <Button on_click={props.on_setup.clone()} variant={ButtonVariant::Outline}>{"Change setup"}</Button>
+            </PageHeader>
+            <p data-game-progress="" class={Typography::BodyMuted.class()}>{format!("{} / {} conversations | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
             <progress class="w-full" value={state.0.step.to_string()} max={state.0.rounds.len().to_string()} />
             if state.0.complete() {
                 <div data-game-complete="" class="space-y-3 text-center">
                     <h2 class="text-xl font-bold">{"Conversation complete"}</h2>
-                    <button type="button" class="rounded-lg bg-brand-action px-5 py-3 text-white" onclick={on_restart}>{"Play again"}</button>
+                    <Button class="rounded-lg bg-brand-action px-5 py-3 text-white" on_click={on_restart}>{"Play again"}</Button>
                 </div>
             } else if let Some(round) = state.0.current() {
-                <p class="text-sm text-muted">{round.context.clone()}</p>
+                <p class={Typography::BodyMuted.class()}>{round.context.clone()}</p>
                 <div class="rounded-xl bg-raised p-5">
                     <p class="text-sm font-semibold text-accent">{round.speaker.clone()}</p>
                     <p class="mt-2 text-2xl" lang="zh-Hans">{round.prompt.clone()}</p>
                 </div>
-                <h2 class="font-semibold">{"Choose your response"}</h2>
+                <h2 class={Typography::Heading.class()}>{"Choose your response"}</h2>
                 <div class="grid gap-3">
                     {for round.choices.iter().enumerate().map(|(index, choice)| {
                         let onclick = on_answer.reform(move |_: MouseEvent| index);
-                        html! { <button type="button" key={index} data-dialogue-choice={index.to_string()} disabled={state.0.rejected == Some(index)} onclick={onclick} class="min-h-14 rounded-xl border border-line bg-raised px-5 py-3 text-left text-lg hover:border-accent disabled:opacity-40">{choice.clone()}</button> }
+                        html! { <Button key={index} disabled={state.0.rejected == Some(index)} on_click={onclick} class="min-h-14 rounded-xl border border-line bg-raised px-5 py-3 text-left text-lg hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-dialogue-choice", index.to_string())}>{choice.clone()}</Button> }
                     })}
                 </div>
                 if state.0.rejected.is_some() { <p role="status" class="text-amber-400">{"Try another response."}</p> }

@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use yew_router::prelude::Link;
 
@@ -22,8 +23,8 @@ pub fn game_shell(props: &GameShellProps) -> Html {
                 <Link<Route> to={Route::Games} classes="text-sm font-semibold text-accent hover:underline">
                     {"Back to games"}
                 </Link<Route>>
-                <h1 class="text-3xl font-bold">{props.title}</h1>
-                <p data-game-source="" class="text-sm text-muted">{props.source.clone()}</p>
+                <h1 class={Typography::PageTitle.class()}>{props.title}</h1>
+                <p data-game-source="" class={Typography::BodyMuted.class()}>{props.source.clone()}</p>
                 <div class="flex justify-between text-sm text-muted">
                     <span data-game-progress="">{format!("{} / {}", props.step.min(props.total), props.total)}</span>
                     <span data-game-mistakes="">{format!("{} mistakes", props.mistakes)}</span>

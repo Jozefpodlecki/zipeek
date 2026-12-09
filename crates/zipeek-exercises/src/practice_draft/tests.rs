@@ -464,14 +464,14 @@ fn endless_is_supported_for_every_registered_exercise_and_any_mixed_selection() 
     draft.exercise_ids.clear();
     for exercise in DEFINITIONS {
         draft.exercise_ids.clear();
-        draft.exercise_ids.insert(exercise.id.to_owned());
-        assert!(draft.supports_endless_session(), "{}", exercise.id);
-        assert!(draft.supports_local_vocabulary_session(), "{}", exercise.id);
-        assert!(draft.validate().is_ok(), "{}", exercise.id);
+        draft.exercise_ids.insert(exercise.id().to_owned());
+        assert!(draft.supports_endless_session(), "{}", exercise.id());
+        assert!(draft.supports_local_vocabulary_session(), "{}", exercise.id());
+        assert!(draft.validate().is_ok(), "{}", exercise.id());
     }
     draft.exercise_ids = DEFINITIONS
         .iter()
-        .map(|definition| definition.id.to_owned())
+        .map(|definition| definition.id().to_owned())
         .collect();
     assert!(draft.supports_endless_session());
     assert!(draft.supports_local_vocabulary_session());

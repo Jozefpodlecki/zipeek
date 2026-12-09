@@ -3,10 +3,10 @@ use std::rc::Rc;
 use futures::lock::Mutex;
 use web_sys::Document;
 
-use super::super::browser_lock::{BrowserLockError, BrowserLockService};
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService};
 use super::super::duckdb_api::{AccessMode, DuckDbModule};
 use super::super::error::js_error;
-use super::super::private_storage::{PrivateStorage, PrivateStorageError};
+use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 use super::super::session::DbSession;
 use super::super::{BaseBundle, DbError};
 use super::{PERSONAL_DATABASE_FILENAME, PersonalDatabaseError, PersonalDatabaseSession};

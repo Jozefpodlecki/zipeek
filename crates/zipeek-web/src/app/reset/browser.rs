@@ -1,6 +1,6 @@
 use web_sys::StorageManager;
 use web_sys::{Storage, Window};
-use zipeek_db::wasm::{PrivateDirectory, PrivateStorage};
+use zipeek_browser::storage::{PrivateDirectory, PrivateStorage};
 
 use super::policy::{owns_private_entry, owns_storage_key};
 use zipeek_services::message;

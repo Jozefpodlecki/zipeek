@@ -1,3 +1,6 @@
+use zipeek_ui::input::SearchField;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use std::rc::Rc;
 use web_sys::HtmlElement;
 
@@ -8,7 +11,7 @@ use web_sys::{HtmlInputElement, Node};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use super::criteria::{BrowseFilter, LexicalCriteria, LexicalFilter};
+use zipeek_services::dictionary::{BrowseFilter, LexicalCriteria, LexicalFilter};
 use super::hooks::use_filter_catalogue;
 use crate::platform::browser::use_browser_document;
 
@@ -199,10 +202,7 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
     let active = !selected.is_empty();
     html! {
         <div ref={root} onkeydown={escape} class="relative flex min-w-0 flex-wrap items-center gap-2" data-lexical-filter-picker="">
-            <button ref={toggle_ref} type="button" data-lexical-filter-toggle="" aria-label="Vocabulary filters" title="Vocabulary filters" aria-expanded={picker.open.to_string()} disabled={props.disabled} onclick={toggle}
-                class={classes!("grid", "size-9", "shrink-0", "place-items-center", "rounded-lg", "border", "disabled:opacity-40", if active { classes!("border-accent", "bg-accent-soft", "text-accent") } else { classes!("border-line", "text-muted", "hover:text-ink") })}>
-                <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="18px" height="18px" />
-            </button>
+            <IconButton node_ref={toggle_ref} label="Vocabulary filters" title="Vocabulary filters" expanded={picker.open.to_string()} disabled={props.disabled} on_click={toggle} class={classes!("grid", "size-9", "shrink-0", "place-items-center", "rounded-lg", "border", "disabled:opacity-40", if active { classes!("border-accent", "bg-accent-soft", "text-accent") } else { classes!("border-line", "text-muted", "hover:text-ink") })} data={DataAttributes::default().with("data-lexical-filter-toggle", "")} icon={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="18px" height="18px" />
             {for selected.iter().map(|filter| {
                 let label = catalogue.as_ref().and_then(|catalogue| catalogue.label(&BrowseFilter::Lexical(filter.clone()))).map(str::to_owned).unwrap_or_else(|| filter.fallback_label());
                 let remove = {
@@ -213,14 +213,14 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                     Callback::from(move |_| on_change.emit(criteria.clone()))
                 };
                 html! {
-                    <button type="button" key={format!("{filter:?}")} data-lexical-filter-chip="" onclick={remove} disabled={props.disabled} aria-label={format!("Remove {label}")} class="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2 py-1 text-xs text-accent disabled:opacity-40">
+                    <Button key={format!("{filter:?}")} on_click={remove} disabled={props.disabled} label={format!("Remove {label}")} class="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2 py-1 text-xs text-accent disabled:opacity-40" data={DataAttributes::default().with("data-lexical-filter-chip", "")}>
                         {label}<Icon data={IconData::LUCIDE_X} width="12px" height="12px" />
-                    </button>
+                    </Button>
                 }
             })}
             if picker.open && !props.disabled {
                 <div data-lexical-filter-panel="" class="absolute left-0 top-full z-30 mt-2 w-[min(24rem,80vw)] rounded-xl border border-line bg-canvas p-3 shadow-lg">
-                    <input ref={input} data-lexical-filter-search="" type="search" aria-label="Search vocabulary filters" placeholder="Idioms, HSK, categories…" value={picker.query.clone()} oninput={search} onkeydown={key} class="min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm" />
+                    <SearchField node_ref={input} label="Search vocabulary filters" placeholder="Idioms, HSK, categories…" value={picker.query.clone()} on_input={search} on_keydown={key} class="min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm" data={DataAttributes::default().with("data-lexical-filter-search", "")} />
                     {match &metadata {
                         None => html! {
                             <div class="grid place-items-center p-3" role="status" aria-label="Loading vocabulary filters">
@@ -238,9 +238,9 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                                     let choose = choose.clone();
                                     Some(html! {
                                         <li key={format!("{filter:?}")}>
-                                            <button type="button" data-lexical-filter-choice="" onclick={Callback::from(move |_| choose.emit(filter.clone()))} class={classes!("w-full", "rounded-lg", "px-2", "py-1.5", "text-left", "text-sm", "hover:bg-raised", (index == highlight).then_some("bg-accent-soft"))}>
+                                            <Button on_click={Callback::from(move |_| choose.emit(filter.clone()))} class={classes!("w-full", "rounded-lg", "px-2", "py-1.5", "text-left", "text-sm", "hover:bg-raised", (index == highlight).then_some("bg-accent-soft"))} data={DataAttributes::default().with("data-lexical-filter-choice", "")}>
                                                 {choice.label()}
-                                            </button>
+                                            </Button>
                                         </li>
                                     })
                                 })}

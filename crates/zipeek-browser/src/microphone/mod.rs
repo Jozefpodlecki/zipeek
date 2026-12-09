@@ -7,6 +7,7 @@ mod error;
 mod recorder;
 mod state;
 mod waveform;
+mod tracks;
 
 pub use recorder::MicrophoneRecorder;
 
@@ -14,3 +15,4 @@ use capture::start_capture;
 use error::describe_capture_error;
 use state::{RecordingPhase, State};
 use waveform::schedule_frame;
+pub(crate) use tracks::stop_tracks;

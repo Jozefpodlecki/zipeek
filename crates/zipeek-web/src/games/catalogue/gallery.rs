@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -196,7 +198,7 @@ pub fn games_page() -> Html {
         <main data-component="games-gallery" class="mx-auto flex w-full max-w-5xl flex-col gap-4 py-3">
             <header class="space-y-1">
                 <p class="text-sm font-semibold text-accent">{"Learn through play"}</p>
-                <p class="text-sm text-muted">
+                <p class={Typography::BodyMuted.class()}>
                     {"Play curated rounds or choose HSK and Word Set vocabulary in supported games."}
                 </p>
             </header>
@@ -204,27 +206,11 @@ pub fn games_page() -> Html {
                 {visible_games}
             </section>
             <nav aria-label="Games pages" class="flex items-center justify-center gap-4 py-1">
-                <button
-                    type="button"
-                    aria-label="Previous games page"
-                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40"
-                    disabled={page_index == 0}
-                    onclick={previous_page}
-                >
-                    <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="20px" height="20px"/>
-                </button>
+                <IconButton label="Previous games page" class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40" disabled={page_index == 0} on_click={previous_page} icon={IconData::LUCIDE_CHEVRON_LEFT} width="20px" height="20px" />
                 <span class="min-w-24 text-center text-sm text-muted" aria-live="polite">
                     {format!("Page {} of {}", page_index + 1, page_count)}
                 </span>
-                <button
-                    type="button"
-                    aria-label="Next games page"
-                    class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40"
-                    disabled={page_index + 1 == page_count}
-                    onclick={next_page}
-                >
-                    <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="20px" height="20px"/>
-                </button>
+                <IconButton label="Next games page" class="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:bg-raised disabled:cursor-theme-disabled disabled:opacity-40" disabled={page_index + 1 == page_count} on_click={next_page} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="20px" height="20px" />
             </nav>
         </main>
     }

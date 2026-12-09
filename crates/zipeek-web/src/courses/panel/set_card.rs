@@ -6,7 +6,8 @@ use zipeek_db::learning::material_progress::MaterialProgress;
 use super::ACTION_CLASSES;
 use crate::courses::{MaterialPracticeAction, MaterialSetSummary};
 use crate::courses::state::SetAcquisition;
-use crate::shared::ui::{InlineError, Spinner};
+use crate::shared::ui::InlineError;
+use zipeek_ui::button::BusyButton;
 
 #[derive(Properties, PartialEq)]
 pub struct SetPanelProps {
@@ -38,14 +39,9 @@ pub fn set_panel(props: &SetPanelProps) -> Html {
             <div class="flex items-start gap-3">
                 <MaterialSetSummary set={props.set.clone()} progress={props.progress.clone()} />
                 <div class="flex shrink-0 flex-col gap-1">
-                    <button type="button" title={action_label} aria-label={action_label}
-                        disabled={!props.acquisition.actionable()} onclick={acquire} class={ACTION_CLASSES}>
-                        if pending {
-                            <Spinner />
-                        } else {
-                            <Icon data={action_icon} width="18px" height="18px" />
-                        }
-                    </button>
+                    <BusyButton pending={pending} title={action_label} label={action_label} disabled={!props.acquisition.actionable()} on_click={acquire} class={ACTION_CLASSES}>
+                        <Icon data={action_icon} width="18px" height="18px" />
+                    </BusyButton>
                     if acquired {
                         <MaterialPracticeAction set={props.set.clone()} />
                     }

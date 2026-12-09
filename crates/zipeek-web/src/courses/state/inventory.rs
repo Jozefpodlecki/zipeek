@@ -1,5 +1,5 @@
 use super::super::{WorldSetLink, artwork::FeatureIdentities};
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 use std::{collections::{BTreeMap, BTreeSet}, rc::Rc};
 use zipeek_core::material::{WorldFeature, WorldFeatureId, WorldRegion};
 

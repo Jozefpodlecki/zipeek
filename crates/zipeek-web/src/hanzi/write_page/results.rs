@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::OptionList;
 use crate::shared::ui::InlineError;
 use wasm_bindgen::JsCast;
 use web_sys::Element;
@@ -144,7 +146,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
             };
 
             html! {
-                <p class="text-sm text-muted" role="status">
+                <p class={Typography::BodyMuted.class()} role="status">
                     {message}
                 </p>
             }
@@ -156,12 +158,11 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                 aria-label="Available Chinese words"
             >
 
-                <ul
+                <OptionList
                     id="write-hanzi-suggestions"
-                    role="listbox"
-                    aria-label="Vocabulary suggestions"
+                    label="Vocabulary suggestions"
                     class="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain"
-                    onclick={on_choose}
+                    on_click={on_choose}
                 >
                     {for page_words.iter().enumerate().map(|(index, word)| {
                         let selected = props.selected.as_ref().is_some_and(|choice| choice.id == word.id);
@@ -170,7 +171,7 @@ pub fn vocabulary_results(props: &VocabularyResultsProps) -> Html {
                             <ResultRow key={word.id.as_i32()} word={(**word).clone()} {selected} {active} />
                         }
                     })}
-                </ul>
+                </OptionList>
                 <PaginationControls page={page} {page_count} on_change={props.on_page.clone()} />
             </div>
         },

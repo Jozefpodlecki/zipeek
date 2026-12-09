@@ -1,3 +1,7 @@
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::layout::{FlowStyle, PageHeader};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
 use crate::games::recording::use_game_recording;
 use crate::platform::ai::use_ai_runtime;
 use std::rc::Rc;
@@ -76,37 +80,36 @@ fn sentence_play(props: &SentencePlayProps) -> Html {
     html! {
         <section data-ai-sentence-game="" class="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-line bg-surface p-5 sm:p-8">
             {recording}
-            <header class="flex items-center justify-between gap-3">
-                <h1 class="text-2xl font-bold">{"Sentence Relay"}</h1>
-                <button type="button" class="rounded-lg border border-line px-3 py-2" onclick={props.on_setup.clone()}>{"Change setup"}</button>
-            </header>
-            <p role="status" data-game-progress="" class="text-sm text-muted">{format!("{} / {} sentences | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
+            <PageHeader title="Sentence Relay">
+                <Button variant={ButtonVariant::PaddedCompactOutline} on_click={props.on_setup.clone()}>{"Change setup"}</Button>
+            </PageHeader>
+            <p role="status" data-game-progress="" class={Typography::BodyMuted.class()}>{format!("{} / {} sentences | {} mistakes", state.0.step, state.0.rounds.len(), state.0.mistakes)}</p>
             <progress class="w-full accent-blue-500" value={state.0.step.to_string()} max={state.0.rounds.len().to_string()} />
             if state.0.complete() {
                 <div data-game-complete="" class="space-y-4 text-center">
                     <h2 class="text-xl font-bold">{"Session complete"}</h2>
-                    <button type="button" class="rounded-lg bg-brand-action px-5 py-3 text-white" onclick={on_restart}>{"Play again"}</button>
+                    <Button class="rounded-lg bg-brand-action px-5 py-3 text-white" on_click={on_restart}>{"Play again"}</Button>
                 </div>
             } else if let Some(question) = state.0.current() {
-                <p class="text-sm text-muted">{"Arrange the Chinese words to match:"}</p>
-                <h2 class="text-xl font-semibold">{question.english.clone()}</h2>
+                <p class={Typography::BodyMuted.class()}>{"Arrange the Chinese words to match:"}</p>
+                <h2 class={Typography::Subheading.class()}>{question.english.clone()}</h2>
                 <div class="flex min-h-16 flex-wrap gap-2 rounded-lg border border-line bg-raised p-3" aria-label="Your sentence">
                     {for state.0.selected.iter().map(|&index| {
                         let on_remove = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Remove(index));
-                        html! { <button type="button" key={index} onclick={on_remove} class="rounded-lg bg-brand-action px-4 py-2 text-white">{question.tokens[index].clone()}</button> }
+                        html! { <Button key={index} on_click={on_remove} class="rounded-lg bg-brand-action px-4 py-2 text-white">{question.tokens[index].clone()}</Button> }
                     })}
                 </div>
-                <div class="flex flex-wrap gap-2" aria-label="Available words">
+                <div class={FlowStyle::WrappingRow.class()} aria-label="Available words">
                     {for question.tokens.iter().enumerate().map(|(index, token)| {
                         let onclick = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Select(index));
-                        html! { <button type="button" key={index} data-sentence-tile={index.to_string()} disabled={state.0.selected.contains(&index)} onclick={onclick} class="min-h-12 rounded-lg border border-line bg-raised px-4 text-lg disabled:opacity-30">{token.clone()}</button> }
+                        html! { <Button key={index} disabled={state.0.selected.contains(&index)} on_click={onclick} class="min-h-12 rounded-lg border border-line bg-raised px-4 text-lg disabled:opacity-30" data={DataAttributes::default().with("data-sentence-tile", index.to_string())}>{token.clone()}</Button> }
                     })}
                 </div>
                 if state.0.rejected { <p role="status" class="text-sm text-amber-400">{"Not quite. Edit your sentence and try again."}</p> }
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" class="rounded-lg border border-line px-4 py-3" onclick={on_undo}>{"Undo"}</button>
-                    <button type="button" class="rounded-lg border border-line px-4 py-3" onclick={on_clear}>{"Clear"}</button>
-                    <button type="button" data-sentence-check="" class="rounded-lg bg-brand-action px-4 py-3 text-white disabled:opacity-40" disabled={state.0.selected.len() != question.tokens.len() || state.0.rejected} onclick={on_check}>{"Check sentence"}</button>
+                <div class={FlowStyle::WrappingRow.class()}>
+                    <Button variant={ButtonVariant::PaddedOutline} on_click={on_undo}>{"Undo"}</Button>
+                    <Button variant={ButtonVariant::PaddedOutline} on_click={on_clear}>{"Clear"}</Button>
+                    <Button class="rounded-lg bg-brand-action px-4 py-3 text-white disabled:opacity-40" disabled={state.0.selected.len() != question.tokens.len() || state.0.rejected} on_click={on_check} data={DataAttributes::default().with("data-sentence-check", "")}>{"Check sentence"}</Button>
                 </div>
             }
         </section>

@@ -1,4 +1,5 @@
 use yew::prelude::*;
+use zipeek_ui::display::{Badge, BadgeGroup};
 
 #[derive(Properties, PartialEq)]
 pub struct PartOfSpeechBadgesProps {
@@ -11,12 +12,10 @@ pub fn part_of_speech_badges(props: &PartOfSpeechBadgesProps) -> Html {
         return Html::default();
     }
     html! {
-        <span class="mt-1 flex flex-wrap justify-center gap-1" aria-label="Part of speech">
+        <BadgeGroup label="Part of speech">
             {for props.codes.iter().map(|code| html! {
-                <span class="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium text-muted capitalize">
-                    {code.replace('_', " ")}
-                </span>
+                <Badge class="capitalize">{code.replace('_', " ")}</Badge>
             })}
-        </span>
+        </BadgeGroup>
     }
 }

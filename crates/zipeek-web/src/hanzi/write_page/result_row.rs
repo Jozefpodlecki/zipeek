@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::ListOption;
 use yew::prelude::*;
 use zipeek_core::{HskLevel, Word};
 
@@ -55,13 +57,10 @@ pub fn result_row(props: &ResultRowProps) -> Html {
 
     html! {
         <li class="list-none">
-            <button
-                type="button"
-                role="option"
+            <ListOption
                 id={format!("write-hanzi-suggestion-{}", word.id.as_i32())}
-                data-word-id={word.id.as_i32().to_string()}
-                aria-selected={props.selected.to_string()}
-                tabindex="-1"
+                data={DataAttributes::default().with("data-word-id", word.id.as_i32().to_string())}
+                selected={props.selected}
                 class={classes}
             >
                 <strong lang="zh-Hans" class="block text-lg">{&word.simplified}</strong>
@@ -70,7 +69,7 @@ pub fn result_row(props: &ResultRowProps) -> Html {
                     {word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}
                 </span>
                 <span class="mt-1 flex flex-wrap gap-1">{for badges}</span>
-            </button>
+            </ListOption>
         </li>
     }
 }

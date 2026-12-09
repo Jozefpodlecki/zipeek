@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::{Difficulty, Tile};
 
@@ -83,18 +85,7 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
         },
     );
     html! {
-        <button
-            type="button"
-            data-hunt-tile={props.index.to_string()}
-            data-completed={tile.completed.to_string()}
-            data-hunt-hinted={hinted.to_string()}
-            data-hunt-incorrect={incorrect.to_string()}
-            aria-pressed={selected.to_string()}
-            aria-label={label}
-            disabled={tile.completed || tile.filler || props.finished}
-            onclick={props.on_tap.clone()}
-            class={element_classes_1}
-        >
+        <Button pressed={selected.to_string()} label={label} disabled={tile.completed || tile.filler || props.finished} on_click={props.on_tap.clone()} class={element_classes_1} data={DataAttributes::default().with("data-hunt-tile", props.index.to_string()).with("data-completed", tile.completed.to_string()).with("data-hunt-hinted", hinted.to_string()).with("data-hunt-incorrect", incorrect.to_string())}>
             <span
                 class={font_class}
                 aria-hidden="true"
@@ -102,6 +93,6 @@ pub fn hunt_tile(props: &HuntTileProps) -> Html {
                 {tile.character}
             </span>
             {tile_pronunciation}
-        </button>
+        </Button>
     }
 }

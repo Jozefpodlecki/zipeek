@@ -1,6 +1,6 @@
 use tauri::{State, command};
 
-use crate::multiplayer::{NativeMultiplayer, lobby::RoomStatus, network::DiscoveredRoom};
+use zipeek_native::multiplayer::{NativeMultiplayer, lobby::RoomStatus, network::DiscoveredRoom};
 
 #[command]
 pub async fn multiplayer_prepare_room(

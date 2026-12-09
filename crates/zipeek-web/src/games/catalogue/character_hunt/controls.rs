@@ -1,8 +1,11 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::practice::ContinueExerciseKind;
 
 use crate::practice::ContinueExercise;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 use super::{context::use_hunt_session, exit::HuntExit};
 
@@ -39,15 +42,7 @@ pub fn hunt_controls() -> Html {
             }
         } else if completed && !last_round {
             html! {
-                <button
-                    type="button"
-                    data-hunt-next=""
-                    aria-label="Continue" title="Continue"
-                    onclick={on_next}
-                    class="grid size-11 place-items-center rounded-lg bg-brand-action text-white"
-                >
-                    <Icon data={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" />
-                </button>
+                <IconButton label="Continue" title="Continue" on_click={on_next} class="grid size-11 place-items-center rounded-lg bg-brand-action text-white" data={DataAttributes::default().with("data-hunt-next", "")} icon={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" />
             }
         } else if completed && last_round {
             html! {
@@ -66,15 +61,7 @@ pub fn hunt_controls() -> Html {
     let reveal_control = {
         if context.consecutive_misses() >= 7 && !completed {
             html! {
-                <button
-                    type="button"
-                    data-hunt-reveal=""
-                    aria-label="Reveal word" title="Reveal word"
-                    onclick={on_reveal}
-                    class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent"
-                >
-                    <Icon data={IconData::LUCIDE_EYE} width="20px" height="20px" />
-                </button>
+                <IconButton label="Reveal word" title="Reveal word" on_click={on_reveal} class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent" data={DataAttributes::default().with("data-hunt-reveal", "")} icon={IconData::LUCIDE_EYE} width="20px" height="20px" />
             }
         } else {
             Html::default()
@@ -87,18 +74,9 @@ pub fn hunt_controls() -> Html {
             class="flex flex-wrap items-center justify-between gap-2"
         >
             <div
-                class="flex flex-wrap items-center gap-2"
+                class={FlowStyle::ActionRow.class()}
             >
-                <button
-                    type="button"
-                    data-hunt-hint=""
-                    aria-label="Hint" title="Hint"
-                    onclick={on_hint}
-                    disabled={completed || has_selection}
-                    class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent disabled:opacity-40"
-                >
-                    <Icon data={IconData::LUCIDE_HELP_CIRCLE} width="20px" height="20px" />
-                </button>
+                <IconButton label="Hint" title="Hint" on_click={on_hint} disabled={completed || has_selection} class="grid size-11 place-items-center rounded-lg border border-line hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-hunt-hint", "")} icon={IconData::LUCIDE_HELP_CIRCLE} width="20px" height="20px" />
                 {reveal_control}
             </div>
             <div

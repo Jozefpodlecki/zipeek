@@ -96,8 +96,7 @@ impl DbConnection {
         self.ensure_usable()?;
         let result = self.raw.query(sql).await;
         if let Err(error) = &result {
-            if super::js_interop::JsInteropError::new("Executing DuckDB query", error.clone())
-                .is_memory_trap()
+            if super::is_memory_trap(&zipeek_browser::js_interop::JsInteropError::new("Executing DuckDB query", error.clone()))
             {
                 self.state.set(ConnectionState::Unusable);
             }

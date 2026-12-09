@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::home::WordSpotlight;
 use yew::prelude::*;
 
@@ -13,7 +14,7 @@ pub fn discover() -> Html {
     html! {
         <main data-component="discover-page" class="mx-auto flex w-full max-w-2xl flex-col gap-3 py-3">
             <header class="flex items-center justify-between gap-3">
-                <h1 class="text-xl font-semibold">{"Discover"}</h1>
+                <h1 class={Typography::Subheading.class()}>{"Discover"}</h1>
                 <LexicalFilterPicker criteria={(*criteria).clone()} {on_change} />
             </header>
             <WordSpotlight compact={true} criteria={(*criteria).clone()} />

@@ -1,14 +1,13 @@
-use web_sys::MediaStreamTrack;
-
 use std::{cell::RefCell, rc::Weak};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{
     AudioContext, Blob, BlobEvent, BlobPropertyBag, MediaRecorder, MediaStream,
-    MediaStreamConstraints, Url,
+    MediaStreamConstraints,
 };
 
-use super::{MAX_DURATION_MS, MicrophoneRecorder, RecordingPhase, State, schedule_frame};
+use super::{MAX_DURATION_MS, MicrophoneRecorder, RecordingPhase, State, schedule_frame, stop_tracks};
+use crate::object_url::ObjectUrl;
 
 pub(super) async fn start_capture(
     weak: Weak<RefCell<State>>,
@@ -82,14 +81,15 @@ pub(super) async fn start_capture(
             let options = BlobPropertyBag::new();
             options.set_type(&mime);
             match Blob::new_with_blob_sequence_and_options(&state.chunks, &options) {
-                Ok(blob) if blob.size() > 0.0 => match Url::create_object_url_with_blob(&blob) {
+                Ok(blob) if blob.size() > 0.0 => match ObjectUrl::from_blob(&blob) {
                     Ok(url) => {
                         state.release_capture();
-                        state.object_url = Some(url.clone());
+                        let playback_url = JsValue::from_str(url.as_str());
+                        state.object_url = Some(url);
                         state.status(RecordingPhase::Ready);
                         let _ = state
                             .finished_callback
-                            .call1(&JsValue::NULL, &JsValue::from_str(&url));
+                            .call1(&JsValue::NULL, &playback_url);
                     }
                     Err(_) => state.fail("Could not prepare the recording for playback."),
                 },
@@ -136,10 +136,3 @@ pub(super) async fn start_capture(
     Ok(())
 }
 
-pub(super) fn stop_tracks(stream: &MediaStream) {
-    for track in stream.get_tracks().iter() {
-        if let Ok(track) = track.dyn_into::<MediaStreamTrack>() {
-            track.stop();
-        }
-    }
-}

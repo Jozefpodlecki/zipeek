@@ -9,3 +9,7 @@ pub use projection::*;
 pub use rows::*;
 pub use schema::*;
 pub use tables::*;
+mod parameters;
+pub mod vocabulary_sql;
+pub mod detail_sql;
+pub mod search_sql;

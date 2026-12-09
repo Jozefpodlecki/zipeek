@@ -1,3 +1,4 @@
+use zipeek_ui::button::{Button, IconButton};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -24,18 +25,14 @@ pub fn workspace_panel(props: &WorkspacePanelProps) -> Html {
             <div class="flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
                 <div class="flex items-center gap-2">
                     <input ref={props.file_input.clone()} type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" aria-label="Choose an image of Chinese writing" />
-                    <button type="button" onclick={props.on_upload.clone()} title="Upload an image" aria-label="Upload an image" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-raised px-3 text-sm font-medium text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">
+                    <Button on_click={props.on_upload.clone()} title="Upload an image" label="Upload an image" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-raised px-3 text-sm font-medium text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">
                         <Icon data={IconData::LUCIDE_IMAGE} width="18px" height="18px" />
                         <span>{"Upload"}</span>
-                    </button>
+                    </Button>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="button" title="Undo last stroke" aria-label="Undo last stroke" onclick={props.on_undo.clone()} disabled={!props.can_undo || props.busy} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-40">
-                        <Icon data={IconData::LUCIDE_UNDO_2} width="19px" height="19px" />
-                    </button>
-                    <button type="button" title="Clear drawing or image" aria-label="Clear drawing or image" onclick={props.on_clear.clone()} disabled={!has_input} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-40">
-                        <Icon data={IconData::LUCIDE_TRASH_2} width="19px" height="19px" />
-                    </button>
+                    <IconButton title="Undo last stroke" label="Undo last stroke" on_click={props.on_undo.clone()} disabled={!props.can_undo || props.busy} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-40" icon={IconData::LUCIDE_UNDO_2} width="19px" height="19px" />
+                    <IconButton title="Clear drawing or image" label="Clear drawing or image" on_click={props.on_clear.clone()} disabled={!has_input} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-40" icon={IconData::LUCIDE_TRASH_2} width="19px" height="19px" />
                 </div>
             </div>
             <div class="relative mx-3 mb-3 overflow-hidden rounded-xl border border-line bg-raised text-ink sm:mx-4 sm:mb-4">

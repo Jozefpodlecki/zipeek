@@ -1,0 +1,32 @@
+[package]
+name = "zipeek-application"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[features]
+default = ["preferences", "speech", "simulation", "practice", "statistics", "personal-data", "notifications"]
+preferences = ["speech", "dep:zipeek-exercises", "dep:zipeek-pedagogy", "dep:serde_json"]
+speech = ["dep:zipeek-core"]
+simulation = ["dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue", "dep:zipeek-pedagogy", "dep:zipeek-db", "dep:chrono", "dep:thiserror"]
+practice = ["preferences", "dep:zipeek-pedagogy", "dep:zipeek-core", "dep:zipeek-exercises", "dep:zipeek-db", "dep:zipeek-ai-protocol", "dep:thiserror", "dep:serde_json", "dep:chrono", "dep:uuid"]
+
+statistics = ["dep:zipeek-db", "dep:zipeek-pedagogy", "dep:chrono", "dep:thiserror"]
+personal-data = ["dep:zipeek-db", "dep:serde_json", "dep:thiserror"]
+notifications = ["dep:zipeek-db"]
+
+[dependencies]
+zipeek-db = { path = "../zipeek-db", default-features = false, optional = true }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol", optional = true }
+thiserror = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+zipeek-pedagogy = { path = "../zipeek-pedagogy", optional = true }
+serde = { workspace = true }
+zipeek-core = { path = "../zipeek-core", optional = true }
+zipeek-exercises = { path = "../zipeek-exercises", optional = true }
+zipeek-simulator = { path = "../zipeek-simulator", default-features = false, optional = true }
+chrono = { version = "0.4.44", features = ["serde"], optional = true }
+uuid = { workspace = true, features = ["v7", "js"], optional = true }

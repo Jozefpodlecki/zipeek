@@ -12,6 +12,7 @@ categories = ["wasm", "web-programming"]
 release-e2e = ["zipeek-browser/release-e2e"]
 
 [dependencies]
+zipeek-application = { path = "../zipeek-application" }
 yew = { workspace = true, features = ["csr"] }
 yew-router = "0.20.0"
 yew_icons = { version = "0.11.0", features = ["lucide", "simple_icons"]}

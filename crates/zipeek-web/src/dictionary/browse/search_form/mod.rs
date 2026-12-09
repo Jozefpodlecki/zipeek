@@ -1,4 +1,9 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::{Combobox, OptionDirection, wrapped_option};
+use zipeek_ui::display::FilterChip;
 mod suggestions;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use self::suggestions::BrowseFilterSuggestions;
 use crate::dictionary::filter_catalogue::FilterChoice;
 use crate::dictionary::hooks::{use_browse, use_filter_catalogue};
@@ -11,17 +16,6 @@ use yew_icons::{Icon, IconData};
 
 use crate::dictionary::state::BrowseInput;
 use crate::dictionary::state::SearchMode;
-
-fn next_highlight(current: usize, count: usize, down: bool) -> usize {
-    if count == 0 {
-        return 0;
-    }
-    if down {
-        (current + 1) % count
-    } else {
-        (current + count - 1) % count
-    }
-}
 
 #[function_component(BrowseSearchForm)]
 pub fn browse_search_form() -> Html {
@@ -82,17 +76,13 @@ pub fn browse_search_form() -> Html {
             "ArrowDown" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted.set(next_highlight(active_highlight, filter_options.len(), true));
+                    highlighted.set(wrapped_option(active_highlight, filter_options.len(), OptionDirection::Next).unwrap_or(0));
                 }
             }
             "ArrowUp" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted.set(next_highlight(
-                        active_highlight,
-                        filter_options.len(),
-                        false,
-                    ));
+                    highlighted.set(wrapped_option(active_highlight, filter_options.len(), OptionDirection::Previous).unwrap_or(0));
                 }
             }
             "Enter" => {
@@ -174,21 +164,7 @@ pub fn browse_search_form() -> Html {
     let clear_filters_action = {
         if has_filters {
             html! {
-                <button
-                    data-browse-clear=""
-                    data-action="clear-browse-filters"
-                    type="button"
-                    aria-label="Clear all filters"
-                    title="Clear all filters"
-                    class="absolute right-1 top-0 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
-                    onclick={clear}
-                >
-                    <Icon
-                        data={IconData::LUCIDE_X}
-                        width="18px"
-                        height="18px"
-                    />
-                </button>
+                <IconButton label="Clear all filters" title="Clear all filters" class="absolute right-1 top-0 inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-accent-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" on_click={clear} data={DataAttributes::default().with("data-browse-clear", "").with("data-action", "clear-browse-filters")} icon={IconData::LUCIDE_X} width="18px" height="18px" />
             }
         } else {
             Html::default()
@@ -225,39 +201,32 @@ pub fn browse_search_form() -> Html {
                     maxlength="128"
                 />
             </label>
-            <button type="button" class={classes!("grid", "size-12", "place-items-center", "rounded-lg", "border", if has_filters { "border-accent bg-accent-soft text-accent" } else { "border-line" })} aria-label="Filters" title={format!("Filters · {} entries", state.snapshot().total)} data-browse-filter-toggle="" aria-expanded={(*focused).to_string()} onclick={toggle_filters}>
-                <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="20px" height="20px" />
-            </button>
+            <IconButton class={classes!("grid", "size-12", "place-items-center", "rounded-lg", "border", if has_filters { "border-accent bg-accent-soft text-accent" } else { "border-line" })} label="Filters" title={format!("Filters · {} entries", state.snapshot().total)} expanded={(*focused).to_string()} on_click={toggle_filters} data={DataAttributes::default().with("data-browse-filter-toggle", "")} icon={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="20px" height="20px" />
             </div>
             <div class="relative rounded-lg border border-line bg-canvas p-2" hidden={!*focused}>
                 <label
                     class="flex flex-col gap-1 text-xs text-muted"
                 >
 
-                    <input
-                        ref={filter_input}
-                        data-browse-filter-autocomplete=""
-                        data-action="search-browse-filters"
-                        type="text"
-                        role="combobox"
-                        aria-label="Add dictionary filter"
-                        aria-autocomplete="list"
-                        aria-expanded={(*focused).to_string()}
-                        aria-controls="browse-filter-suggestions"
-                        aria-activedescendant={if *focused && !filter_options.is_empty() { format!("browse-filter-option-{active_highlight}") } else { String::new() }}
+                    <Combobox
+                        node_ref={filter_input}
+                        label="Add dictionary filter"
+                        expanded={*focused}
+                        controls="browse-filter-suggestions"
+                        active_id={AttrValue::from(if *focused && !filter_options.is_empty() { format!("browse-filter-option-{active_highlight}") } else { String::new() })}
                         class="min-h-11 w-full rounded-lg border border-line bg-canvas px-4 pr-12 text-sm"
                         value={(*filter_text).clone()}
-                        oninput={on_filter_input}
-                        onkeydown={on_filter_key}
-                        onfocus={on_filter_focus}
+                        on_input={on_filter_input}
+                        on_keydown={on_filter_key}
+                        on_focus={on_filter_focus}
                         placeholder="Try idioms, proverbs, HSK 3 or noun…"
-                    />
+                     data={DataAttributes::default().with("data-browse-filter-autocomplete", "").with("data-action", "search-browse-filters")} />
                 </label>
                 if metadata.is_none() {
-                    <p role="status" class="text-xs text-muted">{"Loading dictionary categories and grammatical filters…"}</p>
+                    <p role="status" class={Typography::Caption.class()}>{"Loading dictionary categories and grammatical filters…"}</p>
                 } else if let Some(Err(error)) = &metadata {
                     <InlineError message="Dictionary filters unavailable" code="DICTIONARY_FILTERS" details={error.to_string()} />
-                    <button type="button" data-filter-catalogue-retry="" class="text-sm text-accent" onclick={retry_metadata}>{"Retry dictionary filter catalogue"}</button>
+                    <Button class="text-sm text-accent" on_click={retry_metadata} data={DataAttributes::default().with("data-filter-catalogue-retry", "")}>{"Retry dictionary filter catalogue"}</Button>
                 }
                 <BrowseFilterSuggestions
                     choices={filter_options.clone()}
@@ -278,16 +247,7 @@ pub fn browse_search_form() -> Html {
                         state.set_input(BrowseInput::RemoveFilter(filter.clone()));
                     });
                     html! {
-                        <button
-                            key={key}
-                            type="button"
-                            data-action="remove-browse-filter"
-                            class="shrink-0 rounded-full border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                            aria-label={format!("Remove {label}")}
-                            onclick={on_remove_filter}
-                        >
-                            {format!("{label} ×")}
-                        </button>}
+                        <FilterChip key={key} label={label} on_remove={on_remove_filter} data={DataAttributes::default().with("data-action", "remove-browse-filter")} />}
                 })}
 
             </div>

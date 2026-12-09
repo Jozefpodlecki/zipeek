@@ -149,7 +149,7 @@ pub async fn export_dictionary_query(
     })
     .await
     .map_err(|error| FileExportError::Worker(error.to_string()))??;
-    let database = app.state::<crate::database::NativeDatabase>();
+    let database = app.state::<zipeek_native::database::NativeDatabase>();
     if let Err(error) = database.export_query(request, file).await {
         let _ = fs::remove_file(&path);
         return Err(FileExportError::Query(error.to_string()));

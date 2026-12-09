@@ -1,6 +1,10 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 mod relations;
 pub use relations::BrowseWordRelations;
 
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::app::Route;
 use crate::dictionary::{DictionaryEntrySummary, PartOfSpeechBadges};
 use crate::speech::ListenButton;
@@ -59,22 +63,7 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
             "Add to Word Set"
         };
         html! {
-            <button
-                type="button"
-                data-toggle-saved-word=""
-                aria-label={label}
-                title={label}
-                aria-pressed={included.to_string()}
-                class="grid size-10 shrink-0 place-items-center rounded-lg text-accent hover:text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                disabled={props.busy}
-                onclick={on_toggle_saved_word}
-            >
-                <Icon
-                    data={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }}
-                    width="18px"
-                    height="18px"
-                />
-            </button>
+            <IconButton label={label} title={label} pressed={included.to_string()} class="grid size-10 shrink-0 place-items-center rounded-lg text-accent hover:text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" disabled={props.busy} on_click={on_toggle_saved_word} data={DataAttributes::default().with("data-toggle-saved-word", "")} icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
         }
     } else {
         html! {
@@ -121,10 +110,10 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
                 <div
                     class="min-w-0"
                 >
-                    <div class="flex flex-wrap items-center gap-2">
+                    <div class={FlowStyle::ActionRow.class()}>
                         <span class="text-xs capitalize text-muted">{kind}</span>
                         if let Some(subtype) = subtype {
-                            <span class="text-xs text-muted">{subtype}</span>
+                            <span class={Typography::Caption.class()}>{subtype}</span>
                         }
                         <PartOfSpeechBadges codes={word.part_of_speech.iter().map(ToString::to_string).collect::<Vec<_>>()} />
                     </div>

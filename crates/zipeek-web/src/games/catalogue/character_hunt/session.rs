@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use chrono::Utc;
 use gloo::timers::callback::Timeout;
 
@@ -131,7 +132,7 @@ fn hunt_session_instance(props: &HuntSessionProps) -> Html {
                     </div> }
                 } else { Html::default() }}
                 {hunt_board_content}
-                {if let Some(error) = &session.next_error { html! { <p role="alert" class="text-sm text-muted">{format!("Could not prepare the next board ({error:?}). Try Next round again.")}</p> } } else { Html::default() }}
+                {if let Some(error) = &session.next_error { html! { <p role="alert" class={Typography::BodyMuted.class()}>{format!("Could not prepare the next board ({error:?}). Try Next round again.")}</p> } } else { Html::default() }}
                 {if session.board().is_some() {
                     html! {<HuntControls />}
                 } else { Html::default() }}

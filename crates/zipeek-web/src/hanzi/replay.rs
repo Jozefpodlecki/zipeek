@@ -1,4 +1,4 @@
-use crate::settings::HanziAnimationSpeed;
+use zipeek_application::preferences::HanziAnimationSpeed;
 use yew::prelude::*;
 use zipeek_hanzi_writing::Stroke;
 

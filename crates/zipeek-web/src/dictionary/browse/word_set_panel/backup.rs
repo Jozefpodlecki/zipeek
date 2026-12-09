@@ -1,3 +1,7 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::input::TextArea;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::word_sets;
 use crate::word_sets::{WordSetsCommand, WordSetsFeedback, use_word_sets};
 use web_sys::HtmlTextAreaElement;
@@ -41,23 +45,30 @@ pub fn word_sets_backup_page() -> Html {
             <div class="flex items-center gap-3">
                 <Icon data={IconData::LUCIDE_DATABASE} width="23px" height="23px" />
                 <div>
-                    <h2 class="text-xl font-semibold">{"Word Set backup & restore"}</h2>
+                    <h2 class={Typography::Subheading.class()}>{"Word Set backup & restore"}</h2>
                     <p class="mt-1 text-sm text-muted">{"Export your personal Word Sets or restore them from a saved JSON backup."}</p>
                 </div>
             </div>
             <div class="mt-6 flex flex-wrap gap-3">
-                <button type="button" data-export-word-sets="" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={sets.snapshot().is_err()} onclick={on_export}>
+                <Button class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-action px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={sets.snapshot().is_err()} on_click={on_export} data={DataAttributes::default().with("data-export-word-sets", "")}>
                     <Icon data={IconData::LUCIDE_DOWNLOAD} width="17px" height="17px" />
                     {"Generate backup"}
-                </button>
-                <button type="button" data-import-word-sets="" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={sets.snapshot().is_err() || backup_text.trim().is_empty()} onclick={on_import}>
+                </Button>
+                <Button class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold disabled:opacity-50" disabled={sets.snapshot().is_err() || backup_text.trim().is_empty()} on_click={on_import} data={DataAttributes::default().with("data-import-word-sets", "")}>
                     <Icon data={IconData::LUCIDE_UPLOAD} width="17px" height="17px" />
                     {"Merge backup"}
-                </button>
+                </Button>
             </div>
             <label class="mt-5 flex flex-col gap-2 text-sm font-semibold">
                 {"Backup JSON"}
-                <textarea data-word-set-backup-json="" class="min-h-52 w-full rounded-lg border border-line bg-surface p-3 font-mono text-xs font-normal" value={(*backup_text).clone()} oninput={on_backup_text} spellcheck="false" placeholder="Generate a backup or paste saved JSON here" />
+                <TextArea
+                    class="min-h-52 w-full rounded-lg border border-line bg-surface p-3 font-mono text-xs font-normal"
+                    value={(*backup_text).clone()}
+                    on_input={on_backup_text}
+                    spellcheck="false"
+                    placeholder="Generate a backup or paste saved JSON here"
+                    data={DataAttributes::default().with("data-word-set-backup-json", "")}
+                />
             </label>
             <p class="mt-3 text-xs leading-relaxed text-muted">{"Restoring merges sets with matching names. Word IDs belong to the dictionary version that created them."}</p>
             {match sets.feedback().as_ref() {

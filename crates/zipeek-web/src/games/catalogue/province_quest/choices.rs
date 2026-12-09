@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use std::rc::Rc;
 
 use yew::prelude::*;
@@ -46,19 +48,12 @@ pub fn hanzi_choices(props: &HanziChoicesProps) -> Html {
             props.on_select.reform(move |_: MouseEvent| id.clone())
         };
         Some(html! {
-            <button
-                key={id.clone()}
-                type="button"
-                disabled={props.disabled}
-                data-province-choice={id.clone()}
-                class={format!("rounded-xl border px-3 py-2 text-lg font-semibold transition-colors disabled:cursor-theme-default {status_class}")}
-                onclick={onclick}
-            >
+            <Button key={id.clone()} disabled={props.disabled} class={format!("rounded-xl border px-3 py-2 text-lg font-semibold transition-colors disabled:cursor-theme-default {status_class}")} on_click={onclick} data={DataAttributes::default().with("data-province-choice", id.clone())}>
                 <span class="block">{&region.hanzi}</span>
                 if props.disabled || props.revealed || props.support == LearningSupport::Guided {
                     <span class="mt-1 block text-sm font-normal text-muted">{&region.pinyin}</span>
                 }
-            </button>
+            </Button>
         })
     }).collect::<Html>();
     html! {

@@ -20,7 +20,7 @@ pub use startup::run;
 pub use query_params::use_query_params;
 pub use reset::request as request_app_reset;
 pub use routing::{GameId, Route, use_required_navigator};
-pub use shell::navigation::{DrawerDestination, drawer_item_is_required, ordered_drawer_items};
+pub use shell::navigation::{drawer_item_is_required, ordered_drawer_items};
 pub use shell::themed_background::ThemedBackground;
 pub use stage_transition::{
     AnimationHandle, AppStageTransition, StageAnimation, StageAnimator, StageEntrance,

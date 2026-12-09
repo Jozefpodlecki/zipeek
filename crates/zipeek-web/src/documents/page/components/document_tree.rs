@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -6,7 +7,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_docs::DocumentEntry;
 
 use super::super::explorer_state::TopicKey;
-use super::super::model::{group_entries, ordered_categories};
+use super::super::model::{group_entries, ordered_categories, ordered_topics};
 use super::document_link::DocumentLink;
 
 #[derive(Properties, PartialEq)]
@@ -60,18 +61,13 @@ fn document_category(props: &DocumentCategoryProps) -> Html {
     };
     html! {
         <section class="space-y-1">
-            <button
-                type="button"
-                aria-expanded={props.open.to_string()}
-                class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm font-semibold hover:bg-raised"
-                onclick={on_toggle}
-            >
+            <Button expanded={props.open.to_string()} class="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm font-semibold hover:bg-raised" on_click={on_toggle}>
                 <span>{&props.name}</span>
                 <Icon data={chevron(props.open)} width="16px" height="16px" />
-            </button>
+            </Button>
             if props.open {
                 <div class="ml-3 space-y-2 border-l border-line pl-3">
-                    {for props.topics.iter().map(|(name, entries)| {
+                    {for ordered_topics(&props.topics).into_iter().map(|(name, entries)| {
                         let topic_key = (props.name.clone(), name.clone());
                         let open = name.is_empty() || props.expanded_topics.contains(&topic_key);
                         html! {
@@ -110,15 +106,10 @@ fn document_topic(props: &DocumentTopicProps) -> Html {
     html! {
         <div class="space-y-1">
             if !props.topic_key.1.is_empty() {
-                <button
-                    type="button"
-                    aria-expanded={props.open.to_string()}
-                    onclick={on_toggle}
-                    class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-semibold text-muted hover:bg-raised hover:text-ink"
-                >
+                <Button expanded={props.open.to_string()} on_click={on_toggle} class="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-semibold text-muted hover:bg-raised hover:text-ink">
                     <span>{&props.topic_key.1}</span>
                     <Icon data={chevron(props.open)} width="14px" height="14px" />
-                </button>
+                </Button>
             }
             if props.open {
                 <div class="space-y-1">

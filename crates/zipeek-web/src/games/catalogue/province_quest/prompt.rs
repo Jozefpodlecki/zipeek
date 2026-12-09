@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
 use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -45,7 +47,7 @@ pub fn province_prompt(props: &ProvincePromptProps) -> Html {
                 </svg>
             }
             if !choice_round && prompt.show_hanzi {
-                <div class="flex items-center justify-center gap-2"><h2 class="text-2xl font-bold" lang="zh-Hans">{prompt.hanzi}</h2>
+                <div class="flex items-center justify-center gap-2"><h2 class={Typography::PageTitleCompact.class()} lang="zh-Hans">{prompt.hanzi}</h2>
                     <ListenButton hanzi={AttrValue::from(prompt.hanzi.to_owned())} compact=true />
                 </div>
             }
@@ -53,11 +55,11 @@ pub fn province_prompt(props: &ProvincePromptProps) -> Html {
                 <p class="text-accent">{prompt.pinyin}</p>
             }
             if let Some(english) = prompt.english.filter(|_| !choice_round && prompt.show_hanzi) {
-                <p class="text-sm text-muted">{english}</p>
+                <p class={Typography::BodyMuted.class()}>{english}</p>
             }
             if !props.reviewing && ((!choice_round && (!prompt.show_pinyin || !prompt.show_hanzi))
                 || (choice_round && props.support != LearningSupport::Guided && !props.revealed)) {
-                <button type="button" aria-label="Reveal help" title="Reveal help" class="mx-auto grid size-9 place-items-center rounded-lg border border-line text-accent" onclick={props.on_reveal.clone()}><Icon data={IconData::LUCIDE_EYE} width="18px" height="18px" /></button>
+                <IconButton label="Reveal help" title="Reveal help" class="mx-auto grid size-9 place-items-center rounded-lg border border-line text-accent" on_click={props.on_reveal.clone()} icon={IconData::LUCIDE_EYE} width="18px" height="18px" />
             }
         </div>
     }

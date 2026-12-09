@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::storage::use_local_storage;
@@ -219,17 +223,11 @@ pub fn crossword_page() -> Html {
                 if !finished {
                     html! {
                         <div
-                            class="flex flex-wrap items-center gap-2"
+                            class={FlowStyle::ActionRow.class()}
                         >
-                            <button
-                                data-testid="crossword-new-game"
-                                type="button"
-                                disabled={workflow.loading}
-                                class="rounded-lg bg-brand-action px-3 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-                                onclick={on_reset.clone()}
-                            >
+                            <Button disabled={workflow.loading} class="rounded-lg bg-brand-action px-3 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50" on_click={on_reset.clone()} data={DataAttributes::default().with("data-testid", "crossword-new-game")}>
                                 {if workflow.loading { "Generating…" } else { "New game" }}
-                            </button>
+                            </Button>
                         </div>
                     }
                 } else {
@@ -338,7 +336,7 @@ pub fn crossword_page() -> Html {
                             {"Hanzi Crosswords"}
                         </h1>
                         <p
-                            class="text-xs text-muted"
+                            class={Typography::Caption.class()}
                         >
                             {"Complete intersecting Chinese words"}
                         </p>

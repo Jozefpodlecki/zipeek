@@ -178,3 +178,24 @@ mod tests {
         );
     }
 }
+#[cfg(all(feature = "dictionary", target_arch = "wasm32"))]
+pub mod dictionary;
+#[cfg(feature = "documents")]
+pub mod documents;
+#[cfg(feature = "monitoring")]
+pub mod monitoring;
+#[cfg(all(feature = "hanzi", target_arch = "wasm32"))]
+pub mod hanzi;
+#[cfg(all(feature = "materials", target_arch = "wasm32"))]
+pub mod materials;
+#[cfg(all(feature = "practice", target_arch = "wasm32"))]
+pub mod practice;
+#[cfg(all(feature = "simulation", target_arch = "wasm32"))]
+pub mod simulation;
+#[cfg(feature = "recorded-audio")]
+pub mod recorded_audio;
+#[cfg(feature = "image-generation")]
+pub mod image_generation;
+
+#[cfg(all(feature = "learning", target_arch = "wasm32"))]
+pub mod learning;

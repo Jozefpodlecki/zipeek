@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 mod density_selector;
 mod preset_grid;
 
@@ -21,7 +22,7 @@ pub fn themes_page() -> Html {
                 <DensitySelector density={appearance.density} on_select={appearance.select_density.clone()} />
             </header>
             <PresetGrid preset={appearance.preset} on_select={appearance.select_preset.clone()} />
-            <p class="text-sm text-muted">
+            <p class={Typography::BodyMuted.class()}>
                 {"Changes apply immediately and are stored on this device. The top-bar light/dark toggle remains available; Chinese character fonts are managed separately under Settings."}
             </p>
         </section>

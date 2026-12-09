@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use zipeek_core::material::SentenceSetId;
 
-use crate::definition::{DEFINITIONS, ExternalService, VerdictAuthority, ExerciseDefinition};
+use crate::definition::{DEFINITIONS, ExerciseDefinition, ExternalService, VerdictAuthority, definition};
 use crate::practice_draft::{PracticeDraft, VocabularySource};
 
 use super::PreparationKind;
@@ -30,7 +30,7 @@ pub struct MaterialConfig {
 impl MaterialConfig {
     pub fn from_draft(draft: &PracticeDraft) -> Self {
         let accepts_sentences = DEFINITIONS.iter().any(|definition| {
-            draft.exercise_ids.contains(definition.id)
+            draft.exercise_ids.contains(definition.id())
                 && definition.material.accepts_saved_sentences()
         });
         Self {
@@ -67,7 +67,7 @@ pub enum MaterialPlanError {
 impl ExerciseMaterialPlan {
     fn new(definition: &ExerciseDefinition, preparation: PreparationKind) -> Self {
         Self {
-            exercise_id: definition.id,
+            exercise_id: definition.id(),
             preparation,
             preparation_services: preparation.preparation_services(definition.external_services),
             assessment_authority: definition.verdict_authority,
@@ -76,7 +76,7 @@ impl ExerciseMaterialPlan {
     }
 
     pub fn for_saved_session(exercise_id: &str, has_sentence_snapshot: bool) -> Result<Self, MaterialPlanError> {
-        let definition = DEFINITIONS.iter().find(|entry| entry.id == exercise_id)
+        let definition = definition(exercise_id)
             .ok_or_else(|| MaterialPlanError::UnknownExercise(exercise_id.to_owned()))?;
         let preparation = if has_sentence_snapshot {
             definition.material.saved_preparation().unwrap_or(PreparationKind::Vocabulary)
@@ -101,7 +101,7 @@ impl MaterialPlan {
             return Err(MaterialPlanError::NoExercises);
         }
         for id in exercise_ids {
-            if !DEFINITIONS.iter().any(|entry| entry.id == id) {
+            if definition(id).is_none() {
                 return Err(MaterialPlanError::UnknownExercise(id.clone()));
             }
         }
@@ -110,21 +110,21 @@ impl MaterialPlan {
         let mut exercises = Vec::new();
         for definition in DEFINITIONS
             .iter()
-            .filter(|entry| exercise_ids.contains(entry.id))
+            .filter(|entry| exercise_ids.contains(entry.id()))
         {
             let preparation = if let Some(saved) = definition.material.saved_preparation() {
                 needs_sentences = true;
                 match config.sentences.as_ref() {
                     Some(SentenceSource::GeneratedFromVocabulary) => PreparationKind::Vocabulary,
                     Some(SentenceSource::PersonalSet(_) | SentenceSource::AllSaved) => saved,
-                    None => return Err(MaterialPlanError::MissingSentenceSource(definition.id)),
+                    None => return Err(MaterialPlanError::MissingSentenceSource(definition.id())),
                 }
             } else {
                 PreparationKind::Vocabulary
             };
             if preparation == PreparationKind::Vocabulary {
                 if config.vocabulary.is_none() {
-                    return Err(MaterialPlanError::MissingVocabulary(definition.id));
+                    return Err(MaterialPlanError::MissingVocabulary(definition.id()));
                 }
                 needs_vocabulary = true;
             }

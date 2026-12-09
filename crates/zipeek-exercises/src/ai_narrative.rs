@@ -94,6 +94,31 @@ impl Default for NarrativeSettings {
 }
 
 impl NarrativeSettings {
+    pub fn set_passage_sentences(&mut self, count: u8) {
+        if (MIN_PASSAGE_SENTENCES..=MAX_PASSAGE_SENTENCES).contains(&count) {
+            self.passage_sentences = count;
+            self.story_gaps = self.story_gaps.min(count);
+        }
+    }
+
+    pub fn set_story_gaps(&mut self, count: u8) {
+        if (2..=6.min(self.passage_sentences)).contains(&count) {
+            self.story_gaps = count;
+        }
+    }
+
+    pub fn set_dialogue_turns(&mut self, count: u8) {
+        if (MIN_DIALOGUE_TURNS..=MAX_DIALOGUE_TURNS).contains(&count) {
+            self.dialogue_turns = count;
+        }
+    }
+
+    pub fn set_chat_choices(&mut self, count: u8) {
+        if matches!(count, 2 | 3) {
+            self.chat_choices = count;
+        }
+    }
+
     pub fn validate(&self) -> Result<(), &'static str> {
         if !(MIN_PASSAGE_SENTENCES..=MAX_PASSAGE_SENTENCES).contains(&self.passage_sentences) {
             return Err("Passage length must be 5 to 10 sentences");

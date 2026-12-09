@@ -202,7 +202,7 @@ mod tests {
             id: id.into(),
             word_id: 42,
             skill_id: RECOGNITION.id,
-            exercise_definition_id: MULTIPLE_CHOICE.id,
+            exercise_definition_id: MULTIPLE_CHOICE.id(),
             exercise_instance_id: "q-1".into(),
             day: day.into(),
             earned: 1,
@@ -215,7 +215,7 @@ mod tests {
 
     #[test]
     fn every_unscored_exercise_is_refused_by_legacy_mastery_evidence() {
-        for exercise_id in [SPEAKING.id, SPOT_MISTAKE.id, WRITE_HANZI.id] {
+        for exercise_id in [SPEAKING.id(), SPOT_MISTAKE.id(), WRITE_HANZI.id()] {
             let mut entry = sample(exercise_id, "2026-11-08");
             entry.exercise_definition_id = exercise_id;
             assert_eq!(entry.validate(), Err(EvidenceError::PracticeOnlyExercise));
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn write_hanzi_cannot_enter_scored_legacy_ledger() {
         let mut evidence = sample("recall-1", "2026-11-08");
-        evidence.exercise_definition_id = WRITE_HANZI.id;
+        evidence.exercise_definition_id = WRITE_HANZI.id();
         assert_eq!(
             evidence.validate(),
             Err(EvidenceError::PracticeOnlyExercise)

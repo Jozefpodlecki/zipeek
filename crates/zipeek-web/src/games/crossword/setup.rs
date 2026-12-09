@@ -1,3 +1,7 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use std::collections::BTreeSet;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -65,7 +69,7 @@ pub fn crossword_setup(props: &CrosswordSetupProps) -> Html {
                 class="w-full max-w-3xl rounded-2xl border border-line bg-raised p-5 sm:p-7"
             >
                 <h2
-                    class="text-2xl font-bold"
+                    class={Typography::PageTitleCompact.class()}
                 >
                     {"Crossword setup"}
                 </h2>
@@ -89,7 +93,7 @@ pub fn crossword_setup(props: &CrosswordSetupProps) -> Html {
                                 {format!("HSK {}.0", system)}
                             </legend>
                             <div
-                                class="flex flex-wrap gap-2"
+                                class={FlowStyle::WrappingRow.class()}
                             >
                                 {for (1..=max_level).map(|level| {
                                     let band = HskBand::new(system, level).expect("static HSK level is valid");
@@ -156,15 +160,9 @@ pub fn crossword_setup(props: &CrosswordSetupProps) -> Html {
                 </div>
                 {crossword_setup_error}
                 {crossword_notice}
-                <button
-                    data-testid="crossword-start"
-                    type="button"
-                    disabled={props.loading || props.selected_bands.is_empty()}
-                    class="mt-5 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-50"
-                    onclick={props.on_start.clone()}
-                >
+                <Button disabled={props.loading || props.selected_bands.is_empty()} class="mt-5 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-50" on_click={props.on_start.clone()} data={DataAttributes::default().with("data-testid", "crossword-start")}>
                     {start_button_label}
-                </button>
+                </Button>
             </div>
         </main>
     }

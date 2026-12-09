@@ -3,17 +3,15 @@ use crate::documents::{DocumentError, DocumentService};
 use crate::platform::ai::AiRuntime;
 use crate::practice::{PracticeProfilesStore, PracticeSessionStore};
 use crate::settings::{PreferencesService, PreferencesStore};
-use crate::shared::notifications::AppNotifications;
+use zipeek_application::notifications::AppNotifications;
 use zipeek_browser::local_speech::configure_origin;
 use zipeek_services::{AppServices, RuntimeKind, ServiceFactory};
 
 use std::str::FromStr;
 
-use crate::platform::performance_clock::PerformanceClock;
-use crate::platform::storage::{
-    AppStorageSession, StorageGeneration, StorageGenerationError, personal_data::OpfsStore,
-    reset_onboarding_pending,
-};
+use zipeek_browser::time::PerformanceClock;
+use crate::platform::storage::{AppStorageSession, personal_data::OpfsStore, reset_onboarding_pending};
+use zipeek_browser::storage::{StorageGeneration, StorageGenerationError};
 use log::Level;
 use thiserror::Error;
 use wasm_bindgen::JsCast;
@@ -21,9 +19,7 @@ use web_sys::{Document, HtmlElement, Navigator, Storage, Window};
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 use zipeek_browser::http::BrowserHttpClient;
 use zipeek_browser::static_assets::StaticAssetClient;
-use zipeek_db::wasm::{
-    BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
-};
+use zipeek_browser::storage::{BrowserLockService, LockManager, PrivateStorage, PrivateStorageError};
 
 use crate::speech;
 use crate::speech::{SpeechMode, SpeechService};
@@ -148,7 +144,7 @@ impl AppEnvironment {
         let storage_generation = if is_desktop {
             None
         } else {
-            Some(StorageGeneration::initialize(&local_storage)?)
+            Some(StorageGeneration::initialize(&local_storage, "zipeek.installation.v1")?)
         };
         let reset_onboarding = !is_desktop && reset_onboarding_pending(&window)?;
         let preferences = PreferencesService::new(PreferencesStore::new(

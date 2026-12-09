@@ -1,7 +1,8 @@
+use zipeek_browser::js_interop::JsInteropError;
 use thiserror::Error;
 
 use super::super::{
-    CryptoError, JsInteropError, http::HttpError, manifest::DictionaryManifestError,
+    CryptoError, http::HttpError, manifest::DictionaryManifestError,
 };
 
 #[derive(Debug, Error)]

@@ -1,3 +1,6 @@
+use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -48,20 +51,14 @@ pub fn session_summary(props: &SessionSummaryProps) -> Html {
                 })}
             </div>
             if props.reason == Termination::NoBoard {
-                <p role="alert" class="text-sm text-muted">{"No compatible next round could be generated."}</p>
+                <p role="alert" class={Typography::BodyMuted.class()}>{"No compatible next round could be generated."}</p>
             }
             <div class="flex justify-center gap-2">
                 if props.can_review {
-                    <button type="button" data-icon-pairs-summary-review="" class="grid size-11 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" aria-label="Review difficult pairs" title="Review difficult pairs" onclick={props.on_review.clone()}>
-                        <Icon data={IconData::LUCIDE_ROTATE_CCW} width="20px" height="20px" />
-                    </button>
+                    <IconButton variant={ButtonVariant::IconOutline} label="Review difficult pairs" title="Review difficult pairs" on_click={props.on_review.clone()} data={DataAttributes::default().with("data-icon-pairs-summary-review", "")} icon={IconData::LUCIDE_ROTATE_CCW} width="20px" height="20px" />
                 }
-                <button type="button" class="grid size-11 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" aria-label="Game settings" title="Game settings" onclick={props.on_setup.clone()}>
-                    <Icon data={IconData::LUCIDE_SETTINGS} width="20px" height="20px" />
-                </button>
-                <button type="button" class="grid size-11 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" aria-label="Exit" title="Exit" onclick={props.on_exit.clone()}>
-                    <Icon data={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" />
-                </button>
+                <IconButton variant={ButtonVariant::IconPrimary} label="Game settings" title="Game settings" on_click={props.on_setup.clone()} icon={IconData::LUCIDE_SETTINGS} width="20px" height="20px" />
+                <IconButton variant={ButtonVariant::IconOutline} label="Exit" title="Exit" on_click={props.on_exit.clone()} icon={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" />
             </div>
         </section>
     }

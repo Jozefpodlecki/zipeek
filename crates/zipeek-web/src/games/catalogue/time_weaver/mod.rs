@@ -1,3 +1,10 @@
+use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::config::SwitchCard;
+use zipeek_ui::progress::LinearProgress;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::{Button, IconButton};
 use crate::games::recording::use_game_recording;
 use crate::platform::storage::use_local_storage;
 use crate::speech::use_speech_service;
@@ -136,28 +143,18 @@ pub fn time_weaver_page() -> Html {
                     <header class="space-y-2">
                         <p class="text-xs font-semibold uppercase tracking-wide text-accent">{"Game setup"}</p>
                         <h1 class="text-2xl font-bold text-ink">{"Time Weaver"}</h1>
-                        <p class="text-sm text-muted">{"Practice Chinese dates, weekdays and clock times"}</p>
+                        <p class={Typography::BodyMuted.class()}>{"Practice Chinese dates, weekdays and clock times"}</p>
                     </header>
                     <TimeWeaverRoundLength
                         selected_count={options.question_count}
                         on_select={on_count}
                     />
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <button type="button" role="switch" aria-checked={options.show_pinyin.to_string()} data-time-weaver-pinyin-setting="" onclick={on_pinyin}
-                            class="flex min-h-20 items-center justify-between gap-3 rounded-xl border border-line bg-raised p-4 text-left transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">
-                            <span class="space-y-1"><span class="block text-sm font-semibold text-ink">{"Show pinyin"}</span><span class="block text-xs text-muted">{"Reading beneath Chinese tiles"}</span></span>
-                            <span aria-hidden="true" class={format!("flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors {}", if options.show_pinyin {"bg-brand-action"} else {"bg-line"})}>
-                                <span class={format!("size-4 rounded-full bg-white transition-transform {}", if options.show_pinyin {"translate-x-5"} else {""})}></span>
-                            </span>
-                        </button>
-                        <button type="button" role="switch" aria-checked={options.audio_on_click.to_string()} data-time-weaver-audio-setting="" onclick={on_audio}
-                            class="flex min-h-20 items-center justify-between gap-3 rounded-xl border border-line bg-raised p-4 text-left transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">
-                            <span class="space-y-1"><span class="block text-sm font-semibold text-ink">{"Speak on tap"}</span><span class="block text-xs text-muted">{"Play Mandarin when choosing a tile"}</span></span>
-                            <span aria-hidden="true" class={format!("flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors {}", if options.audio_on_click {"bg-brand-action"} else {"bg-line"})}>
-                                <span class={format!("size-4 rounded-full bg-white transition-transform {}", if options.audio_on_click {"translate-x-5"} else {""})}></span>
-                            </span>
-                        </button>
-                    </div>
+                    <ResponsiveGrid style={GridStyle::TwoColumns}>
+                        <SwitchCard label="Show pinyin" description="Reading beneath Chinese tiles" checked={options.show_pinyin}
+                            on_toggle={on_pinyin} data={DataAttributes::default().with("data-time-weaver-pinyin-setting", "")} />
+                        <SwitchCard label="Speak on tap" description="Play Mandarin when choosing a tile" checked={options.audio_on_click}
+                            on_toggle={on_audio} data={DataAttributes::default().with("data-time-weaver-audio-setting", "")} />
+                    </ResponsiveGrid>
                     <fieldset class="space-y-2">
                         <legend class="mb-2 text-sm font-semibold text-ink">{"Chinese tile size"}</legend>
                         <div class="grid grid-cols-3 gap-2" data-time-weaver-size-setting="">
@@ -168,11 +165,10 @@ pub fn time_weaver_page() -> Html {
                                     Callback::from(move |_: MouseEvent| on_size.emit(size))
                                 };
                                 html! {
-                                    <button type="button" key={size.label()} data-time-weaver-size={size.label().to_lowercase()} aria-pressed={selected.to_string()} onclick={on_click}
-                                        class={format!("flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}", if selected { "border-accent bg-brand-action/15 text-ink" } else { "border-line bg-raised text-ink hover:border-accent" })}>
+                                    <Segment key={size.label()} selected={selected} on_select={on_click} class={format!("flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}", if selected { "border-accent bg-brand-action/15 text-ink" } else { "border-line bg-raised text-ink hover:border-accent" })} data={DataAttributes::default().with("data-time-weaver-size", size.label().to_lowercase())}>
                                         <span lang="zh-Hans" aria-hidden="true" class={format!("font-bold {}", size.font_class())}>{"时"}</span>
                                         <span class="text-xs font-medium">{size.label()}</span>
-                                    </button>
+                                    </Segment>
                                 }
                             })}
                         </div>
@@ -180,18 +176,18 @@ pub fn time_weaver_page() -> Html {
                     <div class="rounded-xl border border-line bg-raised/60 p-4" data-time-weaver-preview="">
                         <div class="flex items-center justify-between gap-2">
                             <p class="text-xs font-semibold uppercase tracking-wide text-muted">{"Live preview"}</p>
-                            <span class="text-xs text-muted">{if options.audio_on_click {"Audio on tap"} else {"Audio off"}}</span>
+                            <span class={Typography::Caption.class()}>{if options.audio_on_click {"Audio on tap"} else {"Audio off"}}</span>
                         </div>
                         <div class="mt-3 flex justify-center">
                             <div class="flex min-h-20 min-w-24 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-surface px-5 py-3">
                                 <span lang="zh-Hans" class={format!("font-semibold text-ink {}", preview_font)}>{"星期一"}</span>
-                                {if options.show_pinyin {html! {<span lang="en" class="text-xs text-muted">{"xīng qī yī"}</span>}} else {Html::default()}}
+                                {if options.show_pinyin {html! {<span lang="en" class={Typography::Caption.class()}>{"xīng qī yī"}</span>}} else {Html::default()}}
                             </div>
                         </div>
                     </div>
                     <div class="space-y-2">
                         <p class="text-center text-xs text-muted">{format!("{} prompts · {} tiles · Pinyin {} · Audio {}", options.question_count, options.tile_size.label(), if options.show_pinyin {"on"} else {"off"}, if options.audio_on_click {"on"} else {"off"})}</p>
-                        <button type="button" data-time-weaver-start="" data-action="start-time-weaver" onclick={on_start} class="w-full rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">{"Start game"}</button>
+                        <Button on_click={on_start} class="w-full rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-time-weaver-start", "").with("data-action", "start-time-weaver")}>{"Start game"}</Button>
                     </div>
                 </section>
             </main>
@@ -504,16 +500,16 @@ pub fn time_weaver_page() -> Html {
                     </span>
                 </div>
             </header>
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-raised" role="progressbar" aria-label="Questions completed" aria-valuemin={"0"} aria-valuemax={game.total().to_string()} aria-valuenow={completed.to_string()}>
+            <LinearProgress class="h-1.5 w-full overflow-hidden rounded-full bg-raised" label="Questions completed" maximum={game.total().to_string()} value={completed.to_string()}>
                 <div class="h-full rounded-full bg-brand-action transition-all" style={progress}></div>
-            </div>
+            </LinearProgress>
             {if *audio_error {html! {<p role="status" class="text-center text-sm text-muted">{"Audio playback is unavailable in this browser."}</p>}} else {Html::default()}}
             <section class="rounded-2xl border border-line bg-surface p-4 shadow-lg sm:p-6" data-time-weaver-question="">
                 <div class="mb-5 space-y-2 text-center">
                     <p class="text-xs font-semibold uppercase tracking-wide text-accent">{question_label}</p>
                     <p class="text-2xl font-bold tracking-tight text-ink sm:text-3xl" lang="en" data-time-weaver-prompt="">{prompt}</p>
                     {if let Some(date) = weekday_context {
-                        html! {<p class="text-sm text-muted" lang="en">{date}</p>}
+                        html! {<p class={Typography::BodyMuted.class()} lang="en">{date}</p>}
                     } else {Html::default()}}
                 </div>
                 {if is_build {
@@ -546,10 +542,10 @@ pub fn time_weaver_page() -> Html {
                             </div>
                             <div class="flex items-center justify-between gap-3 pt-1">
                                 <div class="flex items-center gap-2">
-                                    <button type="button" title="Undo last tile" aria-label="Undo last tile" onclick={on_remove} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"><Icon data={IconData::LUCIDE_ARROW_LEFT} width="19" height="19" /></button>
-                                    <button type="button" title="Reset answer" aria-label="Reset answer" onclick={on_reset_answer} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"><Icon data={IconData::LUCIDE_REFRESH_CW} width="19" height="19" /></button>
+                                    <IconButton title="Undo last tile" label="Undo last tile" on_click={on_remove} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" icon={IconData::LUCIDE_ARROW_LEFT} width="19" height="19" />
+                                    <IconButton title="Reset answer" label="Reset answer" on_click={on_reset_answer} disabled={review.is_some() || chosen.is_empty()} class="flex size-11 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:border-accent disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" icon={IconData::LUCIDE_REFRESH_CW} width="19" height="19" />
                                 </div>
-                                <button type="button" onclick={on_submit} disabled={review.is_some() || chosen.len() != tile_count} class="rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data-time-weaver-submit="" data-action="check-time-weaver-answer">{"Check answer"}</button>
+                                <Button on_click={on_submit} disabled={review.is_some() || chosen.len() != tile_count} class="rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-time-weaver-submit", "").with("data-action", "check-time-weaver-answer")}>{"Check answer"}</Button>
                             </div>
                         </div>
                     }

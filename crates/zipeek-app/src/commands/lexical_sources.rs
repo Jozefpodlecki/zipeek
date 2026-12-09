@@ -1,4 +1,4 @@
-use crate::services::lexical_sources::NativeLexicalSources;
+use zipeek_native::lexical_sources::NativeLexicalSources;
 use tauri::{State, command};
 use zipeek_lexical_sources::{Evidence, IndexManifest, LookupRequest, SourceStatus};
 

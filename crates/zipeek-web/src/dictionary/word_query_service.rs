@@ -13,7 +13,7 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::{HskLevel, Word, WordId, WordIdError};
 
-use crate::platform::database::queries::{Database, DbError};
+use zipeek_services::dictionary::{Database, DbError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum WordLookupError {

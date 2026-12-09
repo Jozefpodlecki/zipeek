@@ -1,4 +1,4 @@
-use super::super::private_storage::PrivateStorageError;
+use zipeek_browser::storage::PrivateStorageError;
 use thiserror::Error;
 use crate::word_sets::MemberCheckError;
 use zipeek_pedagogy::learning::RecordingError;

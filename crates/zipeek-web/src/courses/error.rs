@@ -1,5 +1,5 @@
 use super::MaterialAcquisitionError;
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 use std::{fmt, rc::Rc};
 use thiserror::Error;
 use zipeek_services::ServiceError;

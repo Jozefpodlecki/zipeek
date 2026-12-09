@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::speech::use_speech_service;
@@ -40,7 +41,7 @@ fn cloud_match_navigation() -> Html {
                     <Icon data={IconData::LUCIDE_CLOUD} width="25" height="25" />
                     {"Cloud Match"}
                 </h1>
-                <p class="text-sm text-muted">
+                <p class={Typography::BodyMuted.class()}>
                     {"Find matching words as the clouds drift across the sky."}
                 </p>
             </div>

@@ -1,7 +1,7 @@
 use tauri::{State, command};
 
 use super::error::CommandError;
-use crate::services::speech::{NativeSpeech, SpeechReply};
+use zipeek_native::services::speech::{NativeSpeech, SpeechReply};
 
 #[command]
 pub async fn speech_request(

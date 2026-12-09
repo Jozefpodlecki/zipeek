@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -92,19 +93,14 @@ pub fn cloud_pause_overlay(props: &CloudPauseOverlayProps) -> Html {
                         <dd class="mt-1 text-lg font-bold tabular-nums">{mistakes}</dd>
                     </div>
                 </dl>
-                <button
-                    ref={resume_button}
-                    type="button"
-                    class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white shadow-lg shadow-blue-950/25 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-200"
-                    onclick={props.on_resume.clone()}
-                >
+                <Button node_ref={resume_button} class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-action px-5 py-3 font-semibold text-white shadow-lg shadow-blue-950/25 hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-200" on_click={props.on_resume.clone()}>
                     <Icon
                         data={IconData::LUCIDE_PLAY}
                         width="19"
                         height="19"
                     />
                     {"Resume game"}
-                </button>
+                </Button>
             </div>
         </div>
     }

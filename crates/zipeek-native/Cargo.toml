@@ -1,0 +1,38 @@
+[package]
+name = "zipeek-native"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[features]
+default = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "database", "refinement"]
+database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
+refinement = ["database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
+sidecars = ["downloads", "dep:serde", "dep:serde_json", "dep:tokio"]
+ai = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio"]
+speech = ["dep:serde", "dep:thiserror", "dep:tokio"]
+image = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-image-server"]
+multiplayer = ["dep:serde", "dep:serde_json", "dep:tokio", "dep:iroh", "dep:mdns-sd", "dep:rand"]
+downloads = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:reqwest", "dep:sha2", "dep:fs2", "dep:tokio", "dep:zipeek-ai-server"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
+reqwest = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+fs2 = { version = "=0.4.3", optional = true }
+tokio = { workspace = true, optional = true }
+zipeek-ai-server = { path = "../zipeek-ai-server", optional = true }
+zipeek-image-server = { path = "../zipeek-image-server", optional = true }
+iroh = { version = "1.5.0", optional = true }
+mdns-sd = { version = "0.22.0", optional = true }
+rand = { version = "0.10.3", optional = true }
+
+zipeek-db = { path = "../zipeek-db", features = ["native"], optional = true }
+zipeek-ai-client = { path = "../zipeek-ai-client", optional = true }
+zipeek-ai-tools = { path = "../zipeek-ai-tools", optional = true }
+zipeek-lexical-sources = { path = "../zipeek-lexical-sources", optional = true }

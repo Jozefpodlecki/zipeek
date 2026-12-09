@@ -11,8 +11,8 @@ use std::{
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
-use crate::multiplayer::NativeMultiplayer;
-use crate::services::{NativeServices, ServiceError};
+use zipeek_native::multiplayer::NativeMultiplayer;
+use zipeek_native::services::{NativeServices, ServiceError};
 
 const SHUTDOWN_EVENT: &str = "zipeek-shutdown";
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
@@ -99,11 +99,11 @@ fn request(app: &AppHandle) {
         return;
     }
     let services = app.state::<NativeServices>().inner().clone();
-    app.state::<crate::downloads::NativeDownloads>()
+    app.state::<zipeek_native::downloads::NativeDownloads>()
         .cancel_all();
     let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
     #[cfg(debug_assertions)]
-    app.state::<crate::services::refinement::NativeRefinement>()
+    app.state::<zipeek_native::refinement::NativeRefinement>()
         .begin_shutdown();
     services.begin_shutdown();
     if let Err(error) = app.emit(SHUTDOWN_EVENT, ShutdownPhase::Closing) {
@@ -114,7 +114,7 @@ fn request(app: &AppHandle) {
         let (sender, receiver) = mpsc::sync_channel(1);
         #[cfg(debug_assertions)]
         let refinement = app
-            .state::<crate::services::refinement::NativeRefinement>()
+            .state::<zipeek_native::refinement::NativeRefinement>()
             .inner()
             .clone();
         thread::spawn(move || {

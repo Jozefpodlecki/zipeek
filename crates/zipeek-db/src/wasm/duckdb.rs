@@ -1,3 +1,4 @@
+use zipeek_browser::js_interop::JsInteropError;
 use std::rc::Rc;
 
 use js_sys::{Array, Object, Reflect};
@@ -11,7 +12,7 @@ use super::rows::table_rows;
 use super::session::DbSession;
 use super::transport::download_dictionary;
 use super::{
-    BaseBundle, CryptoService, DbError, DuckDbError, HttpService, JsInteropError,
+    BaseBundle, CryptoService, DbError, DuckDbError, HttpService, 
     SubtleCryptoService, error::js_error,
 };
 

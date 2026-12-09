@@ -94,8 +94,7 @@ fn web_projection_decodes_the_generated_unsigned_and_nullable_fields() -> Result
     Ok(())
 }
 
-#[path = "../../zipeek-web/src/dictionary/repository/detail_sql.rs"]
-mod detail_sql;
+use zipeek_db::dictionary::detail_sql;
 
 fn json_rows(
     connection: &Connection,

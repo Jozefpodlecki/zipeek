@@ -4,7 +4,7 @@ use zipeek_core::WordId;
 
 use super::WordQueryService;
 use crate::dictionary::{DictionaryEntrySummary, DictionaryMeaning, LexicalCriteria};
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 
 use super::BrowseRelation;
 

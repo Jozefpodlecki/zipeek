@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -70,14 +72,7 @@ pub fn game_tile(props: &GameTileProps) -> Html {
         _ => None,
     };
     html! {
-        <button type="button" {class} data-icon-pairs-tile=""
-            data-icon-choice={tile.icon.then(|| tile.word_index.to_string())}
-            data-hanzi-choice={(!tile.icon).then(|| tile.word_index.to_string())}
-            data-icon-pairs-incorrect={(props.state == TileState::Incorrect).to_string()}
-            data-icon-pairs-matched={matched.to_string()}
-            data-icon-pairs-failed={(props.state == TileState::Failed).to_string()}
-            data-icon-pairs-hinted={(props.state == TileState::Hinted).to_string()}
-            aria-label={label} aria-pressed={selected.to_string()} disabled={props.disabled} {onclick}>
+        <Button class={class} label={label} pressed={selected.to_string()} disabled={props.disabled} on_click={onclick} data={DataAttributes::default().with("data-icon-pairs-tile", "").with("data-icon-choice", tile.icon.then(|| tile.word_index.to_string())).with("data-hanzi-choice", (!tile.icon).then(|| tile.word_index.to_string())).with("data-icon-pairs-incorrect", (props.state == TileState::Incorrect).to_string()).with("data-icon-pairs-matched", matched.to_string()).with("data-icon-pairs-failed", (props.state == TileState::Failed).to_string()).with("data-icon-pairs-hinted", (props.state == TileState::Hinted).to_string())}>
             if let Some(data) = marker {
                 <span class="absolute right-2 top-2" aria-hidden="true">
                     <Icon {data} width="14px" height="14px" />
@@ -91,6 +86,6 @@ pub fn game_tile(props: &GameTileProps) -> Html {
                     <span data-icon-pairs-pinyin="" class="max-w-full break-words text-center text-xs leading-tight sm:text-sm">{&props.candidate.reading}</span>
                 }
             }
-        </button>
+        </Button>
     }
 }

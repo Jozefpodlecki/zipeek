@@ -3,25 +3,22 @@ use std::{cell::RefCell, rc::Rc};
 use js_sys::{Function, Promise};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{AbortController, Blob, HtmlAudioElement, Url};
+use web_sys::{AbortController, Blob, HtmlAudioElement};
+
+use crate::object_url::ObjectUrl;
 
 struct Playback {
     audio: HtmlAudioElement,
-    url: String,
+    _url: ObjectUrl,
     abort: AbortController,
 }
 
 impl Playback {
     fn new(blob: &Blob) -> Result<Self, JsValue> {
         let abort = AbortController::new()?;
-        let url = Url::create_object_url_with_blob(blob)?;
-        match HtmlAudioElement::new_with_src(&url) {
-            Ok(audio) => Ok(Self { audio, url, abort }),
-            Err(error) => {
-                let _ = Url::revoke_object_url(&url);
-                Err(error)
-            }
-        }
+        let url = ObjectUrl::from_blob(blob)?;
+        let audio = HtmlAudioElement::new_with_src(url.as_str())?;
+        Ok(Self { audio, _url: url, abort })
     }
 
     fn stop(&self) {
@@ -35,7 +32,6 @@ impl Drop for Playback {
         self.stop();
         let _ = self.audio.remove_attribute("src");
         self.audio.load();
-        let _ = Url::revoke_object_url(&self.url);
     }
 }
 
@@ -44,7 +40,8 @@ pub struct AudioPlayer(Rc<RefCell<Option<Rc<Playback>>>>);
 
 impl AudioPlayer {
     pub fn cancel(&self) {
-        if let Some(playback) = self.0.borrow_mut().take() {
+        let playback = self.0.borrow_mut().take();
+        if let Some(playback) = playback {
             playback.stop();
         }
     }

@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 
 use super::context::use_hunt_session;
@@ -35,25 +38,21 @@ pub fn hunt_exit() -> Html {
                     >
                         <h2
                             id="hunt-exit-title"
-                            class="font-semibold"
+                            class={Typography::Heading.class()}
                         >
                             {"Leave this practice session?"}
                         </h2>
                         <p
-                            class="text-sm text-muted"
+                            class={Typography::BodyMuted.class()}
                         >
                             {"Current session progress will be lost."}
                         </p>
                         <div
                             class="flex flex-wrap gap-3"
                         >
-                        <button
-                            type="button"
-                            onclick={cancel}
-                            class="min-h-11 rounded-xl bg-brand-action px-4 py-2 text-white"
-                        >
+                        <Button on_click={cancel} class="min-h-11 rounded-xl bg-brand-action px-4 py-2 text-white">
                             {"Keep playing"}
-                        </button>
+                        </Button>
                         <a
                             href="#/practice"
                             data-hunt-confirm-exit=""
@@ -71,14 +70,9 @@ pub fn hunt_exit() -> Html {
     };
     html! {
         <>
-            <button
-                type="button"
-                data-hunt-exit=""
-                onclick={show}
-                class="min-h-11 rounded-xl border border-line bg-surface px-4 py-2 hover:border-accent"
-            >
+            <Button on_click={show} class="min-h-11 rounded-xl border border-line bg-surface px-4 py-2 hover:border-accent" data={DataAttributes::default().with("data-hunt-exit", "")}>
                 {"Exit practice"}
-            </button>
+            </Button>
             {exit_confirmation_content}
         </>
     }

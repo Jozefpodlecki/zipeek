@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -49,7 +52,7 @@ pub fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
                     html! {
                         <p class="text-sm text-ink">
                             {"Your answer: "}
-                            <span lang="zh-Hans" class="font-semibold">
+                            <span lang="zh-Hans" class={Typography::Heading.class()}>
                                 {props.submitted_answer.clone().unwrap_or_default()}
                             </span>
                         </p>
@@ -59,13 +62,13 @@ pub fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
                 }}
                 <p class="text-sm text-ink">
                     {if props.correct { "Answer: " } else { "Correct answer: " }}
-                    <span lang="zh-Hans" class="font-semibold">
+                    <span lang="zh-Hans" class={Typography::Heading.class()}>
                         {props.correct_answer.clone()}
                     </span>
                 </p>
                 {if props.show_pinyin {
                     html! {
-                        <p class="text-sm text-muted" lang="en">
+                        <p class={Typography::BodyMuted.class()} lang="en">
                             {pinyin::reading(&props.correct_answer)}
                         </p>
                     }
@@ -73,15 +76,9 @@ pub fn time_weaver_feedback(props: &TimeWeaverFeedbackProps) -> Html {
                     Html::default()
                 }}
             </div>
-            <button
-                type="button"
-                onclick={props.on_next.clone()}
-                data-time-weaver-next=""
-                data-action="continue-time-weaver"
-                class="shrink-0 rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action"
-            >
+            <Button on_click={props.on_next.clone()} class="shrink-0 rounded-xl bg-brand-action px-5 py-2.5 text-sm font-semibold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-time-weaver-next", "").with("data-action", "continue-time-weaver")}>
                 {"Continue"}
-            </button>
+            </Button>
         </section>
     }
 }

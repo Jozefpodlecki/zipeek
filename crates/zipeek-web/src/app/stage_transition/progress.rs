@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 use animato::{Easing, Tween, Update};
 use web_sys::CssStyleDeclaration;
 
-use crate::platform::performance_clock::PerformanceClock;
+use zipeek_browser::time::PerformanceClock;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum StageAnimation {

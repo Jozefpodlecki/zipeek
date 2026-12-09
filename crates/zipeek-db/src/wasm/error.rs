@@ -1,6 +1,7 @@
 use crate::EvidenceError;
 
-use super::bundle::BaseBundleError;
+use super::{bundle::BaseBundleError, is_memory_trap};
+use zipeek_browser::{js_interop::JsInteropError, storage::BrowserLockError};
 
 use thiserror::Error;
 
@@ -29,7 +30,7 @@ pub enum DbError {
     #[error(transparent)]
     SentenceBank(#[from] crate::sentence_bank::SentenceBankError),
     #[error(transparent)]
-    BrowserLock(#[from] super::browser_lock::BrowserLockError),
+    BrowserLock(#[from] BrowserLockError),
     #[error(transparent)]
     PersonalDatabase(#[from] super::personal_storage::PersonalDatabaseError),
     #[error(transparent)]
@@ -41,7 +42,7 @@ pub enum DbError {
     #[error(transparent)]
     Evidence(#[from] EvidenceError),
     #[error(transparent)]
-    Interop(#[from] super::js_interop::JsInteropError),
+    Interop(#[from] JsInteropError),
     #[error("{operation}: {message}")]
     Operation {
         operation: &'static str,
@@ -84,7 +85,7 @@ impl DbError {
             match error {
                 TransactionError::Begin(cause)
                 | TransactionError::Commit(cause)
-                | TransactionError::Rollback(cause) => cause.is_memory_trap(),
+                | TransactionError::Rollback(cause) => is_memory_trap(cause),
                 TransactionError::Cleanup {
                     operation,
                     rollback,
@@ -93,7 +94,7 @@ impl DbError {
             }
         }
         match self {
-            Self::Interop(error) => error.is_memory_trap(),
+            Self::Interop(error) => is_memory_trap(error),
             Self::ArrowImport(error) => error.is_memory_trap(),
             Self::Prepared(error) => error.is_memory_trap(),
             Self::Transaction(error) => transaction_trap(error),
@@ -114,7 +115,7 @@ impl DbError {
 }
 
 pub(super) fn js_error(operation: &'static str, value: wasm_bindgen::JsValue) -> DbError {
-    super::js_interop::JsInteropError::new(operation, value).into()
+    JsInteropError::new(operation, value).into()
 }
 
 #[cfg(test)]

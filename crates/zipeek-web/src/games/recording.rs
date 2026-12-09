@@ -1,11 +1,11 @@
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::{use_local_storage, use_storage_generation};
-use crate::practice::RecordingPreference;
+use zipeek_application::practice::session::RecordingPreference;
 use crate::practice::recording_preference;
 use crate::shared::notifications::{use_notification_bus, use_notification_service};
 use crate::shared::randomness;
-use crate::statistics::LearningClock;
-use crate::statistics::LearningHistoryRepository;
+use zipeek_browser::time::LearningClock;
+use zipeek_services::learning::LearningHistoryRepository;
 use chrono::Utc;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

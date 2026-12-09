@@ -1,3 +1,4 @@
+use zipeek_native::downloads::{catalog::https_url, storage};
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
@@ -7,12 +8,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::{
-    downloads::{catalog::https_url, storage},
-    multiplayer::NativeMultiplayer,
-    services::NativeServices,
-    shutdown::Shutdown,
-};
+use crate::shutdown::Shutdown;
+use zipeek_native::{multiplayer::NativeMultiplayer, services::NativeServices};
 
 #[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -268,7 +265,7 @@ impl NativeUpdates {
         let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
         #[cfg(debug_assertions)]
         let refinement = app
-            .state::<crate::services::refinement::NativeRefinement>()
+            .state::<zipeek_native::refinement::NativeRefinement>()
             .inner()
             .clone();
         #[cfg(debug_assertions)]
@@ -298,14 +295,14 @@ impl NativeUpdates {
                         if app.state::<Shutdown>().phase() == crate::shutdown::ShutdownPhase::Idle {
                             services.allow_starts();
                             #[cfg(debug_assertions)]
-                            app.state::<crate::services::refinement::NativeRefinement>().allow_starts();
+                            app.state::<zipeek_native::refinement::NativeRefinement>().allow_starts();
                         }
                     });
                     return Err("Stopping local services timed out. Retry installation after checking the services.".to_owned());
                 }
             };
             cleanup.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
-            tokio::time::timeout(Duration::from_secs(30), app.state::<crate::database::NativeDatabase>().checkpoint()).await
+            tokio::time::timeout(Duration::from_secs(30), app.state::<zipeek_native::database::NativeDatabase>().checkpoint()).await
                 .map_err(|_| "Saving learning data timed out. Installation was stopped.".to_owned())?
                 .map_err(|e| e.to_string())?;
             let (update, bytes) = {

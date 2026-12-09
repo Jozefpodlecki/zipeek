@@ -1,3 +1,7 @@
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::SearchField;
 use std::rc::Rc;
 
 use web_sys::HtmlInputElement;
@@ -50,10 +54,10 @@ pub fn docs_explorer(props: &ExplorerProps) -> Html {
         },
         LoadState::Error(_) => html! {
             <div class="space-y-2 px-2">
-                <p role="alert" class="text-sm text-muted">{"Documentation could not be loaded."}</p>
-                <button type="button" class="rounded-md px-2 py-1 text-sm text-accent hover:bg-raised" onclick={on_catalogue_retry}>
+                <p role="alert" class={Typography::BodyMuted.class()}>{"Documentation could not be loaded."}</p>
+                <Button variant={ButtonVariant::TextAction} on_click={on_catalogue_retry}>
                     {"Retry"}
-                </button>
+                </Button>
             </div>
         },
         LoadState::Ready(entries) if state.query.trim().is_empty() => html! {
@@ -101,15 +105,7 @@ pub fn docs_explorer(props: &ExplorerProps) -> Html {
                     <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted" aria-hidden="true">
                         <Icon data={IconData::LUCIDE_SEARCH} width="16px" height="16px" />
                     </span>
-                    <input
-                        data-docs-search=""
-                        type="search"
-                        aria-label="Search documentation"
-                        placeholder="Search documentation"
-                        value={state.query.clone()}
-                        oninput={on_input}
-                        class="w-full min-h-11 appearance-none rounded-md border border-transparent bg-raised py-2 pl-10 pr-3 text-sm text-ink outline-none transition-colors placeholder:text-muted hover:bg-surface focus-visible:bg-surface focus-visible:ring-0 focus-visible:shadow-sm"
-                    />
+                    <SearchField label="Search documentation" placeholder="Search documentation" value={state.query.clone()} on_input={on_input} class="w-full min-h-11 appearance-none rounded-md border border-transparent bg-raised py-2 pl-10 pr-3 text-sm text-ink outline-none transition-colors placeholder:text-muted hover:bg-surface focus-visible:bg-surface focus-visible:ring-0 focus-visible:shadow-sm" data={DataAttributes::default().with("data-docs-search", "")} />
                 </div>
                 {content}
             </div>

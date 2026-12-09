@@ -1,3 +1,6 @@
+use zipeek_browser::motion::prefers_reduced_motion;
+use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
+use zipeek_ui::button::Button;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::performance_clock::use_performance_clock;
 use crate::platform::service_hooks::use_is_desktop;
@@ -19,7 +22,7 @@ pub struct HeaderProgressProps {
 #[function_component(HeaderProgress)]
 pub fn header_progress(props: &HeaderProgressProps) -> Html {
     let desktop = use_is_desktop();
-    let open = use_state(|| false);
+    let open = use_disclosure(false);
     let root = use_node_ref();
     let cap_document = use_browser_document();
     let window = use_browser_window();
@@ -32,11 +35,7 @@ pub fn header_progress(props: &HeaderProgressProps) -> Html {
     };
     let current = use_mut_ref(|| 0.0_f32);
     let width = use_state_eq(|| 0_u16);
-    let reduced_motion = window
-        .match_media("(prefers-reduced-motion: reduce)")
-        .ok()
-        .flatten()
-        .is_some_and(|query| query.matches());
+    let reduced_motion = prefers_reduced_motion(&window);
     {
         let current = current.clone();
         let width = width.clone();
@@ -117,10 +116,7 @@ pub fn header_progress(props: &HeaderProgressProps) -> Html {
             }
         });
     }
-    let toggle = {
-        let open = open.clone();
-        Callback::from(move |_: MouseEvent| open.set(!*open))
-    };
+    let toggle = toggle_disclosure(&open);
     let art = html! {
         <svg viewBox="0 0 900 44" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false" data-header-cloud-art="" class="block h-10 w-full text-accent">
             <defs>
@@ -143,11 +139,9 @@ pub fn header_progress(props: &HeaderProgressProps) -> Html {
             data-progress-state={if progress.is_some() { "scored" } else if !interactive { "disabled" } else { "unscored" }}
             class="relative mx-auto flex w-full max-w-[900px] min-w-0 justify-center">
             if interactive {
-                <button type="button" onclick={toggle} aria-expanded={open.to_string()}
-                    aria-label={progress.map(|value| format!("HSK target recognition: {value:.0}%")).unwrap_or_else(|| "Learning target".into())} aria-controls="learning-progress-status"
-                    class="flex h-10 w-full min-w-0 items-center justify-center overflow-hidden rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent">
+                <Button on_click={toggle} expanded={open.to_string()} label={progress.map(|value| format!("HSK target recognition: {value:.0}%")).unwrap_or_else(|| "Learning target".into())} controls="learning-progress-status" class="flex h-10 w-full min-w-0 items-center justify-center overflow-hidden rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-accent">
                     {art}
-                </button>
+                </Button>
                 if *open {
                 <div id="learning-progress-status"
                     class={classes!(

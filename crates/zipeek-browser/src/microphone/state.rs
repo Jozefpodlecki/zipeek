@@ -1,8 +1,9 @@
-use super::capture::stop_tracks;
+use super::stop_tracks;
+use crate::object_url::ObjectUrl;
 
 use js_sys::{Array, Function};
 use wasm_bindgen::{JsValue, closure::Closure};
-use web_sys::{AnalyserNode, AudioContext, BlobEvent, MediaRecorder, MediaStream, Url, Window};
+use web_sys::{AnalyserNode, AudioContext, BlobEvent, MediaRecorder, MediaStream, Window};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum RecordingPhase {
@@ -41,7 +42,7 @@ pub(super) struct State {
     pub(super) analyser: Option<AnalyserNode>,
     pub(super) recorder: Option<MediaRecorder>,
     pub(super) chunks: Array,
-    pub(super) object_url: Option<String>,
+    pub(super) object_url: Option<ObjectUrl>,
     pub(super) frame: Option<i32>,
     pub(super) deadline: Option<i32>,
     pub(super) last_sample: f64,
@@ -97,9 +98,7 @@ impl State {
     }
 
     pub(super) fn discard_audio(&mut self) {
-        if let Some(url) = self.object_url.take() {
-            let _ = Url::revoke_object_url(&url);
-        }
+        drop(self.object_url.take());
         self.chunks = Array::new();
     }
 }

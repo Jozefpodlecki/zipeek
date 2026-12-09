@@ -4,7 +4,7 @@ use zipeek_docs::document_headings;
 use super::super::hooks::{LoadState, use_document};
 use super::super::model::DocumentToc;
 use super::markdown_article::MarkdownArticle;
-use crate::documents::service::DocumentError;
+use zipeek_services::documents::DocumentError;
 use crate::shared::ui::use_scroller;
 
 #[derive(Properties, PartialEq)]

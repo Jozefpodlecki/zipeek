@@ -1,0 +1,14 @@
+#[cfg(feature = "preferences")]
+pub mod preferences;
+#[cfg(feature = "speech")]
+pub mod speech;
+#[cfg(feature = "simulation")]
+pub mod simulation;
+#[cfg(feature = "practice")]
+pub mod practice;
+#[cfg(feature = "statistics")]
+pub mod statistics;
+#[cfg(feature = "personal-data")]
+pub mod personal_data;
+#[cfg(feature = "notifications")]
+pub mod notifications;

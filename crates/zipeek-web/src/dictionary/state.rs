@@ -4,7 +4,7 @@ use crate::dictionary::DictionaryEntrySummary;
 use std::rc::Rc;
 use yew::Reducible;
 
-use super::criteria::BrowseFilter;
+use zipeek_services::dictionary::BrowseFilter;
 use crate::dictionary::BrowsePage;
 use crate::dictionary::BrowseSearch;
 use crate::dictionary::browse_failure::BrowseFailure;

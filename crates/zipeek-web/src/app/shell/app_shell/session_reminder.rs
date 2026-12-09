@@ -1,8 +1,9 @@
+use zipeek_ui::progress::LinearProgress;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::platform::service_hooks::use_database_service;
-use crate::practice::{
-    PracticeSession, PracticeSessionError, PracticeSessionInventory,
-    use_practice_session_inventory, use_practice_session_store,
-};
+use crate::practice::{PracticeSessionError, PracticeSessionInventory, use_practice_session_inventory, use_practice_session_store};
+use zipeek_application::practice::session::{PracticeSession};
 use crate::shared::notifications::use_notification_bus;
 
 use wasm_bindgen_futures::spawn_local;
@@ -221,15 +222,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                 <h2 class="flex-1 text-sm font-medium text-ink">
                     {if completed { "Practice complete" } else if inventory.stored.is_some() { "Practice paused" } else { "Practice session expired" }}
                 </h2>
-                <button
-                    type="button"
-                    aria-label="Dismiss session reminder"
-                    title="Dismiss"
-                    onclick={on_dismiss}
-                    class="flex size-6 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                    <Icon data={IconData::LUCIDE_X} width="14" height="14" />
-                </button>
+                <IconButton label="Dismiss session reminder" title="Dismiss" on_click={on_dismiss} class="flex size-6 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" icon={IconData::LUCIDE_X} width="14" height="14" />
             </div>
 
             {if let Some(message) = &inventory.warning {
@@ -247,12 +240,9 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                                 <span class="text-muted">{"Progress"}</span>
                                 <span class="font-medium tabular-nums text-ink">{count}</span>
                             </div>
-                            <div class="h-1.5 overflow-hidden rounded-full bg-raised border border-line"
-                                role="progressbar" aria-label="Practice progress" aria-valuemin="0"
-                                aria-valuemax={total.to_string()} aria-valuenow={current.to_string()}
-                                aria-valuetext={format!("{current} of {total} exercises completed")} data-practice-reminder-progress="">
+                            <LinearProgress class="h-1.5 overflow-hidden rounded-full bg-raised border border-line" label="Practice progress" maximum={total.to_string()} value={current.to_string()} value_text={format!("{current} of {total} exercises completed")} data={DataAttributes::default().with("data-practice-reminder-progress", "")}>
                                 <div class="h-full rounded-full bg-accent transition-[width] duration-300 motion-reduce:transition-none" style={format!("width: {percent}%")} />
-                            </div>
+                            </LinearProgress>
                         </div>
                     }
                 } else if inventory.stored.is_some() {
@@ -279,16 +269,7 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                 }}
                 {if inventory.stored.is_some() {
                     html! {
-                        <button
-                            type="button"
-                            onclick={on_remove_session.clone()}
-                            class={icon_button_classes}
-                            title="Delete saved session"
-                            aria-label="Delete saved session"
-                            data-practice-recovery-discard=""
-                        >
-                            <Icon data={IconData::LUCIDE_TRASH_2} width="16" height="16" />
-                        </button>
+                        <IconButton on_click={on_remove_session.clone()} class={icon_button_classes} title="Delete saved session" label="Delete saved session" data={DataAttributes::default().with("data-practice-recovery-discard", "")} icon={IconData::LUCIDE_TRASH_2} width="16" height="16" />
                     }
                 } else {
                     Html::default()
@@ -296,21 +277,12 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
                 {if inventory.invalid_records == 0 && inventory.stored.is_none() && inventory.warning.is_some() {
                     let refresh = inventory_snapshot.refresh.clone();
                     let onclick = Callback::from(move |_: MouseEvent| refresh.emit(()));
-                    html! { <button type="button" {onclick} title="Retry storage check" aria-label="Retry storage check" class={icon_button_classes}><Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" /></button> }
+                    html! { <IconButton on_click={onclick} title="Retry storage check" label="Retry storage check" class={icon_button_classes} icon={IconData::LUCIDE_REFRESH_CW} width="16" height="16" /> }
                 } else { Html::default() }}
                 {if inventory.invalid_records > 0 {
                     html! {
                         <>
-                            <button
-                                type="button"
-                                onclick={on_clear_invalid.clone()}
-                                class={icon_button_classes}
-                                title="Discard expired sessions"
-                                aria-label="Discard expired sessions"
-                                data-practice-recovery-clear-invalid=""
-                            >
-                                <Icon data={IconData::LUCIDE_TRASH_2} width="16" height="16" />
-                            </button>
+                            <IconButton on_click={on_clear_invalid.clone()} class={icon_button_classes} title="Discard expired sessions" label="Discard expired sessions" data={DataAttributes::default().with("data-practice-recovery-clear-invalid", "")} icon={IconData::LUCIDE_TRASH_2} width="16" height="16" />
                         </>
                     }
                 } else {

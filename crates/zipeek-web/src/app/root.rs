@@ -7,16 +7,17 @@ use crate::home::LandingPage;
 use crate::platform::ai::AiRuntime;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::{use_database_status, use_dictionary};
-use crate::platform::performance_clock::PerformanceClock;
+use zipeek_browser::time::PerformanceClock;
 use crate::platform::storage::use_local_storage;
-use crate::platform::storage::{
-    AppStorageSession, StorageGeneration, finish_reset_onboarding, personal_data::OpfsStore,
-};
+use crate::platform::storage::{AppStorageSession, finish_reset_onboarding, personal_data::OpfsStore};
+use zipeek_browser::storage::StorageGeneration;
 use crate::practice::{
     PlannedSessionProvider, PracticeProfilesStore, PracticeSessionStore, QuizSessionProvider,
 };
-use crate::settings::{PREFERENCES_KEY, PreferencesService};
-use crate::shared::notifications::{AppNotifications, NotificationProvider};
+use crate::settings::PreferencesService;
+use zipeek_application::preferences::KEY as PREFERENCES_KEY;
+use zipeek_application::notifications::AppNotifications;
+use crate::shared::notifications::NotificationProvider;
 use crate::speech::SpeechService;
 use web_sys::{Document, Navigator, Storage, Window};
 use yew::*;
@@ -29,7 +30,7 @@ use crate::app::environment::{AppEnvironment, OperationalCapabilities};
 use crate::app::routing::{Route, switch};
 use crate::app::shell::app_shell::AppShell;
 use crate::appearance::ThemeProvider;
-use crate::platform::browser::error_monitor::BrowserErrorMonitor;
+use zipeek_browser::events::BrowserErrorMonitor;
 use crate::platform::browser::learning_events::LearningEvents;
 use crate::platform::browser::storage_events::BrowserStorageEvents;
 use crate::platform::database::boundary::DatabaseBoundary;

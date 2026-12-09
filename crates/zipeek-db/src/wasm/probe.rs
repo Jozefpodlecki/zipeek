@@ -4,10 +4,10 @@ use thiserror::Error;
 use wasm_bindgen::JsValue;
 use web_sys::Document;
 
-use super::browser_api::method;
-use super::browser_lock::{BrowserLockError, BrowserLockService, LockManager};
+use zipeek_browser::reflection::method;
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager};
 use super::duckdb_api::{AccessMode, DuckDbModule};
-use super::private_storage::{PrivateStorage, PrivateStorageError};
+use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 use super::rows::table_rows;
 use super::session::DbSession;
 use super::{BaseBundle, DbError, error::js_error};

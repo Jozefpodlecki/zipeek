@@ -1,0 +1,146 @@
+use std::collections::BTreeMap;
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+use thiserror::Error;
+use zipeek_db::learning::analysis::AnalysisCheckpoint;
+use zipeek_db::{
+    EvidenceError, PracticeOutcomeSummary, contracts::HistoryRow, learning::queries::LearningQuery,
+};
+use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
+use crate::{ServiceError, database::DatabaseService};
+
+
+#[derive(Debug, Error)]
+pub enum LearningHistoryError {
+    #[error(transparent)]
+    Database(#[from] ServiceError),
+    #[error(transparent)]
+    Recording(#[from] RecordingError),
+    #[error(transparent)]
+    Decode(#[from] serde_json::Error),
+    #[error(transparent)]
+    Evidence(#[from] EvidenceError),
+    #[error("Invalid learning query: {0}")]
+    Query(String),
+    #[error("Mismatched learning event identity")]
+    IdentityMismatch,
+    #[error("Empty evidence page")]
+    EmptyPage,
+    #[error("Invalid saved session count")]
+    InvalidCount,
+}
+
+#[derive(Deserialize)]
+struct RecordedRound {
+    event_id: String,
+    evidence: String,
+}
+
+#[derive(Deserialize)]
+struct RecordedEvidence {
+    evidence: String,
+}
+
+#[derive(Clone)]
+pub struct LearningHistoryRepository(DatabaseService);
+
+impl LearningHistoryRepository {
+    pub fn new(database: DatabaseService) -> Self {
+        Self(database)
+    }
+
+    pub async fn commit(&self, id: &str, evidence: &str) -> Result<(), LearningHistoryError> {
+        let event = LearningEvent::decode(evidence)?;
+        if event.id.0 != id {
+            return Err(LearningHistoryError::IdentityMismatch);
+        }
+        self.0.commit_history(id, evidence).await?;
+        Ok(())
+    }
+
+    pub async fn query(&self, query: LearningQuery) -> Result<Vec<Value>, LearningHistoryError> {
+        query.plan().map_err(LearningHistoryError::Query)?;
+        Ok(self.0.learning_query(query).await?)
+    }
+
+    pub async fn query_rows<T: DeserializeOwned>(
+        &self,
+        query: LearningQuery,
+    ) -> Result<Vec<T>, LearningHistoryError> {
+        self.query(query)
+            .await?
+            .into_iter()
+            .map(|row| serde_json::from_value(row).map_err(LearningHistoryError::from))
+            .collect()
+    }
+
+    pub async fn practice_round_evidence(
+        &self, session_id: &str, event_ids: Vec<String>,
+    ) -> Result<BTreeMap<String, String>, LearningHistoryError> {
+        Ok(self.query_rows::<RecordedRound>(LearningQuery::PracticeRoundEvents {
+            session_id: session_id.to_owned(), event_ids,
+        }).await?.into_iter().map(|row| (row.event_id, row.evidence)).collect())
+    }
+
+    pub async fn event_evidence(&self, id: &str) -> Result<Vec<String>, LearningHistoryError> {
+        Ok(self.query_rows::<RecordedEvidence>(LearningQuery::Event { id: id.to_owned() })
+            .await?.into_iter().map(|row| row.evidence).collect())
+    }
+
+    pub async fn save_analysis_checkpoints(
+        &self,
+        checkpoints: Vec<AnalysisCheckpoint>,
+    ) -> Result<(), LearningHistoryError> {
+        Ok(self.0.save_analysis_checkpoints(checkpoints).await?)
+    }
+
+    pub async fn erase_progress(&self) -> Result<(), LearningHistoryError> {
+        self.0.erase_learning_progress().await?;
+        Ok(())
+    }
+
+    pub async fn recorded_rows(&self) -> Result<Vec<HistoryRow>, LearningHistoryError> {
+        let mut result = Vec::new();
+        let mut before = None;
+        loop {
+            let page = self
+                .query_rows::<HistoryRow>(LearningQuery::Evidence {
+                    before: before.clone(),
+                })
+                .await?;
+            if page.is_empty() {
+                break;
+            }
+            let last = page.last().ok_or(LearningHistoryError::EmptyPage)?;
+            let event = LearningEvent::decode(&last.evidence)?;
+            before = Some((event.completed_at.utc_ms, event.id.0));
+            result.extend(page);
+        }
+        Ok(result)
+    }
+
+    pub async fn summary(&self) -> Result<PracticeOutcomeSummary, LearningHistoryError> {
+        let rows = self.recorded_rows().await?;
+        Ok(PracticeOutcomeSummary::from_evidence_rows(
+            rows.iter()
+                .map(|row| (row.session_id.as_str(), row.evidence.as_str())),
+        )?)
+    }
+
+    pub async fn count(&self) -> Result<u64, LearningHistoryError> {
+        let rows = self
+            .query(LearningQuery::Overview {
+                period: Default::default(),
+            })
+            .await?;
+        rows.first()
+            .and_then(|row| row["sessions"].as_u64())
+            .ok_or(LearningHistoryError::InvalidCount)
+    }
+
+    pub async fn erase(&self) -> Result<(), LearningHistoryError> {
+        self.0.erase_history().await?;
+        Ok(())
+    }
+}

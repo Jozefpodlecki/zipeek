@@ -2,7 +2,7 @@ use serde_json::Value;
 use tauri::{State, command};
 
 use super::error::CommandError;
-use crate::services::ai::NativeAi;
+use zipeek_native::services::ai::NativeAi;
 
 #[command]
 pub async fn ai_models(
@@ -18,7 +18,7 @@ pub async fn ai_probe(
     endpoint: String,
     key: String,
     service: State<'_, NativeAi>,
-) -> Result<crate::services::ai::AiHealthReport, CommandError> {
+) -> Result<zipeek_native::services::ai::AiHealthReport, CommandError> {
     Ok(service.probe(endpoint, key).await)
 }
 

@@ -1,3 +1,4 @@
+use zipeek_ui::button::{Button, IconButton};
 use zipeek_exercises::cloud_match::GameLength;
 
 use yew::prelude::*;
@@ -80,29 +81,13 @@ pub fn view(
             <div
                 class="flex items-center gap-2"
             >
-                <button
-                    type="button"
-                    class="grid size-10 place-items-center rounded-xl border border-white/30 bg-white/10 text-lg font-bold text-white transition-colors hover:enabled:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:opacity-50"
-                    aria-label={if round.paused {"Resume game"} else {"Pause game"}}
-                    title={if round.paused {"Resume"} else {"Pause"}}
-                    disabled={round.finished}
-                    onclick={on_pause}
-                >
+                <Button class="grid size-10 place-items-center rounded-xl border border-white/30 bg-white/10 text-lg font-bold text-white transition-colors hover:enabled:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:opacity-50" label={if round.paused {"Resume game"} else {"Pause game"}} title={if round.paused {"Resume"} else {"Pause"}} disabled={round.finished} on_click={on_pause}>
                     {if round.paused { html! { <Icon data={IconData::LUCIDE_PLAY} width="19" height="19" /> } } else { html! { <Icon data={IconData::LUCIDE_PAUSE} width="19" height="19" /> } }}
-                </button>
+                </Button>
                 {if (matches!(round.length, GameLength::Endless) || round.is_continuous()) && !round.finished {
-                    html! {<button type="button" class="rounded-lg border border-sky-200/50 px-3 py-2 text-sm font-semibold text-sky-100"
-                        onclick={on_finish_endless}>{"Finish"}</button>}
+                    html! {<Button class="rounded-lg border border-sky-200/50 px-3 py-2 text-sm font-semibold text-sky-100" on_click={on_finish_endless}>{"Finish"}</Button>}
                 } else { Html::default() }}
-                <button
-                    type="button"
-                    class="grid size-10 place-items-center rounded-xl border border-white/30 bg-white/10 text-lg font-bold text-white transition-colors hover:enabled:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:opacity-50"
-                    aria-label="Stop game and return to setup"
-                    title="Stop game"
-                    onclick={on_stop}
-                >
-                    <Icon data={IconData::LUCIDE_X} width="19" height="19" />
-                </button>
+                <IconButton class="grid size-10 place-items-center rounded-xl border border-white/30 bg-white/10 text-lg font-bold text-white transition-colors hover:enabled:bg-white/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 disabled:opacity-50" label="Stop game and return to setup" title="Stop game" on_click={on_stop} icon={IconData::LUCIDE_X} width="19" height="19" />
             </div>
         </div>
     }

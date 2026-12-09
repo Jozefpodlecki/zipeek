@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::button::IconButton;
 use js_sys::encode_uri_component;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -49,7 +52,7 @@ fn candidate_row(props: &CandidateProps) -> Html {
                         </>
                     }
                 } else {
-                    html! {<p class="text-xs text-muted">{"Not found in dictionary"}</p>}
+                    html! {<p class={Typography::Caption.class()}>{"Not found in dictionary"}</p>}
                 }}
             </div>
             <div class="flex shrink-0 items-center gap-1">
@@ -65,9 +68,7 @@ fn candidate_row(props: &CandidateProps) -> Html {
                     </a>
                 }
                 if let Some(action) = save {
-                    <button type="button" onclick={action.callback.clone()} title={action.title.clone()} aria-label={action.title.clone()} aria-pressed={action.saved.to_string()} class="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-action">
-                        <Icon data={if action.saved { IconData::LUCIDE_BOOKMARK } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
-                    </button>
+                    <IconButton on_click={action.callback.clone()} title={action.title.clone()} label={action.title.clone()} pressed={action.saved.to_string()} class="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-action" icon={if action.saved { IconData::LUCIDE_BOOKMARK } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
                 }
             </div>
         </article>
@@ -103,11 +104,10 @@ pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
                         <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="20px" height="20px" class="shrink-0 text-brand-action" />
                         <div class="min-w-0 flex-1 space-y-2">
                             <p class="font-semibold text-ink">{&error.title}</p>
-                            <p class="text-sm text-muted">{if error.engine == Some(RecognitionEngine::Ai) { "AI recognition could not complete. Your input has been preserved; try Recognize strokes for a drawing." } else { "Try another drawing or recognition method." }}</p>
-                            <details class="text-xs text-muted">
-                                <summary class="cursor-theme-pointer">{"Technical details"}</summary>
+                            <p class={Typography::BodyMuted.class()}>{if error.engine == Some(RecognitionEngine::Ai) { "AI recognition could not complete. Your input has been preserved; try Recognize strokes for a drawing." } else { "Try another drawing or recognition method." }}</p>
+                            <DisclosurePanel class="text-xs text-muted" summary_class="cursor-theme-pointer" summary={html! {{"Technical details"}}}>
                                 <p class="mt-2 break-words">{&error.detail}</p>
-                            </details>
+                            </DisclosurePanel>
 
                         </div>
                     </div>

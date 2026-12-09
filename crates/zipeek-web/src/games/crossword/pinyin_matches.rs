@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_exercises::crossword::PinyinTile;
 
@@ -27,25 +30,19 @@ pub fn pinyin_matches(props: &PinyinMatchesProps) -> Html {
                     on_close.emit(());
                 });
                 html! {
-                    <button
-                        type="button"
-                        data-action="select-crossword-pinyin-match"
-                        class="rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-brand-action focus-visible:outline-2 focus-visible:outline-brand-action"
-                        aria-label={format!("Select {}, tone {}", tile.character, tile.tone)}
-                        onclick={on_select_pinyin}
-                    >
+                    <Button class="rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-brand-action focus-visible:outline-2 focus-visible:outline-brand-action" label={format!("Select {}, tone {}", tile.character, tile.tone)} on_click={on_select_pinyin} data={DataAttributes::default().with("data-action", "select-crossword-pinyin-match")}>
                         <span class="block text-xl font-semibold">
                             {tile.character}
                         </span>
-                        <span class="text-xs text-muted">
+                        <span class={Typography::Caption.class()}>
                             {format!("{}{}", tile.syllable, tile.tone)}
                         </span>
-                    </button>
+                    </Button>
                 }
             })}
             {if props.matches.is_empty() {
                 html! {
-                    <span class="text-sm text-muted">
+                    <span class={Typography::BodyMuted.class()}>
                         {"No matching Hanzi"}
                     </span>
                 }

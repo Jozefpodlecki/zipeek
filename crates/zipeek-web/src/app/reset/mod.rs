@@ -7,7 +7,7 @@ mod view;
 
 use web_sys::{Location, Window};
 use yew::Renderer;
-use zipeek_db::wasm::JsInteropError;
+use zipeek_browser::js_interop::JsInteropError;
 
 use crate::app::environment::AppEnvironment;
 use policy::{CONFIRMATION_KEY, RESET_HASH};

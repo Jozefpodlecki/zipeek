@@ -6,7 +6,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Crypto, SubtleCrypto};
 
-use super::JsInteropError;
+use zipeek_browser::js_interop::JsInteropError;
 
 #[derive(Clone)]
 pub struct CryptoService(Crypto);

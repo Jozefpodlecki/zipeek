@@ -1,12 +1,13 @@
+use zipeek_ui::button::IconButton;
 use std::{cell::RefCell, collections::HashMap, mem::take, rc::Rc};
 
 use gloo::events::{EventListener, EventListenerOptions};
-use gloo::render::{AnimationFrame, request_animation_frame};
+use zipeek_browser::animation::FrameQueue;
 
 use wasm_bindgen::JsCast;
 use web_sys::{Element, WheelEvent};
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_exercises::province_quest::{GeoDataset, MapRegion, zoom_view_box};
 
 use super::viewport::{DragGesture, MapPoint, MapViewport, ViewBox, wheel_delta_pixels};
@@ -34,7 +35,7 @@ struct Camera {
     viewport: MapViewport,
     drag: Option<CapturedDrag>,
     suppress_click: bool,
-    frame: Option<AnimationFrame>,
+    frame: FrameQueue,
 }
 
 impl Camera {
@@ -43,26 +44,20 @@ impl Camera {
             viewport: MapViewport::new(base),
             drag: None,
             suppress_click: false,
-            frame: None,
+            frame: FrameQueue::default(),
         }
     }
 
     fn paint(camera: &Rc<RefCell<Self>>, svg: &NodeRef, limits: &UseStateHandle<(bool, bool)>) {
-        if camera.borrow().frame.is_some() {
-            return;
-        }
+        let queue = camera.borrow().frame.clone();
         let weak = Rc::downgrade(camera);
         let svg = svg.clone();
         let limits = limits.clone();
-        let frame = request_animation_frame(move |_| {
+        queue.schedule(move |_, _| {
             let Some(camera) = weak.upgrade() else {
                 return;
             };
-            let viewport = {
-                let mut state = camera.borrow_mut();
-                state.frame.take();
-                state.viewport
-            };
+            let viewport = camera.borrow().viewport;
             if let Some(element) = svg.cast::<Element>()
                 && let Err(error) = element.set_attribute("viewBox", &viewport.view_box())
             {
@@ -70,7 +65,6 @@ impl Camera {
             }
             limits.set((viewport.zoom >= 5.0, viewport.zoom <= 1.0));
         });
-        camera.borrow_mut().frame = Some(frame);
     }
 }
 
@@ -153,9 +147,9 @@ pub fn region_map(props: &RegionMapProps) -> Html {
             move || {
                 let (frame, drag) = {
                     let mut state = camera.borrow_mut();
-                    (state.frame.take(), state.drag.take())
+                    (state.frame.clone(), state.drag.take())
                 };
-                drop(frame);
+                frame.cancel();
                 drop(drag);
             }
         });
@@ -373,18 +367,9 @@ pub fn region_map(props: &RegionMapProps) -> Html {
             <div class="pointer-events-none absolute bottom-4 left-4 z-10">
                 <span class="sr-only">{"Use the mouse wheel to zoom and drag to pan the map."}</span>
                 <div class="pointer-events-auto flex flex-col gap-1" aria-label="Map navigation controls" data-province-map-controls="">
-                    <button type="button" aria-label="Zoom in" title="Zoom in" disabled={limits.0}
-                        onclick={on_zoom_in} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40">
-                        <Icon data={IconData::LUCIDE_PLUS} width="17px" height="17px" />
-                    </button>
-                    <button type="button" aria-label="Zoom out" title="Zoom out" disabled={limits.1}
-                        onclick={on_zoom_out} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40">
-                        <Icon data={IconData::LUCIDE_MINUS} width="17px" height="17px" />
-                    </button>
-                    <button type="button" aria-label="Reset map view" title="Reset map view" onclick={on_reset}
-                        class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink">
-                        <Icon data={IconData::LUCIDE_MAXIMIZE} width="17px" height="17px" />
-                    </button>
+                    <IconButton label="Zoom in" title="Zoom in" disabled={limits.0} on_click={on_zoom_in} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40" icon={IconData::LUCIDE_PLUS} width="17px" height="17px" />
+                    <IconButton label="Zoom out" title="Zoom out" disabled={limits.1} on_click={on_zoom_out} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink disabled:opacity-40" icon={IconData::LUCIDE_MINUS} width="17px" height="17px" />
+                    <IconButton label="Reset map view" title="Reset map view" on_click={on_reset} class="grid size-9 place-items-center rounded-lg border border-line bg-raised text-ink" icon={IconData::LUCIDE_MAXIMIZE} width="17px" height="17px" />
                 </div>
             </div>
             <svg ref={svg} viewBox={MapViewport::new(base).view_box()} role="group"

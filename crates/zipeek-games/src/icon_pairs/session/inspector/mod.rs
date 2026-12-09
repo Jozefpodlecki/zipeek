@@ -1,3 +1,4 @@
+use zipeek_ui::button::IconButton;
 use std::rc::Rc;
 
 use yew::prelude::*;
@@ -161,11 +162,7 @@ pub fn inspector(props: &InspectorProps) -> Html {
             <div class="space-y-3" data-icon-pairs-inspected={word.hanzi}>
                 <div class="flex items-center gap-2">
                     <span class="min-w-0 flex-1 break-words text-2xl font-semibold" lang="zh-Hans">{word.hanzi}</span>
-                    <button type="button" aria-label="Play pronunciation" title="Play pronunciation"
-                        class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                        disabled={props.disabled} {onclick}>
-                        <Icon data={IconData::LUCIDE_VOLUME_2} width="20px" height="20px" />
-                    </button>
+                    <IconButton label="Play pronunciation" title="Play pronunciation" class="grid size-9 shrink-0 place-items-center rounded-lg border border-line hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" disabled={props.disabled} on_click={onclick} icon={IconData::LUCIDE_VOLUME_2} width="20px" height="20px" />
                 </div>
                 <div class="text-sm text-muted" lang="zh-Latn-pinyin">{&candidate.reading}</div>
                 if let Some(entry) = &candidate.dictionary {
@@ -227,9 +224,7 @@ pub fn inspector(props: &InspectorProps) -> Html {
                         view.dispatch(action);
                     });
                     html! {
-                        <button type="button" {class} aria-label={label} title={label} aria-pressed={selected.to_string()} {onclick}>
-                            <Icon data={icon} width="20px" height="20px" />
-                        </button>
+                        <IconButton class={class} label={label} title={label} pressed={selected.to_string()} on_click={onclick} icon={icon} width="20px" height="20px" />
                     }
                 })}
             </div>

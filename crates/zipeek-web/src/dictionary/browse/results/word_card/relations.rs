@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::app::Route;
 use crate::dictionary::{DictionaryRelation, RelationDirection};
 use yew::prelude::*;
@@ -15,7 +16,7 @@ pub fn browse_word_relations(props: &BrowseWordRelationsProps) -> Html {
     }
     html! {
         <section data-dictionary-relations="" class="space-y-1 text-sm">
-            <h3 class="font-semibold">{"Related entries"}</h3>
+            <h3 class={Typography::Heading.class()}>{"Related entries"}</h3>
             {for props.relations.iter().map(|relation| {
                 let direction = match relation.direction {
                     RelationDirection::Outgoing => "\u{2192}",

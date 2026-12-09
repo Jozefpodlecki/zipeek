@@ -8,57 +8,49 @@ repository.workspace = true
 license.workspace = true
 
 [features]
+default = ["document", "http", "static-assets", "world-artwork", "audio", "microphone", "local-speech", "speech-recognition", "pedagogy-worker", "events", "files", "time", "graphics", "ai-configuration", "websocket", "clipboard", "motion", "speech-wav", "storage", "storage-generation", "learning-clock", "animation-frame"]
 release-e2e = []
+document = ["web-sys/DomTokenList", "web-sys/DomStringMap", "web-sys/CssStyleDeclaration"]
+http = ["web-sys/RequestInit", "web-sys/RequestMode", "web-sys/RequestCache", "web-sys/RequestCredentials", "web-sys/Response", "web-sys/ResponseInit", "web-sys/ReadableStream", "web-sys/ReadableStreamDefaultReader", "web-sys/Headers", "web-sys/AbortSignal", "web-sys/AbortController"]
+static-assets = ["document", "http"]
+world-artwork = ["static-assets"]
+audio = ["object-url", "web-sys/Blob", "web-sys/HtmlAudioElement", "web-sys/HtmlMediaElement", "web-sys/AudioBuffer", "web-sys/AudioContext", "web-sys/BaseAudioContext", "web-sys/AbortSignal", "web-sys/AbortController"]
+microphone = ["audio", "web-sys/BlobPropertyBag", "web-sys/MediaDevices", "web-sys/MediaStream", "web-sys/MediaStreamConstraints", "web-sys/MediaStreamTrack", "web-sys/MediaRecorder", "web-sys/RecordingState", "web-sys/BlobEvent", "web-sys/AudioNode", "web-sys/AnalyserNode", "web-sys/MediaStreamAudioSourceNode", "web-sys/AudioDestinationNode"]
+local-speech = ["microphone", "http", "websocket", "dep:postcard", "dep:zipeek-tts-stt-client", "web-sys/BlobPropertyBag", "web-sys/SpeechSynthesis", "web-sys/SpeechSynthesisUtterance", "web-sys/SpeechSynthesisVoice", "web-sys/AudioWorklet", "web-sys/AudioWorkletNode", "web-sys/Worklet", "web-sys/MessagePort", "web-sys/GainNode", "web-sys/AudioParam", "speech-wav"]
+speech-recognition = ["dep:log", "dep:thiserror", "web-sys/DomException", "web-sys/SpeechRecognition", "web-sys/SpeechRecognitionAlternative", "web-sys/SpeechRecognitionError", "web-sys/SpeechRecognitionErrorCode", "web-sys/SpeechRecognitionEvent", "web-sys/SpeechRecognitionResult", "web-sys/SpeechRecognitionResultList"]
+pedagogy-worker = ["object-url", "web-sys/BlobPropertyBag", "dep:zipeek-pedagogy", "web-sys/Worker", "web-sys/WorkerOptions", "web-sys/WorkerType", "web-sys/MessageEvent"]
+events = ["dep:gloo", "web-sys/ErrorEvent", "web-sys/StorageEvent", "web-sys/Storage", "web-sys/PromiseRejectionEvent", "web-sys/BroadcastChannel", "web-sys/MessageEvent"]
+files = ["dep:gloo", "dep:log", "dep:thiserror", "web-sys/HtmlAnchorElement", "web-sys/Blob", "web-sys/File", "web-sys/FileList"]
+time = ["web-sys/Performance", "dep:gloo"]
+animation-frame = ["dep:gloo"]
+graphics = ["document", "web-sys/HtmlImageElement", "web-sys/HtmlCanvasElement", "web-sys/CanvasRenderingContext2d", "web-sys/DomRect", "web-sys/PointerEvent", "web-sys/MouseEvent", "web-sys/File", "web-sys/FileList", "web-sys/DragEvent", "web-sys/DataTransfer", "web-sys/MutationObserver", "web-sys/MutationObserverInit", "web-sys/Blob"]
+ai-configuration = ["web-sys/Storage"]
+websocket = ["web-sys/WebSocket", "web-sys/BinaryType", "web-sys/MessageEvent"]
+clipboard = ["web-sys/Clipboard", "web-sys/ClipboardEvent"]
+motion = ["web-sys/MediaQueryList"]
+speech-wav = []
+interop = ["dep:thiserror"]
+storage = ["interop", "web-sys/StorageManager", "web-sys/FileSystemDirectoryHandle", "web-sys/FileSystemFileHandle", "web-sys/FileSystemHandle", "web-sys/FileSystemHandleKind", "web-sys/FileSystemGetFileOptions", "web-sys/FileSystemRemoveOptions", "web-sys/FileSystemWritableFileStream", "web-sys/WritableStream", "web-sys/StorageEstimate", "web-sys/DomException", "web-sys/File"]
+
+object-url = ["web-sys/Blob", "web-sys/Url"]
+storage-generation = ["storage", "dep:uuid"]
+learning-clock = ["dep:chrono", "dep:thiserror", "dep:zipeek-pedagogy"]
 
 [dependencies]
+chrono = { version = "0.4.44", features = ["serde"], optional = true }
+uuid = { workspace = true, features = ["v7", "js"], optional = true }
+gloo = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
 futures = { workspace = true }
-postcard = { workspace = true }
+postcard = { workspace = true, optional = true }
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 serde-wasm-bindgen = { workspace = true }
-zipeek-tts-stt-client = { path = "../zipeek-tts-stt-client" }
-zipeek-pedagogy = { path = "../zipeek-pedagogy" }
+zipeek-tts-stt-client = { path = "../zipeek-tts-stt-client", optional = true }
+zipeek-pedagogy = { path = "../zipeek-pedagogy", optional = true }
 
 [dependencies.web-sys]
 workspace = true
-features = [
-    "console",
-    "Storage",
-    "File",
-    "FileList",
-    "HtmlImageElement",
-    "CssStyleDeclaration",
-    "Document",
-    "Node",
-    "MutationObserver",
-    "MutationObserverInit",
-    "MediaQueryList",
-    "Navigator",
-    "Clipboard",
-    "ClipboardEvent",
-    "HtmlElement",
-    "HtmlInputElement",
-    "HtmlTextAreaElement",
-    "HtmlSelectElement",
-    "MouseEvent",
-    "DragEvent",
-    "DataTransfer",
-    "DomRect",
-    "Element",
-    "HtmlCanvasElement",
-    "CanvasRenderingContext2d",
-    "PointerEvent",
-    "DomTokenList",
-    "SpeechSynthesis",
-    "SpeechSynthesisUtterance",
-    "SpeechSynthesisVoice",
-    "PromiseRejectionEvent",
-    "DomStringMap",
-    "Window", "MediaDevices", "MediaStream", "MediaStreamConstraints",
-    "MediaStreamTrack", "MediaRecorder", "RecordingState", "Blob", "BlobEvent",
-    "Event", "EventTarget", "MessageEvent", "Worker", "WorkerOptions", "WorkerType",
-    "BlobPropertyBag", "Url", "RequestInit", "RequestMode", "RequestCache", "RequestCredentials", "Response", "ResponseInit", "ReadableStream", "ReadableStreamDefaultReader", "Headers", "AbortSignal", "AbortController", "HtmlAudioElement", "HtmlMediaElement", "AudioBuffer", "WebSocket", "BinaryType", "GainNode", "AudioParam", "AudioContext", "BaseAudioContext", "AudioNode", "AnalyserNode",
-    "MediaStreamAudioSourceNode", "AudioWorklet", "AudioWorkletNode", "Worklet",
-    "MessagePort", "AudioDestinationNode"
-]
+features = ["AbortController", "AbortSignal", "Blob", "CssStyleDeclaration", "Document", "DomRect", "DomStringMap", "DomTokenList", "Element", "Event", "EventTarget", "HtmlElement", "HtmlInputElement", "HtmlSelectElement", "HtmlTextAreaElement", "MouseEvent", "Navigator", "Node", "Storage", "Url", "Window", "console"]

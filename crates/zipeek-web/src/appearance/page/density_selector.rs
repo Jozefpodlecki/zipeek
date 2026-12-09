@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 
 use crate::appearance::manager::Density;
@@ -22,10 +24,9 @@ pub fn density_selector(props: &DensitySelectorProps) -> Html {
                     if selected { "bg-brand-action text-white" } else { "text-muted hover:bg-raised" },
                 );
                 html! {
-                    <button key={density.key()} type="button" data-density={density.key()}
-                        aria-pressed={selected.to_string()} {onclick} {class}>
+                    <Segment key={density.key()} selected={selected} on_select={onclick} class={class} data={DataAttributes::default().with("data-density", density.key())}>
                         {density.name()}
-                    </button>
+                    </Segment>
                 }
             })}
         </div>

@@ -1,4 +1,4 @@
-use super::criteria::{BrowseFilter, LexicalFilter};
+use zipeek_services::dictionary::{BrowseFilter, LexicalFilter};
 use crate::dictionary::{BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata};
 use std::iter::once;
 use zipeek_core::HskSystem;

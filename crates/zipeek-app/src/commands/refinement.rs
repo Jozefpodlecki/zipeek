@@ -1,4 +1,4 @@
-use crate::services::refinement::NativeRefinement;
+use zipeek_native::refinement::NativeRefinement;
 use tauri::{State, command};
 use zipeek_db::refinement::{
     EnqueueRequest, EnqueueResult, HistoryRequest, RefinementError, RefinementHistory,

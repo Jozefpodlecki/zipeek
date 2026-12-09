@@ -15,30 +15,17 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.4", features = [] }
 
 [dependencies]
-chrono = { workspace = true }
-rand = "0.10.3"
+zipeek-native = { path = "../zipeek-native", default-features = false, features = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "database", "refinement"] }
 rfd = { version = "0.16.0", default-features = false, features = ["xdg-portal", "tokio", "wayland"] }
-rust_decimal = "1.42.1"
 serde_json = "1.0.154"
 serde = { workspace = true, features = ["derive"] }
 tauri = { version = "2.12.5", features = [] }
 thiserror = { workspace = true }
-iroh = "1.5.0"
-mdns-sd = "0.22.0"
 tokio = { workspace = true }
-reqwest = { workspace = true }
-sha2 = { workspace = true }
-fs2 = "=0.4.3"
 
 zipeek-db = { path = "../zipeek-db", features = ["native"] }
 
-zipeek-image-server = { path = "../zipeek-image-server" }
-zipeek-static-server = { path = "../zipeek-static-server" }
-zipeek-ai-server = { path = "../zipeek-ai-server" }
-zipeek-pedagogy = { path = "../zipeek-pedagogy" }
 zipeek-lexical-sources = { path = "../zipeek-lexical-sources" }
-zipeek-ai-client = { path = "../zipeek-ai-client" }
-zipeek-ai-tools = { path = "../zipeek-ai-tools" }
 
 [target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
 tauri-plugin-updater = "=2.14.1"

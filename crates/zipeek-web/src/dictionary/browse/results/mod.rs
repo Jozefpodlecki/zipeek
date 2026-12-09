@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 pub use word_card::BrowseWordRelations;
 mod fade;
 mod pagination;
@@ -121,7 +122,7 @@ pub fn browse_results() -> Html {
                     <BrowseError {failure} on_retry={retry} />
                 </div>
                 if show_viewport {
-                    <p class="text-sm text-muted" role="status">
+                    <p class={Typography::BodyMuted.class()} role="status">
                         {"Showing previous results. The latest search failed."}
                     </p>
                 }

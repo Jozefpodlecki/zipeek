@@ -4,7 +4,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortSignal, Request, RequestCache, RequestInit, Response, Url, Window};
 
-use super::JsInteropError;
+use zipeek_browser::js_interop::JsInteropError;
 
 #[derive(Debug, Error)]
 pub enum HttpError {

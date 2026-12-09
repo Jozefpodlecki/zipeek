@@ -1,3 +1,6 @@
+use zipeek_ui::input::{OptionItem, OptionList};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::dictionary::filter_catalogue::{FilterChoice, FilterChoices};
 use std::rc::Rc;
 use yew::prelude::*;
@@ -17,11 +20,9 @@ pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
     }
 
     html! {
-        <ul
+        <OptionList
             id="browse-filter-suggestions"
-            data-component="browse-filter-suggestions"
-            data-state="visible"
-            role="listbox"
+            data={DataAttributes::default().with("data-component", "browse-filter-suggestions").with("data-state", "visible")}
             class="relative mt-1 rounded-lg border border-line bg-canvas p-1"
         >
             {for props.choices.iter().enumerate().map(|(index, choice)| {
@@ -32,16 +33,12 @@ pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
                     Callback::from(move |_| callback.emit(choice.clone()))
                 };
                 html! {
-                    <li
+                    <OptionItem
                         key={format!("{:?}", choice.filter())}
-                        role="option"
                         id={format!("browse-filter-option-{index}")}
-                        aria-selected={selected.to_string()}
+                        selected={selected}
                     >
-                        <button
-                            type="button"
-                            data-action="choose-browse-filter"
-                            class={classes!(
+                        <Button class={classes!(
                                 "w-full",
                                 "rounded-lg",
                                 "px-3",
@@ -50,14 +47,12 @@ pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
                                 "text-sm",
                                 "hover:bg-accent-soft",
                                 selected.then_some("bg-accent-soft"),
-                            )}
-                            onclick={on_choose}
-                        >
+                            )} on_click={on_choose} data={DataAttributes::default().with("data-action", "choose-browse-filter")}>
                             {choice.label()}
-                        </button>
-                    </li>
+                        </Button>
+                    </OptionItem>
                 }
             })}
-        </ul>
+        </OptionList>
     }
 }

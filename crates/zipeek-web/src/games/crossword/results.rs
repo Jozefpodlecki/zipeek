@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::{crossword::Crossword, practice_draft::HskBand};
@@ -99,18 +101,13 @@ pub fn crossword_results(props: &CrosswordResultsProps) -> Html {
                 <div
                     class="flex flex-wrap justify-center gap-3"
                 >
-                    <button
-                        data-testid="crossword-play-again"
-                        type="button"
-                        class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:bg-brand-hover"
-                        onclick={props.on_reset.clone()}
-                    >
+                    <Button class="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:bg-brand-hover" on_click={props.on_reset.clone()} data={DataAttributes::default().with("data-testid", "crossword-play-again")}>
                         <Icon
                             data={IconData::LUCIDE_PLAY}
                             width="18"
                             height="18"
                         />{"Play again"}
-                    </button>
+                    </Button>
                     <a
                         class="inline-flex min-h-12 items-center rounded-xl border border-line px-6 py-3 font-semibold hover:bg-surface"
                         href="#/games"

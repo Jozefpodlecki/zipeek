@@ -1,7 +1,7 @@
 use tauri::{State, command};
 
 use super::error::CommandError;
-use crate::services::image::{NativeImage, StoredImage};
+use zipeek_native::services::image::{NativeImage, StoredImage};
 
 #[command]
 pub async fn image_health(service: State<'_, NativeImage>) -> Result<String, CommandError> {

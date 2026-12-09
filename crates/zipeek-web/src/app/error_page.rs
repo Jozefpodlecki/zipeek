@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -25,18 +26,14 @@ pub fn error_page(props: &ErrorPageProps) -> Html {
     let retry_button = if let Some(on_retry) = props.on_retry.clone() {
         let onclick = Callback::from(move |_| on_retry.emit(()));
         html! {
-            <button
-                type="button"
-                {onclick}
-                class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
+            <Button on_click={onclick} class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-6 py-3 font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 <Icon
                     data={IconData::LUCIDE_REFRESH_CW}
                     width="18px"
                     height="18px"
                 />
                 {"Retry"}
-            </button>
+            </Button>
         }
     } else {
         Html::default()

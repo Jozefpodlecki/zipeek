@@ -1,3 +1,5 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::Button;
 use wasm_bindgen_futures::spawn_local;
 
 use std::{cell::Cell, rc::Rc};
@@ -74,13 +76,13 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
             None => html! {
             <p
                 role="status"
-                class="text-xs text-muted"
+                class={Typography::Caption.class()}
             >
                 {"Checking local stroke references…"}
             </p>},
             Some(Err(error)) => html! {
             <p
-                class="text-xs text-muted"
+                class={Typography::Caption.class()}
                 role="status"
             >
                 {error}
@@ -110,31 +112,21 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
                     <div
                         class="flex items-center justify-between gap-3"
                     >
-                        <button
-                            type="button"
-                            onclick={previous}
-                            disabled={shown<=1}
-                            class="rounded-lg border border-line px-3 py-2 text-xs font-semibold disabled:opacity-40"
-                        >
+                        <Button on_click={previous} disabled={shown<=1} class="rounded-lg border border-line px-3 py-2 text-xs font-semibold disabled:opacity-40">
                             {"Previous"}
-                        </button>
+                        </Button>
                         <span
                             aria-live="polite"
-                            class="text-xs text-muted"
+                            class={Typography::Caption.class()}
                         >
                             {format!("Stroke {shown} / {max}")}
                         </span>
-                        <button
-                            type="button"
-                            onclick={next}
-                            disabled={shown>=max}
-                            class="rounded-lg border border-line px-3 py-2 text-xs font-semibold disabled:opacity-40"
-                        >
+                        <Button on_click={next} disabled={shown>=max} class="rounded-lg border border-line px-3 py-2 text-xs font-semibold disabled:opacity-40">
                             {"Next"}
-                        </button>
+                        </Button>
                     </div>
                     <p
-                        class="text-xs text-muted"
+                        class={Typography::Caption.class()}
                     >
                         {"Source: Hanzi Writer Data / Make Me a Hanzi · Arphic Public License"}
                     </p>
@@ -152,12 +144,12 @@ pub fn hanzi_stroke_reference(props: &HanziStrokeReferenceProps) -> Html {
                 class="space-y-1"
             >
                 <h3
-                    class="text-sm font-semibold"
+                    class={Typography::SmallHeading.class()}
                 >
                     {"Reference stroke order"}
                 </h3>
                 <p
-                    class="text-xs text-muted"
+                    class={Typography::Caption.class()}
                 >
                     {"Explore canonical stroke shapes and their drawing order."}
                 </p>

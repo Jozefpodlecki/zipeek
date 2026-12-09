@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
@@ -76,7 +77,7 @@ pub fn crossword_tile(props: &CrosswordTileProps) -> Html {
             ondragstart={on_start_drag}
         >
             <span class="text-4xl font-bold">{props.character}</span>
-            <span class="text-xs text-muted">{&props.pronunciation}</span>
+            <span class={Typography::Caption.class()}>{&props.pronunciation}</span>
         </button>
     }
 }

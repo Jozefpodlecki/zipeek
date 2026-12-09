@@ -1,3 +1,7 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use super::{reload_at, reset};
 use crate::platform::storage::AppStorageError;
 
@@ -132,23 +136,22 @@ pub fn reset_runner(props: &Props) -> Html {
                 if let Some(failure) = &*error {
                     <div data-reset-error="" class="space-y-3 rounded-lg border border-line bg-raised p-4">
                         <div role="alert" class="space-y-2">
-                            <p class="font-semibold">{failure.title()}</p>
-                            <p class="text-sm text-muted">{failure.message()}</p>
+                            <p class={Typography::Heading.class()}>{failure.title()}</p>
+                            <p class={Typography::BodyMuted.class()}>{failure.message()}</p>
                         </div>
                         if let Some(details) = failure.details() {
-                            <details class="text-sm text-muted">
-                                <summary class="cursor-theme-pointer">{"Technical details"}</summary>
+                            <DisclosurePanel class="text-sm text-muted" summary_class="cursor-theme-pointer" summary={html! {{"Technical details"}}}>
                                 <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface p-3 text-xs">{details}</pre>
-                            </details>
+                            </DisclosurePanel>
                         }
                     </div>
                 }
                 if !*running {
                     <div class="flex flex-wrap gap-3">
                         if props.confirmed {
-                            <button type="button" onclick={retry} data-reset-retry="" class="rounded-lg bg-accent px-4 py-2 text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{"Retry reset"}</button>
+                            <Button on_click={retry} class="rounded-lg bg-accent px-4 py-2 text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-reset-retry", "")}>{"Retry reset"}</Button>
                         }
-                        <button type="button" onclick={back} class="rounded-lg border border-line px-4 py-2 focus-visible:outline-2 focus-visible:outline-accent">{"Return to Settings"}</button>
+                        <Button on_click={back} class="rounded-lg border border-line px-4 py-2 focus-visible:outline-2 focus-visible:outline-accent">{"Return to Settings"}</Button>
                     </div>
                 }
             </section>

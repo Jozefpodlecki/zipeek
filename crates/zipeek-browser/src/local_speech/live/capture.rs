@@ -6,7 +6,8 @@ use web_sys::{
     MediaStreamAudioSourceNode, MessagePort,
 };
 
-use super::super::media::{ObjectUrl, stop_tracks};
+use crate::object_url::ObjectUrl;
+use crate::microphone::stop_tracks;
 
 const WORKLET: &str = include_str!("../live_capture_processor.js");
 

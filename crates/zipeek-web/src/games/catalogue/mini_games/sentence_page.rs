@@ -1,3 +1,5 @@
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::{
@@ -72,7 +74,7 @@ pub fn sentence_page() -> Html {
                 } else if flow.phase == GamePhase::Setup {
                     <GameSetup title="Sentence Relay" description="Reorder words into meaningful Mandarin sentences." path="/games/sentence-relay" sets={sets} source={source_label} available={rounds.len()} on_start={on_start} />
                 } else {
-                    <button type="button" data-game-change-setup="" class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent" onclick={on_change_setup}>{"Change setup"}</button>
+                    <Button class="self-start rounded-lg border border-line px-4 py-2 text-sm hover:border-accent" on_click={on_change_setup} data={DataAttributes::default().with("data-game-change-setup", "")}>{"Change setup"}</Button>
                     <GameSession key={session_key} rounds={rounds} source={source_label} />
                 }
             } else {

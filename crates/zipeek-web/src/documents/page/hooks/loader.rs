@@ -6,7 +6,7 @@ use yew::prelude::*;
 use zipeek_docs::{DocumentEntry, SearchIndex};
 
 use crate::documents::hooks::use_document_service;
-use crate::documents::service::DocumentError;
+use zipeek_services::documents::DocumentError;
 
 #[derive(Clone, PartialEq)]
 pub enum LoadState<T> {

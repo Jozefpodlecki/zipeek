@@ -1,3 +1,5 @@
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -143,21 +145,15 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
                     );
                     let onclick = props.on_change.reform(move |_: MouseEvent| query.filtered(filter));
                     html! {
-                        <button type="button" {class} data-history-filter={filter.label()} aria-label={label.clone()} title={label} aria-pressed={selected.to_string()} {onclick}>
-                            <Icon data={filter.icon()} width="18px" height="18px" />
-                        </button>
+                        <IconButton class={class} label={label.clone()} title={label} pressed={selected.to_string()} on_click={onclick} data={DataAttributes::default().with("data-history-filter", filter.label())} icon={filter.icon()} width="18px" height="18px" />
                     }
                 })}
             </div>
             if has_previous || has_next {
                 <div class="flex justify-between gap-2 border-b border-line pb-2">
                     <span class="sr-only" role="status">{format!("History page {}", query.page.saturating_add(1))}</span>
-                    <button type="button" class={pagination_class.clone()} aria-label="Previous history page" title="Previous history page" disabled={!has_previous} onclick={on_previous}>
-                        <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                    </button>
-                    <button type="button" class={pagination_class} aria-label="Next history page" title="Next history page" disabled={!has_next} onclick={on_next}>
-                        <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
-                    </button>
+                    <IconButton class={pagination_class.clone()} label="Previous history page" title="Previous history page" disabled={!has_previous} on_click={on_previous} icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
+                    <IconButton class={pagination_class} label="Next history page" title="Next history page" disabled={!has_next} on_click={on_next} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
                 </div>
             }
             if entries.is_empty() {
@@ -183,7 +179,7 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
                             Outcome::Failed => "shrink-0 text-danger",
                         };
                         html! {
-                            <button type="button" data-icon-pairs-history-entry="" data-history-outcome={entry.outcome.label()} class="flex min-h-11 w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" aria-label={label.clone()} title={label} {onclick}>
+                            <Button class="flex min-h-11 w-full items-center gap-2 rounded-lg p-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" label={label.clone()} title={label} on_click={onclick} data={DataAttributes::default().with("data-icon-pairs-history-entry", "").with("data-history-outcome", entry.outcome.label())}>
                                 <Icon data={word.association.icon} width="24px" height="24px" />
                                 <span class="min-w-0 flex-1 break-words">
                                     <span class="block font-medium" lang="zh-Hans">{word.association.hanzi}</span>
@@ -192,7 +188,7 @@ pub fn history_panel(props: &HistoryPanelProps) -> Html {
                                 <span class={outcome_class} aria-hidden="true">
                                     <Icon data={outcome_icon(entry.outcome)} width="18px" height="18px" />
                                 </span>
-                            </button>
+                            </Button>
                         }
                     })}
                 </div>

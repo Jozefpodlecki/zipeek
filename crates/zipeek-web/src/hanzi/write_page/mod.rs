@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 
 mod data;
 mod pagination;
@@ -36,7 +37,7 @@ fn write_hanzi_route_status(props: &WriteHanziRouteStatusProps) -> Html {
             role="status"
             data-component="write-hanzi-route-status"
             data-write-hanzi-deeplink-status=""
-            class="text-xs text-muted"
+            class={Typography::Caption.class()}
         >
             {props.message.clone()}
         </p>

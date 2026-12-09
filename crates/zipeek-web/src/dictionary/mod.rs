@@ -2,21 +2,19 @@ mod browse;
 mod browse_controller;
 mod browse_failure;
 mod browse_page;
-mod criteria;
 mod discover;
 mod filter_catalogue;
 mod hooks;
 mod lexical_filter_picker;
 mod provider;
 mod readings;
-mod repository;
 pub use readings::{
     ReadingGlyph, aligned_syllables, complete_pinyin, resolve as resolve_text_readings,
     resolve_segment_readings,
 };
 mod word_query_service;
 
-pub use criteria::{LexicalCriteria, PronunciationEligibility};
+pub use zipeek_services::dictionary::{LexicalCriteria, PronunciationEligibility};
 pub use hooks::*;
 pub use lexical_filter_picker::LexicalFilterPicker;
 pub use word_query_service::*;
@@ -28,7 +26,7 @@ pub use browse_page::Browse;
 pub use discover::Discover;
 pub use provider::BrowseProvider;
 
-pub use repository::{
+pub use zipeek_services::dictionary::{
     BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata, BrowsePage,
     BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryEntrySummary, DictionaryMeaning,
     DictionaryRelation, DictionaryRepository, RelationDirection, SenseItemKind,

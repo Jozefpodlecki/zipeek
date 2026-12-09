@@ -1,3 +1,4 @@
+use crate::object_url::ObjectUrl;
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -54,17 +55,9 @@ type RequestResult = Result<WorkerOutput, WorkerClientError>;
 type ReadyResult = Result<(), WorkerClientError>;
 type Readiness = Shared<LocalBoxFuture<'static, ReadyResult>>;
 
-struct BootstrapUrl(String);
-
-impl Drop for BootstrapUrl {
-    fn drop(&mut self) {
-        let _ = Url::revoke_object_url(&self.0);
-    }
-}
-
 struct Startup {
     ready: oneshot::Sender<ReadyResult>,
-    _url: BootstrapUrl,
+    _url: ObjectUrl,
 }
 
 enum Lifecycle {
@@ -175,7 +168,7 @@ impl Drop for WorkerConnection {
 #[derive(Clone)]
 pub struct PedagogyWorker(Rc<WorkerConnection>);
 
-fn create_worker(document: &Document) -> Result<(Worker, BootstrapUrl), JsValue> {
+fn create_worker(document: &Document) -> Result<(Worker, ObjectUrl), JsValue> {
     let base = document
         .base_uri()?
         .ok_or_else(|| JsValue::from_str("document base URI unavailable"))?;
@@ -189,10 +182,10 @@ fn create_worker(document: &Document) -> Result<(Worker, BootstrapUrl), JsValue>
     let properties = BlobPropertyBag::new();
     properties.set_type("text/javascript");
     let blob = Blob::new_with_str_sequence_and_options(&parts, &properties)?;
-    let url = BootstrapUrl(Url::create_object_url_with_blob(&blob)?);
+    let url = ObjectUrl::from_blob(&blob)?;
     let options = WorkerOptions::new();
     options.set_type(WorkerType::Module);
-    let worker = Worker::new_with_options(&url.0, &options)?;
+    let worker = Worker::new_with_options(url.as_str(), &options)?;
     Ok((worker, url))
 }
 

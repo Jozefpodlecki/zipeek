@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -25,8 +28,7 @@ pub fn preset_grid(props: &PresetGridProps) -> Html {
                     if selected { classes!("border-accent", "bg-accent-soft") } else { classes!("border-line", "bg-surface") },
                 );
                 html! {
-                    <button key={preset.key()} type="button" data-theme-option={preset.key()}
-                        aria-pressed={selected.to_string()} {onclick} {class}>
+                    <Segment key={preset.key()} selected={selected} on_select={onclick} class={class} data={DataAttributes::default().with("data-theme-option", preset.key())}>
                         <PalettePreview palette={preset} detailed=true />
                         <div class="flex items-center justify-between gap-3 px-1 pt-3">
                             <div>
@@ -35,7 +37,7 @@ pub fn preset_grid(props: &PresetGridProps) -> Html {
                                     <span aria-hidden="true" data-cursor-preview={preset.key()}
                                         class="theme-cursor-preview size-8 shrink-0 bg-contain bg-center bg-no-repeat" />
                                 </div>
-                                <span class="text-sm text-muted">{preset.description()}</span>
+                                <span class={Typography::BodyMuted.class()}>{preset.description()}</span>
                             </div>
                             {if selected {
                                 html! {
@@ -48,7 +50,7 @@ pub fn preset_grid(props: &PresetGridProps) -> Html {
                                 Html::default()
                             }}
                         </div>
-                    </button>
+                    </Segment>
                 }
             })}
         </div>

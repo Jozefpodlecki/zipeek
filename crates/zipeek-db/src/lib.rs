@@ -50,3 +50,4 @@ pub mod world;
 
 mod sql_builder;
 pub use sql_builder::*;
+pub mod practice;

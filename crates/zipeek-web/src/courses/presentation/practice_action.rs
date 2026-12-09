@@ -1,8 +1,9 @@
+use zipeek_ui::button::IconButton;
 use super::MATERIAL_ACTION_CLASSES;
 use crate::app::{Route, use_required_navigator};
 use crate::shared::notifications::use_notification_service;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_core::material::{AcquisitionKind, MaterialSet};
 use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
 
@@ -34,9 +35,6 @@ pub fn material_practice_action(props: &MaterialPracticeActionProps) -> Html {
         }
     });
     html! {
-        <button type="button" title={label} aria-label={label} disabled={!available}
-            {onclick} class={MATERIAL_ACTION_CLASSES}>
-            <Icon data={IconData::LUCIDE_PLAY} width="18px" height="18px" />
-        </button>
+        <IconButton title={label} label={label} disabled={!available} on_click={onclick} class={MATERIAL_ACTION_CLASSES} icon={IconData::LUCIDE_PLAY} width="18px" height="18px" />
     }
 }

@@ -4,6 +4,7 @@ mod hooks;
 mod model;
 mod navigation;
 
+use zipeek_ui::button::Button;
 use std::rc::Rc;
 
 use yew::prelude::*;
@@ -87,15 +88,9 @@ pub fn docs_page() -> Html {
                         {"Documentation"}
                     </Link<Route>>
                 </div>
-                <button
-                    type="button"
-                    class="rounded-lg border border-line px-3 py-2 text-sm md:hidden"
-                    onclick={open_mobile}
-                    aria-expanded={mobile_expanded}
-                    aria-controls="docs-explorer"
-                >
+                <Button class="rounded-lg border border-line px-3 py-2 text-sm md:hidden" on_click={open_mobile} expanded={mobile_expanded} controls="docs-explorer">
                     {"Browse documents"}
-                </button>
+                </Button>
             </header>
             <div class={layout_classes}>
                 <DocsExplorer index={(*index).clone()} current={current.clone()} state={explorer} />

@@ -1,3 +1,8 @@
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::HskSystem;
@@ -52,9 +57,9 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
         let selected = matches!((source, config.source), (Source::Curated, Source::Curated) | (Source::Hsk(_), Source::Hsk(_)));
         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Source(source));
         html! {
-            <button type="button" class={choice_class(selected)} aria-pressed={selected.to_string()} {onclick}>
+            <Segment class={choice_class(selected)} selected={selected} on_select={onclick}>
                 <span class="flex items-center gap-2"><Icon data={icon} width="20px" height="20px" />{label}</span>
-            </button>
+            </Segment>
         }
     }).collect::<Html>();
     let hsk_controls = hsk.map(|level| {
@@ -63,7 +68,7 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
             let selected = level.system() == system;
             let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Source(Source::Hsk(first)));
             html! {
-                <button type="button" class={choice_class(selected)} aria-pressed={selected.to_string()} {onclick}>{system.label()}</button>
+                <Segment class={choice_class(selected)} selected={selected} on_select={onclick}>{system.label()}</Segment>
             }
         }).collect::<Html>();
         let levels = level.system().levels().iter().copied().map(|value| {
@@ -77,10 +82,9 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
             };
             let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Source(Source::Hsk(value)));
             html! {
-                <button type="button" class={choice_class(value == level)} aria-label={label} {title}
-                    disabled={!enabled} aria-pressed={(value == level).to_string()} {onclick}>
+                <Button class={choice_class(value == level)} label={label} title={title} disabled={!enabled} pressed={(value == level).to_string()} on_click={onclick}>
                     {value.band_label()}
-                </button>
+                </Button>
             }
         }).collect::<Html>();
         html! {
@@ -96,31 +100,28 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
         let title = format!("{count} pairs per round");
         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Pairs(value));
         html! {
-            <button type="button" class={choice_class(config.pairs == value)} aria-label={title.clone()} {title}
-                aria-pressed={(config.pairs == value).to_string()} disabled={!ready || !available} {onclick}>
+            <Button class={choice_class(config.pairs == value)} label={title.clone()} title={title} pressed={(config.pairs == value).to_string()} disabled={!ready || !available} on_click={onclick}>
                 {count}
-            </button>
+            </Button>
         }
     }).collect::<Html>();
     let round_buttons = RoundLimit::ALL.into_iter().map(|value| {
         let label = value.limit().map_or_else(|| "Endless rounds".to_owned(), |count| format!("{count} rounds"));
         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Rounds(value));
         html! {
-            <button type="button" class={choice_class(config.rounds == value)} aria-label={label.clone()} title={label}
-                aria-pressed={(config.rounds == value).to_string()} {onclick}>
+            <Button class={choice_class(config.rounds == value)} label={label.clone()} title={label} pressed={(config.rounds == value).to_string()} on_click={onclick}>
                 {match value.limit() {
                     Some(count) => html! { {count} },
                     None => html! { <Icon data={IconData::LUCIDE_INFINITY} width="20px" height="20px" /> },
                 }}
-            </button>
+            </Button>
         }
     }).collect::<Html>();
     let font_buttons = FontSize::ALL.into_iter().map(|value| {
         let title = match value { FontSize::Small => "Small Hanzi", FontSize::Medium => "Medium Hanzi", FontSize::Large => "Large Hanzi" };
         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Font(value));
         html! {
-            <button type="button" class={choice_class(config.font == value)} aria-label={title} {title}
-                aria-pressed={(config.font == value).to_string()} {onclick}>{value.label()}</button>
+            <Button class={choice_class(config.font == value)} label={title} title={title} pressed={(config.font == value).to_string()} on_click={onclick}>{value.label()}</Button>
         }
     }).collect::<Html>();
     let toggle_pinyin = props
@@ -143,9 +144,7 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
             <header class="flex items-center gap-3">
                 <Icon data={IconData::LUCIDE_GRID} width="24px" height="24px" class="text-accent" />
                 <h1 class="flex-1 text-xl font-bold">{"Icon Pairs"}</h1>
-                <button type="button" title="Exit" aria-label="Exit" class={choice_class(false)} onclick={props.on_exit.clone()}>
-                    <Icon data={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" />
-                </button>
+                <IconButton title="Exit" label="Exit" class={choice_class(false)} on_click={props.on_exit.clone()} icon={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" />
             </header>
             <div class="grid grid-cols-2 gap-2" role="group" aria-label="Vocabulary source">{source_buttons}</div>
             {hsk_controls.unwrap_or_default()}
@@ -167,18 +166,18 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
                 </div>
             </div>
             <div class="space-y-2 border-t border-line pt-3">
-                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Mistake limit">
+                <div class={FlowStyle::ActionRow.class()} role="group" aria-label="Mistake limit">
                     <span class="flex-1 text-sm text-muted">{"Mistakes per pair"}</span>
                     {for MistakeLimit::ALL.into_iter().map(|value| {
                         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::MistakeLimit(value));
                         let label = value.count().map_or_else(|| "Unlimited".to_owned(), |count| count.to_string());
-                        html! { <button type="button" class={choice_class(config.mistake_limit == value)} aria-pressed={(config.mistake_limit == value).to_string()} {onclick}>{label}</button> }
+                        html! { <Button class={choice_class(config.mistake_limit == value)} pressed={(config.mistake_limit == value).to_string()} on_click={onclick}>{label}</Button> }
                     })}
                 </div>
-                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Mistake behaviour">
+                <div class={FlowStyle::ActionRow.class()} role="group" aria-label="Mistake behaviour">
                     {for [(Assistance::Hint, "Hint"), (Assistance::Fail, "Fail"), (Assistance::HintThenFail, "Hint then fail")].into_iter().map(|(value, label)| {
                         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Assistance(value));
-                        html! { <button type="button" class={choice_class(config.assistance == value)} aria-pressed={(config.assistance == value).to_string()} disabled={config.mistake_limit == MistakeLimit::Unlimited} {onclick}>{label}</button> }
+                        html! { <Button class={choice_class(config.assistance == value)} pressed={(config.assistance == value).to_string()} disabled={config.mistake_limit == MistakeLimit::Unlimited} on_click={onclick}>{label}</Button> }
                     })}
                 </div>
             </div>
@@ -190,30 +189,24 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
                 ].into_iter().map(|(enabled, action, label, icon)| {
                     let onclick = props.on_config.reform(move |_: MouseEvent| action);
                     html! {
-                        <button type="button" class={choice_class(enabled)} aria-label={label} title={label} aria-pressed={enabled.to_string()} {onclick}>
-                            <Icon data={icon} width="20px" height="20px" />
-                        </button>
+                        <IconButton class={choice_class(enabled)} label={label} title={label} pressed={enabled.to_string()} on_click={onclick} icon={icon} width="20px" height="20px" />
                     }
                 })}
             </div>
             if let CatalogueStatus::Failed(error) = &props.catalogue {
                 <div role="alert" class="flex items-center gap-2 rounded-lg border border-line p-2 text-sm text-danger">
                     <span class="flex-1">{error}</span>
-                    <button type="button" aria-label="Retry dictionary lookup" title="Retry dictionary lookup" class={choice_class(false)} onclick={props.on_retry.clone()}>
-                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
-                    </button>
+                    <IconButton label="Retry dictionary lookup" title="Retry dictionary lookup" class={choice_class(false)} on_click={props.on_retry.clone()} icon={IconData::LUCIDE_REFRESH_CW} width="20px" height="20px" />
                 </div>
             } else if let Some(message) = problem {
-                <p role="status" class="text-sm text-muted">{message}</p>
+                <p role="status" class={Typography::BodyMuted.class()}>{message}</p>
             }
             <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <button type="button" data-icon-pairs-pinyin-toggle="" class={choice_class(config.pinyin)} aria-label="Show Pinyin" title="Show Pinyin" aria-pressed={config.pinyin.to_string()} onclick={toggle_pinyin}>{"Show Pinyin"}</button>
-                <button type="button" data-icon-pairs-audio-toggle="" class={choice_class(config.audio)} aria-label="Play pronunciation on Hanzi click" title="Play pronunciation on Hanzi click" aria-pressed={config.audio.to_string()} onclick={toggle_audio}>
+                <Button class={choice_class(config.pinyin)} label="Show Pinyin" title="Show Pinyin" pressed={config.pinyin.to_string()} on_click={toggle_pinyin} data={DataAttributes::default().with("data-icon-pairs-pinyin-toggle", "")}>{"Show Pinyin"}</Button>
+                <Button class={choice_class(config.audio)} label="Play pronunciation on Hanzi click" title="Play pronunciation on Hanzi click" pressed={config.audio.to_string()} on_click={toggle_audio} data={DataAttributes::default().with("data-icon-pairs-audio-toggle", "")}>
                     <span class="flex items-center gap-2"><Icon data={IconData::LUCIDE_VOLUME_2} width="20px" height="20px" />{"Audio on click"}</span>
-                </button>
-                <button type="button" data-icon-pairs-start="" aria-label="Start matching" title="Start matching" class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40" disabled={!can_start} onclick={props.on_start.clone()}>
-                    <Icon data={if ready {IconData::LUCIDE_PLAY} else if matches!(&props.catalogue, CatalogueStatus::Loading) {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="22px" height="22px" class={if matches!(&props.catalogue, CatalogueStatus::Loading) {"animate-spin motion-reduce:animate-none"} else {""}} />
-                </button>
+                </Button>
+                <IconButton label="Start matching" title="Start matching" class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40" disabled={!can_start} on_click={props.on_start.clone()} data={DataAttributes::default().with("data-icon-pairs-start", "")} icon={if ready {IconData::LUCIDE_PLAY} else if matches!(&props.catalogue, CatalogueStatus::Loading) {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="22px" height="22px" icon_class={if matches!(&props.catalogue, CatalogueStatus::Loading) {"animate-spin motion-reduce:animate-none"} else {""}} />
             </div>
         </section>
     }

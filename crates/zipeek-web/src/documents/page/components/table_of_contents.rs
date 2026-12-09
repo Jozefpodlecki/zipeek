@@ -1,3 +1,4 @@
+use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_docs::DocumentHeading;
 
@@ -49,14 +50,9 @@ pub fn docs_table_of_contents(props: &TableOfContentsProps) -> Html {
                 },
             );
             html! {
-                <button
-                    type="button"
-                    key={heading.id.clone()}
-                    class={heading_classes}
-                    {onclick}
-                >
+                <Button key={heading.id.clone()} class={heading_classes} on_click={onclick}>
                     {&heading.title}
-                </button>
+                </Button>
             }
         })
         .collect::<Html>();

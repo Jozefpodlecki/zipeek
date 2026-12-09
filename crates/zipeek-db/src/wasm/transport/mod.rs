@@ -7,7 +7,8 @@ use web_sys::{RequestCache, Url};
 
 use super::http::{HttpRequest, HttpService};
 use super::manifest::DictionaryManifest;
-use super::{JsInteropError, SubtleCryptoService};
+use super::SubtleCryptoService;
+use zipeek_browser::js_interop::JsInteropError;
 use asset::DownloadedAsset;
 
 pub use error::{AssetIntegrityError, DecompressionError, DictionaryTransportError};

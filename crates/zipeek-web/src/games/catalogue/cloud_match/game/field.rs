@@ -4,7 +4,7 @@ use super::{
     motion::{CloudId, CloudMotion, CloudWorld},
     tile,
 };
-use gloo::render::{AnimationFrame, request_animation_frame};
+use zipeek_browser::animation::FrameQueue;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -28,11 +28,9 @@ fn schedule_frame(
     world: Rc<RefCell<CloudWorld>>,
     paused: Rc<Cell<bool>>,
     live: Rc<Cell<bool>>,
-    frame: Rc<RefCell<Option<AnimationFrame>>>,
+    frame: &FrameQueue,
 ) {
-    let next_frame = frame.clone();
-    let handle = request_animation_frame(move |timestamp| {
-        next_frame.borrow_mut().take();
+    frame.schedule(move |timestamp, next_frame| {
         if !live.get() {
             return;
         }
@@ -42,7 +40,6 @@ fn schedule_frame(
         drop(world_state);
         schedule_frame(dom, world, paused, live, next_frame);
     });
-    *frame.borrow_mut() = Some(handle);
 }
 
 #[function_component(CloudField)]
@@ -95,16 +92,16 @@ pub fn field(props: &CloudFieldProps) -> Html {
                 }
             };
             let live = Rc::new(Cell::new(true));
-            let frame = Rc::new(RefCell::new(None));
+            let frame = FrameQueue::default();
             if let Some(arena) = root.cast::<HtmlElement>() {
                 let dom = Rc::new(CloudDom::bind(arena, &world.borrow()));
                 dom.paint(&world.borrow());
                 world.borrow_mut().activate();
-                schedule_frame(dom, world, paused, live.clone(), frame.clone());
+                schedule_frame(dom, world, paused, live.clone(), &frame);
             }
             move || {
                 live.set(false);
-                frame.borrow_mut().take();
+                frame.cancel();
             }
         });
     }

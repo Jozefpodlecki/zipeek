@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use std::rc::Rc;
 use yew::prelude::*;
 
@@ -64,17 +67,17 @@ pub fn game_setup(props: &GameSetupProps) -> Html {
         <section data-game-setup={props.title} class="mx-auto flex w-full max-w-3xl flex-col gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-8">
             <header class="space-y-2">
                 <p class="text-sm font-semibold text-accent">{"Ready to play?"}</p>
-                <h1 class="text-3xl font-bold">{props.title}</h1>
+                <h1 class={Typography::PageTitle.class()}>{props.title}</h1>
                 <p class="leading-relaxed text-muted">{props.description}</p>
             </header>
             <div class="space-y-3">
-                <h2 class="text-lg font-semibold">{"Choose vocabulary"}</h2>
+                <h2 class={Typography::SectionTitle.class()}>{"Choose vocabulary"}</h2>
                 <VocabularyPicker path={props.path} sets={props.sets.clone()} />
-                <p data-game-source="" class="text-sm text-muted">{props.source.clone()}</p>
+                <p data-game-source="" class={Typography::BodyMuted.class()}>{props.source.clone()}</p>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-raised p-4">
-                <span data-game-available="" class="text-sm text-muted">{format!("{} available rounds", props.available)}</span>
-                <button type="button" data-game-start="" class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-40" disabled={props.available == 0} onclick={props.on_start.clone()}>{"Start game"}</button>
+                <span data-game-available="" class={Typography::BodyMuted.class()}>{format!("{} available rounds", props.available)}</span>
+                <Button class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white disabled:cursor-theme-disabled disabled:opacity-40" disabled={props.available == 0} on_click={props.on_start.clone()} data={DataAttributes::default().with("data-game-start", "")}>{"Start game"}</Button>
             </div>
         </section>
     }
@@ -93,11 +96,11 @@ pub fn simple_game_setup(props: &SimpleGameSetupProps) -> Html {
     html! {
         <section data-game-setup={props.title} class="mx-auto flex w-full max-w-3xl flex-col gap-5 rounded-2xl border border-line bg-surface p-6 sm:p-8">
             <p class="text-sm font-semibold text-accent">{"Learn through play"}</p>
-            <h1 class="text-3xl font-bold">{props.title}</h1>
+            <h1 class={Typography::PageTitle.class()}>{props.title}</h1>
             <p class="leading-relaxed text-muted">{props.description}</p>
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised p-4">
-                <span class="text-sm text-muted">{format!("{} authored rounds", props.rounds)}</span>
-                <button type="button" data-game-start="" class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white" onclick={props.on_start.clone()}>{"Start game"}</button>
+                <span class={Typography::BodyMuted.class()}>{format!("{} authored rounds", props.rounds)}</span>
+                <Button class="min-h-12 rounded-xl bg-brand-action px-6 font-semibold text-white" on_click={props.on_start.clone()} data={DataAttributes::default().with("data-game-start", "")}>{"Start game"}</Button>
             </div>
         </section>
     }

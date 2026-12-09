@@ -1,9 +1,12 @@
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use super::controller::use_courses_world;
 use super::illumination::feature_progress;
 use super::map::WorldMap;
 use super::panel::MaterialPanel;
 use super::state::LoadState;
-use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState, Spinner};
+use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use crate::statistics::use_material_progress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -27,7 +30,7 @@ pub fn courses_page() -> Html {
     };
     let content = match world.inventory() {
         LoadState::Idle | LoadState::Loading(_) => html! {
-            <div class="absolute inset-0 grid place-items-center" role="status" aria-label="Loading Courses"><Spinner /></div>
+            <LoadingState class="absolute inset-0 grid place-items-center" label="Loading Courses" />
         },
         LoadState::Failed(error) => html! {
             <ErrorState error={ErrorPresentation {
@@ -53,12 +56,9 @@ pub fn courses_page() -> Html {
             class="relative h-full min-h-0 w-full overflow-hidden bg-canvas" aria-label="Courses">
             {content}
             if material_progress.error().is_some() {
-                <button type="button" data-component="world-progress-retry"
-                    aria-label="Retry material progress" title="Retry material progress"
-                    class="absolute top-3 left-3 grid size-9 place-items-center rounded-lg border border-line bg-surface text-accent cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                    onclick={retry_progress}>
+                <Button label="Retry material progress" title="Retry material progress" class="absolute top-3 left-3 grid size-9 place-items-center rounded-lg border border-line bg-surface text-accent cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" on_click={retry_progress} data={DataAttributes::default().with("data-component", "world-progress-retry")}>
                     <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" />
-                </button>
+                </Button>
             }
             if let Some(feature) = selected {
                 <MaterialPanel key={feature.id.to_string()} world={world.clone()} set_count={feature.set_count} />

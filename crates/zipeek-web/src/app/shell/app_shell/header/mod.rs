@@ -1,4 +1,6 @@
 mod progress;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use crate::app::routing::Route;
 use crate::app::shell::theme_toggle::ThemeToggle;
 use crate::platform::desktop::window::{DesktopWindowControls, use_custom_window_header};
@@ -44,15 +46,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                 <div
                     class="flex shrink-0 items-center gap-3"
                 >
-                    <button
-                        type="button"
-                        class={element_classes_1}
-                        data-drawer-toggle=""
-                        aria-label="Toggle navigation"
-                        aria-controls="app-drawer"
-                        aria-expanded={props.expanded.to_string()}
-                        onclick={props.on_drawer_toggle.clone()}
-                    >
+                    <Button class={element_classes_1} label="Toggle navigation" controls="app-drawer" expanded={props.expanded.to_string()} on_click={props.on_drawer_toggle.clone()} data={DataAttributes::default().with("data-drawer-toggle", "")}>
                         <span
                             aria-hidden="true"
                         >
@@ -62,7 +56,7 @@ pub fn shell_header(props: &ShellHeaderProps) -> Html {
                                 height="20px"
                             />
                             </span>
-                    </button>
+                    </Button>
                     <span
                         data-brand-link=""
                         class="inline-flex"

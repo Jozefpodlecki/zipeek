@@ -96,7 +96,7 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
         DocumentationSection::LearningPractice
     } else if path.starts_with("games/") {
         DocumentationSection::Games
-    } else if path.starts_with("dictionary-data/") {
+    } else if path == "DATASET_REFINEMENT.md" || path.starts_with("dictionary-data/") {
         DocumentationSection::DictionaryData
     } else if path.starts_with("architecture/") {
         DocumentationSection::Architecture
@@ -106,15 +106,24 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
         DocumentationSection::TestingQuality
     } else if path.starts_with("build-deployment/") {
         DocumentationSection::BuildDeployment
-    } else if path.starts_with("project-management/") {
+    } else if path == "future.md" || path.starts_with("project-management/") {
         DocumentationSection::ProjectManagement
     } else if path.starts_with("issues/") {
         DocumentationSection::Issues
     } else {
         DocumentationSection::GettingStarted
     };
-    let topic = match section {
-        DocumentationSection::GettingStarted => "Overview".into(),
+    let topic = if name == "README.md" && path.matches('/').count() <= 1 {
+        "Overview".into()
+    } else if path == "DATASET_REFINEMENT.md" {
+        "Editorial workflow".into()
+    } else if path == "future.md" {
+        "Future proposals".into()
+    } else { match section {
+        DocumentationSection::GettingStarted => {
+            if path == "getting-started/local-development.md" { "Local development".into() }
+            else { "Overview".into() }
+        },
         DocumentationSection::Issues => {
             let area = path
                 .strip_prefix("issues/")
@@ -150,7 +159,9 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
             _ => "Dictionary".into(),
         },
         DocumentationSection::Architecture => {
-            if path.starts_with("architecture/modules/") {
+            if path == "architecture/crate-responsibilities.md" {
+                "Crate ownership".into()
+            } else if path.starts_with("architecture/modules/") {
                 "Components".into()
             } else {
                 "System".into()
@@ -159,6 +170,7 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
         DocumentationSection::Engineering => "Development".into(),
         DocumentationSection::LearningPractice => match path.split('/').nth(1).unwrap_or("") {
             "hanzi" => "Hanzi writing".into(),
+            "pedagogy" => "Pedagogy".into(),
             "courses" => "Courses".into(),
             "translation" => "Sentences".into(),
             "practice" => "Practice".into(),
@@ -171,7 +183,9 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
             _ => "Verification".into(),
         },
         DocumentationSection::BuildDeployment => {
-            if path.starts_with("build-deployment/services/") {
+            if path == "build-deployment/commands.md" {
+                "Command reference".into()
+            } else if path.starts_with("build-deployment/services/") {
                 "Services".into()
             } else {
                 "Build and release".into()
@@ -186,6 +200,7 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
                 "Current work".into()
             }
         }
+    };
     };
     let order = match name {
         "README.md" => 0,
@@ -307,6 +322,16 @@ pub fn ordered_categories(groups: &DocumentGroups) -> Vec<&String> {
     names
 }
 
+pub fn ordered_topics<T>(topics: &BTreeMap<String, T>) -> Vec<(&String, &T)> {
+    let mut entries: Vec<_> = topics.iter().collect();
+    entries.sort_by(|(a, _), (b, _)| topic_order(a).cmp(&topic_order(b)).then_with(|| a.cmp(b)));
+    entries
+}
+
+fn topic_order(topic: &str) -> u8 {
+    if topic == "Overview" { 0 } else { 1 }
+}
+
 pub fn reading_neighbours<'a>(
     entries: &'a [DocumentEntry],
     current: &str,
@@ -326,6 +351,7 @@ pub fn reading_neighbours<'a>(
         };
         rank(ma.section)
             .cmp(&rank(mb.section))
+            .then_with(|| topic_order(&ma.topic).cmp(&topic_order(&mb.topic)))
             .then_with(|| ma.topic.cmp(&mb.topic))
             .then_with(|| ma.order.cmp(&mb.order))
             .then_with(|| a.title.cmp(&b.title))

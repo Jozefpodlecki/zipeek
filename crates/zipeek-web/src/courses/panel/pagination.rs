@@ -1,6 +1,7 @@
 use super::ACTION_CLASSES;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use zipeek_ui::navigation::{PagePosition, Pagination};
+use zipeek_ui::attributes::DataAttributes;
 
 #[derive(Properties, PartialEq)]
 pub struct SetPaginationProps {
@@ -12,25 +13,13 @@ pub struct SetPaginationProps {
 
 #[function_component(SetPagination)]
 pub fn set_pagination(props: &SetPaginationProps) -> Html {
-    let previous = props.page.saturating_sub(1);
-    let next = props.page.saturating_add(1);
-    let on_previous = props.on_page.reform(move |_: MouseEvent| previous);
-    let on_next = props.on_page.reform(move |_: MouseEvent| next);
-    if props.pages <= 1 {
-        return Html::default();
-    }
+    let position = PagePosition { index: props.page as usize, count: props.pages as usize };
+    let on_change = props.on_page.reform(|page: usize| page as u32);
+    let data = DataAttributes::default().with("data-component", "world-set-pagination");
     html! {
-        <nav aria-label="Material set pages" data-component="world-set-pagination"
-            class="flex shrink-0 items-center justify-center gap-3 border-t border-line pt-2">
-            <button type="button" class={ACTION_CLASSES} title="Previous set page" aria-label="Previous set page"
-                disabled={props.pending || props.page == 0} onclick={on_previous}>
-                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-            </button>
-            <span class="text-xs tabular-nums text-muted" aria-live="polite">{format!("{} / {}", props.page + 1, props.pages)}</span>
-            <button type="button" class={ACTION_CLASSES} title="Next set page" aria-label="Next set page"
-                disabled={props.pending || next >= props.pages} onclick={on_next}>
-                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18px" height="18px" />
-            </button>
-        </nav>
+        <Pagination {position} {on_change} {data} label="Material set pages"
+            class="flex shrink-0 items-center justify-center gap-3 border-t border-line pt-2"
+            button_class={ACTION_CLASSES} disabled={props.pending} titles={true}
+            previous_label="Previous set page" next_label="Next set page" icon_size="18px" />
     }
 }

@@ -1,6 +1,5 @@
 mod hook;
-mod repository;
 
 pub use hook::*;
-pub use repository::*;
+pub use zipeek_services::materials::{CharacterSetError, CharacterSetRepository};
 pub use zipeek_pedagogy::learning::study_sets::CharacterStudySet;

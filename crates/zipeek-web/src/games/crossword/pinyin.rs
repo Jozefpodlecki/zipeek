@@ -1,3 +1,4 @@
+use zipeek_ui::button::IconButton;
 use zipeek_exercises::crossword::normalize_pinyin;
 
 use web_sys::Document;
@@ -240,18 +241,7 @@ pub fn pinyin_popover(props: &PinyinPopoverProps) -> Html {
                     onkeydown={props.on_key.clone()}
                     class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none"
                 />
-                <button
-                    type="button"
-                    aria-label="Close Pinyin suggestions"
-                    class="rounded-lg border border-line p-2 text-muted hover:text-ink"
-                    onclick={on_close}
-                >
-                    <Icon
-                        data={IconData::LUCIDE_X}
-                        width="16"
-                        height="16"
-                    />
-                </button>
+                <IconButton label="Close Pinyin suggestions" class="rounded-lg border border-line p-2 text-muted hover:text-ink" on_click={on_close} icon={IconData::LUCIDE_X} width="16" height="16" />
             </div>
             <PinyinMatches
                 matches={props.matches.clone()}

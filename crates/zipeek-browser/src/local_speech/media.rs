@@ -1,10 +1,8 @@
-use web_sys::MediaStreamTrack;
-
 use js_sys::Function;
 
 use js_sys::{Array, Uint8Array};
-use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{Blob, BlobPropertyBag, MediaStream, Url, Window};
+use wasm_bindgen::JsValue;
+use web_sys::{Blob, BlobPropertyBag, Window};
 
 pub(super) struct RecordingDeadline {
     window: Window,
@@ -28,14 +26,6 @@ impl Drop for RecordingDeadline {
     }
 }
 
-pub(super) fn stop_tracks(stream: &MediaStream) {
-    for track in stream.get_tracks().iter() {
-        if let Ok(track) = track.dyn_into::<MediaStreamTrack>() {
-            track.stop();
-        }
-    }
-}
-
 pub(super) fn wav_blob(bytes: &[u8]) -> Result<Blob, JsValue> {
     let parts = Array::new();
     parts.push(&Uint8Array::from(bytes));
@@ -44,26 +34,3 @@ pub(super) fn wav_blob(bytes: &[u8]) -> Result<Blob, JsValue> {
     Blob::new_with_u8_array_sequence_and_options(&parts, &options)
 }
 
-pub(super) struct ObjectUrl(Option<String>);
-
-impl ObjectUrl {
-    pub(super) fn from_blob(blob: &Blob) -> Result<Self, JsValue> {
-        Ok(Self(Some(Url::create_object_url_with_blob(blob)?)))
-    }
-
-    pub(super) fn as_str(&self) -> &str {
-        self.0.as_deref().unwrap_or_default()
-    }
-
-    pub(super) fn into_string(mut self) -> String {
-        self.0.take().unwrap_or_default()
-    }
-}
-
-impl Drop for ObjectUrl {
-    fn drop(&mut self) {
-        if let Some(url) = self.0.take() {
-            let _ = Url::revoke_object_url(&url);
-        }
-    }
-}

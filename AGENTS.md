@@ -1,28 +1,19 @@
 # Zipeek agent guide
 
-This is the only root-level agent instruction file. Zipeek is a Rust/Yew WASM Mandarin dictionary and learning application with a packaged DuckDB dictionary (read-only in production, directly writable in debug Tauri) and separate browser-local personal learning data. Hosted deployment uses `/zipeek/`.
+The only root-level agent instruction file. Zipeek is a Rust/Yew WASM Mandarin dictionary and learning app with a Tauri host. The packaged dictionary is read-only in production; debug Tauri can refine the native dictionary. Personal learning data is separate. Hosted deployment uses `/zipeek/`.
 
-## Before editing
+## Required workflow
 
-- Follow explicit user decisions and approved project policy. Inspect current source, manifests and tests rather than relying on historical release notes.
-- Read [current state](docs/project-management/current.md), the relevant owning documentation, and [agent workflow](docs/engineering/agent-workflow.md). Propose scope and obtain approval before editing; routine steps within approved scope need no further approval.
-- No backward compatibility is required during active development. Do not add compatibility shims or migrations solely for obsolete formats. Destructive data changes and dependency changes still require approval.
-- Preserve user changes, data integrity, licensing, dependency pins, reproducibility and private learning data. Do not hand-edit generated database or vendor binaries.
-- Follow [coding standards](docs/engineering/coding-standards.md). In particular, `zipeek-web` contains application code only, grouped by domain; frontend tests belong in `zipeek-e2e`. Keep implementation details private, use ordinary `pub` for intentional exports, and avoid global warning suppressions.
+- Follow explicit user decisions. Read [current state](docs/project-management/current.md), [agent workflow](docs/engineering/agent-workflow.md) and the relevant owning specifications; inspect current source, manifests and tests. Obtain approval before editing; routine steps inside approved scope require no second approval.
+- Preserve user changes, private data, deterministic behavior, dependency pins, licensing and generated-asset boundaries. No backward compatibility is required in active development: do not add legacy shims or migrations solely for obsolete formats. Destructive or dependency changes require approval.
+- Follow [coding standards](docs/engineering/coding-standards.md) and the [crate responsibility register](docs/architecture/crate-responsibilities.md). Keep portable workflows, browser capabilities, native infrastructure, service adapters, SQL and presentation in their owning crates. Use domain folders, intentional exports and explicit capability features. Do not add frontend unit tests to `zipeek-web` or global warning suppressions.
+- Reuse `zipeek-ui` controls and exact-match styles. Follow [UI architecture](docs/architecture/ui-architecture.md) for accessibility, diagnostic selectors, theme, motion, local interaction hooks and gallery rules. Keep feature state and services out of shared UI.
+- Update owning documentation and concise current state; keep root README focused on onboarding. Follow [documentation maintenance](docs/project-management/documentation-quality.md) and regenerate/validate Docs when permitted. Use only docs-root-relative links within published articles.
 
-## Documentation map
+## Find the owning contract
 
-| Task | Read |
-| --- | --- |
-| All maintained documents | [Documentation index](docs/README.md) |
-| Current work and policy decisions | [Current state](docs/project-management/current.md), [Decisions](docs/project-management/decisions/index.md) |
-| Engineering conventions | [Coding standards](docs/engineering/coding-standards.md), [Agent workflow](docs/engineering/agent-workflow.md) |
-| Crate, domain and UI boundaries | [Architecture](docs/architecture/architecture.md), [UI architecture](docs/architecture/ui-architecture.md) |
-| Product and presentation | [Product](docs/product-ux/product.md), [UX](docs/product-ux/ux.md) |
-| Lexical curation and database | [Editorial workflow](docs/dictionary-data/editorial-workflow.md), [DB](docs/dictionary-data/schema/db.md), [Personal data](docs/dictionary-data/personal/personal-data-storage.md) |
-| Build, deployment and verification | [Testing](docs/testing-quality/acceptance/testing.md), [E2E](docs/testing-quality/e2e/e2e-architecture.md), [CI](docs/build-deployment/ci.md) |
-| Source archive | [Release naming and acceptance](docs/build-deployment/release-naming.md) |
+[Documentation index](docs/README.md) · [Architecture](docs/architecture/architecture.md) · [Approved decisions](docs/project-management/decisions/index.md) · [Commands](docs/build-deployment/commands.md) · [Testing](docs/testing-quality/acceptance/testing.md) · [Source handoff](docs/build-deployment/release-naming.md)
 
-## Handoff
+## Delivery
 
-Run appropriate checks and report exactly what passed and what remains blocked. Update the owning specifications and concise current state, and regenerate and validate the Docs index when tooling permits. Deliver one complete source ZIP using the documented naming and unpack contract, with current root `RELEASE_NOTES.md`. Do not label a statically checked WIP archive as compiler-verified or accepted. Preserve source archive hygiene under the detailed agent workflow.
+Report actual checks and limitations. Follow the source archive naming, root inventory, hygiene and acceptance contract; include current root `RELEASE_NOTES.md` in the single complete source ZIP. Never claim a WIP checkpoint is compiler-verified or accepted without evidence.

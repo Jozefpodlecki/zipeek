@@ -5,8 +5,8 @@ use thiserror::Error;
 use wasm_bindgen::JsValue;
 
 use super::DbConnection;
-use crate::wasm::js_interop::JsInteropError;
-use crate::wasm::rows::table_rows;
+use zipeek_browser::js_interop::JsInteropError;
+use crate::wasm::{is_memory_trap, rows::table_rows};
 
 #[derive(Debug, Error)]
 pub enum PreparedError {
@@ -33,8 +33,8 @@ pub enum PreparedError {
 impl PreparedError {
     pub fn is_memory_trap(&self) -> bool {
         match self {
-            Self::Prepare(error) | Self::Cleanup(error) => error.is_memory_trap(),
-            Self::Execute { source, .. } => source.is_memory_trap(),
+            Self::Prepare(error) | Self::Cleanup(error) => is_memory_trap(error),
+            Self::Execute { source, .. } => is_memory_trap(source),
             Self::Decode(_) => false,
             Self::ExecuteAndCleanup { execution, cleanup } => {
                 execution.is_memory_trap() || cleanup.is_memory_trap()

@@ -1,3 +1,6 @@
+use zipeek_ui::typography::Typography;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use super::results::BrowseWordRelations;
 use crate::app::Route;
 use crate::dictionary::browse_failure::BrowseFailure;
@@ -111,11 +114,7 @@ fn entry_content(props: &EntryContentProps) -> Html {
                     if has_traditional {
                         <div class="flex flex-wrap items-center gap-3 text-muted">
                             <span lang={alternate_language} class="text-2xl">{alternate}</span>
-                            <button type="button" data-browse-script="" onclick={toggle_script} aria-pressed={traditional.to_string()}
-                                aria-label="Show traditional Chinese" title="Switch simplified / traditional"
-                                class="grid size-10 place-items-center rounded-lg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
-                                <Icon data={IconData::LUCIDE_LANGUAGES} width="20" height="20" />
-                            </button>
+                            <IconButton on_click={toggle_script} pressed={traditional.to_string()} label="Show traditional Chinese" title="Switch simplified / traditional" class="grid size-10 place-items-center rounded-lg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-browse-script", "")} icon={IconData::LUCIDE_LANGUAGES} width="20" height="20" />
                         </div>
                     }
                     <p class="break-words text-xl text-muted">{&head.pinyin}</p>
@@ -125,9 +124,9 @@ fn entry_content(props: &EntryContentProps) -> Html {
             </header>
             <HanziStrokePreview key={written.clone()} text={written.clone()} namespace={format!("browse-{}", props.id)} language={language} />
             <section data-browse-sense-panel="" class="space-y-3 border-t border-line pt-4">
-                <h2 class="font-semibold">{"Meanings"}</h2>
+                <h2 class={Typography::Heading.class()}>{"Meanings"}</h2>
                 if entry.senses.is_empty() {
-                    <p class="text-sm text-muted">{"No recorded meanings"}</p>
+                    <p class={Typography::BodyMuted.class()}>{"No recorded meanings"}</p>
                 }
                 {for entry.senses.iter().map(|sense| {
                     let items = entry.items.iter().filter(|item| item.sense_order == sense.sense_order);
@@ -146,7 +145,7 @@ fn entry_content(props: &EntryContentProps) -> Html {
                                         {for glosses.iter().map(|item| html!{<li>{&item.label}</li>})}
                                     </ul>
                                 }
-                                if let Some(note) = &sense.usage_note { <p class="text-sm text-muted">{"Usage: "}{note}</p> }
+                                if let Some(note) = &sense.usage_note { <p class={Typography::BodyMuted.class()}>{"Usage: "}{note}</p> }
                                 {for items.filter(|item| item.kind == SenseItemKind::Classifier).map(|item| html!{<p class="text-sm">{"Classifier: "}<span lang="zh-Hans">{&item.label}</span></p>})}
                                 {for entry.grammar.iter().filter(|link| link.sense_order == sense.sense_order).map(|link| html! {
                                     <div data-dictionary-grammar="" class="text-sm">
@@ -162,9 +161,9 @@ fn entry_content(props: &EntryContentProps) -> Html {
                 })}
             </section>
             <section data-browse-examples="" class="space-y-3 border-t border-line pt-4">
-                <h2 class="font-semibold">{"Example sentences"}</h2>
+                <h2 class={Typography::Heading.class()}>{"Example sentences"}</h2>
                 if entry.examples.is_empty() {
-                    <p class="text-sm text-muted">{"No stored examples yet."}</p>
+                    <p class={Typography::BodyMuted.class()}>{"No stored examples yet."}</p>
                 }
                 {for entry.examples.iter().take(3).map(|example| {
                     let (text, lang) = if *traditional {
@@ -176,9 +175,9 @@ fn entry_content(props: &EntryContentProps) -> Html {
                     <div key={example.sentence_id} data-browse-example={example.sentence_id.to_string()} class="flex items-start justify-between gap-3 border-l-2 border-line pl-3">
                         <div class="min-w-0 space-y-1">
                             <p lang={lang} class="text-xl">{text}</p>
-                            if let Some(pinyin) = &example.pinyin { <p lang="zh-Latn-pinyin" class="text-sm text-muted">{display_pinyin(pinyin)}</p> }
+                            if let Some(pinyin) = &example.pinyin { <p lang="zh-Latn-pinyin" class={Typography::BodyMuted.class()}>{display_pinyin(pinyin)}</p> }
                             if let Some(english) = &example.english { <p>{english}</p> }
-                            if let Some(context) = &example.sense_context { <p class="text-xs text-muted">{format!("Meaning {context}")}</p> }
+                            if let Some(context) = &example.sense_context { <p class={Typography::Caption.class()}>{format!("Meaning {context}")}</p> }
                         </div>
                         <ListenButton hanzi={text.clone()} pinyin={example.pinyin.clone().map(AttrValue::from)} compact={true} />
                     </div>
@@ -188,13 +187,13 @@ fn entry_content(props: &EntryContentProps) -> Html {
                 </a>
             </section>
             {for [("Literal meaning", &head.literal_gloss), ("Origin", &head.origin), ("Story", &head.story)].into_iter().filter_map(|(label, value)| value.as_ref().filter(|value| !value.trim().is_empty()).map(|value| html! {
-                <section class="space-y-1 border-t border-line pt-3"><h2 class="font-semibold">{label}</h2><p>{value}</p></section>
+                <section class="space-y-1 border-t border-line pt-3"><h2 class={Typography::Heading.class()}>{label}</h2><p>{value}</p></section>
             }))}
             <BrowseWordRelations relations={entry.relations.iter().filter(|relation| relation.sense_order.is_none()).cloned().collect::<Vec<_>>()} />
             if !entry.forms.is_empty() {
                 <section class="space-y-2 border-t border-line pt-3">
-                    <h2 class="font-semibold">{"Alternative forms"}</h2>
-                    {for entry.forms.iter().map(|form| html!{<p><span lang={language}>{if *traditional && !form.traditional.is_empty() { &form.traditional } else { &form.simplified }}</span>{" "}<span lang="zh-Latn-pinyin" class="text-sm text-muted">{display_pinyin(&form.pinyin)}</span></p>})}
+                    <h2 class={Typography::Heading.class()}>{"Alternative forms"}</h2>
+                    {for entry.forms.iter().map(|form| html!{<p><span lang={language}>{if *traditional && !form.traditional.is_empty() { &form.traditional } else { &form.simplified }}</span>{" "}<span lang="zh-Latn-pinyin" class={Typography::BodyMuted.class()}>{display_pinyin(&form.pinyin)}</span></p>})}
                 </section>
             }
         </article>

@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use crate::app::use_query_params;
 
 use yew::prelude::*;
@@ -64,7 +65,7 @@ pub fn character_hunt_page() -> Html {
                     {"Character Hunt"}
                 </h1>
                 <p
-                    class="text-sm text-muted"
+                    class={Typography::BodyMuted.class()}
                 >
                     {if in_playlist {
                         "Find words to finish this exercise and continue to the next."

@@ -1,8 +1,8 @@
 use serde::Serialize;
 use thiserror::Error;
 
-use crate::database::DatabaseError;
-use crate::services::{ServiceError, ai::AiError, image::ImageError, speech::SpeechError};
+use zipeek_native::database::DatabaseError;
+use zipeek_native::services::{ServiceError, ai::AiError, image::ImageError, speech::SpeechError};
 
 #[derive(Debug, Error, Serialize)]
 #[serde(untagged)]

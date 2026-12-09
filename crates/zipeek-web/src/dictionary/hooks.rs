@@ -3,7 +3,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use super::WordQueryService;
 use super::filter_catalogue::FilterCatalogue;
-use crate::platform::database::queries::DbError;
+use zipeek_services::dictionary::DbError;
 use yew::prelude::*;
 
 use crate::dictionary::browse_controller::BrowseController;

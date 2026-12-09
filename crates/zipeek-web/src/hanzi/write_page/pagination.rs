@@ -1,37 +1,5 @@
-use wasm_bindgen::JsCast;
-use web_sys::Element;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum PageAction {
-    First,
-    Previous,
-    Next,
-    Last,
-}
-
-impl PageAction {
-    fn parse(value: &str) -> Option<Self> {
-        match value {
-            "first" => Some(Self::First),
-            "previous" => Some(Self::Previous),
-            "next" => Some(Self::Next),
-            "last" => Some(Self::Last),
-            _ => None,
-        }
-    }
-
-    fn resolve(self, page: usize, page_count: usize) -> usize {
-        let last = page_count.saturating_sub(1);
-        match self {
-            Self::First => 0,
-            Self::Previous => page.min(last).saturating_sub(1),
-            Self::Next => page.saturating_add(1).min(last),
-            Self::Last => last,
-        }
-    }
-}
+use zipeek_ui::navigation::{PagePosition, Pagination, PaginationMode};
 
 #[derive(Properties, PartialEq)]
 pub struct PaginationProps {
@@ -42,46 +10,11 @@ pub struct PaginationProps {
 
 #[function_component(PaginationControls)]
 pub fn pagination_controls(props: &PaginationProps) -> Html {
-    if props.page_count <= 1 {
-        return Html::default();
-    }
-    let page = props.page.min(props.page_count - 1);
-    let on_click = {
-        let on_change = props.on_change.clone();
-        let page_count = props.page_count;
-        Callback::from(move |event: MouseEvent| {
-            let Some(button) = event
-                .current_target()
-                .and_then(|target| target.dyn_into::<Element>().ok())
-            else {
-                return;
-            };
-            let Some(action) = button
-                .get_attribute("data-page-action")
-                .as_deref()
-                .and_then(PageAction::parse)
-            else {
-                return;
-            };
-            on_change.emit(action.resolve(page, page_count));
-        })
-    };
-    let button_class = "inline-flex size-8 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35";
+    let position = PagePosition { index: props.page.min(props.page_count.saturating_sub(1)), count: props.page_count };
     html! {
-        <nav class="flex shrink-0 items-center justify-center gap-2 border-t border-line pt-2" aria-label="Word results pages">
-            <button type="button" data-page-action="first" aria-label="First page" disabled={page == 0} class={button_class} onclick={on_click.clone()}>
-                <Icon data={IconData::LUCIDE_CHEVRONS_LEFT} width="16" height="16" />
-            </button>
-            <button type="button" data-page-action="previous" aria-label="Previous page" disabled={page == 0} class={button_class} onclick={on_click.clone()}>
-                <Icon data={IconData::LUCIDE_CHEVRON_LEFT} width="16" height="16" />
-            </button>
-            <span class="text-xs tabular-nums text-muted" aria-live="polite">{format!("{} / {}", page + 1, props.page_count)}</span>
-            <button type="button" data-page-action="next" aria-label="Next page" disabled={page + 1 >= props.page_count} class={button_class} onclick={on_click.clone()}>
-                <Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="16" height="16" />
-            </button>
-            <button type="button" data-page-action="last" aria-label="Last page" disabled={page + 1 >= props.page_count} class={button_class} onclick={on_click}>
-                <Icon data={IconData::LUCIDE_CHEVRONS_RIGHT} width="16" height="16" />
-            </button>
-        </nav>
+        <Pagination {position} on_change={props.on_change.clone()} label="Word results pages"
+            class="flex shrink-0 items-center justify-center gap-2 border-t border-line pt-2"
+            button_class="inline-flex size-8 items-center justify-center rounded-lg border border-line bg-raised disabled:opacity-35"
+            mode={PaginationMode::FirstLast} action_markers={true} />
     }
 }

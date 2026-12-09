@@ -1,3 +1,6 @@
+use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::attributes::DataAttributes;
 use crate::games::recording::use_game_recording;
 use std::rc::Rc;
 use web_sys::HtmlSelectElement;
@@ -239,7 +242,7 @@ pub fn province_quest_page() -> Html {
                     </div>
                     if let Some(error) = &state.continuation_error { <p role="alert" class="text-sm text-danger">{error.to_string()}</p> }
                     <div class="flex justify-center gap-2">
-                        <button type="button" aria-label="Back to setup" title="Back to setup" class="grid size-11 place-items-center rounded-lg bg-brand-action text-white" onclick={on_setup.clone()}><Icon data={IconData::LUCIDE_SETTINGS} width="20px" height="20px" /></button>
+                        <IconButton label="Back to setup" title="Back to setup" class="grid size-11 place-items-center rounded-lg bg-brand-action text-white" on_click={on_setup.clone()} icon={IconData::LUCIDE_SETTINGS} width="20px" height="20px" />
                         <Link<Route> to={Route::Games} classes="grid size-11 place-items-center rounded-lg border border-line"><Icon data={IconData::LUCIDE_LOG_OUT} width="20px" height="20px" /><span class="sr-only">{"Exit"}</span></Link<Route>>
                     </div>
                 </section>
@@ -255,11 +258,9 @@ pub fn province_quest_page() -> Html {
                             </span>
                         </div>
                         <div class="pointer-events-auto flex items-center gap-2 rounded-xl border border-line bg-surface p-1">
-                            <button type="button" aria-label="Game settings" title="Game settings" class="grid size-10 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent" onclick={on_settings}>
-                                <Icon data={IconData::LUCIDE_SETTINGS} width="19px" height="19px" />
-                            </button>
-                            <button type="button" data-province-finish="" aria-label="Finish game" title="Finish game" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" onclick={on_finish}><Icon data={IconData::LUCIDE_SQUARE} width="19px" height="19px" /></button>
-                            <button type="button" aria-label="Exit without results" title="Exit without results" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" onclick={on_abandon}><Icon data={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" /></button>
+                            <IconButton label="Game settings" title="Game settings" class="grid size-10 place-items-center rounded-lg border border-line text-ink focus-visible:outline-2 focus-visible:outline-accent" on_click={on_settings} icon={IconData::LUCIDE_SETTINGS} width="19px" height="19px" />
+                            <IconButton label="Finish game" title="Finish game" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" on_click={on_finish} data={DataAttributes::default().with("data-province-finish", "")} icon={IconData::LUCIDE_SQUARE} width="19px" height="19px" />
+                            <IconButton label="Exit without results" title="Exit without results" class="grid size-10 place-items-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" on_click={on_abandon} icon={IconData::LUCIDE_LOG_OUT} width="19px" height="19px" />
                         </div>
                     </header>
                     <RegionMap
@@ -279,10 +280,10 @@ pub fn province_quest_page() -> Html {
                     <ProvincePrompt region={region.clone()} kind={question.kind} answer_mode={question.answer_mode} support={game.config.support} revealed={game.hint_revealed} reviewing={is_review} on_reveal={on_reveal}/>
                     if game.config.difficulty == Difficulty::Hard && !choice_round && !is_review {
                         <label class="block text-sm"><span class="sr-only">{"Zoom to province"}</span>
-                            <select class="w-full rounded-lg border border-line bg-raised p-3" onchange={on_parent}>
+                            <SelectField style={FieldStyle::RaisedPadded} on_change={on_parent}>
                                 <option value="">{"Choose province"}</option>
                                 {for eligible_parent_regions(dataset).into_iter().map(|parent| html! { <option value={parent.id.clone()} selected={state.active_province.as_deref()==Some(parent.id.as_str())}>{&parent.hanzi}</option> })}
-                            </select>
+                            </SelectField>
                         </label>
                     }
                     if choice_round {

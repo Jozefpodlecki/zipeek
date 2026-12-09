@@ -1,0 +1,62 @@
+use super::{PracticeSession, SessionStateError};
+
+pub fn completed_removal_allowed(
+    stored: &PracticeSession,
+    expected: &PracticeSession,
+) -> Result<(), SessionStateError> {
+    if !expected.is_completed() {
+        return Err(SessionStateError::NotReady);
+    }
+    if !stored.is_completed() || !stored.same_progress_as(expected) {
+        return Err(SessionStateError::OutOfDate);
+    }
+    Ok(())
+}
+
+#[derive(Debug, Default)]
+pub struct PracticeSessionInventory {
+    pub sessions: Vec<PracticeSession>,
+    pub invalid_records: usize,
+    pub invalid_ids: Vec<String>,
+}
+
+pub fn ensure_new_session_allowed(
+    inventory: &PracticeSessionInventory,
+) -> Result<(), SessionStateError> {
+    if inventory.invalid_records > 0 {
+        return Err(SessionStateError::InvalidStoredSession);
+    }
+    if !inventory.sessions.is_empty() {
+        return Err(SessionStateError::ExistingSession);
+    }
+    Ok(())
+}
+
+pub fn inventory_keys_match(
+    before: &[String],
+    after: &[String],
+) -> Result<(), SessionStateError> {
+    if before == after {
+        Ok(())
+    } else {
+        Err(SessionStateError::OutOfDate)
+    }
+}
+
+impl PracticeSessionInventory {
+    pub fn add_record(&mut self, id: &str, raw: &str) {
+        match super::decode_stored_session(id, raw) {
+            Ok(session) => self.sessions.push(session),
+            Err(_) => {
+                self.invalid_records += 1;
+                self.invalid_ids.push(id.to_owned());
+            }
+        }
+    }
+
+    pub fn order_for_recovery(&mut self) {
+        self.sessions.sort_by(|left, right| {
+            right.is_completed().cmp(&left.is_completed()).then_with(|| left.id.cmp(&right.id))
+        });
+    }
+}

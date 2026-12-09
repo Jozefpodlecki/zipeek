@@ -1,3 +1,4 @@
+use zipeek_ui::button::{Button, ButtonVariant};
 use std::rc::Rc;
 
 use yew::prelude::*;
@@ -43,9 +44,9 @@ pub fn search_results(props: &SearchResultsProps) -> Html {
         <section aria-label="Documentation search results" class="space-y-2">
             <p class="px-2 text-xs text-muted" role="status">{status}</p>
             if let LoadState::Error(_) = &props.index {
-                <button type="button" class="rounded-md px-2 py-1 text-sm text-accent hover:bg-raised" onclick={props.on_retry.clone()}>
+                <Button variant={ButtonVariant::TextAction} on_click={props.on_retry.clone()}>
                     {"Retry search"}
-                </button>
+                </Button>
             }
             <div class="space-y-1">
                 {for results.iter().map(|entry| html! {

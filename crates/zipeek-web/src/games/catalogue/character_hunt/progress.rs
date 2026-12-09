@@ -1,3 +1,4 @@
+use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -115,14 +116,14 @@ pub fn hunt_progress() -> Html {
                                     class="flex flex-wrap items-baseline gap-x-2"
                                 >
                                     <span
-                                        class="text-lg font-semibold"
+                                        class={Typography::SectionTitle.class()}
                                         data-hunt-found-word=""
                                     >
                                         {word.hanzi.clone()}
                                     </span>
                                     {if let Some(reading) = word.pinyin {
                                         html! {<span
-                                            class="text-xs text-muted"
+                                            class={Typography::Caption.class()}
                                             data-hunt-found-pinyin=""
                                         >
                                             {reading}

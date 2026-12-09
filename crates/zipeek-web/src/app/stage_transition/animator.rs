@@ -1,14 +1,15 @@
+use zipeek_browser::motion::prefers_reduced_motion;
 use std::{
-    cell::{Cell, RefCell},
+    cell::Cell,
     rc::Rc,
 };
 
-use gloo::render::{AnimationFrame, request_animation_frame};
+use zipeek_browser::animation::FrameQueue;
 use web_sys::{HtmlElement, Window};
 use yew::NodeRef;
 
 use super::progress::{AnimationProgress, StageStyle};
-use crate::platform::performance_clock::PerformanceClock;
+use zipeek_browser::time::PerformanceClock;
 
 pub use super::progress::StageAnimation;
 
@@ -28,11 +29,7 @@ impl StageAnimator {
     }
 
     pub fn prefers_reduced_motion(&self) -> bool {
-        self.window
-            .match_media("(prefers-reduced-motion: reduce)")
-            .ok()
-            .flatten()
-            .is_some_and(|media| media.matches())
+        prefers_reduced_motion(&self.window)
     }
 
     pub fn play(
@@ -82,7 +79,7 @@ impl StageAnimator {
 
 struct AnimationRun {
     active: Rc<Cell<bool>>,
-    frames: Rc<RefCell<Option<AnimationFrame>>>,
+    frames: FrameQueue,
     progress: Option<AnimationProgress>,
 }
 
@@ -90,7 +87,7 @@ impl AnimationRun {
     fn new(progress: AnimationProgress) -> Self {
         Self {
             active: Rc::new(Cell::new(true)),
-            frames: Rc::new(RefCell::new(None)),
+            frames: FrameQueue::default(),
             progress: Some(progress),
         }
     }
@@ -98,7 +95,7 @@ impl AnimationRun {
     fn empty() -> Self {
         Self {
             active: Rc::new(Cell::new(false)),
-            frames: Rc::new(RefCell::new(None)),
+            frames: FrameQueue::default(),
             progress: None,
         }
     }
@@ -111,32 +108,26 @@ impl AnimationRun {
     }
 
     fn queue_frame(
-        frames: &Rc<RefCell<Option<AnimationFrame>>>,
+        frames: &FrameQueue,
         active: &Rc<Cell<bool>>,
         progress: &AnimationProgress,
     ) {
-        let weak_frames = Rc::downgrade(frames);
         let active = Rc::clone(active);
         let progress = progress.clone();
-        let frame = request_animation_frame(move |_| {
+        frames.schedule(move |_, frames| {
             if !active.get() {
                 return;
             }
-            let Some(frames) = weak_frames.upgrade() else {
-                return;
-            };
-            frames.borrow_mut().take();
             let complete = progress.advance();
             if !complete && active.get() {
-                Self::queue_frame(&frames, &active, &progress);
+                Self::queue_frame(frames, &active, &progress);
             }
         });
-        *frames.borrow_mut() = Some(frame);
     }
 
     fn cancel(&self) {
         self.active.set(false);
-        self.frames.borrow_mut().take();
+        self.frames.cancel();
     }
 }
 
