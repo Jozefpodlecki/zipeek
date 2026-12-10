@@ -1,8 +1,8 @@
-use super::super::character::place_tile;
+use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase};
+use zipeek_exercises::character_builder::place_tile;
 
 use super::{
-    reducer::BuilderAction,
-    state::{BuilderPhase, BuilderState},
+    state::BuilderState,
     timing::ClickSuppression,
 };
 use zipeek_browser::time::PerformanceClock;

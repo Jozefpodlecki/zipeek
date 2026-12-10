@@ -1,10 +1,10 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::Checkbox;
-use zipeek_ui::navigation::Segment;
 use super::state::{CloudSetupState, SetupAction};
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_exercises::cloud_match::SpawnMode;
+use zipeek_ui::input::Checkbox;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct SpawnSelectorProps {
@@ -33,7 +33,7 @@ pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
                             Callback::from(move |_| setup.dispatch(SetupAction::Spawn(spawn)))
                         };
                         let spawn_classes = classes!("rounded-lg", "border", "px-3", "py-3", if selected {"border-brand-action"} else {"border-line"}, if selected {"bg-brand-action"} else {""}, if selected {"text-white"} else {""});
-                        html! {<Segment selected={selected} class={spawn_classes} on_select={on_select}>{label}</Segment>}
+                        html! {<Segment selected={selected} class={spawn_classes} on_select={on_select}><>{label}</></Segment>}
                     })}
                 </div>
                 <p class={Typography::Caption.class()}>

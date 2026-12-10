@@ -10,3 +10,4 @@ license.workspace = true
 [dependencies]
 serde = { workspace = true }
 zipeek-core = { path = "../zipeek-core" }
+zipeek-pedagogy = { path = "../zipeek-pedagogy" }

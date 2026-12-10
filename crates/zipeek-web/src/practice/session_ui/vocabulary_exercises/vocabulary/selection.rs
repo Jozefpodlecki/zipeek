@@ -9,7 +9,7 @@ use crate::practice::{PracticeRepository};
 use zipeek_application::practice::session::{PracticeSession};
 use zipeek_application::practice::{SessionVocabulary, SessionVocabularyError};
 
-use super::distinct_eligible_words;
+use zipeek_exercises::vocabulary_round::distinct_eligible_words;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VocabularySelection {

@@ -1,9 +1,8 @@
-use js_sys::Array;
+use zipeek_browser::events::ElementResizeObserver;
 use std::{cell::Cell, rc::Rc};
 
 use gloo::events::EventListener;
-use wasm_bindgen::{JsCast, closure::Closure};
-use web_sys::{HtmlCanvasElement, ResizeObserver, Window};
+use web_sys::{HtmlCanvasElement, Window};
 use yew::prelude::*;
 
 use super::canvas_input::{CanvasCapture, CanvasGeometry, cancel_capture};
@@ -42,20 +41,14 @@ pub fn use_canvas_resize(
             });
             let window_callback = on_resize.clone();
             let listener = EventListener::new(&window, "resize", move |_| window_callback());
-            let observer_callback =
-                Closure::wrap(Box::new(move |_: Array, _: ResizeObserver| on_resize())
-                    as Box<dyn FnMut(Array, ResizeObserver)>);
-            let observer = ResizeObserver::new(observer_callback.as_ref().unchecked_ref()).ok();
+            let observer = ElementResizeObserver::new(move || on_resize()).ok();
             if let (Some(observer), Some(element)) =
                 (&observer, observed_canvas.cast::<HtmlCanvasElement>())
             {
                 observer.observe(&element);
             }
             move || {
-                if let Some(observer) = observer {
-                    observer.disconnect();
-                }
-                drop(observer_callback);
+                drop(observer);
                 drop(listener);
             }
         });

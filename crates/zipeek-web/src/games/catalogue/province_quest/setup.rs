@@ -1,13 +1,13 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 use zipeek_exercises::province_quest::{
     Difficulty, GameConfig, LearningSupport, MistakeAllowance, RoundLimit,
 };
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 use crate::app::Route;
 
@@ -61,7 +61,7 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
     ].into_iter().map(|(difficulty, title, description, icon)| {
         let selected = props.config.difficulty == difficulty;
         let onclick = props.on_difficulty.reform(move |_: MouseEvent| difficulty);
-        html! {<Segment key={title} class={choice_classes(selected)} selected={selected} disabled={props.loading} on_select={onclick}>
+        html! {<Segment key={title} class={classes!(choice_classes(selected))} selected={selected} disabled={props.loading} on_select={onclick}>
             <Icon data={icon} width="24px" height="24px" class="text-accent" />
             <strong class="text-sm">{title}</strong><span class={Typography::Caption.class()}>{description}</span>
         </Segment>}
@@ -73,7 +73,7 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
     ].into_iter().map(|(support, title, description, icon)| {
         let selected = props.config.support == support;
         let onclick = props.on_support.reform(move |_: MouseEvent| support);
-        html! {<Segment key={title} class={choice_classes(selected)} selected={selected} disabled={props.loading} on_select={onclick}>
+        html! {<Segment key={title} class={classes!(choice_classes(selected))} selected={selected} disabled={props.loading} on_select={onclick}>
             <Icon data={icon} width="24px" height="24px" class="text-accent" />
             <strong class="text-sm">{title}</strong><span class={Typography::Caption.class()}>{description}</span>
         </Segment>}
@@ -104,14 +104,14 @@ pub fn province_setup(props: &ProvinceSetupProps) -> Html {
                     <span title="Number of locations" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_TARGET} width="22px" height="22px" /></span>
                     {for [RoundLimit::Five, RoundLimit::Ten, RoundLimit::Twenty, RoundLimit::Endless].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Endless locations".into(), |count| format!("{count} locations"));
-                        html! { <Button label={label.clone()} title={label} pressed={(props.config.rounds == limit).to_string()} class={limit_classes(props.config.rounds == limit)} disabled={props.loading} on_click={props.on_rounds.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
+                        html! { <Button label={label.clone()} title={label} pressed={(props.config.rounds == limit).to_string()} class={classes!(limit_classes(props.config.rounds == limit))} disabled={props.loading} on_click={props.on_rounds.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
                     })}
                 </div>
                 <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Allowed mistakes" data-province-mistakes="">
                     <span title="Allowed mistakes" class="mr-1 text-muted"><Icon data={IconData::LUCIDE_X} width="22px" height="22px" /></span>
                     {for [MistakeAllowance::Zero, MistakeAllowance::One, MistakeAllowance::Two, MistakeAllowance::Unlimited].into_iter().map(|limit| {
                         let label = limit.count().map_or_else(|| "Unlimited mistakes".into(), |count| format!("{count} allowed mistakes"));
-                        html! { <Button label={label.clone()} title={label} pressed={(props.config.mistakes == limit).to_string()} class={limit_classes(props.config.mistakes == limit)} disabled={props.loading} on_click={props.on_mistakes.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
+                        html! { <Button label={label.clone()} title={label} pressed={(props.config.mistakes == limit).to_string()} class={classes!(limit_classes(props.config.mistakes == limit))} disabled={props.loading} on_click={props.on_mistakes.reform(move |_: MouseEvent| limit)}>{limit_content(limit.count())}</Button> }
                     })}
                 </div>
                 <IconButton label={if props.loading {"Loading geographic data"} else {"Start"}} title="Start" class="ml-auto grid h-10 w-14 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" disabled={props.loading} on_click={props.on_start.clone()} data={DataAttributes::default().with("data-province-start", "")} icon={if props.loading {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="21px" height="21px" icon_class={if props.loading {"animate-spin motion-reduce:animate-none"} else {""}} />

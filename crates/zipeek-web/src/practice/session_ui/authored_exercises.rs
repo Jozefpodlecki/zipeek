@@ -1,10 +1,12 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_application::practice::AuthoredOptions;
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
+use std::ops::Deref;
 use std::rc::Rc;
+use zipeek_exercises::authored::AuthoredOptions;
+use zipeek_exercises::authored::{AuthoredAction, AuthoredExerciseMode, AuthoredState};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
 use yew_icons::IconData;
@@ -13,16 +15,9 @@ use zipeek_exercises::{audio_dictation, fill_blank};
 use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
 use super::instruction::InstructionIcon;
 use super::surface::ExerciseSurface;
-use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
-use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::ChineseTextInput;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AuthoredExerciseMode {
-    FillBlank,
-    AudioDictation,
-}
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 #[derive(Properties, PartialEq)]
 pub struct AuthoredExerciseProps {
@@ -35,22 +30,14 @@ pub struct AuthoredExerciseProps {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-struct AuthoredAnswer {
-    input: String,
-    checked: bool,
-    composing: bool,
-    played: bool,
-    plays: u8,
-    audio_error: String,
-}
+struct AuthoredAnswer(AuthoredState);
 
-enum AuthoredAction {
-    Reset,
-    Edit(String),
-    Composition(bool),
-    Check { requires_playback: bool },
-    PlaybackSucceeded,
-    PlaybackFailed(String),
+impl Deref for AuthoredAnswer {
+    type Target = AuthoredState;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
 impl Reducible for AuthoredAnswer {
@@ -58,26 +45,7 @@ impl Reducible for AuthoredAnswer {
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
-        match action {
-            AuthoredAction::Reset => next = Self::default(),
-            AuthoredAction::Edit(value) if !next.checked => next.input = value,
-            AuthoredAction::Composition(composing) => next.composing = composing,
-            AuthoredAction::Check { requires_playback }
-                if !next.checked
-                    && !next.composing
-                    && !next.input.trim().is_empty()
-                    && (!requires_playback || next.played) =>
-            {
-                next.checked = true
-            }
-            AuthoredAction::PlaybackSucceeded => {
-                next.played = true;
-                next.plays = next.plays.saturating_add(1);
-                next.audio_error.clear();
-            }
-            AuthoredAction::PlaybackFailed(message) => next.audio_error = message,
-            _ => {}
-        }
+        next.0.apply(action);
         Rc::new(next)
     }
 }
@@ -97,18 +65,8 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
     let cloze = fill_blank::select_prompt(props.seed, props.options.cloze_grammar);
     let dictation = &audio_dictation::PROMPTS[props.seed as usize % audio_dictation::PROMPTS.len()];
     let is_dictation = props.mode == AuthoredExerciseMode::AudioDictation;
-    let use_tiles = !is_dictation
-        && (props.options.cloze_mode == 1
-            || (props.options.cloze_mode == 2 && props.seed % 2 == 0));
-    let is_correct = if is_dictation {
-        if props.options.dictation_strict {
-            audio_dictation::grade(dictation, &answer.input) && answer.input.trim().ends_with('。')
-        } else {
-            audio_dictation::grade(dictation, &answer.input)
-        }
-    } else {
-        fill_blank::grade(cloze, &answer.input)
-    };
+    let use_tiles = !is_dictation && props.options.cloze_uses_tiles(props.seed);
+    let is_correct = props.mode.grade(props.options, props.seed, &answer.input);
     let on_input = {
         let answer = answer.clone();
         Callback::from(move |value: String| {
@@ -130,8 +88,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
             });
         })
     };
-    let playback_allowed =
-        props.options.dictation_replays == 0 || answer.plays < props.options.dictation_replays;
+    let playback_allowed = answer.playback_allowed(props.options.dictation_replays);
     let on_play = {
         let speech = cap_speech.clone();
         let answer = answer.clone();
@@ -153,18 +110,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
         let assessed = props.on_assessed.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(assessed) = &assessed {
-                assessed.emit(ExerciseAssessment {
-                    verdict: if is_correct {
-                        ExerciseVerdict::Correct
-                    } else {
-                        ExerciseVerdict::Incorrect
-                    },
-                    attempts: 1,
-                    mistakes: u16::from(!is_correct),
-                    hints: 0,
-                    assisted: false,
-                    item_evidence: Vec::new(),
-                });
+                assessed.emit(AuthoredState::assessment(is_correct));
             } else {
                 completed.emit(());
             }
@@ -226,7 +172,7 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                 {if !answer.checked {
                     html! {
                         <ExerciseSubmitAction label="Check answer"
-                            disabled={answer.input.trim().is_empty() || answer.composing || (is_dictation && !answer.played)} />
+                            disabled={!answer.can_check(is_dictation)} />
                     }
                 } else { Html::default() }}
             </form>

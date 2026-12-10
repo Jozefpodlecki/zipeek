@@ -1,6 +1,6 @@
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_docs::DocumentHeading;
+use zipeek_ui::button::Button;
 
 use crate::shared::ui::use_scroller;
 
@@ -51,7 +51,7 @@ pub fn docs_table_of_contents(props: &TableOfContentsProps) -> Html {
             );
             html! {
                 <Button key={heading.id.clone()} class={heading_classes} on_click={onclick}>
-                    {&heading.title}
+                    <>{&heading.title}</>
                 </Button>
             }
         })

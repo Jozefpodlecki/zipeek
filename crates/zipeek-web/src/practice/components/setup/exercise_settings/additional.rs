@@ -1,13 +1,13 @@
-use zipeek_ui::typography::Typography;
 use super::widgets::{
     ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel, ConfigSection,
     ConfigSwitch,
 };
-use zipeek_application::practice::AuthoredOptions;
-use zipeek_application::practice::MosaicOptions;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
+use zipeek_exercises::authored::AuthoredOptions;
 use zipeek_exercises::build_hanzi::{AssemblyMode, BuildHanziOptions};
+use zipeek_exercises::word_mosaics::MosaicOptions;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct BuildSettingsProps {

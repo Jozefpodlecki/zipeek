@@ -1,5 +1,4 @@
 use std::rc::Rc;
-use yew::Reducible;
 
 use super::config::{ConfigAction, GameConfig};
 use super::round::{Candidate, HistoryEntry, Outcome, Round, Selection, Tile};
@@ -255,10 +254,8 @@ pub enum Action {
     Setup,
 }
 
-impl Reducible for State {
-    type Action = Action;
-
-    fn reduce(self: Rc<Self>, action: Action) -> Rc<Self> {
+impl State {
+    pub fn transition(self: Rc<Self>, action: Action) -> Rc<Self> {
         let valid = match (&self.phase, &action) {
             (Phase::Setup(_), Action::Configure(_)) => true,
             (Phase::Setup(_), Action::Start { config, .. }) => *config == self.config,
@@ -400,9 +397,9 @@ mod tests {
             session: 0,
             round: 0,
         };
-        let next = state.clone().reduce(Action::Next(identity));
+        let next = state.clone().transition(Action::Next(identity));
         assert!(Rc::ptr_eq(&state, &next));
-        let next = state.clone().reduce(Action::Setup);
+        let next = state.clone().transition(Action::Setup);
         assert!(Rc::ptr_eq(&state, &next));
     }
 
@@ -440,7 +437,7 @@ mod tests {
             config,
             ..State::default()
         });
-        state = state.reduce(Action::Start {
+        state = state.transition(Action::Start {
             config,
             pool: Rc::new(candidates(&[], config.source)),
         });
@@ -460,11 +457,11 @@ mod tests {
                 icon: false,
             },
         ] {
-            state = state.reduce(Action::Select(identity, tile));
+            state = state.transition(Action::Select(identity, tile));
         }
         for word_index in 1..count {
             for icon in [true, false] {
-                state = state.reduce(Action::Select(identity, Tile { word_index, icon }));
+                state = state.transition(Action::Select(identity, Tile { word_index, icon }));
             }
         }
         let recorded = state.recording().result.unwrap();
@@ -472,7 +469,7 @@ mod tests {
         assert_eq!(recorded.pairs[0].hanzi, failed.association.hanzi);
         assert_eq!(recorded.pairs[0].outcome, Outcome::Failed);
         assert_eq!(recorded.pairs[0].mistakes, 1);
-        state = state.reduce(Action::Review(identity));
+        state = state.transition(Action::Review(identity));
         let Phase::Playing(session) = &state.phase else {
             panic!("expected review board")
         };
@@ -493,9 +490,9 @@ mod tests {
     #[test]
     fn finite_round_records_once_and_finishes() {
         let mut state = Rc::new(State::default());
-        state = state.reduce(Action::Configure(ConfigAction::Rounds(RoundLimit::One)));
+        state = state.transition(Action::Configure(ConfigAction::Rounds(RoundLimit::One)));
         let config = state.config;
-        state = state.reduce(Action::Start {
+        state = state.transition(Action::Start {
             config,
             pool: Rc::new(candidates(&[], config.source)),
         });
@@ -506,7 +503,7 @@ mod tests {
         let count = session.round.words().len();
         for word_index in 0..count {
             for icon in [true, false] {
-                state = state.reduce(Action::Select(identity, Tile { word_index, icon }));
+                state = state.transition(Action::Select(identity, Tile { word_index, icon }));
             }
         }
         let recorded = state.recording();
@@ -518,7 +515,7 @@ mod tests {
                 .iter()
                 .all(|pair| { pair.outcome == Outcome::Matched && pair.mistakes == 0 })
         );
-        state = state.reduce(Action::Next(identity));
+        state = state.transition(Action::Next(identity));
         assert!(matches!(
             state.phase,
             Phase::Finished(_, Termination::Completed)

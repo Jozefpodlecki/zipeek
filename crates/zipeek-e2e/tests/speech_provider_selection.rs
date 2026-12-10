@@ -1,4 +1,4 @@
-#[path = "../../zipeek-web/src/speech/provider.rs"]
+#[path = "../../zipeek-application/src/speech/provider.rs"]
 mod provider;
 
 use provider::{

@@ -119,88 +119,92 @@ pub fn document_metadata(path: &str) -> DocumentMetadata {
         "Editorial workflow".into()
     } else if path == "future.md" {
         "Future proposals".into()
-    } else { match section {
-        DocumentationSection::GettingStarted => {
-            if path == "getting-started/local-development.md" { "Local development".into() }
-            else { "Overview".into() }
-        },
-        DocumentationSection::Issues => {
-            let area = path
-                .strip_prefix("issues/")
-                .unwrap_or(path)
-                .split('/')
-                .next()
-                .unwrap_or("");
-            match area {
-                "README.md" | "OPEN.md" | "ORIGINAL_REPORT_2026-11-17.md" => {
-                    "Index & provenance".into()
+    } else {
+        match section {
+            DocumentationSection::GettingStarted => {
+                if path == "getting-started/local-development.md" {
+                    "Local development".into()
+                } else {
+                    "Overview".into()
                 }
-                "onboarding" => "Onboarding".into(),
-                "practice" => "Practice".into(),
+            }
+            DocumentationSection::Issues => {
+                let area = path
+                    .strip_prefix("issues/")
+                    .unwrap_or(path)
+                    .split('/')
+                    .next()
+                    .unwrap_or("");
+                match area {
+                    "README.md" | "OPEN.md" | "ORIGINAL_REPORT_2026-11-17.md" => {
+                        "Index & provenance".into()
+                    }
+                    "onboarding" => "Onboarding".into(),
+                    "practice" => "Practice".into(),
+                    "vocabulary" => "Vocabulary".into(),
+                    "courses" => "Courses".into(),
+                    "games" => "Games".into(),
+                    "sentences" => "Sentences".into(),
+                    "translation" => "Translation".into(),
+                    _ => "Other".into(),
+                }
+            }
+            DocumentationSection::ProductUx => match path.split('/').nth(1).unwrap_or("") {
+                "foundation" => "Foundation".into(),
+                "practice" => "Practice interface".into(),
+                "pages" => "Pages".into(),
+                "references" => "Visual references".into(),
+                _ => "Overview".into(),
+            },
+            DocumentationSection::DictionaryData => match path.split('/').nth(1).unwrap_or("") {
+                "schema" => "Database".into(),
+                "personal" => "Personal storage".into(),
                 "vocabulary" => "Vocabulary".into(),
+                _ => "Dictionary".into(),
+            },
+            DocumentationSection::Architecture => {
+                if path == "architecture/crate-responsibilities.md" {
+                    "Crate ownership".into()
+                } else if path.starts_with("architecture/modules/") {
+                    "Components".into()
+                } else {
+                    "System".into()
+                }
+            }
+            DocumentationSection::Engineering => "Development".into(),
+            DocumentationSection::LearningPractice => match path.split('/').nth(1).unwrap_or("") {
+                "hanzi" => "Hanzi writing".into(),
+                "pedagogy" => "Pedagogy".into(),
                 "courses" => "Courses".into(),
-                "games" => "Games".into(),
-                "sentences" => "Sentences".into(),
-                "translation" => "Translation".into(),
-                _ => "Other".into(),
+                "translation" => "Sentences".into(),
+                "practice" => "Practice".into(),
+                _ => "Overview".into(),
+            },
+            DocumentationSection::Games => "Game systems".into(),
+            DocumentationSection::TestingQuality => match path.split('/').nth(1).unwrap_or("") {
+                "e2e" => "E2E and evidence".into(),
+                "acceptance" => "Acceptance and quality".into(),
+                _ => "Verification".into(),
+            },
+            DocumentationSection::BuildDeployment => {
+                if path == "build-deployment/commands.md" {
+                    "Command reference".into()
+                } else if path.starts_with("build-deployment/services/") {
+                    "Services".into()
+                } else {
+                    "Build and release".into()
+                }
+            }
+            DocumentationSection::ProjectManagement => {
+                if path.starts_with("project-management/decisions/") {
+                    "Decisions".into()
+                } else if path.starts_with("project-management/plans/") {
+                    "Plans".into()
+                } else {
+                    "Current work".into()
+                }
             }
         }
-        DocumentationSection::ProductUx => match path.split('/').nth(1).unwrap_or("") {
-            "foundation" => "Foundation".into(),
-            "practice" => "Practice interface".into(),
-            "pages" => "Pages".into(),
-            "references" => "Visual references".into(),
-            _ => "Overview".into(),
-        },
-        DocumentationSection::DictionaryData => match path.split('/').nth(1).unwrap_or("") {
-            "schema" => "Database".into(),
-            "personal" => "Personal storage".into(),
-            "vocabulary" => "Vocabulary".into(),
-            _ => "Dictionary".into(),
-        },
-        DocumentationSection::Architecture => {
-            if path == "architecture/crate-responsibilities.md" {
-                "Crate ownership".into()
-            } else if path.starts_with("architecture/modules/") {
-                "Components".into()
-            } else {
-                "System".into()
-            }
-        }
-        DocumentationSection::Engineering => "Development".into(),
-        DocumentationSection::LearningPractice => match path.split('/').nth(1).unwrap_or("") {
-            "hanzi" => "Hanzi writing".into(),
-            "pedagogy" => "Pedagogy".into(),
-            "courses" => "Courses".into(),
-            "translation" => "Sentences".into(),
-            "practice" => "Practice".into(),
-            _ => "Overview".into(),
-        },
-        DocumentationSection::Games => "Game systems".into(),
-        DocumentationSection::TestingQuality => match path.split('/').nth(1).unwrap_or("") {
-            "e2e" => "E2E and evidence".into(),
-            "acceptance" => "Acceptance and quality".into(),
-            _ => "Verification".into(),
-        },
-        DocumentationSection::BuildDeployment => {
-            if path == "build-deployment/commands.md" {
-                "Command reference".into()
-            } else if path.starts_with("build-deployment/services/") {
-                "Services".into()
-            } else {
-                "Build and release".into()
-            }
-        }
-        DocumentationSection::ProjectManagement => {
-            if path.starts_with("project-management/decisions/") {
-                "Decisions".into()
-            } else if path.starts_with("project-management/plans/") {
-                "Plans".into()
-            } else {
-                "Current work".into()
-            }
-        }
-    };
     };
     let order = match name {
         "README.md" => 0,

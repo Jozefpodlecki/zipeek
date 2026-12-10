@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::Checkbox;
-use zipeek_ui::button::Button;
 use crate::settings::preferences::ExerciseTypography;
-use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
 use crate::settings::use_preferences_service;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
+use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
+use zipeek_ui::button::Button;
+use zipeek_ui::input::Checkbox;
+use zipeek_ui::typography::Typography;
 
 #[function_component(ExerciseSettings)]
 pub fn exercise_settings() -> Html {
@@ -74,7 +74,7 @@ pub fn exercise_settings() -> Html {
                     {for ExerciseHanziSize::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <Button pressed={(*size == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}>{label}</Button> }
+                        html! { <Button pressed={(*size == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
                     })}
                 </div>
             </fieldset>
@@ -83,7 +83,7 @@ pub fn exercise_settings() -> Html {
                     {for ExerciseHanziSpacing::ALL.into_iter().map(|(value, label)| {
                         let choose = choose_spacing.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <Button pressed={(*spacing == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}>{label}</Button> }
+                        html! { <Button pressed={(*spacing == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
                     })}
                 </div>
             </fieldset>

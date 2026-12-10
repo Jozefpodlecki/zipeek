@@ -1,13 +1,13 @@
-use zipeek_ui::layout::GridStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::attributes::DataAttributes;
 use super::setup::SimpleGameSetup;
 use crate::games::recording::use_game_recording;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::radical::{QUESTIONS, RadicalAction, RadicalState};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Debug, PartialEq)]
 struct GameController(RadicalState);
@@ -85,7 +85,7 @@ pub fn radical_page() -> Html {
                         <div class={GridStyle::ThreeColumns.class()}>
                             {for question.choices.iter().enumerate().map(|(index, choice)| {
                                 let onclick = on_answer.reform(move |_: MouseEvent| index);
-                                html! { <Button key={index} disabled={state.0.rejected == Some(index)} on_click={onclick} class="min-h-20 rounded-xl border border-line bg-raised text-2xl hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-radical-choice", index.to_string())}>{*choice}</Button> }
+                                html! { <Button key={index} disabled={state.0.rejected == Some(index)} on_click={onclick} class="min-h-20 rounded-xl border border-line bg-raised text-2xl hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-radical-choice", index.to_string())}><>{*choice}</></Button> }
                             })}
                         </div>
                         if state.0.rejected.is_some() { <p role="status" class="text-amber-400">{"Try another decomposition."}</p> }

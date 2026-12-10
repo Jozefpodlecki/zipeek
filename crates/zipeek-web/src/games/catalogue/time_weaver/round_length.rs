@@ -1,6 +1,6 @@
+use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::Segment;
-use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct TimeWeaverRoundLengthProps {
@@ -19,15 +19,15 @@ pub fn time_weaver_round_length(props: &TimeWeaverRoundLengthProps) -> Html {
                     let on_select = props.on_select.clone();
                     let on_click = Callback::from(move |_: MouseEvent| on_select.emit(count));
                     html! {
-                        <Segment key={count} selected={selected} on_select={on_click} class={format!(
+                        <Segment key={count} selected={selected} on_select={on_click} class={classes!(format!(
                                 "rounded-xl border px-3 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}",
                                 if selected {
                                     "border-accent bg-brand-action text-white"
                                 } else {
                                     "border-line bg-raised text-ink hover:border-accent"
                                 }
-                            )} data={DataAttributes::default().with("data-action", "select-time-weaver-round-length").with("data-time-weaver-count", count.to_string())}>
-                            {format!("{count} prompts")}
+                            ))} data={DataAttributes::default().with("data-action", "select-time-weaver-round-length").with("data-time-weaver-count", count.to_string())}>
+                            <>{format!("{count} prompts")}</>
                         </Segment>
                     }
                 })}

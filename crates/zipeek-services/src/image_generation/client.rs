@@ -1,9 +1,9 @@
-use super::{require_image_backend, validate_api_url};
+use super::{ImageGenerationError, require_image_backend, validate_api_url};
 use futures::channel::oneshot;
 
+use crate::image::ImageService;
 use gloo::net::http::{Request, Response};
 use gloo::timers::callback::Timeout;
-use crate::image::ImageService;
 
 use serde::{Deserialize, Serialize};
 
@@ -22,37 +22,50 @@ struct ImageGenerationRequest<'a> {
     height: u32,
 }
 
-pub async fn generate(image: &ImageService, api_url: &str, prompt: &str) -> Result<String, String> {
+pub async fn generate(
+    image: &ImageService,
+    api_url: &str,
+    prompt: &str,
+) -> Result<String, ImageGenerationError> {
     if image.desktop_mode() {
         return image
             .generate(prompt)
             .await
-            .map_err(|error| error.to_string());
+            .map_err(ImageGenerationError::Native);
     }
-    require_image_backend(image, api_url).await?;
-    let base = validate_api_url(api_url).map_err(str::to_owned)?;
+    require_image_backend(image, api_url)
+        .await
+        .map_err(ImageGenerationError::Unavailable)?;
+    let base = validate_api_url(api_url).map_err(ImageGenerationError::Endpoint)?;
     let response = Request::post(&format!("{base}/v1/images"))
         .json(&ImageGenerationRequest {
             prompt,
             width: 512,
             height: 512,
         })
-        .map_err(|e| e.to_string())?
+        .map_err(ImageGenerationError::Payload)?
         .send()
         .await
-        .map_err(|e| format!("Image server request failed: {e}"))?;
+        .map_err(ImageGenerationError::Submission)?;
     if !response.ok() {
         return Err(service_failure(response).await);
     }
-    let submitted: JobResponse = response.json().await.map_err(|e| e.to_string())?;
+    let submitted: JobResponse = response
+        .json()
+        .await
+        .map_err(ImageGenerationError::Payload)?;
     if !is_uuid(&submitted.id) {
-        return Err("Image server returned an invalid job identifier".into());
+        return Err(ImageGenerationError::InvalidResponse(
+            "Image server returned an invalid job identifier",
+        ));
     }
     if !matches!(
         submitted.status.as_str(),
         "queued" | "running" | "completed"
     ) {
-        return Err("Image server rejected the submitted image job".into());
+        return Err(ImageGenerationError::InvalidResponse(
+            "Image server rejected the submitted image job",
+        ));
     }
     for _ in 0..90 {
         let (sender, receiver) = oneshot::channel();
@@ -64,40 +77,52 @@ pub async fn generate(image: &ImageService, api_url: &str, prompt: &str) -> Resu
         let response = Request::get(&format!("{base}/v1/jobs/{}", submitted.id))
             .send()
             .await
-            .map_err(|e| format!("Could not poll image job: {e}"))?;
+            .map_err(ImageGenerationError::Poll)?;
         if !response.ok() {
             return Err(service_failure(response).await);
         }
-        let job: JobResponse = response.json().await.map_err(|e| e.to_string())?;
+        let job: JobResponse = response
+            .json()
+            .await
+            .map_err(ImageGenerationError::Payload)?;
         if job.id != submitted.id {
-            return Err("Image server returned a different job".into());
+            return Err(ImageGenerationError::InvalidResponse(
+                "Image server returned a different job",
+            ));
         }
         match job.status.as_str() {
             "completed" => {
                 let expected = format!("/v1/images/{}", submitted.id);
                 if job.image_url.as_deref() != Some(expected.as_str()) {
-                    return Err("Image server returned an unexpected image path".into());
+                    return Err(ImageGenerationError::InvalidResponse(
+                        "Image server returned an unexpected image path",
+                    ));
                 }
                 return Ok(format!("{base}{expected}"));
             }
             "failed" => {
-                return Err(job
-                    .error
-                    .map(|reason| {
-                        reason
-                            .chars()
-                            .filter(|c| !c.is_control())
-                            .take(300)
-                            .collect::<String>()
-                    })
-                    .filter(|reason| !reason.trim().is_empty())
-                    .unwrap_or_else(|| "Image generation failed".into()));
+                return Err(ImageGenerationError::JobFailed(
+                    job.error
+                        .map(|reason| {
+                            reason
+                                .chars()
+                                .filter(|c| !c.is_control())
+                                .take(300)
+                                .collect::<String>()
+                        })
+                        .filter(|reason| !reason.trim().is_empty())
+                        .unwrap_or_else(|| "Image generation failed".into()),
+                ));
             }
             "queued" | "running" => (),
-            _ => return Err("Image server returned an unknown job status".into()),
+            _ => {
+                return Err(ImageGenerationError::InvalidResponse(
+                    "Image server returned an unknown job status",
+                ));
+            }
         }
     }
-    Err("Image generation timed out; the server job may still be running".into())
+    Err(ImageGenerationError::TimedOut)
 }
 
 fn is_uuid(value: &str) -> bool {
@@ -116,9 +141,9 @@ struct ServiceErrorBody {
     code: String,
 }
 
-async fn service_failure(response: Response) -> String {
+async fn service_failure(response: Response) -> ImageGenerationError {
     let status = response.status();
-    match response.json::<ServiceErrorBody>().await {
+    let message = match response.json::<ServiceErrorBody>().await {
         Ok(error) => match error.code.as_str() {
             "invalid_request" => "Image service rejected the prompt or dimensions".into(),
             "queue_full" => "Image generation queue is full".into(),
@@ -128,5 +153,6 @@ async fn service_failure(response: Response) -> String {
             _ => format!("Image service returned HTTP {status}"),
         },
         Err(_) => format!("Image service returned HTTP {status}"),
-    }
+    };
+    ImageGenerationError::Rejected { status, message }
 }

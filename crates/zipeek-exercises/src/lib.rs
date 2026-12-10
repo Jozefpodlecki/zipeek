@@ -59,3 +59,12 @@ pub mod grammar_learning;
 pub mod ai_narrative;
 
 pub mod phrase_builder;
+
+pub mod answer_policy;
+pub mod typed_vocabulary;
+
+pub mod character_builder;
+pub mod vocabulary_round;
+pub mod word_mosaics;
+
+pub mod authored;

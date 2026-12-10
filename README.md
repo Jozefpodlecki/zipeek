@@ -1,5 +1,10 @@
 # Zipeek
 
+[![Rust + Yew](https://img.shields.io/badge/Rust-Yew-17736b?logo=rust&logoColor=white)](crates/zipeek-web/Cargo.toml)
+[![WebAssembly](https://img.shields.io/badge/target-WebAssembly-654ff0?logo=webassembly&logoColor=white)](crates/zipeek-web/Cargo.toml)
+[![Trunk](https://img.shields.io/badge/build-Trunk-146e61)](crates/zipeek-web/Trunk.toml)
+[![Deployment](https://github.com/Jozefpodlecki/zipeek/actions/workflows/deploy.yml/badge.svg)](https://github.com/Jozefpodlecki/zipeek/actions/workflows/deploy.yml)
+
 A Mandarin Chinese dictionary and learning application for the browser and desktop, built with Rust, Yew, WebAssembly, DuckDB and Tauri.
 
 ## What you can do

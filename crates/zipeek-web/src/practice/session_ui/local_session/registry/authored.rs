@@ -1,7 +1,8 @@
 use super::ExerciseRenderContext;
-use zipeek_application::practice::ExerciseConfiguration;
-use crate::practice::session_ui::authored_exercises::{AuthoredExercise, AuthoredExerciseMode};
+use crate::practice::session_ui::authored_exercises::AuthoredExercise;
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseConfiguration;
+use zipeek_exercises::authored::AuthoredExerciseMode;
 
 pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
     let step = context.step;

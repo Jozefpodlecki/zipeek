@@ -1,11 +1,11 @@
-use zipeek_ui::input::{FieldStyle, TextArea, TextField};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::attributes::DataAttributes;
 use web_sys::{HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
 use zipeek_core::material::SentenceOrigin;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::input::{FieldStyle, TextArea, TextField};
+use zipeek_ui::typography::Typography;
 
 use super::bindings::{Command, click, use_bank_commands};
 use super::controller::{PAGE_SIZE, Review};
@@ -134,7 +134,7 @@ pub fn sentence_bank_workspace(props: &WorkspaceProps) -> Html {
                             />
                             <div class="flex flex-wrap justify-end gap-2">
                                 <Button disabled={busy || state.draft().is_none() || state.load_error} on_click={click(&command, Command::Assess)} variant={ButtonVariant::CompactOutline} data={DataAttributes::default().with("data-sentence-bank-assess", "")}>{"Analyse"}</Button>
-                                <Button disabled={!state.can_save()} on_click={click(&command, Command::Save)} variant={ButtonVariant::CompactPrimary} data={DataAttributes::default().with("data-sentence-bank-save", "")}>{if matches!(&state.review, Some(Review::Existing { .. })) {"Add existing sentence"} else {"Save sentence"}}</Button>
+                                <Button disabled={!state.can_save()} on_click={click(&command, Command::Save)} variant={ButtonVariant::CompactPrimary} data={DataAttributes::default().with("data-sentence-bank-save", "")}><>{if matches!(&state.review, Some(Review::Existing { .. })) {"Add existing sentence"} else {"Save sentence"}}</></Button>
                             </div>
                             {match &state.review {
                                 Some(Review::Assessed(SentenceAssessment::Accepted(content))) => html! {

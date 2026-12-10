@@ -1,6 +1,6 @@
-use zipeek_application::practice::GenerationTrace;
 use web_sys::console::info_1;
 use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate_scene};
+use zipeek_application::practice::GenerationTrace;
 use zipeek_core::Word;
 use zipeek_exercises::image_questions::{
     ImageQuestionMode, ImageVocabularyOptions, candidates_from_dictionary,
@@ -9,8 +9,8 @@ use zipeek_exercises::image_questions::{
 use zipeek_services::image::ImageService;
 
 use crate::platform::ai::AiRuntime;
-use zipeek_services::image_generation;
 use crate::settings::PreferencesService;
+use zipeek_services::image_generation;
 
 use super::super::{GeneratedImageChoice, GeneratedInstance};
 
@@ -81,7 +81,9 @@ pub async fn generate(
     })?;
     let image_server = preferences.image_server_url();
     trace.image_generation();
-    let image_url = image_generation::generate(image, &image_server, &prompt).await?;
+    let image_url = image_generation::generate(image, &image_server, &prompt)
+        .await
+        .map_err(|error| error.to_string())?;
     Ok(GeneratedInstance::ImageVocabulary {
         choices: question
             .options

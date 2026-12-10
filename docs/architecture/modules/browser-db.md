@@ -97,3 +97,7 @@ Diagnostics retain the bounded SELECT guard, validated identifiers and streaming
 ## Search readiness
 
 The browser dictionary readiness check also executes a bounded BM25 probe, so a failed FTS initialization is reported before ordinary dictionary searches. Native resource preparation is separate from browser extension loading.
+
+## Dictionary artifact size admission
+
+The browser manifest admits an uncompressed dictionary up to 512 MiB and a compressed download up to 128 MiB. Size must be nonzero; filename, version, uniqueness, SHA-256 and actual-byte checks remain mandatory. The previous 256 MiB database ceiling rejected the installed full-corpus artifact before DuckDB initialization. This correction changes artifact admission only; no dictionary content, schema or personal storage limit changes. Large-artifact memory and performance acceptance remain separate from basic startup verification.

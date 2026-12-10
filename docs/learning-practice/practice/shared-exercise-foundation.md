@@ -6,6 +6,10 @@ All active Practice exercise types share a coherent Rust/Yew presentation and li
 
 The `zipeek-exercises::definition` module owns the typed `ExerciseId`, its canonical string encoding, and session-host capability. Catalogue entries in `definition/catalogue.rs` carry their material, service, presentation and host contracts. Host capability queries resolve through the catalogue rather than maintaining separate identifier lists; the fixed playlist uses the same canonical IDs and retains its established order. Debug-only catalogue admission remains conditional. Stored session/profile identifiers remain strings; the existing broader resumable-host policy used by Practice drafts is unchanged.
 
+## Portable vocabulary exercise engine ownership
+
+`zipeek-exercises` owns the Type, Character Builder and Word Mosaics domain configuration, deterministic preparation and local answer transitions. The `vocabulary_round` module selects eligible words, preserves the established seeded rotation, and converts round results to Pedagogy assessment evidence. `character_builder` owns character bank generation, tile placement and answer validation, retry/review transitions and completion evidence. `word_mosaics` owns shuffled tiles, matching transitions, per-pair mistakes and completion evidence. `typed_vocabulary` owns answer transitions in addition to its existing grading rules. Practice configuration stores these domain types without changing their serialized representation. Yew reducers delegate to the portable states; web still owns repository loading, input and pointer events, retry and leaving timers, pronunciation playback, and presentation. The same shuffle salts, random operations, feedback timing and data selectors are retained. Compiler and browser acceptance are pending.
+
 ## Component responsibilities
 
 | Logical component | Owner and responsibility |
@@ -105,7 +109,7 @@ Browser acceptance checks toolbar proximity, responsive overflow, matching row g
 
 ## Local quiz implementation boundary
 
-Matching and Multiple Choice are mounted by `local_session/registry/quiz.rs` through `local_quiz_session/mod.rs`. The former belongs to the saved session host; the latter re-exports the single-exercise quiz component. Quiz interaction, round loading, audio, assessment and typed views are separate modules under `local_quiz_session/`. Session scheduling, persistence, transitions and final results remain under `local_session/`. See [UI ownership](../../architecture/ui-architecture.md#practice-host-and-quiz-exercise-ownership). The refactor does not change exercise outcomes or introduce a second session lifecycle.
+Matching and Multiple Choice are mounted by `local_session/registry/quiz.rs` through `local_quiz_session/mod.rs`. The former belongs to the saved session host; the latter re-exports the single-exercise quiz component. `zipeek-exercises::local_quiz` owns round generation, selection transitions, pair validation, readiness, verdict and per-item evidence. The web `local_quiz_session/` retains a thin Yew reducer adapter, round loading, audio, presentation timers and typed views. Session scheduling, persistence, transitions and final results remain under `local_session/`. See [UI ownership](../../architecture/ui-architecture.md#practice-host-and-quiz-exercise-ownership). The refactor does not change exercise outcomes or introduce a second session lifecycle.
 
 ## Build Hanzi (approved 2026-12-01)
 
@@ -123,3 +127,9 @@ Listening uses one generic instruction, provider-resolved playback and an option
 Word Mosaics uses compact shuffled tiles, a concise first dictionary gloss when distinct, and a permanently allocated meaning inspector (right on desktop, below on narrow screens). Selecting an unmatched English tile discloses only English glosses; clicking matched tiles reveals full vocabulary details. No tile inspection icons. Selecting another tile of the same language replaces selection without a mistake; only opposite-language mismatches count. The inspector has no close action, verdict icon or nested card; meanings are listed separately and overflow scrolls internally. Match status is communicated on tiles and through accessible announcements, without visible pair-count or pair-matched labels. The session creature remains the only session progress indicator.
 
 Word Mosaics uses tile-local success glow, mismatch shake and persistent semantic states rather than a separate verdict panel. Only the right-aligned Continue action appears after all pairs are matched. Reduced motion retains static feedback.
+
+## Authored and narrative engine boundaries
+
+`zipeek-exercises::authored` owns AuthoredOptions with the same field names, defaults and validation, deterministic tile/repair mode decisions, Fill Blank/Audio Dictation answer transitions, playback admission and strict dictation grading. `spot_mistake` owns selection/repair transitions and assessment construction; `ai_narrative` owns conversation transitions and story answer comparison. Web reducers adapt these states to Yew and retain input events, playback execution, rendering and host callbacks. Authored practice still emits no item-level mastery evidence; no new assistance or proficiency claims are introduced.
+
+`zipeek-ui::layout::ActivityFrame` owns the existing responsive section, widths, background and spacing, with a supplied heading and composable content. Practice supplies its accessible instruction, stimuli, answer controls and feedback through its feature adapter and retains the existing diagnostic attribute. The same shared frame is demonstrated in the UI gallery. Optional generated media and Tutor hosting are not activated by this extraction.

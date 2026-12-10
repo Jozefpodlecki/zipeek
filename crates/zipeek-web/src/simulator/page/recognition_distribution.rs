@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::NumberField;
-use zipeek_ui::navigation::Segment;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
+use zipeek_ui::input::NumberField;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct RecognitionDistributionProps {
@@ -37,7 +37,7 @@ pub fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
                                     "focus-visible:outline-2", "focus-visible:outline-accent",
                                     if selected { "border-accent bg-accent-soft text-ink" } else { "border-line text-muted hover:bg-raised hover:text-ink" },
                                 )}>
-                                {name}
+                                <>{name}</>
                             </Segment>
                         }
                     })}

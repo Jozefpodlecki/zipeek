@@ -1,7 +1,3 @@
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::layout::{FlowStyle, PageHeader};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
 use crate::games::recording::use_game_recording;
 use crate::platform::ai::use_ai_runtime;
 use std::rc::Rc;
@@ -11,6 +7,10 @@ use zipeek_exercises::mini_games::generated_sentence::{
     GeneratedSentence, GeneratedSentenceAction, GeneratedSentenceState,
 };
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::layout::{FlowStyle, PageHeader};
+use zipeek_ui::typography::Typography;
 
 use super::{
     ai_content,
@@ -96,13 +96,13 @@ fn sentence_play(props: &SentencePlayProps) -> Html {
                 <div class="flex min-h-16 flex-wrap gap-2 rounded-lg border border-line bg-raised p-3" aria-label="Your sentence">
                     {for state.0.selected.iter().map(|&index| {
                         let on_remove = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Remove(index));
-                        html! { <Button key={index} on_click={on_remove} class="rounded-lg bg-brand-action px-4 py-2 text-white">{question.tokens[index].clone()}</Button> }
+                        html! { <Button key={index} on_click={on_remove} class="rounded-lg bg-brand-action px-4 py-2 text-white"><>{question.tokens[index].clone()}</></Button> }
                     })}
                 </div>
                 <div class={FlowStyle::WrappingRow.class()} aria-label="Available words">
                     {for question.tokens.iter().enumerate().map(|(index, token)| {
                         let onclick = on_action.reform(move |_: MouseEvent| GeneratedSentenceAction::Select(index));
-                        html! { <Button key={index} disabled={state.0.selected.contains(&index)} on_click={onclick} class="min-h-12 rounded-lg border border-line bg-raised px-4 text-lg disabled:opacity-30" data={DataAttributes::default().with("data-sentence-tile", index.to_string())}>{token.clone()}</Button> }
+                        html! { <Button key={index} disabled={state.0.selected.contains(&index)} on_click={onclick} class="min-h-12 rounded-lg border border-line bg-raised px-4 text-lg disabled:opacity-30" data={DataAttributes::default().with("data-sentence-tile", index.to_string())}><>{token.clone()}</></Button> }
                     })}
                 </div>
                 if state.0.rejected { <p role="status" class="text-sm text-amber-400">{"Not quite. Edit your sentence and try again."}</p> }

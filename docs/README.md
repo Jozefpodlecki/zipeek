@@ -11,11 +11,13 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These are the 
 | Find a build or maintenance command | [Development commands](build-deployment/commands.md) |
 | Understand where code belongs | [Crate responsibility register](architecture/crate-responsibilities.md) |
 | Contribute code or documentation | [Engineering guide](engineering/README.md) |
+| Start an agent session or receive a handoff | [Agent execution profiles](engineering/agent-execution-profiles.md) |
 | Review active work or a problem | [Project management](project-management/README.md), [open issues](issues/OPEN.md) |
 
 ## For learners
 
 - [Learning and Practice](learning-practice/README.md): vocabulary, courses, handwriting, pedagogy and translation.
+- [AI Tutor — approved future feature](learning-practice/ai-tutor/README.md): adaptive learning specification; not yet available in the app.
 - [Game guides](games/README.md): learning games and rules.
 - [Dictionary Browse](dictionary-data/dictionary-browse.md): find and hear words.
 - [Personal data](dictionary-data/personal/personal-data-storage.md): backup, privacy and storage boundaries.

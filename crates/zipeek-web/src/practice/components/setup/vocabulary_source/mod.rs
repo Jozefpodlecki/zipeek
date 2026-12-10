@@ -1,9 +1,3 @@
-use zipeek_ui::input::{FieldStyle, SelectField};
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::navigation::TabButton;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
 use crate::settings::HskPreferencesSelector;
@@ -14,6 +8,12 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::material::MaterialSet;
 use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
 use zipeek_exercises::practice_draft::{DictionaryFilters, HskBand, VocabularySource};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::navigation::TabButton;
+use zipeek_ui::typography::Typography;
 
 mod category_controls;
 mod personal_set;
@@ -71,10 +71,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
     let first_acquired = acquired
         .as_ref()
         .and_then(|result| result.as_ref().ok())
-        .and_then(|sets| {
-            sets.iter()
-                .find(|set| eligible_acquired_set(set))
-        })
+        .and_then(|sets| sets.iter().find(|set| eligible_acquired_set(set)))
         .map(|set| set.id.clone());
     let on_acquired = {
         let on_change = props.on_change.clone();
@@ -337,7 +334,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                                 });
                             html! {
                                 <Button key={category.clone()} label={format!("Remove {category} category")} class="min-h-9 rounded-full border border-accent bg-accent-soft px-3 text-sm" on_click={on_choose_category} data={DataAttributes::default().with("data-category-chip", category.clone()).with("data-action", "remove-practice-category")}>
-                                    {format!("{category} ×")}
+                                    <>{format!("{category} ×")}</>
                                 </Button>}
                         })}
                     </div>

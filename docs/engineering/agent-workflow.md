@@ -13,7 +13,7 @@ Zipeek is a Chinese Hanzi dictionary and practice application using Rust 2024, Y
 
 ## Before work and approval
 
-1. Read the root agent guide, current state, and the architecture/product or specialist documents relevant to the request. For read-only reviews, do not mutate task or decision records.
+1. Read the root agent guide, select the [execution profile](agent-execution-profiles.md) based on actual capabilities and current scope, and consult current state and the relevant architecture/product or specialist documents. For read-only reviews, do not mutate task or decision records.
 2. Inspect relevant current source, manifests, tests, and changed files before claiming behavior or proposing technical changes. Record uncertainties; do not extrapolate completion from docs or prior snapshots.
 3. Follow the user's specified task. Select the next ready item in current state only if asked to choose work.
 4. Propose the task, affected paths, behavior and data impacts, validation, dependencies, and decisions requiring approval. **Wait for approval before editing.** Approval covers the agreed scope, not unrelated refactoring or additional dependencies.
@@ -37,14 +37,14 @@ Choose one clean current representation within *approved scope*. Changes that ma
 
 ## Verification and honest evidence
 
-- Assess available tools before planning checks. Static review, authored tests, commands actually run, supplied user logs and browser observation are different evidence types. Never invent results, source inspection, test passes, screenshots, benchmarks or timestamps.
+- Follow the [execution profile](agent-execution-profiles.md): unavailable or explicitly excluded execution gates do not block approved source-only work; toolchain-enabled sessions perform applicable verification without inheriting temporary exclusions. Assess available tools before planning checks. Static review, authored tests, commands actually run, supplied user logs and browser observation are different evidence types. Never invent results, source inspection, test passes, screenshots, benchmarks or timestamps.
 - Choose focused checks proportional to risk. For routine changes run affected checks and representative behavior; for major work or release readiness use the comprehensive gate in [TESTING](../testing-quality/acceptance/testing.md). A native Rust check is not a WASM build; neither is a browser acceptance test.
 - Browser changes require appropriate Chrome/user-flow review when available; routes/Pages changes require `/` and `/zipeek/` coverage. Missing tools mean **not run/blocked**, not passed. Provide exact local commands for remaining checks.
 - Record what was modified, checks that ran and results, checks not run, known pre-existing failures and next actions. Do not call unverified work accepted or production-ready.
 
 ## Documentation and task-state updates
 
-For approved implementation, maintain a concise current state. Remove completed items once verified, preserve unresolved work, and update the owning specification. Do not maintain release chronicles, completed-task archives, or dated source audits in the documentation route. Keep the single root `RELEASE_NOTES.md` as the current source handoff. For documentation changes, regenerate the Docs search index and check internal links. Source code and actual test evidence establish implementation status.
+For approved implementation, maintain a concise current state. Remove completed items once verified, preserve unresolved work, and update the owning specification. Do not maintain release chronicles, completed-task archives, or dated source audits in the documentation route. Keep the single root `RELEASE_NOTES.md` as the current source handoff. For documentation changes, check internal links and regenerate the Docs search index when the selected execution profile permits; otherwise record regeneration as outstanding. Source code and actual test evidence establish implementation status.
 
 For read-only audits and proposals, do not mutate task or decision state.
 

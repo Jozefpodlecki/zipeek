@@ -1,3 +1,4 @@
+use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 use std::rc::Rc;
 
 use super::listening_session::{ListeningRequest, PreparedListening};
@@ -8,7 +9,7 @@ use zipeek_exercises::local_quiz::{QuizError, QuizRound};
 
 use zipeek_services::dictionary::DbError;
 use crate::practice::generated::GeneratedInstanceError;
-use zipeek_application::practice::VocabularyExerciseOptions;
+use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
 use zipeek_application::practice::session::{ExerciseReadiness};
 use zipeek_application::practice::{ExerciseConfiguration};
 use crate::practice::{PracticeRepository};
@@ -16,7 +17,7 @@ use zipeek_application::practice::session::{PracticeSession};
 
 use super::local_quiz_session::QuizRequest;
 use super::vocabulary_exercises::{
-    PreparedVocabulary, VocabularyRequest, VocabularySelectionError,
+    VocabularyRequest, VocabularySelectionError,
 };
 
 #[derive(Clone, PartialEq)]

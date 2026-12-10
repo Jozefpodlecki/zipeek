@@ -1,12 +1,12 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::layout::DisclosurePanel;
-use zipeek_ui::display::{DataTable, TableStyle};
-use zipeek_ui::layout::SectionHeader;
-use zipeek_ui::navigation::Segment;
-use zipeek_application::statistics::{ActivityGrouping, ActivityTimeline};
-use zipeek_application::statistics::RecognitionDistribution;
 use super::{CARD, CONTROL};
 use yew::prelude::*;
+use zipeek_application::statistics::RecognitionDistribution;
+use zipeek_application::statistics::{ActivityGrouping, ActivityTimeline};
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::layout::SectionHeader;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct ActivityChartProps {
@@ -30,7 +30,7 @@ pub fn activity_chart(props: &ActivityChartProps) -> Html {
                 let selected = *grouping == value;
                 let grouping = grouping.clone();
                 let select = Callback::from(move |_: MouseEvent| grouping.set(value));
-                html! { <Segment class={CONTROL} selected={selected} on_select={select}>{value.label()}</Segment> }
+                html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{value.label()}</></Segment> }
             })}</div>
         </SectionHeader>
         if series.points.is_empty() { <p class="py-8 text-center text-sm text-muted">{"No recorded Practice sessions or games in this period."}</p> }

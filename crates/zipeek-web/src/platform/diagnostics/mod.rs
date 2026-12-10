@@ -9,8 +9,6 @@ mod ui_gallery;
 #[cfg(debug_assertions)]
 use ui_gallery::UiGallery;
 
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::TabButton;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::storage::use_local_storage;
@@ -18,6 +16,8 @@ use crate::settings::use_preferences_service;
 use crate::simulator::LearningSimulator;
 pub use hooks::*;
 pub use repository::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::TabButton;
 mod native_storage;
 mod opfs;
 mod runtime;
@@ -26,10 +26,10 @@ mod sql;
 mod sql_examples;
 mod sql_terminal;
 
-use zipeek_application::preferences::KEY as PREFERENCES_KEY;
 use database_diagnostics::DatabaseDiagnostics;
 use yew::prelude::*;
 use yew_router::prelude::*;
+use zipeek_application::preferences::KEY as PREFERENCES_KEY;
 
 use crate::app::Route;
 use crate::appearance::Density;
@@ -110,7 +110,11 @@ pub fn debug_page() -> Html {
     #[cfg(not(debug_assertions))]
     let refinement = Html::default();
     #[cfg(debug_assertions)]
-    let gallery = if *tab == DebugTab::UiGallery { html! { <UiGallery /> } } else { Html::default() };
+    let gallery = if *tab == DebugTab::UiGallery {
+        html! { <UiGallery /> }
+    } else {
+        Html::default()
+    };
     #[cfg(not(debug_assertions))]
     let gallery = Html::default();
     html! {
@@ -149,7 +153,7 @@ pub fn debug_page() -> Html {
                     );
                     html! {
                         <TabButton key={label} selected={active} on_select={onclick} class={tab_classes} data={DataAttributes::default().with("data-debug-tab", label)}>
-                            {label}
+                            <>{label}</>
                         </TabButton>
                     }
                 })}

@@ -1,34 +1,25 @@
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum BuilderPhase {
-    #[default]
-    Editing,
-    RetryDelay,
-    Reviewed {
-        correct: bool,
-    },
-    Leaving {
-        correct: bool,
-    },
-}
+use std::{ops::Deref, rc::Rc};
+use yew::Reducible;
+use zipeek_exercises::character_builder::{BuilderAction, BuilderState as DomainState};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct BuilderState {
-    pub selection: Vec<usize>,
-    pub phase: BuilderPhase,
-    pub attempts: u32,
-    pub mistakes: u32,
-    pub retry_notice: bool,
+pub struct BuilderState(DomainState);
+
+impl Deref for BuilderState {
+    type Target = DomainState;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
-impl BuilderState {
-    pub fn reviewed(&self) -> bool {
-        matches!(
-            self.phase,
-            BuilderPhase::Reviewed { .. } | BuilderPhase::Leaving { .. }
-        )
-    }
+impl Reducible for BuilderState {
+    type Action = BuilderAction;
 
-    pub fn editable(&self) -> bool {
-        self.phase == BuilderPhase::Editing
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        match self.0.transition(action) {
+            Some(next) => Rc::new(Self(next)),
+            None => self,
+        }
     }
 }

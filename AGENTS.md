@@ -4,6 +4,8 @@ The only root-level agent instruction file. Zipeek is a Rust/Yew WASM Mandarin d
 
 ## Required workflow
 
+- Select the [agent execution profile](docs/engineering/agent-execution-profiles.md) from actual tools and current scope. Limited-toolchain ChatGPT sessions perform approved source refactors and documentation without unavailable build/test checks; deliver WIP and record deferred gates. Toolchain-enabled Codex sessions execute applicable acceptance checks; do not inherit temporary ChatGPT exclusions. Product name alone proves no capability.
+
 - Follow explicit user decisions. Read [current state](docs/project-management/current.md), [agent workflow](docs/engineering/agent-workflow.md) and the relevant owning specifications; inspect current source, manifests and tests. Obtain approval before editing; routine steps inside approved scope require no second approval.
 - Preserve user changes, private data, deterministic behavior, dependency pins, licensing and generated-asset boundaries. No backward compatibility is required in active development: do not add legacy shims or migrations solely for obsolete formats. Destructive or dependency changes require approval.
 - Follow [coding standards](docs/engineering/coding-standards.md) and the [crate responsibility register](docs/architecture/crate-responsibilities.md). Keep portable workflows, browser capabilities, native infrastructure, service adapters, SQL and presentation in their owning crates. Use domain folders, intentional exports and explicit capability features. Do not add frontend unit tests to `zipeek-web` or global warning suppressions.

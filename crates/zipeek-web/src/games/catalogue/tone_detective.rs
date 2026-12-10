@@ -1,11 +1,11 @@
-use zipeek_ui::layout::GridStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
 use chrono::Utc;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -215,7 +215,7 @@ pub fn tone_detective_page() -> Html {
                 );
                 html! {
                     <Button key={tone} disabled={answer.is_some()} pressed={(answer == Some(tone)).to_string()} on_click={on_answer} class={element_classes_1} data={DataAttributes::default().with("data-tone-answer", tone.to_string())}>
-                        {label}
+                        <>{label}</>
                     </Button>
                 }
             });
@@ -287,11 +287,11 @@ pub fn tone_detective_page() -> Html {
                                     {format!("{} ({}) - tone {}", prompt.hanzi, prompt.pinyin, prompt.tone)}
                                 </p>
                                 <Button on_click={on_next} class="self-start rounded-xl bg-brand-action px-5 py-3 font-semibold text-white" data={DataAttributes::default().with("data-tone-next", "")}>
-                                    {if round.completed() == round.total() {
+                                    <>{if round.completed() == round.total() {
                                         "See results"
                                     } else {
                                         "Next question"
-                                    }}
+                                    }}</>
                                 </Button>
                             </div>
                         }

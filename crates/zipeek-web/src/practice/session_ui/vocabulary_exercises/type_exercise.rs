@@ -1,4 +1,6 @@
-use zipeek_application::practice::TypePromptKind;
+use zipeek_exercises::typed_vocabulary::{AnswerAction, AnswerPhase};
+use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
+use zipeek_exercises::typed_vocabulary::TypePromptKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_core::Word;
@@ -9,19 +11,15 @@ use super::super::{
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use zipeek_application::practice::AnswerPolicy;
-use zipeek_application::practice::TypeExerciseOptions;
-use zipeek_application::practice::TypedAnswerKind;
-use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
-use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
+use zipeek_exercises::answer_policy::AnswerPolicy;
+use zipeek_exercises::typed_vocabulary::{self as type_assessment, TypeExerciseOptions};
+use zipeek_exercises::typed_vocabulary::TypedAnswerKind;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::{ChineseTextInput, PinyinInput};
 
 use super::{
-    answer::{AnswerAction, AnswerPhase, AnswerState},
+    answer::AnswerState,
     answer_review::VocabularyAnswerReview,
-    progress::VocabularyRoundResult,
-    type_assessment,
 };
 
 #[derive(Properties, PartialEq)]
@@ -91,32 +89,13 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
         let learning_item = LearningItem::Vocabulary(props.word.id.as_i32());
         let hint_visible = props.options.show_hint;
         Callback::from(move |_| {
-            if let AnswerPhase::Reviewed { correct } = answer.phase {
-                let attempts = answer.attempts.clamp(1, u16::MAX as u32) as u16;
-                let mistakes = answer.mistakes.min(u16::MAX as u32) as u16;
-                let verdict = if !correct {
-                    ExerciseVerdict::Incorrect
-                } else if mistakes > 0 || hint_visible {
-                    ExerciseVerdict::PartiallyCorrect
-                } else {
-                    ExerciseVerdict::Correct
-                };
-                on_completed.emit(VocabularyRoundResult {
-                    correct,
-                    attempts: answer.attempts,
-                    mistakes: answer.mistakes,
-                    item_evidence: vec![AssessmentEvidence {
-                        item: Some(learning_item.clone()),
-                        recognition_validated: false,
-                        capability: type_assessment::capability(kind),
-                        target: target.clone(),
-                        verdict,
-                        attempts,
-                        mistakes,
-                        hints: u16::from(hint_visible),
-                        assisted: hint_visible,
-                    }],
-                });
+            if let Some(result) = answer.round_result(
+                learning_item.clone(),
+                target.clone(),
+                kind,
+                hint_visible,
+            ) {
+                on_completed.emit(result);
             }
         })
     };

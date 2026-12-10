@@ -1,7 +1,3 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
 use crate::appearance::CHARACTER_SIZES;
 use crate::appearance::HANZI_FONTS;
 use crate::appearance::character_size;
@@ -9,6 +5,10 @@ use crate::appearance::font_name;
 use crate::platform::browser::use_document_root;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 #[function_component(CharacterSettings)]
 pub fn character_settings() -> Html {
@@ -159,7 +159,7 @@ pub fn character_settings() -> Html {
                                                    );
                                            html! {
                                                <Segment key={*key} selected={selected} class={element_classes_3} on_select={on_choose_size} data={DataAttributes::default().with("data-character-size-option", *key)}>
-                                                   {*label}
+                                                   <>{*label}</>
                                                </Segment>
                                            }
                                        })}

@@ -7,16 +7,16 @@ use zipeek_exercises::definition::supports_resumable_session_host;
 use zipeek_exercises::practice_queue::{Preparation, schedule};
 
 mod error;
-mod generation;
 mod evidence;
+mod generation;
 pub use evidence::PendingEvidenceBatch;
 mod identity;
-pub use identity::{PracticeSessionId, PracticeRoundId};
+pub use identity::{PracticeRoundId, PracticeSessionId};
 mod model;
+mod persistence;
 mod transitions;
 mod validation;
-mod persistence;
-use super::{SessionVocabulary, SentenceSnapshot};
+use super::{SentenceSnapshot, SessionVocabulary};
 
 pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
 pub const MAX_STORED_SESSION_BYTES: usize = 4 * 1024 * 1024;
@@ -28,13 +28,11 @@ pub fn session_storage_key(id: &str) -> Result<String, SessionStateError> {
     Ok(format!("{SESSION_KEY_PREFIX}{id}"))
 }
 
-use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
-pub use error::SessionStateError;
-pub use model::{
-    ExerciseReadiness, PracticeSession, PracticeStep,
-};
 use super::{ExerciseConfiguration, SessionMode};
 use super::{resumable_scores_supported, valid_translation_direction};
+pub use error::SessionStateError;
+pub use model::{ExerciseReadiness, PracticeSession, PracticeStep};
+use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 
 impl PracticeSession {
     pub fn new(
@@ -232,7 +230,10 @@ pub fn valid_session_id(id: &str) -> bool {
 mod codec;
 pub use codec::{decode_stored_session, encode_stored_session};
 mod inventory;
-pub use inventory::{PracticeSessionInventory, completed_removal_allowed, ensure_new_session_allowed, inventory_keys_match};
+pub use inventory::{
+    PracticeSessionInventory, completed_removal_allowed, ensure_new_session_allowed,
+    inventory_keys_match,
+};
 
 mod history;
 pub use history::{encode_evidence, encode_round, round_event_id};
@@ -240,4 +241,9 @@ pub use history::{encode_evidence, encode_round, round_event_id};
 mod recording;
 pub use recording::{CompletionDisposition, RecordingPreference};
 mod submission;
-pub use submission::{EvidenceSubmissionError, EvidenceSubmissionPort, submit_completed, submit_incremental};
+pub use submission::{
+    EvidenceSubmissionError, EvidenceSubmissionPort, submit_completed, submit_incremental,
+};
+
+mod finalization;
+pub use finalization::{SessionFinalizationPort, discard_with_history, finalize_history};

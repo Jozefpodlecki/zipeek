@@ -75,3 +75,7 @@ Speech Settings has an independent Recorded Audio tab. It owns archive validatio
 ## Local speech operation ownership
 
 `zipeek-browser::local_speech::operation` owns the generation, trusted environment, typed idle/playback/recording operation and its abort controller. Cancellation detaches the operation, playback and capture resources in one state mutation, then invokes resolver, close, abort, media release and track stop outside the mutable state borrow. Browser speech capture, VAD, playback and protocol operations continue using their existing generation guards. The public API and configured origin policy remain unchanged. Full state-machine isolation and runtime cancellation acceptance remain outstanding.
+
+## Playback listener lifetime
+
+`zipeek-browser::audio::PlaybackListeners` owns ended/error callbacks and the abort listener. Both Blob playback and local speech use this guard. Drop detaches listeners before releasing closures, including when a playback future is dropped before its normal cleanup path. A playback lease also stops its own media and clears only its matching player slot when the future is dropped; an obsolete lease cannot clear a replacement playback. Audio elements, abort controllers and object URLs retain their existing owners. This corrects listener lifetime on cancellation; browser cancellation and physical playback acceptance remain required.

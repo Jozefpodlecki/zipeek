@@ -1,10 +1,10 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::targets::TARGETS;
 use crate::app::Route;
 use yew::prelude::*;
 use yew_router::prelude::Link;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct HanziTargetPickerProps {
@@ -45,7 +45,7 @@ pub fn hanzi_target_picker(props: &HanziTargetPickerProps) -> Html {
                                 );
                     html! {
                         <Button key={*hanzi} pressed={(target == index).to_string()} on_click={on_select_hanzi} class={element_classes_1} data={DataAttributes::default().with("data-action", "select-hanzi").with("data-hanzi-target", index.to_string())}>
-                            {hanzi}
+                            <>{hanzi}</>
                         </Button>}
                 })}
             </div>

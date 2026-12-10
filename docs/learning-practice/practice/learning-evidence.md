@@ -1,5 +1,7 @@
 # Learning evidence, proficiency, and history
 
+Future [AI Tutor learning policy](../ai-tutor/learning-policy.md) reuses this evidence authority and distinguishes assisted assessment from independent success. Its approved scoped AI query access is a separate future tool contract, not automatic forwarding of current Practice evidence or an activation of new provider access. Continuous Tutor milestones do not become completed sessions for proficiency counting; any required extension of session identity or evidence eligibility must be explicitly designed against the existing recognition and proficiency contracts before implementation.
+
 **Status:** approved product requirements, refined 2026-11-09; **not yet implemented in the production learner database, Settings, or Stats route**. This is the normative future behavior, not a description of today's Practice scoring. See [personal-data architecture](../../dictionary-data/schema/personal-data.md), [Practice setup](practice-session-builder.md), and [deterministic E2E plan](../../testing-quality/e2e/learning-evidence-e2e.md).
 
 ## Purpose and authority

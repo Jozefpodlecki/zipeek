@@ -1,5 +1,7 @@
-use gloo::net::http::Request;
+mod error;
 use crate::image::ImageService;
+pub use error::ImageGenerationError;
+use gloo::net::http::Request;
 
 pub const DEFAULT_URL: &str = "http://127.0.0.1:1431";
 

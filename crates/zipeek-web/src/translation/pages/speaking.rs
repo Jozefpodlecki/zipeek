@@ -1,12 +1,12 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::practice::AuthoredOptions;
 use crate::practice::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_exercises::speaking::PREVIEW_TARGETS;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 use crate::practice::ContinueExercise;
 use crate::practice::ExerciseSurface;
@@ -80,7 +80,7 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
                                     );
                         html! {
                             <Button key={candidate.id} pressed={current.to_string()} class={element_classes_1} on_click={on_select} data={DataAttributes::default().with("data-action", "select-speaking-target")}>
-                                {candidate.focus_word}
+                                <>{candidate.focus_word}</>
                             </Button>
                         }
                     })}

@@ -1,11 +1,11 @@
-use zipeek_ui::layout::GridStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, IconButton};
 use crate::practice::session_ui::feedback::AnswerState;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_exercises::listening_choice::ListeningQuestion;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct QuestionViewProps {
@@ -44,7 +44,7 @@ fn answer_choice(props: &AnswerChoiceProps) -> Html {
     );
     html! {
         <Button disabled={props.disabled} pressed={props.chosen.to_string()} class={class} on_click={on_choose}>
-            {&props.hanzi}
+            <>{&props.hanzi}</>
         </Button>
     }
 }

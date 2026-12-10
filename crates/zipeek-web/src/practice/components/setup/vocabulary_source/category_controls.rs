@@ -1,9 +1,9 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::input::TextField;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::TextField;
+use zipeek_ui::layout::FlowStyle;
 
 #[derive(Properties, PartialEq)]
 pub struct CategorySuggestionsProps {
@@ -32,7 +32,7 @@ pub fn category_suggestions(props: &CategorySuggestionsProps) -> Html {
                     });
                     html! {
                         <Button key={category.clone()} class="min-h-9 rounded-lg border border-line bg-raised px-3 text-sm hover:border-accent" on_click={on_click} data={DataAttributes::default().with("data-action", "choose-practice-category")}>
-                            {category.clone()}
+                            <>{category.clone()}</>
                         </Button>
                     }
                 })}

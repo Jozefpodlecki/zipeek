@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 use crate::appearance::{Density, use_appearance};
 
@@ -29,7 +29,7 @@ pub fn layout_density() -> Html {
         );
         html! {
             <Segment key={density.key()} selected={selected} class={button_classes} on_select={onclick}>
-                {density.name()}
+                <>{density.name()}</>
             </Segment>
         }
     });

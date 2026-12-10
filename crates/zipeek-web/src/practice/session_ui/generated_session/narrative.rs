@@ -1,6 +1,3 @@
-use zipeek_ui::layout::PanelStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -8,12 +5,17 @@ use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
 use crate::settings::ExerciseTypography;
 use crate::settings::use_preferences_service;
+use std::ops::Deref;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_exercises::ai_narrative::{ConversationAction, ConversationState};
 use zipeek_exercises::ai_narrative::{
     ConversationPractice, ReadingComprehension, StoryBuilder, StoryPinyinVisibility,
 };
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 struct NarrativeLineProps {
@@ -57,13 +59,7 @@ pub fn story_practice(props: &StoryProps) -> Html {
             if reviewed.is_some() || !selected.iter().all(Option::is_some) {
                 return;
             }
-            let all_correct = content.gaps.iter().enumerate().all(|(i, gap)| {
-                selected
-                    .get(i)
-                    .and_then(|index| *index)
-                    .and_then(|index| content.word_bank.get(index))
-                    == Some(&gap.answer)
-            });
+            let all_correct = content.grade(&selected);
             reviewed.set(Some(all_correct));
         })
     };
@@ -98,7 +94,7 @@ pub fn story_practice(props: &StoryProps) -> Html {
                         };
                         html! { <NarrativeLine {typography} {pinyin}>{parts.0}
                             <Button class="mx-1 min-w-16 rounded-md border-b-2 border-accent px-2 py-1 text-accent focus-visible:outline focus-visible:outline-2" on_click={on_slot} disabled={answered} label={format!("Clear gap {}", gap_index + 1)}>
-                                {if answered { gap.answer.clone() } else { current.cloned().unwrap_or_else(|| "____".to_owned()) }}
+                                <>{if answered { gap.answer.clone() } else { current.cloned().unwrap_or_else(|| "____".to_owned()) }}</>
                             </Button>{parts.1}</NarrativeLine> }
                     } else {
                         html! { <NarrativeLine {typography} {pinyin} children={Children::new(vec![html! { {sentence.clone()} }])} /> }
@@ -181,43 +177,20 @@ pub fn reading_practice(props: &ReadingProps) -> Html {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-struct ConversationState {
-    turn_index: usize,
-    correct_count: usize,
-    selection: Option<usize>,
-    submitted: bool,
+struct ConversationUiState(ConversationState);
+
+impl Deref for ConversationUiState {
+    type Target = ConversationState;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
-enum ConversationAction {
-    Select(usize),
-    Advance {
-        correct_index: usize,
-        total_turns: usize,
-    },
-}
-
-impl Reducible for ConversationState {
+impl Reducible for ConversationUiState {
     type Action = ConversationAction;
-
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
         let mut next = (*self).clone();
-        match action {
-            ConversationAction::Select(answer) if !self.submitted => next.selection = Some(answer),
-            ConversationAction::Select(_) => {}
-            ConversationAction::Advance {
-                correct_index,
-                total_turns,
-            } => {
-                if !self.submitted && self.turn_index < total_turns {
-                    if let Some(answer) = self.selection {
-                        next.correct_count += usize::from(answer == correct_index);
-                        next.turn_index += 1;
-                        next.selection = None;
-                        next.submitted = next.turn_index == total_turns;
-                    }
-                }
-            }
-        }
+        next.0.apply(action);
         Rc::new(next)
     }
 }
@@ -232,7 +205,7 @@ pub struct ConversationProps {
 #[function_component(ConversationPracticeView)]
 pub fn conversation_practice(props: &ConversationProps) -> Html {
     let typography = use_preferences_service().exercise_typography();
-    let state = use_reducer_eq(ConversationState::default);
+    let state = use_reducer_eq(ConversationUiState::default);
     let Some(turn) = props.content.turns.get(state.turn_index) else {
         return html! {};
     };
@@ -242,19 +215,19 @@ pub fn conversation_practice(props: &ConversationProps) -> Html {
         let total_turns = props.content.turns.len();
         let correct_index = usize::from(turn.correct_index);
         Callback::from(move |_: MouseEvent| {
-            let Some(answer) = state.selection else {
+            let Some(_) = state.selection else {
                 return;
             };
             if state.submitted {
                 return;
             }
-            let next_correct = state.correct_count + usize::from(answer == correct_index);
+            let final_score = state.final_score_after_advance(correct_index, total_turns);
             state.dispatch(ConversationAction::Advance {
                 correct_index,
                 total_turns,
             });
-            if state.turn_index + 1 == total_turns {
-                on_scored.emit(next_correct == total_turns);
+            if let Some(correct) = final_score {
+                on_scored.emit(correct);
             }
         })
     };

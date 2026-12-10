@@ -1,7 +1,7 @@
 use yew::prelude::*;
+use zipeek_core::PersonalNameKind;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::display::{Badge, BadgeGroup};
-use zipeek_core::PersonalNameKind;
 
 #[derive(Properties, PartialEq)]
 pub struct SenseBadgesProps {
@@ -29,10 +29,10 @@ pub fn sense_badges(props: &SenseBadgesProps) -> Html {
     html! {
         <BadgeGroup label="Sense information" data={DataAttributes::default().with("data-sense-badges", "")}>
             if let Some((label, description, slug)) = name_label {
-                <Badge title={description} data={DataAttributes::default().with("data-name-kind", slug)}>{label}</Badge>
+                <Badge title={description} data={DataAttributes::default().with("data-name-kind", slug)}><>{label}</></Badge>
             }
             {for codes.into_iter().map(|code| html! {
-                <Badge class="capitalize">{code.replace('_', " ")}</Badge>
+                <Badge class="capitalize"><>{code.replace('_', " ")}</></Badge>
             })}
         </BadgeGroup>
     }

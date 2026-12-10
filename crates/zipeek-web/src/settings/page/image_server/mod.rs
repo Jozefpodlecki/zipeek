@@ -1,9 +1,7 @@
-use zipeek_ui::typography::Typography;
 use zipeek_ui::input::{TextField, TextFieldKind};
+use zipeek_ui::typography::Typography;
 mod state;
 
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::platform::service_hooks::{use_is_desktop, use_native_image};
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
@@ -12,6 +10,8 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
 use zipeek_services::image_generation;
@@ -167,7 +167,9 @@ pub fn image_server_settings() -> Html {
                     }
                     return;
                 }
-                state.dispatch(ImageServerAction::Generated(result));
+                state.dispatch(ImageServerAction::Generated(
+                    result.map_err(|error| error.to_string()),
+                ));
             });
         })
     };

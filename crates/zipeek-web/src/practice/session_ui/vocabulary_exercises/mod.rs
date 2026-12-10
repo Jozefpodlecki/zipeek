@@ -6,22 +6,19 @@ use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 mod answer;
 mod answer_review;
-mod character;
 mod character_builder;
-mod mosaic;
-mod progress;
 mod round;
-mod type_assessment;
 mod type_exercise;
 mod vocabulary;
 mod word_mosaics;
 
 use character_builder::CharacterBuilder;
-use progress::VocabularyRoundResult;
+use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 use type_exercise::TypeExercise;
 use word_mosaics::WordMosaics;
 
-pub use round::{PreparedVocabulary, VocabularyRequest};
+pub use round::VocabularyRequest;
+use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 pub use vocabulary::{VocabularySelection, VocabularySelectionError, load_words};
 
 #[derive(Properties, PartialEq)]

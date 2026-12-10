@@ -1,12 +1,12 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::storage::use_local_storage;
 use crate::practice::use_practice_repository;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 mod gameplay;
 mod pinyin;
 mod pinyin_matches;
@@ -226,7 +226,7 @@ pub fn crossword_page() -> Html {
                             class={FlowStyle::ActionRow.class()}
                         >
                             <Button disabled={workflow.loading} class="rounded-lg bg-brand-action px-3 py-2 font-semibold text-white hover:bg-brand-hover disabled:opacity-50" on_click={on_reset.clone()} data={DataAttributes::default().with("data-testid", "crossword-new-game")}>
-                                {if workflow.loading { "Generating…" } else { "New game" }}
+                                <>{if workflow.loading { "Generating…" } else { "New game" }}</>
                             </Button>
                         </div>
                     }

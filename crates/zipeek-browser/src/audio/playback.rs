@@ -1,10 +1,11 @@
 use std::{cell::RefCell, rc::Rc};
 
 use js_sys::{Function, Promise};
-use wasm_bindgen::{JsCast, JsValue, closure::Closure};
+use wasm_bindgen::{JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortController, Blob, HtmlAudioElement};
 
+use super::PlaybackListeners;
 use crate::object_url::ObjectUrl;
 
 struct Playback {
@@ -18,7 +19,11 @@ impl Playback {
         let abort = AbortController::new()?;
         let url = ObjectUrl::from_blob(blob)?;
         let audio = HtmlAudioElement::new_with_src(url.as_str())?;
-        Ok(Self { audio, _url: url, abort })
+        Ok(Self {
+            audio,
+            _url: url,
+            abort,
+        })
     }
 
     fn stop(&self) {
@@ -38,6 +43,24 @@ impl Drop for Playback {
 #[derive(Clone, Default)]
 pub struct AudioPlayer(Rc<RefCell<Option<Rc<Playback>>>>);
 
+struct PlaybackLease<'a> {
+    player: &'a AudioPlayer,
+    playback: Rc<Playback>,
+}
+
+impl Drop for PlaybackLease<'_> {
+    fn drop(&mut self) {
+        self.playback.stop();
+        let mut current = self.player.0.borrow_mut();
+        if current
+            .as_ref()
+            .is_some_and(|active| Rc::ptr_eq(active, &self.playback))
+        {
+            current.take();
+        }
+    }
+}
+
 impl AudioPlayer {
     pub fn cancel(&self) {
         let playback = self.0.borrow_mut().take();
@@ -50,15 +73,11 @@ impl AudioPlayer {
         self.cancel();
         let playback = Rc::new(Playback::new(clip)?);
         *self.0.borrow_mut() = Some(playback.clone());
-        let result = wait_for_playback(&playback, on_started).await;
-        let mut current = self.0.borrow_mut();
-        if current
-            .as_ref()
-            .is_some_and(|active| Rc::ptr_eq(active, &playback))
-        {
-            current.take();
-        }
-        result
+        let _lease = PlaybackLease {
+            player: self,
+            playback: Rc::clone(&playback),
+        };
+        wait_for_playback(&playback, on_started).await
     }
 }
 
@@ -83,9 +102,7 @@ async fn wait_for_playback(playback: &Playback, on_started: impl FnOnce()) -> Re
     let on_error = resolve_event(false);
     let on_abort = resolve_event(false);
     let signal = playback.abort.signal();
-    signal.add_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref())?;
-    audio.set_onended(Some(on_end.as_ref().unchecked_ref()));
-    audio.set_onerror(Some(on_error.as_ref().unchecked_ref()));
+    let _listeners = PlaybackListeners::new(audio, signal.clone(), on_end, on_error, on_abort)?;
     let result = async {
         JsFuture::from(audio.play()?).await?;
         on_started();
@@ -97,8 +114,5 @@ async fn wait_for_playback(playback: &Playback, on_started: impl FnOnce()) -> Re
         }
     }
     .await;
-    audio.set_onended(None);
-    audio.set_onerror(None);
-    let _ = signal.remove_event_listener_with_callback("abort", on_abort.as_ref().unchecked_ref());
     result
 }

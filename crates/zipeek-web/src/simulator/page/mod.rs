@@ -1,13 +1,13 @@
-use zipeek_ui::layout::{GridStyle, FlowStyle};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::TextField;
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::{Button, IconButton};
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog, Drawer};
 use web_sys::HtmlInputElement;
 use zipeek_exercises::definition::exercise_title;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::input::TextField;
+use zipeek_ui::layout::{FlowStyle, GridStyle};
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::typography::Typography;
 
 mod range_field;
 mod setup;
@@ -23,9 +23,9 @@ pub use results::{ExecutionReport, report_state_icon, report_stop_action};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use zipeek_simulator::{EXERCISES, GAMES, ScenarioConfiguration};
 use crate::simulator::task::TaskPhase;
 use crate::simulator::task::{RunMode, SimulatorTaskContext};
+use zipeek_simulator::{EXERCISES, GAMES, ScenarioConfiguration};
 
 fn rebalance(weights: [u8; 7], selected: usize, value: u8) -> [u8; 7] {
     let available = 100_usize - usize::from(value);
@@ -511,7 +511,7 @@ pub fn learning_simulator() -> Html {
                             let selected = *exercise_group == group;
                             let exercise_group = exercise_group.clone();
                             let onclick = Callback::from(move |_: MouseEvent| exercise_group.set(group));
-                            html! { <Segment on_select={onclick} selected={selected} class={classes!("rounded-lg", "border", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "bg-raised") } else { classes!("border-line", "text-muted") })}>{group.title()}</Segment> }
+                            html! { <Segment on_select={onclick} selected={selected} class={classes!("rounded-lg", "border", "px-3", "py-2", "text-sm", if selected { classes!("border-accent", "bg-raised") } else { classes!("border-line", "text-muted") })}><>{group.title()}</></Segment> }
                         })}
                     </nav>
                     <section class={GridStyle::CompactTwoColumns.class()} aria-label="Practice exercise weights">

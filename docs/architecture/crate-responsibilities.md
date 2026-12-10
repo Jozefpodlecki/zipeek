@@ -10,6 +10,23 @@ Canonical placement and dependency contract for all 35 workspace members. Read w
 - Prefer existing owning crates over new crates, forwarding shims or generic frameworks. Consult this register before changing dependencies or adding capabilities. Update it when ownership or feature declarations change.
 - WIP debt is explicit below. Do not confuse intended placement with completed extraction; no compilation, feature-matrix or runtime acceptance has been performed for this checkpoint.
 
+## Approved future AI Tutor placement
+
+[AI Tutor](../learning-practice/ai-tutor/README.md) is deferred. These are prospective ownership constraints, not implemented modules, manifest edges or approval to start coding.
+
+| Owner | Future responsibility |
+| --- | --- |
+| `zipeek-application` | Independent Tutor lifecycle, shared learning admission, objective planning, typed requests, budgets and fallback; no Yew or concrete storage handles. |
+| `zipeek-exercises` | Independently executable registered activities, capability descriptors, configuration, state and assessment. |
+| `zipeek-pedagogy` | Eligibility, assistance-aware evidence, sufficient objective evidence; no AI-assigned mastery. |
+| `zipeek-ai-protocol`, `zipeek-ai-tools` | Authored response/tool schemas and validation; scoped handler registration and bounded execution. Application owns personal-learning handler policy. |
+| `zipeek-ai-core`, `zipeek-ai-client`, `zipeek-ai-server` | Existing provider-neutral, transport and inference boundaries; no learning authority. |
+| `zipeek-services`, `zipeek-db` | Capability/generation and repository execution; typed queries and durable transactions respectively. |
+| `zipeek-browser`, `zipeek-ui`, `zipeek-web` | Browser resource lifecycles; reusable presentation; full-screen workspace, request-builder and settings composition respectively. |
+| `zipeek-core`, `zipeek-data-protocol`, `zipeek-data-compiler`, `zipeek-db-gen` | Preserve canonical identities, curated data authority and generation pipeline; Tutor must not mutate dictionary assets. |
+
+Reuse existing crates. See [roadmap and gaps](../learning-practice/ai-tutor/implementation-roadmap.md); exact dependencies and implementations require a later approved source design.
+
 ## `zipeek-ai-client` — Provider transport
 
 **Owns:** OpenAI-compatible requests, response and SSE decoding, fragmented tool calls, transport configuration and diagnostics.
@@ -109,13 +126,13 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-application` — Portable application use cases
 
-**Owns:** Portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission, sessions, scheduling, evidence batches and submission sequencing, recovery transitions, generation diagnostics and validated observation records; speech policy/catalogue; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
+**Owns:** Portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission, sessions, scheduling, evidence batches and submission/finalization sequencing, observation reconciliation, recovery transitions, generation diagnostics and validated observation records; speech policy/catalogue; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
 
 **Does not own:** Yew, Tauri, browser globals, CSS class selection, router mappings, concrete network/storage resources or committed database transactions.
 
 **Platform and state:** Portable; owns application values, session revision and transition semantics, not durable writes.
 
-**Public consumer contract and placement:** Use the domain modules and explicit capability features. Preserve serialized data contracts. Practice evidence submission uses an explicit `EvidenceSubmissionPort`: the caller owns the session lock, current consent lookup, generation fence, concrete commits, snapshot writes and notifications; application owns their ordering and conflict decisions. Simulator recording uses a `RecordingPort` for concrete commits, generation guards, progress and cooperative yield; the simulation engine owns generation and catalogue identities. Notification queues and local subscriptions are portable; web owns presentation timers. Remaining observation and session-storage coordination should move only when the platform dependencies have been isolated.
+**Public consumer contract and placement:** Use the domain modules and explicit capability features. Preserve serialized data contracts. Compose exercise-owned Type configuration and answer policy directly; do not implement exercise grading in Application. Practice evidence submission uses an explicit `EvidenceSubmissionPort`: the caller owns the session lock, current consent lookup, generation fence, concrete commits, snapshot writes and notifications; application owns their ordering and conflict decisions. Simulator recording uses a `RecordingPort` for concrete commits, generation guards, progress and cooperative yield; the simulation engine owns generation and catalogue identities. Notification queues and local subscriptions are portable; web owns presentation timers. `SessionFinalizationPort` extends submission with observation and removal operations; application validates expected progress and completes evidence before removal. `ObservationReconciliationPort` separates consent and durable recording from completed/latest-step selection. Callers retain the repository lock across these workflows. Rolling journal compaction and cross-store atomicity remain unresolved.
 
 **Manifest-declared workspace dependencies:** `zipeek-db` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-core` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-simulator` (dependencies; optional; no defaults).
 
@@ -149,19 +166,19 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-browser` — Browser platform capabilities
 
-**Owns:** DOM, clipboard, events, file selection and exports, HTTP/static assets, audio, speech recognition, local speech, media queries, worker client, graphics, monotonic and learning-time capture, cooperative yield, JS interop/reflection, OPFS and Web Locks, storage-generation guards, shared key inventories and best-effort local-key rollback, scoped object URLs, cancellable animation-frame queues, text broadcast channels and shared microphone track teardown.
+**Owns:** DOM, clipboard, events, file selection and exports, HTTP/static assets, audio, speech recognition, local speech, media queries, worker client, graphics, monotonic and learning-time capture, cooperative yield, JS interop/reflection, OPFS and Web Locks, storage-generation guards, shared key inventories and best-effort local-key rollback, scoped object URLs, cancellable animation-frame queues, text broadcast channels, shared microphone track teardown, scoped element resize observation and audio playback listener guards.
 
 **Does not own:** Learning policy, application route/reset decisions, storage category or journal consent policy, notification policy, SQL and native process control.
 
 **Platform and state:** WASM platform infrastructure; owns browser handles, resource cleanup, scoped URL lifetimes and low-level storage operations.
 
-**Public consumer contract and placement:** Use storage/interop, storage-generation, learning-clock, animation-frame, events and object-url capabilities where applicable. `FrameQueue` coalesces pending frames and releases its slot before callbacks; consumers own their rendering and cancellation decisions. `TextBroadcast` owns the channel and message listener, not application echo suppression. Recorder-owned URLs are scoped resources. Key inventories are not atomic snapshots and rollback is best effort; callers retain domain locking, validation and durable transaction order. Complete microphone capture state ownership, remaining transferred object URLs and other browser observers in a future pass.
+**Public consumer contract and placement:** Use storage/interop, storage-generation, learning-clock, animation-frame, events and object-url capabilities where applicable. `FrameQueue` coalesces pending frames and releases its slot before callbacks; consumers own their rendering and cancellation decisions. `TextBroadcast` owns the channel and message listener, including a reply-capable sender and explicit listener disconnection before a final message. Learning-change and active-tab channels use it; application echo suppression, heartbeat timing, peer expiry and warning presentation remain outside the browser crate. `ElementResizeObserver` owns its native observer and callback; dropping it disconnects observation before releasing the callback. Callers own geometry comparison, redraw scheduling and any feature-specific fallback or error presentation. Recorder-owned URLs are scoped resources. Key inventories are not atomic snapshots and rollback is best effort; callers retain domain locking, validation and durable transaction order. Complete microphone capture state ownership, remaining transferred object URLs and other browser observers in a future pass; the Courses map, ambient Hanzi and Write Hanzi share element resize ownership.
 
 **Manifest-declared workspace dependencies:** `zipeek-tts-stt-client` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional).
 
 **Declared Cargo features:**
 
-- `default`: `document`, `http`, `static-assets`, `world-artwork`, `audio`, `microphone`, `local-speech`, `speech-recognition`, `pedagogy-worker`, `events`, `files`, `time`, `graphics`, `ai-configuration`, `websocket`, `clipboard`, `motion`, `speech-wav`, `storage`, `storage-generation`, `learning-clock`, `animation-frame`
+- `default`: `document`, `http`, `static-assets`, `world-artwork`, `audio`, `microphone`, `local-speech`, `speech-recognition`, `pedagogy-worker`, `events`, `files`, `time`, `graphics`, `ai-configuration`, `websocket`, `clipboard`, `motion`, `speech-wav`, `storage`, `storage-generation`, `learning-clock`, `animation-frame`, `element-resize`
 - `release-e2e`: No additional feature edges.
 - `document`: `web-sys/DomTokenList`, `web-sys/DomStringMap`, `web-sys/CssStyleDeclaration`
 - `http`: `web-sys/RequestInit`, `web-sys/RequestMode`, `web-sys/RequestCache`, `web-sys/RequestCredentials`, `web-sys/Response`, `web-sys/ResponseInit`, `web-sys/ReadableStream`, `web-sys/ReadableStreamDefaultReader`, `web-sys/Headers`, `web-sys/AbortSignal`, `web-sys/AbortController`
@@ -176,6 +193,7 @@ No explicit feature table (dependency defaults and target declarations still app
 - `files`: `dep:gloo`, `dep:log`, `dep:thiserror`, `web-sys/HtmlAnchorElement`, `web-sys/Blob`, `web-sys/File`, `web-sys/FileList`
 - `time`: `web-sys/Performance`, `dep:gloo`
 - `animation-frame`: `dep:gloo`
+- `element-resize`: `events`, `web-sys/ResizeObserver`
 - `graphics`: `document`, `web-sys/HtmlImageElement`, `web-sys/HtmlCanvasElement`, `web-sys/CanvasRenderingContext2d`, `web-sys/DomRect`, `web-sys/PointerEvent`, `web-sys/MouseEvent`, `web-sys/File`, `web-sys/FileList`, `web-sys/DragEvent`, `web-sys/DataTransfer`, `web-sys/MutationObserver`, `web-sys/MutationObserverInit`, `web-sys/Blob`
 - `ai-configuration`: `web-sys/Storage`
 - `websocket`: `web-sys/WebSocket`, `web-sys/BinaryType`, `web-sys/MessageEvent`
@@ -322,15 +340,15 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-exercises` — Exercise domain and planning
 
-**Owns:** Exercise catalogue and capabilities, material planning, session/queue algorithms, generation, assessment and exercise-specific runtime rules.
+**Owns:** Exercise catalogue and capabilities, material planning, session/queue algorithms, generation, assessment and exercise-specific runtime rules. Owns typed vocabulary configuration, answer policy and deterministic grading, and local quiz interaction transitions, pair routing, readiness, scoring and per-item assessment evidence. Owns vocabulary exercise configurations, prepared rounds, vocabulary eligibility and distinctness, Character Builder bank/placement and retry transitions, Word Mosaics deterministic tile generation and matching, Type answer transitions and shared vocabulary-round assessment.
 
 **Does not own:** Yew shell, persistent session storage, service calls and navigation.
 
 **Platform and state:** Portable domain; exercise runtime state and deterministic random streams.
 
-**Public consumer contract and placement:** Continue cohesive engine/eligibility/scoring decomposition; application coordinates sessions.
+**Public consumer contract and placement:** Use `typed_vocabulary` and `answer_policy` for Type exercise configuration/assessment and `local_quiz` for matching and multiple-choice transitions and evidence. Use `character_builder`, `word_mosaics`, `typed_vocabulary` and `vocabulary_round` for their portable options, preparation, transitions and evidence; consumers import these interfaces directly. Application composes these types in persisted Practice settings without defining copies; web owns repository access, reducer adapters, drag/keyboard input, timers and diagnostic selectors. The exercise crate consumes the portable assessment contract from Pedagogy; the web crate owns its Yew reducer adapter, timers and presentation, and Application owns the enclosing session. `authored` owns the existing serialized authored options, Fill Blank/Audio Dictation interaction and strict grading; `spot_mistake` owns interaction and assessment; `ai_narrative` owns conversation transitions and story answer comparison. These contracts do not require a Practice session or Yew. Continue cohesive engine/eligibility/scoring decomposition.
 
-**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies).
+**Manifest-declared workspace dependencies:** `zipeek-core` (dependencies); `zipeek-pedagogy` (dependencies).
 
 **Declared Cargo features:**
 
@@ -344,7 +362,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** Domain and UI mixture; game-local state, not durable app records.
 
-**Public consumer contract and placement:** Retain injected adapters; separate engine and presentation within game families.
+**Public consumer contract and placement:** Retain injected adapters; separate engine and presentation within game families. Icon Pairs state transitions and scoring no longer import Yew; its private state adapter alone implements Reducible and delegates to the portable transition method. Existing tests target that method without changing assertions. The crate still includes presentation dependencies; this is not a claim of a domain-only Cargo feature.
 
 **Manifest-declared workspace dependencies:** `zipeek-core` (dependencies); `zipeek-ui` (dependencies).
 
@@ -497,7 +515,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** Browser/desktop bridge; service handles and request/cache state, database owns transactions.
 
-**Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Continue extracting typed service execution; independent bridge and database feature profiles are outstanding.
+**Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. Independent bridge and database feature profiles are outstanding.
 
 **Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies; optional); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; optional; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
 
@@ -599,7 +617,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-ui` — Shared presentation design system
 
-**Owns:** Native control primitives, typed styles, layout, interaction hooks, feedback, progress and overlay presentation.
+**Owns:** Native control primitives, typed styles, layout, interaction hooks, feedback, progress and overlay presentation, including the composable ActivityFrame shell.
 
 **Does not own:** Domain services, routes, learning rules and app notification scheduling.
 
@@ -615,9 +633,9 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-web` — Yew application composition
 
-**Owns:** Routes, pages, feature views, hooks, context, presentation reducers, typography mapping, app shell and diagnostic gallery; consent-aware persistence integration, lock and observation ordering, reset navigation and remaining task orchestration.
+**Owns:** Routes, pages, feature views, hooks, context, presentation reducers, typography mapping, app shell and diagnostic gallery; consent-aware persistence adapters, lock ownership, reset navigation and remaining task orchestration.
 
-**Does not own:** Portable preferences/backup/observation/reporting models, Practice evidence submission sequencing, cooperative scenario generation, local notification bus or queue policy, generic frame scheduling or broadcast resources, SQL and native service processes.
+**Does not own:** Portable preferences/backup/observation/reporting models, Practice evidence submission/finalization sequencing and observation selection, cooperative scenario generation, local notification bus or queue policy, generic frame scheduling or broadcast resources, SQL and native service processes.
 
 **Platform and state:** WASM app; UI state and remaining browser storage/workflow integration.
 

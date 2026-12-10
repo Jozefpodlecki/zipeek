@@ -1,5 +1,5 @@
 use zipeek_ui::typography::Typography;
-use super::super::mosaic::MosaicTile;
+use zipeek_exercises::word_mosaics::MosaicTile;
 use std::collections::BTreeSet;
 use yew::prelude::*;
 use zipeek_core::Word;

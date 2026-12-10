@@ -1,11 +1,11 @@
-use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_exercises::mini_games::market::{MarketDifficulty, MarketSupport, ROUND_COUNT};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct MarketSetupProps {
@@ -54,7 +54,7 @@ pub fn market_setup(props: &MarketSetupProps) -> Html {
                             MarketDifficulty::Hard => ("Hard", "¥0.25 / ¥25.34"),
                         };
                         html! {
-                            <Segment key={title} selected={selected} on_select={onclick} class={button_classes} data={DataAttributes::default().with("data-market-difficulty", title.to_lowercase())}>
+                            <Segment key={title} selected={selected} on_select={onclick} class={classes!(button_classes)} data={DataAttributes::default().with("data-market-difficulty", title.to_lowercase())}>
                                 <span class="block font-semibold">{title}</span>
                                 <span class="block text-sm text-muted">{example}</span>
                             </Segment>
@@ -76,7 +76,7 @@ pub fn market_setup(props: &MarketSetupProps) -> Html {
                         };
                         let support_classes = setup_option_classes(selected, true);
                         html! {
-                            <Segment key={key} selected={selected} on_select={onclick} class={support_classes} data={DataAttributes::default().with("data-market-support", key)}>
+                            <Segment key={key} selected={selected} on_select={onclick} class={classes!(support_classes)} data={DataAttributes::default().with("data-market-support", key)}>
                                 <span class="block font-semibold">{support.label()}</span>
                                 <span class="mt-1 block text-sm text-muted">{description}</span>
                             </Segment>

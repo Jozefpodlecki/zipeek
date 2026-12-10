@@ -1,8 +1,8 @@
-use zipeek_ui::input::SearchField;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use std::rc::Rc;
 use web_sys::HtmlElement;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::input::SearchField;
 
 use crate::shared::ui::InlineError;
 use gloo::events::EventListener;
@@ -11,9 +11,9 @@ use web_sys::{HtmlInputElement, Node};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use zipeek_services::dictionary::{BrowseFilter, LexicalCriteria, LexicalFilter};
 use super::hooks::use_filter_catalogue;
 use crate::platform::browser::use_browser_document;
+use zipeek_services::dictionary::{BrowseFilter, LexicalCriteria, LexicalFilter};
 
 #[derive(Clone, Default, PartialEq, Eq)]
 struct PickerState {
@@ -239,7 +239,7 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                                     Some(html! {
                                         <li key={format!("{filter:?}")}>
                                             <Button on_click={Callback::from(move |_| choose.emit(filter.clone()))} class={classes!("w-full", "rounded-lg", "px-2", "py-1.5", "text-left", "text-sm", "hover:bg-raised", (index == highlight).then_some("bg-accent-soft"))} data={DataAttributes::default().with("data-lexical-filter-choice", "")}>
-                                                {choice.label()}
+                                                <>{choice.label()}</>
                                             </Button>
                                         </li>
                                     })

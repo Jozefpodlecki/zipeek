@@ -1,11 +1,11 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::HskSystem;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 use super::super::config::{
     Assistance, ConfigAction, FontSize, GameConfig, MistakeLimit, PairCount, RoundLimit, Source,
@@ -24,15 +24,15 @@ pub struct SetupPanelProps {
     pub on_retry: Callback<MouseEvent>,
 }
 
-fn choice_class(selected: bool) -> String {
-    format!(
+fn choice_class(selected: bool) -> Classes {
+    classes!(format!(
         "grid min-h-10 min-w-10 place-items-center rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 {}",
         if selected {
             "border-accent bg-accent-soft text-ink"
         } else {
             "border-line hover:bg-raised"
         }
-    )
+    ))
 }
 
 #[function_component(SetupPanel)]
@@ -58,7 +58,7 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Source(source));
         html! {
             <Segment class={choice_class(selected)} selected={selected} on_select={onclick}>
-                <span class="flex items-center gap-2"><Icon data={icon} width="20px" height="20px" />{label}</span>
+                <span class="flex items-center gap-2"><Icon data={icon} width="20px" height="20px" /><>{label}</></span>
             </Segment>
         }
     }).collect::<Html>();
@@ -68,7 +68,7 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
             let selected = level.system() == system;
             let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Source(Source::Hsk(first)));
             html! {
-                <Segment class={choice_class(selected)} selected={selected} on_select={onclick}>{system.label()}</Segment>
+                <Segment class={choice_class(selected)} selected={selected} on_select={onclick}><>{system.label()}</></Segment>
             }
         }).collect::<Html>();
         let levels = level.system().levels().iter().copied().map(|value| {
@@ -83,7 +83,7 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
             let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Source(Source::Hsk(value)));
             html! {
                 <Button class={choice_class(value == level)} label={label} title={title} disabled={!enabled} pressed={(value == level).to_string()} on_click={onclick}>
-                    {value.band_label()}
+                    <>{value.band_label()}</>
                 </Button>
             }
         }).collect::<Html>();
@@ -101,7 +101,7 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Pairs(value));
         html! {
             <Button class={choice_class(config.pairs == value)} label={title.clone()} title={title} pressed={(config.pairs == value).to_string()} disabled={!ready || !available} on_click={onclick}>
-                {count}
+                <>{count}</>
             </Button>
         }
     }).collect::<Html>();
@@ -121,7 +121,7 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
         let title = match value { FontSize::Small => "Small Hanzi", FontSize::Medium => "Medium Hanzi", FontSize::Large => "Large Hanzi" };
         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Font(value));
         html! {
-            <Button class={choice_class(config.font == value)} label={title} title={title} pressed={(config.font == value).to_string()} on_click={onclick}>{value.label()}</Button>
+            <Button class={choice_class(config.font == value)} label={title} title={title} pressed={(config.font == value).to_string()} on_click={onclick}><>{value.label()}</></Button>
         }
     }).collect::<Html>();
     let toggle_pinyin = props
@@ -171,13 +171,13 @@ pub fn setup_panel(props: &SetupPanelProps) -> Html {
                     {for MistakeLimit::ALL.into_iter().map(|value| {
                         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::MistakeLimit(value));
                         let label = value.count().map_or_else(|| "Unlimited".to_owned(), |count| count.to_string());
-                        html! { <Button class={choice_class(config.mistake_limit == value)} pressed={(config.mistake_limit == value).to_string()} on_click={onclick}>{label}</Button> }
+                        html! { <Button class={choice_class(config.mistake_limit == value)} pressed={(config.mistake_limit == value).to_string()} on_click={onclick}><>{label}</></Button> }
                     })}
                 </div>
                 <div class={FlowStyle::ActionRow.class()} role="group" aria-label="Mistake behaviour">
                     {for [(Assistance::Hint, "Hint"), (Assistance::Fail, "Fail"), (Assistance::HintThenFail, "Hint then fail")].into_iter().map(|(value, label)| {
                         let onclick = props.on_config.reform(move |_: MouseEvent| ConfigAction::Assistance(value));
-                        html! { <Button class={choice_class(config.assistance == value)} pressed={(config.assistance == value).to_string()} disabled={config.mistake_limit == MistakeLimit::Unlimited} on_click={onclick}>{label}</Button> }
+                        html! { <Button class={choice_class(config.assistance == value)} pressed={(config.assistance == value).to_string()} disabled={config.mistake_limit == MistakeLimit::Unlimited} on_click={onclick}><>{label}</></Button> }
                     })}
                 </div>
             </div>

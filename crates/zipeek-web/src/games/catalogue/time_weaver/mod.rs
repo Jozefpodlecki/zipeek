@@ -1,10 +1,3 @@
-use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::config::SwitchCard;
-use zipeek_ui::progress::LinearProgress;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::{Button, IconButton};
 use crate::games::recording::use_game_recording;
 use crate::platform::storage::use_local_storage;
 use crate::speech::use_speech_service;
@@ -12,6 +5,13 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::time_weaver::DateQuestionKind;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::config::SwitchCard;
+use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::progress::LinearProgress;
+use zipeek_ui::typography::Typography;
 
 mod completion;
 mod feedback;
@@ -165,7 +165,7 @@ pub fn time_weaver_page() -> Html {
                                     Callback::from(move |_: MouseEvent| on_size.emit(size))
                                 };
                                 html! {
-                                    <Segment key={size.label()} selected={selected} on_select={on_click} class={format!("flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}", if selected { "border-accent bg-brand-action/15 text-ink" } else { "border-line bg-raised text-ink hover:border-accent" })} data={DataAttributes::default().with("data-time-weaver-size", size.label().to_lowercase())}>
+                                    <Segment key={size.label()} selected={selected} on_select={on_click} class={classes!(format!("flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action {}", if selected { "border-accent bg-brand-action/15 text-ink" } else { "border-line bg-raised text-ink hover:border-accent" }))} data={DataAttributes::default().with("data-time-weaver-size", size.label().to_lowercase())}>
                                         <span lang="zh-Hans" aria-hidden="true" class={format!("font-bold {}", size.font_class())}>{"时"}</span>
                                         <span class="text-xs font-medium">{size.label()}</span>
                                     </Segment>

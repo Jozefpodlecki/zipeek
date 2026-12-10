@@ -57,6 +57,10 @@ Do not inflate the count by splitting modules, adding hypothetical features or m
 
 Before delivering an accepted numbered major release, provide a file-by-file qualifying Rust inventory, separate non-Rust/filtered counts, the actual final diff baseline, applicable test commands and results, unresolved verification, known failures, data-loss implications and archive layout validation. With unavailable build/browser tooling label the output **unverified release candidate**, not a tested release.
 
+## Execution-profile handoffs
+
+Follow [agent execution profiles](../engineering/agent-execution-profiles.md). Limited-toolchain source sessions deliver numbered WIP archives, with static archive checks distinguished from native unpack acceptance. Record the actual profile, baseline, executed checks, unavailable checks and inherited unresolved gates in root `RELEASE_NOTES.md`. Toolchain-enabled receiving sessions perform applicable outstanding acceptance checks; do not silently promote a WIP or inherit temporary source-session exclusions.
+
 ## Delivery format
 
 Provide one complete source ZIP per numbered delivery, including the canonical root RELEASE_NOTES.md. Do not attach individual Rust files, patches or separate notes unless explicitly requested.

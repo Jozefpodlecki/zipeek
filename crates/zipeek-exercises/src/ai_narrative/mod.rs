@@ -1,3 +1,6 @@
+mod interaction;
+pub use interaction::{ConversationAction, ConversationState};
+
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -355,6 +358,16 @@ fn valid_optional_pinyin(sentences: &[String], pinyin: &[String]) -> bool {
 }
 
 impl StoryBuilder {
+    pub fn grade(&self, selected: &[Option<usize>]) -> bool {
+        self.gaps.iter().enumerate().all(|(index, gap)| {
+            selected
+                .get(index)
+                .and_then(|selection| *selection)
+                .and_then(|index| self.word_bank.get(index))
+                == Some(&gap.answer)
+        })
+    }
+
     pub fn pinyin_for_sentence(&self, index: usize, reveal: bool) -> Option<String> {
         let pinyin = self.sentence_pinyin.get(index)?;
         if pinyin.is_empty() {

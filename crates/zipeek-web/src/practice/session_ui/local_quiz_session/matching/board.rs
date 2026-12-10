@@ -38,7 +38,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
     let audio_mode = matches!(props.quiz_format.as_str(), "audio-hanzi" | "audio-meaning");
     let audio_hanzi = props.quiz_format == "audio-hanzi";
     let reverse = props.reverse_matching && !audio_mode;
-    let all_matched = interaction.matched.len() == question.words.len();
+    let all_matched = interaction.matched().len() == question.words.len();
     let answer_order = if audio_mode {
         let offset = if question.words.len() > 1 {
             1 + (props.seed as usize % (question.words.len() - 1))
@@ -63,19 +63,19 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
     html! {
         <div class="space-y-4">
             <p role="status" aria-live="polite" data-matching-selection="" class="sr-only">
-                {if all_matched { "All pairs matched".to_owned() } else if interaction.selected.is_some() { "Choose the matching answer.".to_owned() } else if interaction.selected_right.is_some() { "Choose the matching prompt.".to_owned() } else { "Choose either column to begin".to_owned() }}
+                {if all_matched { "All pairs matched".to_owned() } else if interaction.selected().is_some() { "Choose the matching answer.".to_owned() } else if interaction.selected_right().is_some() { "Choose the matching prompt.".to_owned() } else { "Choose either column to begin".to_owned() }}
             </p>
             <div data-matching-board="" class="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-4" style={format!("grid-template-rows: repeat({}, minmax(5rem, auto));", question.words.len())}>
                 <div role="group" aria-label={first_label} class="grid min-w-0 grid-rows-subgrid gap-2" style={format!("grid-row: span {};", question.words.len())}>
                     {for question.words.iter().map(|word| {
                         let id = word.id;
-                        let is_selected = interaction.selected == Some(id);
+                        let is_selected = interaction.selected() == Some(id);
                         let on_pick_prompt = on_pick_prompt.clone();
                         let active_audio_for_click = active_audio.clone();
                         let progress_for_click = playback_progress.clone();
 
-                        let disabled = interaction.matched.contains(&id);
-                        let was_wrong = interaction.last_incorrect.is_some_and(|(left, _)| left == id);
+                        let disabled = interaction.matched().contains(&id);
+                        let was_wrong = interaction.last_incorrect().is_some_and(|(left, _)| left == id);
                         let is_hanzi = match props.quiz_format.as_str() {
                             "hanzi-eng" => !reverse,
                             "pinyin-hanzi" => reverse,
@@ -137,9 +137,9 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                         } else {
                             question.option_for(word)
                         }.to_owned();
-                        let disabled = interaction.matched.contains(&id);
-                        let is_selected = interaction.selected_right == Some(id);
-                        let was_wrong = interaction.last_incorrect.is_some_and(|(_, right)| right == id);
+                        let disabled = interaction.matched().contains(&id);
+                        let is_selected = interaction.selected_right() == Some(id);
+                        let was_wrong = interaction.last_incorrect().is_some_and(|(_, right)| right == id);
                         let is_hanzi = if audio_mode { audio_hanzi } else { match props.quiz_format.as_str() {
                             "hanzi-eng" => reverse,
                             "pinyin-hanzi" => !reverse,
@@ -167,9 +167,9 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                     })}
                 </div>
             </div>
-            <p data-matching-progress="" class="sr-only" role="status" aria-live="polite">{format!("{} of {} pairs matched, {} incorrect attempts", interaction.matched.len(), question.words.len(), interaction.wrong_attempts)}</p>
+            <p data-matching-progress="" class="sr-only" role="status" aria-live="polite">{format!("{} of {} pairs matched, {} incorrect attempts", interaction.matched().len(), question.words.len(), interaction.wrong_attempts())}</p>
             <p role="status" aria-live="polite" data-matching-feedback="" class="sr-only">
-                {interaction.pairing_error.as_deref().unwrap_or("")}
+                {interaction.pairing_error().unwrap_or("")}
             </p>
             <ContinueExercise on_continue={on_continue.clone()} kind={ContinueExerciseKind::LocalQuiz} disabled={!all_matched} />
         </div>

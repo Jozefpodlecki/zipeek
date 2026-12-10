@@ -1,6 +1,6 @@
+use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::Segment;
-use yew::prelude::*;
 
 use crate::appearance::manager::Density;
 
@@ -25,7 +25,7 @@ pub fn density_selector(props: &DensitySelectorProps) -> Html {
                 );
                 html! {
                     <Segment key={density.key()} selected={selected} on_select={onclick} class={class} data={DataAttributes::default().with("data-density", density.key())}>
-                        {density.name()}
+                        <>{density.name()}</>
                     </Segment>
                 }
             })}

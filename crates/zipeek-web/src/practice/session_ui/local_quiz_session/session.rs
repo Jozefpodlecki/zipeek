@@ -1,18 +1,15 @@
 use super::{
-    LocalQuizMode, assessment,
-    audio::use_matching_audio,
-    matching::Matching,
-    multiple_choice::MultipleChoice,
-    state::{QuizInteractionAction, QuizInteractionState},
+    LocalQuizMode, audio::use_matching_audio, matching::Matching, multiple_choice::MultipleChoice,
+    state::QuizInteractionState,
 };
-use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
-use crate::practice::session_ui::surface::ExerciseSurfaceSize;
 use gloo::timers::callback::Timeout;
 use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_exercises::local_quiz::{PairAttempt, QuizRound};
+use zipeek_exercises::local_quiz::{QuizInteractionAction, QuizRound, evaluate};
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use zipeek_ui::layout::ActivityFrameSize;
 
 #[derive(Properties, PartialEq)]
 pub struct LocalQuizSessionProps {
@@ -37,10 +34,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
     let audio = use_matching_audio(props.quiz_format.clone(), round.clone());
     {
         let on_ready_change = props.on_ready_change.clone();
-        let ready = match props.mode {
-            LocalQuizMode::Matching => interaction.matched.len() == round.words.len(),
-            LocalQuizMode::MultipleChoice => interaction.selected.is_some(),
-        };
+        let ready = interaction.ready(&round, props.mode);
         use_effect_with(ready, move |ready| {
             if let Some(callback) = &on_ready_change {
                 callback.emit(*ready);
@@ -50,7 +44,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
     {
         let interaction = interaction.clone();
         use_effect_with(
-            (interaction.last_incorrect, interaction.wrong_attempts),
+            (interaction.last_incorrect(), interaction.wrong_attempts()),
             move |(incorrect, _)| {
                 let timeout = incorrect.map(|_| {
                     let interaction = interaction.clone();
@@ -67,21 +61,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         let round = round.clone();
         let interaction = interaction.clone();
         Callback::from(move |left_id: i32| {
-            let Some(right_id) = interaction.selected_right else {
-                interaction.dispatch(QuizInteractionAction::PickPrompt(left_id));
-                return;
-            };
-            let question = round.as_ref();
-            let action = match question.evaluate_pair(&interaction.matched, left_id, right_id) {
-                Ok(PairAttempt::Correct) => QuizInteractionAction::PairCorrect(right_id),
-                Ok(PairAttempt::AlreadyMatched) => QuizInteractionAction::PairAlreadyMatched,
-                Ok(PairAttempt::Incorrect) => {
-                    QuizInteractionAction::PairIncorrect(left_id, right_id)
-                }
-                Err(error) => QuizInteractionAction::PairError(format!(
-                    "Cannot validate this pair: {error:?}"
-                )),
-            };
+            let action = interaction.pick_prompt(&round, left_id);
             interaction.dispatch(action);
         })
     };
@@ -89,21 +69,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         let round = round.clone();
         let interaction = interaction.clone();
         Callback::from(move |right_id: i32| {
-            let Some(left_id) = interaction.selected else {
-                interaction.dispatch(QuizInteractionAction::PickAnswer(right_id));
-                return;
-            };
-            let question = round.as_ref();
-            let action = match question.evaluate_pair(&interaction.matched, left_id, right_id) {
-                Ok(PairAttempt::Correct) => QuizInteractionAction::PairCorrect(right_id),
-                Ok(PairAttempt::AlreadyMatched) => QuizInteractionAction::PairAlreadyMatched,
-                Ok(PairAttempt::Incorrect) => {
-                    QuizInteractionAction::PairIncorrect(left_id, right_id)
-                }
-                Err(error) => QuizInteractionAction::PairError(format!(
-                    "Cannot validate this pair: {error:?}"
-                )),
-            };
+            let action = interaction.pick_answer(&round, right_id);
             interaction.dispatch(action);
         })
     };
@@ -116,7 +82,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
         let recognition_eligible = props.recognition_eligible;
         Callback::from(move |_: MouseEvent| {
             let question = round.as_ref();
-            let Some(assessment) = assessment::evaluate(
+            let Some(assessment) = evaluate(
                 question,
                 &interaction,
                 mode,
@@ -157,7 +123,7 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
     html! {
         <div data-local-quiz="" class="w-full">
             <ExerciseSurface
-                size={ExerciseSurfaceSize::Wide}
+                size={ActivityFrameSize::Wide}
                 translucent={true}
                 icon={if props.mode == LocalQuizMode::Matching {
                     InstructionIcon::Exercise("matching")

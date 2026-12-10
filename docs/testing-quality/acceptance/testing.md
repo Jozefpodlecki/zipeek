@@ -5,6 +5,10 @@
 
 Rust unit/integration tests and real Chrome runs answer different questions. JavaScript source-contract tests under `scripts/` were retired by decision in the historical source. A test appearing in the repository is not proof that it has run successfully. Current acceptance state is maintained in [CURRENT](../../project-management/current.md); open gates are in [Current state](../../project-management/current.md). Use actual current test output as evidence.
 
+## Execution profiles and deferred checks
+
+Follow [agent execution profiles](../../engineering/agent-execution-profiles.md). Limited-toolchain source sessions may deliver approved WIP refactors without unavailable or explicitly excluded compilation, new tests or runtime checks. Record each deferred gate and carry unresolved baseline acceptance forward. Toolchain-enabled sessions execute applicable gates; temporary source-session exclusions do not automatically carry forward. No profile waives acceptance requirements or permits invented results.
+
 ## Commands from the workspace root
 
 ```powershell

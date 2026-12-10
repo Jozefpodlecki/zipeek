@@ -1,7 +1,3 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::layout::PageHeader;
-use zipeek_ui::attributes::DataAttributes;
 use super::{
     ai_content,
     setup::GameSetup,
@@ -14,6 +10,10 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::dialogue::{DialogueAction, DialogueRound, DialogueState};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::layout::PageHeader;
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Debug, PartialEq)]
 struct GameController(DialogueState);
@@ -91,7 +91,7 @@ fn dialogue_play(props: &DialoguePlayProps) -> Html {
                 <div class="grid gap-3">
                     {for round.choices.iter().enumerate().map(|(index, choice)| {
                         let onclick = on_answer.reform(move |_: MouseEvent| index);
-                        html! { <Button key={index} disabled={state.0.rejected == Some(index)} on_click={onclick} class="min-h-14 rounded-xl border border-line bg-raised px-5 py-3 text-left text-lg hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-dialogue-choice", index.to_string())}>{choice.clone()}</Button> }
+                        html! { <Button key={index} disabled={state.0.rejected == Some(index)} on_click={onclick} class="min-h-14 rounded-xl border border-line bg-raised px-5 py-3 text-left text-lg hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-dialogue-choice", index.to_string())}><>{choice.clone()}</></Button> }
                     })}
                 </div>
                 if state.0.rejected.is_some() { <p role="status" class="text-amber-400">{"Try another response."}</p> }

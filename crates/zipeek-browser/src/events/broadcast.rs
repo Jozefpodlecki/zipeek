@@ -18,13 +18,28 @@ pub struct TextBroadcast {
 
 impl TextBroadcast {
     pub fn connect(name: &str, on_message: impl Fn(&str) + 'static) -> Result<Self, JsValue> {
+        Self::connect_with_sender(name, move |text, _| on_message(text))
+    }
+
+    pub fn connect_with_sender(
+        name: &str,
+        on_message: impl Fn(&str, &TextBroadcastSender) + 'static,
+    ) -> Result<Self, JsValue> {
         let channel = BroadcastChannel::new(name)?;
+        let sender = TextBroadcastSender(channel.clone());
         let message = EventListener::new(&channel, "message", move |event| {
-            if let Some(text) = event.dyn_ref::<MessageEvent>().and_then(|event| event.data().as_string()) {
-                on_message(&text);
+            if let Some(text) = event
+                .dyn_ref::<MessageEvent>()
+                .and_then(|event| event.data().as_string())
+            {
+                on_message(&text, &sender);
             }
         });
         Ok(Self { channel, message: Some(message) })
+    }
+
+    pub fn disconnect_listener(&mut self) {
+        drop(self.message.take());
     }
 
     pub fn sender(&self) -> TextBroadcastSender {
@@ -34,7 +49,7 @@ impl TextBroadcast {
 
 impl Drop for TextBroadcast {
     fn drop(&mut self) {
-        drop(self.message.take());
+        self.disconnect_listener();
         self.channel.close();
     }
 }

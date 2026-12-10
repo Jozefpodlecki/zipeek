@@ -23,7 +23,7 @@ args = ["make", "--list-all-steps"]
 
 [tasks.prepare-native-duckdb]
 description = "Prepare pinned native DuckDB libraries through the independent Rust CLI"
-condition = { platforms = ["windows"] }
+condition = { platforms = ["windows", "linux"] }
 command = "cargo"
 args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "duckdb", "prepare"]
 
@@ -246,6 +246,9 @@ dependencies = ["prepare-native-duckdb"]
  command = "target/debug/zipeek-cli.exe"
  args = ["desktop-sidecars"]
 
+[tasks.desktop-sidecars.linux]
+command = "target/debug/zipeek-cli"
+
 [tasks.debug-cli-build]
 description = "Explicitly build debug CLI before staging sidecars"
 command = "cargo"
@@ -271,13 +274,30 @@ description = "Rebuild release services and CLI, then stage installer sidecars"
  command = "target/release/zipeek-cli.exe"
  args = ["desktop-sidecars", "--release"]
 
+[tasks.desktop-sidecars-release.linux]
+command = "target/release/zipeek-cli"
+
 [tasks.desktop-dev]
 description = "Stage already built sidecars and launch Tauri desktop development"
-env = { ZIPEEK_AI_MODEL_PATH = 'C:\Users\jozef\.lmstudio\models\HauhauCS\Qwen3.5-9B-Uncensored-HauhauCS-Aggressive\Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf' }
 dependencies = ["prepare-certificates", "desktop-sidecars", "pedagogy-worker", "docs"]
 cwd = "crates/zipeek-app"
 command = "cargo"
 args = ["tauri", "dev"]
+
+[tasks.desktop-resources-linux]
+description = "Stage native dictionary and DuckDB runtime for Linux host development without inference binaries"
+condition = { platforms = ["linux"] }
+dependencies = ["prepare-native-duckdb", "release-cli-build"]
+command = "target/release/zipeek-cli"
+args = ["desktop-sidecars", "--resources-only"]
+
+[tasks.desktop-dev-linux-host]
+description = "Launch Linux desktop development without bundled inference sidecars"
+condition = { platforms = ["linux"] }
+dependencies = ["prepare-certificates", "desktop-resources-linux", "pedagogy-worker", "docs"]
+cwd = "crates/zipeek-app"
+command = "cargo"
+args = ["tauri", "dev", "--config", "tauri.linux-host-only.conf.json"]
 
 [tasks.desktop-build]
 description = "Build release sidecars and package the Tauri desktop installer"
@@ -307,6 +327,9 @@ args = ["test", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
  command = "target/release/zipeek-cli.exe"
  args = ["pack"]
 
+[tasks.pack.linux]
+command = "target/release/zipeek-cli"
+
 [tasks.pack-verified]
 description = "Run the locked Rust release gates before packaging a source checkpoint"
 dependencies = ["release-check", "release-cli-build", "pack"]
@@ -325,6 +348,9 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "pa
  description = "Restore latest source archive using the prebuilt release CLI; no implicit Cargo build"
  command = "target/release/zipeek-cli.exe"
  args = ["unpack"]
+
+[tasks.unpack.linux]
+command = "target/release/zipeek-cli"
 
 [tasks.db-compress]
 description = "Gzip the latest verified dictionary candidate and update its manifest using native Rust"

@@ -2,11 +2,11 @@
 
 The Docs route publishes current Markdown and linked assets from the `docs/` tree. Keep user instructions, engineering contracts, source attribution and active tasks. Do not publish completed-task chronologies, release histories or frozen audit snapshots. The single root handoff is separate.
 
-Before editing, inspect the owning code and tests. Separate source implementation from runtime acceptance. Avoid fixed generated artifact counts in permanent guides. Keep approved requirements and pending work even when removing historical prose. Regenerate the index after edits and verify article paths, relative links, search, heading links and screenshots. See [Docs renderer](../engineering/docs-markdown-renderer.md).
+Before editing, inspect the owning code and tests. Separate source implementation from runtime acceptance. Avoid fixed generated artifact counts in permanent guides. Keep approved requirements and pending work even when removing historical prose. Check article paths and relative links after edits. Regenerate the index and verify search, heading links and screenshots when the [execution profile](../engineering/agent-execution-profiles.md) permits; otherwise record deferred publication checks without claiming in-app acceptance. See [Docs renderer](../engineering/docs-markdown-renderer.md).
 
 ## Information architecture
 
-The root README is a short product and onboarding entry point, not the command catalogue; root `AGENTS.md` contains mandatory workflow, protections and links, not duplicate specialist standards. Root `RELEASE_NOTES.md` is the single current source handoff. All detailed instructions intended for the in-app reader belong under `docs/`.
+The root README is a short product and onboarding entry point, not the command catalogue. Retain useful project identity, technology badges and live deployment status near its title; root `AGENTS.md` contains mandatory workflow, protections and links, not duplicate specialist standards. Root `RELEASE_NOTES.md` is the single current source handoff. All detailed instructions intended for the in-app reader belong under `docs/`.
 
 - `getting-started/` separates learner onboarding from local development prerequisites.
 - Each major Docs domain has a `README.md` entry guide. Keep links focused; the generated catalogue and search cover additional articles automatically.

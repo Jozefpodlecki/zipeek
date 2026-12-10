@@ -1,9 +1,10 @@
+use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 use std::rc::Rc;
 
 use yew::prelude::*;
 
 use crate::practice::session_ui::vocabulary_exercises::{
-    PreparedVocabulary, VocabularyExercisePage,
+    VocabularyExercisePage,
 };
 
 use super::ExerciseRenderContext;

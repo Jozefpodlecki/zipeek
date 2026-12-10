@@ -1,3 +1,9 @@
+mod assessment;
+mod interaction;
+
+pub use assessment::evaluate;
+pub use interaction::{LocalQuizMode, QuizInteraction, QuizInteractionAction};
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use zipeek_core::practice::ExerciseVariant;
@@ -198,5 +204,4 @@ impl QuizRound {
 }
 
 #[cfg(test)]
-#[path = "local_quiz_tests.rs"]
 mod tests;

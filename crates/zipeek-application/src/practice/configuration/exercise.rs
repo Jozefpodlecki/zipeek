@@ -1,8 +1,12 @@
+use zipeek_exercises::character_builder::CharacterBuilderOptions;
+use zipeek_exercises::word_mosaics::MosaicOptions;
+use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
 use super::{
-    AuthoredOptions, CharacterBuilderOptions, GrammarSelection, ListeningChoiceOptions,
-    MosaicOptions, SentenceBuilderOptions, SentenceTransformationOptions, TypeExerciseOptions,
-    VocabularyExerciseOptions, WriteHanziOptions,
+    AuthoredOptions, GrammarSelection, ListeningChoiceOptions,
+    SentenceBuilderOptions, SentenceTransformationOptions,
+    WriteHanziOptions,
 };
+use zipeek_exercises::typed_vocabulary::TypeExerciseOptions;
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::build_hanzi::BuildHanziOptions;

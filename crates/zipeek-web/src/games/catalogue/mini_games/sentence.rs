@@ -1,9 +1,9 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::SentenceState;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceRoundProps {
@@ -35,7 +35,7 @@ pub fn sentence_round(props: &SentenceRoundProps) -> Html {
                     let on_remove = props.on_remove.reform(move |_: MouseEvent| index);
                     html! {
                         <Button key={index} label={format!("Remove {} from your sentence", question.tokens[index])} title="Remove tile" on_click={on_remove} class="min-h-11 rounded-lg bg-brand-action px-3 py-2 text-lg text-white focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-sentence-selected-tile", index.to_string())}>
-                            {question.tokens[index]}
+                            <>{question.tokens[index]}</>
                         </Button>
                     }
                 })}
@@ -46,7 +46,7 @@ pub fn sentence_round(props: &SentenceRoundProps) -> Html {
                     let on_select = props.on_select.reform(move |_: MouseEvent| index);
                     html! {
                         <Button key={index} disabled={selected} on_click={on_select} class="min-h-12 rounded-xl border border-line bg-surface px-4 text-xl hover:border-accent disabled:opacity-40" data={DataAttributes::default().with("data-sentence-tile", index.to_string())}>
-                            {*word}
+                            <>{*word}</>
                         </Button>
                     }
                 })}

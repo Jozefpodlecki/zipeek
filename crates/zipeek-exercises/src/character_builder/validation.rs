@@ -1,4 +1,4 @@
-use super::super::character::assembled_answer;
+use super::tiles::assembled_answer;
 
 pub fn selection_is_correct(bank: &[char], selection: &[usize], expected: &str) -> bool {
     selection.len() == expected.chars().count()

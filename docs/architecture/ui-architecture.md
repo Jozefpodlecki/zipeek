@@ -87,7 +87,7 @@ The `/record` route is composed within `crates/zipeek-web/src/speech/record/`. `
 
 `pages/practice/local_session/` hosts a complete saved Practice session. It owns restoration, scheduling and generation readiness, outcome persistence, transitions, aggregate creature progress, history handling, leaving/resuming and final results. Its `registry/quiz.rs` adapter mounts the quiz for the current step and translates its assessment callback into the host's typed outcome contract.
 
-`pages/practice/local_quiz_session/` owns one Matching or Multiple Choice activity within that host. It has no independent session scheduler or persistence service. The similar names describe different lifetimes and do not require merging their reducers or moving session storage into the quiz. Existing imports go through `local_quiz_session/mod.rs`, which re-exports LocalQuizSession, LocalQuizSessionProps and LocalQuizMode.
+`pages/practice/local_quiz_session/` owns one Matching or Multiple Choice activity within that host. It has no independent session scheduler or persistence service. Its quiz selection transitions, pair routing, readiness and assessment are owned by `zipeek-exercises::local_quiz`; the Yew reducer delegates to the portable transition model and retains presentation timing locally. The similar names describe different lifetimes and do not require merging their reducers or moving session storage into the quiz. Existing imports go through `local_quiz_session/mod.rs`, which re-exports LocalQuizSession, LocalQuizSessionProps and LocalQuizMode.
 
 | Module | Responsibility |
 | --- | --- |
@@ -165,3 +165,7 @@ The shared presentation owner is `zipeek-ui`. Configuration primitives own optio
 ## Courses viewport ownership
 
 The `/courses` route mounts the Courses world owner directly. Its existing sidebar entry, icon, order, shell and window chrome remain intact. Courses removes content padding and owns the full remaining viewport at every breakpoint. It has no track tabs, heading or intermediate landing page. The Courses controller owns a private reducer and exposes named commands and read-only queries. Selection, catalogue page requests and per-set acquisitions are revision-correlated; presentation adapts browser events to commands. A route-scoped artwork reducer loads the accepted V28 static SVG through the injected static-asset client, using a shared validated identity inventory. The ready map canvas owns interactions while retaining one validated artwork node; the contextual acquisition panel overlays it without remounting the canvas. Shared spinner and icon-only retry presentation cover artwork loading/failure independently of inventory loading. See [Courses world](../learning-practice/courses/unified-world.md).
+
+## Activity presentation boundary
+
+`layout/ActivityFrame` in shared UI owns the existing exercise section geometry and Standard/Wide, embedded and translucent variants. It accepts a rendered heading, children and controlled diagnostic attributes. The Practice ExerciseSurface adapter selects its domain instruction and forwards the existing selector; learning state, service calls, media preparation and grading stay outside UI. PresentationExamples includes a local frame example. The extraction preserves DOM hierarchy and exact class values; runtime visual/accessibility acceptance remains a separate gate.

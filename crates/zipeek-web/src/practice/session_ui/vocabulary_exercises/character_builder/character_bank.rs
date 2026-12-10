@@ -3,7 +3,7 @@ use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use super::super::character::reading_for_character;
+use zipeek_exercises::character_builder::reading_for_character;
 use super::character_bank_tile::CharacterBankTile;
 
 #[derive(Properties, PartialEq)]

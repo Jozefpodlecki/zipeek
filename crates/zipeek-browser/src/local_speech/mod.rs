@@ -15,19 +15,23 @@ use js_sys::{Array, ArrayBuffer, Date, Function, Promise, Uint8Array, global};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
+use crate::audio::PlaybackListeners;
 use crate::audio::{AudioDecoder, WaveformPeaks};
-use browser_api::{assign, decode_audio, invoke, property};
-use operation::{LOCAL, OperationKind, SpeechGeneration, active, begin, rejected, release_audio_meter, require_available, revoke, speech_environment};
-pub use operation::{allowed, cancel, configure_origin, finish_microphone_recording};
-use error::SpeechError;
-use lifecycle::{OperationGuard, PlaybackListeners, RecorderListeners};
-use crate::object_url::ObjectUrl;
 use crate::microphone::stop_tracks;
+use crate::object_url::ObjectUrl;
+use browser_api::{assign, decode_audio, invoke, property};
+use error::SpeechError;
+use lifecycle::{OperationGuard, RecorderListeners};
 use media::wav_blob;
+use operation::{
+    LOCAL, OperationKind, SpeechGeneration, active, begin, rejected, release_audio_meter,
+    require_available, revoke, speech_environment,
+};
+pub use operation::{allowed, cancel, configure_origin, finish_microphone_recording};
 use vad::{SpeechStopDetector, VadConfig};
 use web_sys::{
-    AbortController, AudioContext, Blob, BlobEvent, BlobPropertyBag,
-    HtmlAudioElement, MediaRecorder, MediaStream, MediaStreamConstraints, Url,
+    AbortController, AudioContext, Blob, BlobEvent, BlobPropertyBag, HtmlAudioElement,
+    MediaRecorder, MediaStream, MediaStreamConstraints, Url,
 };
 
 pub fn playback_progress() -> Option<f64> {

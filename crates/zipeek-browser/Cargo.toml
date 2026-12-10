@@ -8,7 +8,7 @@ repository.workspace = true
 license.workspace = true
 
 [features]
-default = ["document", "http", "static-assets", "world-artwork", "audio", "microphone", "local-speech", "speech-recognition", "pedagogy-worker", "events", "files", "time", "graphics", "ai-configuration", "websocket", "clipboard", "motion", "speech-wav", "storage", "storage-generation", "learning-clock", "animation-frame"]
+default = ["document", "http", "static-assets", "world-artwork", "audio", "microphone", "local-speech", "speech-recognition", "pedagogy-worker", "events", "files", "time", "graphics", "ai-configuration", "websocket", "clipboard", "motion", "speech-wav", "storage", "storage-generation", "learning-clock", "animation-frame", "element-resize"]
 release-e2e = []
 document = ["web-sys/DomTokenList", "web-sys/DomStringMap", "web-sys/CssStyleDeclaration"]
 http = ["web-sys/RequestInit", "web-sys/RequestMode", "web-sys/RequestCache", "web-sys/RequestCredentials", "web-sys/Response", "web-sys/ResponseInit", "web-sys/ReadableStream", "web-sys/ReadableStreamDefaultReader", "web-sys/Headers", "web-sys/AbortSignal", "web-sys/AbortController"]
@@ -23,6 +23,7 @@ events = ["dep:gloo", "web-sys/ErrorEvent", "web-sys/StorageEvent", "web-sys/Sto
 files = ["dep:gloo", "dep:log", "dep:thiserror", "web-sys/HtmlAnchorElement", "web-sys/Blob", "web-sys/File", "web-sys/FileList"]
 time = ["web-sys/Performance", "dep:gloo"]
 animation-frame = ["dep:gloo"]
+element-resize = ["events", "web-sys/ResizeObserver"]
 graphics = ["document", "web-sys/HtmlImageElement", "web-sys/HtmlCanvasElement", "web-sys/CanvasRenderingContext2d", "web-sys/DomRect", "web-sys/PointerEvent", "web-sys/MouseEvent", "web-sys/File", "web-sys/FileList", "web-sys/DragEvent", "web-sys/DataTransfer", "web-sys/MutationObserver", "web-sys/MutationObserverInit", "web-sys/Blob"]
 ai-configuration = ["web-sys/Storage"]
 websocket = ["web-sys/WebSocket", "web-sys/BinaryType", "web-sys/MessageEvent"]

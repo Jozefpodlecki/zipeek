@@ -1,8 +1,3 @@
-use zipeek_ui::layout::ActionToolbar;
-use zipeek_ui::input::SelectField;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_application::statistics::SectionPayload;
 use super::{
     CONTROL,
     state::{
@@ -13,7 +8,12 @@ use std::rc::Rc;
 use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_application::statistics::SectionPayload;
 use zipeek_db::learning::queries::{HistoryCategory, HistoryOrigin, HistoryPageSize};
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::input::SelectField;
+use zipeek_ui::layout::ActionToolbar;
+use zipeek_ui::navigation::Segment;
 
 #[derive(Properties, PartialEq)]
 pub struct DashboardToolbarProps {
@@ -48,7 +48,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         let selected = state.tab == tab;
                         let state = state.clone();
                         let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Section(tab)));
-                        html! { <Segment class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} selected={selected} on_select={select}>{tab.secondary_label()}</Segment> }
+                        html! { <Segment class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} selected={selected} on_select={select}><>{tab.secondary_label()}</></Segment> }
                     })}
                 </div>
                 <label class="flex items-center text-sm text-muted"><SelectField label="Reporting period" class="appearance-auto rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" value={state.days.to_string()} on_change={{let state = state.clone(); Callback::from(move |event: Event| { if let Ok(days) = event.target_unchecked_into::<HtmlSelectElement>().value().parse::<u16>() { state.dispatch(DashboardAction::Period(days)); } })}}>
@@ -61,7 +61,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         let selected = state.history_filter.category == category;
                         let state = state.clone();
                         let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::HistoryCategory(category)));
-                        html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
+                        html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
                     })}
                     <SelectField
                         label="History source"
@@ -117,7 +117,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.character_kind == kind;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::Characters(kind)));
-                    html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
+                    html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
                 })}</div>
             }
             if state.tab == DashboardTab::Review {
@@ -125,7 +125,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.review_subject == subject;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::ReviewSubject(subject)));
-                    html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
+                    html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
                 })}</div>
             }
             if state.supports_recognition() {
@@ -133,7 +133,7 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                     let selected = state.view == view;
                     let state = state.clone();
                     let select = Callback::from(move |_: MouseEvent| state.dispatch(DashboardAction::View(view)));
-                    html! { <Segment class={CONTROL} selected={selected} on_select={select}>{label}</Segment> }
+                    html! { <Segment class={CONTROL} selected={selected} on_select={select}><>{label}</></Segment> }
                 })}</div>
             }
         </header>

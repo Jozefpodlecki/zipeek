@@ -1,23 +1,17 @@
 use super::super::super::feedback::ContinueExercise;
 use super::inspector::MosaicInspector;
 use super::tile::MosaicBoard;
-use zipeek_pedagogy::learning::assessment::AssessmentCapability;
-use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
-use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_core::Word;
-use zipeek_pedagogy::learning::LearningItem;
 
 use super::super::super::{instruction::InstructionIcon, surface::ExerciseSurface};
 
-use super::super::{
-    mosaic::{mosaic_complete, mosaic_tiles},
-    progress::VocabularyRoundResult,
-};
+use zipeek_exercises::word_mosaics::{MosaicAction, mosaic_complete, mosaic_tiles};
+use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 
-use super::state::{MosaicAction, MosaicState};
+use super::state::MosaicState;
 
 #[derive(Properties, PartialEq)]
 pub struct WordMosaicsProps {
@@ -55,42 +49,9 @@ pub fn word_mosaics(props: &WordMosaicsProps) -> Html {
         let game = game.clone();
         let words = props.words.clone();
         Callback::from(move |_| {
-            if game.matched.len() != words.len() || words.is_empty() {
-                return;
+            if let Some(result) = game.round_result(&words) {
+                on_completed.emit(result);
             }
-            let item_evidence = words
-                .iter()
-                .enumerate()
-                .map(|(pair, word)| {
-                    let mistakes = game
-                        .pair_mistakes
-                        .get(&pair)
-                        .copied()
-                        .unwrap_or_default()
-                        .min(u16::MAX as u32) as u16;
-                    AssessmentEvidence {
-                        item: Some(LearningItem::Vocabulary(word.id.as_i32())),
-                        recognition_validated: false,
-                        capability: AssessmentCapability::VocabularyMeaningMatching,
-                        target: word.simplified.clone(),
-                        verdict: if mistakes == 0 {
-                            ExerciseVerdict::Correct
-                        } else {
-                            ExerciseVerdict::PartiallyCorrect
-                        },
-                        attempts: mistakes.saturating_add(1),
-                        mistakes,
-                        hints: 0,
-                        assisted: false,
-                    }
-                })
-                .collect();
-            on_completed.emit(VocabularyRoundResult {
-                correct: true,
-                attempts: (game.matched.len() as u32).saturating_add(game.mistakes),
-                mistakes: game.mistakes,
-                item_evidence,
-            });
         })
     };
 

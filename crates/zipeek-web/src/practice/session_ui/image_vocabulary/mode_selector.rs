@@ -1,7 +1,7 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 use zipeek_exercises::image_questions::ImageQuestionMode;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 
 #[derive(Properties, PartialEq)]
 pub struct ModeSelectorProps {
@@ -63,7 +63,7 @@ fn mode_button(props: &ModeButtonProps) -> Html {
     );
     html! {
         <Segment selected={selected} on_select={on_click} class={button_classes} data={DataAttributes::default().with("data-action", action)}>
-            {props.label}
+            <>{props.label}</>
         </Segment>
     }
 }

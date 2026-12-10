@@ -7,6 +7,7 @@ mod round;
 mod session;
 mod setup;
 mod state;
+mod state_adapter;
 
 pub use catalogue::{AssociationKind, CatalogueStats, IconWord, all_words, spellings, stats};
 pub use contracts::{AudioCommand, LeavePrompt};

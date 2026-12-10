@@ -1,10 +1,10 @@
 use zipeek_browser::motion::motion_preference;
-use js_sys::Array;
+use zipeek_browser::events::ElementResizeObserver;
 use std::{cell::RefCell, rc::Rc};
 
 use gloo::events::EventListener;
-use wasm_bindgen::{JsCast, closure::Closure};
-use web_sys::{Element, ResizeObserver, Window};
+use wasm_bindgen::JsCast;
+use web_sys::{Element, Window};
 
 use super::config::AmbientMode;
 use super::controller::Controller;
@@ -12,7 +12,7 @@ use super::controller::Controller;
 pub struct FieldLifecycle {
     controller: Rc<RefCell<Controller>>,
     listeners: Vec<EventListener>,
-    observer: Option<LayoutObserver>,
+    observer: Option<ElementResizeObserver>,
 }
 
 impl FieldLifecycle {
@@ -66,7 +66,7 @@ impl FieldLifecycle {
             Ok(None) => {}
             Err(error) => log::warn!("Could not observe ambient motion preference: {error:?}"),
         }
-        let observer = LayoutObserver::new(&controller, &field, &panel);
+        let observer = observe_layout(&controller, &field, &panel);
         controller.borrow_mut().measure();
         Self {
             controller,
@@ -84,38 +84,25 @@ impl Drop for FieldLifecycle {
     }
 }
 
-struct LayoutObserver {
-    observer: ResizeObserver,
-    _callback: Closure<dyn FnMut(Array, ResizeObserver)>,
-}
-
-impl LayoutObserver {
-    fn new(controller: &Rc<RefCell<Controller>>, field: &Element, panel: &Element) -> Option<Self> {
-        let controller = Rc::downgrade(controller);
-        let callback = Closure::wrap(Box::new(move |_: Array, _: ResizeObserver| {
-            if let Some(controller) = controller.upgrade() {
-                Controller::schedule_measure(&controller);
-            }
-        }) as Box<dyn FnMut(Array, ResizeObserver)>);
-        match ResizeObserver::new(callback.as_ref().unchecked_ref()) {
-            Ok(observer) => {
-                observer.observe(field);
-                observer.observe(panel);
-                Some(Self {
-                    observer,
-                    _callback: callback,
-                })
-            }
-            Err(error) => {
-                log::warn!("Could not observe ambient layout: {error:?}");
-                None
-            }
+fn observe_layout(
+    controller: &Rc<RefCell<Controller>>,
+    field: &Element,
+    panel: &Element,
+) -> Option<ElementResizeObserver> {
+    let controller = Rc::downgrade(controller);
+    match ElementResizeObserver::new(move || {
+        if let Some(controller) = controller.upgrade() {
+            Controller::schedule_measure(&controller);
         }
-    }
-}
-
-impl Drop for LayoutObserver {
-    fn drop(&mut self) {
-        self.observer.disconnect();
+    }) {
+        Ok(observer) => {
+            observer.observe(field);
+            observer.observe(panel);
+            Some(observer)
+        }
+        Err(error) => {
+            log::warn!("Could not observe ambient layout: {error:?}");
+            None
+        }
     }
 }

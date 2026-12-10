@@ -1,3 +1,5 @@
+mod listeners;
+pub use listeners::PlaybackListeners;
 mod decoder;
 mod playback;
 mod waveform;

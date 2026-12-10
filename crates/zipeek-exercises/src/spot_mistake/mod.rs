@@ -1,3 +1,7 @@
+mod state;
+pub use state::{SpotAction, SpotState};
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MistakePrompt {
     pub meaning: &'static str,
@@ -186,5 +190,34 @@ mod tests {
             corrected_sentence(prompt, "去")
         );
         assert_eq!(corrected_sentence(prompt, "其它"), None);
+    }
+}
+
+impl MistakeVerdict {
+    pub fn assessment(self, repair_required: bool) -> ExerciseAssessment {
+        let Self {
+            identified,
+            repaired,
+        } = self;
+        ExerciseAssessment {
+            verdict: if !repair_required {
+                if identified {
+                    ExerciseVerdict::Correct
+                } else {
+                    ExerciseVerdict::Incorrect
+                }
+            } else {
+                match (identified, repaired) {
+                    (true, true) => ExerciseVerdict::Correct,
+                    (false, false) => ExerciseVerdict::Incorrect,
+                    _ => ExerciseVerdict::PartiallyCorrect,
+                }
+            },
+            attempts: 1,
+            mistakes: u16::from(!identified) + u16::from(repair_required && !repaired),
+            hints: 0,
+            assisted: false,
+            item_evidence: Vec::new(),
+        }
     }
 }

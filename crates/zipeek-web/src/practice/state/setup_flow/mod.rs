@@ -1,8 +1,11 @@
+use zipeek_exercises::character_builder::AudioPreference;
+use zipeek_exercises::word_mosaics::MosaicOptions;
 use zipeek_application::practice::{
-    AnswerPolicy, AudioPreference, AuthoredOptions, ListeningHintVisibility, MosaicOptions,
-    PracticeExerciseOptions, StrokeAssistance, TypePromptKind,
-    TypedAnswerKind, WritingGuidance,
+    AuthoredOptions, ListeningHintVisibility,
+    PracticeExerciseOptions, StrokeAssistance, WritingGuidance,
 };
+use zipeek_exercises::answer_policy::AnswerPolicy;
+use zipeek_exercises::typed_vocabulary::{TypePromptKind, TypedAnswerKind};
 use zipeek_exercises::ai_narrative::StoryPinyinVisibility;
 use zipeek_exercises::build_hanzi::BuildHanziOptions;
 use zipeek_exercises::definition::{

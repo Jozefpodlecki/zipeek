@@ -1,9 +1,10 @@
-use zipeek_ui::layout::{DisclosurePanel, FlowStyle, Panel, PanelStyle};
-use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use zipeek_ui::display::{Badge, DataTable, MetricCard, TableStyle};
 use zipeek_ui::feedback::{EmptyState, LoadingState, StatusKind, StatusNotice};
+use zipeek_ui::layout::ActivityFrame;
+use zipeek_ui::layout::{DisclosurePanel, FlowStyle, Panel, PanelStyle};
 use zipeek_ui::progress::{LinearProgress, OutcomeProgress, SegmentState};
+use zipeek_ui::typography::Typography;
 
 #[function_component(PresentationExamples)]
 pub fn presentation_examples() -> Html {
@@ -24,6 +25,9 @@ pub fn presentation_examples() -> Html {
                     <tbody><tr><th scope="row">{"Practice"}</th><td>{24}</td></tr><tr><th scope="row">{"Games"}</th><td>{12}</td></tr></tbody>
                 </DataTable>
             </DisclosurePanel>
+            <ActivityFrame embedded=true heading={html! { <h5 class="font-medium text-ink">{"Activity frame"}</h5> }}>
+                <p>{"The host supplies instructions, stimuli, answers and feedback."}</p>
+            </ActivityFrame>
             <EmptyState title="No matching items" message="An empty result is distinct from a failure." />
         </Panel>
     }

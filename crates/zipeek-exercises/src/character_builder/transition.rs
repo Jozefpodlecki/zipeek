@@ -1,10 +1,8 @@
-use super::super::character::{add_tile, place_tile, remove_tile};
+use super::tiles::{add_tile, place_tile, remove_tile};
 use super::{
     state::{BuilderPhase, BuilderState},
     validation::selection_is_correct,
 };
-use std::rc::Rc;
-use yew::Reducible;
 
 pub enum BuilderAction {
     Reset,
@@ -30,13 +28,11 @@ pub enum BuilderAction {
     Continue,
 }
 
-impl Reducible for BuilderState {
-    type Action = BuilderAction;
-
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        let mut next = (*self).clone();
+impl BuilderState {
+    pub fn transition(&self, action: BuilderAction) -> Option<Self> {
+        let mut next = self.clone();
         match action {
-            BuilderAction::Reset => return Rc::new(Self::default()),
+            BuilderAction::Reset => return Some(Self::default()),
             BuilderAction::Add {
                 tile,
                 available,
@@ -65,7 +61,7 @@ impl Reducible for BuilderState {
                 automatic,
             } if self.editable() => {
                 if self.selection.len() != expected.chars().count() {
-                    return self;
+                    return None;
                 }
                 let correct = selection_is_correct(&bank, &self.selection, &expected);
                 next.attempts = self.attempts.saturating_add(1);
@@ -91,8 +87,8 @@ impl Reducible for BuilderState {
                     next.phase = BuilderPhase::Leaving { correct };
                 }
             }
-            _ => return self,
+            _ => return None,
         }
-        Rc::new(next)
+        Some(next)
     }
 }

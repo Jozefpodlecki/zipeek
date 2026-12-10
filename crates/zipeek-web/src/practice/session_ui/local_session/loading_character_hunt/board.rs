@@ -1,7 +1,7 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use super::state::HuntTarget;
 
@@ -89,7 +89,7 @@ fn hunt_tile(props: &HuntTileProps) -> Html {
     );
     html! {
         <Button class={class_name} on_click={onclick} label={format!("Select {}", props.hanzi)} data={DataAttributes::default().with("data-character-hunt-tile", "")}>
-            {&props.hanzi}
+            <>{&props.hanzi}</>
         </Button>
     }
 }

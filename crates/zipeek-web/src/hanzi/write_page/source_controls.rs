@@ -1,12 +1,12 @@
-use zipeek_ui::input::Combobox;
-use zipeek_ui::input::SearchFrame;
+use super::{state, word_set_picker::WordSetPicker};
+use crate::shared::ui::SearchActions;
+use crate::word_sets::{UserWordSet, WordSetId};
+use web_sys::HtmlInputElement;
+use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use crate::shared::ui::SearchActions;
-use web_sys::HtmlInputElement;
-use super::{state, word_set_picker::WordSetPicker};
-use crate::word_sets::{UserWordSet, WordSetId};
-use yew::prelude::*;
+use zipeek_ui::input::Combobox;
+use zipeek_ui::input::SearchFrame;
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularySourceControlsProps {
@@ -32,7 +32,8 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
     let on_set_change = props.on_set_change.clone();
     let input = use_node_ref();
     let change = props.on_query_input.clone();
-    let on_query_input = change.reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
+    let on_query_input = change
+        .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     let vocabulary_mode_content = {
         if props.mode == state::VocabularyMode::Sets {
             match available_sets {
@@ -92,7 +93,7 @@ pub fn vocabulary_source_controls(props: &VocabularySourceControlsProps) -> Html
                                         );
                             html! {
                                 <Button key={value.as_str()} disabled={value == state::VocabularyMode::Sets && !has_sets} pressed={(props.mode == value).to_string()} class={element_classes_1} on_click={on_switch_mode} data={DataAttributes::default().with("data-vocabulary-source", value.as_str())}>
-                                    {label}
+                                    <>{label}</>
                                 </Button>
                             }
                         })}

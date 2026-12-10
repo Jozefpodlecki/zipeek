@@ -1,8 +1,9 @@
 use crate::practice::observations::ObservationFailure;
 use thiserror::Error;
+use zipeek_application::practice::observations::PracticeObservationError;
 use zipeek_application::practice::session::{EvidenceSubmissionError, SessionStateError};
-use zipeek_browser::storage::BrowserLockError;
 use zipeek_browser::js_interop::JsInteropError;
+use zipeek_browser::storage::BrowserLockError;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum PracticeSessionError {
@@ -20,4 +21,10 @@ pub enum PracticeSessionError {
     Observation(#[from] ObservationFailure),
     #[error("Practice session storage failed: {0}")]
     Storage(String),
+}
+
+impl From<PracticeObservationError> for PracticeSessionError {
+    fn from(error: PracticeObservationError) -> Self {
+        Self::Observation(ObservationFailure::from(error))
+    }
 }

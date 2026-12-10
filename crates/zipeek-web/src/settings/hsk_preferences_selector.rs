@@ -1,10 +1,10 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
 use std::collections::BTreeSet;
 use yew::prelude::*;
 use zipeek_core::HskSystem;
 use zipeek_exercises::practice_draft::HskBand;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct HskPreferencesSelectorProps {
@@ -58,7 +58,7 @@ fn hsk_standard_button(props: &HskStandardButtonProps) -> Html {
                     classes!("text-muted", "hover:bg-surface", "hover:text-ink")
                 }
             )} on_click={on_click}>
-            {props.option.label}
+            <>{props.option.label}</>
         </Button>
     }
 }
@@ -87,7 +87,7 @@ fn hsk_band_button(props: &HskBandButtonProps) -> Html {
                     classes!("border-line", "bg-raised", "hover:bg-surface")
                 }
             )} on_click={on_click}>
-            {&props.label}
+            <>{&props.label}</>
         </Button>
     }
 }

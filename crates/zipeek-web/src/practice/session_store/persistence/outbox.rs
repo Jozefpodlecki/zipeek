@@ -1,7 +1,7 @@
 use zipeek_application::notifications::Notifications;
 use zipeek_application::practice::session::{
-    CompletionDisposition, PracticeSession, SessionStateError,
-    completed_removal_allowed, submit_completed, submit_incremental,
+    CompletionDisposition, PracticeSession, discard_with_history, finalize_history,
+    submit_incremental,
 };
 use zipeek_services::database::DatabaseService;
 use zipeek_services::learning::LearningHistoryRepository;
@@ -22,8 +22,13 @@ impl PracticeSessionStore {
         let notifications = notifications.clone();
         self.locked(move || async move {
             let mut saved = store.load(&id)?;
-            submit_incremental(&mut saved, &SubmissionPort::new(&store, &repository, &notifications)).await
-        }).await
+            submit_incremental(
+                &mut saved,
+                &SubmissionPort::new(&store, &repository, &notifications),
+            )
+            .await
+        })
+        .await
     }
 
     pub async fn discard_with_history(
@@ -38,18 +43,14 @@ impl PracticeSessionStore {
         let notifications = notifications.clone();
         self.locked(move || async move {
             let mut saved = store.load(expected.id.as_str())?;
-            if !saved.same_progress_as(&expected) {
-                return Err(PracticeSessionError::State(SessionStateError::OutOfDate));
-            }
-            if saved.is_completed() {
-                store.reconcile_observations(&saved)?;
-                submit_completed(&mut saved, &SubmissionPort::new(&store, &repository, &notifications)).await?;
-            } else {
-                submit_incremental(&mut saved, &SubmissionPort::new(&store, &repository, &notifications)).await?;
-            }
-            store.ensure_current()?;
-            store.discard_locked(&saved)
-        }).await
+            discard_with_history(
+                &mut saved,
+                &expected,
+                &SubmissionPort::new(&store, &repository, &notifications),
+            )
+            .await
+        })
+        .await
     }
 
     pub async fn finalize_history(
@@ -64,13 +65,13 @@ impl PracticeSessionStore {
         let notifications = notifications.clone();
         self.locked(move || async move {
             let mut saved = store.load(expected.id.as_str())?;
-            completed_removal_allowed(&saved, &expected)?;
-            store.reconcile_observations(&saved)?;
-            let disposition = submit_completed(&mut saved, &SubmissionPort::new(&store, &repository, &notifications)).await?;
-            store.ensure_current()?;
-            store.remove_completed_locked(&saved)?;
-            Ok(disposition)
-        }).await
+            finalize_history(
+                &mut saved,
+                &expected,
+                &SubmissionPort::new(&store, &repository, &notifications),
+            )
+            .await
+        })
+        .await
     }
-
 }

@@ -1,7 +1,6 @@
-use super::state::{LocalQuizMode, QuizInteractionState};
+use super::{LocalQuizMode, QuizInteraction, QuizRound};
 use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use zipeek_core::practice::ExerciseVariant;
-use zipeek_exercises::local_quiz::QuizRound;
 use zipeek_pedagogy::learning::{
     LearningItem,
     assessment::{AssessmentCapability, AssessmentEvidence},
@@ -9,7 +8,7 @@ use zipeek_pedagogy::learning::{
 
 pub fn evaluate(
     question: &QuizRound,
-    interaction: &QuizInteractionState,
+    interaction: &QuizInteraction,
     mode: LocalQuizMode,
     matching_mistake_tolerance: u8,
     recognition_eligible: bool,
@@ -56,7 +55,7 @@ pub fn evaluate(
 
 fn item_evidence(
     question: &QuizRound,
-    interaction: &QuizInteractionState,
+    interaction: &QuizInteraction,
     mode: LocalQuizMode,
     recognition_eligible: bool,
 ) -> Vec<AssessmentEvidence> {

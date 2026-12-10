@@ -3,8 +3,8 @@ use chrono::Utc;
 use std::{cell::RefCell, rc::Rc};
 
 use gloo::timers::callback::Interval;
-use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use web_sys::{BroadcastChannel, MessageEvent};
+use wasm_bindgen::JsValue;
+use zipeek_browser::events::{TextBroadcast, TextBroadcastSender};
 use yew::UseStateHandle;
 
 use super::{identity::TabId, protocol::TabMessage, registry::PeerRegistry};
@@ -16,31 +16,24 @@ fn now_ms() -> i64 {
     Utc::now().timestamp_millis()
 }
 
-fn broadcast(channel: &BroadcastChannel, message: TabMessage) -> Result<(), JsValue> {
-    channel.post_message(&JsValue::from_str(&message.encode()))
+fn broadcast(channel: &TextBroadcastSender, message: TabMessage) -> Result<(), JsValue> {
+    channel.send(&message.encode())
 }
 
 pub struct TabCoordinator {
-    channel: BroadcastChannel,
+    channel: TextBroadcast,
     id: TabId,
-    _listener: Closure<dyn FnMut(MessageEvent)>,
     _heartbeat: Interval,
 }
 
 impl TabCoordinator {
     pub fn start(other_open: UseStateHandle<bool>) -> Result<Self, JsValue> {
-        let channel = BroadcastChannel::new(CHANNEL)?;
         let id = TabId::new();
         let peers = Rc::new(RefCell::new(PeerRegistry::default()));
         let listener_peers = Rc::clone(&peers);
-        let listener_channel = channel.clone();
         let listener_state = other_open.clone();
-        let listener = Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
-            let Some(message) = event
-                .data()
-                .as_string()
-                .and_then(|value| TabMessage::decode(&value))
-            else {
+        let channel = TextBroadcast::connect_with_sender(CHANNEL, move |text, sender| {
+            let Some(message) = TabMessage::decode(text) else {
                 return;
             };
             if message.sender() == id {
@@ -52,12 +45,11 @@ impl TabCoordinator {
             peers.observe(message, now);
             listener_state.set(peers.has_peers());
             if matches!(message, TabMessage::Hello(_)) {
-                let _ = broadcast(&listener_channel, TabMessage::Alive(id));
+                let _ = broadcast(sender, TabMessage::Alive(id));
             }
-        });
-        channel.set_onmessage(Some(listener.as_ref().unchecked_ref()));
+        })?;
 
-        let heartbeat_channel = channel.clone();
+        let heartbeat_channel = channel.sender();
         let heartbeat_peers = peers;
         let heartbeat_state = other_open;
         let heartbeat = Interval::new(HEARTBEAT_MS, move || {
@@ -66,11 +58,10 @@ impl TabCoordinator {
             heartbeat_state.set(peers.has_peers());
             let _ = broadcast(&heartbeat_channel, TabMessage::Alive(id));
         });
-        let _ = broadcast(&channel, TabMessage::Hello(id));
+        let _ = broadcast(&channel.sender(), TabMessage::Hello(id));
         Ok(Self {
             channel,
             id,
-            _listener: listener,
             _heartbeat: heartbeat,
         })
     }
@@ -78,8 +69,7 @@ impl TabCoordinator {
 
 impl Drop for TabCoordinator {
     fn drop(&mut self) {
-        self.channel.set_onmessage(None);
-        let _ = broadcast(&self.channel, TabMessage::Goodbye(self.id));
-        self.channel.close();
+        self.channel.disconnect_listener();
+        let _ = broadcast(&self.channel.sender(), TabMessage::Goodbye(self.id));
     }
 }

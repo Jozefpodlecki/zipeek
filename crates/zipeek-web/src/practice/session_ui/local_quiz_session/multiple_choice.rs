@@ -1,7 +1,8 @@
 use zipeek_ui::layout::GridStyle;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use super::state::{QuizInteractionAction, QuizInteractionState};
+use super::state::QuizInteractionState;
+use zipeek_exercises::local_quiz::QuizInteractionAction;
 use crate::dictionary::SenseBadges;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::feedback::ExerciseReview;
@@ -25,7 +26,7 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
     let question = &props.question;
     let interaction = props.interaction.clone();
     let on_continue = props.on_continue.clone();
-    let verdict = interaction.selected.and_then(|id| question.grade(id).ok());
+    let verdict = interaction.selected().and_then(|id| question.grade(id).ok());
     let prompt = question.prompt_for(question.answer());
     let hanzi_prompt = matches!(
         props.quiz_format.as_str(),
@@ -44,7 +45,7 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
             <div role="group" aria-label="Choose the correct answer" class={GridStyle::TwoColumns.class()}>
                 {for question.words.iter().map(|word| {
                     let id = word.id;
-                    let is_selected = interaction.selected == Some(id);
+                    let is_selected = interaction.selected() == Some(id);
                     let is_correct_answer = id == question.answer().id;
                     let interaction_for_click = interaction.clone();
                     let on_pick = Callback::from(move |_: MouseEvent| interaction_for_click.dispatch(QuizInteractionAction::Select(id)));

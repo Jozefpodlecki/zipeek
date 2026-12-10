@@ -1,5 +1,7 @@
 # Zipeek — Future Exercise and Game Catalogue
 
+The separate [approved AI Tutor feature](learning-practice/ai-tutor/README.md) has its own [implementation roadmap](learning-practice/ai-tutor/implementation-roadmap.md). It is deferred until curated dictionary, difficulty and foundational UI/UX readiness; it does not replace this exercise catalogue or authorize immediate implementation.
+
 ## 1. Overview
 
 This document proposes 20 additional Mandarin learning activities for Zipeek, expanding coverage across phonetics, Hanzi structure, grammar, vocabulary acquisition, listening comprehension and practical language usage.

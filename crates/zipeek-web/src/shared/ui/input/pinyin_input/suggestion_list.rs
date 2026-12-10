@@ -1,6 +1,6 @@
+use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::input::{ListOption, OptionList, OptionListKind};
-use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SuggestionListProps {
@@ -24,7 +24,7 @@ pub fn suggestion_list(props: &SuggestionListProps) -> Html {
                     <ListOption key={index} id={format!("{}-{index}", props.id)} selected={selected} data={DataAttributes::default().with("data-pinyin-candidate", "")}
                         class={classes!("min-w-0", "rounded-lg", "border", "border-line", "px-1", "py-1.5", "text-sm", "font-medium", "hover:bg-raised", selected.then_some("bg-accent-soft"))}
                         preserve_focus=true on_select={onclick}>
-                        {candidate}
+                        <>{candidate}</>
                     </ListOption>
                 }
             })}

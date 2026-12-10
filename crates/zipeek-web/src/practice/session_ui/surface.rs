@@ -1,35 +1,17 @@
-//! A shared presentation surface for Practice activities.
-//!
-//! Individual exercises own input, scoring and their Yew reducers. This component
-//! owns the consistent responsive card, accessible action instruction and the
-//! spacing around gameplay, feedback and action controls. It deliberately does
-//! not introduce a second session progress indicator or replace CreatureProgress.
 use yew::prelude::*;
+use zipeek_ui::{
+    attributes::DataAttributes,
+    layout::{ActivityFrame, ActivityFrameSize},
+};
 
 use super::instruction::{ExerciseInstruction, InstructionIcon};
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum ExerciseSurfaceSize {
-    #[default]
-    Standard,
-    Wide,
-}
-
-impl ExerciseSurfaceSize {
-    fn width_class(self) -> &'static str {
-        match self {
-            Self::Standard => "max-w-3xl",
-            Self::Wide => "max-w-4xl",
-        }
-    }
-}
 
 #[derive(Properties, PartialEq)]
 pub struct ExerciseSurfaceProps {
     pub icon: InstructionIcon,
     pub instruction: AttrValue,
     #[prop_or_default]
-    pub size: ExerciseSurfaceSize,
+    pub size: ActivityFrameSize,
     #[prop_or_default]
     pub translucent: bool,
     #[prop_or_default]
@@ -40,25 +22,15 @@ pub struct ExerciseSurfaceProps {
 
 #[function_component(ExerciseSurface)]
 pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
+    let heading = if props.instruction.trim().is_empty() {
+        Html::default()
+    } else {
+        html! { <ExerciseInstruction icon={props.icon} text={props.instruction.clone()} /> }
+    };
     html! {
-        <section
-            class={classes!(
-                "mx-auto", "w-full", "min-w-0", "space-y-4", "rounded-2xl", "border",
-                "border-line", "p-4", "sm:p-6",
-                if props.embedded { "border-transparent shadow-none bg-transparent" } else { "shadow-sm" },
-                if props.translucent { "bg-surface/75 backdrop-blur-md" } else if props.embedded { "" } else { "bg-surface" },
-                props.size.width_class(),
-            )}
-            data-practice-exercise-surface=""
-        >
-            {if props.instruction.trim().is_empty() {
-                Html::default()
-            } else {
-                html! {
-                    <ExerciseInstruction icon={props.icon} text={props.instruction.clone()} />
-                }
-            }}
+        <ActivityFrame heading={heading} size={props.size} embedded={props.embedded} translucent={props.translucent}
+            data={DataAttributes::default().with("data-practice-exercise-surface", "")}>
             {for props.children.iter()}
-        </section>
+        </ActivityFrame>
     }
 }

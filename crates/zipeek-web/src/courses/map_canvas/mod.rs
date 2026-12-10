@@ -1,22 +1,22 @@
+use wasm_bindgen::JsCast;
 mod controller;
 mod gesture;
 mod keyboard;
 mod rendering;
 
-use zipeek_ui::button::IconButton;
+use controller::use_map_controller;
 use gesture::{Gesture, set_panning};
 use keyboard::{directional_neighbor, reveal_keyboard_feature};
-use controller::use_map_controller;
 use rendering::project_selection;
+use zipeek_ui::button::IconButton;
 
 use crate::courses::map::WorldMapProps;
-use js_sys::Array;
 use web_sys::FocusOptions;
+use zipeek_browser::events::ElementResizeObserver;
 use zipeek_browser::world_artwork::{ArtworkError, WorldArtwork};
 
 use gloo::events::{EventListener, EventListenerOptions};
-use wasm_bindgen::{JsCast, closure::Closure};
-use web_sys::{Element, HtmlElement, ResizeObserver, WheelEvent};
+use web_sys::{Element, HtmlElement, WheelEvent};
 use yew::prelude::*;
 use yew_icons::IconData;
 
@@ -91,10 +91,9 @@ pub fn world_map_canvas(properties: &WorldMapCanvasProps) -> Html {
                 controller.paint_now();
             }
             let resize_controller = controller.clone();
-            let callback = Closure::wrap(Box::new(move |_: Array, _: ResizeObserver| {
+            let observer = match ElementResizeObserver::new(move || {
                 resize_controller.schedule_paint();
-            }) as Box<dyn FnMut(Array, ResizeObserver)>);
-            let observer = match ResizeObserver::new(callback.as_ref().unchecked_ref()) {
+            }) {
                 Ok(observer) => Some(observer),
                 Err(error) => {
                     log::warn!("Could not observe map viewport: {error:?}");
@@ -106,10 +105,7 @@ pub fn world_map_canvas(properties: &WorldMapCanvasProps) -> Html {
             }
             controller.schedule_paint();
             move || {
-                if let Some(observer) = observer {
-                    observer.disconnect();
-                }
-                drop(callback);
+                drop(observer);
                 controller.cancel_pending();
                 drop(attachment);
             }
@@ -229,7 +225,11 @@ pub fn world_map_canvas(properties: &WorldMapCanvasProps) -> Html {
     let double_click = {
         let controller = controller.clone();
         Callback::from(move |event: MouseEvent| {
-            controller.zoom_at(1.5, f64::from(event.client_x()), f64::from(event.client_y()));
+            controller.zoom_at(
+                1.5,
+                f64::from(event.client_x()),
+                f64::from(event.client_y()),
+            );
         })
     };
     let keyboard = {

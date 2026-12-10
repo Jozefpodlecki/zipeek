@@ -14,7 +14,7 @@ pub fn part_of_speech_badges(props: &PartOfSpeechBadgesProps) -> Html {
     html! {
         <BadgeGroup label="Part of speech">
             {for props.codes.iter().map(|code| html! {
-                <Badge class="capitalize">{code.replace('_', " ")}</Badge>
+                <Badge class="capitalize"><>{code.replace('_', " ")}</></Badge>
             })}
         </BadgeGroup>
     }

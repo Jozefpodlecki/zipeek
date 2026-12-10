@@ -1,6 +1,3 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::Button;
 use super::super::state::{GenerationConfiguration, GenerationTab};
 use super::summary::GenerationSummary;
 use crate::courses::GrammarPatternRow;
@@ -8,6 +5,9 @@ use crate::platform::ai::SentenceComplexity;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::navigation::Segment;
 
 #[derive(Properties, PartialEq)]
 pub struct GenerationReviewProps {
@@ -36,7 +36,7 @@ pub fn generation_review(props: &GenerationReviewProps) -> Html {
                         let onclick = props.on_complexity.reform(move |_: MouseEvent| value);
                         let selected = configuration.complexity == value;
                         let class = classes!("min-h-9", "rounded-lg", "border", "px-3", "text-sm", if selected { classes!("border-accent", "bg-accent-soft") } else { classes!("border-line", "bg-surface") });
-                        html! { <Segment on_select={onclick} selected={selected} class={class}>{label}</Segment> }
+                        html! { <Segment on_select={onclick} selected={selected} class={class}><>{label}</></Segment> }
                     })}
                 </div>
             </fieldset>

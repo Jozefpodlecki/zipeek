@@ -1,8 +1,8 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::mini_games::{Direction, NavigatorState};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 #[derive(Properties, PartialEq)]
 pub struct NavigatorRoundProps {
@@ -52,7 +52,7 @@ pub fn navigator_round(props: &NavigatorRoundProps) -> Html {
                     let on_move = props.on_move.reform(move |_: MouseEvent| direction);
                     html! {
                         <Button key={direction.label()} disabled={props.game.last_wrong_direction == Some(direction)} on_click={on_move} class="min-h-12 rounded-xl border border-line bg-surface font-semibold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" data={DataAttributes::default().with("data-navigator-direction", direction.label())}>
-                            {direction.label()}
+                            <>{direction.label()}</>
                         </Button>
                     }
                 })}

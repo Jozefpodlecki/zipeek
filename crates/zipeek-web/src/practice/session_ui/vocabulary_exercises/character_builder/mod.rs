@@ -7,8 +7,8 @@ use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use zipeek_application::practice::AudioPreference;
-use zipeek_application::practice::CharacterBuilderOptions;
+use zipeek_exercises::character_builder::AudioPreference;
+use zipeek_exercises::character_builder::CharacterBuilderOptions;
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -20,18 +20,16 @@ mod character_bank_tile;
 mod character_slot;
 mod controller;
 mod drag;
-mod reducer;
 mod selected_characters;
 mod state;
 mod timing;
-mod validation;
 
 use character_bank::CharacterBank;
 use controller::{BuilderController, use_builder};
 use selected_characters::SelectedCharacters;
-use state::BuilderPhase;
+use zipeek_exercises::character_builder::BuilderPhase;
 
-use super::{progress::VocabularyRoundResult, vocabulary::concise_prompt_meaning};
+use zipeek_exercises::vocabulary_round::{VocabularyRoundResult, concise_prompt_meaning};
 
 #[derive(Properties, PartialEq)]
 pub struct CharacterBuilderProps {

@@ -30,15 +30,8 @@ pub trait EvidenceSubmissionPort {
         session_id: &str,
         event_ids: Vec<String>,
     ) -> impl Future<Output = Result<BTreeMap<String, String>, Self::Error>>;
-    fn event_evidence(
-        &self,
-        id: &str,
-    ) -> impl Future<Output = Result<Vec<String>, Self::Error>>;
-    fn commit(
-        &self,
-        id: &str,
-        evidence: &str,
-    ) -> impl Future<Output = Result<(), Self::Error>>;
+    fn event_evidence(&self, id: &str) -> impl Future<Output = Result<Vec<String>, Self::Error>>;
+    fn commit(&self, id: &str, evidence: &str) -> impl Future<Output = Result<(), Self::Error>>;
     fn notify_learning_changed(&self);
 }
 
@@ -56,20 +49,27 @@ pub async fn submit_incremental<P: EvidenceSubmissionPort>(
         let end = batch.through;
         let pending = batch.records;
         if !pending.is_empty() {
-            let existing = port.practice_round_evidence(
-                saved.id.as_str(), pending.iter().map(|(id, _)| id.clone()).collect(),
-            ).await?;
+            let existing = port
+                .practice_round_evidence(
+                    saved.id.as_str(),
+                    pending.iter().map(|(id, _)| id.clone()).collect(),
+                )
+                .await?;
+            port.ensure_current()?;
             let mut recovered = false;
             for (id, evidence) in pending {
                 match compare_evidence(existing.get(&id).map(String::as_str), &evidence) {
                     EvidenceMatch::Identical => recovered = true,
-                    EvidenceMatch::Conflicting => return Err(EvidenceSubmissionError::ConflictingEvidence.into()),
+                    EvidenceMatch::Conflicting => {
+                        return Err(EvidenceSubmissionError::ConflictingEvidence.into());
+                    }
                     EvidenceMatch::Missing => {
                         if !port.recording_enabled()? {
                             return Err(EvidenceSubmissionError::RecordingDisabled.into());
                         }
                         port.ensure_current()?;
                         port.commit(&id, &evidence).await?;
+                        port.ensure_current()?;
                         port.notify_learning_changed();
                     }
                 }
@@ -78,6 +78,7 @@ pub async fn submit_incremental<P: EvidenceSubmissionPort>(
                 port.notify_learning_changed();
             }
         }
+        port.ensure_current()?;
         saved.acknowledge_through(end)?;
         port.persist_record(saved)?;
     }
@@ -107,9 +108,12 @@ pub async fn submit_completed<P: EvidenceSubmissionPort>(
         match compare_fixed_evidence(&existing, &evidence) {
             EvidenceMatch::Identical => (),
             EvidenceMatch::Missing => return Err(EvidenceSubmissionError::RecordingDisabled.into()),
-            EvidenceMatch::Conflicting => return Err(EvidenceSubmissionError::ConflictingEvidence.into()),
+            EvidenceMatch::Conflicting => {
+                return Err(EvidenceSubmissionError::ConflictingEvidence.into());
+            }
         }
     }
+    port.ensure_current()?;
     port.notify_learning_changed();
     Ok(CompletionDisposition::Recorded)
 }

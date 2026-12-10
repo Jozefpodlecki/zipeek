@@ -1,13 +1,13 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
 use crate::hanzi::writing::HanziWriting;
 use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::Word;
 use zipeek_hanzi_writing::hanzi_characters;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct WritingWorkspaceProps {
@@ -64,7 +64,7 @@ pub fn writing_workspace(props: &WritingWorkspaceProps) -> Html {
                                             (props.character_index == index).then_some("ring-1"),
                                             (props.character_index == index).then_some("ring-accent"),
                                             (props.character_index != index).then_some("hover:bg-raised"))} on_click={select} data={DataAttributes::default().with("data-write-hanzi-character", "")}>
-                                        {hanzi}
+                                        <>{hanzi}</>
                                     </Button>
                                 }
                             })}

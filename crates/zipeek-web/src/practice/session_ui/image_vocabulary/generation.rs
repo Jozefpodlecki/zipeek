@@ -6,9 +6,9 @@ use zipeek_exercises::image_questions::{
     ImageQuestion, ImageQuestionMode, candidates_from_dictionary, prepare,
 };
 
-use zipeek_services::image_generation;
 use crate::shared::randomness::random_seed;
 use zipeek_ai_protocol::image_scene;
+use zipeek_services::image_generation;
 
 pub struct GeneratedQuestion {
     pub question: ImageQuestion,
@@ -44,7 +44,9 @@ pub async fn generate(
     let (sentence, prompt) =
         image_scene::validate_scene(&question, &raw).map_err(|error| error.to_string())?;
     progress("Generating image from the scene", 0);
-    let image_url = image_generation::generate(image, api_url, &prompt).await?;
+    let image_url = image_generation::generate(image, api_url, &prompt)
+        .await
+        .map_err(|error| error.to_string())?;
     Ok(GeneratedQuestion {
         question,
         sentence,

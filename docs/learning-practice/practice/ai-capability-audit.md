@@ -1,4 +1,6 @@
 # Practice AI capability audit
+
+For future adaptive learning, see [AI Tutor activity contracts](../ai-tutor/activity-contracts.md). This audit describes existing Practice; it does not certify Tutor-compatible hosting, multimodal support or assistance-aware assessment.
 Source-level review of the production Practice catalog and debug simulator, not a model-quality or browser acceptance report. The AI badges now describe required external services rather than hypothetical future features.
 
 | Exercise ID | Content source | Answer assessment |

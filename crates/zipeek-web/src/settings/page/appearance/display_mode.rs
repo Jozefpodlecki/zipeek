@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 use crate::appearance::{use_theme, use_theme_commands};
 
@@ -36,7 +36,7 @@ pub fn display_mode() -> Html {
             );
             html! {
                 <Button key={name} pressed={is_selected.to_string()} class={button_classes} on_click={onclick}>
-                    {name}
+                    <>{name}</>
                 </Button>
             }
         });

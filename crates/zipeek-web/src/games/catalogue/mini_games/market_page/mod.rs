@@ -2,14 +2,14 @@ use zipeek_ui::layout::{GridStyle, PageHeader};
 use zipeek_ui::typography::Typography;
 mod components;
 mod state;
-use zipeek_ui::progress::LinearProgress;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
 use components::{MarketPricePrompt, MarketSetup};
 use state::{MarketController, PageAction};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::progress::LinearProgress;
 
 use yew::prelude::*;
 use yew_icons::IconData;
@@ -173,7 +173,7 @@ pub fn market_page() -> Html {
                                         } else {
                                             "min-h-20 rounded-xl border border-line bg-raised px-3 text-2xl font-bold hover:border-accent disabled:opacity-40"
                                         }} data={DataAttributes::default().with("data-market-choice", index.to_string())}>
-                                        {choice.clone()}
+                                        <>{choice.clone()}</>
                                     </Button>
                                 }
                             })}

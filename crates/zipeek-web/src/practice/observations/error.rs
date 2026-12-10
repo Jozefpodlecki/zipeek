@@ -113,3 +113,9 @@ impl Error for ObservationFailure {
         Some(self.0.as_ref())
     }
 }
+
+impl From<PracticeObservationError> for ObservationFailure {
+    fn from(error: PracticeObservationError) -> Self {
+        Self::new(ObservationStorageError::from(error))
+    }
+}

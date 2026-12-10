@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
 
 use super::super::answer_review::VocabularyMeanings;
-use super::super::mosaic::MosaicTile;
+use zipeek_exercises::word_mosaics::MosaicTile;
 use crate::dictionary::PartOfSpeechBadges;
 use crate::speech::ListenButton;
 

@@ -1,9 +1,9 @@
-use zipeek_ui::input::{OptionItem, OptionList};
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::dictionary::filter_catalogue::{FilterChoice, FilterChoices};
 use std::rc::Rc;
 use yew::prelude::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::{OptionItem, OptionList};
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseFilterSuggestionsProps {
@@ -48,7 +48,7 @@ pub fn browse_filter_suggestions(props: &BrowseFilterSuggestionsProps) -> Html {
                                 "hover:bg-accent-soft",
                                 selected.then_some("bg-accent-soft"),
                             )} on_click={on_choose} data={DataAttributes::default().with("data-action", "choose-browse-filter")}>
-                            {choice.label()}
+                            <>{choice.label()}</>
                         </Button>
                     </OptionItem>
                 }

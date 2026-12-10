@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::ClassifierState;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct ClassifierRoundProps {
@@ -28,7 +28,7 @@ pub fn classifier_round(props: &ClassifierRoundProps) -> Html {
                     let on_answer = props.on_answer.reform(move |_: MouseEvent| index);
                     html! {
                         <Button key={index} disabled={props.game.last_wrong_choice == Some(index)} on_click={on_answer} class="min-h-20 rounded-xl border border-line bg-surface text-3xl font-bold hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" data={DataAttributes::default().with("data-classifier-choice", index.to_string())}>
-                            {*choice}
+                            <>{*choice}</>
                         </Button>
                     }
                 })}

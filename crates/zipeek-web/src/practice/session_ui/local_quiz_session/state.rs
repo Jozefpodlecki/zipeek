@@ -1,92 +1,22 @@
-use std::collections::BTreeMap;
-use std::{collections::BTreeSet, rc::Rc};
-use yew::prelude::*;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum LocalQuizMode {
-    Matching,
-    MultipleChoice,
-}
+use std::{ops::Deref, rc::Rc};
+use yew::Reducible;
+use zipeek_exercises::local_quiz::{QuizInteraction, QuizInteractionAction};
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct QuizInteractionState {
-    pub(super) selected: Option<i32>,
-    pub(super) selected_right: Option<i32>,
-    pub(super) matched: BTreeSet<i32>,
-    pub(super) last_matched: Option<i32>,
-    pub(super) wrong_attempts: u32,
-    pub(super) item_mistakes: BTreeMap<i32, u16>,
-    pub(super) pairing_error: Option<String>,
-    pub(super) last_incorrect: Option<(i32, i32)>,
-}
+pub struct QuizInteractionState(QuizInteraction);
 
-pub enum QuizInteractionAction {
-    Reset,
-    Select(i32),
-    PickPrompt(i32),
-    PickAnswer(i32),
-    PairCorrect(i32),
-    PairAlreadyMatched,
-    PairIncorrect(i32, i32),
-    PairError(String),
-    ClearIncorrect,
+impl Deref for QuizInteractionState {
+    type Target = QuizInteraction;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
 }
 
 impl Reducible for QuizInteractionState {
     type Action = QuizInteractionAction;
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        let mut next = (*self).clone();
-        match action {
-            QuizInteractionAction::Reset => next = Self::default(),
-            QuizInteractionAction::Select(id) => next.selected = Some(id),
-            QuizInteractionAction::PickPrompt(id) => {
-                if !next.matched.contains(&id) {
-                    next.selected = Some(id);
-                    next.selected_right = None;
-                    next.pairing_error = None;
-                    next.last_incorrect = None;
-                }
-            }
-            QuizInteractionAction::PickAnswer(id) => {
-                if !next.matched.contains(&id) {
-                    next.selected_right = Some(id);
-                    next.selected = None;
-                    next.pairing_error = None;
-                    next.last_incorrect = None;
-                }
-            }
-            QuizInteractionAction::PairCorrect(id) => {
-                next.matched.insert(id);
-                next.last_matched = Some(id);
-                next.selected = None;
-                next.selected_right = None;
-                next.pairing_error = None;
-                next.last_incorrect = None;
-            }
-            QuizInteractionAction::PairAlreadyMatched => {
-                next.selected = None;
-                next.selected_right = None;
-                next.pairing_error = Some("This pair has already been matched.".to_owned());
-            }
-            QuizInteractionAction::PairIncorrect(left, right) => {
-                for id in [left, right] {
-                    let count = next.item_mistakes.entry(id).or_default();
-                    *count = count.saturating_add(1);
-                }
-                next.selected = None;
-                next.selected_right = None;
-                next.wrong_attempts = next.wrong_attempts.saturating_add(1);
-                next.pairing_error = Some("Not a match. Try another pair.".to_owned());
-                next.last_incorrect = Some((left, right));
-            }
-            QuizInteractionAction::PairError(error) => {
-                next.selected = None;
-                next.selected_right = None;
-                next.pairing_error = Some(error);
-            }
-            QuizInteractionAction::ClearIncorrect => next.last_incorrect = None,
-        }
-        Rc::new(next)
+        Rc::new(Self(self.0.transition(action)))
     }
 }

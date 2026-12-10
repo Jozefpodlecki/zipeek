@@ -11,6 +11,7 @@ Understand ownership before implementing a feature. The crate register is the pl
 - [Browser database](modules/browser-db.md)
 - [Browser speech](modules/browser-speech.md)
 - [Practice session storage](modules/practice-session-storage.md)
+- [AI Tutor future architecture and implementation gates](../learning-practice/ai-tutor/implementation-roadmap.md)
 - [Native services](modules/tauri-managed-services.md)
 - [Simulator orchestration](modules/simulator-orchestration.md)
 

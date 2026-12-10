@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use zipeek_core::Word;
 
-use super::vocabulary::meaning;
+use crate::vocabulary_round::meaning;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MosaicTile {

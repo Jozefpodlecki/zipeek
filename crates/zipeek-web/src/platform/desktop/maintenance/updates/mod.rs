@@ -1,10 +1,10 @@
-use zipeek_ui::layout::{GridStyle, FlowStyle};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_is_desktop;
 use zipeek_browser::clipboard::copy_hanzi;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::layout::{FlowStyle, GridStyle};
+use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -101,10 +101,10 @@ pub fn app_update_settings() -> Html {
                 if let Some(error) = &update.error { <div role="alert" class="space-y-1 border-t border-line pt-3"><div class="flex items-center justify-between gap-2"><p class="text-xs font-semibold">{"Technical details"}</p><Button title="Copy diagnostics" label="Copy diagnostics" on_click={on_copy.clone()} class="grid size-8 place-items-center rounded-md border border-line hover:bg-surface"><Icon data={IconData::LUCIDE_COPY} width="16px"/></Button></div><p class="break-words text-xs text-muted">{error}</p> if let Some(server) = &update.server_origin { <p class="break-all text-xs text-muted">{format!("Server: {server}")}</p> } if let Some(code) = update.http_status { <p class={Typography::Caption.class()}>{format!("HTTP status: {code}")}</p> }</div> }
                 <div class={FlowStyle::WrappingRow.class()}>
                     if update.version.is_some() && (update.phase == UpdatePhase::Available || update.phase == UpdatePhase::Failed && !update.ready && matches!(update.failure_stage, Some(UpdateFailureStage::Download | UpdateFailureStage::Verification))) {
-                        <Button class={BUTTON} on_click={on_download} disabled={busy} data={DataAttributes::default().with("data-update-download", "")}>{if update.phase == UpdatePhase::Failed {"Retry download"} else {"Download update"}}</Button>
+                        <Button class={BUTTON} on_click={on_download} disabled={busy} data={DataAttributes::default().with("data-update-download", "")}><>{if update.phase == UpdatePhase::Failed {"Retry download"} else {"Download update"}}</></Button>
                     }
                     if update.phase == UpdatePhase::Ready || update.phase == UpdatePhase::Failed && update.ready {
-                        <Button class={BUTTON} on_click={on_install} disabled={busy} data={DataAttributes::default().with("data-update-install", "")}>{if update.phase == UpdatePhase::Failed && matches!(update.failure_stage, Some(UpdateFailureStage::Preparation | UpdateFailureStage::Installation)) {"Retry installation"} else {"Install & restart"}}</Button>
+                        <Button class={BUTTON} on_click={on_install} disabled={busy} data={DataAttributes::default().with("data-update-install", "")}><>{if update.phase == UpdatePhase::Failed && matches!(update.failure_stage, Some(UpdateFailureStage::Preparation | UpdateFailureStage::Installation)) {"Retry installation"} else {"Install & restart"}}</></Button>
                     }
                 </div>
                 if update.phase == UpdatePhase::Ready {

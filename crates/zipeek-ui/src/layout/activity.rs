@@ -1,0 +1,51 @@
+use yew::prelude::*;
+
+use crate::attributes::DataAttributes;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ActivityFrameSize {
+    #[default]
+    Standard,
+    Wide,
+}
+
+impl ActivityFrameSize {
+    const fn width_class(self) -> &'static str {
+        match self {
+            Self::Standard => "max-w-3xl",
+            Self::Wide => "max-w-4xl",
+        }
+    }
+}
+
+#[derive(Properties, PartialEq)]
+pub struct ActivityFrameProps {
+    #[prop_or_default]
+    pub heading: Html,
+    #[prop_or_default]
+    pub size: ActivityFrameSize,
+    #[prop_or_default]
+    pub translucent: bool,
+    #[prop_or_default]
+    pub embedded: bool,
+    #[prop_or_default]
+    pub data: DataAttributes,
+    #[prop_or_default]
+    pub children: Children,
+}
+
+#[function_component(ActivityFrame)]
+pub fn activity_frame(props: &ActivityFrameProps) -> Html {
+    props.data.apply(html! {
+        <section class={classes!(
+            "mx-auto", "w-full", "min-w-0", "space-y-4", "rounded-2xl", "border",
+            "border-line", "p-4", "sm:p-6",
+            if props.embedded { "border-transparent shadow-none bg-transparent" } else { "shadow-sm" },
+            if props.translucent { "bg-surface/75 backdrop-blur-md" } else if props.embedded { "" } else { "bg-surface" },
+            props.size.width_class(),
+        )}>
+            {props.heading.clone()}
+            {for props.children.iter()}
+        </section>
+    })
+}

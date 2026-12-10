@@ -1,13 +1,13 @@
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
 use crate::settings::use_preferences_service;
-use zipeek_application::preferences::EvidenceSubmission;
-use zipeek_ui::input::ConfigRangeField;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_application::preferences::EvidenceSubmission;
 use zipeek_pedagogy::RecognitionPolicy;
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
 use zipeek_ui::config::{
     CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ConfigLayout, ConfigOptionGroup, ConfigSection,
 };
+use zipeek_ui::input::ConfigRangeField;
 
 use zipeek_application::preferences::HanziAnimationSpeed;
 
@@ -145,7 +145,7 @@ pub fn progression_settings() -> Html {
                         {for [(0_u8, "Strict (0)"), (1, "1 mistake"), (2, "2 mistakes")].into_iter().map(|(value, label)| {
                             let set_tolerance = set_tolerance.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_tolerance.emit(value));
-                            html! { <Button key={value} pressed={(*tolerance == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</Button> }
+                            html! { <Button key={value} pressed={(*tolerance == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}><>{label}</></Button> }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>
@@ -156,7 +156,7 @@ pub fn progression_settings() -> Html {
                         {for [(EvidenceSubmission::OnCompletion, "On session completion"), (EvidenceSubmission::Incremental, "After each round")].into_iter().map(|(value, label)| {
                             let set_submission = set_submission.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_submission.emit(value));
-                            html! { <Button pressed={(*submission == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</Button> }
+                            html! { <Button pressed={(*submission == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}><>{label}</></Button> }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>
@@ -195,7 +195,7 @@ pub fn progression_settings() -> Html {
                         {for HanziAnimationSpeed::ALL.into_iter().map(|(value, label)| {
                             let set_speed = set_speed.clone();
                             let onclick = Callback::from(move |_: MouseEvent| set_speed.emit(value));
-                            html! { <Button key={value.key()} pressed={(*speed == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}>{label}</Button> }
+                            html! { <Button key={value.key()} pressed={(*speed == value).to_string()} on_click={onclick} class={classes!(CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, "text-sm")}><>{label}</></Button> }
                         })}
                     </ConfigOptionGroup>
                 </ConfigSection>

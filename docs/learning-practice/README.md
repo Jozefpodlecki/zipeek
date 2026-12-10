@@ -5,6 +5,7 @@ Use the learner-facing overview first; the detailed domain contracts explain set
 ## Start here
 
 - [Practice overview](practice/practice-overview.md)
+- [AI Tutor — approved future feature](ai-tutor/README.md) (implementation deferred)
 - [Practice session builder](practice/practice-session-builder.md)
 - [Learning evidence](practice/learning-evidence.md)
 - [Courses world](courses/unified-world.md)

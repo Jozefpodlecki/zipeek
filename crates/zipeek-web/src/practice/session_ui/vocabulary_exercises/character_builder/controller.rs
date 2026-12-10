@@ -2,19 +2,15 @@ use super::drag::use_pointer_drag;
 use crate::platform::browser::use_browser_document;
 use zipeek_pedagogy::learning::LearningItem;
 
-use super::super::{character::builder_bank, progress::VocabularyRoundResult};
+use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase, builder_bank};
 use super::{
     CharacterBuilderProps,
     drag::PointerDrag,
-    reducer::BuilderAction,
-    state::{BuilderPhase, BuilderState},
+    state::BuilderState,
     timing::ClickSuppression,
 };
 use crate::platform::performance_clock::use_performance_clock;
-use zipeek_application::practice::AnswerPolicy;
-use zipeek_pedagogy::learning::assessment::AssessmentCapability;
-use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
-use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
+use zipeek_exercises::answer_policy::AnswerPolicy;
 use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
@@ -188,30 +184,8 @@ pub fn use_builder(props: &CharacterBuilderProps) -> BuilderController {
             }
             state.dispatch(BuilderAction::Continue);
             let on_completed = on_completed.clone();
-            let result = match state.phase {
-                BuilderPhase::Reviewed { correct } => VocabularyRoundResult {
-                    correct,
-                    attempts: state.attempts,
-                    mistakes: state.mistakes,
-                    item_evidence: vec![AssessmentEvidence {
-                        item: Some(learning_item.clone()),
-                        recognition_validated: false,
-                        capability: AssessmentCapability::CharacterSequenceConstruction,
-                        target: target.clone(),
-                        verdict: if !correct {
-                            ExerciseVerdict::Incorrect
-                        } else if state.mistakes == 0 {
-                            ExerciseVerdict::Correct
-                        } else {
-                            ExerciseVerdict::PartiallyCorrect
-                        },
-                        attempts: state.attempts.clamp(1, u16::MAX as u32) as u16,
-                        mistakes: state.mistakes.min(u16::MAX as u32) as u16,
-                        hints: 0,
-                        assisted: false,
-                    }],
-                },
-                _ => return,
+            let Some(result) = state.round_result(learning_item.clone(), target.clone()) else {
+                return;
             };
             *pending_advance.borrow_mut() = Some(Timeout::new(180, move || {
                 on_completed.emit(result);

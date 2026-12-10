@@ -25,6 +25,8 @@ JavaScript is a foreign-function boundary, not a second application implementati
 
 For example, use an inline JavaScript bridge only to perform dynamic `import(url)` when direct Rust bindings cannot express it. Rust then resolves the pinned vendor export, configures its arguments, and owns the returned opaque object. The application should not introduce `chart_bridge.js` whose only job is to re-export another JavaScript loader.
 
+For element resize observation, use `zipeek-browser::events::ElementResizeObserver` (`element-resize` capability). The handle owns the callback and disconnects on drop; feature code retains target selection, measurement, logging/fallback and repaint policy. The Courses map, ambient Hanzi and Write Hanzi use this shared resource owner.
+
 This is an ownership guideline, not a requirement to wrap every primitive in a newtype. Introduce opaque wrappers when they model meaningful identity, lifetime or invariants; avoid decorative abstraction.
 
 ## Deliberate JavaScript exceptions
@@ -80,3 +82,7 @@ open DevTools window, prevent inspection, or protect secrets. It can pause the
 main thread during legitimate debugging, including when asynchronous operations
 hold locks; it must not be used as an authorization or storage-safety boundary.
 No persistence, storage reset, network, or worker behavior is added by this task.
+
+### Cross-tab text transport ownership
+
+Both learning-change and active-tab channels use `zipeek-browser::events::TextBroadcast`. The reply-capable constructor passes a sender to message callbacks; explicit listener disconnection allows the active-tab adapter to send its final Goodbye message before channel closure. Protocol strings, heartbeat and peer expiry, local notification suppression and warning decisions remain with the owning feature.

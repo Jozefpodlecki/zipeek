@@ -1,6 +1,9 @@
 use serde::Deserialize;
 use thiserror::Error;
 
+const MAX_DATABASE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_DOWNLOAD_BYTES: u64 = 128 * 1024 * 1024;
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct DictionaryManifest {
     pub engine: String,
@@ -65,8 +68,8 @@ impl DictionaryManifest {
         let compressed_name = format!("{}.gz", original.path);
         for file in &self.files {
             if file.size_bytes == 0
-                || (file.path == original.path && file.size_bytes > 256 * 1024 * 1024)
-                || (file.path == compressed_name && file.size_bytes > 128 * 1024 * 1024)
+                || (file.path == original.path && file.size_bytes > MAX_DATABASE_BYTES)
+                || (file.path == compressed_name && file.size_bytes > MAX_DOWNLOAD_BYTES)
             {
                 return Err(DictionaryManifestError::InvalidSize(file.path.clone()));
             }
