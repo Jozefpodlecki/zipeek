@@ -1,5 +1,5 @@
 use zipeek_ai_protocol::saved_sentence_exercises::{
-    TransformationPreparation, TransformationRequest, parse_transformation, prepare_translation,
+    TransformationPreparation, TransformationRequest, parse_transformation,
     transformation_json_schema, transformation_messages,
 };
 use zipeek_db::sentence_bank::SentenceRecord;
@@ -9,30 +9,8 @@ use zipeek_application::practice::GrammarSelection;
 
 use super::super::GeneratedInstance;
 use zipeek_application::practice::GenerationTrace;
-use super::translation::configured_translation_direction;
 
 const MAX_TRANSFORMATION_ATTEMPTS: usize = 4;
-
-pub fn translation(
-    records: &[SentenceRecord],
-    seed: u64,
-    selected: &str,
-    ordinal: usize,
-) -> Result<GeneratedInstance, String> {
-    let direction = configured_translation_direction(selected, ordinal)?;
-    if records.is_empty() {
-        return Err("No saved sentences".to_owned());
-    }
-    let start = (seed % records.len() as u64) as usize;
-    for offset in 0..records.len() {
-        let record = &records[(start + offset) % records.len()];
-        let material = record.material().map_err(|error| error.to_string())?;
-        if let Ok(sentence) = prepare_translation(material.content(), direction) {
-            return Ok(GeneratedInstance::SentenceTranslation { sentence });
-        }
-    }
-    Err("No saved sentence fits this translation direction and word-bank limits".to_owned())
-}
 
 pub async fn transformation(
     records: &[SentenceRecord],

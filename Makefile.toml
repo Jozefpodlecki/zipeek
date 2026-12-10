@@ -3,6 +3,10 @@ default_to_workspace = false
 skip_core_tasks = true
 
 [env]
+CARGO_BUILD_TARGET = "${CARGO_MAKE_RUST_TARGET_TRIPLE}"
+DUCKDB_LIB_DIR = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/${CARGO_MAKE_RUST_TARGET_TRIPLE}/duckdb", condition = { platforms = ["linux", "windows"] } }
+PATH = { value = "${DUCKDB_LIB_DIR};${PATH}", condition = { platforms = ["windows"] } }
+LD_LIBRARY_PATH = { value = "${DUCKDB_LIB_DIR}:${LD_LIBRARY_PATH}", condition = { platforms = ["linux"] } }
 ZIPEEK_REFINEMENT_WORKSPACE = { value = "target/dictionary-refinement-reconciled", condition = { env_not_set = ["ZIPEEK_REFINEMENT_WORKSPACE"] } }
 ZIPEEK_REFINEMENT_UPGRADE_OUTPUT = { value = "target/dictionary-refinement-reconciled-upgraded", condition = { env_not_set = ["ZIPEEK_REFINEMENT_UPGRADE_OUTPUT"] } }
 
@@ -16,10 +20,6 @@ ZIPEEK_CLASSIFIER_OUTPUT = { value = "target/dictionary-classifiers-candidate", 
 description = "List the explicit database and development tasks"
 command = "cargo"
 args = ["make", "--list-all-steps"]
-
-# [env]
-# DUCKDB_LIB_DIR = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb", condition = { platforms = ["windows"] } }
-# PATH = { value = "${CARGO_MAKE_WORKING_DIRECTORY}/target/native/duckdb;${PATH}", condition = { platforms = ["windows"] } }
 
 [tasks.prepare-native-duckdb]
 description = "Prepare pinned native DuckDB libraries through the independent Rust CLI"
@@ -266,29 +266,43 @@ args = ["build", "--release", "--locked", "-p", "zipeek-ai-server", "-p", "zipee
 [tasks.release-cli-build]
 description = "Explicitly rebuild the release CLI before verified packaging"
 command = "cargo"
-args = ["build", "--release", "--locked", "-p", "zipeek-cli"]
+args = [
+    "build",
+    "--release",
+    "--locked",
+    "--target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}",
+    "-p", "zipeek-cli"
+]
 
 [tasks.desktop-sidecars-release]
-description = "Rebuild release services and CLI, then stage installer sidecars"
- dependencies = ["prepare-native-duckdb", "desktop-servers-build-release", "release-cli-build"]
- command = "target/release/zipeek-cli.exe"
- args = ["desktop-sidecars", "--release"]
+dependencies = [
+    "prepare-native-duckdb",
+    "desktop-servers-build-release",
+    "release-cli-build"
+]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["desktop-sidecars", "--release"]
 
 [tasks.desktop-sidecars-release.linux]
-command = "target/release/zipeek-cli"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.desktop-dev]
-description = "Stage already built sidecars and launch Tauri desktop development"
-dependencies = ["prepare-certificates", "desktop-sidecars", "pedagogy-worker", "docs"]
+dependencies = [
+    "prepare-certificates",
+    "release-cli-build",
+    "desktop-sidecars",
+    "pedagogy-worker",
+    "docs"
+]
 cwd = "crates/zipeek-app"
 command = "cargo"
-args = ["tauri", "dev"]
+args = ["tauri", "dev", "--target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}"]
 
 [tasks.desktop-resources-linux]
 description = "Stage native dictionary and DuckDB runtime for Linux host development without inference binaries"
 condition = { platforms = ["linux"] }
 dependencies = ["prepare-native-duckdb", "release-cli-build"]
-command = "target/release/zipeek-cli"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 args = ["desktop-sidecars", "--resources-only"]
 
 [tasks.desktop-dev-linux-host]

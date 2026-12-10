@@ -1,3 +1,23 @@
 {
-    "$schema": "https://schema.tauri.app/config/2"
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeDevCommand": {
+      "script": "./target/x86_64-unknown-linux-gnu/release/zipeek-cli desktop-frontend --serve",
+      "cwd": "../..",
+      "wait": false
+    },
+    "beforeBuildCommand": {
+      "script": "./target/x86_64-unknown-linux-gnu/release/zipeek-cli desktop-frontend --release",
+      "cwd": "../.."
+    }
+  },
+  "bundle": {
+    "resources": {
+      "binaries/libduckdb.so": "libduckdb.so"
+    },
+    "targets": [
+      "deb",
+      "appimage"
+    ]
+  }
 }

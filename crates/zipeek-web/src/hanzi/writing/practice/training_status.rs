@@ -1,6 +1,5 @@
+use zipeek_hanzi_writing::practice::{AttemptFeedback, StrokeStudy};
 use zipeek_ui::typography::Typography;
-use super::controller::AttemptFeedback;
-use super::stroke_loading::StrokeStudy;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]

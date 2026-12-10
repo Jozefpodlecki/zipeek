@@ -1,9 +1,9 @@
-use zipeek_application::speech::Clip;
+use zipeek_application::speech::{Clip, PronunciationRetry, PronunciationSource};
 use std::cell::{Cell, RefCell};
 
 use futures::{channel::oneshot, future::AbortHandle};
 
-use super::{SpeechError, pronunciation::PronunciationSource};
+use super::SpeechError;
 use zipeek_application::notifications::SpeechNotification;
 use zipeek_application::notifications::SpeechNotifications;
 
@@ -18,8 +18,7 @@ impl PlaybackTicket {
 
 #[derive(Default)]
 pub struct SpeechState {
-    pub(super) retry_after_ms: Cell<f64>,
-    pub(super) recorded_retry_after_ms: Cell<f64>,
+    pub(super) pronunciation_retry: Cell<PronunciationRetry>,
     pub(super) source: Cell<Option<PronunciationSource>>,
     pub(super) recording_ranges: RefCell<Vec<Clip>>,
     request_id: Cell<PlaybackTicket>,

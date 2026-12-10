@@ -1,10 +1,84 @@
-# R818 WIP: workspace architecture and compilation recovery
+# R818 WIP: Linux desktop foundations and WSL host development
 
-Archive: `zipeek-R818-WIP-workspace-architecture-20261209-185159.zip`.
+Archive: `zipeek-R818-WIP-linux-desktop-foundations-20261209-211224.zip`.
 
-Baseline: supplied R818 WIP AI Tutor specification and vocabulary exercise engines, including staged user changes. Execution profile: toolchain-enabled Codex, restricted by the current request to compilation and existing basic E2E. This is a WIP source handoff, not an accepted release.
+Baseline: `zipeek-R818-WIP-process-containment-linux-audit-20261209-205610.zip`. Execution profile: limited-toolchain source session. Continue the approved Linux port; no AI Tutor implementation, new tests, external dependency upgrades, generated assets or database-schema changes.
 
-## Implemented ownership changes
+## Changes
+
+- Native host AI model discovery and image protocol dependencies disable server default inference features. Standalone inference binaries retain their existing CUDA defaults. This removes those two unnecessary host feature edges, not proof of a CUDA-free resolved dependency graph. Normal imports used for the existing GGUF validation call.
+- Native CLI DuckDB v2.0.0 preparation and signed FTS acquisition select Windows or GNU Linux x86_64/aarch64 artifacts, with existing download limits, archive entry validation and cache hashes. Linux generator execution gets the shared-library loader path. Direct desktop resource staging rechecks the FTS platform/version origin and cached digest. Actual library archive retrieval, linking and extension LOAD remain unverified. No pinned engine or storage contract change.
+- Tauri common configuration separates Windows and Linux hooks, runtime resources and targets. Static recursive JSON merge confirms the Windows effective configuration is byte-value equivalent to the previous configuration. Linux config declares candidate deb/AppImage bundles and a private relative loader path; debug also searches the default prepared library directory. Actual ELF/package layout must be verified. Unix executable staging corrects modes even when content matches. Linux cargo-make overrides use extensionless CLI paths; the machine-specific Windows model environment default is removed in favor of existing settings/model discovery or explicit environment selection.
+- Added explicit Linux-only development tasks `desktop-resources-linux` and `desktop-dev-linux-host`, with `desktop-sidecars --resources-only` and `tauri.linux-host-only.conf.json`. They stage the existing verified dictionary and platform resources without requiring all three inference executables. The override excludes externalBin entries and disables bundling; this is an opt-in development profile, not a new accepted distribution or restriction on existing service controls. Normal full sidecar builds remain unchanged.
+- Updated the Linux/WSL setup, command catalogue, native database/service contracts, ownership register, regeneration and handoff docs, local development, CI target status and current backlog. Use the Linux filesystem checkout, explicit DUCKDB_LIB_DIR/LD_LIBRARY_PATH and local certificate trust instructions. README and AGENTS unchanged.
+
+## Verification and limitations
+
+22 existing files changed (6 Rust source files, 11 Markdown files including this handoff), 1 added config file, no removed paths. Static TOML and JSON parsing, effective Windows JSON merge equivalence, Linux/host-only configuration merge, task declaration checks, 7 new relative Docs link targets and source archive integrity/byte equality checks performed. No Cargo, rustc, Rustfmt or cargo-make execution, dependency resolution, download of native artifacts, tests, E2E, generated Docs, native unpack, Linux GUI, bundle or process-death verification. No claim of Linux build or installed runtime success.
+
+The prior approved process-wrap 11.1.0 dependency still requires Cargo.lock resolution. Resolve it without unrelated dependency upgrades before locked commands (e.g. `cargo check -p zipeek-cli` without `--locked`, then inspect the lockfile diff). Follow `docs/build-deployment/linux-desktop.md` for the host-only development sequence. A full workspace or normal full service build still invokes inference packages with CUDA requirements. Verify CPU host dependency closure and actual Linux FTS/loader/GUI behavior before expanding to standalone CPU/GPU service profiles, eSpeak resolution, CI, packaging and WebKitGTK acceptance. Linux abrupt parent death still only guarantees direct-child signalling, not complete descendant cleanup. Prior Codex baseline checks do not verify this or any intervening source-only checkpoint.
+
+## Inherited checkpoint
+
+# R818 WIP: Managed process containment and Linux desktop audit
+
+Archive: `zipeek-R818-WIP-process-containment-linux-audit-20261209-205610.zip`.
+
+Baseline: `zipeek-R818-WIP-practice-storage-pronunciation-20261209-204345.zip`. Execution profile: limited-toolchain source session. Approved new dependency: process-wrap exactly 11.1.0 (native sidecars only). No other dependency upgrades, new tests, AI Tutor implementation or data contract changes.
+
+## Changes
+
+- Native sidecar launcher/registry now use a private contained child wrapper. Windows uses no-console creation flags, JobObject and KillOnDrop; the upstream suspended-spawn assignment is not atomic with host death. Unix uses a separate process group; Linux additionally uses SIGKILL parent-thread death propagation on a dedicated lifetime thread per child (not a retiring Tokio worker). Explicit stop uses nonblocking group/job termination and the existing bounded reap logic. Abrupt Linux parent death guarantees neither full descendant cleanup nor cleanup of independently detached processes. The existing Windows recovery path is distinct from new Job Object containment. External listeners remain unowned. Existing shutdown test setup adapted to the new wrapper; no new test cases.
+- Added the Linux desktop porting plan, including platform hooks, executable staging, DuckDB/FTS, CUDA feature isolation, eSpeak, native dependencies, WebKitGTK capabilities, CI, distribution packaging and updater acceptance. This is an audit and plan, not a completed Linux port. Updated service ownership, navigation, credits and current state. README/badges and AGENTS unchanged.
+
+## Verification and receiving-agent gates
+
+The manifest pins process-wrap 11.1.0 based on upstream documented API. Cargo/rustc/Rustfmt/cargo-make are unavailable, and registry artifact retrieval was unavailable. Cargo.lock remains unchanged and MUST be resolved by Cargo before a locked build; do not invent checksums or upgrade unrelated dependencies. Inspect the resolved feature graph and package licence notices. No compilation, formatting, dependency resolution, new or existing test execution, E2E, native unpack or Docs regeneration performed. Static archive integrity and source equality are delivery checks only. Compile Windows and Linux native configurations after dependency resolution; verify sidecar stop/restart, externally owned listeners and forced host death, including descendant behavior. Whole-tree Linux abrupt cleanup remains an open design/acceptance question. Previous Codex checks do not verify this or intervening source-only checkpoints. See the inherited handoff below for prior verification debt.
+
+## Inherited checkpoint
+
+# R818 WIP: Practice storage and pronunciation policy
+
+Archive: `zipeek-R818-WIP-practice-storage-pronunciation-20261209-204345.zip`.
+
+Baseline: `zipeek-R818-WIP-portable-activity-runtimes-20261209-194108.zip` (2,997 source files). Execution profile: limited-toolchain source-refactoring session, continuing approved ownership work. AI Tutor remains deferred. No dependency, feature, schema, serialized record, generated asset or test changes.
+
+## Current changes
+
+- Application `SessionInventoryPort` owns inventory enumeration sequencing, existing prefix selection, record decoding, missing-record/changed-key rejection and recovery ordering. The web adapter captures a complete browser key inventory and provides typed reads. `SessionStoragePort` owns create admission (including duplicate identity rejection), successor merge/write, completed removal, expected-progress discard and explicit invalid-record cleanup with final validity recheck. These use the existing repository lock; browser generation checks, codec invocation for writes/loads, concrete storage and notifications remain in the adapter. No automatic pruning or new persistence semantics. The shared inventory predicates now drive setup and progress reset; desktop installation retains its distinct invalid-or-completed-record block. This does not establish global admission across games or independent future Tutor sessions, nor cross-store crash atomicity.
+- Application `speech/pronunciation.rs` owns `PronunciationRequest`, `PronunciationSource`, `PronunciationPlan` and `PronunciationRetry`. Preserve blank/128-character validation, selected language/reading, existing ordered provider fallback, Mandarin-only local/recorded candidates, 30-second recorded and 60-second local failure cooldown, local-success reset and source labels. Web supplies preferences, availability and monotonic time; it retains actual media preparation, waveform decoding, cache invalidation, playback tickets, fallback execution, cancellation and notifications. No service or browser API changes. This separates reusable policy from execution without implementing Tutor-specific planning.
+- Existing setup, progress reset and maintenance call sites use the extracted policy. Updated five owning/navigation-related Markdown articles and this handoff; README/badges, AGENTS, approved Tutor product requirements, manifests and lockfile unchanged.
+
+## Current verification and limitations
+
+Eleven existing Rust paths modified, two new Rust paths, six existing Markdown files modified including this handoff, no removed paths. Physical Rust lines: web 87,391 to 87,293; application 5,206 to 5,434. Static inspection of ports, imports, callers, validation order, provider filters and retry transitions only. No Cargo, rustc, Rustfmt or cargo-make available on PATH; no compilation, formatting, test execution, E2E, dependency resolution, generated Docs regeneration or native unpack acceptance. Source packaging checks root inventory, path safety, UTF-8 filename flags, decoded archive byte equality and CRC; these are not compiler or runtime acceptance.
+
+All source-only changes after the supplied Codex baseline remain uncompiled, including the portable activity runtime checkpoint below. Inherited successful WASM/native library checks and three-scenario Chrome shell smoke apply only to that earlier Codex snapshot. Full desktop sidecar/CUDA failures, 169 recorded web warnings, independent features and Docs/native unpack acceptance remain outstanding. Next: compile affected Application, Exercises, Hanzi Writing, UI, Browser and web/worker targets; run only authorised basic existing E2E. Verify persistence/recovery and actual pronunciation behavior when the relevant runtime scope is authorised. Shared cross-activity admission, safe journal compaction, activity capability contracts, assistance-aware evidence and microphone ownership remain open.
+
+## Inherited portable activity runtime checkpoint (uncompiled)
+
+- Exercises now owns the Character Hunt, Cloud Match and Province Quest runtime state/action transitions alongside their existing engines. Character Hunt retains hint/reveal escalation, revision checks, ignored-action identity, board generation and cumulative stats. Cloud Match retains pause/tick, start/failure, feedback sequence and matching logic; its former flat module is now a domain folder. Province Quest retains setup/request generation guards, map/load error state, active region and continuation; its original new-snapshot reducer semantics are preserved. The web reducers delegate to these transitions. Seed acquisition, timers, browser visibility events, network fetching, motion, scoring record dispatch and rendering remain host-owned. Existing game engines and their tests are retained; no new scoring or evidence semantics.
+- Hanzi Writing now owns `practice/state.rs`, `practice/study.rs` and logical `practice/animation.rs`: reference construction, request/character guards, ink transitions, completion locks, acceptance/rejection feedback, automatic assistance, demonstration phase/epoch completion and reset/undo. The host supplies its target count and maps the existing persisted assistance choice to its current threshold. Existing matching/evidence semantics, reference validation order and visual timing constants remain unchanged at source level. The web adapter retains the repository, pointer capture, canvas, timers and rendering. Removed the unused private web study JSON parse helper; existing service decoding remains authoritative. No new dependency on Application, Services or Pedagogy is introduced by the handwriting runtime.
+- Shared UI ActivityFrame accepts an optional rendered stimulus between heading and children; Practice ExerciseSurface forwards it. Translate Sentence and Sentence Builder supply their existing prompts through that slot (translation keeps its audio error with the prompt), without adding a DOM wrapper or changing intentional classes/selectors. The diagnostics gallery demonstrates the slot. This is existing-activity composition infrastructure only: no AI Tutor route, media generation, content contract, admission policy or new assessment capability is implemented.
+- Updated owning game, handwriting, UI and exercise documentation, the crate responsibility register, current state and deferred AI Tutor roadmap. Corrected the stale claim that the handwriting crate has no external manifest dependencies; these dependencies remain untouched. Root README, badges, AGENTS.md, approved Tutor requirements, all Cargo manifests, lockfile, data and existing tests remain unchanged except for moving the Cloud Match module including its existing tests.
+
+
+## Inherited source-only changes from the preceding continuation
+
+- Application `SessionMutationPort` owns the existing save/progress, consent-gated learning-time capture, persistence and observation sequencing; restoration reconciles the completed prefix before conditional generation recovery and resumption. Web retains the same repository and generation locks, authoritative record merge, browser clock, notifications and storage operations. No global Tutor admission, new lock or crash atomicity is introduced.
+- Application `ObservationJournalPort` owns immutable observation keys, validation/encoding bounds, exact idempotence and conflict handling, read-back, ordered stable-inbox verification and erase enumeration. Web supplies complete key inventories and storage-specific error contexts. Incomplete enumeration is now rejected as inbox-changed instead of accepting a partial list. No automatic pruning, new retention semantics, history deletion or record format changes. The full inbox and 1,000-round Practice cap remain.
+- Exercises owns Sentence Builder, Listening Choice and Sentence Translation configuration, mixed/explicit direction resolution and completed Sentence Builder/Transformation assessment. Existing serialized fields/defaults and verdict/attempt/mistake/hint/item-evidence values are preserved at source level. Web retains the Yew reducer, feedback, and completion dispatch. Existing test code is carried into the new module roots unchanged.
+- Application owns sorted seeded sentence vocabulary preparation and local saved-sentence translation selection over validated records. The existing protocol remains authoritative for material validation; AI execution, transformation request sequencing and pronunciation enrichment remain web-owned. This is reusable infrastructure, not AI Tutor implementation.
+- Browser owns native synthesis voice selection, utterance, listener teardown and identity-correlated terminal outcome. The web adapter receives a one-shot result and checks the application playback ticket before notifying or falling back. Cancellation detaches listeners before native queue cancellation; pre-start Mandarin fallback behavior is retained. The terminal callback is now delivered asynchronously. Runtime cancellation and real audio remain unverified. New default-enabled browser `speech-synthesis` feature takes the existing Web API features from local-speech/web; no external version or lockfile changes.
+- Documentation clarifies imports: do not substitute fully qualified crate/module paths for module-scope imports; preserve necessary language disambiguation. Root README, all badges, AGENTS.md and the approved AI Tutor product requirements are retained. The roadmap identifies actual preparation without marking the deferred feature implemented.
+
+## Previous continuation verification limitations
+
+Cargo, rustc, Rustfmt and cargo-make are unavailable on PATH. No compilation, formatting, new tests, E2E, dependency resolution, generated Docs regeneration or native unpack acceptance performed by that session. Source review checked moved type consumers, imports/module roots, existing serialized configuration declarations and error/control flow. Modified TOML is statically parsed. The final source archive is checked for required root entries, path safety, decoded inventory, exact extracted/source byte equality and CRC; this does not establish compiler or runtime acceptance.
+
+## Baseline changes and reported verification
+
+### Baseline ownership changes reported by Codex
 
 - Exercises owns AuthoredOptions (unchanged serialized fields/defaults/validation), Fill Blank and Audio Dictation interaction/check/playback policy and strict grading, Spot the Mistake interaction and assessment, narrative conversation transitions/final scoring and story answer comparison. Practice configuration composes the same domain options. Web reducers retain only Yew adaptation; speech execution, input events, selectors and presentation stay with the host.
 - Application owns Practice finalization/discard sequencing through SessionFinalizationPort and completed/latest observation reconciliation through ObservationReconciliationPort. Web keeps repository Web Locks, authoritative loads, consent/storage adapters and actual database execution. Evidence commits precede removal. Storage-generation checks after awaited evidence reads/commits prevent obsolete notifications and acknowledgements after reset. Already dispatched database work is not atomically fenced.
@@ -13,7 +87,7 @@ Baseline: supplied R818 WIP AI Tutor specification and vocabulary exercise engin
 - Browser owns one PlaybackListeners guard shared by Blob playback and local speech. Listeners detach when their future is dropped. A playback lease stops its own media and clears only its matching slot on drop, protecting replacement playback. This fixes cancellation cleanup that previously depended on reaching the code after await.
 - Services returns typed ImageGenerationError variants for endpoint, availability, native bridge, submission, polling, payload, invalid response, HTTP rejection, failed job and timeout. Transport/native source errors survive until the web adapter formats them. Existing user messages and polling behavior are retained; provider-side cancellation and per-request deadlines remain unfinished.
 
-## Compilation recovery and intentional correction
+### Baseline compilation recovery and intentional correction
 
 - Fixed inherited Yew Children and Classes property mismatches across shared controls, game setup and web consumers using rendered fragments and explicit class conversion. Existing DOM labels, selectors and class values are preserved.
 - Restored the map browser cast trait import and corrected a Docs metadata branch returning unit instead of its topic string.
@@ -22,11 +96,12 @@ Baseline: supplied R818 WIP AI Tutor specification and vocabulary exercise engin
 
 Module organization: added authored/configuration.rs and state.rs; split ai_narrative and spot_mistake into directory roots with interaction/state leaves; added application session/finalization.rs and observations/reconciliation.rs, browser audio/listeners.rs, UI layout/activity.rs, services image_generation/error.rs and the game reducer adapter. Removed superseded web-owned implementations. Existing tests were relocated/adapted only where module ownership changed.
 
-No new crate, external dependency/version, manifest feature, lockfile, route, Tutor session, database migration, evidence formula or generated-media implementation was introduced by this pass. Existing staged manifest/lockfile and other user changes are retained.
+Codex reported no new dependencies or versions in its pass. Compared with the last ChatGPT handoff, the supplied source snapshot has a changed Cargo.lock (removes rust_decimal, borsh, borsh-derive and a wasm-bindgen serde edge); no new version is apparent in that delta. The provenance of the staged lockfile differences is not established by the archive. This continuation preserves the supplied lockfile byte-for-byte.
 
-## Verification evidence
 
-Executed commands (workspace root; logs under target/r818-verification and target/r818-*.log):
+## Inherited Codex verification report — baseline only
+
+The supplied Codex release notes record these commands and results (workspace root; logs under target/r818-verification and target/r818-*.log). The supplied ZIP excludes target/ and does not contain those raw logs. This is historical reported evidence, not independently rerun or proof for the continuation:
 
 | Command | Actual result |
 | --- | --- |
@@ -45,16 +120,13 @@ Final smoke evidence: `target/e2e/root-9148-1796842195697495700/` (skip link, ro
 
 Static source review confirmed AuthoredOptions field equivalence, changed published link targets and clean diff whitespace. No new unit/integration tests, full unit suite, exhaustive E2E matrices, Clippy campaign, benchmarks or performance stress tests were run. Docs generation/validation and native unpack integration were not run under the current restricted verification scope; search-index publication remains deferred.
 
-Packaging uses the existing native source packer with an explicit R818 WIP filename; ZIP root inventory, CRC, complete entry/source byte equality, safe decoded names and UTF-8 local/central filename flags are checked separately. That is archive evidence, not native unpack acceptance.
+Codex reported native source packing and separate inventory/CRC/byte checks for its 2,984-file snapshot. Native unpack acceptance was not executed.
 
-## Audit conclusions and remaining priorities
 
-Existing SQL/database projections remain owned by DB and repository adapters. Handwriting geometry, matching and sequential stroke state are already in Hanzi Writing, with evidence policy in Pedagogy and browser pointer/canvas adaptation in web. Native service/database ownership and Simulator deterministic generation were retained. AI protocol/core/client/tools already separate typed contracts, provider transport, schema validation and bounded registered execution; no competing registry or Tutor handlers were added. These inspections are not comprehensive runtime acceptance.
+## Remaining priorities and inherited gates
 
-Next priorities: (1) restore native sidecar/CUDA build acceptance and extend browser exercise-specific acceptance; (2) bounded Practice journal/snapshot compaction and cross-store failure/recovery; (3) speech synthesis/microphone ownership and provider-independent preparation/cancellation; (4) translation/transformation material and service workflows; (5) assistance-aware catalogue/evidence capabilities grounded in actual behavior; (6) independent service/game feature closures, existing warning suppressions/dead code and gallery/visual accessibility acceptance.
-
-Inherited unresolved gates include full native desktop/default GPU builds, independent feature combinations, deterministic exercise/simulation parity, browser cross-tab admission and persistence races, crash/quota/cancellation recovery, native database/refinement and sidecar changes, Docs regeneration/search publication, both deployment bases, physical audio and handwriting acceptance, complete frontend/desktop acceptance and native source unpack acceptance. New ports do not establish atomicity or global learning admission. Practice's 1,000-round ceiling remains. AI Tutor remains deferred until its approved prerequisites and implementation gates are satisfied.
-
-Documentation: updated the crate register, Practice storage/shared exercise/sentence boundaries, UI architecture, browser speech/database ownership and concise current state. Existing documentation paths and root README/badges are retained.
-
-Archive validation: PASS for 2,984 complete source files, exact packer source inventory, CRC, safe decoded paths, required root files and byte-for-byte equality. All current source paths are ASCII, so no non-ASCII filename flag case occurs in this inventory. Packed with the existing native CLI using an explicit archive path. Native unpack integration was not executed.
+- First compile both unverified source continuations (`cargo check --locked -p zipeek-web -p zipeek-pedagogy-worker --target wasm32-unknown-unknown`, and affected portable crates; check the browser synthesis feature independently). Run existing basic Chrome smoke under the requested verification scope. Verify native utterance failure/cancel/fallback and active-session restoration where available; do not infer correctness from compile alone.
+- Resolve native Windows sidecar access denial and pinned CUDA dependency/cache/build gate. Preserve existing feature/dependency pins.
+- Design lossless bounded Practice session and observation compaction, retention and cross-store recovery before removing records or relaxing the 1,000-round limit. Global learning admission for future AI Tutor remains deferred. Continue generated translation/transformation workflow, microphone/recording lifecycle and pronunciation coordination, capability/evidence policy and existing game/service feature closure audits.
+- Inherited gates: native desktop/default GPU builds, independent features, deterministic exercise/simulation parity, browser cross-tab admission/persistence races, crash/quota/cancellation recovery, native database/refinement/sidecar changes, Docs search regeneration, both deployment bases, physical audio and handwriting, full frontend/desktop acceptance and native source unpack acceptance. Codex's smoke does not establish these. No new tests authorized for this pass.
+- AI Tutor is an approved future specification under `docs/learning-practice/ai-tutor/`, deferred until curated dictionary, difficulty metrics, UI/UX and infrastructure readiness. No feature implementation, new crate, route, schema, generated media or pedagogical formula in this checkpoint.

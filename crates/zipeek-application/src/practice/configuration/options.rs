@@ -1,3 +1,4 @@
+use zipeek_exercises::{listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions};
 use super::GrammarSelection;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::authored::AuthoredOptions;
@@ -12,25 +13,6 @@ use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMod
 
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::sentence_transformation::AnswerMode;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SentenceBuilderOptions {
-    pub automatic_check: bool,
-    pub retry_incorrect: bool,
-    #[serde(default)]
-    pub show_slots: bool,
-}
-
-impl Default for SentenceBuilderOptions {
-    fn default() -> Self {
-        Self {
-            automatic_check: false,
-            retry_incorrect: true,
-            show_slots: false,
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct SentenceTransformationOptions {
@@ -132,29 +114,6 @@ impl Default for WriteHanziOptions {
             assistance: StrokeAssistance::AfterThree,
         }
     }
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ListeningHintVisibility {
-    Never,
-    #[default]
-    AfterAnswer,
-    Always,
-}
-
-impl ListeningHintVisibility {
-    pub fn visible(self, answered: bool) -> bool {
-        matches!(self, Self::Always) || (answered && matches!(self, Self::AfterAnswer))
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ListeningChoiceOptions {
-    pub pinyin: ListeningHintVisibility,
-    pub meaning: ListeningHintVisibility,
-    pub autoplay: bool,
 }
 
 pub fn default_matching_pinyin() -> bool {

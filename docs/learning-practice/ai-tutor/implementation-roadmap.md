@@ -7,13 +7,13 @@
 | Existing contract | Gap to validate before implementation |
 | --- | --- |
 | `zipeek-exercises/src/definition/mod.rs` and catalogue contain IDs, versions, material, external service and verdict authority | Independently hostable activity contracts, explicit media/assistance capabilities and Tutor-compatible preparation. |
-| `zipeek-application/src/practice/session/`, web `practice/session_store/` | Independent Tutor lifecycle and common persistent admission; current Practice 1,000-round cap, journal compaction and transaction gaps are unresolved. |
+| `zipeek-application/src/practice/session/`, web `practice/session_store/` | Independent Tutor lifecycle and common persistent admission; Practice now has portable inventory, storage mutation/admission, restoration, finalization and journal protocol ports, but its 1,000-round cap, journal compaction and cross-store transaction gaps are unresolved. |
 | Web `app/routing/mod.rs` and `app/shell/app_shell/` contain current Practice route/shell | Dedicated immersive Tutor routes and shared gate across games, courses and standalone activities. Current routes include `/practice/session/:id`, `/stats`, `/settings`; no Tutor route. |
 | `zipeek-application/src/preferences/model.rs` owns existing provider, speech, appearance and learning preferences | Add only missing Tutor settings, fixed provider binding, budget accounting. |
 | `zipeek-ai-tools` registry/executor, AI protocol/client/core | Register scoped personal learning query/proposal tools; typed response validation and bounded orchestration. No automatic registration. |
-| Existing [AI exercise audit](../practice/ai-capability-audit.md) | Some exercises already generate content or use AI grading; not all support optional images, independent execution or assistance-aware evidence. |
+| Existing [AI exercise audit](../practice/ai-capability-audit.md) | Some exercises already generate content or use AI grading; sentence material selection and more exercise configurations/assessment builders are portable. Not all exercises support optional images, independent execution or assistance-aware evidence. |
 | [Difficulty framework](../pedagogy/difficulty-framework.md) | Authored methodology/projections do not establish accepted complete canonical scores or runtime readiness. |
-| Pedagogy evidence/recognition, personal repositories, browser resource primitives, shared UI | Validate assistance semantics, durable commits/corrections, cache references, cancellation and accessible multimodal rendering. |
+| Pedagogy evidence/recognition, personal repositories, browser resource primitives, shared UI | Validate assistance semantics, durable commits/corrections, cache references, cancellation and accessible multimodal rendering. Existing ActivityFrame (now with a stimulus slot used by Translate Sentence and Sentence Builder), portable pronunciation provider/cooldown policy, browser playback/synthesis resource guards, and portable game and handwriting runtime controllers are foundations, not a complete Tutor activity host. Optional media support per activity and assistance-aware assessment remain to be validated. |
 
 ## Proposed placement (not new manifest edges)
 

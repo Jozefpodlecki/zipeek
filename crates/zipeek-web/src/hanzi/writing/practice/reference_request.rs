@@ -1,3 +1,4 @@
+use zipeek_hanzi_writing::practice::WritingAction;
 use std::{cell::Cell, rc::Rc};
 use zipeek_pedagogy::writing::{PrefillAmount, WritingMode};
 
@@ -6,7 +7,7 @@ use yew::prelude::*;
 
 use crate::hanzi::HanziRepository;
 
-use super::controller::{WritingAction, WritingState};
+use super::controller::WritingState;
 use super::stroke_loading::load;
 
 #[hook]

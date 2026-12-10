@@ -32,6 +32,7 @@ The generated HSK-union dictionary is a transformed dataset distributed under th
 
 | Resource | Use / attribution | Licence evidence |
 | --- | --- | --- |
+| [process-wrap](https://github.com/watchexec/process-wrap) | Managed native service process containment; exact approved dependency 11.1.0. | Upstream MIT/Apache-2.0; confirm resolved package and transitive notices before distribution. |
 | [DuckDB](https://duckdb.org/) and [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) | DuckDB Foundation and contributors; native database generator and browser database engine. | MIT; preserved DuckDB notice (`crates/zipeek-web/static/notices/DUCKDB-LICENSE.txt`). |
 | [Rust](https://www.rust-lang.org/), [Yew](https://yew.rs/) and Rust ecosystem contributors | Application, WASM, CLI, generator and services. | Individual packages retain their own licences. Exact dependency versions in `Cargo.lock` and workspace manifests. |
 | [Tailwind CSS](https://tailwindcss.com/), [Chart.js](https://www.chartjs.org/) and [esbuild](https://esbuild.github.io/) | Frontend styling, charts and build tooling. | See the frontend package lock (`crates/zipeek-web/package-lock.json`) for resolved package metadata and licence declarations. |

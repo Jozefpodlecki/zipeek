@@ -11,7 +11,7 @@ license.workspace = true
 default = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "database", "refinement"]
 database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
 refinement = ["database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
-sidecars = ["downloads", "dep:serde", "dep:serde_json", "dep:tokio"]
+sidecars = ["downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap"]
 ai = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio"]
 speech = ["dep:serde", "dep:thiserror", "dep:tokio"]
 image = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-image-server"]
@@ -26,8 +26,8 @@ reqwest = { workspace = true, optional = true }
 sha2 = { workspace = true, optional = true }
 fs2 = { version = "=0.4.3", optional = true }
 tokio = { workspace = true, optional = true }
-zipeek-ai-server = { path = "../zipeek-ai-server", optional = true }
-zipeek-image-server = { path = "../zipeek-image-server", optional = true }
+zipeek-ai-server = { path = "../zipeek-ai-server", default-features = false, optional = true }
+zipeek-image-server = { path = "../zipeek-image-server", default-features = false, optional = true }
 iroh = { version = "1.5.0", optional = true }
 mdns-sd = { version = "0.22.0", optional = true }
 rand = { version = "0.10.3", optional = true }
@@ -36,3 +36,16 @@ zipeek-db = { path = "../zipeek-db", features = ["native"], optional = true }
 zipeek-ai-client = { path = "../zipeek-ai-client", optional = true }
 zipeek-ai-tools = { path = "../zipeek-ai-tools", optional = true }
 zipeek-lexical-sources = { path = "../zipeek-lexical-sources", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies.process-wrap]
+version = "=11.1.0"
+default-features = false
+optional = true
+features = [
+    "std",
+    "creation-flags",
+    "job-object",
+    "kill-on-drop",
+    "process-group",
+    "propagate-thread-death",
+]

@@ -2,6 +2,7 @@ use super::registry::ServicePhase;
 use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready_at},
+    managed_child::ContainedChild,
     registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
 use std::{
@@ -147,12 +148,11 @@ fn shutdown_reaps_only_owned_children() {
         command.arg("30");
         command
     };
-    let child = command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("spawn owned test child");
+        .stderr(Stdio::null());
+    let child = ContainedChild::spawn(command).expect("spawn owned test child");
     let services = NativeServices::default();
     services.lock().expect("registry").processes.insert(
         ServiceKey::parse("image").unwrap(),

@@ -65,26 +65,10 @@ For dependencies with substantial feature lists, use a dedicated dependency tabl
 
 ### Imports and qualification
 
-- Prefer explicit `use` declarations at module scope for externally defined types,
-  traits, functions and constants used in implementation logic. Group related
-  imports clearly and keep application code focused on behavior rather than
-  repeated module paths.
-- Use a qualified path when it resolves ambiguity or materially improves clarity,
-  including naming conflicts and one-off references. Do not use wildcard imports
-  except for established preludes or intentionally scoped test imports.
-- Keep imports needed by a module at its boundary rather than inside event
-  callbacks, effects or render expressions. Preserve a local import only when
-  its limited scope serves a concrete purpose.
-- Import application and dependency types, functions, and enums explicitly when
-  used in implementation logic. For example, use `BTreeSet` after importing
-  `std::collections::BTreeSet`, call an imported
-  `supports_resumable_session_host`, and prefer `DashboardPreset::Activity` or
-  `RuntimeKind::Browser` after importing the enum instead of repeating
-  fully qualified application paths. Preserve qualification to avoid ambiguity.
-- Namespace-oriented APIs such as `serde_json::from_str` and
-  `serde_json::to_string` are intentional qualified calls and are excluded
-  from mechanical import-shortening audits. Apply the same clarity test to
-  other serialization APIs rather than importing everything indiscriminately.
+- Import application, standard-library and dependency types, functions, traits and constants at module scope. Do not use fully qualified crate/module paths in implementation expressions or type declarations as a substitute for imports. Use import aliases to resolve collisions.
+- Keep imports at the module boundary, not inside callbacks, effects or render expressions. Use explicit imports rather than consumer wildcard imports, except established preludes and scoped test imports.
+- Use imported enum/type names for associated functions and variants (for example `BTreeSet::new()`, `RuntimeKind::Browser`). A short namespace-oriented API such as `serde_json::from_str` is not a deep fully qualified path; prefer the established local convention and explicit imports where practical. Only genuinely necessary language-level qualification, such as associated-type or trait disambiguation, may bypass normal imports.
+- Apply the rule to new and modified code. Do not perform unrelated import churn across the workspace merely to satisfy a mechanical count.
 
 ### Modules and platform API boundaries
 

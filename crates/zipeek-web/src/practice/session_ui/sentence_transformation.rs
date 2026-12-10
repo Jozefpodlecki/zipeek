@@ -21,7 +21,7 @@ use zipeek_exercises::sentence_transformation::{
 };
 
 use zipeek_application::practice::SentenceTransformationOptions;
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceTransformationProps {
@@ -185,22 +185,14 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
     let continue_session = {
         let on_completed = props.on_completed.clone();
         let on_assessed = props.on_assessed.clone();
+        let assessment = item.with_item(|item| state.completed_assessment(item));
         Callback::from(move |_: MouseEvent| {
-            if let Some(on_assessed) = &on_assessed {
-                on_assessed.emit(ExerciseAssessment {
-                    verdict: if correct {
-                        ExerciseVerdict::Correct
-                    } else {
-                        ExerciseVerdict::Incorrect
-                    },
-                    attempts: 1,
-                    mistakes: u16::from(!correct),
-                    hints: 0,
-                    assisted: false,
-                    item_evidence: Vec::new(),
-                });
-            } else {
-                on_completed.emit(());
+            if let Some(assessment) = &assessment {
+                if let Some(on_assessed) = &on_assessed {
+                    on_assessed.emit(assessment.clone());
+                } else {
+                    on_completed.emit(());
+                }
             }
         })
     };

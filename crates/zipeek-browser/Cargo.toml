@@ -8,7 +8,7 @@ repository.workspace = true
 license.workspace = true
 
 [features]
-default = ["document", "http", "static-assets", "world-artwork", "audio", "microphone", "local-speech", "speech-recognition", "pedagogy-worker", "events", "files", "time", "graphics", "ai-configuration", "websocket", "clipboard", "motion", "speech-wav", "storage", "storage-generation", "learning-clock", "animation-frame", "element-resize"]
+default = ["document", "http", "static-assets", "world-artwork", "audio", "microphone", "local-speech", "speech-recognition", "speech-synthesis", "pedagogy-worker", "events", "files", "time", "graphics", "ai-configuration", "websocket", "clipboard", "motion", "speech-wav", "storage", "storage-generation", "learning-clock", "animation-frame", "element-resize"]
 release-e2e = []
 document = ["web-sys/DomTokenList", "web-sys/DomStringMap", "web-sys/CssStyleDeclaration"]
 http = ["web-sys/RequestInit", "web-sys/RequestMode", "web-sys/RequestCache", "web-sys/RequestCredentials", "web-sys/Response", "web-sys/ResponseInit", "web-sys/ReadableStream", "web-sys/ReadableStreamDefaultReader", "web-sys/Headers", "web-sys/AbortSignal", "web-sys/AbortController"]
@@ -16,7 +16,8 @@ static-assets = ["document", "http"]
 world-artwork = ["static-assets"]
 audio = ["object-url", "web-sys/Blob", "web-sys/HtmlAudioElement", "web-sys/HtmlMediaElement", "web-sys/AudioBuffer", "web-sys/AudioContext", "web-sys/BaseAudioContext", "web-sys/AbortSignal", "web-sys/AbortController"]
 microphone = ["audio", "web-sys/BlobPropertyBag", "web-sys/MediaDevices", "web-sys/MediaStream", "web-sys/MediaStreamConstraints", "web-sys/MediaStreamTrack", "web-sys/MediaRecorder", "web-sys/RecordingState", "web-sys/BlobEvent", "web-sys/AudioNode", "web-sys/AnalyserNode", "web-sys/MediaStreamAudioSourceNode", "web-sys/AudioDestinationNode"]
-local-speech = ["microphone", "http", "websocket", "dep:postcard", "dep:zipeek-tts-stt-client", "web-sys/BlobPropertyBag", "web-sys/SpeechSynthesis", "web-sys/SpeechSynthesisUtterance", "web-sys/SpeechSynthesisVoice", "web-sys/AudioWorklet", "web-sys/AudioWorkletNode", "web-sys/Worklet", "web-sys/MessagePort", "web-sys/GainNode", "web-sys/AudioParam", "speech-wav"]
+local-speech = ["microphone", "http", "websocket", "dep:postcard", "dep:zipeek-tts-stt-client", "web-sys/BlobPropertyBag", "web-sys/AudioWorklet", "web-sys/AudioWorkletNode", "web-sys/Worklet", "web-sys/MessagePort", "web-sys/GainNode", "web-sys/AudioParam", "speech-wav"]
+speech-synthesis = ["web-sys/SpeechSynthesis", "web-sys/SpeechSynthesisUtterance", "web-sys/SpeechSynthesisVoice"]
 speech-recognition = ["dep:log", "dep:thiserror", "web-sys/DomException", "web-sys/SpeechRecognition", "web-sys/SpeechRecognitionAlternative", "web-sys/SpeechRecognitionError", "web-sys/SpeechRecognitionErrorCode", "web-sys/SpeechRecognitionEvent", "web-sys/SpeechRecognitionResult", "web-sys/SpeechRecognitionResultList"]
 pedagogy-worker = ["object-url", "web-sys/BlobPropertyBag", "dep:zipeek-pedagogy", "web-sys/Worker", "web-sys/WorkerOptions", "web-sys/WorkerType", "web-sys/MessageEvent"]
 events = ["dep:gloo", "web-sys/ErrorEvent", "web-sys/StorageEvent", "web-sys/Storage", "web-sys/PromiseRejectionEvent", "web-sys/BroadcastChannel", "web-sys/MessageEvent"]

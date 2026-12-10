@@ -1,7 +1,6 @@
-use super::animation::{
-    ACCEPT_MS, AnimationCompletion, DEMO_FADE_MS, DEMO_HOLD_MS, WritingAnimation,
-};
-use super::controller::{WritingAction, WritingState};
+use zipeek_hanzi_writing::practice::{AnimationCompletion, WritingAction, WritingAnimation};
+use super::animation::{ACCEPT_MS, DEMO_FADE_MS, DEMO_HOLD_MS};
+use super::controller::WritingState;
 use crate::practice::StrokeAssistance;
 use zipeek_application::preferences::HanziAnimationSpeed;
 use gloo::timers::callback::Timeout;
@@ -16,7 +15,7 @@ pub fn use_writing_assistance(
     {
         let state = state.clone();
         use_effect_with(assistance, move |assistance| {
-            state.dispatch(WritingAction::ConfigureAssistance(*assistance))
+            state.dispatch(WritingAction::ConfigureAssistance(assistance.threshold()))
         });
     }
     let total = match &state.study {

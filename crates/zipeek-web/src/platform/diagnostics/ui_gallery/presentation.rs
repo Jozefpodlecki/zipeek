@@ -25,7 +25,8 @@ pub fn presentation_examples() -> Html {
                     <tbody><tr><th scope="row">{"Practice"}</th><td>{24}</td></tr><tr><th scope="row">{"Games"}</th><td>{12}</td></tr></tbody>
                 </DataTable>
             </DisclosurePanel>
-            <ActivityFrame embedded=true heading={html! { <h5 class="font-medium text-ink">{"Activity frame"}</h5> }}>
+            <ActivityFrame embedded=true heading={html! { <h5 class="font-medium text-ink">{"Activity frame"}</h5> }}
+                stimulus={html! { <p lang="zh-Hans" class="text-lg">{"你好"}</p> }}>
                 <p>{"The host supplies instructions, stimuli, answers and feedback."}</p>
             </ActivityFrame>
             <EmptyState title="No matching items" message="An empty result is distinct from a failure." />

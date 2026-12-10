@@ -3,8 +3,8 @@ use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
     PanelMarker, RadioMarker,
 };
-use zipeek_application::practice::ListeningChoiceOptions;
-use zipeek_application::practice::ListeningHintVisibility;
+use zipeek_exercises::listening_choice::ListeningChoiceOptions;
+use zipeek_exercises::listening_choice::ListeningHintVisibility;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 

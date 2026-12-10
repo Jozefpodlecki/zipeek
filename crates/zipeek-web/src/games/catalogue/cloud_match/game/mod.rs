@@ -15,5 +15,5 @@ pub(super) use field::CloudField;
 pub(super) use hud::view as hud_view;
 pub(super) use pause_overlay::CloudPauseOverlay;
 pub(super) use pool::{CloudPoolKey, CloudPoolResult, current_result};
-pub(super) use session::{CloudAction, CloudSession};
+pub(super) use session::CloudSession;
 pub(super) use summary::view as summary_view;

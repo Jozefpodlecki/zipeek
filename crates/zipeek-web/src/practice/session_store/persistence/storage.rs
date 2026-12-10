@@ -1,10 +1,12 @@
-use zipeek_application::practice::session::SessionStateError;
-use super::super::{PracticeSessionError};
-use zipeek_application::practice::session::{PracticeSession, session_storage_key};
-use zipeek_application::practice::session::{decode_stored_session, encode_stored_session};
-use zipeek_application::practice::session::{completed_removal_allowed, ensure_new_session_allowed};
-use super::PracticeSessionStore;
+use zipeek_application::practice::session::{
+    PracticeSession, SessionStoragePort, create_session, decode_stored_session,
+    discard_session, encode_stored_session, remove_completed_session, save_session,
+    session_storage_key,
+};
 use zipeek_browser::js_interop::JsInteropError;
+
+use super::super::PracticeSessionError;
+use super::PracticeSessionStore;
 
 impl PracticeSessionStore {
     pub async fn create(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
@@ -32,41 +34,18 @@ impl PracticeSessionStore {
     }
 
     fn create_locked(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
-        session.validate()?;
-        let key = session_storage_key(session.id.as_str())?;
-        if self
-            .storage
-            .get_item(&key)
-            .map_err(|error| JsInteropError::new("Reading Practice session", error))?
-            .is_some()
-        {
-            return Err(PracticeSessionError::State(SessionStateError::OutOfDate));
-        }
-        let inventory = self.recoverable_sessions()?;
-        ensure_new_session_allowed(&inventory)?;
-        self.write(session)
+        create_session(self, session)
     }
 
     pub(super) fn save_locked(&self, session: &PracticeSession) -> Result<PracticeSession, PracticeSessionError> {
-        session.validate()?;
-        let stored = self.load(session.id.as_str())?;
-        let saved = stored.merge_successor(session)?;
-        self.write(&saved)?;
-        Ok(saved)
+        save_session(self, session)
     }
 
     pub(super) fn remove_completed_locked(
         &self,
         session: &PracticeSession,
     ) -> Result<(), PracticeSessionError> {
-        session.validate()?;
-        let stored = self.load(session.id.as_str())?;
-        completed_removal_allowed(&stored, session)?;
-        self.storage
-            .remove_item(&session_storage_key(session.id.as_str())?)
-            .map_err(|error| JsInteropError::new("Removing Practice session", error))?;
-        self.notifications.publish();
-        Ok(())
+        remove_completed_session(self, session)
     }
 
     pub(super) fn write(&self, session: &PracticeSession) -> Result<(), PracticeSessionError> {
@@ -86,13 +65,22 @@ impl PracticeSessionStore {
     }
 
     pub(super) fn discard_locked(&self, expected: &PracticeSession) -> Result<(), PracticeSessionError> {
-        let stored = self.load(expected.id.as_str())?;
-        if !stored.same_progress_as(expected) {
-            return Err(PracticeSessionError::State(SessionStateError::OutOfDate));
-        }
-        let key = session_storage_key(expected.id.as_str())?;
+        discard_session(self, expected)
+    }
+}
+
+impl SessionStoragePort for PracticeSessionStore {
+    fn load_session(&self, id: &str) -> Result<PracticeSession, Self::Error> {
+        self.load(id)
+    }
+
+    fn write_session(&self, session: &PracticeSession) -> Result<(), Self::Error> {
+        self.write(session)
+    }
+
+    fn remove_record(&self, key: &str) -> Result<(), Self::Error> {
         self.storage
-            .remove_item(&key)
+            .remove_item(key)
             .map_err(|error| JsInteropError::new("Removing Practice session", error))?;
         self.notifications.publish();
         Ok(())

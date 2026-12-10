@@ -22,6 +22,9 @@ impl ActivityFrameSize {
 pub struct ActivityFrameProps {
     #[prop_or_default]
     pub heading: Html,
+    /// Optional host-supplied prompt or media, rendered before the answer content.
+    #[prop_or_default]
+    pub stimulus: Html,
     #[prop_or_default]
     pub size: ActivityFrameSize,
     #[prop_or_default]
@@ -45,6 +48,7 @@ pub fn activity_frame(props: &ActivityFrameProps) -> Html {
             props.size.width_class(),
         )}>
             {props.heading.clone()}
+            {props.stimulus.clone()}
             {for props.children.iter()}
         </section>
     })

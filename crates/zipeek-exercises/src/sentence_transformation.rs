@@ -1,3 +1,4 @@
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,6 +232,25 @@ impl TransformationState {
         } else {
             grade_typed(item, &self.typed)
         }
+    }
+
+    pub fn completed_assessment(&self, item: &TransformationItem<'_>) -> Option<ExerciseAssessment> {
+        if !self.checked {
+            return None;
+        }
+        let correct = self.is_correct(item);
+        Some(ExerciseAssessment {
+            verdict: if correct {
+                ExerciseVerdict::Correct
+            } else {
+                ExerciseVerdict::Incorrect
+            },
+            attempts: 1,
+            mistakes: u16::from(!correct),
+            hints: 0,
+            assisted: false,
+            item_evidence: Vec::new(),
+        })
     }
 
     pub fn apply(

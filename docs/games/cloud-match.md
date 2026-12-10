@@ -14,6 +14,6 @@ Cloud Match is a Chinese vocabulary matching game. Its presentation uses legible
 
 ## Implementation boundary
 
-Actual movement algorithms, match semantics and selected game settings must be verified in the game source before refactoring. See [Current specification](round-generation.md), [learning evidence](../learning-practice/practice/learning-evidence.md), and [testing](../testing-quality/acceptance/testing.md).
+`zipeek-exercises::cloud_match` is now a domain folder. Its runtime owns game start/failure, pause/resume (including a hidden-document pause action), ticks, finish, matching and revision-tagged feedback clearing. Web delegates these actions through a reducer adapter; visibility events, intervals, feedback timers, tile movement, animations, vocabulary loading and recording stay in the host. Game rules and existing timing inputs are unchanged at source level. Actual movement algorithms, match semantics and selected game settings must be verified in the game source before further refactoring. See [Current specification](round-generation.md), [learning evidence](../learning-practice/practice/learning-evidence.md), and [testing](../testing-quality/acceptance/testing.md).
 
 Historical source observations and prior visual experiments are preserved in Cloud Match implementation history.

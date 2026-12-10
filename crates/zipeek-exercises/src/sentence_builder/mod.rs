@@ -1,4 +1,7 @@
+mod configuration;
 mod state;
+
+pub use configuration::SentenceBuilderOptions;
 
 pub use state::{
     BuilderAction, BuilderState, DragSource, DropTarget, MoveDirection, TileId, Verdict,

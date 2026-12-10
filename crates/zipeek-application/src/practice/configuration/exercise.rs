@@ -1,9 +1,10 @@
+use zipeek_exercises::translation::SentenceTranslationConfiguration;
+use zipeek_exercises::{listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions};
 use zipeek_exercises::character_builder::CharacterBuilderOptions;
 use zipeek_exercises::word_mosaics::MosaicOptions;
 use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
 use super::{
-    AuthoredOptions, GrammarSelection, ListeningChoiceOptions,
-    SentenceBuilderOptions, SentenceTransformationOptions,
+    AuthoredOptions, GrammarSelection, SentenceTransformationOptions,
     WriteHanziOptions,
 };
 use zipeek_exercises::typed_vocabulary::TypeExerciseOptions;
@@ -44,30 +45,6 @@ impl Default for MultipleChoiceConfiguration {
     fn default() -> Self {
         Self {
             formats: vec!["hanzi-to-meaning".to_owned()],
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SentenceTranslationConfiguration {
-    pub direction: String,
-    pub show_pinyin: bool,
-    #[serde(default)]
-    pub show_slots: bool,
-    #[serde(default)]
-    pub highlight_boundary_words: bool,
-    #[serde(default)]
-    pub play_source_audio: bool,
-}
-
-impl Default for SentenceTranslationConfiguration {
-    fn default() -> Self {
-        Self {
-            direction: default_translation_direction(),
-            show_pinyin: true,
-            show_slots: false,
-            highlight_boundary_words: false,
-            play_source_audio: false,
         }
     }
 }
@@ -224,14 +201,6 @@ impl SessionMode {
     pub fn is_endless(self) -> bool {
         matches!(self, Self::Endless)
     }
-}
-
-fn default_translation_direction() -> String {
-    "mixed".to_owned()
-}
-
-pub fn valid_translation_direction(direction: &str) -> bool {
-    matches!(direction, "mixed" | "zh-to-en" | "en-to-zh")
 }
 
 pub fn resumable_scores_supported(exercise_id: &str) -> bool {

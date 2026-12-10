@@ -1,7 +1,8 @@
+use zipeek_exercises::listening_choice::ListeningHintVisibility;
 use zipeek_exercises::character_builder::AudioPreference;
 use zipeek_exercises::word_mosaics::MosaicOptions;
 use zipeek_application::practice::{
-    AuthoredOptions, ListeningHintVisibility,
+    AuthoredOptions,
     PracticeExerciseOptions, StrokeAssistance, WritingGuidance,
 };
 use zipeek_exercises::answer_policy::AnswerPolicy;

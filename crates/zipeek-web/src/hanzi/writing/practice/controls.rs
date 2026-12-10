@@ -1,6 +1,6 @@
+use zipeek_hanzi_writing::practice::StrokeStudy;
 use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::attributes::DataAttributes;
-use super::stroke_loading::StrokeStudy;
 use yew::prelude::*;
 use yew_icons::IconData;
 

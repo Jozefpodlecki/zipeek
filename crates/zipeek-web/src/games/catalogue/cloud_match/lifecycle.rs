@@ -6,7 +6,8 @@ use gloo::events::EventListener;
 use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 
-use super::game::{CloudAction, CloudSession};
+use super::game::CloudSession;
+use zipeek_exercises::cloud_match::CloudAction;
 
 #[hook]
 pub fn use_cloud_lifecycle(document: Document, session: UseReducerHandle<CloudSession>) {

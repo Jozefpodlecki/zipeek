@@ -46,7 +46,7 @@ pub async fn wipe_progress(
             let inventory = sessions
                 .recoverable_sessions()
                 .map_err(ProgressResetError::Session)?;
-            if !inventory.sessions.is_empty() || inventory.invalid_records != 0 {
+            if inventory.blocks_new_session() {
                 return Err(ProgressResetError::SavedSessions);
             }
             repository.erase_progress().await?;

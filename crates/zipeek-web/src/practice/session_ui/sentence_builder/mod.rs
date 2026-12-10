@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use zipeek_exercises::sentence_builder::{PROMPTS, validate};
 
-use zipeek_application::practice::SentenceBuilderOptions;
+use zipeek_exercises::sentence_builder::SentenceBuilderOptions;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 mod exercise;

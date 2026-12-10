@@ -90,9 +90,8 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
             .is_some_and(|result| result.accurate);
         Callback::from(move |_: MouseEvent| on_scored.emit(correct))
     };
-    html! {
-        <div class="w-full" data-generated-translation="">
-            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-translation")} instruction="Translate the sentence" embedded=true>
+    let stimulus = html! {
+        <>
             <SentencePrompt
                 source={source.clone()}
                 source_is_chinese={source_is_chinese}
@@ -103,6 +102,11 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
             {if let Some(message) = audio_error.as_ref() {
                 html! { <p role="alert" class={Typography::BodyMuted.class()}>{message}</p> }
             } else { Html::default() }}
+        </>
+    };
+    html! {
+        <div class="w-full" data-generated-translation="">
+            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-translation")} instruction="Translate the sentence" embedded=true {stimulus}>
             <span class="sr-only" data-generated-translation-target="">
                 {if source_is_chinese {"English"} else {"Chinese"}}
             </span>

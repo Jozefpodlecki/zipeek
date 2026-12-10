@@ -3,8 +3,10 @@
 Start here if you want to run a source checkout, including a restored WIP archive. Learners using an already deployed app can skip this guide. A source archive does not include every generated asset.
 
 ## Prerequisites and installation
+Linux desktop is not yet an accepted build target. The [Linux and WSL desktop guide](../build-deployment/linux-desktop.md) describes the new host-only development path, native library setup and outstanding verification. Use a separate Linux filesystem checkout and resolve the current lockfile before locked builds.
 
-Install [Rustup](https://rustup.rs/), [Node.js](https://nodejs.org/), [cargo-make](https://github.com/sagiegurari/cargo-make), [Trunk](https://trunkrs.dev/), Git and a 7-Zip command-line extractor. The repository selects its Rust toolchain and WASM target through `rust-toolchain.toml`. Native database tasks require DuckDB v2.0.0; see the [database guide](../dictionary-data/schema/regeneration.md). On Windows, `cargo make prepare-native-duckdb` prepares the pinned libraries under `target/native/duckdb/` and native builds use the `DUCKDB_LIB_DIR` supplied by your environment. The general CLI does not need them.
+
+Install [Rustup](https://rustup.rs/), [Node.js](https://nodejs.org/), [cargo-make](https://github.com/sagiegurari/cargo-make), [Trunk](https://trunkrs.dev/), Git and a 7-Zip command-line extractor. The repository selects its Rust toolchain and WASM target through `rust-toolchain.toml`. Native database tasks require DuckDB v2.0.0; see the [database guide](../dictionary-data/schema/regeneration.md). On Windows and GNU Linux, `cargo make prepare-native-duckdb` prepares the pinned libraries under `target/native/duckdb/` and native builds use the `DUCKDB_LIB_DIR` supplied by your environment. The general CLI does not need them.
 
 If you restored a source ZIP, skip the clone and enter the extracted workspace root. Install `cargo-make` and Trunk as instructed by their upstream guides before running the setup commands.
 
@@ -22,7 +24,7 @@ The command sequence above targets Windows. On other platforms, omit `cargo make
 
 For optional recorded Mandarin pronunciation, run `cargo make audio-install` once after setup. This acquires and packs the two upstream MP3 collections, then installs `audio.data`, `audio-lookup.json` and the source notice under the web static assets. The first acquisition records the resolved Git revision in `target/audio-cmn/revision.txt`; subsequent runs reuse the cached revision and blobs. Without these assets, the application retains speech synthesis. See [recorded audio assets](../architecture/modules/web-assets.md#recorded-mandarin-audio) for the local-only WIP status and licence constraints.
 
-For desktop development, install the Tauri platform prerequisites and its Cargo CLI. Build and stage the native sidecars with `cargo make desktop-sidecars-rebuild`, then run `cargo make desktop-dev`. The development task stages prebuilt sidecars; it does not implicitly rebuild them. See the [deployment and services documentation](../build-deployment/ci.md) for platform-specific details.
+For desktop development, install the Tauri platform prerequisites and its Cargo CLI. On Linux, use `cargo make desktop-dev-linux-host` first if local CUDA services are not built; complete the shell and asset preparation in the Linux guide. Build and stage the native sidecars with `cargo make desktop-sidecars-rebuild`, then run `cargo make desktop-dev`. The development task stages prebuilt sidecars; it does not implicitly rebuild them. See the [deployment and services documentation](../build-deployment/ci.md) for platform-specific details.
 
 When updating a checkpoint with new frontend font dependencies, refresh the npm lockfile from the repository root before the next `cargo make setup`:
 

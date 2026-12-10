@@ -1,4 +1,4 @@
-use super::stroke_loading::StrokeStudy;
+use zipeek_hanzi_writing::practice::StrokeStudy;
 use yew::prelude::*;
 use zipeek_ui::progress::{StrokeProgress as ProgressView, StrokeSegment, StrokeState};
 

@@ -1,8 +1,8 @@
-use super::super::{PracticeSessionError};
-use zipeek_application::practice::session::{PracticeSession};
-use super::transaction::GENERATION_LOCK_NAME;
-use super::PracticeSessionStore;
+use zipeek_application::practice::session::{PracticeSession, restore_session};
 use zipeek_browser::storage::BrowserLockError;
+
+use super::super::PracticeSessionError;
+use super::{PracticeSessionStore, transaction::GENERATION_LOCK_NAME};
 
 impl PracticeSessionStore {
     pub async fn restore(&self, id: &str) -> Result<PracticeSession, PracticeSessionError> {
@@ -29,20 +29,7 @@ impl PracticeSessionStore {
     ) -> Result<PracticeSession, PracticeSessionError> {
         let store = self.clone();
         let id = id.to_owned();
-        self.locked(move || async move {
-            let mut session = store.load(&id)?;
-            store.reconcile_observations(&session)?;
-            if session.is_completed() {
-                return Ok(session);
-            }
-            if recover_generation && session.recover_interrupted_generation() {
-                session = store.save_locked(&session)?;
-            }
-            if session.resume_current()? {
-                session = store.save_locked(&session)?;
-            }
-            Ok(session)
-        })
-        .await
+        self.locked(move || async move { restore_session(&store, &id, recover_generation) })
+            .await
     }
 }

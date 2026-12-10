@@ -29,7 +29,7 @@ pub fn session_storage_key(id: &str) -> Result<String, SessionStateError> {
 }
 
 use super::{ExerciseConfiguration, SessionMode};
-use super::{resumable_scores_supported, valid_translation_direction};
+use super::resumable_scores_supported;
 pub use error::SessionStateError;
 pub use model::{ExerciseReadiness, PracticeSession, PracticeStep};
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
@@ -232,7 +232,7 @@ pub use codec::{decode_stored_session, encode_stored_session};
 mod inventory;
 pub use inventory::{
     PracticeSessionInventory, completed_removal_allowed, ensure_new_session_allowed,
-    inventory_keys_match,
+    inventory_keys_match, inspect_inventory, SessionInventoryPort,
 };
 
 mod history;
@@ -247,3 +247,12 @@ pub use submission::{
 
 mod finalization;
 pub use finalization::{SessionFinalizationPort, discard_with_history, finalize_history};
+
+mod mutation;
+pub use mutation::{SessionMutationKind, SessionMutationPort, mutate_session, restore_session};
+
+mod storage_workflow;
+pub use storage_workflow::{
+    SessionStoragePort, clear_invalid_sessions, create_session, discard_session,
+    remove_completed_session, save_session,
+};

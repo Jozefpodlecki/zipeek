@@ -8,47 +8,10 @@ use wasm_bindgen_futures::spawn_local;
 use zipeek_browser::audio::{AudioClips, WaveformPeaks};
 
 use zipeek_application::notifications::SpeechNotification;
-use zipeek_application::speech::{NoSpeechProvider, SpeechOperation, TtsProvider};
+use zipeek_application::speech::{NoSpeechProvider, PronunciationPlan, PronunciationRequest, PronunciationSource, SpeechOperation};
 
 use super::{PlaybackTicket, SpeechError, SpeechEvent, SpeechMode, SpeechService};
 use zipeek_application::speech::{Clip, RecordingAsset};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PronunciationSource {
-    Browser,
-    Local,
-    Recorded,
-}
-
-impl PronunciationSource {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Browser => "browser",
-            Self::Local => "local",
-            Self::Recorded => "recorded",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct PronunciationRequest {
-    text: String,
-    language: String,
-    reading: Option<String>,
-}
-
-impl PronunciationRequest {
-    fn new(text: &str, language: &str, reading: Option<&str>) -> Result<Self, SpeechError> {
-        if text.trim().is_empty() || text.chars().count() > 128 {
-            return Err(SpeechError::InvalidText);
-        }
-        Ok(Self {
-            text: text.to_owned(),
-            language: language.to_owned(),
-            reading: reading.map(str::to_owned),
-        })
-    }
-}
 
 #[derive(Clone, Debug, PartialEq)]
 struct PronunciationAudio {
@@ -121,23 +84,6 @@ enum PronunciationPresentation {
     Waveform,
 }
 
-#[derive(Default)]
-struct PronunciationPlan(Vec<PronunciationSource>);
-
-impl PronunciationPlan {
-    fn take_first(&mut self) -> Option<PronunciationSource> {
-        if self.0.is_empty() {
-            None
-        } else {
-            Some(self.0.remove(0))
-        }
-    }
-
-    fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-}
-
 struct ResolvedPronunciation {
     prepared: PreparedPronunciation,
     remaining: PronunciationPlan,
@@ -164,38 +110,25 @@ impl SpeechService {
             .read_checked()
             .map_err(SpeechError::Preferences)?
             .tts_provider;
-        let browser = self.browser.available(&request.language);
-        let mandarin = request.language == "zh-CN";
+        let browser = self.browser.available(request.language());
         let now = self.clock.now_ms();
-        let local = mandarin && self.local.available() && now >= self.state.retry_after_ms.get();
-        let recorded = mandarin && now >= self.state.recorded_retry_after_ms.get();
-        let plan = preferred
-            .fallback_order()
-            .into_iter()
-            .filter_map(|provider| match provider {
-                TtsProvider::Browser if browser => Some(PronunciationSource::Browser),
-                TtsProvider::Local if local => Some(PronunciationSource::Local),
-                TtsProvider::Recorded if recorded => Some(PronunciationSource::Recorded),
-                _ => None,
-            })
-            .collect();
-        Ok(PronunciationPlan(plan))
+        let local = request.language() == "zh-CN" && self.local.available();
+        Ok(self.state.pronunciation_retry.get().plan(
+            preferred,
+            request.language(),
+            browser,
+            local,
+            now,
+        ))
     }
 
     fn pronunciation_failure(&self, source: PronunciationSource, error: &SpeechError) {
         log::warn!("Pronunciation source {source:?} failed: {error}");
-        match source {
-            PronunciationSource::Recorded => {
-                self.state
-                    .recorded_retry_after_ms
-                    .set(self.clock.now_ms() + 30_000.0);
-                self.recorded.clear_failed_loads();
-            }
-            PronunciationSource::Local => self
-                .state
-                .retry_after_ms
-                .set(self.clock.now_ms() + 60_000.0),
-            PronunciationSource::Browser => {}
+        let mut retry = self.state.pronunciation_retry.get();
+        retry.failed(source, self.clock.now_ms());
+        self.state.pronunciation_retry.set(retry);
+        if source == PronunciationSource::Recorded {
+            self.recorded.clear_failed_loads();
         }
     }
 
@@ -209,7 +142,7 @@ impl SpeechService {
         while let Some(source) = plan.take_first() {
             let result = match source {
                 PronunciationSource::Browser => {
-                    if self.browser.available(&request.language) {
+                    if self.browser.available(request.language()) {
                         return Ok(ResolvedPronunciation {
                             prepared: PreparedPronunciation {
                                 request,
@@ -222,12 +155,12 @@ impl SpeechService {
                 }
                 PronunciationSource::Recorded => self
                     .recorded
-                    .prepare(&request.text, request.reading.as_deref())
+                    .prepare(request.text(), request.reading())
                     .await
                     .map_err(SpeechError::RecordedPlayback),
                 PronunciationSource::Local => self
                     .local
-                    .prepare(&request.text)
+                    .prepare(request.text())
                     .await
                     .map(|clips| Some((clips, Vec::new())))
                     .map_err(SpeechError::Local),
@@ -236,7 +169,9 @@ impl SpeechService {
                 Ok(Some((clips, ranges))) => {
                     let audio = PronunciationAudio::prepare(source, clips, presentation, ranges).await;
                     if source == PronunciationSource::Local {
-                        self.state.retry_after_ms.set(0.0);
+                        let mut retry = self.state.pronunciation_retry.get();
+                        retry.local_succeeded();
+                        self.state.pronunciation_retry.set(retry);
                     }
                     return Ok(ResolvedPronunciation {
                         prepared: PreparedPronunciation {
@@ -261,7 +196,9 @@ impl SpeechService {
         text: &str,
         reading: Option<&str>,
     ) -> Result<PreparedPronunciation, SpeechError> {
-        let request = Rc::new(PronunciationRequest::new(text, "zh-CN", reading)?);
+        let request = Rc::new(
+            PronunciationRequest::new(text, "zh-CN", reading).ok_or(SpeechError::InvalidText)?,
+        );
         if self.mode == SpeechMode::Silent {
             return Ok(PreparedPronunciation {
                 request,
@@ -373,7 +310,9 @@ impl SpeechService {
         reading: Option<&str>,
         completion: Option<oneshot::Sender<Result<(), SpeechError>>>,
     ) -> Result<(), SpeechError> {
-        let request = Rc::new(PronunciationRequest::new(text, language, reading)?);
+        let request = Rc::new(
+            PronunciationRequest::new(text, language, reading).ok_or(SpeechError::InvalidText)?,
+        );
         let ticket = self.begin_pronunciation(completion);
         let result = if self.mode == SpeechMode::Silent {
             self.start_prepared(
@@ -403,7 +342,7 @@ impl SpeechService {
         if !self.state.is_current(ticket) {
             return Err(SpeechError::Cancelled);
         }
-        if plan.0.first() == Some(&PronunciationSource::Browser) {
+        if plan.first() == Some(PronunciationSource::Browser) {
             plan.take_first();
             return self.start_prepared(
                 PreparedPronunciation {
@@ -501,8 +440,8 @@ impl SpeechService {
             PronunciationPayload::Silent => {
                 self.record(SpeechEvent::Cancel);
                 self.record(SpeechEvent::Speak {
-                    text: request.text.clone(),
-                    language: request.language.clone(),
+                    text: request.text().to_owned(),
+                    language: request.language().to_owned(),
                 });
                 self.state.complete_playback(ticket, Ok(()));
                 Ok(())
@@ -513,11 +452,11 @@ impl SpeechService {
                 } else {
                     let service = self.clone();
                     let request = request.clone();
-                    let plan = remaining.0.clone();
+                    let plan = remaining.clone();
                     Some(Rc::new(move || {
                         if let Err(error) = service.start_candidates(
                             request.clone(),
-                            PronunciationPlan(plan.clone()),
+                            plan.clone(),
                             ticket,
                         ) {
                             service.finish_pronunciation(ticket, error);
@@ -525,8 +464,8 @@ impl SpeechService {
                     }) as Rc<dyn Fn()>)
                 };
                 let result = self.browser.speak(
-                    &request.text,
-                    &request.language,
+                    request.text(),
+                    request.language(),
                     ticket,
                     fallback,
                     &self.notifications,

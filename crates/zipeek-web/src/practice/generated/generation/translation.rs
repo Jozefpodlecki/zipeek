@@ -1,27 +1,15 @@
 use zipeek_application::practice::GenerationTrace;
 use zipeek_ai_protocol::{generation_messages_for_vocabulary, parse_sentence_for_vocabulary};
-use zipeek_exercises::translation::TranslationDirection;
+use zipeek_exercises::translation::configured_translation_direction;
 
 use crate::dictionary::complete_pinyin;
 use crate::platform::ai::AiRuntime;
 use crate::platform::ai::TranslationTask;
 use crate::practice::PracticeRepository;
 
-use super::{super::GeneratedInstance, vocabulary::sentence_vocabulary};
+use super::super::GeneratedInstance;
+use zipeek_application::practice::sentence_vocabulary;
 use zipeek_core::Word;
-
-pub fn configured_translation_direction(
-    selected: &str,
-    ordinal: usize,
-) -> Result<TranslationDirection, String> {
-    match selected {
-        "zh-to-en" => Ok(TranslationDirection::ChineseToEnglish),
-        "en-to-zh" => Ok(TranslationDirection::EnglishToChinese),
-        "mixed" if ordinal.is_multiple_of(2) => Ok(TranslationDirection::ChineseToEnglish),
-        "mixed" => Ok(TranslationDirection::EnglishToChinese),
-        _ => Err("Invalid saved translation direction".to_owned()),
-    }
-}
 
 pub async fn generate(
     ai: &AiRuntime,

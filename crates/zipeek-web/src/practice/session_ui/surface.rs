@@ -11,6 +11,8 @@ pub struct ExerciseSurfaceProps {
     pub icon: InstructionIcon,
     pub instruction: AttrValue,
     #[prop_or_default]
+    pub stimulus: Html,
+    #[prop_or_default]
     pub size: ActivityFrameSize,
     #[prop_or_default]
     pub translucent: bool,
@@ -28,7 +30,7 @@ pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
         html! { <ExerciseInstruction icon={props.icon} text={props.instruction.clone()} /> }
     };
     html! {
-        <ActivityFrame heading={heading} size={props.size} embedded={props.embedded} translucent={props.translucent}
+        <ActivityFrame heading={heading} stimulus={props.stimulus.clone()} size={props.size} embedded={props.embedded} translucent={props.translucent}
             data={DataAttributes::default().with("data-practice-exercise-surface", "")}>
             {for props.children.iter()}
         </ActivityFrame>

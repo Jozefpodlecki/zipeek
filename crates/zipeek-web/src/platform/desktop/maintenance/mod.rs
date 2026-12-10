@@ -129,7 +129,7 @@ pub fn maintenance_provider(props: &Props) -> Html {
                 } else {
                     store.recoverable_sessions().map_err(|error| format!("Could not verify saved practice: {error:?}"))
                         .and_then(|inventory| {
-                            if inventory.invalid_records > 0 || inventory.sessions.iter().any(|session| session.is_completed()) {
+                            if inventory.blocks_update_installation() {
                                 Err("Resolve saved practice errors and finish saving completed results before installing.".to_owned())
                             } else { Ok(()) }
                         })

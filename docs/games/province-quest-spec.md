@@ -29,7 +29,7 @@ Province Quest runs in the immersive game shell without the standard application
 
 ## implementation boundaries
 
-The `zipeek-exercises::province_quest::Session` domain remains the single scoring authority. A separate feature reducer coordinates setup selections, map asset loading and error states, active province selection, request invalidation, and session actions. The map owns only its typed viewport and pointer gesture state. Viewport math and drag thresholds are tested without browser APIs. Asynchronous load completion is accepted only for the active request generation. The UI retains keyboard map-region selection, immersive presentation and theme-driven semantic colors. Browser gesture acceptance remains necessary before considering the refactor complete.
+The `zipeek-exercises::province_quest::Session` domain remains the single scoring authority. The portable `ProvinceQuestState` runtime coordinates setup selections, map preparation phases and error states, active province selection, request invalidation, and session actions. The thin web reducer delegates to that runtime. Web still fetches map assets, obtains seeds, checks mount lifetime and schedules preparation; the runtime accepts completion only for its current request. The map owns only its typed viewport and pointer gesture state. Viewport math and drag thresholds are tested without browser APIs. Asynchronous load completion is accepted only for the active request generation. The UI retains keyboard map-region selection, immersive presentation and theme-driven semantic colors. Browser gesture acceptance remains necessary before considering the refactor complete.
 
 ## Hard-mode map navigation
 

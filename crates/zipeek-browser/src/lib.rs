@@ -53,7 +53,7 @@ pub mod files;
 #[cfg(any(feature = "time", feature = "learning-clock"))]
 pub mod time;
 
-#[cfg(feature = "speech-recognition")]
+#[cfg(any(feature = "speech-recognition", feature = "speech-synthesis"))]
 pub mod speech;
 
 #[cfg(feature = "interop")]

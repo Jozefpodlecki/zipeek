@@ -1,7 +1,8 @@
+use zipeek_hanzi_writing::practice::WritingAction;
 use super::super::canvas::paint;
 use super::{
     super::canvas::normalized_pointer,
-    controller::{WritingAction, WritingState},
+    controller::WritingState,
 };
 use crate::appearance::{Preset, Theme};
 use std::cell::RefCell;

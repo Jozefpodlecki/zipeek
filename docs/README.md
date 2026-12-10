@@ -9,6 +9,7 @@ Zipeek is a Mandarin Chinese dictionary and learning application. These are the 
 | Learn how to use Zipeek | [Learner guide](getting-started/README.md) |
 | Run a local source checkout | [Local development](getting-started/local-development.md) |
 | Find a build or maintenance command | [Development commands](build-deployment/commands.md) |
+| Port the desktop application to Linux | [Linux desktop porting plan](build-deployment/linux-desktop.md) |
 | Understand where code belongs | [Crate responsibility register](architecture/crate-responsibilities.md) |
 | Contribute code or documentation | [Engineering guide](engineering/README.md) |
 | Start an agent session or receive a handoff | [Agent execution profiles](engineering/agent-execution-profiles.md) |

@@ -20,3 +20,5 @@ pub mod matching;
 pub mod session;
 pub use matching::{MatchConfig, StrokeRejection, StrokeScore, match_stroke};
 pub use session::{StrokeOutcome, WritingSession};
+
+pub mod practice;

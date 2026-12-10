@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::catalog::{ModelPack, ModelSlot};
 use super::error::{DownloadError, Result};
 use zipeek_ai_server::local_model::{
-    ModelOrigin, ModelResolutionError, ModelResolver, ResolvedModel,
+    ModelOrigin, ModelPath, ModelResolutionError, ModelResolver, ResolvedModel,
 };
 
 #[derive(Clone, Copy, Default, Debug, Serialize, PartialEq, Eq)]
@@ -544,7 +544,7 @@ fn validate_external(slot: ModelSlot, path: &Path) -> Result<()> {
             if storage::regular(path)?.is_none() {
                 return Err(DownloadError::Invalid("Select a GGUF model file".into()));
             }
-            zipeek_ai_server::local_model::ModelPath::new(path.to_owned())
+            ModelPath::new(path.to_owned())
                 .map_err(|error| DownloadError::Invalid(error.to_string()))?;
         }
         ModelSlot::Tts | ModelSlot::Stt => {

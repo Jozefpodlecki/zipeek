@@ -11,9 +11,8 @@ use zipeek_exercises::sentence_builder::{
     self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
 };
 
-use zipeek_application::practice::SentenceBuilderOptions;
+use zipeek_exercises::sentence_builder::SentenceBuilderOptions;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
-use zipeek_pedagogy::learning::assessment::ExerciseVerdict;
 use crate::practice::session_ui::feedback::ExerciseFeedback;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -74,18 +73,7 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
     {
         let on_completed = props.on_completed.clone();
         let on_assessed = props.on_assessed.clone();
-        let result = state.completed().then(|| ExerciseAssessment {
-            verdict: if state.verdict() == Some(Verdict::Correct) {
-                ExerciseVerdict::Correct
-            } else {
-                ExerciseVerdict::Incorrect
-            },
-            attempts: state.checks(),
-            mistakes: state.mistakes(),
-            hints: 0,
-            assisted: false,
-            item_evidence: Vec::new(),
-        });
+        let result = state.completed_assessment();
         use_effect_with(result, move |result| {
             if let Some(assessment) = result {
                 if let Some(on_assessed) = &on_assessed {
@@ -144,12 +132,14 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
         .map(|tile| tile.index())
         .collect::<Vec<_>>();
     let locked = state.locked();
+    let stimulus = html! {
+        <div data-sentence-builder-prompt="">
+            <SharedSentencePrompt source={prompt.meaning.to_owned()} source_is_chinese=false />
+        </div>
+    };
     html! {
         <div class="w-full" data-practice-sentence-builder="" data-auto-check={props.options.automatic_check.to_string()} data-retry-incorrect={props.options.retry_incorrect.to_string()}>
-            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-builder")} instruction="Arrange the tiles to build the sentence">
-            <div data-sentence-builder-prompt="">
-                <SharedSentencePrompt source={prompt.meaning.to_owned()} source_is_chinese=false />
-            </div>
+            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-builder")} instruction="Arrange the tiles to build the sentence" {stimulus}>
             <SentenceWordBank words={prompt.tiles.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>()}
                 target_language="zh" exercise_sizing=true presentation={WordBankPresentation::Builder}
                 order={(*bank).clone()} selected={selected.clone()} answer_slots={props.options.show_slots.then_some(prompt.tiles.len())} disabled={locked}

@@ -5,13 +5,12 @@ mod request;
 mod saved;
 mod transformation;
 mod translation;
-mod vocabulary;
 
 use super::GeneratedInstance;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
 use zipeek_application::practice::{GenerationError, GenerationTrace};
 use request::GenerationKind;
-use vocabulary::sentence_vocabulary;
+use zipeek_application::practice::{prepare_saved_translation, sentence_vocabulary};
 
 pub use request::{GenerationRequest, GenerationServices};
 
@@ -131,7 +130,7 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTranslation if request.saved_sentences.is_some() => {
-            saved::translation(
+            prepare_saved_translation(
                 request.saved_sentences.unwrap_or_default(),
                 request.seed,
                 request.translation_direction,

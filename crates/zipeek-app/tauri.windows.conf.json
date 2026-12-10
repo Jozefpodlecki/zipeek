@@ -1,5 +1,28 @@
 {
-    "$schema": "https://schema.tauri.app/config/2",
-    "bundle": {
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeDevCommand": {
+      "script": "./target/x86_64-pc-windows-msvc/release/zipeek-cli.exe desktop-frontend --serve",
+      "cwd": "../..",
+      "wait": false
+    },
+    "beforeBuildCommand": {
+      "script": "./target/x86_64-pc-windows-msvc/release/zipeek-cli.exe desktop-frontend --release",
+      "cwd": "../.."
     }
+  },
+  "bundle": {
+    "resources": {
+      "binaries/duckdb.dll": "duckdb.dll"
+    },
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ]
+  }
 }

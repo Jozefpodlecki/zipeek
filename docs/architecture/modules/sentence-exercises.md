@@ -71,3 +71,9 @@ The deterministic `narrative_practice` E2E target covers two replies with a corr
 ## Portable authored interaction
 
 Fill Blank and Audio Dictation configuration, check/playback gates and grading now belong to `zipeek-exercises::authored`. Spot the Mistake selection, repair and verdict construction belong to its domain module. Narrative conversation transitions and story grading belong to `ai_narrative`. These states can execute without a manual Practice session; web supplies presentation, speech calls and completion adapters. Existing prompt selection, replay limits, strict final punctuation, attempts, mistakes and practice-only evidence semantics are preserved. Translation/transformation preparation and service orchestration remain separate work.
+
+## Portable sentence preparation and assessment
+
+`zipeek-exercises::sentence_builder`, `listening_choice` and `translation` own their existing option/configuration types. Translation direction resolution preserves explicit choices and alternating mixed ordinals; no serialized direction or option field changes. Sentence Builder and Transformation expose completed-assessment construction from domain state, retaining verdict, attempts, mistakes, zero hints and the existing practice-only evidence semantics. Web hosts feedback and forwards the assessment; it does not independently reconstruct it.
+
+Application's `sentence_material` owns sorted seeded vocabulary sampling and bounded-by-input saved-sentence selection for local translation, including the existing canonical record validation and protocol material preparation. Generated translation and narrative/transformation vocabulary consumers use that common preparation. AI calls, dictionary-reading enrichment, and saved/generated transformation request orchestration remain web-owned. This foundation is useful without an AI Tutor session; no Tutor-specific runtime or generated-media feature has been added.

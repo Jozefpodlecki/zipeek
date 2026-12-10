@@ -34,7 +34,7 @@ See [dictionary regeneration](../dictionary-data/schema/regeneration.md). `db-fu
 
 | Task | Purpose |
 | --- | --- |
-| `prepare-native-duckdb` | Prepare pinned native DuckDB libraries through the independent Rust CLI |
+| `prepare-native-duckdb` | Prepare pinned native DuckDB libraries through the independent Rust CLI on Windows or GNU Linux |
 | `db-compile` | Validate authored lexical data and compile or reuse the canonical WIP Protobuf |
 | `db-check` | Validate pinned inputs and import in memory; write no database |
 | `db-browse-check` | Verify the installed dictionary bundle and required Browse tables using the Rust CLI |
@@ -89,6 +89,8 @@ See [Tauri managed services](../architecture/modules/tauri-managed-services.md).
 | `desktop-servers-build-release` | Compile release AI, image and speech server executables |
 | `desktop-sidecars-release` | Rebuild release services and CLI, then stage installer sidecars |
 | `desktop-dev` | Stage already built sidecars and launch Tauri desktop development |
+| `desktop-resources-linux` | Stage the verified dictionary, signed FTS resource and native shared library for Linux development without inference binaries |
+| `desktop-dev-linux-host` | Start the Linux Tauri development host without requiring bundled inference sidecars; see [Linux desktop](linux-desktop.md) |
 | `desktop-build` | Build release sidecars and package the Tauri desktop installer |
 | `image-server` | Run the loopback-only image service (placeholder backend by default) |
 | `image-server-sdxl` | Run local CUDA SDXL Base inference using files in ZIPEEK_IMAGE_MODEL_DIR (default workspace models/sdxl) |

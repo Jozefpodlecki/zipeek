@@ -8,6 +8,7 @@ Start with local development before running specialized build, generation or pac
 - [Development command reference](commands.md)
 - [CI and local HTTPS](ci.md)
 - [CI targets](ci-targets.md)
+- [Linux desktop porting plan](linux-desktop.md) — planned, not accepted.
 - [Asset integrity](asset-integrity.md)
 - [Release naming and unpack](release-naming.md)
 - [Handoff and Windows recovery](handoff.md)

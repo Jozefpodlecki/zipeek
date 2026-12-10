@@ -10,6 +10,8 @@ mod error;
 #[cfg(feature = "sidecars")]
 mod health;
 #[cfg(feature = "sidecars")]
+mod managed_child;
+#[cfg(feature = "sidecars")]
 mod ownership;
 #[cfg(feature = "sidecars")]
 mod process;

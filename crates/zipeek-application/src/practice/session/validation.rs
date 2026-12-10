@@ -1,3 +1,4 @@
+use zipeek_exercises::translation::valid_translation_direction;
 use crate::practice::GeneratedInstance;
 use zipeek_exercises::practice_queue::requires_generation;
 
@@ -10,7 +11,6 @@ use std::collections::BTreeSet;
 use super::{
     ExerciseConfiguration, ExerciseOutcome, ExerciseReadiness, PracticeSession,
     SessionStateError, resumable_scores_supported,
-    valid_translation_direction,
 };
 use zipeek_core::practice::ExerciseVariant;
 

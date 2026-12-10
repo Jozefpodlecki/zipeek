@@ -1,8 +1,8 @@
 # Dictionary regeneration
 
-Run from the repository root after installing the project prerequisites; the native preparation task acquires the pinned Windows libraries. The first acquisition of missing stroke and decomposition source objects may need Git and network access. Preserve pinned source caches for offline reuse.
+Run from the repository root after installing the project prerequisites; the native preparation task acquires the pinned Windows or GNU Linux libraries. The first acquisition of missing stroke and decomposition source objects may need Git and network access. Preserve pinned source caches for offline reuse.
 
-The pinned `duckdb-neo` dependency disables default build-time features; native libraries must be supplied explicitly. Windows preparation is owned by the independent CLI. On other native platforms provide the matching library via `DUCKDB_LIB_DIR` and configure the runtime loader.
+The pinned `duckdb-neo` dependency disables default build-time features; native libraries must be supplied explicitly. Windows and GNU Linux preparation is owned by the independent CLI. Native builds must use the matching library through `DUCKDB_LIB_DIR`; see [Linux desktop](../../build-deployment/linux-desktop.md) for Linux shell setup. On other native platforms provide the pinned library and configure the runtime loader. The generator child receives the prepared DLL/shared-library directory in its platform loader environment.
 
 ## Compile curated data
 

@@ -1,5 +1,6 @@
-# Hanzi writing domain crate -
-`crates/zipeek-hanzi-writing` is the domain-only foundation for a future Hanzi Drawing exercise. It has no third-party dependencies and does not reference Yew, `web_sys`, HTML canvas, browser events, fonts, or stroke-dataset formats.
+# Hanzi writing domain crate
+
+`crates/zipeek-hanzi-writing` owns the portable geometry, sequential grading and activity runtime used by existing Write Hanzi. The source-level domain models do not import Yew or browser APIs; the existing manifest still declares browser-related external dependencies, and their removal is not part of this checkpoint.
 
 ## Boundary
 
@@ -7,7 +8,7 @@
 - `input`: pointer-specific pen capture, duplicate sample suppression, completion, cancellation, undo and clear. It deliberately does not capture pointer events or assign pressure/touch semantics.
 - `comparison`: a deterministic order-sensitive geometric distance diagnostic for equal stroke counts. Results are **not** correctness scores, HSK evidence, stroke-order certification, or a basis for grading without calibrated reference data and evaluated thresholds.
 
-## Browser adapter (not implemented)
+## Browser adapter contract
 
 A Yew component should use a canvas element and pointer events. Read `getBoundingClientRect`, CSS dimensions, and drawing buffer dimensions, then create `CanvasTransform`. Call `client_to_normalized` for samples, record them using `InkCapture`, and on redraw map the normalized values back to backing pixels. Apply pointer capture and handle `pointercancel`, `lostpointercapture`, resize, and device pixel ratio changes. Prevent unwanted touch scrolling only on the drawing surface. Canvas rendering and hit-testing must not become core crate dependencies.
 
@@ -24,7 +25,7 @@ Rust unit tests cover pointer lifecycle and coordinate geometry using numeric fi
 
 ## Current guided handwriting display
 
-The guided-writing route has a Yew reducer for the active character, in-progress ink, and sequential grading session. The `WritingBoard` owns the rendering surface, while a visual-only `DirectionGuide` previews 25% of the next canonical median using arc-length interpolation, growing to 35% and 50% after successive rejections of the same stroke. A static fading amber stroke replaces the former start dot, and a small start anchor remains. The reducer counts per-stroke rejections and resets the count after acceptance, Undo, Clear or character loading. This overlay is suspended during drawing and playback, does not modify matching thresholds, and does not animate. Browser acceptance and touch/stylus calibration remain pending.
+The guided-writing route adapts the portable `practice::WritingState` for the active character, in-progress ink, and sequential grading session to Yew. The `WritingBoard` owns the rendering surface, while a visual-only `DirectionGuide` previews 25% of the next canonical median using arc-length interpolation, growing to 35% and 50% after successive rejections of the same stroke. A static fading amber stroke replaces the former start dot, and a small start anchor remains. The reducer counts per-stroke rejections and resets the count after acceptance, Undo, Clear or character loading. This overlay is suspended during drawing and playback, does not modify matching thresholds, and does not animate. Browser acceptance and touch/stylus calibration remain pending.
 
 ## Recognition and prompt boundary
 
@@ -34,7 +35,7 @@ The guided-writing route has a Yew reducer for the active character, in-progress
 
 ## Hosted Practice ownership
 
-The hosted wrapper lives in `practice/session_ui/write_hanzi_exercise/` with `loader.rs`, `progress.rs`, `prompt.rs` and `workspace.rs`. Word acquisition is bound to repository, source, seed and retry identity; a keyed child owns monotonic character progression. A completion action is accepted only for the current index and the terminal transition is emitted once. `hanzi/writing/practice/reference_request.rs` owns reference request cancellation guards; the existing handwriting reducer rejects results that do not match the pending request. The existing domain crate remains unchanged.
+The hosted wrapper lives in `practice/session_ui/write_hanzi_exercise/` with `loader.rs`, `progress.rs`, `prompt.rs` and `workspace.rs`. Word acquisition is bound to repository, source, seed and retry identity; a keyed child owns monotonic character progression. A completion action is accepted only for the current index and the terminal transition is emitted once. `hanzi/writing/practice/reference_request.rs` owns reference request cancellation guards; the existing handwriting reducer rejects results that do not match the pending request. The runtime now owns the request identity and rejects stale reference results; the web hook still guards unmounted work. The domain also owns validated `StrokeStudy` construction from supplied reference outlines and medians.
 
 ## Hosted writing character policy and canvas lifecycle
 
@@ -49,3 +50,7 @@ The reference request derives the prefix from the saved step seed plus character
 The handwriting evidence adapter emits the dedicated observational capability `HandwritingStrokeCompletion`; indexed character progression collects each result once and the host records an ordinary assessed exercise outcome. Recognition validation remains false. No matching thresholds, database schema or dependency versions changed. Native and browser acceptance are pending.
 
 The writing evidence adapter and completion callback use the public `zipeek_pedagogy::learning::assessment::AssessmentEvidence` type directly. Practice keeps its session-store implementation private. The full application WASM check passes after correcting these two imports; native and browser acceptance remain separate.
+
+## Portable activity runtime (R818 WIP)
+
+`practice/state.rs` owns pointer-sample transitions, reference request fencing, accepted/rejected feedback, completion locks, undo/reset, assistance thresholds and demonstration transitions. `practice/animation.rs` owns the logical phase and epoch contract, while web still chooses animation durations, schedules cancellable timers and renders the effects. `practice/study.rs` constructs the writing session from validated reference geometry and outline strings; service/DB decoding and canonical asset authority are unchanged. The host supplies its target count and converts the persisted `StrokeAssistance` choice to the existing threshold (three, five or disabled). No serialized preference, matching threshold, assessed evidence formula or reference dataset changes. The reducer preserves original ignored-action behavior; existing completion and rejection rules are retained at source level. Compilation and real-device verification are outstanding.

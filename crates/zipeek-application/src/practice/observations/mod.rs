@@ -9,3 +9,9 @@ pub const MAX_OBSERVATION_BYTES: usize = 64 * 1024;
 
 mod reconciliation;
 pub use reconciliation::{ObservationReconciliationPort, ObservationScope, reconcile_observations};
+
+mod journal;
+pub use journal::{
+    ObservationJournalError, ObservationJournalPort, ObservationRead, erase_observations,
+    read_observation_inbox, record_observation,
+};

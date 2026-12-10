@@ -1,3 +1,7 @@
+mod configuration;
+
+pub use configuration::{ListeningChoiceOptions, ListeningHintVisibility};
+
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

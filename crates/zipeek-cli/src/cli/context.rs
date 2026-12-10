@@ -6,7 +6,6 @@ use std::{
 pub const WEB_ROOT: &str = "crates/zipeek-web";
 pub const STATIC_ROOT: &str = "crates/zipeek-web/static";
 pub const DATABASE_WORKFLOW_ROOT: &str = "target/db-workflow";
-pub const NATIVE_DUCKDB_ROOT: &str = "target/native/duckdb";
 
 pub struct Workspace(PathBuf);
 

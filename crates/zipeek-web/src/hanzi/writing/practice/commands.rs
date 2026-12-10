@@ -1,8 +1,9 @@
+use zipeek_hanzi_writing::practice::WritingAction;
 use web_sys::MouseEvent;
 use yew::prelude::*;
 
 use super::{
-    controller::{WritingAction, WritingState},
+    controller::WritingState,
     targets::TARGETS,
 };
 

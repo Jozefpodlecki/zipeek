@@ -1,5 +1,8 @@
 use crate::database::installed_native_dictionary;
 use crate::integrity::hash_file as hash_dictionary_file;
+use crate::native::duckdb::{directory as duckdb_directory, runtime_library, stage_prepared_fts};
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 use std::env::consts::EXE_SUFFIX;
 use std::{
@@ -32,7 +35,10 @@ fn host_triple(output: &str) -> io::Result<&str> {
 fn stage_paths(root: &Path, release: bool, triple: &str) -> [(PathBuf, PathBuf); 3] {
     let profile = if release { "release" } else { "debug" };
     let exe = EXE_SUFFIX;
-    let source_dir = root.join("target").join(profile);
+    let source_dir = root
+        .join("target")
+        .join(triple)
+        .join(profile);
     let destination_dir = root.join("crates/zipeek-app/binaries");
     SERVERS.map(|server| {
         (
@@ -88,7 +94,24 @@ fn stage_file(source: &Path, destination: &Path) -> io::Result<bool> {
     Ok(true)
 }
 
-pub fn stage(root: &Path, release: bool) -> io::Result<()> {
+fn stage_executable(source: &Path, destination: &Path) -> io::Result<bool> {
+    let copied = stage_file(source, destination)?;
+    #[cfg(unix)]
+    {
+        let desired = (fs::metadata(source)?.permissions().mode() & 0o777) | 0o100;
+        let current = fs::metadata(destination)?.permissions();
+        if current.mode() & 0o7777 != desired {
+            fs::set_permissions(destination, fs::Permissions::from_mode(desired))?;
+            return Ok(true);
+        }
+    }
+    Ok(copied)
+}
+
+pub fn stage(root: &Path, release: bool, resources_only: bool) -> io::Result<()> {
+    if resources_only {
+        return stage_resources(root);
+    }
     let rustc = Command::new("rustc").arg("-vV").output()?;
     if !rustc.status.success() {
         return Err(io::Error::other(format!(
@@ -100,8 +123,6 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     let triple = host_triple(&output)?;
     let paths = stage_paths(root, release, triple);
-    let dictionary =
-        installed_native_dictionary(root).map_err(|error| io::Error::other(error.to_string()))?;
     for (source, _) in &paths {
         let metadata = fs::metadata(source).map_err(|error| {
             io::Error::new(
@@ -119,6 +140,19 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
             ));
         }
     }
+    stage_resources(root)?;
+    for (source, destination) in paths {
+        if stage_executable(&source, &destination)? {
+            println!("Staged {} -> {}", source.display(), destination.display());
+        }
+    }
+    Ok(())
+}
+
+fn stage_resources(root: &Path) -> io::Result<()> {
+    stage_prepared_fts(root).map_err(|error| io::Error::other(error.to_string()))?;
+    let dictionary =
+        installed_native_dictionary(root).map_err(|error| io::Error::other(error.to_string()))?;
     fs::create_dir_all(root.join("crates/zipeek-app/binaries"))?;
     let dictionary_dir = root.join("crates/zipeek-app/binaries/dictionary");
     fs::create_dir_all(&dictionary_dir)?;
@@ -135,26 +169,20 @@ pub fn stage(root: &Path, release: bool) -> io::Result<()> {
         }
         fs::rename(&staged, &installed_dictionary)?;
     }
-    for (source, destination) in paths {
-        if stage_file(&source, &destination)? {
-            println!("Staged {} -> {}", source.display(), destination.display());
-        }
-    }
-    if cfg!(windows) {
-        let dll_dir = crate::native::duckdb::directory(root);
-        let dll = dll_dir.join("duckdb.dll");
-        if !dll.is_file() || fs::metadata(&dll)?.len() == 0 {
+    if let Some(library) = runtime_library() {
+        let source = duckdb_directory(root).join(library);
+        if !source.is_file() || fs::metadata(&source)?.len() == 0 {
             return Err(io::Error::new(
                 io::ErrorKind::NotFound,
                 format!(
-                    "Native DuckDB runtime DLL missing: {}. Run cargo make prepare-native-duckdb before desktop packaging.",
-                    dll.display()
+                    "Native DuckDB runtime missing: {}. Run cargo make prepare-native-duckdb before desktop staging.",
+                    source.display(),
                 ),
             ));
         }
-        let output = root.join("crates/zipeek-app/binaries/duckdb.dll");
-        if stage_file(&dll, &output)? {
-            println!("Staged {} -> {}", dll.display(), output.display());
+        let output = root.join("crates/zipeek-app/binaries").join(library);
+        if stage_file(&source, &output)? {
+            println!("Staged {} -> {}", source.display(), output.display());
         }
     }
     Ok(())

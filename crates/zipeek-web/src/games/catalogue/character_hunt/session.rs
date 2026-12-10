@@ -3,14 +3,14 @@ use chrono::Utc;
 use gloo::timers::callback::Timeout;
 
 use yew::prelude::*;
-use zipeek_exercises::character_hunt::{Candidate, Difficulty};
+use zipeek_exercises::character_hunt::{Candidate, Difficulty, HuntAction, HuntPhase};
 
 use super::{
     board::HuntBoard,
     context::HuntSessionContext,
     controls::HuntControls,
     progress::HuntProgress,
-    state::{HuntAction, HuntPhase, HuntState},
+    state::HuntState,
 };
 
 #[derive(Properties, PartialEq)]

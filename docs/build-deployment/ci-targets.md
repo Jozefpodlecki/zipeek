@@ -3,6 +3,8 @@
 The authoritative CI workflows are `.github/workflows/ci.yml` and `deploy.yml`; the authoritative local build tasks are in `Makefile.toml`. Historical release commands referring to `crates/web`, a package named `zipeek`, or `web/dist` should not be copied into new verification instructions.
 
 ## Local gates
+Linux desktop remains an unaccepted source candidate. See [Linux desktop](linux-desktop.md) for the explicit host-only development path, platform asset preparation and remaining acceptance gates. No Linux native CI job has been added.
+
 
 From the workspace root:
 

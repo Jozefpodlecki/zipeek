@@ -1,3 +1,7 @@
+mod configuration;
+
+pub use configuration::{SentenceTranslationConfiguration, valid_translation_direction};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TranslationDirection {
     ChineseToEnglish,
@@ -54,6 +58,21 @@ impl DirectionSelection {
         }
     }
 }
+
+
+pub fn configured_translation_direction(
+    selected: &str,
+    ordinal: usize,
+) -> Result<TranslationDirection, String> {
+    match selected {
+        "zh-to-en" => Ok(TranslationDirection::ChineseToEnglish),
+        "en-to-zh" => Ok(TranslationDirection::EnglishToChinese),
+        "mixed" if ordinal.is_multiple_of(2) => Ok(TranslationDirection::ChineseToEnglish),
+        "mixed" => Ok(TranslationDirection::EnglishToChinese),
+        _ => Err("Invalid saved translation direction".to_owned()),
+    }
+}
+
 
 #[cfg(test)]
 mod tests {

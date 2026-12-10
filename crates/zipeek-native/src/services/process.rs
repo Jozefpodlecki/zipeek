@@ -1,6 +1,7 @@
 use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready},
+    managed_child::ContainedChild,
     ownership,
     registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
@@ -80,20 +81,15 @@ impl NativeServices {
                 command.env("ZIPEEK_SPEECH_PORT", "8799");
             }
         }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            command.creation_flags(0x0800_0000);
-        }
         let mut registry = self.lock()?;
         if self.0.closing.load(Ordering::Acquire) {
             return Err(ServiceError::StateTransition("Zipeek is closing".into()));
         }
-        let child = command
+        command
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
+            .stderr(Stdio::null());
+        let child = ContainedChild::spawn(command)
             .map_err(|error| {
                 ServiceError::ProcessFailure(format!(
                     "Cannot launch {} ({}): {error}",

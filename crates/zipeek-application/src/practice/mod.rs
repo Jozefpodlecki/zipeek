@@ -10,3 +10,6 @@ mod generation_diagnostics;
 pub mod session;
 pub use generation_diagnostics::{GenerationError, GenerationFailure, GenerationStage, GenerationTrace};
 pub mod observations;
+
+mod sentence_material;
+pub use sentence_material::{prepare_saved_translation, sentence_vocabulary};

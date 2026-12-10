@@ -1,11 +1,14 @@
-use super::super::{PracticeSessionError};
-use zipeek_application::practice::session::{PracticeSession};
-use super::PracticeSessionStore;
-use crate::practice::history::capture_incremental_rounds;
-use crate::practice::observations::{reconcile, reconcile_progress};
+use zipeek_application::practice::observations::ObservationScope;
+use zipeek_application::practice::session::{
+    PracticeSession, RecordingPreference, SessionMutationKind, SessionMutationPort, mutate_session,
+};
+use zipeek_browser::time::LearningClock;
+use zipeek_pedagogy::learning::LearningTime;
 
-#[derive(Clone, Copy)]
-enum MutationKind { Save, Progress }
+use super::super::PracticeSessionError;
+use super::PracticeSessionStore;
+use crate::practice::history::recording_preference;
+use crate::practice::observations::{reconcile, reconcile_progress};
 
 impl PracticeSessionStore {
     pub async fn update<F>(
@@ -16,7 +19,7 @@ impl PracticeSessionStore {
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
-        self.update_with(id, operation, MutationKind::Save).await
+        self.update_with(id, operation, SessionMutationKind::Save).await
     }
 
     pub async fn update_progress<F>(
@@ -27,44 +30,22 @@ impl PracticeSessionStore {
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
-        self.update_with(id, operation, MutationKind::Progress)
-            .await
+        self.update_with(id, operation, SessionMutationKind::Progress).await
     }
 
     async fn update_with<F>(
         &self,
         id: &str,
         operation: F,
-        kind: MutationKind,
+        kind: SessionMutationKind,
     ) -> Result<PracticeSession, PracticeSessionError>
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
         let store = self.clone();
         let id = id.to_owned();
-        self.locked(move || async move {
-            let mut session = store.load(&id)?;
-            let previous_current = session.current;
-            if operation(&mut session)? {
-                match kind {
-                    MutationKind::Save => session = store.save_locked(&session)?,
-                    MutationKind::Progress => {
-                        if session.submits_incrementally() && session.current > previous_current {
-                            capture_incremental_rounds(
-                                &store.storage,
-                                &mut session,
-                                previous_current,
-                            )?;
-                        }
-                        session = store.record_progress_locked(&session)?;
-                    }
-                }
-            } else if matches!(kind, MutationKind::Progress) {
-                store.reconcile_observations(&session)?;
-            }
-            Ok(session)
-        })
-        .await
+        self.locked(move || async move { mutate_session(&store, &id, kind, operation) })
+            .await
     }
 
     pub(super) fn reconcile_observations(
@@ -73,13 +54,37 @@ impl PracticeSessionStore {
     ) -> Result<(), PracticeSessionError> {
         reconcile(&self.storage, session)
     }
+}
 
-    fn record_progress_locked(
+impl SessionMutationPort for PracticeSessionStore {
+    type Error = PracticeSessionError;
+
+    fn load_session(&self, id: &str) -> Result<PracticeSession, Self::Error> {
+        self.load(id)
+    }
+
+    fn save_session(&self, session: &PracticeSession) -> Result<PracticeSession, Self::Error> {
+        self.save_locked(session)
+    }
+
+    fn recording_enabled(&self) -> Result<bool, Self::Error> {
+        Ok(recording_preference(&self.storage).map_err(PracticeSessionError::Storage)?
+            == RecordingPreference::Enabled)
+    }
+
+    fn capture_time(&self, timestamp: i64) -> Result<LearningTime, Self::Error> {
+        LearningClock::capture(timestamp)
+            .map_err(|error| PracticeSessionError::Storage(error.to_string()))
+    }
+
+    fn reconcile_session(
         &self,
         session: &PracticeSession,
-    ) -> Result<PracticeSession, PracticeSessionError> {
-        let saved = self.save_locked(session)?;
-        reconcile_progress(&self.storage, &saved)?;
-        Ok(saved)
+        scope: ObservationScope,
+    ) -> Result<(), Self::Error> {
+        match scope {
+            ObservationScope::Completed => self.reconcile_observations(session),
+            ObservationScope::Latest => reconcile_progress(&self.storage, session),
+        }
     }
 }

@@ -1,3 +1,4 @@
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use super::{SentencePrompt, grade};
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 
@@ -114,6 +115,24 @@ impl BuilderState {
 
     pub fn completed(&self) -> bool {
         matches!(self.phase, Phase::Completed(_))
+    }
+
+    pub fn completed_assessment(&self) -> Option<ExerciseAssessment> {
+        let Phase::Completed(verdict) = self.phase else {
+            return None;
+        };
+        Some(ExerciseAssessment {
+            verdict: if verdict == Verdict::Correct {
+                ExerciseVerdict::Correct
+            } else {
+                ExerciseVerdict::Incorrect
+            },
+            attempts: self.checks(),
+            mistakes: self.mistakes(),
+            hints: 0,
+            assisted: false,
+            item_evidence: Vec::new(),
+        })
     }
 
     pub fn locked(&self) -> bool {

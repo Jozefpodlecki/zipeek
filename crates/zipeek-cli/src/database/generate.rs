@@ -1,17 +1,15 @@
 use std::{
-    env::consts::EXE_SUFFIX,
-    fs,
-    path::Path,
-    process::Command,
-    time::{SystemTime, UNIX_EPOCH},
+    env::{self, consts::EXE_SUFFIX}, fs, path::Path, process::Command, time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde_json::json;
 
-use crate::{database, error::Result};
+use crate::{cli::DATABASE_WORKFLOW_ROOT, database, error::Result};
+#[cfg(any(windows, target_os = "linux"))]
+use crate::native::duckdb::configure_runtime;
 
 pub fn generate(root: &Path, dictionary: Option<&Path>) -> Result<()> {
-    let workflow = root.join(crate::cli::DATABASE_WORKFLOW_ROOT);
+    let workflow = root.join(DATABASE_WORKFLOW_ROOT);
     let generated = workflow.join("generated");
     fs::create_dir_all(&generated)?;
     let timestamp = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
@@ -52,7 +50,9 @@ fn run_generator(
     operation: GeneratorOperation<'_>,
 ) -> Result<()> {
     let binary = root
-        .join("target/release")
+        .join("target")
+        .join(env::var("CARGO_BUILD_TARGET")?)
+        .join("release")
         .join(format!("zipeek-db-gen{EXE_SUFFIX}"));
     if !binary.is_file() {
         return Err("Dictionary generator is not built; run cargo make db-generator-build".into());
@@ -71,8 +71,8 @@ fn run_generator(
             .arg("--dictionary")
             .arg(std::path::absolute(dictionary)?);
     }
-    #[cfg(windows)]
-    crate::native::duckdb::configure_runtime(&mut command, root)?;
+    #[cfg(any(windows, target_os = "linux"))]
+    configure_runtime(&mut command, root)?;
     let status = command.current_dir(root).status()?;
     if !status.success() {
         #[cfg(windows)]

@@ -3,13 +3,12 @@ use super::ownership::RecoveredProcess;
 use std::io::Result as IoResult;
 use std::sync::MutexGuard;
 
-use super::{ServiceError, health::health_ready, ownership};
+use super::{ServiceError, health::health_ready, managed_child::ContainedChild, ownership};
 use serde::Serialize;
 use std::process::ExitStatus;
 use std::{
     collections::{HashMap, HashSet},
     net::SocketAddr,
-    process::Child,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -135,7 +134,7 @@ pub(super) struct ManagedProcess {
 }
 
 pub(super) enum ManagedChild {
-    Spawned(Child),
+    Spawned(ContainedChild),
     #[cfg(windows)]
     Recovered(RecoveredProcess),
 }
@@ -157,7 +156,7 @@ impl ManagedChild {
     }
     pub fn kill(&mut self) -> IoResult<()> {
         match self {
-            Self::Spawned(child) => child.kill(),
+            Self::Spawned(child) => child.start_kill(),
             #[cfg(windows)]
             Self::Recovered(child) => child.kill(),
         }

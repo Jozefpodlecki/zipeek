@@ -1,7 +1,5 @@
-use super::{
-    controller::{AttemptFeedback, WritingState},
-    stroke_loading::StrokeStudy,
-};
+use zipeek_hanzi_writing::practice::{AttemptFeedback, StrokeStudy};
+use super::controller::WritingState;
 
 pub struct WritingViewState {
     pub study: Option<Result<StrokeStudy, String>>,

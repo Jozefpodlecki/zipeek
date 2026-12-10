@@ -190,7 +190,7 @@ pub fn practice_setup() -> Html {
     };
     let session_inventory_result = session_inventory.result.as_ref();
     let session_creation_blocked = match session_inventory_result {
-        Ok(inventory) => !inventory.sessions.is_empty() || inventory.invalid_records > 0,
+        Ok(inventory) => inventory.blocks_new_session(),
         Err(_) => true,
     };
     let eligibility = evaluate(

@@ -6,14 +6,14 @@ use chrono::Utc;
 use wasm_bindgen_futures::spawn_local;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 
-use zipeek_exercises::cloud_match::CloudGame;
+use zipeek_exercises::cloud_match::{CloudAction, CloudGame, CloudSide};
 
 mod game;
 mod lifecycle;
 mod setup;
 mod vocabulary;
 
-use game::{CloudAction, CloudSession};
+use game::CloudSession;
 use game::{CloudPoolKey, CloudPoolResult, current_result};
 use lifecycle::use_cloud_lifecycle;
 use setup::CloudSetupState;
@@ -23,7 +23,6 @@ use crate::dictionary::use_word_query_service;
 use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_exercises::cloud_match::CloudSide;
 
 #[function_component(CloudMatchNavigation)]
 fn cloud_match_navigation() -> Html {

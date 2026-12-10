@@ -14,7 +14,7 @@ use yew_router::prelude::Link;
 use crate::app::{Route, use_required_navigator};
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
 use zipeek_exercises::province_quest::{
-    Action, AnswerMode, Difficulty, Phase, Session, Termination,
+    Action, AnswerMode, Difficulty, GameError, GamePhase, Phase, ProvinceQuestAction, Session, Termination,
 };
 
 use super::{
@@ -24,7 +24,7 @@ use super::{
     prompt::ProvincePrompt,
     review::ProvinceReview,
     setup::ProvinceSetup,
-    state::{GameError, GamePhase, ProvinceQuestAction, ProvinceQuestState},
+    state::ProvinceQuestState,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]

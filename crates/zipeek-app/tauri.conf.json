@@ -12,15 +12,6 @@
     }
   },
   "build": {
-    "beforeDevCommand": {
-      "script": ".\\target\\release\\zipeek-cli.exe desktop-frontend --serve",
-      "cwd": "../..",
-      "wait": false
-    },
-    "beforeBuildCommand": {
-      "script": ".\\target\\release\\zipeek-cli.exe desktop-frontend --release",
-      "cwd": "../.."
-    },
     "devUrl": "https://localhost:1421/",
     "frontendDist": "../zipeek-web/dist-desktop"
   },
@@ -45,18 +36,13 @@
   "bundle": {
     "active": true,
     "resources": {
-      "binaries/duckdb.dll": "duckdb.dll",
       "binaries/dictionary/hanzi.duckdb": "dictionary/hanzi.duckdb",
       "binaries/extensions/fts.duckdb_extension": "extensions/fts.duckdb_extension"
     },
-    "targets": [
-      "nsis"
-    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.ico"
+      "icons/128x128@2x.png"
     ],
     "externalBin": [
       "binaries/zipeek-ai-server",

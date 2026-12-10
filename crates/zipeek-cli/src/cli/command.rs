@@ -54,8 +54,10 @@ pub enum Command {
     },
 
     DesktopSidecars {
-        #[arg(long)]
+        #[arg(long, conflicts_with = "resources_only")]
         release: bool,
+        #[arg(long)]
+        resources_only: bool,
     },
 
     Duckdb {
@@ -130,7 +132,10 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             desktop::frontend::FrontendMode::from_flags(serve, release, prepare_only),
         )
         .map_err(|error| CliError::command("desktop-frontend", error)),
-        Command::DesktopSidecars { release } => desktop::sidecars::stage(root, release)
+        Command::DesktopSidecars {
+            release,
+            resources_only,
+        } => desktop::sidecars::stage(root, release, resources_only)
             .map_err(|error| CliError::command("desktop-sidecars", error.into())),
         Command::Duckdb {
             command: NativeDuckdbCommand::Prepare,
