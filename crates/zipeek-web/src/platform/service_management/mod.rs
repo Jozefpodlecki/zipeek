@@ -10,7 +10,7 @@ mod state;
 use monitor::use_service_handle;
 pub use zipeek_services::monitoring::with_timeout;
 use yew::prelude::*;
-use zipeek_services::process::ServiceStatus;
+use zipeek_services::process::{ServiceFailure, ServiceStatus};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ServiceAvailability {
@@ -32,13 +32,6 @@ impl ServiceAvailability {
         }
     }
 
-    pub fn details(&self) -> Option<&str> {
-        match self {
-            Self::Failed(message) => Some(message),
-            Self::Unavailable => Some("Service not reachable at the configured address"),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +47,7 @@ pub struct ServiceHandle {
     pub availability: ServiceAvailability,
     pub busy: bool,
     pub operation: Option<ServiceOperation>,
-    pub error: Option<String>,
+    pub error: Option<ServiceFailure>,
     pub managed: bool,
     pub start: Callback<()>,
     pub stop: Callback<()>,
@@ -71,7 +64,7 @@ impl ServiceHandle {
             && !self.busy
             && self.status.as_ref().is_some_and(|status| {
                 matches!(status.phase.as_str(), "stopped" | "failed")
-                    && !(status.healthy && !status.owned)
+                    && !status.owned && !status.healthy
             })
     }
 
@@ -79,7 +72,7 @@ impl ServiceHandle {
         self.managed
             && !self.busy
             && self.status.as_ref().is_some_and(|status| {
-                status.owned && matches!(status.phase.as_str(), "running" | "reconnected")
+                status.owned && matches!(status.phase.as_str(), "running" | "reconnected" | "unreachable")
             })
     }
 }

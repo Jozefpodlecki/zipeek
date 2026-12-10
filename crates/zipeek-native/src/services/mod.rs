@@ -14,6 +14,8 @@ mod managed_child;
 #[cfg(feature = "sidecars")]
 mod ownership;
 #[cfg(feature = "sidecars")]
+mod output;
+#[cfg(feature = "sidecars")]
 mod process;
 #[cfg(feature = "sidecars")]
 mod registry;
@@ -22,4 +24,4 @@ mod tests;
 #[cfg(feature = "sidecars")]
 pub use error::ServiceError;
 #[cfg(feature = "sidecars")]
-pub use registry::{NativeServices, ServicePhase, ServiceStatus};
+pub use registry::{NativeServices, ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus};

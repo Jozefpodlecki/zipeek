@@ -3,31 +3,20 @@ use super::{
     worker::{Request, worker},
     DatabasePaths,
 };
-use serde::Serialize;
 use serde_json::Value;
 use std::{
-    fs::{File, metadata},
-    io::ErrorKind,
+    fs::File,
     path::PathBuf,
-    process::Command,
     thread,
 };
 use tokio::sync::{mpsc, oneshot};
-use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::query_export::QueryFileRequest;
 #[cfg(debug_assertions)]
 use zipeek_db::refinement::{RefinementError, RefinementRequest};
 use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct PersonalStorageInfo {
-    pub path: String,
-    pub exists: bool,
-    pub size_bytes: Option<u64>,
-}
 
 #[derive(Clone)]
 pub struct NativeDatabase {
@@ -66,55 +55,28 @@ impl NativeDatabase {
     pub async fn checkpoint(&self) -> Result<(), DatabaseError> {
         self.request(|tx| Request::Checkpoint(tx)).await
     }
-    pub fn personal_storage_info(&self) -> Result<PersonalStorageInfo, DatabaseError> {
+    pub fn personal_storage_info(&self) -> Result<DatabaseStorageInfo, DatabaseError> {
         let path = self.personal_path.as_ref().ok_or_else(|| {
             DatabaseError::Operation("Native personal database directory unavailable".into())
         })?;
-        let metadata = match metadata(path) {
-            Ok(metadata) => Some(metadata),
-            Err(error) if error.kind() == ErrorKind::NotFound => None,
-            Err(error) => return Err(DatabaseError::Operation(error.to_string())),
-        };
-        Ok(PersonalStorageInfo {
-            path: path.display().to_string(),
-            exists: metadata.is_some(),
-            size_bytes: metadata.map(|metadata| metadata.len()),
-        })
+        super::storage::inspect(path, true)
     }
 
     pub fn reveal_personal_storage(&self) -> Result<(), DatabaseError> {
         let path = self.personal_path.as_ref().ok_or_else(|| {
             DatabaseError::Operation("Native personal database directory unavailable".into())
         })?;
-        let directory = path
-            .parent()
-            .ok_or_else(|| DatabaseError::Operation("Invalid personal database location".into()))?;
-        if !directory.is_dir() {
-            return Err(DatabaseError::Operation(
-                "Personal database directory does not exist yet".into(),
-            ));
-        }
-        #[cfg(target_os = "windows")]
-        let result = if path.is_file() {
-            Command::new("explorer.exe")
-                .arg("/select,")
-                .arg(path)
-                .spawn()
-        } else {
-            Command::new("explorer.exe").arg(directory).spawn()
-        };
-        #[cfg(target_os = "macos")]
-        let result = if path.is_file() {
-            Command::new("open").arg("-R").arg(path).spawn()
-        } else {
-            Command::new("open").arg(directory).spawn()
-        };
-        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-        let result = Command::new("xdg-open").arg(directory).spawn();
-        result
-            .map(|_| ())
-            .map_err(|error| DatabaseError::Operation(error.to_string()))
+        super::storage::reveal(path)
     }
+
+    pub async fn dictionary_storage_info(&self) -> Result<DatabaseStorageInfo, DatabaseError> {
+        self.request(Request::DictionaryStorageInfo).await
+    }
+
+    pub async fn reveal_dictionary_storage(&self) -> Result<(), DatabaseError> {
+        self.request(Request::DictionaryStorageReveal).await
+    }
+
     pub fn new(paths: DatabasePaths) -> Result<Self, DatabaseError> {
         let personal_path = paths.personal.clone();
         let (tx, rx) = mpsc::channel(64);

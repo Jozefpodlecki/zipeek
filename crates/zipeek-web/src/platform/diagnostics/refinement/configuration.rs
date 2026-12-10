@@ -46,9 +46,6 @@ pub fn configuration_panel(props: &Props) -> Html {
                                 disabled={props.disabled}
                             />
                         </label>
-                        <p class="text-xs text-muted sm:col-span-3">
-                            {"Uses the selected AI configuration from Settings. Changes apply to the next run. External Baidu retrieval remains permission-controlled."}
-                        </p>
                     </section>
     }
 }

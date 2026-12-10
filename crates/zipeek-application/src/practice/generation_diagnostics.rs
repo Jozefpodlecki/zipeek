@@ -51,6 +51,13 @@ impl GenerationStage {
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct GenerationAttemptSummary {
+    pub message: String,
+    pub stage: GenerationStage,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct GenerationFailure {
     pub message: String,
     pub stage: GenerationStage,
@@ -58,6 +65,8 @@ pub struct GenerationFailure {
     pub elapsed_ms: Option<u64>,
     pub response: Option<String>,
     pub response_truncated: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub previous_attempts: Vec<GenerationAttemptSummary>,
 }
 
 fn bounded(text: &str, max: usize) -> String {
@@ -77,6 +86,7 @@ impl From<String> for GenerationFailure {
             elapsed_ms: None,
             response: None,
             response_truncated: false,
+            previous_attempts: Vec::new(),
         }
     }
 }
@@ -97,6 +107,8 @@ impl GenerationFailure {
                 .as_ref()
                 .is_none_or(|response| response.len() <= MAX_RESPONSE_BYTES)
             && (!self.response_truncated || self.response.is_some())
+            && self.previous_attempts.len() <= usize::from(super::MAX_GENERATION_RETRIES)
+            && self.previous_attempts.iter().all(|attempt| !attempt.message.trim().is_empty() && attempt.message.len() <= 512)
     }
 
     pub fn clear_response(&mut self) {
@@ -121,6 +133,7 @@ pub struct GenerationTrace {
     response: Option<String>,
     response_truncated: bool,
     secret: String,
+    previous_attempts: Vec<GenerationAttemptSummary>,
 }
 
 impl GenerationTrace {
@@ -132,6 +145,7 @@ impl GenerationTrace {
             response: None,
             response_truncated: false,
             secret,
+            previous_attempts: Vec::new(),
         }
     }
 
@@ -154,6 +168,19 @@ impl GenerationTrace {
         let text = self.redact(text);
         self.response_truncated = text.len() > MAX_RESPONSE_BYTES;
         self.response = Some(bounded(&text, MAX_RESPONSE_BYTES));
+    }
+
+    pub fn record_retry(&mut self, message: &str) {
+        if self.previous_attempts.len() < usize::from(super::MAX_GENERATION_RETRIES) {
+            self.previous_attempts.push(GenerationAttemptSummary {
+                message: bounded(&self.redact(message), 512),
+                stage: self.stage,
+            });
+        }
+    }
+
+    pub fn preparing(&mut self) {
+        self.stage = GenerationStage::Preparation;
     }
 
     pub fn image_generation(&mut self) {
@@ -183,6 +210,7 @@ impl GenerationTrace {
             ),
             response: self.response,
             response_truncated: self.response_truncated,
+            previous_attempts: self.previous_attempts,
         }
     }
 }

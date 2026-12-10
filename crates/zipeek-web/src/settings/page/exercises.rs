@@ -5,6 +5,8 @@ use yew::prelude::*;
 use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
 use zipeek_ui::button::Button;
 use zipeek_ui::input::Checkbox;
+use zipeek_ui::config::NumberPicker;
+use zipeek_application::practice::MAX_GENERATION_RETRIES;
 use zipeek_ui::typography::Typography;
 
 #[function_component(ExerciseSettings)]
@@ -13,6 +15,7 @@ pub fn exercise_settings() -> Html {
     let size = use_state(|| cap_preferences.read().exercise_hanzi_size);
     let spacing = use_state(|| cap_preferences.read().exercise_hanzi_spacing);
     let ambient = use_state(|| cap_preferences.read().ambient_practice_vocabulary);
+    let retries = use_state(|| cap_preferences.read().generation_retries());
     let error = use_state(|| None::<String>);
     let choose = {
         let preferences = cap_preferences.clone();
@@ -61,6 +64,17 @@ pub fn exercise_settings() -> Html {
             }
         })
     };
+    let choose_retries = {
+        let preferences = cap_preferences.clone();
+        let retries = retries.clone();
+        let error = error.clone();
+        Callback::from(move |value: u8| {
+            match preferences.update(|settings| settings.ai_generation_retries = value.min(MAX_GENERATION_RETRIES)) {
+                Ok(()) => { retries.set(value); error.set(None); }
+                Err(message) => error.set(Some(message)),
+            }
+        })
+    };
     let typography = ExerciseTypography {
         size: *size,
         spacing: *spacing,
@@ -96,6 +110,7 @@ pub fn exercise_settings() -> Html {
                 <span>{"Ambient Hanzi during Practice"}</span>
                 <Checkbox checked={*ambient} on_change={toggle_ambient} class="size-4 accent-accent" />
             </label>
+            <NumberPicker label="AI generation retries" description="Retry invalid generated content before showing an error. Zero disables retries." min={0} max={MAX_GENERATION_RETRIES} selected={*retries} on_change={choose_retries} marker={Some("data-ai-generation-retries")} />
             if let Some(message) = error.as_ref() { <p role="alert">{message}</p> }
         </section>
     }

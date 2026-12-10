@@ -3,6 +3,7 @@ pub mod decomposition_source;
 pub mod decompositions;
 mod git_objects;
 mod git_provider;
+pub mod hsk_source;
 pub mod inputs;
 pub mod policy;
 pub mod strokes;

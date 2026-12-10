@@ -13,13 +13,8 @@ use super::state::{SimulationAction, SimulationPhase, SimulationState};
 use crate::platform::performance_clock::use_performance_clock;
 use crate::platform::service_hooks::use_database_service;
 
-#[derive(Properties, PartialEq)]
-pub struct PersistenceSimulatorProps {
-    pub disabled: bool,
-}
-
 #[function_component(PersistenceSimulator)]
-pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
+pub fn persistence_simulator() -> Html {
     let database_service = use_database_service();
     let state = use_reducer_eq(SimulationState::default);
     let clock = use_performance_clock();
@@ -142,14 +137,14 @@ pub fn persistence_simulator(props: &PersistenceSimulatorProps) -> Html {
     let running = state.phase == SimulationPhase::Running;
     html! {
         <div class="mt-5 border-t border-line pt-4" data-persistence-simulator="">
-            <h4 class={Typography::Heading.class()}>{"Personal DuckDB / OPFS persistence simulator"}</h4>
-            <p class="mt-1 text-xs text-muted">{"Development-only. Writes an isolated synthetic session every 5 seconds, up to 10 cycles, using the existing personal database and exclusive Web Lock. Each cycle closes and reopens the database to verify its revision. No learner scores are changed."}</p>
+            <h4 class={Typography::Heading.class()}>{"Persistence simulator"}</h4>
+            <p class="mt-1 text-xs text-muted">{"10 cycles, 5 seconds apart. No learner scores are changed."}</p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <Button class="rounded-lg bg-accent px-3 py-2 text-sm text-white disabled:opacity-50" on_click={on_start} disabled={props.disabled || running || state.busy || state.verifying}>{"Start simulation"}</Button>
+                <Button variant={ButtonVariant::CompactPrimary} on_click={on_start} disabled={running || state.busy || state.verifying}>{"Start"}</Button>
                 <Button variant={ButtonVariant::CompactOutline} on_click={on_stop} disabled={!running}>{"Stop"}</Button>
-                <Button variant={ButtonVariant::CompactOutline} disabled={props.disabled || running || state.busy || state.verifying} on_click={on_verify}>{"Verify saved state after reload"}</Button>
+                <Button variant={ButtonVariant::CompactOutline} disabled={running || state.busy || state.verifying} on_click={on_verify}>{"Verify"}</Button>
             </div>
-            <p class="mt-2 text-sm" role="status">{format!("{} | {} of 10 completed", match &state.phase {
+            <p class="mt-2 text-sm" role="status">{format!("{} · {} / 10", match &state.phase {
                 SimulationPhase::Running => "Running",
                 SimulationPhase::Idle => "Idle",
                 SimulationPhase::Stopped => "Stopped",

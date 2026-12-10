@@ -9,6 +9,7 @@ use web_sys::HtmlTextAreaElement;
 use yew::{Reducible, TargetCast};
 
 use super::feedback::{ExerciseReview, FeedbackVerdict};
+use super::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use super::instruction::InstructionIcon;
 use super::sentence_presentation::{SentenceActionKind, SentenceActions, SentencePrompt};
 use super::surface::ExerciseSurface;
@@ -221,7 +222,7 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                 <SentenceWordBank words={item.bank.clone()} target_language="zh"
                     pinyin={if props.show_pinyin { item.bank_pinyin.clone() } else { Vec::new() }}
                     transformation=true exercise_sizing=true order={order} selected={selected.clone()} disabled={checked}
-                    presentation={WordBankPresentation::Compact} on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={Some(move_to_end)} />
+                    presentation={WordBankPresentation::Compact} on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={move_to_end} />
             </> }} else {html! {
                 <div class="space-y-2">
                     <label for="transformation-typed-answer" class="block text-sm font-semibold">{"Your Chinese sentence"}</label>
@@ -239,16 +240,17 @@ fn transformation_exercise(props: &TransformationExerciseProps) -> Html {
                     <p class={Typography::Caption.class()}>{"Spaces and final punctuation are optional. Other variations must match a generated accepted answer."}</p>
                 </div>
             }}}
-            {if !checked {html! {
-                <SentenceActions kind={SentenceActionKind::Transformation} undo={use_tiles.then_some(undo)} reset={use_tiles.then_some(clear)} check={Some(check)}
-                    has_selection={!selected.is_empty()} can_check={can_check} />
-            }} else {html! {
-                <ExerciseReview theme_neutral=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} kind={ContinueExerciseKind::SentenceTransformation}>
-                    <span data-transformation-feedback={if correct {"correct"} else {"incorrect"}} />
-                    <p class="text-sm">{if correct {&item.explanation} else {&item.incorrect_feedback}}</p>
-                    <p><strong>{"Accepted answer: "}</strong><span lang="zh-CN">{item.with_item(|view| sentence_transformation::answer(view, &item.accepted_orders[0])).unwrap_or_default()}</span></p>
-                </ExerciseReview>
-            }}}
+            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(checked)}
+                actions={html! { <SentenceActions kind={SentenceActionKind::Transformation} undo={use_tiles.then_some(undo)} reset={use_tiles.then_some(clear)} check={Some(check)}
+                    has_selection={!selected.is_empty()} can_check={can_check} /> }}>
+                if checked {
+                    <ExerciseReview reserved=true theme_neutral=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} kind={ContinueExerciseKind::SentenceTransformation}>
+                        <span data-transformation-feedback={if correct {"correct"} else {"incorrect"}} />
+                        <p class="text-sm">{if correct {&item.explanation} else {&item.incorrect_feedback}}</p>
+                        <p><strong>{"Accepted answer: "}</strong><span lang="zh-CN">{item.with_item(|view| sentence_transformation::answer(view, &item.accepted_orders[0])).unwrap_or_default()}</span></p>
+                    </ExerciseReview>
+                }
+            </ExerciseReviewSlot>
             </ExerciseSurface>
         </div>
     }

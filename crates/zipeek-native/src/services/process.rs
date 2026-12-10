@@ -3,6 +3,7 @@ use super::{
     health::{HEALTH_TIMEOUT, health_ready},
     managed_child::ContainedChild,
     ownership,
+    output::OutputTail,
     registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
 use std::{
@@ -18,7 +19,7 @@ use std::{
 const STARTUP_INTERVAL: Duration = Duration::from_millis(200);
 
 impl NativeServices {
-    pub fn binary_path(kind: ServiceKey) -> Result<PathBuf, ServiceError> {
+    pub fn binary_path(&self, kind: ServiceKey) -> Result<PathBuf, ServiceError> {
         if let Some(path) = env::var_os(kind.override_variable()) {
             let path = PathBuf::from(path);
             if !path.is_absolute() {
@@ -27,13 +28,54 @@ impl NativeServices {
                     kind.override_variable()
                 )));
             }
+            if !path.is_file() {
+                return Err(ServiceError::ExecutableMissing(format!(
+                    "{} points to a missing executable or non-file: {}",
+                    kind.override_variable(),
+                    path.display()
+                )));
+            }
             return Ok(path);
         }
-        let mut path = env::current_exe().map_err(|error| {
-            ServiceError::ProcessFailure(format!("Cannot locate application executable: {error}"))
-        })?;
-        path.set_file_name(format!("{}{}", kind.binary(), env::consts::EXE_SUFFIX));
-        Ok(path)
+
+        let filename = format!("{}{}", kind.binary(), env::consts::EXE_SUFFIX);
+        let mut candidates = Vec::new();
+        let mut searched = Vec::new();
+        match env::current_exe() {
+            Ok(executable) => {
+                if let Some(directory) = executable.parent() {
+                    candidates.push(directory.join(&filename));
+                    #[cfg(debug_assertions)]
+                    if directory.file_name().is_some_and(|name| name == "debug") {
+                        if let Some(target) = directory.parent() {
+                            candidates.push(target.join("release").join(&filename));
+                        }
+                    }
+                } else {
+                    searched.push("Application executable has no parent directory".to_owned());
+                }
+            }
+            Err(error) => {
+                searched.push(format!("Cannot locate application executable: {error}"));
+            }
+        }
+        if let Some(root) = &self.0.service_root {
+            candidates.push(root.join(kind.name()).join(&filename));
+        }
+        for path in candidates {
+            if path.is_file() {
+                return Ok(path);
+            }
+            searched.push(path.display().to_string());
+        }
+        if self.0.service_root.is_none() {
+            searched.push("Service installation directory is not configured".to_owned());
+        }
+        Err(ServiceError::ExecutableMissing(format!(
+            "Executable missing: {filename}. Searched: {}. Place it beside Zipeek, build release services for development, install the service, or set {} to an absolute executable path.",
+            searched.join("; "),
+            kind.override_variable()
+        )))
     }
 
     pub fn launch(&self, kind: ServiceKey) -> Result<(), ServiceError> {
@@ -46,10 +88,10 @@ impl NativeServices {
                 kind.address()
             )));
         }
-        let path = Self::binary_path(kind)?;
+        let path = self.binary_path(kind)?;
         if !path.is_file() {
             return Err(ServiceError::ExecutableMissing(format!(
-                "Executable missing: {}. Build desktop sidecars or set {}.",
+                "Executable missing: {}. Build release services for development, install the service for production, or set {}.",
                 path.display(),
                 kind.override_variable()
             )));
@@ -85,10 +127,10 @@ impl NativeServices {
         if self.0.closing.load(Ordering::Acquire) {
             return Err(ServiceError::StateTransition("Zipeek is closing".into()));
         }
-        command
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
+        command.stdin(Stdio::null());
+        let output = OutputTail::attach(&mut command).map_err(|error| {
+            ServiceError::ProcessFailure(format!("Cannot capture service output: {error}"))
+        })?;
         let child = ContainedChild::spawn(command)
             .map_err(|error| {
                 ServiceError::ProcessFailure(format!(
@@ -114,6 +156,8 @@ impl NativeServices {
             ManagedProcess {
                 child: ManagedChild::Spawned(child),
                 model_path,
+                executable: Some(path.clone()),
+                output: output.clone(),
             },
         );
         drop(registry);
@@ -134,17 +178,19 @@ impl NativeServices {
                 {
                     registry.processes.remove(&kind);
                     ownership::forget(kind);
-                    return Err(ServiceError::ProcessFailure(format!(
-                        "{} exited before readiness: {exit}{}",
+                    return Err(ServiceError::ProcessFailure(output.describe_exit(format!(
+                        "{} exited before readiness: {exit}{}\nExecutable: {}\nEndpoint: {}",
                         kind.binary(),
                         if kind.name() == "ai" {
                             " (configure a GGUF model in models/ai or ZIPEEK_AI_MODEL_PATH)"
                         } else if kind.name() == "image" {
-                            " (SDXL requires model files in models/sdxl or ZIPEEK_IMAGE_MODEL_DIR and a working CUDA device; check image-server logs)"
+                            " (SDXL requires model files in models/sdxl or ZIPEEK_IMAGE_MODEL_DIR and a working CUDA device)"
                         } else {
                             ""
-                        }
-                    )));
+                        },
+                        path.display(),
+                        kind.address()
+                    ))));
                 }
             }
             if health_ready(kind) {
@@ -152,12 +198,13 @@ impl NativeServices {
             }
             if start.elapsed() >= kind.startup_timeout() {
                 self.terminate(kind)?;
-                return Err(ServiceError::StartupTimeout(format!(
-                    "{} did not become healthy at http://{}/health within {} seconds",
+                return Err(ServiceError::StartupTimeout(output.describe_exit(format!(
+                    "{} did not become healthy at http://{}/health within {} seconds\nExecutable: {}",
                     kind.binary(),
                     kind.address(),
-                    kind.startup_timeout().as_secs()
-                )));
+                    kind.startup_timeout().as_secs(),
+                    path.display()
+                ))));
             }
             thread::sleep(STARTUP_INTERVAL);
         }

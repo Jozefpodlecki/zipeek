@@ -13,6 +13,7 @@ use state::{TranslationAction, TranslationState};
 
 use super::super::{
     feedback::{ExerciseReview, FeedbackVerdict},
+    review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase},
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
@@ -21,7 +22,7 @@ use crate::translation::{
 };
 use yew::prelude::*;
 use zipeek_ai_protocol::Sentence;
-use zipeek_core::sentence_tiles::{TileMove, is_complete};
+use zipeek_core::sentence_tiles::{TileMove, assembled_answer_with_separator, is_complete};
 
 #[derive(Properties, PartialEq)]
 pub struct TranslationPracticeProps {
@@ -70,6 +71,7 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
         &sentence.chinese
     };
     let complete = is_complete(selected, sentence.word_bank.len());
+    let submitted = assembled_answer_with_separator(&sentence.word_bank, selected, if source_is_chinese { " " } else { "" }).unwrap_or_default();
     let positions = canonical_tile_positions(&sentence.word_bank, &sentence.solution);
     let boundary_hints = if props.highlight_boundary_words {
         BoundaryWordHints {
@@ -121,40 +123,38 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
                 exercise_sizing=true presentation={WordBankPresentation::Compact}
                 on_add={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |index| state.dispatch(TranslationAction::Move { movement: TileMove::Add(index), bank_size }))}}
                 on_remove={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |index| state.dispatch(TranslationAction::Move { movement: TileMove::Remove(index), bank_size }))}}
-                on_move_to_end={Some({let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |tile| state.dispatch(TranslationAction::Move { movement: TileMove::End(tile), bank_size }))})}
+                on_move_to_end={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |tile| state.dispatch(TranslationAction::Move { movement: TileMove::End(tile), bank_size }))}}
                 on_reorder={{let state = state.clone(); let bank_size = sentence.word_bank.len(); Callback::from(move |(tile, target)| state.dispatch(TranslationAction::Move { movement: TileMove::Before { tile, target }, bank_size }))}}
             />
-            {if let Some(Err(message)) = evaluation.as_ref() {
-                html! { <p role="alert" data-generated-translation-error="">{format!("Could not evaluate: {message}. Try again.")}</p> }
-            } else { Html::default() }}
-            {if checked {
-                html! { <div class="space-y-3">
-                    {if let Some(Ok(verdict)) = evaluation.as_ref() {
-                        html! {
-                            <div data-generated-translation-next="">
-                                <ExerciseReview verdict={if verdict.accurate { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue_translation.clone()}>
-                                    <div data-generated-translation-feedback="">
-                                        <p data-generated-translation-result={if verdict.accurate {"correct"} else {"incorrect"}}>
-                                            {if verdict.accurate { "Correct translation." } else { "Review this translation." }}
-                                        </p>
-                                        <p>{&verdict.feedback}</p>
-                                        <p>{format!("Suggested: {}", verdict.suggested_translation)}</p>
-                                    </div>
-                                    <p>{format!("Reference: {target}")}</p>
-                                </ExerciseReview>
+            <ExerciseReviewSlot mode={ReviewMode::Ai}
+                phase={if checked { ReviewPhase::Reviewed } else if evaluating { ReviewPhase::Reviewing } else { ReviewPhase::Awaiting }}
+                notice={evaluation.as_ref().and_then(|result| result.as_ref().err()).map(|message| html! { <p role="alert" class="text-sm break-words" data-generated-translation-error="">{format!("Could not evaluate: {message}. Try again.")}</p> })}
+                actions={html! { <AnswerActions evaluating={evaluating} complete={complete} on_reset={actions.reset.clone()} on_check={actions.check.clone()} /> }}>
+                if let Some(Ok(verdict)) = evaluation.as_ref() {
+                    <div class="h-full min-h-0" data-generated-translation-next="">
+                        <ExerciseReview reserved=true verdict={if verdict.accurate { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue_translation.clone()}>
+                            <div class="space-y-1" data-generated-translation-feedback="" data-generated-translation-result={if verdict.accurate {"correct"} else {"incorrect"}}>
+                                if !verdict.feedback.trim().is_empty() && !matches!(verdict.feedback.trim(), "Correct translation." | "Review this translation.") {
+                                    <p>{&verdict.feedback}</p>
+                                }
+                                if !verdict.accurate {
+                                    <p class="text-sm"><span class="text-muted">{"Reference: "}</span>{target}</p>
+                                }
+                                if distinct_suggestion(&verdict.suggested_translation, target, &submitted) {
+                                    <p class="text-sm"><span class="text-muted">{"Alternative: "}</span>{&verdict.suggested_translation}</p>
+                                }
                             </div>
-                        }
-                    } else { Html::default() }}
-                </div> }
-            } else {
-                html! { <AnswerActions
-                    evaluating={evaluating}
-                    complete={complete}
-                    on_reset={actions.reset.clone()}
-                    on_check={actions.check.clone()}
-                /> }
-            }}
+                        </ExerciseReview>
+                    </div>
+                }
+            </ExerciseReviewSlot>
             </ExerciseSurface>
         </div>
     }
+}
+
+fn distinct_suggestion(suggestion: &str, reference: &str, submitted: &str) -> bool {
+    let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let suggestion = normalize(suggestion);
+    !suggestion.is_empty() && suggestion != normalize(reference) && suggestion != normalize(submitted)
 }

@@ -78,7 +78,7 @@ fn run_generator(
         #[cfg(windows)]
         if status.code() == Some(0xC0000135_u32 as i32) {
             return Err(format!(
-                "Dictionary generator could not start: Windows STATUS_DLL_NOT_FOUND (0xc0000135). A native DLL needed by {} was not found. Check its dependencies with 'dumpbin /dependents {}', and verify the matching DuckDB v2.0.0 duckdb.dll is available in target/native/duckdb or set DUCKDB_LIB_DIR to its directory before retrying. Installed bundle unchanged.",
+                "Dictionary generator could not start: Windows STATUS_DLL_NOT_FOUND (0xc0000135). A native DLL needed by {} was not found. Check its dependencies with 'dumpbin /dependents {}', and verify the matching DuckDB v2.0.0 duckdb.dll is available in target/native/<target-triple>/duckdb or set DUCKDB_LIB_DIR to its directory before retrying. Installed bundle unchanged.",
                 binary.display(), binary.display()
             ).into());
         }

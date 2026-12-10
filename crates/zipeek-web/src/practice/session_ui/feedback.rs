@@ -37,7 +37,7 @@ impl AnswerState {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum FeedbackVerdict {
+pub enum FeedbackVerdict {
     Correct,
     Partial,
     Incorrect,
@@ -75,6 +75,8 @@ pub(super) struct ExerciseFeedbackProps {
     #[prop_or_default]
     pub theme_neutral: bool,
     #[prop_or_default]
+    pub reserved: bool,
+    #[prop_or_default]
     pub children: Children,
 }
 
@@ -82,14 +84,14 @@ pub(super) struct ExerciseFeedbackProps {
 pub(super) fn exercise_feedback(props: &ExerciseFeedbackProps) -> Html {
     html! {
         <section
-            class={classes!("space-y-3", "rounded-xl", "border", "bg-raised/50", "p-4", if props.theme_neutral { "border-line" } else { props.verdict.visual_class() })}
+            class={classes!(if props.reserved { "flex h-full min-h-0 flex-col gap-2" } else { "space-y-3" }, "rounded-xl", "border", "bg-raised/50", "p-4", if props.theme_neutral { "border-line" } else { props.verdict.visual_class() })}
             role="status"
             aria-live="polite"
             aria-atomic="true"
             data-practice-feedback=""
             data-practice-feedback-verdict={props.verdict.status()}
         >
-            <p class="flex items-center gap-2 font-semibold text-ink">
+            <p class="flex shrink-0 items-center gap-2 font-semibold text-ink">
                 if props.theme_neutral { <Icon data={match props.verdict { FeedbackVerdict::Correct => IconData::LUCIDE_CHECK, FeedbackVerdict::Partial => IconData::LUCIDE_MINUS, FeedbackVerdict::Incorrect => IconData::LUCIDE_X }} width="18" height="18" class="text-accent" /> }
                 {props.verdict.label()}
             </p>
@@ -200,7 +202,7 @@ pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
 
     html! {
         <div
-            class="flex flex-wrap items-center justify-end gap-3 pt-1"
+            class="flex shrink-0 flex-wrap items-center justify-end gap-3"
             data-practice-actions=""
         >
             <IconButton class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" title={label.clone()} label={label} on_click={props.on_continue.clone()} disabled={props.disabled} data={DataAttributes::default().with("data-practice-continue", "").with("data-exercise-kind", props.kind.key())} icon={IconData::LUCIDE_ARROW_RIGHT} width="18" height="18" />
@@ -212,10 +214,12 @@ pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
 /// primary Continue action remain together. Evaluation belongs to each exercise;
 /// this component does not infer correctness or attempt evidence.
 #[derive(Properties, PartialEq)]
-pub(super) struct ExerciseReviewProps {
+pub struct ExerciseReviewProps {
     pub verdict: FeedbackVerdict,
     #[prop_or_default]
     pub theme_neutral: bool,
+    #[prop_or_default]
+    pub reserved: bool,
     pub on_continue: Callback<MouseEvent>,
     #[prop_or_default]
     pub disabled: bool,
@@ -228,10 +232,14 @@ pub(super) struct ExerciseReviewProps {
 }
 
 #[function_component(ExerciseReview)]
-pub(super) fn exercise_review(props: &ExerciseReviewProps) -> Html {
+pub fn exercise_review(props: &ExerciseReviewProps) -> Html {
     html! {
-        <ExerciseFeedback verdict={props.verdict} theme_neutral={props.theme_neutral}>
-            {for props.children.iter()}
+        <ExerciseFeedback verdict={props.verdict} theme_neutral={props.theme_neutral} reserved={props.reserved}>
+            if props.reserved {
+                <div class="min-h-0 flex-1 space-y-1 overflow-y-auto break-words pr-1" tabindex="0" role="region" aria-label="Answer feedback" data-exercise-review-body="">{for props.children.iter()}</div>
+            } else {
+                {for props.children.iter()}
+            }
             <ContinueExercise
                 on_continue={props.on_continue.clone()}
                 disabled={props.disabled}

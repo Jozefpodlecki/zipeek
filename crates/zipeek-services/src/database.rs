@@ -17,7 +17,7 @@ use crate::{
     tauri::{Command, commands},
 };
 
-pub use crate::tauri::commands::PersonalStorageInfo;
+pub use zipeek_db::contracts::DatabaseStorageInfo;
 
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum PersonalDatabaseUnavailable {
@@ -354,11 +354,21 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
-    pub async fn personal_storage_info(&self) -> Result<PersonalStorageInfo, ServiceError> {
+    pub async fn personal_storage_info(&self) -> Result<DatabaseStorageInfo, ServiceError> {
         self.0
             .native()?
             .execute::<commands::PersonalStorageInformation>(&())
             .await
+            .map_err(ServiceError::from)
+    }
+
+    pub async fn dictionary_storage_info(&self) -> Result<DatabaseStorageInfo, ServiceError> {
+        self.0.native()?.execute::<commands::DictionaryStorageInformation>(&()).await
+            .map_err(ServiceError::from)
+    }
+
+    pub async fn dictionary_storage_reveal(&self) -> Result<(), ServiceError> {
+        self.0.native()?.execute::<commands::DictionaryStorageReveal>(&()).await
             .map_err(ServiceError::from)
     }
 

@@ -13,3 +13,25 @@
     .practice-round { animation: none; }
     .practice-round-leaving { transition: none; transform: none; }
 }
+
+/* The AI review indicator is decorative; its status text remains available. */
+@keyframes practice-review-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+}
+
+@keyframes practice-review-signal {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
+.practice-review-signal { opacity: 0.35; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .practice-review-robot[data-review-busy="true"] {
+        animation: practice-review-float 1.8s ease-in-out infinite;
+    }
+    .practice-review-robot[data-review-busy="true"] .practice-review-signal {
+        animation: practice-review-signal 1.1s ease-in-out infinite;
+    }
+}

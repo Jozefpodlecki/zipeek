@@ -1,5 +1,5 @@
 use super::{Connection, DatabaseSession, Parameters, QueryParameter, TransactionFailure};
-use crate::refinement::{Claim, RefinementError, RefinementRequest};
+use crate::refinement::{Claim, RefinementError, RefinementHistory, RefinementRequest};
 use serde_json::{Value, json};
 
 mod mutation;
@@ -188,18 +188,13 @@ pub fn handle(
             "SELECT id,label,explanation FROM grammar_patterns WHERE contains(lower(label),lower($1)) OR contains(lower(explanation),lower($1)) ORDER BY id LIMIT 8",
             &[&query]
         )?)),
-        RefinementRequest::History {
-            query,
-            state,
-            limit,
-            offset,
-        } => queries::history(
-            connection,
-            &query,
-            state.as_deref(),
-            limit.clamp(1, 100),
-            offset,
-        ),
+        RefinementRequest::History { request } => {
+            if prepared(connection)? {
+                queries::history(connection, request)
+            } else {
+                serde_json::to_value(RefinementHistory::default()).map_err(invalid)
+            }
+        }
         RefinementRequest::Commit {
             claim,
             changes,
@@ -270,7 +265,7 @@ pub fn handle(
             )?;
             execute(
                 connection,
-                "DELETE FROM lexical_refinement_events WHERE id < (SELECT coalesce(max(id),0) - 10000 FROM lexical_refinement_events)",
+                "DELETE FROM lexical_refinement_events WHERE id < (SELECT CASE WHEN max(id) > 10000 THEN max(id) - 10000 ELSE 0 END FROM lexical_refinement_events)",
                 &[],
             )?;
             Ok(json!({"recorded":true}))

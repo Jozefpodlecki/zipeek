@@ -50,12 +50,12 @@ pub fn recorded_assets() -> Html {
     html! {
         <div class="space-y-2 rounded-xl border border-line p-4 text-sm">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class={Typography::Heading.class()}>{"Recorded audio assets"}</h3>
+                <h3 class={Typography::Heading.class()}>{"Recorded audio"}</h3>
                 <IconButton on_click={check} disabled={*status == AssetCheck::Checking} title="Check assets" label="Check assets" class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-recorded-audio-check", "")} icon={IconData::LUCIDE_ROTATE_CCW} width="18px" height="18px" />
             </div>
             <div data-recorded-audio-status="" aria-live="polite" class="text-muted">
                 {match &*status {
-                    AssetCheck::Unchecked => html! {<p>{"Not checked. Checking downloads and validates the shared audio archive."}</p>},
+                    AssetCheck::Unchecked => html! {<p>{"Not checked"}</p>},
                     AssetCheck::Checking => html! {<LoadingState label="Checking audio assets" inline={true} />},
                     AssetCheck::Complete(Ok(info)) => html! {
                         <div class="space-y-1">
@@ -66,7 +66,9 @@ pub fn recorded_assets() -> Html {
                     AssetCheck::Complete(Err(error)) => html! {<p>{format!("Audio assets unavailable: {error}")}</p>},
                 }}
             </div>
-            <p class="text-muted">{"Install optional assets in the source checkout with "}<code>{"cargo make audio-install"}</code>{" and rebuild or redeploy."}</p>
+            if matches!(&*status, AssetCheck::Complete(Err(_))) {
+                <p class="text-muted">{"Source checkout: "}<code>{"cargo make audio-install"}</code>{", then rebuild or redeploy."}</p>
+            }
         </div>
     }
 }

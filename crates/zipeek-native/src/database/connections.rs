@@ -5,7 +5,7 @@ use std::{
     fs::{create_dir_all, metadata},
     path::{Path, PathBuf},
 };
-use zipeek_db::contracts::validate_learning_snapshot_size;
+use zipeek_db::contracts::{NativeFtsExtension, validate_learning_snapshot_size};
 use zipeek_db::dictionary::DictionarySchema;
 use zipeek_db::learning::schema;
 use zipeek_db::native::learning::NativeLearningRepository;
@@ -23,18 +23,23 @@ pub fn extract_storage_version(tags: &str) -> Option<&str> {
     (len > 1).then_some(&version[..len])
 }
 
-pub fn dictionary_path(resource: Option<&Path>, staged: &Path) -> Result<PathBuf, String> {
-    let path = var_os("ZIPEEK_NATIVE_DICTIONARY")
+pub(super) fn dictionary_candidate(resource: Option<&Path>, staged: &Path) -> PathBuf {
+    var_os("ZIPEEK_NATIVE_DICTIONARY")
         .map(PathBuf::from)
         .or_else(|| {
             resource
                 .filter(|path| path.is_file())
                 .map(Path::to_path_buf)
         })
-        .unwrap_or_else(|| staged.to_path_buf());
+        .unwrap_or_else(|| staged.to_path_buf())
+}
+
+pub fn dictionary_path(resource: Option<&Path>, staged: &Path) -> Result<PathBuf, String> {
+    let path = std::path::absolute(dictionary_candidate(resource, staged))
+        .map_err(|error| error.to_string())?;
     if !path.is_file() {
         return Err(format!(
-            "Native dictionary missing: {}. Run cargo make desktop-sidecars after installing the dictionary",
+            "Native dictionary missing: {}. Run cargo make desktop-resources after installing the dictionary",
             path.display()
         ));
     }
@@ -105,15 +110,15 @@ pub fn open_dictionary_connection(
     path: &Path,
     writable: bool,
     extension: Option<&Path>,
-) -> Result<Connection, super::DatabaseError> {
+) -> Result<(Connection, NativeFtsExtension), super::DatabaseError> {
     let connection = memory_connection()?;
-    super::fts::load(&connection, extension)?;
+    let extension = super::fts::load(&connection, extension)?;
     let connection =
         attach_dictionary(connection, path, writable).map_err(super::DatabaseError::Operation)?;
     connection
         .execute("SET lock_configuration = true", Parameters::None)
         .map_err(|error| super::DatabaseError::Operation(error.to_string()))?;
-    Ok(connection)
+    Ok((connection, extension))
 }
 
 pub(super) fn attach_dictionary(

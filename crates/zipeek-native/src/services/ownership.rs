@@ -1,7 +1,7 @@
+#[cfg(not(windows))]
 use super::registry::ServiceKey;
-
-use std::io::Result as IoResult;
-use std::path::Path;
+#[cfg(not(windows))]
+use std::{io::Result as IoResult, path::Path};
 
 #[cfg(windows)]
 mod windows {

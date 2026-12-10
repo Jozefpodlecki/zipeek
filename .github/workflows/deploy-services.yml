@@ -1,0 +1,161 @@
+name: Build independent inference service release candidates
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Inference service to build independently
+        required: true
+        type: choice
+        options:
+          - ai
+          - image
+          - speech
+      service_version:
+        description: Independent service version (for example 0.1.0)
+        required: true
+        type: string
+      source_tag:
+        description: Existing protected source tag in the Zipeek repository
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: service-release-${{ inputs.service }}-${{ inputs.service_version }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
+    steps:
+      - name: Validate release inputs
+        shell: bash
+        env:
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ inputs.service_version }}
+          SOURCE_TAG: ${{ inputs.source_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$SERVICE" =~ ^(ai|image|speech)$ ]]
+          [[ "$VERSION" =~ ^[0-9][A-Za-z0-9._-]{0,79}$ ]]
+          [[ "$SOURCE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ inputs.source_tag }}
+          persist-credentials: false
+      - name: Pin source commit
+        id: revision
+        shell: bash
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    environment: service-build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: Windows
+            target: x86_64-pc-windows-msvc
+            suffix: .exe
+          - os: Linux
+            target: x86_64-unknown-linux-gnu
+            suffix: ''
+    runs-on: [self-hosted, '${{ matrix.os }}', X64, zipeek-cuda]
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.revision }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          targets: ${{ matrix.target }}
+      - name: Verify provisioned CUDA toolchain
+        run: |
+          set -euo pipefail
+          nvcc --version
+          nvidia-smi
+          rustc --version
+      - name: Install pinned cargo-make
+        run: cargo install cargo-make --version 0.37.24 --locked
+      - name: Bootstrap release CLI
+        run: cargo make release-cli-build
+      - name: Build only the selected optimised service and package it
+        env:
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ inputs.service_version }}
+          REVISION: ${{ needs.plan.outputs.revision }}
+          TARGET: ${{ matrix.target }}
+          SUFFIX: ${{ matrix.suffix }}
+          CARGO_TARGET_DIR: ${{ runner.tool_cache }}/zipeek/service-builds/${{ matrix.target }}/${{ inputs.service }}
+        run: |
+          set -euo pipefail
+          case "$SERVICE" in
+            ai) package=zipeek-ai-server ;;
+            image) package=zipeek-image-server ;;
+            speech) package=zipeek-tts-stt ;;
+            *) exit 1 ;;
+          esac
+          cargo build --release --locked --target "$TARGET" -p "$package"
+          "./target/$TARGET/release/zipeek-cli$SUFFIX" service-package --service "$SERVICE" --version "$VERSION" --target "$TARGET" --revision "$REVISION" --executable "$CARGO_TARGET_DIR/$TARGET/release/$package$SUFFIX"
+      - name: Upload service candidate and checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: service-${{ inputs.service }}-${{ matrix.target }}
+          path: |
+            target/service-packages/*.tar.gz
+            target/service-packages/*.tar.gz.sha256
+          if-no-files-found: error
+
+  draft-release:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    environment: service-release
+    steps:
+      - name: Download and verify both platform packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ inputs.service_version }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern "service-$SERVICE-*" --dir packages
+          case "$SERVICE" in
+            ai) package=zipeek-ai-server ;;
+            image) package=zipeek-image-server ;;
+            speech) package=zipeek-tts-stt ;;
+            *) exit 1 ;;
+          esac
+          for target in x86_64-pc-windows-msvc x86_64-unknown-linux-gnu; do
+            name="$package-v$VERSION-$target-cuda.tar.gz"
+            (cd "packages/service-$SERVICE-$target" && sha256sum -c "$name.sha256")
+          done
+      - name: Create draft in the independent service distribution repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.ZIPEEK_SERVICE_RELEASE_TOKEN }}
+          RELEASE_REPOSITORY: ${{ vars.ZIPEEK_SERVICE_RELEASE_REPOSITORY }}
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ inputs.service_version }}
+          REVISION: ${{ needs.plan.outputs.revision }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "${RELEASE_REPOSITORY,,}" != "${GITHUB_REPOSITORY,,}" ]]
+          test -n "$GH_TOKEN"
+          mapfile -d '' assets < <(find packages -type f \( -name '*.tar.gz' -o -name '*.tar.gz.sha256' \) -print0)
+          test "${#assets[@]}" -eq 4
+          tag="service-$SERVICE-v$VERSION"
+          gh release create "$tag" --repo "$RELEASE_REPOSITORY" --draft --title "Zipeek $SERVICE service $VERSION" --notes "Source: $GITHUB_REPOSITORY@$REVISION. CUDA executable candidates only. Verify runtime dependencies, third-party notices, compatibility and signing before publication." -- "${assets[@]}"

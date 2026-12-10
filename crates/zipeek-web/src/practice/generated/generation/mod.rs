@@ -8,7 +8,7 @@ mod translation;
 
 use super::GeneratedInstance;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
-use zipeek_application::practice::{GenerationError, GenerationTrace};
+use zipeek_application::practice::{GenerationError, GenerationRetryPolicy, GenerationTrace};
 use request::GenerationKind;
 use zipeek_application::practice::{prepare_saved_translation, sentence_vocabulary};
 
@@ -18,11 +18,24 @@ pub async fn prepare(
     request: GenerationRequest<'_>,
     services: GenerationServices<'_>,
 ) -> Result<String, GenerationError> {
+    let policy = GenerationRetryPolicy::new(services.preferences.read_checked().map_err(GenerationError::Workflow)?.generation_retries());
+    // Image scene candidates and saved transformation candidates already have their own loops.
+    if request.exercise_id == "image-vocabulary" || (request.exercise_id == "sentence-transformation" && request.saved_sentences.is_some()) {
+        return prepare_once(request, services, policy).await;
+    }
+    policy.run(|| prepare_once(request, services, policy)).await
+}
+
+async fn prepare_once(
+    request: GenerationRequest<'_>,
+    services: GenerationServices<'_>,
+    policy: GenerationRetryPolicy,
+) -> Result<String, GenerationError> {
     let mut trace = GenerationTrace::new(
         services.ai_client.configuration().model,
         services.ai_client.api_key_for_request(),
     );
-    generate(request, services, &mut trace)
+    generate(request, services, policy, &mut trace)
         .await
         .map_err(|error| GenerationError::Diagnosed(Box::new(trace.failure(error))))
 }
@@ -30,6 +43,7 @@ pub async fn prepare(
 async fn generate(
     request: GenerationRequest<'_>,
     services: GenerationServices<'_>,
+    policy: GenerationRetryPolicy,
     trace: &mut GenerationTrace,
 ) -> Result<String, GenerationError> {
     let ai = services.ai_client;
@@ -169,6 +183,7 @@ async fn generate(
                 &words,
                 request.seed,
                 request.image_options,
+                policy,
                 trace,
             )
             .await

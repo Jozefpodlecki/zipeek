@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::typography::Typography;
 use zipeek_ui::button::IconButton;
 use std::rc::Rc;
@@ -174,28 +175,26 @@ pub fn phrase_practice(props: &PhrasePracticeProps) -> Html {
                     on_add={add}
                     on_remove={remove}
                     on_reorder={reorder}
-                    on_move_to_end={Some(end)}
+                    on_move_to_end={end}
                 />
-                if let Some(correct) = verdict {
-                    <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
-                        <p class={Typography::Subheading.class()} lang="zh-Hans" data-phrase-reference="">{&challenge.draft.phrase}</p>
-                        if let Some(reading) = challenge.answer_reading() {
-                            <p lang="zh-Latn" class={Typography::BodyMuted.class()}>{reading}</p>
-                        }
-                        <p>{&challenge.draft.meaning}</p>
-                    </ExerciseReview>
-                } else {
-                    if let Some(hint) = state.state.hint() {
-                        <p role="status" class="text-sm text-accent" data-phrase-hint="">{format!("Tile {}: {}", hint.position + 1, hint.text)}</p>
-                    }
-                    <div class="flex flex-wrap items-center justify-end gap-3">
+                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())}
+                    notice={state.state.hint().map(|hint| html! { <p role="status" class="text-sm text-accent" data-phrase-hint="">{format!("Tile {}: {}", hint.position + 1, hint.text)}</p> })}
+                    actions={html! { <div class="flex flex-wrap items-center justify-end gap-3">
                         if challenge.options.enable_hint {
                             <IconButton class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" label="Reveal next tile" title="Reveal next tile" disabled={state.state.hint().is_some()} on_click={hint} icon={IconData::LUCIDE_LIGHTBULB} width="20" height="20" />
                         }
-                        <SentenceActions kind={SentenceActionKind::Builder} reset={Some(clear)} check={Some(check)}
-                            has_selection={!selected.is_empty()} can_check={state.can_check()} />
-                    </div>
-                }
+                        <SentenceActions kind={SentenceActionKind::Builder} reset={Some(clear)} check={Some(check)} has_selection={!selected.is_empty()} can_check={state.can_check()} />
+                    </div> }}>
+                    if let Some(correct) = verdict {
+                        <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
+                            <p class={Typography::Subheading.class()} lang="zh-Hans" data-phrase-reference="">{&challenge.draft.phrase}</p>
+                            if let Some(reading) = challenge.answer_reading() {
+                                <p lang="zh-Latn" class={Typography::BodyMuted.class()}>{reading}</p>
+                            }
+                            <p>{&challenge.draft.meaning}</p>
+                        </ExerciseReview>
+                    }
+                </ExerciseReviewSlot>
             </ExerciseSurface>
         </div>
     }

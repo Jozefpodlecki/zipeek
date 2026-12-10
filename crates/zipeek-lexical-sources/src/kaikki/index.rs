@@ -87,6 +87,7 @@ pub struct IndexManifest {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum IndexStatus {
     Unavailable,
+    Failed { error: String },
     Unindexed {
         source_bytes: u64,
     },

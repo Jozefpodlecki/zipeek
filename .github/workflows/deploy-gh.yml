@@ -1,0 +1,86 @@
+name: Deploy to GH Pages
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/git
+            ~/.cargo/registry
+            target/x86_64-unknown-linux-gnu
+            target/wasm32-unknown-unknown
+          key: ${{ runner.os }}-rust-1.100.1-pages-${{ hashFiles('Cargo.lock', 'Cargo.toml', '**/Cargo.toml', 'rust-toolchain.toml', 'crates/zipeek-web/Trunk.toml', 'crates/zipeek-web/package-lock.json') }}
+      - name: Install matching wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - uses: jetli/trunk-action@v0.5.0
+        with:
+          version: 0.22.0
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: crates/zipeek-web/package-lock.json
+      - name: Install cargo-make
+        run: cargo install cargo-make --version 0.37.24 --locked
+      - name: Bootstrap release CLI
+        run: cargo make release-cli-build
+      - name: Install approved dictionary candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DICTIONARY_RUN: ${{ vars.ZIPEEK_DICTIONARY_RUN_ID }}
+          DICTIONARY_SHA: ${{ vars.ZIPEEK_DICTIONARY_MANIFEST_SHA256 }}
+        run: ./target/x86_64-unknown-linux-gnu/release/zipeek-cli db-install-approved --run-id "$DICTIONARY_RUN" --manifest-sha256 "$DICTIONARY_SHA"
+      - name: Install locked web assets
+        working-directory: crates/zipeek-web
+        run: npm ci --ignore-scripts
+      - name: Prepare and verify browser vendor assets
+        run: cargo make prepare-assets
+      - name: Build isolated pedagogy Rust/WASM worker
+        run: cargo make pedagogy-worker
+      - name: Publish complete documentation
+        run: cargo make docs
+      - name: Verify published application-owned assets
+        run: cargo run --locked -p zipeek-cli -- build verify-assets --require-worker
+      - name: Generate browser entry point
+        run: cargo make web-frontend
+      - name: Build release for GitHub Pages
+        working-directory: crates/zipeek-web
+        run: trunk build index.web.html --html-output index.html --release --public-url /zipeek/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: crates/zipeek-web/dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

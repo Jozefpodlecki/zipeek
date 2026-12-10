@@ -8,12 +8,12 @@ path = "PROVERBS-NOTICE.md"
 sha256 = "2c071276b3f2b41cb369c0a8b7e8ff476086be8b78ae401c6cdab2aeabfe773a"
 
 [[notices]]
-path = "HSK-LICENSE.txt"
+path = "hsk-complete/HSK-LICENSE.txt"
 url = "https://raw.githubusercontent.com/jelleverheyen/hsk-vocabulary/a66fd30b9580da2c2af7eb19e4b9d8099a29c061/LICENSE"
 sha256 = "bc66c3799c6e6bc4c7671e6224baf00fad0ea735fe7aed429279de0a17d0d1d8"
 
 [[notices]]
-path = "HSK-SOURCE-README.txt"
+path = "hsk-complete/HSK-SOURCE-README.txt"
 url = "https://raw.githubusercontent.com/jelleverheyen/hsk-vocabulary/a66fd30b9580da2c2af7eb19e4b9d8099a29c061/README.md"
 sha256 = "8fd758eaaacc89a96ff1fbdc2a059b5d57d0160919a1b3a9dd722a9822d29169"
 

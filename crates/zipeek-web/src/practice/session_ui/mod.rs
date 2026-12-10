@@ -2,6 +2,7 @@ mod authored_exercises;
 mod build_hanzi;
 mod creature_progress;
 pub mod feedback;
+pub mod review_slot;
 mod generated_session;
 mod image_vocabulary;
 pub mod instruction;

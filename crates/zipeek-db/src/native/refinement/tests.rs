@@ -1,6 +1,6 @@
 use super::*;
 use crate::native::GeneratorDatabase;
-use crate::refinement::{Attribution, LexicalChangeSet, RawKey};
+use crate::refinement::{Attribution, HistoryRequest, HistoryView, LexicalChangeSet, RawKey};
 
 fn fixture() -> GeneratorDatabase {
     let database = GeneratorDatabase::open().unwrap();
@@ -234,33 +234,68 @@ fn history_accepts_headword_and_decodes_typed_change_contract() {
     let database = fixture();
     let connection = database.connection();
     let first: Claim = serde_json::from_value(claim(connection, 3).unwrap()).unwrap();
+    handle(connection, RefinementRequest::Event {
+        claim: first.clone(),
+        stage: "reasoning".into(),
+        payload: "fixture".into(),
+    }).unwrap();
     mutation::commit(connection, &first, changes(connection), attribution(), 20).unwrap();
-    let history: crate::refinement::RefinementHistory = serde_json::from_value(
+    let history: RefinementHistory = serde_json::from_value(
         handle(
             connection,
             RefinementRequest::History {
-                query: "字".into(),
-                state: None,
-                limit: 20,
-                offset: 0,
+                request: HistoryRequest {
+                    view: HistoryView::Attempted,
+                    target: None,
+                    query: "字".into(),
+                    state: None,
+                    limit: 20,
+                    offset: 0,
+                },
             },
         )
         .unwrap(),
     )
     .unwrap();
     assert_eq!(history.jobs.len(), 1);
-    assert_eq!(history.attempts.len(), 1);
-    assert_eq!(history.changes.len(), 1);
-    assert_eq!(history.changes[0].changes.entry_id, 1);
     assert!(!history.has_more);
-    let next: crate::refinement::RefinementHistory = serde_json::from_value(
+    assert!(history.attempts.is_empty());
+    assert!(history.changes.is_empty());
+    assert!(history.events.is_empty());
+    let details: RefinementHistory = serde_json::from_value(
         handle(
             connection,
             RefinementRequest::History {
-                query: "字".into(),
-                state: None,
-                limit: 1,
-                offset: 1,
+                request: HistoryRequest {
+                    view: HistoryView::Attempted,
+                    target: Some(history.jobs[0].target.clone()),
+                    query: String::new(),
+                    state: None,
+                    limit: 1,
+                    offset: 0,
+                },
+            },
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(details.jobs.len(), 1);
+    assert_eq!(details.attempts.len(), 1);
+    assert_eq!(details.changes.len(), 1);
+    assert_eq!(details.changes[0].changes.entry_id, 1);
+    assert!(details.events.iter().any(|event| event.stage == "reasoning"));
+    let next: RefinementHistory = serde_json::from_value(
+        handle(
+            connection,
+            RefinementRequest::History {
+                request: HistoryRequest {
+                    view: HistoryView::Attempted,
+                    target: None,
+                    query: "字".into(),
+                    state: None,
+                    limit: 1,
+                    offset: 1,
+                },
             },
         )
         .unwrap(),

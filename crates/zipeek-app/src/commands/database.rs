@@ -1,11 +1,9 @@
-use zipeek_native::database::PersonalStorageInfo;
-
 use serde_json::Value;
 use tauri::{State, command};
 
 use super::error::CommandError;
 use zipeek_native::database::{DatabaseError, NativeDatabase};
-use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 
 #[command]
 pub async fn database_open(state: State<'_, NativeDatabase>) -> Result<DatabaseInfo, CommandError> {
@@ -82,7 +80,7 @@ pub async fn personal_data_reset(
 #[command]
 pub fn personal_storage_info(
     state: State<'_, NativeDatabase>,
-) -> Result<PersonalStorageInfo, CommandError> {
+) -> Result<DatabaseStorageInfo, CommandError> {
     Ok(state.personal_storage_info()?)
 }
 
@@ -90,6 +88,18 @@ pub fn personal_storage_info(
 pub fn personal_storage_reveal(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
     Ok(state.reveal_personal_storage()?)
 }
+#[command]
+pub async fn dictionary_storage_info(
+    state: State<'_, NativeDatabase>,
+) -> Result<DatabaseStorageInfo, CommandError> {
+    Ok(state.dictionary_storage_info().await?)
+}
+
+#[command]
+pub async fn dictionary_storage_reveal(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+    Ok(state.reveal_dictionary_storage().await?)
+}
+
 #[command]
 pub async fn learning_query(
     query: zipeek_db::learning::queries::LearningQuery,

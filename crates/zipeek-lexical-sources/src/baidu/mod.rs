@@ -2,37 +2,33 @@ mod cache;
 mod client;
 mod dto;
 mod projection;
+mod settings;
 
 #[cfg(test)]
 mod tests;
 
 use serde::{Deserialize, Serialize};
+use std::env::{self, VarError};
 
 pub use client::BaiduSource;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BaiduMode {
-    #[default]
     Disabled,
     CacheOnly,
+    #[default]
     RemoteEphemeral,
     RemoteCached,
 }
 
 impl BaiduMode {
     pub fn from_env() -> Self {
-        fn enabled(name: &str) -> bool {
-            matches!(std::env::var(name).as_deref(), Ok("1" | "true"))
-        }
-        if !enabled("ZIPEEK_BAIDU_HANYU_AUTHORIZED") {
-            return Self::Disabled;
-        }
-        let cache_allowed = enabled("ZIPEEK_BAIDU_HANYU_CACHE_ALLOWED");
-        match std::env::var("ZIPEEK_BAIDU_HANYU_MODE").as_deref() {
-            Ok("cache_only") if cache_allowed => Self::CacheOnly,
-            Ok("remote_ephemeral") => Self::RemoteEphemeral,
-            Ok("remote_cached") if cache_allowed => Self::RemoteCached,
+        match env::var("ZIPEEK_BAIDU_HANYU_MODE").as_deref() {
+            Ok("disabled") => Self::Disabled,
+            Ok("cache_only") => Self::CacheOnly,
+            Ok("remote_cached") => Self::RemoteCached,
+            Ok("remote_ephemeral") | Err(VarError::NotPresent) => Self::RemoteEphemeral,
             _ => Self::Disabled,
         }
     }

@@ -1,21 +1,36 @@
-use std::path::PathBuf;
+use std::{env, path::PathBuf};
 use tokio::runtime::Handle;
 use zipeek_lexical_sources::{BaiduMode, LexicalSources, SourceConfig};
 
 #[derive(Clone)]
 pub struct NativeLexicalSources {
-    sources: Result<LexicalSources, String>,
+    configured: Result<ConfiguredSources, String>,
+}
+
+#[derive(Clone)]
+struct ConfiguredSources {
+    sources: LexicalSources,
+    baidu_settings: PathBuf,
 }
 
 impl NativeLexicalSources {
     pub fn new(data_root: Result<PathBuf, String>) -> Self {
-        let sources = (|| {
+        let configured = (|| {
+            let data_root = data_root?;
+            let baidu_settings = data_root.join("baidu-provider-settings.json");
+            let baidu_mode = match BaiduMode::load(&baidu_settings) {
+                Ok(mode) => mode,
+                Err(error) => {
+                    eprintln!("Cannot read Baidu provider settings; configure the provider again: {error}");
+                    BaiduMode::Disabled
+                }
+            };
             let cache_dir =
-                match std::env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty()) {
+                match env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty()) {
                     Some(path) => PathBuf::from(path),
-                    None => data_root?.join("lexical-cache"),
+                    None => data_root.join("lexical-cache"),
                 };
-            let kaikki_path = std::env::var_os("ZIPEEK_KAIKKI_PATH")
+            let kaikki_path = env::var_os("ZIPEEK_KAIKKI_PATH")
                 .filter(|value| !value.is_empty())
                 .map(PathBuf::from)
                 .or_else(|| {
@@ -24,23 +39,32 @@ impl NativeLexicalSources {
                             .join("../zipeek-db-gen/data/kaikki.org-dictionary-Chinese-words.jsonl")
                     })
                 });
-            LexicalSources::new(SourceConfig {
+            let sources = LexicalSources::new(SourceConfig {
                 cache_dir,
                 kaikki_path,
-                baidu_mode: BaiduMode::from_env(),
+                baidu_mode,
             })
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.to_string())?;
+            Ok(ConfiguredSources { sources, baidu_settings })
         })();
-        Self { sources }
+        Self { configured }
     }
 
     pub fn sources(&self) -> Result<LexicalSources, String> {
-        self.sources.clone()
+        self.configured.as_ref().map(|value| value.sources.clone()).map_err(Clone::clone)
+    }
+
+    pub async fn set_baidu_mode(&self, mode: BaiduMode) -> Result<BaiduMode, String> {
+        let configured = self.configured.as_ref().map_err(Clone::clone)?;
+        configured.sources.set_baidu_mode(mode, configured.baidu_settings.clone())
+            .await
+            .map_err(|error| error.to_string())?;
+        Ok(mode)
     }
 
     pub fn start_optional_indexing(&self, runtime: &Handle) {
         if !matches!(
-            std::env::var("ZIPEEK_KAIKKI_AUTO_INDEX").as_deref(),
+            env::var("ZIPEEK_KAIKKI_AUTO_INDEX").as_deref(),
             Ok("1" | "true")
         ) {
             return;

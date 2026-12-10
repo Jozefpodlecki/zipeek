@@ -1,13 +1,11 @@
 use zipeek_application::practice::observations::ObservationScope;
 use zipeek_application::practice::session::{
-    PracticeSession, RecordingPreference, SessionMutationKind, SessionMutationPort, mutate_session,
+    PracticeSession, SessionMutationKind, SessionMutationPort, mutate_session,
 };
-use zipeek_browser::time::LearningClock;
 use zipeek_pedagogy::learning::LearningTime;
 
 use super::super::PracticeSessionError;
 use super::PracticeSessionStore;
-use crate::practice::history::recording_preference;
 use crate::practice::observations::{reconcile, reconcile_progress};
 
 impl PracticeSessionStore {
@@ -19,7 +17,8 @@ impl PracticeSessionStore {
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
-        self.update_with(id, operation, SessionMutationKind::Save).await
+        self.update_with(id, operation, SessionMutationKind::Save)
+            .await
     }
 
     pub async fn update_progress<F>(
@@ -30,7 +29,8 @@ impl PracticeSessionStore {
     where
         F: FnOnce(&mut PracticeSession) -> Result<bool, PracticeSessionError> + 'static,
     {
-        self.update_with(id, operation, SessionMutationKind::Progress).await
+        self.update_with(id, operation, SessionMutationKind::Progress)
+            .await
     }
 
     async fn update_with<F>(
@@ -52,7 +52,8 @@ impl PracticeSessionStore {
         &self,
         session: &PracticeSession,
     ) -> Result<(), PracticeSessionError> {
-        reconcile(&self.storage, session)
+        self.ensure_current()?;
+        reconcile(&self.storage, session, self.generation.as_ref())
     }
 }
 
@@ -68,13 +69,11 @@ impl SessionMutationPort for PracticeSessionStore {
     }
 
     fn recording_enabled(&self) -> Result<bool, Self::Error> {
-        Ok(recording_preference(&self.storage).map_err(PracticeSessionError::Storage)?
-            == RecordingPreference::Enabled)
+        self.recording_enabled()
     }
 
     fn capture_time(&self, timestamp: i64) -> Result<LearningTime, Self::Error> {
-        LearningClock::capture(timestamp)
-            .map_err(|error| PracticeSessionError::Storage(error.to_string()))
+        self.capture_time(timestamp)
     }
 
     fn reconcile_session(
@@ -82,9 +81,12 @@ impl SessionMutationPort for PracticeSessionStore {
         session: &PracticeSession,
         scope: ObservationScope,
     ) -> Result<(), Self::Error> {
+        self.ensure_current()?;
         match scope {
             ObservationScope::Completed => self.reconcile_observations(session),
-            ObservationScope::Latest => reconcile_progress(&self.storage, session),
+            ObservationScope::Latest => {
+                reconcile_progress(&self.storage, session, self.generation.as_ref())
+            }
         }
     }
 }

@@ -9,6 +9,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use zipeek_services::process::ProcessService;
+use crate::shared::notifications::use_notification_service;
 
 use super::{
     ServiceHandle, ServiceOperation, probe,
@@ -60,6 +61,7 @@ pub fn use_service_handle(
     process: ProcessService,
 ) -> ServiceHandle {
     let state = use_reducer(MonitorState::default);
+    let notifications = use_notification_service();
     let refresh = {
         let state = state.clone();
         Callback::from(move |(): ()| {
@@ -79,12 +81,17 @@ pub fn use_service_handle(
                 endpoint,
                 config_epoch,
                 state.refresh_epoch,
+                state.busy,
             ),
-            move |(enabled, managed, endpoint, _, _)| {
+            move |(enabled, managed, endpoint, _, epoch, busy)| {
                 if !*enabled {
                     state.dispatch(MonitorAction::Deactivate);
                     return Box::new(|| {}) as Box<dyn FnOnce()>;
                 }
+                if *busy {
+                    return Box::new(|| {}) as Box<dyn FnOnce()>;
+                }
+                let epoch = *epoch;
                 let active = Rc::new(Cell::new(true));
                 let in_flight = Rc::new(Cell::new(false));
                 let pending = Rc::new(RefCell::new(None::<AbortHandle>));
@@ -124,7 +131,7 @@ pub fn use_service_handle(
                                         .await;
                                         if active.get() {
                                             let succeeded = result.is_ok();
-                                            state.dispatch(MonitorAction::NativeStatus(result));
+                                            state.dispatch(MonitorAction::NativeStatus(epoch, result));
                                             schedule.complete(succeeded);
                                         }
                                     } else {
@@ -163,6 +170,7 @@ pub fn use_service_handle(
     let action = |start: bool| {
         let state = state.clone();
         let process = process.clone();
+        let notifications = notifications.clone();
         Callback::from(move |(): ()| {
             let process = process.clone();
             if !enabled || !managed || state.busy {
@@ -174,6 +182,7 @@ pub fn use_service_handle(
                 ServiceOperation::Stopping
             }));
             let state = state.clone();
+            let notifications = notifications.clone();
             spawn_local(async move {
                 let result = if start {
                     process.start(name).await
@@ -181,6 +190,16 @@ pub fn use_service_handle(
                     process.stop(name).await
                 }
                 .map_err(|error| error.to_string());
+                if result.is_err() || result.as_ref().is_ok_and(|status| status.phase == "failed") {
+                    let label = match name {
+                        "ai" => "Language AI",
+                        "image" => "Image generation",
+                        "speech" => "Speech",
+                        _ => "Service",
+                    };
+                    let operation = if start { "start" } else { "stop" };
+                    notifications.error(format!("{label}: failed to {operation}. See service details."));
+                }
                 state.dispatch(MonitorAction::FinishManagement(result));
             });
         })

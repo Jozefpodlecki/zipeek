@@ -73,16 +73,16 @@ fn event_icon(stage: &str) -> IconData {
 pub fn live_session(props: &Props) -> Html {
     let worker = props.worker.as_ref();
     let description = match (props.pending, props.stale, worker) {
-        (Some(PendingCommand::Start), _, _) => "Sending start command to native worker".into(),
-        (Some(PendingCommand::Stop), _, _) => "Sending cancellation command".into(),
-        (_, true, _) => "Last known activity — current status unavailable".into(),
-        (_, _, None) => "Connecting to native worker".into(),
+        (Some(PendingCommand::Start), _, _) => "Starting".into(),
+        (Some(PendingCommand::Stop), _, _) => "Stopping".into(),
+        (_, true, _) => "Status unavailable".into(),
+        (_, _, None) => "Connecting…".into(),
         (_, _, Some(worker)) => match worker.phase {
-            WorkerPhase::Stopped => "Worker stopped. No background refinement is running.".into(),
+            WorkerPhase::Stopped => "Stopped".into(),
             WorkerPhase::Failed => {
-                "Worker terminated after an error. Review the failure before restarting.".into()
+                "Failed · see Errors".into()
             }
-            WorkerPhase::Stopping => "Stopping: waiting for outstanding work to settle".into(),
+            WorkerPhase::Stopping => "Stopping".into(),
             _ => worker
                 .stage
                 .as_deref()
@@ -144,7 +144,7 @@ pub fn live_session(props: &Props) -> Html {
                     }
                 }
             </div>
-            <h5 class="text-xs font-medium text-muted">{"Recent events · newest first"}</h5>
+            <h5 class="text-xs font-medium text-muted">{"Recent events"}</h5>
             <div class="max-h-80 space-y-1 overflow-auto" data-refinement-events="">
                 if let Some(worker) = worker.filter(|worker| !worker.events.is_empty()) {
                     {for worker.events.iter().rev().map(|event| html! {
@@ -155,12 +155,14 @@ pub fn live_session(props: &Props) -> Html {
                                     <span class="text-sm font-medium">{stage_label(&event.stage)}</span>
                                     <span class="text-xs tabular-nums text-muted">{time_label(event.timestamp_ms)}</span>
                                 </div>
-                                <p class="whitespace-pre-wrap break-words text-xs text-muted">{&event.detail}</p>
+                                if !matches!(event.stage.as_str(), "failed" | "retry_scheduled") && !event.detail.is_empty() {
+                                    <p class="line-clamp-2 break-words text-xs text-muted">{&event.detail}</p>
+                                }
                             </div>
                         </div>
                     })}
                 } else {
-                    <p class={Typography::BodyMuted.class()}>{"No worker events recorded yet."}</p>
+                    <p class={Typography::BodyMuted.class()}>{"No events"}</p>
                 }
             </div>
         </section>

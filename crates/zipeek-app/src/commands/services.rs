@@ -1,7 +1,7 @@
 use tauri::{State, command};
 
 use super::error::CommandError;
-use zipeek_native::services::{NativeServices, ServiceStatus};
+use zipeek_native::services::{NativeServices, ServiceError, ServiceStatus};
 
 #[command]
 pub async fn start_service(
@@ -11,12 +11,14 @@ pub async fn start_service(
 ) -> Result<ServiceStatus, CommandError> {
     let downloads = downloads.inner().clone();
     let model_service = service.clone();
-    let models =
-        tauri::async_runtime::spawn_blocking(move || downloads.environment(&model_service))
-            .await
-            .map_err(|error| zipeek_native::services::ServiceError::TaskFailure(error.to_string()))?
-            .map_err(|error| zipeek_native::services::ServiceError::ProcessFailure(error.to_string()))?;
-    services.configure_models(&service, models)?;
+    let models = tauri::async_runtime::spawn_blocking(move || downloads.environment(&model_service))
+        .await
+        .map_err(|error| ServiceError::TaskFailure(format!("Cannot resolve service models: {error}")))
+        .and_then(|result| result.map_err(|error| ServiceError::ProcessFailure(format!("Cannot resolve service models: {error}"))));
+    if let Err(error) = models.and_then(|models| services.configure_models(&service, models)) {
+        let _ = services.record_start_preflight_failure(&service, &error);
+        return Err(error.into());
+    }
     Ok(services.start(service).await?)
 }
 

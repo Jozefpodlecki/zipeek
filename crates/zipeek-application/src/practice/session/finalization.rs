@@ -17,8 +17,8 @@ pub async fn discard_with_history<P: SessionFinalizationPort>(
     if !saved.same_progress_as(expected) {
         return Err(SessionStateError::OutOfDate.into());
     }
+    port.reconcile_observations(saved)?;
     if saved.is_completed() {
-        port.reconcile_observations(saved)?;
         submit_completed(saved, port).await?;
     } else {
         submit_incremental(saved, port).await?;

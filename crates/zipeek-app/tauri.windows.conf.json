@@ -2,12 +2,12 @@
   "$schema": "https://schema.tauri.app/config/2",
   "build": {
     "beforeDevCommand": {
-      "script": "./target/x86_64-pc-windows-msvc/release/zipeek-cli.exe desktop-frontend --serve",
+      "script": ".\\target\\x86_64-pc-windows-msvc\\release\\zipeek-cli.exe desktop-frontend --serve",
       "cwd": "../..",
       "wait": false
     },
     "beforeBuildCommand": {
-      "script": "./target/x86_64-pc-windows-msvc/release/zipeek-cli.exe desktop-frontend --release",
+      "script": ".\\target\\x86_64-pc-windows-msvc\\release\\zipeek-cli.exe desktop-frontend --release",
       "cwd": "../.."
     }
   },

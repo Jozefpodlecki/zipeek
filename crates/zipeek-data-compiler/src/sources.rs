@@ -220,7 +220,7 @@ pub fn verify_catalogues(root: &Path, dictionary: &Dictionary) -> Result<()> {
 pub(crate) fn verify_sources(root: &Path, dictionary: &Dictionary) -> Result<()> {
     verify_catalogues(root, dictionary)?;
     for snapshot in &dictionary.source_snapshots {
-        let path = root.join(&snapshot.filename);
+        let path = root.join(snapshot.input_relative_path());
         let bytes = read_source_bytes(&path)?;
         let actual = count_records(snapshot.kind, &path, &bytes)?;
         if actual != snapshot.record_count {

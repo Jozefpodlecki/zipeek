@@ -49,7 +49,7 @@ pub(super) fn prepare_duckdb(root: &Path, output: &Path) -> Result<()> {
     fs::copy(
         license(
             &duckdb,
-            Some(&web.join("static/notices/DUCKDB-LICENSE.txt")),
+            Some(&web.join("vendor-src/DUCKDB-LICENSE.txt")),
         )?,
         output.join("DUCKDB-LICENSE.txt"),
     )?;

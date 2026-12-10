@@ -29,3 +29,16 @@
     outline: none !important;
     box-shadow: none !important;
 }
+
+/* A composite search field has one keyboard focus ring, on its outer frame.
+   Adjacent action buttons retain their own focus indicators. */
+.search-frame:has(.text-field:focus) {
+    border-color: var(--accent);
+}
+.search-frame:has(.text-field:focus-visible) {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+.search-frame .text-field:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+}

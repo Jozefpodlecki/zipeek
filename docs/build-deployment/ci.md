@@ -22,6 +22,10 @@ The CA expires after 365 days and includes DNS/IP name constraints for localhost
 
 HTTP and HTTPS are distinct origins. Existing OPFS, IndexedDB and localStorage from HTTP development do not automatically carry over; preserve existing data with the application's export/backup workflow before switching. The existing optional services still run on their own loopback HTTP endpoints. Exact HTTPS development origins are now accepted where relevant; browser mixed-content, local-network access, CORS, COEP and WebSocket behavior still need runtime verification. Production Pages serving and the E2E harness's independently managed HTTP static server are not changed by local certificate preparation.
 
+## Clean-checkout input provisioning
+
+The successful WSL development launch does not establish CI or Linux package acceptance. See [Linux desktop](linux-desktop.md) for the actual native setup and [dictionary sources](../dictionary-data/schema/sources.md) for the explicit Git exceptions and acquisition policy. A clean checkout must receive the exact current CC-CEDICT snapshot (the live export can change) and an authorised private idiom input before compiler/generator invocations or Rust tests that embed the raw source. `prepare-cedict` rejects a different hash; Kaikki is optional and must not be downloaded by normal CI. Current GitHub workflows do not yet provision the immutable CC-CEDICT archive or private idiom source. Do not publish a dictionary containing unapproved material. Separate expensive inference builds from desktop host packaging only after an approved distribution design.
+
 ## Entry points and validation
 
 .github/workflows/ci.yml handles pushes to master, pull requests and manual runs.
@@ -34,8 +38,8 @@ The current `.github/workflows/ci.yml` does **not** run the retired Node source-
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --workspace --exclude zipeek-web --all-targets -- -D warnings
-cargo test --workspace --exclude zipeek-web
+cargo clippy --workspace --exclude zipeek-web --exclude zipeek-browser --exclude zipeek-pedagogy-worker --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt --all-targets -- -D warnings
+cargo test --workspace --exclude zipeek-web --exclude zipeek-browser --exclude zipeek-pedagogy-worker --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt
 cargo check --target wasm32-unknown-unknown -p zipeek-web
 ```
 
@@ -60,16 +64,16 @@ Existing native tests enforce that engine and v2.0.0 storage compatibility.
 
 ## Validation-gated Pages
 
-Only a non-PR master run with successful validate calls the local reusable
-.github/workflows/deploy.yml. Other-branch manual runs validate without deploying.
-Manual deployment starts from the CI workflow on master. deploy.yml has only a
+Only a non-PR master run with successful validate and browser jobs calls the local reusable
+.github/workflows/deploy-gh.yml. Other-branch manual runs validate without deploying.
+Manual deployment starts from the CI workflow on master. deploy-gh.yml has only a
 workflow_call trigger, preventing an independent push/manual path from bypassing
 validation or testing a different commit. Local reusable calls use the caller's
 checkout context; see [GitHub reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
 
-The reusable Ubuntu build installs Rust 1.100.1/wasm32, matching wasm-bindgen-cli
+The reusable Ubuntu build installs Rust 1.100.1/wasm32, cargo-make, matching wasm-bindgen-cli
 0.2.130, the existing Trunk selection and Node 22. It installs locked npm assets
-from crates/zipeek-web/, then runs:
+from crates/zipeek-web/, bootstraps the release CLI and installs the approved dictionary, then runs:
 
 ```sh
 cargo run --manifest-path ../../Cargo.toml -p zipeek-cli -- build web-frontend
@@ -77,7 +81,7 @@ trunk build index.web.html --html-output index.html --release --public-url /zipe
 ```
 
 That command runs from crates/zipeek-web/. Trunk handles the pinned Tailwind tool and copies already prepared
-DuckDB and summary assets; no vendor preparation hook or DB generation runs. actions/upload-pages-artifact@v3 uploads crates/zipeek-crates/zipeek-web/dist/.
+DuckDB and summary assets; no vendor preparation hook or DB generation runs. actions/upload-pages-artifact@v3 uploads crates/zipeek-web/dist/.
 The dependent deploy job uses actions/deploy-pages@v4 and the github-pages
 environment, publishing its page_url output. Existing repository Pages publishing
 must be configured for GitHub Actions; this change does not modify remote settings.
@@ -85,17 +89,17 @@ A separate configure-pages step is unnecessary for the explicitly configured
 Trunk public URL and existing Pages site. Deployment permissions, environment and
 build dependency follow [GitHub's custom workflow requirements](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
-PR validation has contents: read only. The caller Pages job grants contents: read,
+PR validation has contents: read and actions: read only. The caller Pages job grants contents: read,
 pages: write and id-token: write to the reusable call; its deployment job requests
 only Pages/OIDC writes. A PR cannot enter that job. Validate has a 45-minute bound,
-release build 30 minutes and deploy 10 minutes. Superseded PR validation can cancel;
+Pages release build 60 minutes and deploy 10 minutes. Superseded PR validation can cancel;
 master validation and an active Pages deployment are not cancelled by a newer run.
 The Pages concurrency group serializes active deployments using GitHub's normal
 pending-run handling.
 
 ## Caches and tool selections
 
-Cargo caches registry/Git sources and target/, keyed by OS, Rust 1.100.1, the
+Cargo caches registry/Git sources and selected target build directories, keyed by OS, Rust 1.100.1, the
 root Cargo.lock, workspace manifests, rust-toolchain.toml, crates/zipeek-web/Trunk.toml and web
 package lock. Pages release uses a separate key. Cargo executables are not cached:
 restoring old binaries must not replace selected tools. setup-node caches npm's
@@ -157,3 +161,19 @@ trunk build index.web.html --html-output index.html --release --features release
 
 Production Pages deployment does not set this feature. The exclusion is a
 build configuration, not a user setting or an application URL switch.
+
+## Desktop release candidates
+
+`.github/workflows/deploy-desktop.yml` is independent of Pages. It is manually dispatched with an existing desktop release tag, an approved dictionary candidate artifact run ID, and the SHA-256 of its `hanzi.manifest.json`. The matrix uses Windows x64 MSVC (NSIS) and Ubuntu 24.04 x64 GNU (deb and AppImage). Each runner installs pinned Rust, wasm-bindgen, Trunk, cargo-make, Tauri CLI and native prerequisites, bootstraps `cargo make release-cli-build`, installs the same approved dictionary, prepares assets, and runs `cargo make desktop-build`. The matrix never builds standalone inference servers. The final `desktop-release` environment job waits for both builds, downloads installers, checks all three package formats exist, and creates a **draft** release on the existing tag. Configure environment protection in GitHub; this code cannot configure repository settings. Do not publish the draft until native installation, licence clearance and signed updater artifacts/latest.json have been verified. Separate inference distribution is intentionally not published through the desktop latest-release channel.
+
+### Approved dictionary input for CI and Pages
+
+Release operators must supply an existing, approved `dictionary-candidate` Actions artifact from this repository. It must contain the complete output of a verified compressed candidate (the contents of `target/db-workflow/generated/candidate-*`, not its enclosing directory), including `hanzi.manifest.json`, the uncompressed and compressed database, INPUTS.toml, diagnostics, attribution and notices. Publish that artifact only after confirming its redistribution rights; no private raw inputs or unapproved generated content belong in public Actions artifacts. A trusted candidate-producing workflow is still to be configured. Record its run ID and the SHA-256 of its exact manifest in repository variables `ZIPEEK_DICTIONARY_RUN_ID` and `ZIPEEK_DICTIONARY_MANIFEST_SHA256` for validation and Pages. Desktop dispatch takes equivalent explicit inputs. The prebuilt CLI `db-install-approved --run-id ... --manifest-sha256 ...` invokes GitHub CLI (`gh`) to download only the selected artifact, checks the exact manifest hash and calls the existing Rust installation implementation directly. It does not change the local latest-candidate pointer. The installer verifies every listed artifact and the generator manifest against the checkout. No standalone PowerShell script is used. After moving the HSK notices, generate and approve a fresh candidate matching the new generator manifest; the old `INPUTS.toml` cannot pass the existing exact-manifest guard. A missing/expired artifact or mismatched pin fails closed. This replaces an implicit assumption that ignored database files are present in a clean runner. Artifact retention must be managed; a future immutable approved dictionary release channel can replace this mechanism. Do not publish an unapproved idiom corpus. Ordinary CI excludes the three standalone CUDA server package roots while retaining their protocol/mock consumer dependency edges. Dedicated service validation, private raw-input fixture provisioning and actual release acceptance remain outstanding. Neither matrix packages nor GitHub-hosted execution have been verified yet.
+
+## Independent inference service release candidates
+
+`deploy-services.yml` is manually dispatched from the protected master workflow with one service (`ai`, `image`, or `speech`), an independent version and an existing protected source tag. It resolves the tag to one immutable commit for both native builds. Unlike the host matrix, this matrix runs on explicitly provisioned self-hosted x64 Windows and Linux runners labelled `zipeek-cuda`. Configure the `service-build` environment and protect the allowed source tags and workflow branch before enabling these runners. Do not expose self-hosted runners to pull-request or untrusted code. Each runner needs Git/Bash, the platform native compiler/linker, compatible CUDA toolkit and GPU/driver, rustup, and sufficient persistent disk; Linux baseline compatibility and exact CUDA requirements must be verified. The workflow checks `nvcc` and `nvidia-smi`, bootstraps the release CLI, then compiles **only the selected service** with `cargo build --release --locked --target ... -p ...` using its separate persistent `CARGO_TARGET_DIR` under the runner tool cache. Cargo registry/Git and target caches are reusable; rebuild the cache when incompatible CUDA/toolchain/architecture settings change. No service code is compiled by the desktop release workflow.
+
+The Rust `service-package` command produces a versioned `*.tar.gz` candidate on both platforms with a root service manifest, executable size and SHA-256, source commit, target, CUDA backend, executable, and project licence. Both platforms use the same tar/gzip format to simplify future extraction; Linux executable mode is explicit. An external `.sha256` sidecar covers the archive. These are executable **candidates**, not self-contained redistributable services: CUDA/runtime DLLs/shared libraries, third-party notices, executable signing, eSpeak resources, model assets, protocol compatibility and actual inference must still be validated before publication. No production executable downloader or trusted signed package catalogue is implemented. The build jobs do not receive the release repository token.
+
+Once both builds succeed, a hosted `service-release` environment job verifies both archive digests and creates a **draft** in a separately configured distribution repository. Set `ZIPEEK_SERVICE_RELEASE_REPOSITORY` to that repository's `owner/name` and `ZIPEEK_SERVICE_RELEASE_TOKEN` to a scoped token with release/content write access there; configure environment approvals. The workflow rejects the desktop source repository as a release destination, protecting the existing Tauri `releases/latest/download/latest.json` channel. It creates tags `service-<kind>-v<version>` independently of desktop releases. It never publishes drafts automatically. A release operator must check licence/runtime dependencies, sign trusted release metadata and verify both packages before publication. Actual runner provisioning, CUDA builds, package compatibility, publication and application installation remain unverified.

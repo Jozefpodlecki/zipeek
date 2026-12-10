@@ -3,6 +3,7 @@ mod compression;
 mod error;
 
 use js_sys::Uint8Array;
+use crate::contracts::DictionaryDownload;
 use web_sys::{RequestCache, Url};
 
 use super::http::{HttpRequest, HttpService};
@@ -15,6 +16,7 @@ pub use error::{AssetIntegrityError, DecompressionError, DictionaryTransportErro
 
 pub struct DownloadedDictionary {
     pub filename: String,
+    pub download: DictionaryDownload,
     pub native_engine: String,
     pub storage_compatibility: String,
     pub bytes: Uint8Array,
@@ -48,6 +50,11 @@ pub async fn download_dictionary(
             error,
         ))
     })?;
+    let download = DictionaryDownload {
+        url: asset_url.href(),
+        filename: artifact.path.clone(),
+        size_bytes: artifact.size_bytes,
+    };
     let bytes = http
         .get(HttpRequest {
             url: &asset_url,
@@ -69,6 +76,7 @@ pub async fn download_dictionary(
     };
     Ok(DownloadedDictionary {
         filename,
+        download,
         native_engine: manifest.engine,
         storage_compatibility: manifest.storage_compatibility,
         bytes: decoded.into_bytes(),

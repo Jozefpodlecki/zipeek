@@ -148,13 +148,7 @@ impl NativeDatabase {
         &self,
         request: HistoryRequest,
     ) -> Result<RefinementHistory, RefinementError> {
-        self.refinement_result(RefinementRequest::History {
-            query: request.query,
-            state: request.state,
-            limit: request.limit,
-            offset: request.offset,
-        })
-        .await
+        self.refinement_result(RefinementRequest::History { request }).await
     }
 
     pub async fn record_refinement_event(

@@ -1,14 +1,15 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::launch::use_launch;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
-use crate::practice::session_controller::{SessionLaunchSpec, needs_waveform};
-use zipeek_application::practice::session::PracticeSessionId;
+use crate::practice::session_controller::SessionLaunchSpec;
 use crate::settings::use_preferences_service;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::use_word_sets;
+use zipeek_application::practice::session::PracticeSessionId;
+use zipeek_exercises::local_quiz::needs_waveform;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use super::ai_readiness::use_ai_readiness;
 use super::image_readiness::use_image_readiness;
@@ -239,7 +240,12 @@ pub fn practice_setup() -> Html {
     {
         let launch = launch.clone();
         use_effect_with(
-            ((*draft).clone(), flow.exercise_options, debug_load_ms, matching_tolerance),
+            (
+                (*draft).clone(),
+                flow.exercise_options,
+                debug_load_ms,
+                matching_tolerance,
+            ),
             move |_| launch.clear_failure(),
         );
     }

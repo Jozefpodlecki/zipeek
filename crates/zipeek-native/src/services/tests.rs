@@ -1,8 +1,9 @@
-use super::registry::ServicePhase;
+use super::registry::{ServiceFailureKind, ServicePhase};
 use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready_at},
     managed_child::ContainedChild,
+    output::OutputTail,
     registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
 use std::{
@@ -88,6 +89,10 @@ fn occupied_external_port_is_not_owned_or_stopped() {
     };
     let services = NativeServices::default();
     assert!(services.start_blocking("image").is_err());
+    let failure = services.status_blocking("image").unwrap().failure.unwrap();
+    assert_eq!(failure.kind, ServiceFailureKind::Start);
+    assert!(failure.details.contains("Port"));
+    assert_eq!(services.status_blocking("image").unwrap().failure, Some(failure));
     assert!(services.stop_blocking("image").is_err());
     services
         .shutdown()
@@ -159,6 +164,8 @@ fn shutdown_reaps_only_owned_children() {
         ManagedProcess {
             child: ManagedChild::Spawned(child),
             model_path: None,
+            executable: None,
+            output: Default::default(),
         },
     );
     services.shutdown().expect("shutdown owned children");
@@ -220,4 +227,38 @@ fn healthy_external_service_is_reused_without_claiming_ownership() {
     assert!(status.healthy);
     assert!(!status.owned);
     worker.join().expect("health probe worker");
+}
+
+#[test]
+fn contained_child_captures_both_output_streams() {
+    #[cfg(windows)]
+    let mut command = {
+        let mut command = Command::new("cmd.exe");
+        command.args(["/D", "/C", "echo output-marker & echo error-marker 1>&2 & exit /b 7"]);
+        command
+    };
+    #[cfg(not(windows))]
+    let mut command = {
+        let mut command = Command::new("sh");
+        command.args(["-c", "echo output-marker; echo error-marker >&2; exit 7"]);
+        command
+    };
+    command.stdin(Stdio::null());
+    let output = OutputTail::attach(&mut command).expect("attach output capture");
+    let mut child = ManagedChild::Spawned(ContainedChild::spawn(command).expect("spawn contained child"));
+    assert_eq!(child.wait().expect("wait for child").code(), Some(7));
+    let details = output.describe_exit("fixture failure".into());
+    assert!(details.contains("output-marker"), "{details}");
+    assert!(details.contains("error-marker"), "{details}");
+}
+
+#[test]
+fn start_preflight_failure_is_retained_in_status() {
+    let services = NativeServices::default();
+    services.record_start_preflight_failure("speech", &ServiceError::ProcessFailure("fixture model resolution failed".into())).unwrap();
+    for _ in 0..2 {
+        let failure = services.status_blocking("speech").unwrap().failure.unwrap();
+        assert_eq!(failure.kind, ServiceFailureKind::Start);
+        assert_eq!(failure.details, "fixture model resolution failed");
+    }
 }

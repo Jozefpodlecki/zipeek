@@ -154,13 +154,6 @@ impl NativeRefinement {
         &self,
         request: HistoryRequest,
     ) -> Result<RefinementHistory, RefinementError> {
-        let status = self.0.database.refinement_queue().await?;
-        if !status.available {
-            return Err(RefinementError::Unavailable);
-        }
-        if !status.initialized {
-            return Ok(RefinementHistory::default());
-        }
         self.0.database.refinement_history(request).await
     }
 

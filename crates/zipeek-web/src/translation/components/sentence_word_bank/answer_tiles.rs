@@ -2,7 +2,7 @@ use zipeek_ui::typography::Typography;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use crate::settings::use_preferences_service;
-use web_sys::{DragEvent, KeyboardEvent};
+use web_sys::KeyboardEvent;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -21,43 +21,20 @@ pub struct AnswerTilesProps {
     pub disabled: bool,
     pub presentation: WordBankPresentation,
     pub boundary_hints: BoundaryWordHints,
-    pub on_add: Callback<usize>,
     pub on_remove: Callback<usize>,
     pub on_reorder: Callback<(usize, usize)>,
-    pub on_move_to_end: Option<Callback<usize>>,
-    pub dragging: UseStateHandle<Option<usize>>,
+    pub click_allowed: Callback<MouseEvent, bool>,
+    pub drag_source: Option<usize>,
 }
 
 #[function_component(AnswerTiles)]
 pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
-    let dragging = props.dragging.clone();
     let cap_preferences = use_preferences_service();
     let size_class = if props.exercise_sizing && props.target_language == "zh" {
         cap_preferences.exercise_typography().tile()
     } else {
         classes!("text-base")
     };
-    let on_drop_answer = {
-        let dragging = dragging.clone();
-        let selected = props.selected.clone();
-        let disabled = props.disabled;
-        let add = props.on_add.clone();
-        let move_to_end = props.on_move_to_end.clone();
-        Callback::from(move |event: DragEvent| {
-            event.prevent_default();
-            if !disabled {
-                if let Some(index) = *dragging {
-                    if let Some(move_to_end) = &move_to_end {
-                        move_to_end.emit(index);
-                    } else if !selected.contains(&index) {
-                        add.emit(index);
-                    }
-                }
-            }
-            dragging.set(None);
-        })
-    };
-    let allow_drop = Callback::from(|event: DragEvent| event.prevent_default());
     let selected_len = props.selected.len();
     html! {
             <div
@@ -69,8 +46,7 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                 <div
                     data-translation-assembly="" data-sentence-transformation-selection={props.transformation.then_some("")} data-sentence-builder-selection={(props.presentation == WordBankPresentation::Builder).then_some("")} role="group" aria-label="Constructed sentence"
                     class="flex min-h-24 flex-wrap items-center gap-2 rounded-xl border border-dashed border-accent/60 bg-surface focus-within:border-accent p-3"
-                    ondragover={allow_drop.clone()}
-                    ondrop={on_drop_answer}
+                    data-sort-zone="ordered"
                 >
                     {if props.presentation == WordBankPresentation::Guided { html! { <span class="rounded-md border border-accent bg-accent-soft px-2 py-2 text-xs font-bold text-ink" aria-label="Start of sentence">{"START"}</span> } } else { Html::default() }}
                     {for props.selected.iter().enumerate().filter(|(_, index)| **index < props.words.len()).map(|(position, index)| {
@@ -80,33 +56,16 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                         let remove = props.on_remove.clone();
                         let reorder = props.on_reorder.clone();
                         let keyboard_reorder = reorder.clone();
-                        let dragging_start = dragging.clone();
-                        let dragging_drop = dragging.clone();
                         let disabled = props.disabled;
                         let end = position + 1 == selected_len;
                         let move_left = if position > 0 { Some(props.selected[position - 1]) } else { None };
                         let move_right = if position + 1 < selected_len { Some(props.selected[position + 1]) } else { None };
                         let reorder_left = reorder.clone();
                         let reorder_right = reorder.clone();
-                        let on_drag_start = Callback::from(move |event: DragEvent| {
-                            if let Some(data) = event.data_transfer() { let _ = data.set_data("text/plain", &index.to_string()); }
-                            dragging_start.set(Some(index));
+                        let click_allowed = props.click_allowed.clone();
+                        let on_remove_tile = Callback::from(move |event: MouseEvent| {
+                            if click_allowed.emit(event) { remove.emit(index); }
                         });
-                        let on_drag_end = {
-                            let dragging = dragging.clone();
-                            Callback::from(move |_: DragEvent| dragging.set(None))
-                        };
-                        let on_drop = Callback::from(move |event: DragEvent| {
-                            event.prevent_default();
-                            event.stop_propagation();
-                            if !disabled {
-                                if let Some(from) = *dragging_drop {
-                                    reorder.emit((from, index));
-                                }
-                            }
-                            dragging_drop.set(None);
-                        });
-                        let on_remove_tile = Callback::from(move |_| remove.emit(index));
                         let on_add_separator = Callback::from(move |_| {
                                             if let Some(target) = move_left { reorder_left.emit((index, target)); }
                                         });
@@ -145,17 +104,18 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                             if is_first {classes!("border-brand-action", "bg-accent-soft", "text-ink")}
                                             else if is_last {classes!("border-brand-action/70", "border-dashed", "bg-brand-action/10", "text-ink")}
                                             else if end && props.presentation == WordBankPresentation::Guided {classes!("border-emerald-600")} else {classes!("border-line", "bg-surface")},
-                                            "transition-all", "duration-200", "ease-out",
+                                            "transition-colors", "duration-200", "ease-out",
                                         );
                         html! {
                             <div
                                 key={index}
                                 class={classes!("flex", "items-center", "gap-1", props.group_starts.contains(&position).then_some("ml-3"))}
+                                data-sort-anchor=""
                                 data-assembly-group-start={props.group_starts.contains(&position).then_some("")}
                             >
                                 <button
                                     type="button"
-                                    draggable={(!props.disabled).to_string()}
+                                    data-sort-item={index.to_string()} data-pointer-sort-source={(props.drag_source == Some(index)).then_some("")} draggable="false"
                                     data-answer-tile={index.to_string()} data-transformation-selected-tile={props.transformation.then(|| index.to_string())} data-transformation-tile-position={props.transformation.then(|| position.to_string())}
                                     disabled={props.disabled}
                                     class={element_classes_1}
@@ -163,10 +123,6 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                                     onclick={on_remove_tile}
                                     aria-keyshortcuts="ArrowLeft ArrowRight"
                                     onkeydown={on_keyboard_reorder}
-                                    ondragstart={on_drag_start}
-                                    ondragend={on_drag_end}
-                                    ondragover={allow_drop.clone()}
-                                    ondrop={on_drop}
                                 >
                                     <span class={size_class.clone()}>{&props.words[index]}</span>
                                     if let Some(pinyin) = props.pinyin.get(index).filter(|p| !p.is_empty()) { <span lang="zh-Latn" class="block text-xs text-muted">{pinyin}</span> }

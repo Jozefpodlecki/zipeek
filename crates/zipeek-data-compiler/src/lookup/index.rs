@@ -74,7 +74,7 @@ impl SourceIndex {
             catalogue_sha256,
         };
         for snapshot in &index.dictionary.source_snapshots {
-            let path = root.join(&snapshot.filename);
+            let path = root.join(snapshot.input_relative_path());
             let bytes = fs::read(&path).map_err(|error| io_error(&path, error))?;
             let id = snapshot.id.get();
             let records = parse_source(snapshot.kind, id, &path, &bytes)?;
@@ -222,7 +222,7 @@ impl SourceIndex {
             ));
         }
         for snapshot in &self.dictionary.source_snapshots {
-            let path = root.join(&snapshot.filename);
+            let path = root.join(snapshot.input_relative_path());
             let bytes = fs::read(&path).map_err(|error| io_error(&path, error))?;
             let current = sha256_hex(&bytes);
             if self.baseline.source_sha256.get(&snapshot.id.get()) != Some(&current) {

@@ -1,6 +1,6 @@
 use zipeek_application::practice::session::{
-    PracticeSessionInventory, SessionInventoryPort, SessionStateError,
-    clear_invalid_sessions, inspect_inventory,
+    PracticeSessionInventory, SessionInventoryPort, SessionStateError, clear_invalid_sessions,
+    inspect_inventory,
 };
 use zipeek_browser::js_interop::JsInteropError;
 use zipeek_browser::storage::KeyInventory;
@@ -28,6 +28,7 @@ impl SessionInventoryPort for PracticeSessionStore {
     type Error = PracticeSessionError;
 
     fn inventory_keys(&self) -> Result<Vec<String>, PracticeSessionError> {
+        self.ensure_current()?;
         let inventory = KeyInventory::capture(
             &self.storage,
             "Enumerating Practice sessions",
@@ -36,10 +37,12 @@ impl SessionInventoryPort for PracticeSessionStore {
         if !inventory.is_complete() {
             return Err(PracticeSessionError::State(SessionStateError::OutOfDate));
         }
+        self.ensure_current()?;
         Ok(inventory.into_keys())
     }
 
     fn read_record(&self, key: &str) -> Result<Option<String>, Self::Error> {
+        self.ensure_current()?;
         self.storage
             .get_item(key)
             .map_err(|error| JsInteropError::new("Reading Practice session", error).into())

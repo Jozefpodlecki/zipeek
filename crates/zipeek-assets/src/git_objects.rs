@@ -271,10 +271,19 @@ impl GitBlobReader {
         id: &GitObjectId,
         expected: Option<usize>,
     ) -> Result<Vec<u8>, GitObjectError> {
+        self.read_bounded_blob(id, expected, 1024 * 1024)
+    }
+
+    pub(crate) fn read_bounded_blob(
+        &mut self,
+        id: &GitObjectId,
+        expected: Option<usize>,
+        limit: usize,
+    ) -> Result<Vec<u8>, GitObjectError> {
         let size = self
             .header(id)?
             .ok_or_else(|| GitObjectError::Missing(id.0.clone()))?;
-        if expected.is_some_and(|expected| size != expected) || size > 1024 * 1024 {
+        if expected.is_some_and(|expected| size != expected) || size > limit {
             return Err(GitObjectError::Protocol(format!(
                 "Unexpected blob size {size}, expected {expected:?}"
             )));

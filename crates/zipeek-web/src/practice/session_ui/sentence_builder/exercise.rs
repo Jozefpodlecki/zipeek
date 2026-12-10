@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::typography::Typography;
 use zipeek_ui::button::IconButton;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
@@ -143,33 +144,34 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
             <SentenceWordBank words={prompt.tiles.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>()}
                 target_language="zh" exercise_sizing=true presentation={WordBankPresentation::Builder}
                 order={(*bank).clone()} selected={selected.clone()} answer_slots={props.options.show_slots.then_some(prompt.tiles.len())} disabled={locked}
-                on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={Some(move_to_end)} />
-            if !locked {
-                <SentenceActions kind={SentenceActionKind::Builder} undo={Some(undo)} reset={Some(clear)} check={(!props.options.automatic_check).then_some(check)}
-                    has_selection={!selected.is_empty()} can_check={state.complete_order()} />
-            }
-            if let Some(verdict) = state.verdict() {
-                if verdict == Verdict::Incorrect && props.options.retry_incorrect {
-                    <ExerciseFeedback verdict={FeedbackVerdict::Incorrect}>
-                        <p class="text-sm text-ink">{"Try another order"}</p>
-                        <IconButton on_click={retry} title="Try again" label="Try again" class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-surface" icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
-                    </ExerciseFeedback>
-                } else {
-                    <ExerciseReview
-                        verdict={if verdict == Verdict::Correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }}
-                        on_continue={continue_session}
-                        disabled={!state.can_continue()}
-                        kind={ContinueExerciseKind::SentenceBuilder}
-                    >
-                        if verdict == Verdict::Incorrect {
-                            if let Some(solution) = prompt.accepted_orders.first().and_then(|order| sentence_builder::sentence(prompt, order)) {
-                                <p lang="zh-CN">{solution}</p>
+                on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={move_to_end} />
+            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(state.verdict().is_some())}
+                actions={if !locked { html! { <SentenceActions kind={SentenceActionKind::Builder} undo={Some(undo)} reset={Some(clear)} check={(!props.options.automatic_check).then_some(check)} has_selection={!selected.is_empty()} can_check={state.complete_order()} /> } } else { Html::default() }}>
+                if let Some(verdict) = state.verdict() {
+                    if verdict == Verdict::Incorrect && props.options.retry_incorrect {
+                        <ExerciseFeedback reserved=true verdict={FeedbackVerdict::Incorrect}>
+                            <p class="flex-1 text-sm text-ink">{"Try another order"}</p>
+                            <div class="flex shrink-0 justify-end">
+                                <IconButton on_click={retry} title="Try again" label="Try again" class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-surface" icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
+                            </div>
+                        </ExerciseFeedback>
+                    } else {
+                        <ExerciseReview reserved=true
+                            verdict={if verdict == Verdict::Correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }}
+                            on_continue={continue_session}
+                            disabled={!state.can_continue()}
+                            kind={ContinueExerciseKind::SentenceBuilder}
+                        >
+                            if verdict == Verdict::Incorrect {
+                                if let Some(solution) = prompt.accepted_orders.first().and_then(|order| sentence_builder::sentence(prompt, order)) {
+                                    <p lang="zh-CN">{solution}</p>
+                                }
                             }
-                        }
-                        <p class={Typography::BodyMuted.class()}>{prompt.explanation}</p>
-                    </ExerciseReview>
+                            <p class={Typography::BodyMuted.class()}>{prompt.explanation}</p>
+                        </ExerciseReview>
+                    }
                 }
-            }
+            </ExerciseReviewSlot>
             </ExerciseSurface>
         </div>
     }

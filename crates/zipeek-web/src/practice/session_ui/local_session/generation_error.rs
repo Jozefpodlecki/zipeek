@@ -77,7 +77,8 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
     let mut rows = vec![
         ("Exercise", props.exercise_id.clone()),
         ("Session step", props.position.clone()),
-        ("Attempt", props.attempt.to_string()),
+        ("Session attempt", props.attempt.to_string()),
+        ("Generation attempts", (failure.previous_attempts.len() + 1).to_string()),
         ("Failure stage", failure.stage.label().to_owned()),
         ("Session ID", props.session_id.clone()),
     ];
@@ -120,6 +121,9 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
     for (label, value) in &rows {
         diagnostics.push_str(&format!("{label}: {value}\n"));
     }
+    for (index, attempt) in failure.previous_attempts.iter().enumerate() {
+        diagnostics.push_str(&format!("Attempt {} ({}): {}\n", index + 1, attempt.stage.label(), attempt.message));
+    }
     let on_copy_diagnostics = copy_action(
         clipboard.clone(),
         diagnostics,
@@ -157,6 +161,14 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
                     })}
                 </dl>
             </section>
+            if !failure.previous_attempts.is_empty() {
+                <details class="rounded-lg border border-line p-3 text-sm" data-generation-retry-history="">
+                    <summary class="cursor-pointer">{"Previous attempts"}</summary>
+                    <ol class="mt-2 list-decimal space-y-1 pl-5">
+                        {for failure.previous_attempts.iter().map(|attempt| html! { <li class="break-words">{format!("{}: {}", attempt.stage.label(), attempt.message)}</li> })}
+                    </ol>
+                </details>
+            }
             if *inspector_open {
                 <section class="space-y-2 rounded-xl border border-line bg-raised p-3" data-practice-generation-response="">
                     <div class="flex items-center justify-between gap-2">

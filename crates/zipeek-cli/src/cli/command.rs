@@ -1,9 +1,10 @@
 use super::{build::BuildCommand, context::Workspace};
 use crate::{archive, database, desktop, error::CliError, evidence, geo, native, resources, web};
 use crate::{
+    desktop::service_package::ServiceKind,
     geo::GeoCommand,
     native::NativeDuckdbCommand,
-    resources::{audio::AudioCommand, hanzi::HanziCommand},
+    resources::{audio::AudioCommand, dictionary::DictionaryCommand, hanzi::HanziCommand},
     web::command::WebCommand,
 };
 use clap::{Parser, Subcommand};
@@ -60,9 +61,27 @@ pub enum Command {
         resources_only: bool,
     },
 
+    ServicePackage {
+        #[arg(long, value_enum)]
+        service: ServiceKind,
+        #[arg(long)]
+        version: String,
+        #[arg(long)]
+        target: String,
+        #[arg(long)]
+        revision: String,
+        #[arg(long)]
+        executable: PathBuf,
+    },
+
     Duckdb {
         #[command(subcommand)]
         command: NativeDuckdbCommand,
+    },
+
+    Dictionary {
+        #[command(subcommand)]
+        command: DictionaryCommand,
     },
 
     DbBrowseCheck,
@@ -103,6 +122,13 @@ pub enum Command {
         require_enrichment: bool,
     },
 
+    DbInstallApproved {
+        #[arg(long)]
+        run_id: String,
+        #[arg(long)]
+        manifest_sha256: String,
+    },
+
     Geo {
         #[command(subcommand)]
         command: GeoCommand,
@@ -137,11 +163,29 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             resources_only,
         } => desktop::sidecars::stage(root, release, resources_only)
             .map_err(|error| CliError::command("desktop-sidecars", error.into())),
+        Command::ServicePackage {
+            service,
+            version,
+            target,
+            revision,
+            executable,
+        } => desktop::service_package::package(
+            root,
+            service,
+            &version,
+            &target,
+            &revision,
+            &executable,
+        )
+        .map_err(|error| CliError::command("service-package", error)),
         Command::Duckdb {
             command: NativeDuckdbCommand::Prepare,
         } => native::duckdb::prepare(root)
             .await
             .map_err(|error| CliError::command("duckdb prepare", error)),
+        Command::Dictionary { command } => resources::dictionary::run(root, command)
+            .await
+            .map_err(|error| CliError::command("dictionary acquisition", error)),
         Command::DbCheck { dictionary } => database::check(root, dictionary.as_deref())
             .map_err(|error| CliError::command("db-check", error)),
         Command::DbBrowseCheck => database::browse_check(root)
@@ -182,6 +226,13 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         .map_err(|error| CliError::command("pack-e2e", error)),
         Command::DbInstall { require_enrichment } => database::install(root, require_enrichment)
             .map_err(|error| CliError::command("db-install", error)),
+        Command::DbInstallApproved {
+            run_id,
+            manifest_sha256,
+        } => {
+            database::install_approved(root, &run_id, &manifest_sha256)
+                .map_err(|error| CliError::command("db-install-approved", error))
+        }
         Command::Geo { command } => geo::run(command).await,
         Command::Web { command } => web::command::run(root, command),
     }

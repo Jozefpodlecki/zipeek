@@ -73,12 +73,8 @@ async fn debug_reports_real_database_metadata(ctx: ScenarioContext) -> HarnessRe
     ctx.open_route("/debug").await?;
     driver.click("[data-debug-tab='DuckDB']").await?;
     let diagnostics = driver.element(selectors::DIAGNOSTICS).await?;
-    zipeek_e2e::e2e_ensure!(
-        diagnostics
-            .text()
-            .await?
-            .contains("Loaded dictionary storage")
-    );
+    driver.query_with_text("[data-duckdb-diagnostics] h3", "Dictionary").await?;
+    driver.element("[data-persistence-simulator]").await?;
     driver.element(selectors::STATISTICS).await?;
     driver
         .query(By::XPath(
@@ -181,7 +177,7 @@ async fn duckdb_graceful_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
     );
     ctx.driver
         .query(By::XPath(
-            "//dt[normalize-space()='WASM supported storage version']/following-sibling::dd[1][starts-with(normalize-space(.), 'v')]",
+            "//dt[normalize-space()='Storage compatibility']/following-sibling::dd[1][starts-with(normalize-space(.), 'v')]",
         ))
         .single()
         .await?;
@@ -205,9 +201,11 @@ async fn duckdb_stalled_flush_releases_worker_and_lock(ctx: ScenarioContext) -> 
     ctx.driver
         .query_with_text(
             "[data-duckdb-diagnostics] [role='alert']",
-            "Flushing DuckDB files exceeded 10000 ms",
+            "Storage compatibility check failed",
         )
         .await?;
+    ctx.driver.click("[data-error-code='DUCKDB_COMPATIBILITY'] summary").await?;
+    ctx.driver.query_with_text("[data-error-code='DUCKDB_COMPATIBILITY'] pre", "Flushing DuckDB files exceeded 10000 ms").await?;
     ctx.checkpoint("duckdb-stalled-flush-terminated").await?;
     Ok(())
 }

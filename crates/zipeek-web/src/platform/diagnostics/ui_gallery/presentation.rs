@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use zipeek_ui::display::{Badge, DataTable, MetricCard, TableStyle};
-use zipeek_ui::feedback::{EmptyState, LoadingState, StatusKind, StatusNotice};
+use zipeek_ui::feedback::{EmptyState, LoadingState, SpinnerSize, StatusKind, StatusNotice};
 use zipeek_ui::layout::ActivityFrame;
 use zipeek_ui::layout::{DisclosurePanel, FlowStyle, Panel, PanelStyle};
 use zipeek_ui::progress::{LinearProgress, OutcomeProgress, SegmentState};
@@ -15,7 +15,12 @@ pub fn presentation_examples() -> Html {
             <div class="grid grid-cols-2 gap-3"><MetricCard label="Completed" value="24" /><MetricCard label="Remaining" value="12" /></div>
             <StatusNotice kind={StatusKind::Success} title="Example completed" message="This is a local presentation example." />
             <StatusNotice kind={StatusKind::Error} message="Example error state" />
-            <LoadingState label="Example loading" inline=true />
+            <div class="flex items-center gap-4">
+                <LoadingState label="Small spinner" inline=true size={SpinnerSize::Small} />
+                <LoadingState label="Compact spinner" inline=true size={SpinnerSize::Compact} />
+                <LoadingState label="Standard spinner" inline=true size={SpinnerSize::Standard} />
+                <LoadingState label="Large spinner" inline=true size={SpinnerSize::Large} />
+            </div>
             <LinearProgress label="Example progress" value="65" class="h-2 overflow-hidden rounded-full bg-raised"><div class="h-full w-[65%] bg-brand-action" /></LinearProgress>
             <OutcomeProgress label="Example outcomes" item_label="Round" segments={vec![SegmentState::Matched, SegmentState::Assisted, SegmentState::Failed, SegmentState::Pending]} />
             <DisclosurePanel class="rounded-lg border border-line p-3" summary_class="cursor-theme-pointer text-sm font-semibold" summary={html! { {"Example data table"} }}>

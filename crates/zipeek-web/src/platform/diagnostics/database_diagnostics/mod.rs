@@ -1,4 +1,5 @@
 use zipeek_ui::typography::Typography;
+use crate::shared::ui::InlineError;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_is_desktop;
 use wasm_bindgen_futures::spawn_local;
@@ -100,27 +101,27 @@ pub fn database_diagnostics() -> Html {
     let manifest_details = match &status {
         DatabaseStatus::Ready(info) => html! {
             <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <dt>{if cap_is_desktop { "Native DuckDB engine" } else { "Browser DuckDB engine" }}</dt>
+                <dt class="text-muted">{"DuckDB"}</dt>
                 <dd>{&info.engine}</dd>
-                <dt>{"Generator DuckDB engine"}</dt>
-                <dd>{&info.native_engine}</dd>
-                <dt>{"Dictionary storage version"}</dt>
+                if !cap_is_desktop {
+                    <dt class="text-muted">{"Generator"}</dt>
+                    <dd>{&info.native_engine}</dd>
+                }
+                <dt class="text-muted">{"Storage format"}</dt>
                 <dd>{match &metadata.storage_tags {
                     Some(Ok(tags)) => extract_storage_version(tags).unwrap_or("Unknown"),
                     Some(Err(_)) => "Unavailable",
                     None => "Loading...",
                 }}</dd>
-                <dt>{if cap_is_desktop { "Native storage version" } else { "WASM supported storage version" }}</dt>
-                <dd role="status">{if cap_is_desktop {
-                    info.storage_compatibility.as_str()
-                } else {
-                    match &*probe {
-                        None => "Checking...",
+                if !cap_is_desktop {
+                    <dt class="text-muted">{"Storage compatibility"}</dt>
+                    <dd role="status">{match &*probe {
+                        None => "Checking…",
                         Some(Ok(report)) => extract_storage_version(&report.storage_tags).unwrap_or("Unknown"),
                         Some(Err(_)) => "Check failed",
-                    }
-                }}</dd>
-                <dt>{"Dictionary words"}</dt>
+                    }}</dd>
+                }
+                <dt class="text-muted">{"Words"}</dt>
                 <dd>{info.row_count}</dd>
             </dl>
         },
@@ -130,47 +131,44 @@ pub fn database_diagnostics() -> Html {
     let storage_details = match &metadata.statistics {
         None => html! { <p role="status">{"Reading database metadata..."}</p> },
         Some(Err(error)) => html! {
-            <p role="status" class="break-all">
-                {format!("DuckDB storage metadata unavailable: {error}")}
-            </p>
+            <InlineError message="DuckDB storage metadata unavailable" code="DUCKDB_STATISTICS" details={error.clone()} />
         },
         Some(Ok(info)) => html! {
             <dl data-duckdb-statistics="" class="mt-3 grid grid-cols-2 gap-2 text-sm">
-                <dt>{"Database size"}</dt><dd>{&info.database_size}</dd>
-                <dt>{"Block size (bytes)"}</dt><dd>{&info.block_size}</dd>
-                <dt>{"Total blocks"}</dt><dd>{&info.total_blocks}</dd>
-                <dt>{"Used blocks"}</dt><dd>{&info.used_blocks}</dd>
-                <dt>{"Free blocks"}</dt><dd>{&info.free_blocks}</dd>
-                <dt>{"WAL size"}</dt><dd>{&info.wal_size}</dd>
+                <dt class="text-muted">{"Size"}</dt><dd>{&info.database_size}</dd>
+                <dt class="text-muted">{"Block size (bytes)"}</dt><dd>{&info.block_size}</dd>
+                <dt class="text-muted">{"Total blocks"}</dt><dd>{&info.total_blocks}</dd>
+                <dt class="text-muted">{"Used blocks"}</dt><dd>{&info.used_blocks}</dd>
+                <dt class="text-muted">{"Free blocks"}</dt><dd>{&info.free_blocks}</dd>
+                <dt class="text-muted">{"WAL"}</dt><dd>{&info.wal_size}</dd>
             </dl>
         },
     };
 
     #[cfg(debug_assertions)]
-    let fts_diagnostics = if cap_is_desktop {
-        html! { <fts::FtsDiagnostics /> }
-    } else {
-        Html::default()
+    let fts_diagnostics = match &status {
+        DatabaseStatus::Ready(info) if cap_is_desktop => match &info.native_fts {
+            Some(extension) => html! { <fts::FtsDiagnostics extension={extension.clone()} /> },
+            None => html! { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={"Native FTS metadata missing from database initialization".to_owned()} /> },
+        },
+        _ => Html::default(),
     };
     #[cfg(not(debug_assertions))]
     let fts_diagnostics = Html::default();
 
     html! {
         <section class="rounded-xl border border-line bg-raised p-4" data-duckdb-diagnostics="">
-            <h3 class={Typography::Heading.class()}>{"Loaded dictionary storage"}</h3>
-            <p class="mt-1 text-xs text-muted">
-                {if cap_is_desktop { "Live native DuckDB metadata from the desktop dictionary." } else { "Live storage metadata from the loaded dictionary and the browser DuckDB runtime." }}
-            </p>
+            <h3 class={Typography::Heading.class()}>{"Dictionary"}</h3>
             {manifest_details}
             {storage_details}
             {if let Some(Err(error)) = &metadata.storage_tags { html! {
-                <p role="alert" class="mt-2 break-words text-sm text-danger">{format!("Unable to query actual dictionary storage version: {error}")}</p>
+                <InlineError message="Storage format unavailable" code="DUCKDB_STORAGE_FORMAT" details={error.clone()} />
             }} else { Html::default() }}
             {if let Some(Err(error)) = &*probe { html! {
-                <p role="alert" class="mt-2 break-words text-sm text-danger">{format!("WASM storage check failed: {error}")}</p>
+                <InlineError message="Storage compatibility check failed" code="DUCKDB_COMPATIBILITY" details={error.clone()} />
             }} else { Html::default() }}
             {fts_diagnostics}
-            <PersistenceSimulator disabled={cap_is_desktop} />
+            if !cap_is_desktop { <PersistenceSimulator /> }
         </section>
     }
 }

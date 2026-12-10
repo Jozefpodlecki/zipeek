@@ -12,7 +12,11 @@ const points = glyphs.map(glyph => ({
     y: parseFloat(glyph.style.top),
 }));
 for (let i = 0; i < glyphs.length; i++) {
-    const rect = glyphs[i].getBoundingClientRect();
+    const glyph = glyphs[i];
+    const drift = Number.parseFloat(glyph.style.getPropertyValue('--glyph-drift'));
+    if (glyph.dataset.ambientVariant !== 'fade' || glyph.children.length !== 0 ||
+        Math.abs(drift) < 7.99 || Math.abs(drift) > 24) return false;
+    const rect = glyph.getBoundingClientRect();
     if (rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
         rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1) return false;
     if (rect.left < exclusion.right && rect.right > exclusion.left &&
@@ -20,7 +24,7 @@ for (let i = 0; i < glyphs.length; i++) {
     for (let j = 0; j < i; j++) {
         const dx = Math.abs(points[i].x - points[j].x);
         const dy = Math.abs(points[i].y - points[j].y);
-        if (dx < 49.95 && dy < 57.95) return false;
+        if (dx < 49.95 && dy < 63.95) return false;
         const other = glyphs[j].getBoundingClientRect();
         if (rect.left < other.right - 1 && rect.right > other.left + 1 &&
             rect.top < other.bottom - 1 && rect.bottom > other.top + 1) return false;

@@ -3,6 +3,7 @@ use crate::{
     LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId,
 };
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[repr(i32)]
@@ -180,6 +181,16 @@ pub struct SourceSnapshot {
     pub upstream_reference: Option<String>,
     pub record_count: u32,
     pub license_status: SourceLicenseStatus,
+}
+
+impl SourceSnapshot {
+    pub fn input_relative_path(&self) -> PathBuf {
+        if self.kind == SourceKind::Hsk && self.filename == "hsk-complete-a66fd30.json" {
+            Path::new("hsk-complete").join(&self.filename)
+        } else {
+            PathBuf::from(&self.filename)
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

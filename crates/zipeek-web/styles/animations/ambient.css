@@ -2,8 +2,20 @@
   --animate-ambient-cycle: ambient-cycle var(--glyph-duration, 9s) ease-in-out var(--glyph-delay, 0ms) both;
 }
 
+/* The signed travel is centered on the sampled point to preserve edge clearance. */
 @keyframes ambient-cycle {
-  0% { opacity: 0; transform: translate(-50%, -50%); }
+  0% { opacity: 0; transform: translate(-50%, calc(-50% - var(--glyph-drift, 8px) / 2)); }
   38%, 62% { opacity: var(--glyph-opacity, .36); }
-  100% { opacity: 0; transform: translate(-50%, calc(-50% - var(--glyph-drift, 8px))); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% + var(--glyph-drift, 8px) / 2)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ambient-character {
+    animation: ambient-character-reveal 350ms ease-in-out calc(var(--glyph-delay, 0ms) + var(--character-delay, 0ms)) both;
+  }
+}
+
+@keyframes ambient-character-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

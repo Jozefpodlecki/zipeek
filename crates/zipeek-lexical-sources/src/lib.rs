@@ -6,9 +6,12 @@ mod kaikki;
 mod provider;
 mod tools;
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, AtomicU64, Ordering},
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
 };
 
 use tokio::sync::{Mutex, Semaphore};
@@ -67,17 +70,29 @@ impl LexicalSources {
                         .map(|metadata| metadata.len()),
                 }
             } else if let Some(path) = &this.0.config.kaikki_path {
-                KaikkiIndex::status(path, &this.0.config.cache_dir.join("kaikki"))?
+                KaikkiIndex::status(path, &this.0.config.cache_dir.join("kaikki"))
+                    .unwrap_or_else(|error| IndexStatus::Failed { error: error.to_string() })
             } else {
                 IndexStatus::Unavailable
             };
             Ok(SourceStatus {
                 kaikki,
-                baidu_mode: this.0.config.baidu_mode,
+                baidu_mode: this.0.baidu.mode(),
             })
         })
         .await
         .map_err(|error| SourceError::Worker(error.to_string()))?
+    }
+
+    pub async fn set_baidu_mode(
+        &self,
+        mode: BaiduMode,
+        settings_path: PathBuf,
+    ) -> Result<(), SourceError> {
+        let this = self.clone();
+        tokio::spawn(async move { this.0.baidu.set_mode(mode, settings_path).await })
+            .await
+            .map_err(|error| SourceError::Worker(error.to_string()))?
     }
 
     pub async fn prepare_kaikki(&self) -> Result<IndexManifest, SourceError> {

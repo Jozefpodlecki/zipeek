@@ -25,7 +25,7 @@ use local::LocalSpeechService;
 pub use pronunciation::PreparedPronunciation;
 pub use zipeek_application::speech::PronunciationSource;
 pub use zipeek_services::recorded_audio::RecordedAudioStatus;
-pub use zipeek_application::speech::{RecordingAsset, RecordingPage, RECORDING_PAGE_SIZE};
+pub use zipeek_application::speech::{RecordingAsset, RecordingSearchPage, RECORDING_PAGE_SIZE};
 use zipeek_services::recorded_audio::RecordedSpeechService;
 pub use state::PlaybackTicket;
 use state::SpeechState;
@@ -185,8 +185,16 @@ impl SpeechService {
         }
     }
 
-    pub async fn search_recordings(&self, query: &str, page: usize) -> Result<RecordingPage, String> {
-        self.recorded.search(query, page).await
+    pub async fn search_recordings(&self, dictionary: &crate::dictionary::WordQueryService, query: &str, page: usize) -> Result<RecordingSearchPage, String> {
+        // Unmarked Latin text is ambiguous: include both Pinyin and English matches.
+        let english_matches = if query.chars().any(|c| c.is_ascii_alphabetic())
+            && query.chars().all(|c| c.is_ascii_alphabetic() || c.is_ascii_punctuation() || c.is_whitespace()) {
+            dictionary.english_recording_spellings(query).await.map_err(|error| error.to_string())?
+        } else { Default::default() };
+        let page = self.recorded.search(query, &english_matches, page).await?;
+        let keys = page.assets.iter().filter(|asset| !asset.is_syllable()).map(RecordingAsset::key).collect::<Vec<_>>();
+        let words = dictionary.by_simplified(&keys).await.map_err(|error| error.to_string())?;
+        Ok(RecordingSearchPage::with_glosses(page, &words))
     }
 
     pub async fn recording_blob(&self, asset: &RecordingAsset) -> Result<Blob, String> {

@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
-use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
@@ -41,12 +41,19 @@ pub struct ResetConfirmation {
     pub confirmed: bool,
 }
 
-#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ServiceFailureKind {
+    Start,
+    Stop,
+    Exit,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-pub struct PersonalStorageInfo {
-    pub path: String,
-    pub exists: bool,
-    pub size_bytes: Option<u64>,
+pub struct ServiceFailure {
+    pub kind: ServiceFailureKind,
+    pub details: String,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq)]
@@ -61,6 +68,7 @@ pub struct ServiceStatus {
     pub pid: Option<u32>,
     pub model_path: Option<String>,
     pub message: String,
+    pub failure: Option<ServiceFailure>,
 }
 
 #[derive(Serialize)]
@@ -267,9 +275,11 @@ command!(
     PersonalStorageInformation,
     "personal_storage_info",
     (),
-    PersonalStorageInfo
+    DatabaseStorageInfo
 );
 command!(PersonalStorageReveal, "personal_storage_reveal", (), ());
+command!(DictionaryStorageInformation, "dictionary_storage_info", (), DatabaseStorageInfo);
+command!(DictionaryStorageReveal, "dictionary_storage_reveal", (), ());
 command!(ShutdownStatus, "shutdown_status", (), ShutdownPhase);
 command!(ShutdownForceExit, "shutdown_force_exit", (), ());
 command!(StartService, "start_service", Service, ServiceStatus);
@@ -299,6 +309,8 @@ mod tests {
         assert_eq!(ResetPersonalData::NAME, "personal_data_reset");
         assert_eq!(PersonalStorageInformation::NAME, "personal_storage_info");
         assert_eq!(PersonalStorageReveal::NAME, "personal_storage_reveal");
+        assert_eq!(DictionaryStorageInformation::NAME, "dictionary_storage_info");
+        assert_eq!(DictionaryStorageReveal::NAME, "dictionary_storage_reveal");
         assert_eq!(StartService::NAME, "start_service");
         assert_eq!(StopService::NAME, "stop_service");
         assert_eq!(ServiceStatusCommand::NAME, "service_status");
@@ -330,11 +342,15 @@ mod tests {
 
     #[test]
     fn personal_storage_response_is_camel_case() {
-        let info: PersonalStorageInfo = serde_json::from_value(serde_json::json!({
-            "path":"C:/data/zipeek-personal.duckdb", "exists":true, "sizeBytes":4096
+        let info: DatabaseStorageInfo = serde_json::from_value(serde_json::json!({
+            "path":"C:/data/zipeek-personal.duckdb", "exists":true, "sizeBytes":4096,
+            "walSizeBytes":0, "writable":true, "modifiedUnixSeconds":123
         }))
         .expect("response");
         assert_eq!(info.size_bytes, Some(4096));
+        assert_eq!(info.wal_size_bytes, Some(0));
+        assert!(info.writable);
+        assert_eq!(info.modified_unix_seconds, Some(123));
     }
 }
 

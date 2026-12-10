@@ -1,5 +1,7 @@
 use super::{Connection, invalid, one, rows};
-use crate::refinement::{RefinementError, SenseRevision};
+use crate::refinement::{
+    HistoryRequest, HistoryView, MAX_HISTORY_PAGE_SIZE, RefinementError, SenseRevision,
+};
 use serde_json::{Value, json};
 
 pub(super) fn senses(
@@ -129,46 +131,65 @@ pub(super) fn status(connection: &Connection) -> Result<Value, RefinementError> 
 
 pub(super) fn history(
     connection: &Connection,
-    query: &str,
-    state: Option<&str>,
-    limit: u32,
-    offset: u32,
+    request: HistoryRequest,
 ) -> Result<Value, RefinementError> {
-    if query.len() > 120 {
+    if let Some(target) = request.target {
+        return job_details(connection, &target);
+    }
+    if request.query.len() > 120 {
         return Err(invalid("history query exceeds 120 bytes"));
     }
-    let state = state.map(str::to_owned);
-    let filter = "FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE j.attempts > 0 AND ($1 = '' OR contains(j.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY j.updated_at DESC, j.target ASC LIMIT $3 OFFSET $4";
+    let limit = request.limit.clamp(1, MAX_HISTORY_PAGE_SIZE);
+    let (scope, order, error_column) = match request.view {
+        HistoryView::Attempted => (
+            "j.attempts > 0",
+            "j.updated_at DESC, j.target ASC",
+            "j.error",
+        ),
+        HistoryView::Queue => (
+            "j.state IN ('pending','retry_scheduled','running')",
+            "j.priority DESC, j.target ASC",
+            "j.error",
+        ),
+        HistoryView::Errors => (
+            "(j.state IN ('failed','retry_scheduled') AND j.error IS NOT NULL) OR EXISTS (SELECT 1 FROM lexical_refinement_attempts AS a WHERE a.target = j.target AND a.state IN ('failed','retry_scheduled') AND a.error IS NOT NULL)",
+            "coalesce((SELECT max(a.finished_at) FROM lexical_refinement_attempts AS a WHERE a.target = j.target AND a.state IN ('failed','retry_scheduled') AND a.error IS NOT NULL), j.updated_at) DESC, j.target ASC",
+            "coalesce(CASE WHEN j.state IN ('failed','retry_scheduled') THEN j.error END, (SELECT a.error FROM lexical_refinement_attempts AS a WHERE a.target = j.target AND a.state IN ('failed','retry_scheduled') AND a.error IS NOT NULL ORDER BY a.attempt DESC LIMIT 1))",
+        ),
+    };
     let mut jobs = rows(
         connection,
-        &format!("SELECT j.*, e.simplified, e.traditional, e.pinyin {filter}"),
-        &[&query, &state, &(limit + 1), &offset],
+        &format!("SELECT j.target, j.entry_id, j.state, j.attempts, j.priority, e.simplified, e.traditional, {error_column} AS error FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ({scope}) AND ($1 = '' OR contains(j.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY {order} LIMIT $3 OFFSET $4"),
+        &[&request.query, &request.state, &(limit + 1), &request.offset],
     )?;
     let has_more = jobs.len() > limit as usize;
     jobs.truncate(limit as usize);
-    let page = format!("WITH selected AS (SELECT j.target {filter})");
+    Ok(json!({"jobs":jobs,"attempts":[],"changes":[],"events":[],"has_more":has_more}))
+}
+
+fn job_details(connection: &Connection, target: &str) -> Result<Value, RefinementError> {
+    if target.is_empty() || target.len() > 120 {
+        return Err(invalid("invalid refinement target"));
+    }
+    let jobs = rows(
+        connection,
+        "SELECT j.*, e.simplified, e.traditional, e.pinyin FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE j.target = $1",
+        &[&target],
+    )?;
     let attempts = rows(
         connection,
-        &format!(
-            "{page} SELECT a.* FROM lexical_refinement_attempts AS a JOIN selected ON selected.target = a.target ORDER BY a.started_at DESC, a.target ASC, a.attempt DESC LIMIT 64"
-        ),
-        &[&query, &state, &limit, &offset],
+        "SELECT a.target,a.attempt,a.state,a.error,a.latency_ms FROM lexical_refinement_attempts AS a WHERE a.target = $1 ORDER BY a.attempt DESC LIMIT 64",
+        &[&target],
     )?;
     let changes = rows(
         connection,
-        &format!(
-            "{page} SELECT c.id,c.target,c.entry_id,c.previous_revision,c.new_revision,c.attribution,c.changes FROM lexical_refinement_changes AS c JOIN selected ON selected.target = c.target ORDER BY c.id DESC LIMIT 64"
-        ),
-        &[&query, &state, &limit, &offset],
+        "SELECT c.id,c.target,c.entry_id,c.previous_revision,c.new_revision,c.attribution,c.changes FROM lexical_refinement_changes AS c WHERE c.target = $1 ORDER BY c.id DESC LIMIT 64",
+        &[&target],
     )?;
     let events = rows(
         connection,
-        &format!(
-            "{page} SELECT v.* FROM lexical_refinement_events AS v JOIN selected ON selected.target = v.target ORDER BY v.id DESC LIMIT 128"
-        ),
-        &[&query, &state, &limit, &offset],
+        "SELECT v.target,v.attempt,v.stage,v.payload FROM lexical_refinement_events AS v WHERE v.target = $1 ORDER BY v.id DESC LIMIT 128",
+        &[&target],
     )?;
-    Ok(
-        json!({"jobs":jobs,"attempts":attempts,"changes":changes,"events":events,"has_more":has_more}),
-    )
+    Ok(json!({"jobs":jobs,"attempts":attempts,"changes":changes,"events":events,"has_more":false}))
 }

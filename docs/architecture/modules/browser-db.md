@@ -11,7 +11,7 @@ Browser storage infrastructure lives in `zipeek-browser::storage`: `PrivateStora
 
 ## Runtime and query behavior
 
-The database provider owns readiness and exposes retry on failure. Local worker, Arrow and dictionary assets are prepared explicitly. The installed manifest and the live database establish artifact/runtime facts; do not rely on a historical row count.
+The database provider owns readiness and exposes retry on failure. Local worker, Arrow and dictionary assets are prepared explicitly. The installed manifest and the live database establish artifact/runtime facts; do not rely on a historical row count. Browser dictionary readiness retains the exact resolved URL, filename and verified wire size selected by the download transport; Storage diagnostics use that metadata directly, including compressed artifacts and both deployment base paths. Native diagnostics ask the database worker for its selected dictionary path, falling back to the same resolver before an open attempt. Shared native storage inspection reads filesystem metadata (including the separate WAL) without opening, checkpointing or modifying the database. File-manager actions use host-owned paths, never arbitrary paths supplied by the frontend.
 
 Browse uses the normalized lexical schema, exact result counts, ten-row pagination and English FTS with written-form/pinyin matching. See [queries](../../dictionary-data/schema/queries.md). Browser compatibility and current query behavior require acceptance at root and `/zipeek/`.
 

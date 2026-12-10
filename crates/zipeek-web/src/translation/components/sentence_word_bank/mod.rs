@@ -2,6 +2,7 @@ mod answer_tiles;
 mod available_tiles;
 use self::{answer_tiles::AnswerTiles, available_tiles::AvailableTiles};
 use yew::prelude::*;
+use zipeek_ui::interaction::{SortDrop, SortZone, use_pointer_sort};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum WordBankPresentation {
@@ -52,17 +53,47 @@ pub struct SentenceWordBankProps {
     pub on_add: Callback<usize>,
     pub on_remove: Callback<usize>,
     pub on_reorder: Callback<(usize, usize)>,
-    #[prop_or_default]
-    pub on_move_to_end: Option<Callback<usize>>,
+    pub on_move_to_end: Callback<usize>,
 }
 
 #[function_component(SentenceWordBank)]
 pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
-    let dragging = use_state(|| None::<usize>);
+    let on_drop = {
+        let selected = props.selected.clone();
+        let add_end = props.on_move_to_end.clone();
+        let remove = props.on_remove.clone();
+        let reorder = props.on_reorder.clone();
+        let capacity = props.answer_slots;
+        let disabled = props.disabled;
+        Callback::from(move |drop: SortDrop| {
+            if disabled { return; }
+            match drop.zone {
+                SortZone::Pool if selected.contains(&drop.item) => remove.emit(drop.item),
+                SortZone::Ordered if selected.contains(&drop.item)
+                    || capacity.is_none_or(|limit| selected.len() < limit) => {
+                    match drop.before {
+                        Some(target) => reorder.emit((drop.item, target)),
+                        None => add_end.emit(drop.item),
+                    }
+                }
+                _ => {}
+            }
+        })
+    };
+    let sort = use_pointer_sort(!props.disabled, props.words.clone(), props.selected.clone(), on_drop);
     html! {
         <div
             data-component="sentence-word-bank"
-            class="flex flex-col gap-5"
+            class="relative flex flex-col gap-5"
+            data-pointer-sort=""
+            ref={sort.root.clone()}
+            onpointerdown={sort.down.clone()}
+            onpointermove={sort.motion.clone()}
+            onpointerup={sort.up.clone()}
+            onpointercancel={sort.cancel.clone()}
+            onlostpointercapture={sort.cancel.clone()}
+            onkeydown={sort.keydown.clone()}
+            data-pointer-sort-active={sort.source.is_some().then_some("")}
         >
             <AnswerTiles
                 words={props.words.clone()}
@@ -74,11 +105,10 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
                 disabled={props.disabled}
                 presentation={props.presentation}
                 boundary_hints={props.boundary_hints}
-                on_add={props.on_add.clone()}
                 on_remove={props.on_remove.clone()}
                 on_reorder={props.on_reorder.clone()}
-                on_move_to_end={props.on_move_to_end.clone()}
-                dragging={dragging.clone()}
+                click_allowed={sort.click_allowed.clone()}
+                drag_source={sort.source.filter(|(zone, _)| *zone == SortZone::Ordered).map(|(_, id)| id)}
             />
             <AvailableTiles
                 words={props.words.clone()}
@@ -88,12 +118,13 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
                 disabled={props.disabled}
                 at_capacity={props.answer_slots.is_some_and(|count| props.selected.len() >= count)}
                 on_add={props.on_add.clone()}
-                on_remove={props.on_remove.clone()}
-                dragging={dragging}
+                click_allowed={sort.click_allowed.clone()}
+                drag_source={sort.source.filter(|(zone, _)| *zone == SortZone::Pool).map(|(_, id)| id)}
                 target_language={props.target_language.clone()}
                 presentation={props.presentation}
                 boundary_hints={props.boundary_hints}
             />
+            {sort.overlay}
         </div>
     }
 }

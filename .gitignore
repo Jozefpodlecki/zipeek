@@ -5,8 +5,6 @@ target/
 /app/target
 /crates/zipeek-web/dist
 /styles/output.css
-pack.ps1
-unpack.ps1
 /.unpack-backups/
 /crates/zipeek-web/node_modules/
 /crates/zipeek-web/dist/
@@ -19,10 +17,15 @@ hanzi-*.duckdb
 /crates/zipeek-web/index.desktop.html
 /crates/zipeek-web/index.web.html
 /crates/zipeek-db-gen/data/hanzi-writer-source/cache.git/
-/crates/zipeek-db-gen/data/*
-!/crates/zipeek-db-gen/data/MANIFEST.toml
-!/crates/zipeek-db-gen/data/materials/
-!/crates/zipeek-db-gen/data/world/
+# Acquired or local-only dictionary inputs; preserve authored data and pinned notices.
+/crates/zipeek-db-gen/data/cedict_ts.u8
+/crates/zipeek-db-gen/data/kaikki.org-dictionary-Chinese-words.jsonl
+/crates/zipeek-db-gen/data/.dictionary-download-*/
+/crates/zipeek-db-gen/data/lexical-identities.lock
+# Upstream redistribution rights are not established; retain privately for editorial use.
+/crates/zipeek-db-gen/data/chinese_idioms_and_sayings.json
+/crates/zipeek-db-gen/data/chinese_idioms_and_sayings.zip
+/crates/zipeek-db-gen/data/relationships.csv
 /crates/zipeek-web/static/vendor/
 /crates/zipeek-web/static/pedagogy-worker/
 /crates/zipeek-web/static/hanzi-strokes/
@@ -35,11 +38,11 @@ hanzi-*.duckdb
 /crates/zipeek-web/static/audio.data
 /crates/zipeek-web/static/audio-lookup.json
 /crates/zipeek-web/static/*.duckdb*
-/crates/zipeek-web/static/notices/
 /crates/zipeek-web/certs/
 
-kaikki.org-dictionary-Chinese-words.jsonl
-
-# DuckDB temporary query spill storage (never source assets)
 .tmp/
 duckdb_temp_*
+
+# Pinned source inputs acquired by zipeek-cli.
+/crates/zipeek-db-gen/data/hsk-complete/
+/crates/zipeek-db-gen/data/unicode/

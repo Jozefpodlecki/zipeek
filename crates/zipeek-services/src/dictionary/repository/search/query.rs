@@ -26,6 +26,12 @@ impl BrowseQuery {
         Ok(Self(query))
     }
 
+    pub fn english_recording_spellings(text: &str) -> SqlStatement {
+        let mut query = SelectQuery::from_table(LexicalEntries::BROWSE);
+        Self::search(&mut query, BrowseField::English, text);
+        query.select("DISTINCT w.simplified")
+    }
+
     pub fn count(&self) -> SqlStatement {
         self.0.count()
     }

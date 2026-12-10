@@ -11,7 +11,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn StdError>> {
         .map_err(|error| zipeek_native::downloads::error::DownloadError::Io(error.to_string()))?;
     app.manage(zipeek_native::downloads::NativeDownloads::new(data_root.clone())?);
     app.manage(crate::updates::NativeUpdates::new(app.handle()));
-    app.manage(NativeServices::new());
+    app.manage(NativeServices::new(data_root.join("services")));
     app.manage(NativeMultiplayer::default());
     let paths = app.path();
     let staged = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries");

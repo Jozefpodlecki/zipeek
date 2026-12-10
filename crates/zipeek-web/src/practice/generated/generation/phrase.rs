@@ -83,6 +83,7 @@ pub async fn generate(
         .chain(draft.distractors.iter().map(String::as_str))
         .collect::<Vec<_>>()
         .join(" ");
+    trace.preparing();
     let candidates = repository
         .text_reading_candidates(&lookup_text)
         .await

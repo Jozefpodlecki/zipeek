@@ -100,6 +100,19 @@ pub struct BrowseFilterMetadata {
 }
 
 impl DictionaryRepository<'_> {
+    /// Lexical spellings matching English search, for intersection with an external catalogue.
+    pub async fn english_recording_spellings(&self, text: &str) -> Result<std::collections::BTreeSet<String>, DbError> {
+        #[derive(Deserialize)]
+        struct Spelling { simplified: String }
+        let text = text.trim();
+        if text.is_empty() || text.chars().count() > 128 {
+            return Err(DbError::InvalidRequest("Invalid recording search text".to_owned()));
+        }
+        let statement = BrowseQuery::english_recording_spellings(text);
+        let rows: Vec<Spelling> = self.0.query(&statement.sql, statement.parameters).await?;
+        Ok(rows.into_iter().map(|row| row.simplified).collect())
+    }
+
     pub async fn browse_filter_metadata(&self) -> Result<Vec<BrowseFilterMetadata>, DbError> {
         self.0.query(sql::FILTER_METADATA, Vec::new()).await
     }

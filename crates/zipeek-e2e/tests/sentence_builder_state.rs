@@ -55,16 +55,24 @@ async fn selection(driver: &WebDriver) -> HarnessResult<Vec<String>> {
 }
 
 async fn drag(driver: &WebDriver, source: &str, target: &str) -> HarnessResult<()> {
-    let applied = driver
-        .execute(
-            include_str!(
-                "../fixtures/browser_probes/translation/sentence_builder_state_applied_01.js"
-            ),
-            vec![source.into(), target.into()],
-        )
-        .await?
-        .convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(applied);
+    let source = driver.query_first(source).await?;
+    let source = if source.attr("data-sort-item").await?.is_some() {
+        source
+    } else {
+        source.find(By::Css("button[data-sort-item]")).await?
+    };
+    let destination = driver.query_first(target).await?;
+    let rect = destination.rect().await?;
+    let (x, y) = if target.ends_with("selection]") {
+        ((rect.width / 2.0 - 12.0) as i64, (rect.height / 2.0 - 12.0) as i64)
+    } else {
+        (-(rect.width / 4.0) as i64, 0)
+    };
+    driver.action_chain()
+        .click_and_hold_element(&source)
+        .move_to_element_with_offset(&destination, x, y)
+        .release()
+        .perform().await?;
     Ok(())
 }
 

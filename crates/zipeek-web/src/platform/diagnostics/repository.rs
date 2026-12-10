@@ -51,6 +51,7 @@ SELECT
     cast(free_blocks AS VARCHAR) AS free_blocks,
     cast(wal_size AS VARCHAR) AS wal_size
 FROM pragma_database_size()
+WHERE database_name = current_database()
 "#;
 
 #[derive(Debug, thiserror::Error)]

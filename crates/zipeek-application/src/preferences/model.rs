@@ -17,6 +17,7 @@ pub struct Preferences {
     pub exercise_hanzi_size: ExerciseHanziSize,
     pub exercise_hanzi_spacing: ExerciseHanziSpacing,
     pub ambient_practice_vocabulary: bool,
+    pub ai_generation_retries: u8,
     pub matching_mistake_tolerance: u8,
     pub recognition_policy: RecognitionPolicy,
     pub evidence_submission: EvidenceSubmission,
@@ -47,6 +48,7 @@ impl Default for Preferences {
             exercise_hanzi_size: ExerciseHanziSize::default(),
             exercise_hanzi_spacing: ExerciseHanziSpacing::default(),
             ambient_practice_vocabulary: true,
+            ai_generation_retries: crate::practice::DEFAULT_GENERATION_RETRIES,
             matching_mistake_tolerance: 0,
             recognition_policy: Default::default(),
             evidence_submission: EvidenceSubmission::default(),
@@ -67,6 +69,10 @@ impl Default for Preferences {
 }
 
 impl Preferences {
+    pub fn generation_retries(&self) -> u8 {
+        self.ai_generation_retries.min(crate::practice::MAX_GENERATION_RETRIES)
+    }
+
     pub fn parse(json: &str) -> Result<Self, serde_json::Error> {
         serde_json::from_str(json)
     }

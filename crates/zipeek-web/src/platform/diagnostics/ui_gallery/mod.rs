@@ -1,3 +1,4 @@
+mod exercise_interaction;
 mod controls;
 mod foundations;
 mod interaction;
@@ -25,6 +26,7 @@ pub fn ui_gallery() -> Html {
             <FoundationExamples />
             <ControlExamples />
             <InteractionExamples />
+            <exercise_interaction::ExerciseInteractionExamples />
             <PresentationExamples />
             <SurfaceExamples />
             <OverlayExamples />

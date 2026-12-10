@@ -15,7 +15,7 @@ Zipeek uses a consistent violet visual system, accessible controls, and a Chines
 - [Landing page](pages/landing-page.md) and [Browse](pages/ux-browse.md): individual screen contracts.
 
 ## Development diagnostics
-Overview groups build, preferences, appearance, AI configuration and runtime details. The Storage tab combines browser-origin storage estimates and localStorage diagnostics with native personal database details or browser OPFS inspection. Refresh actions use accessible icon buttons and loading states. Raw user-agent text is expandable; navigation icons inherit the active palette. Origin quota is not physical disk capacity.
+Overview groups build, preferences, appearance, AI configuration and runtime details. The Storage tab combines browser-origin storage estimates and localStorage diagnostics with Personal database and Dictionary database panels on desktop, or browser OPFS inspection and Dictionary database on web. Database headings have no platform suffix. File paths have an accessible folder icon beside them; the web dictionary shows the exact manifest-selected download URL and an adjacent download icon. Native panels show existence, file size, connection access mode, WAL presence/size and modification time. Web shows the verified download size and read-only access; it does not imply that browser OPFS contains the dictionary. Refresh actions use accessible icon buttons and loading states. Raw user-agent text is expandable; navigation icons inherit the active palette. Origin quota is not physical disk capacity.
 
 ## Practice presentation
 

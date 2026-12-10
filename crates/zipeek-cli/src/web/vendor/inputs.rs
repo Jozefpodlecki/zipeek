@@ -86,7 +86,7 @@ pub(super) fn inputs(web: &Path, asset: Asset) -> Result<Vec<PathBuf>> {
             ]);
             paths.push(license(
                 &duckdb,
-                Some(&web.join("static/notices/DUCKDB-LICENSE.txt")),
+                Some(&web.join("vendor-src/DUCKDB-LICENSE.txt")),
             )?);
             paths.push(license(&arrow, None)?);
         }
@@ -166,7 +166,7 @@ fn dependency_notice_paths(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
     }
     let mut notices = Vec::new();
     for package in packages {
-        let fallback = web.join("static/notices/DUCKDB-LICENSE.txt");
+        let fallback = web.join("vendor-src/DUCKDB-LICENSE.txt");
         let duckdb = package == web.join("node_modules/@duckdb/duckdb-wasm");
         notices.push(license(&package, duckdb.then_some(fallback.as_path()))?);
         for entry in fs::read_dir(&package)? {

@@ -23,6 +23,7 @@ pub async fn generate(
     words: &[Word],
     seed: u64,
     options: ImageVocabularyOptions,
+    policy: zipeek_application::practice::GenerationRetryPolicy,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let candidates = candidates_from_dictionary(words);
@@ -37,7 +38,7 @@ pub async fn generate(
     );
     let mut generated = None;
     let mut last_error = None;
-    for attempt in 0..3_u64 {
+    for attempt in 0..u64::from(policy.max_attempts()) {
         let attempt_seed = seed.wrapping_add(attempt.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let question =
             prepare_image_question(&candidates, ImageQuestionMode::Grid(options), attempt_seed)
@@ -62,6 +63,9 @@ pub async fn generate(
             Err(error) => {
                 ai.log_scene_validation((attempt + 1) as u8, &scene_raw, error.category());
                 let can_retry = error.retriable();
+                if can_retry && attempt + 1 < u64::from(policy.max_attempts()) {
+                    trace.record_retry(&error.to_string());
+                }
                 last_error = Some(error);
                 if !can_retry {
                     break;
@@ -74,7 +78,7 @@ pub async fn generate(
             || "AI image scene could not be prepared".to_owned(),
             |error| {
                 format!(
-                    "AI scene failed validation after up to three candidate selections: {error}"
+                    "AI scene failed validation: {error}"
                 )
             },
         )

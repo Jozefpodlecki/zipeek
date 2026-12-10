@@ -9,6 +9,7 @@ use crate::practice::session_store::PracticeSessionError;
 use web_sys::Storage;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_application::practice::session::RecordingPreference;
+use zipeek_browser::storage::StorageGeneration;
 
 pub use error::ObservationFailure;
 use zipeek_application::practice::observations::PracticeObservation;
@@ -17,34 +18,56 @@ fn recording_enabled(storage: &Storage) -> Result<bool, String> {
     Ok(recording_preference(storage)? == RecordingPreference::Enabled)
 }
 
-struct ObservationPort<'a>(&'a Storage);
+struct ObservationPort<'a> {
+    storage: &'a Storage,
+    generation: Option<&'a StorageGeneration>,
+}
 
 impl ObservationReconciliationPort for ObservationPort<'_> {
     type Error = PracticeSessionError;
 
     fn recording_enabled(&self) -> Result<bool, Self::Error> {
-        recording_enabled(self.0).map_err(PracticeSessionError::Storage)
+        if let Some(generation) = self.generation {
+            generation.ensure_current()?;
+        }
+        recording_enabled(self.storage).map_err(PracticeSessionError::Storage)
     }
 
     fn record(&self, observation: &PracticeObservation) -> Result<(), Self::Error> {
-        storage::record(self.0, observation).map_err(ObservationFailure::new)?;
+        storage::record(self.storage, observation, self.generation)
+            .map_err(ObservationFailure::new)?;
         Ok(())
     }
 }
 
-pub fn reconcile(storage: &Storage, session: &PracticeSession) -> Result<(), PracticeSessionError> {
+pub fn reconcile(
+    storage: &Storage,
+    session: &PracticeSession,
+    generation: Option<&StorageGeneration>,
+) -> Result<(), PracticeSessionError> {
     reconcile_observations(
         session,
         ObservationScope::Completed,
-        &ObservationPort(storage),
+        &ObservationPort {
+            storage,
+            generation,
+        },
     )
 }
 
 pub fn reconcile_progress(
     storage: &Storage,
     session: &PracticeSession,
+    generation: Option<&StorageGeneration>,
 ) -> Result<(), PracticeSessionError> {
-    reconcile_observations(session, ObservationScope::Latest, &ObservationPort(storage))
+    reconcile_observations(
+        session,
+        ObservationScope::Latest,
+        &ObservationPort {
+            storage,
+            generation,
+        },
+    )
 }
 
 pub fn read_inbox(storage: &Storage) -> Result<Vec<PracticeObservation>, String> {

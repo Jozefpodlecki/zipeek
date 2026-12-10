@@ -1,11 +1,21 @@
 use std::{error::Error, fmt, rc::Rc};
-use zipeek_application::practice::observations::{ObservationJournalError, PracticeObservationError};
+use zipeek_application::practice::observations::{
+    ObservationJournalError, PracticeObservationError,
+};
 use zipeek_browser::js_interop::JsInteropError;
+use zipeek_browser::storage::StorageGenerationError;
 
 #[derive(Debug)]
 pub enum ObservationStorageError {
     BrowserStorage(JsInteropError),
     Journal(ObservationJournalError),
+    Generation(StorageGenerationError),
+}
+
+impl From<StorageGenerationError> for ObservationStorageError {
+    fn from(error: StorageGenerationError) -> Self {
+        Self::Generation(error)
+    }
 }
 
 impl From<JsInteropError> for ObservationStorageError {
@@ -31,6 +41,7 @@ impl fmt::Display for ObservationStorageError {
         match self {
             Self::BrowserStorage(error) => write!(f, "{error}"),
             Self::Journal(error) => write!(f, "{error}"),
+            Self::Generation(error) => write!(f, "{error}"),
         }
     }
 }
@@ -40,6 +51,7 @@ impl Error for ObservationStorageError {
         match self {
             Self::BrowserStorage(error) => Some(error),
             Self::Journal(error) => Some(error),
+            Self::Generation(error) => Some(error),
         }
     }
 }
@@ -53,7 +65,10 @@ impl ObservationFailure {
     }
 
     pub fn is_conflict(&self) -> bool {
-        matches!(self.0.as_ref(), ObservationStorageError::Journal(ObservationJournalError::Conflict))
+        matches!(
+            self.0.as_ref(),
+            ObservationStorageError::Journal(ObservationJournalError::Conflict)
+        )
     }
 }
 

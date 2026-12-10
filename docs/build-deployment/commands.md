@@ -6,14 +6,14 @@ Commands can download substantial inputs or replace generated assets. Do not run
 
 ## Setup and browser development
 
-See [local development](../getting-started/local-development.md) and [local HTTPS development](ci.md#local-https-development).
+See [local development](../getting-started/local-development.md) and [local HTTPS development](ci.md#local-https-development). After cloning or restoring source and installing the system prerequisites, the first repository command is `cargo make release-cli-build`.
 
 | Task | Purpose |
 | --- | --- |
 | `default` | List the explicit database and development tasks |
 | `install` | Explicit full local setup: web assets, dictionary, geography, pedagogy worker, docs and deploy checks |
 | `setup` | Explicit first-time npm install and vendor preparation |
-| `setup-all` | Set up web assets, backgrounds and original Hanzi Writer database inputs |
+| `setup-all` | Set up web assets, backgrounds, required dictionary sources and documentation |
 | `web-install` | Install locked npm dependencies explicitly, never during a Trunk build |
 | `prepare-assets` | Prepare or reuse DuckDB, summary and local font assets |
 | `prepare-duckdb` | Prepare DuckDB and Arrow vendor assets using Rust |
@@ -35,6 +35,8 @@ See [dictionary regeneration](../dictionary-data/schema/regeneration.md). `db-fu
 | Task | Purpose |
 | --- | --- |
 | `prepare-native-duckdb` | Prepare pinned native DuckDB libraries through the independent Rust CLI on Windows or GNU Linux |
+| `prepare-dictionary-sources` | One prebuilt CLI invocation: acquire or verify CC-CEDICT, HSK, Unicode, Hanzi Writer, CJK Decomposition and Kaikki; private idiom provisioning remains explicit |
+| `prepare-dictionary-sources-required` | Same preparation without optional Kaikki; invoked by `db-compile` |
 | `db-compile` | Validate authored lexical data and compile or reuse the canonical WIP Protobuf |
 | `db-check` | Validate pinned inputs and import in memory; write no database |
 | `db-browse-check` | Verify the installed dictionary bundle and required Browse tables using the Rust CLI |
@@ -45,6 +47,8 @@ See [dictionary regeneration](../dictionary-data/schema/regeneration.md). `db-fu
 | `db-install` | Install the latest verified full bundle using native zipeek-cli |
 | `db-full` | Compile, generate, compress and install the curated dictionary |
 | `db-full-dev` | Generate and install the curated dictionary, then start Trunk |
+
+For individual diagnostic acquisition, the prebuilt CLI still accepts `dictionary cedict`, `dictionary hsk`, `dictionary unicode` and `dictionary kaikki`. `dictionary prepare --reference-only` is used by CI when an approved database is already installed; it prepares HSK, Unicode, Hanzi Writer and CJK Decomposition without requesting the private CC-CEDICT snapshot or optional Kaikki. The CLI `db-install-approved --run-id ... --manifest-sha256 ...` is the release/CI artifact installation entry point, not a normal local setup requirement.
 
 ## Lexical refinement
 
@@ -80,18 +84,15 @@ Follow [classifier workflow](../dictionary-data/vocabulary/classifiers.md). Pres
 
 See [Tauri managed services](../architecture/modules/tauri-managed-services.md). Stop existing processes before restaging locked executables. Service model and GPU prerequisites vary.
 
+Tauri invokes the platform-specific frontend hooks from the repository root using the prebuilt release CLI. Windows hooks run through `cmd.exe` and must use Windows backslash executable paths (escaped in JSON); Linux hooks use `./target/...`. A Windows `'.' is not recognized` error before frontend startup indicates an incompatible Unix-style hook path, not a missing Rust build. Keep both development and release hooks consistent.
+
 | Task | Purpose |
 | --- | --- |
-| `desktop-servers-build` | Compile debug AI, image and speech server executables |
-| `desktop-sidecars` | Stage prebuilt debug sidecars via the existing CLI; never build implicitly |
-| `debug-cli-build` | Explicitly build debug CLI before staging sidecars |
-| `desktop-sidecars-rebuild` | Explicitly rebuild debug services and CLI, then stage sidecars |
 | `desktop-servers-build-release` | Compile release AI, image and speech server executables |
-| `desktop-sidecars-release` | Rebuild release services and CLI, then stage installer sidecars |
-| `desktop-dev` | Stage already built sidecars and launch Tauri desktop development |
-| `desktop-resources-linux` | Stage the verified dictionary, signed FTS resource and native shared library for Linux development without inference binaries |
-| `desktop-dev-linux-host` | Start the Linux Tauri development host without requiring bundled inference sidecars; see [Linux desktop](linux-desktop.md) |
-| `desktop-build` | Build release sidecars and package the Tauri desktop installer |
+| `desktop-resources` | Stage the verified native dictionary, FTS and platform DuckDB library |
+| `desktop-dev-with-services` | Explicitly build optimised services, then launch debug host |
+| `desktop-dev` | Start debug Tauri host with available optimised services; no implicit inference compilation |
+| `desktop-build` | Package the native host only; inference services distributed separately |
 | `image-server` | Run the loopback-only image service (placeholder backend by default) |
 | `image-server-sdxl` | Run local CUDA SDXL Base inference using files in ZIPEEK_IMAGE_MODEL_DIR (default workspace models/sdxl) |
 | `image-server-test` | Run image-server unit tests |

@@ -124,6 +124,7 @@ pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
                             on_add={actions.add_tile.clone()}
                             on_remove={actions.remove_tile.clone()}
                             on_reorder={actions.reorder_tile.clone()}
+                            on_move_to_end={actions.move_to_end.clone()}
                         />
                         {sentence_answer_action}
                     </div>

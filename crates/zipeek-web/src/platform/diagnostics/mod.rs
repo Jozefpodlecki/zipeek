@@ -19,6 +19,8 @@ pub use repository::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::TabButton;
 mod native_storage;
+mod storage_view;
+mod web_dictionary_storage;
 mod opfs;
 mod runtime;
 mod runtime_identity;
@@ -185,7 +187,28 @@ pub fn debug_page() -> Html {
             {if *tab == DebugTab::Database { html! { <DatabaseDiagnostics /> } } else { Html::default() }}
             {if *tab == DebugTab::Sql { html! { <sql_terminal::SqlTerminal /> } } else { Html::default() }}
             {if *tab == DebugTab::LearningSimulator { html! { <LearningSimulator /> } } else { Html::default() }}
-            {if *tab == DebugTab::Opfs { html! { <> <runtime::RuntimeDiagnostics storage=true /> {if desktop { html! { <native_storage::NativeStorageInspector /> } } else { html! { <opfs::OpfsInspector /> } }} </> } } else { Html::default() }}
+            {if *tab == DebugTab::Opfs {
+                html! {
+                    <>
+                        <runtime::RuntimeDiagnostics storage=true />
+                        {if desktop {
+                            html! {
+                                <>
+                                    <native_storage::NativeStorageInspector kind={native_storage::DatabaseKind::Personal} />
+                                    <native_storage::NativeStorageInspector kind={native_storage::DatabaseKind::Dictionary} />
+                                </>
+                            }
+                        } else {
+                            html! {
+                                <>
+                                    <opfs::OpfsInspector />
+                                    <web_dictionary_storage::WebDictionaryStorage />
+                                </>
+                            }
+                        }}
+                    </>
+                }
+            } else { Html::default() }}
         </section>
     }
 }

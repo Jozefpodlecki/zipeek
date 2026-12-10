@@ -1,6 +1,6 @@
 use crate::platform::ai::AiRuntime;
 use crate::speech::SpeechService;
-use zipeek_core::practice::ExerciseVariant;
+use zipeek_application::practice::session::SessionRequirements;
 
 use super::SessionLaunchError;
 
@@ -15,17 +15,16 @@ impl CapabilityPreflight {
         Self { ai, speech }
     }
 
-    pub async fn check(&self, text_ai: bool, waveform: bool) -> Result<(), SessionLaunchError> {
-        if text_ai && self.ai.configuration().model.trim().is_empty() {
+    pub async fn check(&self, requirements: SessionRequirements) -> Result<(), SessionLaunchError> {
+        if requirements.text_ai && self.ai.configuration().model.trim().is_empty() {
             return Err(SessionLaunchError::MissingAiModel);
         }
-        if waveform {
-            self.speech.require_waveform().await.map_err(SessionLaunchError::SpeechPreflight)?;
+        if requirements.waveform {
+            self.speech
+                .require_waveform()
+                .await
+                .map_err(SessionLaunchError::SpeechPreflight)?;
         }
         Ok(())
     }
-}
-
-pub fn needs_waveform(variants: impl IntoIterator<Item = ExerciseVariant>) -> bool {
-    variants.into_iter().any(|variant| matches!(variant, ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning))
 }

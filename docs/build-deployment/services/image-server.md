@@ -5,11 +5,11 @@ The native `zipeek-image-server` executable provides the loopback-only image ser
 ## Build and stage
 
 ```powershell
-cargo make desktop-sidecars-rebuild
+cargo make desktop-servers-build-release
 cargo make desktop-dev
 ```
 
-This rebuilds and stages the debug image, AI and speech sidecars, then launches the Tauri app. `desktop-dev` on its own reuses previously staged binaries. For an installer use `cargo make desktop-sidecars-release` or `cargo make desktop-build`.
+This builds optimised image, AI and speech executables before launching the debug host. `desktop-dev` on its own discovers available release executables. For a host-only installer use `cargo make desktop-build`.
 
 ## API contract
 
@@ -33,7 +33,7 @@ The native polling loop runs in `spawn_blocking`, with a bounded 2-second interv
 cargo fmt --all -- --check
 cargo test -p zipeek-image-server -p zipeek-app -p zipeek-web
 cargo check -p zipeek-web --target wasm32-unknown-unknown
-cargo make desktop-sidecars-rebuild
+cargo make desktop-servers-build-release
 ```
 
 Verify real SDXL output, the placeholder rejection, an unavailable backend, invalid dimensions, queue saturation, and that an image still loads after a desktop refresh. Browser clients must remain compatible with root and `/zipeek/` deployment paths. The above checks have not been executed for this WIP checkpoint.

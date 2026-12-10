@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::mem::take;
 
 use serde::Deserialize;
-use zipeek_core::normalize_for_comparison;
+use zipeek_core::{Word, display_pinyin, normalize_for_comparison};
 
 pub const MAX_ARCHIVE_BYTES: usize = 256 * 1024 * 1024;
 pub type Clip = [usize; 2];
@@ -33,6 +33,10 @@ pub struct RecordingAsset {
 impl RecordingAsset {
     pub fn key(&self) -> &str { &self.key }
     pub fn readings(&self) -> &[String] { &self.readings }
+    pub fn display_reading(reading: &str) -> String {
+        syllable_keys(reading).map(|keys| display_pinyin(&keys.join(" ")))
+            .unwrap_or_else(|| display_pinyin(reading))
+    }
     pub fn is_syllable(&self) -> bool { self.syllable }
     pub fn clip(&self) -> Clip { self.clip }
     pub fn offset(&self) -> usize { self.clip[0] }
@@ -47,6 +51,30 @@ pub struct RecordingPage {
     pub total: usize,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecordingSearchPage {
+    pub page: RecordingPage,
+    pub glosses: BTreeMap<String, String>,
+}
+
+impl RecordingSearchPage {
+    pub fn with_glosses(page: RecordingPage, words: &[Word]) -> Self {
+        let mut glosses = BTreeMap::new();
+        for asset in page.assets.iter().filter(|asset| !asset.is_syllable()) {
+            let definitions = words.iter().filter(|word| word.simplified == asset.key())
+                .filter(|word| asset.readings().is_empty() || asset.readings().iter().any(|reading| {
+                    normalize_for_comparison(reading) == normalize_for_comparison(word.pinyin_numeric.as_deref().unwrap_or(&word.pinyin))
+                }))
+                .filter_map(|word| word.english.as_deref()).filter(|gloss| !gloss.is_empty())
+                .collect::<BTreeSet<_>>();
+            if !definitions.is_empty() {
+                glosses.insert(asset.key().to_owned(), definitions.into_iter().collect::<Vec<_>>().join(" · "));
+            }
+        }
+        Self { page, glosses }
+    }
+}
+
 fn folded(value: &str) -> String {
     normalize_for_comparison(value).chars().filter(|c| !c.is_ascii_digit() && !c.is_whitespace()).collect()
 }
@@ -54,7 +82,7 @@ fn folded(value: &str) -> String {
 impl AudioIndex {
     pub fn revision(&self) -> &str { &self.revision }
     pub fn byte_length(&self) -> usize { self.byte_length }
-    pub fn search(&self, query: &str, page: usize) -> RecordingPage {
+    pub fn search(&self, query: &str, english_matches: &BTreeSet<String>, page: usize) -> RecordingPage {
         let query = query.trim();
         let normalized = normalize_for_comparison(query);
         if normalized.is_empty() {
@@ -84,7 +112,7 @@ impl AudioIndex {
                 readings.into_iter().flat_map(|values| {
                     values.iter().map(String::as_str).filter_map(&reading_rank)
                 })
-            ).min()?;
+            ).chain(english_matches.contains(key).then_some(3)).min()?;
             Some((rank, false, key, clip, readings))
         });
         let syllables = self.syllables.iter().filter_map(|(key, clip)| {
@@ -217,4 +245,39 @@ fn syllable_keys(reading: &str) -> Option<Vec<String>> {
         }
     }
     (!keys.is_empty() && keys.len() <= 128).then_some(keys)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn english_matches_merge_before_pagination_without_duplicate_recordings() {
+        let index = AudioIndex {
+            format: 1,
+            mime: "audio/mpeg".into(),
+            revision: "a".repeat(40),
+            byte_length: 70,
+            words: ["走", "行", "步", "跑", "游", "动"].into_iter().enumerate()
+                .map(|(i, word)| (word.to_owned(), [i * 10, 10])).collect(),
+            syllables: BTreeMap::from([("zou3".into(), [60, 10])]),
+            word_readings: BTreeMap::from([("走".into(), BTreeSet::from(["zou3".into()]))]),
+        };
+        let matches = index.words.keys().cloned().chain(["无录音".to_owned()]).collect();
+        let first = index.search("zou", &matches, 0);
+        let second = index.search("zou", &matches, 1);
+        assert_eq!(first.total, 7);
+        assert_eq!(second.total, 7);
+        assert_eq!(first.assets.len(), 5);
+        assert_eq!(second.assets.len(), 2);
+        assert_eq!(first.assets[0].key(), "走");
+        let keys = first.assets.iter().chain(&second.assets).map(|asset| asset.key()).collect::<BTreeSet<_>>();
+        assert_eq!(keys.len(), 7);
+        assert!(!keys.contains("无录音"));
+    }
+
+    #[test]
+    fn recording_display_formats_compact_numeric_readings() {
+        assert_eq!(RecordingAsset::display_reading("ju1gong1"), "jū gōng");
+    }
 }

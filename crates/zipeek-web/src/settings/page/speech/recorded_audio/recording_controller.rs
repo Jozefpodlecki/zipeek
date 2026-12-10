@@ -36,16 +36,23 @@ struct RowState {
     pending: Option<Pending>,
     metadata: MetadataState,
     report: Option<String>,
+    playback_details: Option<PlaybackDetails>,
 }
 
 impl Default for RowState {
     fn default() -> Self {
-        Self { expanded: false, reading: String::new(), revision: 0, pending: None, metadata: MetadataState::Unchecked, report: None }
+        Self { expanded: false, reading: String::new(), revision: 0, pending: None, metadata: MetadataState::Unchecked, report: None, playback_details: None }
     }
 }
 
+#[derive(Clone, PartialEq)]
+pub struct PlaybackDetails {
+    pub provider: String,
+    pub ranges: String,
+}
+
 enum Completion {
-    Playback(String),
+    Playback { error: Option<String>, details: Option<PlaybackDetails> },
     Export,
     Decode(Result<DecodedAudioMetadata, String>),
 }
@@ -68,17 +75,17 @@ impl Reducible for RowState {
             Action::Begin(operation) if next.pending.is_none() => {
                 let Some(revision) = next.revision.checked_add(1) else { return self; };
                 next.revision = revision;
-                if matches!(&operation, Operation::Exact | Operation::Normal(_)) { next.report = None; }
+                if matches!(&operation, Operation::Exact | Operation::Normal(_)) { next.report = None; next.playback_details = None; }
                 next.pending = Some(Pending { revision, operation });
             }
             Action::Stop if next.pending.as_ref().is_some_and(|pending| matches!(&pending.operation, Operation::Exact | Operation::Normal(_))) => {
                 next.pending = None;
-                next.report = Some("Cancelled".into());
+                next.report = None;
             }
             Action::Complete(revision, completion) if next.pending.as_ref().is_some_and(|pending| pending.revision == revision) => {
                 next.pending = None;
                 match completion {
-                    Completion::Playback(report) => next.report = Some(report),
+                    Completion::Playback { error, details } => { next.report = error; next.playback_details = details; },
                     Completion::Export => {},
                     Completion::Decode(result) => next.metadata = MetadataState::Loaded(result),
                 }
@@ -99,6 +106,7 @@ impl RecordingController {
     pub fn expanded(&self) -> bool { self.state.expanded }
     pub fn reading(&self) -> &str { &self.state.reading }
     pub fn report(&self) -> Option<&str> { self.state.report.as_deref() }
+    pub fn playback_details(&self) -> Option<&PlaybackDetails> { self.state.playback_details.as_ref() }
     pub fn metadata(&self) -> &MetadataState { &self.state.metadata }
     pub fn busy(&self) -> bool { self.state.pending.is_some() }
     pub fn playing(&self) -> bool { self.state.pending.as_ref().is_some_and(|pending| matches!(&pending.operation, Operation::Exact | Operation::Normal(_))) }
@@ -129,6 +137,13 @@ pub fn use_recording_controller(asset: &RecordingAsset) -> RecordingController {
     let state = use_reducer_eq(RowState::default);
     {
         let state = state.clone();
+        let should_decode = state.expanded && state.pending.is_none() && state.metadata == MetadataState::Unchecked;
+        use_effect_with(should_decode, move |should_decode| {
+            if *should_decode { state.dispatch(Action::Begin(Operation::Decode)); }
+        });
+    }
+    {
+        let state = state.clone();
         let export = FileExportService::new(document, native);
         use_effect_with((asset.clone(), state.pending.clone()), move |(asset, pending)| {
             let active = Rc::new(Cell::new(true));
@@ -145,12 +160,13 @@ pub fn use_recording_controller(asset: &RecordingAsset) -> RecordingController {
                     if !active.get() { return; }
                     let completion = match operation {
                         operation @ (Operation::Exact | Operation::Normal(_)) => {
+                            let normal = matches!(&operation, Operation::Normal(_));
                             let playback = match operation {
                                 Operation::Exact => Ok(speech.play_exact_recording(asset.clone())),
                                 Operation::Normal(reading) => speech.inspect_pronunciation(asset.key(), reading.as_deref()),
                                 _ => unreachable!(),
                             };
-                            let report = match playback {
+                            match playback {
                                 Ok(playback) => {
                                     let current = playback.ticket;
                                     ticket.set(Some(current));
@@ -158,16 +174,15 @@ pub fn use_recording_controller(asset: &RecordingAsset) -> RecordingController {
                                     ticket.set(None);
                                     let provider = speech.pronunciation_source(current).map(|source| source.as_str()).unwrap_or("none");
                                     let ranges = speech.recording_ranges(current).iter().map(|[offset, length]| format!("{offset}+{length}")).collect::<Vec<_>>().join(", ");
-                                    let status = match result {
-                                        Ok(()) => "Completed".to_owned(),
-                                        Err(SpeechError::Cancelled) => "Cancelled".to_owned(),
-                                        Err(error) => format!("Failed: {error}"),
+                                    let error = match result {
+                                        Ok(()) | Err(SpeechError::Cancelled) => None,
+                                        Err(error) => Some(format!("Playback failed: {error}")),
                                     };
-                                    if ranges.is_empty() { format!("{status} · Provider: {provider}") } else { format!("{status} · Provider: {provider} · Archive ranges: {ranges}") }
+                                    let details = normal.then(|| PlaybackDetails { provider: provider.to_owned(), ranges });
+                                    Completion::Playback { error, details }
                                 }
-                                Err(error) => format!("Failed: {error}"),
-                            };
-                            Completion::Playback(report)
+                                Err(error) => Completion::Playback { error: Some(format!("Playback failed: {error}")), details: None },
+                            }
                         }
                         Operation::Export => {
                             let result = speech.recording_blob(&asset).await;

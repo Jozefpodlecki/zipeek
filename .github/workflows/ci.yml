@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -31,7 +32,10 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
+            target/debug
+            target/x86_64-pc-windows-msvc/release
+            target/wasm32-unknown-unknown
+            target/native/x86_64-pc-windows-msvc
           key: ${{ runner.os }}-rust-1.100.1-${{ hashFiles('Cargo.lock', 'Cargo.toml', '**/Cargo.toml', 'rust-toolchain.toml', 'crates/zipeek-web/Trunk.toml', 'crates/zipeek-web/package-lock.json') }}
       - uses: actions/setup-node@v4
         with:
@@ -55,6 +59,16 @@ jobs:
           trunk --version
       - name: Check formatting
         run: cargo fmt --all -- --check
+      - name: Install cargo-make
+        run: cargo install cargo-make --version 0.37.24 --locked
+      - name: Bootstrap release CLI
+        run: cargo make release-cli-build
+      - name: Install approved dictionary candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DICTIONARY_RUN: ${{ vars.ZIPEEK_DICTIONARY_RUN_ID }}
+          DICTIONARY_SHA: ${{ vars.ZIPEEK_DICTIONARY_MANIFEST_SHA256 }}
+        run: ./target/x86_64-pc-windows-msvc/release/zipeek-cli.exe db-install-approved --run-id $env:DICTIONARY_RUN --manifest-sha256 $env:DICTIONARY_SHA
       - name: Install locked web assets
         working-directory: crates/zipeek-web
         run: npm ci --ignore-scripts
@@ -66,16 +80,18 @@ jobs:
         run: cargo run -p zipeek-cli --locked -- web prepare
       - name: Prepare pinned native DuckDB libraries
         run: |
+          $target = "x86_64-pc-windows-msvc"
+          $env:DUCKDB_LIB_DIR = "$env:GITHUB_WORKSPACE/target/native/$target/duckdb"
           cargo run --release --locked -p zipeek-cli -- duckdb prepare
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "DUCKDB_LIB_DIR=$env:GITHUB_WORKSPACE/target/native/duckdb" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "$env:GITHUB_WORKSPACE/target/native/duckdb" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "DUCKDB_LIB_DIR=$env:GITHUB_WORKSPACE/target/native/$target/duckdb" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "$env:GITHUB_WORKSPACE/target/native/$target/duckdb" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Lint workspace
-        run: cargo clippy --workspace --exclude zipeek-web --exclude zipeek-pedagogy-worker --exclude zipeek-browser --all-targets --locked -- -D warnings
-      - name: Prepare pinned Hanzi Writer Git objects
-        run: cargo run -p zipeek-cli --locked -- hanzi prepare
+        run: cargo clippy --workspace --exclude zipeek-web --exclude zipeek-pedagogy-worker --exclude zipeek-browser --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt --all-targets --locked -- -D warnings
+      - name: Prepare pinned reference source inputs
+        run: ./target/x86_64-pc-windows-msvc/release/zipeek-cli.exe dictionary prepare --reference-only
       - name: Test workspace and owned Chrome suites
-        run: cargo test --workspace --exclude zipeek-web --exclude zipeek-pedagogy-worker --exclude zipeek-browser --locked --no-fail-fast
+        run: cargo test --workspace --exclude zipeek-web --exclude zipeek-pedagogy-worker --exclude zipeek-browser --exclude zipeek-ai-server --exclude zipeek-image-server --exclude zipeek-tts-stt --locked --no-fail-fast
       - name: Lint browser targets
         run: cargo clippy --locked --target wasm32-unknown-unknown -p zipeek-web -p zipeek-browser -p zipeek-pedagogy-worker -- -D warnings
       - name: Check AI client directly on wasm32
@@ -107,7 +123,10 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
+            target/debug
+            target/x86_64-pc-windows-msvc/release
+            target/wasm32-unknown-unknown
+            target/native/x86_64-pc-windows-msvc
           key: browser-${{ runner.os }}-rust-1.100.1-${{ hashFiles('Cargo.lock', 'Cargo.toml', '**/Cargo.toml', 'rust-toolchain.toml', 'crates/zipeek-web/Trunk.toml', 'crates/zipeek-web/package-lock.json') }}
       - uses: actions/setup-node@v4
         with:
@@ -129,6 +148,16 @@ jobs:
           node --version
           npm --version
           trunk --version
+      - name: Install cargo-make
+        run: cargo install cargo-make --version 0.37.24 --locked
+      - name: Bootstrap release CLI
+        run: cargo make release-cli-build
+      - name: Install approved dictionary candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DICTIONARY_RUN: ${{ vars.ZIPEEK_DICTIONARY_RUN_ID }}
+          DICTIONARY_SHA: ${{ vars.ZIPEEK_DICTIONARY_MANIFEST_SHA256 }}
+        run: ./target/x86_64-pc-windows-msvc/release/zipeek-cli.exe db-install-approved --run-id $env:DICTIONARY_RUN --manifest-sha256 $env:DICTIONARY_SHA
       - name: Install locked web assets
         working-directory: crates/zipeek-web
         run: npm ci --ignore-scripts
@@ -165,4 +194,5 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/deploy.yml
+      actions: read
+    uses: ./.github/workflows/deploy-gh.yml

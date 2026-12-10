@@ -1,6 +1,6 @@
 use zipeek_native::lexical_sources::NativeLexicalSources;
 use tauri::{State, command};
-use zipeek_lexical_sources::{Evidence, IndexManifest, LookupRequest, SourceStatus};
+use zipeek_lexical_sources::{BaiduMode, Evidence, IndexManifest, LookupRequest, SourceStatus};
 
 #[command]
 pub async fn lexical_sources_status(
@@ -34,4 +34,12 @@ pub async fn lexical_sources_lookup(
         .lookup(request)
         .await
         .map_err(|error| error.to_string())
+}
+
+#[command]
+pub async fn lexical_sources_set_baidu_mode(
+    mode: BaiduMode,
+    service: State<'_, NativeLexicalSources>,
+) -> Result<BaiduMode, String> {
+    service.set_baidu_mode(mode).await
 }

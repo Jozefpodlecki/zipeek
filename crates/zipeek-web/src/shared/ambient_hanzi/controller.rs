@@ -6,7 +6,7 @@ use web_sys::Element;
 
 use super::config::AmbientMode;
 use super::layout::Layout;
-use super::scene::{Glyph, Scene};
+use super::scene::{AnimationVariant, Glyph, Scene};
 
 pub struct Controller {
     field: Element,
@@ -85,6 +85,7 @@ impl Controller {
     }
 
     pub fn finish(&mut self, target: &Element) -> Result<(), JsValue> {
+        // Child reveal animations bubble, but only the outer cycle owns respawn.
         if target.parent_element().as_ref() != Some(&self.field) {
             return Ok(());
         }
@@ -141,6 +142,25 @@ fn create_glyph(field: &Element, mode: AmbientMode, glyph: &Glyph) -> Result<Ele
             glyph.drift,
         ),
     )?;
-    node.set_text_content(Some(&glyph.character));
+    match glyph.animation {
+        AnimationVariant::Fade => {
+            node.set_attribute("data-ambient-variant", "fade")?;
+            node.set_text_content(Some(&glyph.character));
+        }
+        AnimationVariant::Sequential { interval } => {
+            node.set_attribute("data-ambient-variant", "sequential")?;
+            for (index, character) in glyph.character.chars().enumerate() {
+                let child = document.create_element("span")?;
+                child.set_class_name("ambient-character");
+                child.set_attribute("data-ambient-character", "")?;
+                child.set_attribute(
+                    "style",
+                    &format!("--character-delay:{:.3}s", index as f64 * interval),
+                )?;
+                child.set_text_content(Some(&character.to_string()));
+                node.append_child(&child)?;
+            }
+        }
+    }
     Ok(node)
 }

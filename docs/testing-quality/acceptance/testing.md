@@ -138,7 +138,7 @@ Acceptance requires noisy and quiet microphones, starting speech immediately or 
 
 ## Tauri frontend/database separation checks
 
-After staging the native dictionary and sidecars with `cargo make desktop-sidecars`, run:
+After staging the native dictionary and runtime with `cargo make desktop-resources`, run:
 
 ```powershell
 cargo test -p zipeek-db --lib

@@ -1,13 +1,13 @@
-use zipeek_application::practice::session::SessionStateError;
 use crate::courses::MaterialAcquisitionError;
-use zipeek_services::dictionary::DbError;
 use crate::practice::recall_review::RecallReviewError;
-use crate::practice::session_store::{PracticeSessionError};
-use zipeek_application::practice::{SessionVocabularyError};
+use crate::practice::session_store::PracticeSessionError;
 use crate::speech::SpeechError;
 use thiserror::Error;
+use zipeek_application::practice::SessionVocabularyError;
+use zipeek_application::practice::session::{SessionPreparationError, SessionStateError};
 use zipeek_core::WordIdError;
 use zipeek_services::ServiceError;
+use zipeek_services::dictionary::DbError;
 
 #[derive(Debug, Error)]
 pub enum SessionLaunchError {
@@ -61,4 +61,31 @@ pub enum SessionLaunchError {
     InvalidSession(#[source] SessionStateError),
     #[error("Cannot save local session: {0:?}")]
     Persistence(#[source] PracticeSessionError),
+}
+
+impl From<SessionPreparationError> for SessionLaunchError {
+    fn from(error: SessionPreparationError) -> Self {
+        match error {
+            SessionPreparationError::InvalidExerciseSettings => Self::InvalidExerciseSettings,
+            SessionPreparationError::UnsupportedSession => Self::UnsupportedSession,
+            SessionPreparationError::UnsupportedRecallReview => {
+                Self::RecallReview(RecallReviewError::UnsupportedExercise)
+            }
+            SessionPreparationError::UnsupportedAcquiredVocabulary => Self::AcquiredVocabulary(
+                "Choose local Matching or Multiple Choice for acquired vocabulary".into(),
+            ),
+            SessionPreparationError::SentenceMaterial(error) => Self::SentenceMaterial(error),
+            SessionPreparationError::InsufficientAcquiredVocabulary => {
+                Self::AcquiredVocabulary("Not enough words in the collection".into())
+            }
+            SessionPreparationError::InvalidLength => Self::InvalidLength,
+            SessionPreparationError::InvalidImageVocabulary => Self::InvalidImageVocabulary,
+            SessionPreparationError::InvalidTransformation => Self::InvalidTransformation,
+            SessionPreparationError::InvalidNarrative(error) => Self::InvalidNarrative(error),
+            SessionPreparationError::VocabularySource(error) => Self::VocabularySource(error),
+            SessionPreparationError::Preparation(error) => Self::Preparation(error),
+            SessionPreparationError::QuizFormats(error) => Self::QuizFormats(error),
+            SessionPreparationError::InvalidSession(error) => Self::InvalidSession(error),
+        }
+    }
 }

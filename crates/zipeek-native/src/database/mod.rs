@@ -11,9 +11,10 @@ mod refinement;
 pub use refinement::{EntryEvidence, ResearchQuery};
 mod reset;
 mod resources;
+mod storage;
 mod worker;
 
-pub use client::{NativeDatabase, PersonalStorageInfo};
+pub use client::NativeDatabase;
 pub use error::DatabaseError;
 
 #[cfg(not(test))]

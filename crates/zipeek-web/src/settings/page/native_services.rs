@@ -1,5 +1,5 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
+use zipeek_ui::button::{ButtonVariant, IconButton};
+use crate::shared::ui::TechnicalDetails;
 use zipeek_ui::attributes::DataAttributes;
 use super::service_actions::{ServiceCapability, ServiceOwnership};
 use crate::platform::service_management::ServiceAvailability;
@@ -7,6 +7,7 @@ use crate::platform::service_management::ServiceHandle;
 use crate::platform::service_management::ServiceOperation;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_services::process::ServiceFailureKind;
 
 #[derive(Clone, PartialEq, Properties)]
 pub struct NativeServicePanelProps {
@@ -33,23 +34,11 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         let action = service.refresh.clone();
         Callback::from(move |_: MouseEvent| action.emit(()))
     };
-    let (label, description, icon) = match service.name {
-        "ai" => (
-            "Language AI",
-            "Llama.cpp GGUF inference",
-            IconData::LUCIDE_CPU,
-        ),
-        "image" => (
-            "Image generation",
-            "Local image backend",
-            IconData::LUCIDE_IMAGE,
-        ),
-        "speech" => ("Speech", "TTS, STT and Live STT", IconData::LUCIDE_MIC),
-        _ => (
-            "Local service",
-            "Managed local process",
-            IconData::LUCIDE_SERVER,
-        ),
+    let (label, icon) = match service.name {
+        "ai" => ("Language AI", IconData::LUCIDE_CPU),
+        "image" => ("Image generation", IconData::LUCIDE_IMAGE),
+        "speech" => ("Speech", IconData::LUCIDE_MIC),
+        _ => ("Local service", IconData::LUCIDE_SERVER),
     };
     let checking = matches!(&service.availability, ServiceAvailability::Checking);
     let starting = service.operation == Some(ServiceOperation::Starting);
@@ -58,60 +47,53 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     let running = matches!(phase, Some("running" | "reconnected"))
         && service.status.as_ref().is_some_and(|status| status.healthy);
     let external = phase == Some("external");
-    let failed =
-        matches!(&service.availability, ServiceAvailability::Failed(_)) || phase == Some("failed");
+    let failure = if service.busy || matches!(phase, Some("starting" | "stopping")) {
+        None
+    } else {
+        service.error.as_ref().or_else(|| service.status.as_ref().and_then(|status| status.failure.as_ref()))
+    };
+    let failure_label = failure.map(|failure| match failure.kind {
+        ServiceFailureKind::Start => "Failed to start",
+        ServiceFailureKind::Stop => "Failed to stop",
+        ServiceFailureKind::Exit => "Exited unexpectedly",
+    });
+    let probe_error = match &service.availability {
+        ServiceAvailability::Failed(message) => Some(message.as_str()),
+        _ => None,
+    };
     let (phase_label, phase_color, phase_icon) = if starting || phase == Some("starting") {
         ("Starting", "text-accent", IconData::LUCIDE_REFRESH_CW)
     } else if stopping || phase == Some("stopping") {
         ("Stopping", "text-accent", IconData::LUCIDE_REFRESH_CW)
     } else if running {
         (
-            if phase == Some("reconnected") {
-                "Reconnected"
-            } else {
-                "Healthy"
-            },
+            if phase == Some("reconnected") { "Reconnected" } else { "Running" },
             "text-accent",
             IconData::LUCIDE_CHECK,
         )
     } else if external {
         ("External", "text-accent", IconData::LUCIDE_ALERT_TRIANGLE)
-    } else if failed {
-        (
-            "Issue detected",
-            "text-muted",
-            IconData::LUCIDE_ALERT_TRIANGLE,
-        )
-    } else if matches!(
-        service.availability,
-        ServiceAvailability::NotChecked | ServiceAvailability::Checking
-    ) {
-        (
-            service.availability.label(),
-            "text-muted",
-            IconData::LUCIDE_REFRESH_CW,
-        )
-    } else {
+    } else if phase == Some("unreachable") {
+        ("Unreachable", "text-danger", IconData::LUCIDE_ALERT_TRIANGLE)
+    } else if failure.is_some() || phase == Some("failed") {
+        (failure_label.unwrap_or("Failed"), "text-danger", IconData::LUCIDE_ALERT_TRIANGLE)
+    } else if probe_error.is_some() {
+        ("Check failed", "text-danger", IconData::LUCIDE_ALERT_TRIANGLE)
+    } else if phase == Some("stopped") {
         ("Stopped", "text-muted", IconData::LUCIDE_SQUARE)
-    };
-    let message = if checking {
-        "Checking health..."
-    } else if let Some(details) = service.availability.details() {
-        details
     } else {
-        match service.status.as_ref() {
-            Some(status)
-                if (running && status.message == "Running and healthy")
-                    || (phase == Some("stopped") && status.message == "Stopped") =>
-            {
-                ""
-            }
-            Some(status) => status.message.as_str(),
-            None => service.availability.label(),
-        }
+        let icon = match service.availability {
+            ServiceAvailability::Available => IconData::LUCIDE_CHECK,
+            ServiceAvailability::Unavailable => IconData::LUCIDE_SQUARE,
+            _ => IconData::LUCIDE_REFRESH_CW,
+        };
+        (service.availability.label(), "text-muted", icon)
     };
-    let error = service.error.as_deref();
-    let button_classes = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised size-9 text-sm font-medium transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40";
+    let details = failure.map(|failure| failure.details.as_str()).or(probe_error);
+    let summary = details.map(|message| {
+        let first = message.lines().next().unwrap_or(message);
+        first.split(". Searched:").next().unwrap_or(first)
+    });
 
     html! {
         <section class="rounded-2xl border border-line bg-surface p-4 sm:p-5" data-native-service={service.name} aria-busy={service.busy.to_string()}>
@@ -122,29 +104,36 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                     </span>
                     <div class="min-w-0 space-y-1">
                         <h3 class="font-semibold text-ink">{label}</h3>
-                        <p class={Typography::Caption.class()}>{description}</p>
                         <div class="flex flex-wrap items-center gap-2 pt-1" role="status" aria-live="polite">
                             <span class={classes!("inline-flex", "items-center", "gap-1.5", "text-xs", "font-medium", phase_color)}>
                                 <Icon data={phase_icon} width="14px" height="14px" class={if starting || stopping || phase == Some("starting") || phase == Some("stopping") {"animate-spin motion-reduce:animate-none"} else {""}} />
                                 {phase_label}
                             </span>
-                            if !message.is_empty() {
-                                <span class={Typography::Caption.class()}>{"·"}</span>
-                                <span class={Typography::Caption.class()}>{message}</span>
-                            }
                         </div>
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                    <IconButton on_click={on_refresh} disabled={checking || service.busy} label={format!("Check {label} health")} title="Check health" class={button_classes} data={DataAttributes::default().with("data-service-health", service.name)} icon={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" icon_class={if checking {"animate-spin motion-reduce:animate-none"} else {""}} />
+                    <IconButton on_click={on_refresh} disabled={checking || service.busy} label={format!("Check {label} health")} title="Check health" variant={ButtonVariant::RaisedIcon} data={DataAttributes::default().with("data-service-health", service.name)} icon={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" icon_class={if checking {"animate-spin motion-reduce:animate-none"} else {""}} />
                     if owner.supports(ServiceCapability::Start) && owner.supports(ServiceCapability::Stop) {
-                        <IconButton on_click={on_start} disabled={!service.can_start()} title="Start service" label={format!("Start {label}")} class={button_classes} data={DataAttributes::default().with("data-service-start", service.name)} icon={if starting {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" icon_class={if starting {"animate-spin motion-reduce:animate-none"} else {""}} />
-                        <IconButton on_click={on_stop} disabled={!service.can_stop()} title="Stop service" label={format!("Stop {label}")} class={button_classes} data={DataAttributes::default().with("data-service-stop", service.name)} icon={if stopping {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_SQUARE}} width="16px" height="16px" icon_class={if stopping {"animate-spin motion-reduce:animate-none"} else {""}} />
+                        <IconButton on_click={on_start} disabled={!service.can_start()} title="Start service" label={format!("Start {label}")} variant={ButtonVariant::RaisedIcon} data={DataAttributes::default().with("data-service-start", service.name)} icon={if starting {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_PLAY}} width="16px" height="16px" icon_class={if starting {"animate-spin motion-reduce:animate-none"} else {""}} />
+                        <IconButton on_click={on_stop} disabled={!service.can_stop()} title="Stop service" label={format!("Stop {label}")} variant={ButtonVariant::RaisedIcon} data={DataAttributes::default().with("data-service-stop", service.name)} icon={if stopping {IconData::LUCIDE_REFRESH_CW} else {IconData::LUCIDE_SQUARE}} width="16px" height="16px" icon_class={if stopping {"animate-spin motion-reduce:animate-none"} else {""}} />
                     }
                 </div>
             </div>
-            if let Some(message) = error {
-                <p class="mt-3 rounded-lg bg-raised px-3 py-2 text-sm text-muted" role="alert">{message}</p>
+            if let Some(message) = details {
+                <div class="mt-3 space-y-2">
+                    <p class="break-words text-sm text-danger" role="alert" data-service-error={service.name}>
+                        if let Some(label) = failure_label.filter(|label| *label != phase_label) {
+                            {format!("{label}: ")}
+                        }
+                        {summary.unwrap_or(message)}
+                    </p>
+                    <TechnicalDetails code="SERVICE_LIFECYCLE" details={message.to_owned()} />
+                </div>
+            } else if phase == Some("unreachable") {
+                if let Some(status) = &service.status {
+                    <p class="mt-3 text-sm text-muted">{status.message.clone()}</p>
+                }
             }
         </section>
     }

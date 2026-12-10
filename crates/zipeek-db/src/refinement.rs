@@ -78,10 +78,7 @@ pub enum RefinementRequest {
         query: String,
     },
     History {
-        query: String,
-        state: Option<String>,
-        limit: u32,
-        offset: u32,
+        request: HistoryRequest,
     },
     Commit {
         claim: Claim,
@@ -264,8 +261,24 @@ pub struct EnqueueResult {
     pub target: String,
 }
 
+pub const DEFAULT_HISTORY_PAGE_SIZE: u32 = 10;
+pub const MAX_HISTORY_PAGE_SIZE: u32 = 50;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HistoryView {
+    #[default]
+    Attempted,
+    Queue,
+    Errors,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HistoryRequest {
+    #[serde(default)]
+    pub view: HistoryView,
+    #[serde(default)]
+    pub target: Option<String>,
     pub query: String,
     pub state: Option<String>,
     pub limit: u32,

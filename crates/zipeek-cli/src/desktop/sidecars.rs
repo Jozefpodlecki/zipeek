@@ -128,7 +128,7 @@ pub fn stage(root: &Path, release: bool, resources_only: bool) -> io::Result<()>
             io::Error::new(
                 error.kind(),
                 format!(
-                    "{}: {error}. Run cargo make desktop-sidecars first.",
+                    "{}: {error}. Run cargo make desktop-servers-build-release first.",
                     source.display()
                 ),
             )

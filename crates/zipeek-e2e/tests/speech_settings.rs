@@ -410,8 +410,6 @@ async fn recorded_audio_lookup_paginates_without_loading_archive(ctx: ScenarioCo
     driver.query_single("[data-recording-search]").await?.send_keys("流浪").await?;
     driver.query_with_text("[aria-label='Recording pages']", "1 / 2").await?;
     zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-recording-result]").await?.len(), 5);
-    driver.query_first("[data-recording-result]").await?.query_single("[data-recording-details]").await?.click().await?;
-    driver.query_with_text("[data-recording-result] dl", "Archive offset").await?;
     driver.click("[aria-label='Next page']").await?;
     driver.query_with_text("[aria-label='Recording pages']", "2 / 2").await?;
     zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-recording-result]").await?.len(), 1);
@@ -421,6 +419,11 @@ async fn recorded_audio_lookup_paginates_without_loading_archive(ctx: ScenarioCo
     driver.query_with_text("[data-recording-result]", "流浪汉").await?;
     let requests = driver.execute("return recordedIndexFixture.archiveRequests;", vec![]).await?.convert::<u32>()?;
     zipeek_e2e::e2e_ensure_eq!(requests, 0);
+    driver.query_first("[data-recording-result]").await?.query_single("[data-recording-details]").await?.click().await?;
+    driver.query_with_text("[data-recording-result] dl", "Archive offset").await?;
+    driver.query_single("[aria-label='Retry metadata decoding']").await?;
+    let requests = driver.execute("return recordedIndexFixture.archiveRequests;", vec![]).await?.convert::<u32>()?;
+    zipeek_e2e::e2e_ensure_eq!(requests, 1);
     Ok(())
 }
 

@@ -1,10 +1,17 @@
 use super::{DatabaseError, query::execute_json};
 use std::path::Path;
+use serde::Deserialize;
+use zipeek_db::contracts::NativeFtsExtension;
 use zipeek_db::native::{Connection, Parameters};
 
 const FTS_SCHEMA: &str = "SELECT count(*) AS count FROM duckdb_schemas() WHERE database_name = current_database() AND schema_name = 'fts_main_word_search_documents'";
 
-pub fn load(connection: &Connection, resource: Option<&Path>) -> Result<(), DatabaseError> {
+pub fn load(connection: &Connection, resource: Option<&Path>) -> Result<NativeFtsExtension, DatabaseError> {
+    #[derive(Deserialize)]
+    struct LoadedExtension {
+        loaded: bool,
+        extension_version: Option<String>,
+    }
     let failure = DatabaseError::ExtensionUnavailable;
     let path = resource.filter(|path| path.is_file());
     for sql in [
@@ -15,23 +22,29 @@ pub fn load(connection: &Connection, resource: Option<&Path>) -> Result<(), Data
             .execute(sql, Parameters::None)
             .map_err(|error| failure(error.to_string()))?;
     }
-    let sql = match path {
-        Some(path) => format!("LOAD '{}'", path.to_string_lossy().replace('\'', "''")),
-        None => return Err(failure("Packaged FTS extension is missing. Reinstall Zipeek or run cargo make prepare-native-duckdb in development.".into())),
-    };
+    let path = path.ok_or_else(|| failure("Packaged FTS extension is missing. Reinstall Zipeek or run cargo make prepare-native-duckdb in development.".into()))?;
+    let sql = format!("LOAD '{}'", path.to_string_lossy().replace('\'', "''"));
     connection
         .execute(&sql, Parameters::None)
         .map_err(|error| failure(format!("Load signed FTS extension: {error}")))?;
-    let rows = execute_json(
+    let mut rows = execute_json(
         connection,
-        "SELECT loaded FROM duckdb_extensions() WHERE extension_name = 'fts'",
+        "SELECT loaded, extension_version FROM duckdb_extensions() WHERE extension_name = 'fts'",
         &[],
     )
     .map_err(failure)?;
-    if rows.first().and_then(|row| row["loaded"].as_bool()) != Some(true) {
+    if rows.len() != 1 {
+        return Err(failure("DuckDB did not report one FTS extension".into()));
+    }
+    let extension: LoadedExtension = serde_json::from_value(rows.remove(0))
+        .map_err(|error| failure(error.to_string()))?;
+    if !extension.loaded {
         return Err(failure("DuckDB did not report FTS as loaded".into()));
     }
-    Ok(())
+    Ok(NativeFtsExtension {
+        path: path.to_string_lossy().into_owned(),
+        version: extension.extension_version,
+    })
 }
 
 pub fn validate(connection: &Connection) -> Result<(), DatabaseError> {

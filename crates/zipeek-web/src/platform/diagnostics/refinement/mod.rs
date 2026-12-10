@@ -2,7 +2,9 @@ use zipeek_ui::typography::Typography;
 mod activity;
 mod configuration;
 mod controller;
+mod errors;
 mod history;
+mod job_details;
 mod lookup_test;
 mod providers;
 mod queue;
@@ -11,7 +13,7 @@ mod tabs;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use crate::platform::{ai::use_ai_runtime, service_hooks::use_refinement_service};
-use crate::shared::ui::InlineError;
+use crate::shared::notifications::use_notification_service;
 use controller::{PendingCommand, WorkerCommand, use_worker_controller};
 use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
@@ -19,8 +21,9 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_db::refinement::{RefinementStatus, WorkerConfig, WorkerPhase};
-use zipeek_services::refinement::SourceStatus;
+use zipeek_db::refinement::{HistoryView, RefinementStatus, WorkerConfig, WorkerPhase};
+use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
+use errors::{ActionIssues, DiagnosticIssue};
 
 const BUTTON: &str = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent";
 const FIELD: &str = "min-h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent";
@@ -52,7 +55,15 @@ pub fn refinement_diagnostics() -> Html {
     let controller = use_worker_controller(service.clone());
     let tab = use_state_eq(|| Tab::Activity);
     let visited = use_state_eq(|| Tab::Activity.bit());
-    let action_error = use_state(|| None::<String>);
+    let action_issues = use_reducer_eq(ActionIssues::default);
+    let notifications = use_notification_service();
+    let report_error = {
+        let action_issues = action_issues.clone();
+        Callback::from(move |issue: DiagnosticIssue| {
+            notifications.error(issue.title);
+            action_issues.dispatch(issue);
+        })
+    };
     let sources = use_state(|| None::<SourceStatus>);
     let queue_poll_error = use_state(|| None::<String>);
     let source_error = use_state(|| None::<String>);
@@ -115,19 +126,21 @@ pub fn refinement_diagnostics() -> Html {
         let tokens = context_tokens.clone();
         let config = config.clone();
         let ai = ai.clone();
-        let error = action_error.clone();
+        let report_error = report_error.clone();
         Callback::from(move |_: MouseEvent| {
             let Ok(context_tokens) = tokens.parse::<u32>() else {
-                error.set(Some("Enter a valid context window".into()));
+                report_error.emit(DiagnosticIssue::new(
+                    "REFINEMENT_ACTION", "Invalid context window", "Enter a valid context window".into(),
+                ));
                 return;
             };
             if !(4096..=131072).contains(&context_tokens) {
-                error.set(Some(
+                report_error.emit(DiagnosticIssue::new(
+                    "REFINEMENT_ACTION", "Invalid context window",
                     "Context window must be between 4096 and 131072 tokens".into(),
                 ));
                 return;
             }
-            error.set(None);
             tab.set(Tab::Activity);
             request.emit(WorkerCommand::Start(WorkerConfig {
                 endpoint: config.url.clone(),
@@ -223,6 +236,26 @@ pub fn refinement_diagnostics() -> Html {
             tab.set(value);
         })
     };
+    let kaikki_error = live_source.and_then(|value| match &value.kaikki {
+        KaikkiStatus::Failed { error } => Some(error),
+        _ => None,
+    });
+    let mut issues = Vec::new();
+    for (code, title, detail) in [
+        ("REFINEMENT_WORKER", "Refinement worker failed", displayed_worker.and_then(|value| value.error.as_ref())),
+        ("REFINEMENT_STATUS", "Worker status unavailable", poll_error),
+        ("REFINEMENT_COMMAND", "Worker command failed", controller.view.command_error.as_ref()),
+        ("REFINEMENT_QUEUE", "Queue status unavailable", (*queue_poll_error).as_ref().or_else(|| status.and_then(|value| value.queue_error.as_ref()))),
+        ("REFINEMENT_SOURCES", "Provider status unavailable", (*source_error).as_ref()),
+        ("REFINEMENT_KAIKKI", "Kaikki index unavailable", kaikki_error),
+    ] {
+        if let Some(detail) = detail {
+            issues.push(DiagnosticIssue::new(code, title, detail.clone()));
+        }
+    }
+    issues.extend(action_issues.items().iter().cloned());
+    let has_errors = !issues.is_empty() || worker.is_some_and(|value| value.failed > 0);
+    let start_title = blocker.unwrap_or("Start worker");
     html! {
         <section data-component="dictionary-refinement" class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -230,7 +263,6 @@ pub fn refinement_diagnostics() -> Html {
                     <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-accent"><Icon data={IconData::LUCIDE_BOOK_OPEN} width="22" height="22" /></span>
                     <div>
                         <h3 class={Typography::Heading.class()}>{"Dictionary refinement"}</h3>
-                        <p class={Typography::Caption.class()}>{"Native worker · persistent dictionary"}</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -238,7 +270,7 @@ pub fn refinement_diagnostics() -> Html {
                         <Icon data={phase_icon} width="14" height="14" class={phase_class} />
                         {phase_text}
                     </span>
-                    <Button class={BUTTON} on_click={start} disabled={!can_start} title="Start worker" label="Start worker" data={DataAttributes::default().with("data-refinement-start", "")}>
+                    <Button class={BUTTON} on_click={start} disabled={!can_start} title={start_title} label="Start worker" data={DataAttributes::default().with("data-refinement-start", "")}>
                         <Icon data={IconData::LUCIDE_PLAY} width="16" height="16" />
                         {"Start"}
                     </Button>
@@ -248,34 +280,7 @@ pub fn refinement_diagnostics() -> Html {
                     </Button>
                 </div>
             </div>
-            if let Some(error) = poll_error {
-                <InlineError message="Worker status unavailable" code="REFINEMENT_STATUS" details={error.to_string()} />
-            }
-            if let Some(error) = &*queue_poll_error {
-                <InlineError message="Queue status unavailable" code="REFINEMENT_QUEUE" details={error.to_string()} />
-            }
-            if let Some(error) = status.and_then(|value| value.queue_error.as_ref()) {
-                <InlineError message="Queue status unavailable" code="REFINEMENT_QUEUE" details={error.to_string()} />
-            }
-            if let Some(notice) = queue.and_then(|value| value.notice.as_ref()) {
-                <p role="status" class="rounded-lg border border-line p-3 text-sm">{notice}</p>
-            }
-            if let Some(error) = displayed_worker.and_then(|value| value.error.as_ref()) {
-                <InlineError message="Refinement worker failed" code="REFINEMENT_WORKER" details={error.to_string()} />
-            }
-            if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
-                <p class="flex items-center gap-2 text-sm text-muted">
-                    <Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="16" height="16" />
-                    {reason}
-                </p>
-            }
-            if let Some(error) = &controller.view.command_error {
-                <InlineError message="Worker command failed" code="REFINEMENT_COMMAND" details={error.to_string()} />
-            }
-            if let Some(error) = &*action_error {
-                <InlineError message="Refinement action failed" code="REFINEMENT_ACTION" details={error.to_string()} />
-            }
-            <RefinementTabs selected={*tab} onselect={select_tab} />
+            <RefinementTabs selected={*tab} onselect={select_tab} {has_errors} />
             if *tab == Tab::Activity {
                 <activity::ActivityPanel worker={displayed_worker.cloned()} pending={pending}
                     stale={poll_error.is_some()} source={live_source.cloned()} />
@@ -284,20 +289,29 @@ pub fn refinement_diagnostics() -> Html {
                 <configuration::ConfigurationPanel endpoint={config.url.clone()} model={config.model.clone()}
                     tokens={(*context_tokens).clone()} oninput={field_change(context_tokens.clone())}
                     disabled={active || pending.is_some() || poll_error.is_some()} />
+                if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
+                    <p role="status" class="text-sm text-muted">{reason}</p>
+                }
             }
             if *visited & Tab::Providers.bit() != 0 {
                 <div hidden={*tab != Tab::Providers}>
-                    <providers::ProviderPanel source={live_source.cloned()} error={(*source_error).clone()} />
+                    <providers::ProviderPanel source={live_source.cloned()} on_error={report_error.clone()} />
                 </div>
             }
             if *visited & Tab::Queue.bit() != 0 {
                 <div hidden={*tab != Tab::Queue}>
-                    <queue::QueuePanel snapshot={(*snapshot).clone()} error={(*queue_poll_error).clone()} />
+                    <queue::QueuePanel snapshot={(*snapshot).clone()} error={(*queue_poll_error).clone()}
+                        active={*tab == Tab::Queue} on_error={report_error.clone()} />
                 </div>
             }
             if *visited & Tab::History.bit() != 0 {
                 <div hidden={*tab != Tab::History}>
-                    <history::HistoryPanel />
+                    <history::JobList view={HistoryView::Attempted} active={*tab == Tab::History} on_error={report_error.clone()} />
+                </div>
+            }
+            if *visited & Tab::Errors.bit() != 0 {
+                <div hidden={*tab != Tab::Errors}>
+                    <errors::ErrorsPanel {issues} active={*tab == Tab::Errors} on_error={report_error} />
                 </div>
             }
         </section>

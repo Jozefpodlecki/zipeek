@@ -11,7 +11,7 @@ use zipeek_ui::button::IconButton;
 use archive::RecordedAssets;
 use result_row::RecordingRow;
 use crate::shared::ui::SearchActions;
-use crate::speech::{RecordingPage, RECORDING_PAGE_SIZE, use_speech_service};
+use crate::speech::{RecordingSearchPage, RECORDING_PAGE_SIZE, use_speech_service};
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -38,11 +38,12 @@ impl Reducible for Query {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-struct SearchResult { query: Query, result: Result<RecordingPage, String> }
+struct SearchResult { query: Query, result: Result<RecordingSearchPage, String> }
 
 #[function_component(RecordedAudio)]
 pub fn recorded_audio() -> Html {
     let speech = use_speech_service();
+    let dictionary = crate::dictionary::use_word_query_service();
     let query = use_reducer_eq(Query::default);
     let response = use_state_eq(|| None::<SearchResult>);
     let input = use_node_ref();
@@ -55,7 +56,7 @@ pub fn recorded_audio() -> Html {
                 let active = active.clone();
                 Some(Timeout::new(250, move || {
                     spawn_local(async move {
-                        let result = speech.search_recordings(&query.text, query.page).await;
+                        let result = speech.search_recordings(&dictionary, &query.text, query.page).await;
                         if active.get() { response.set(Some(SearchResult { query, result })); }
                     });
                 }))
@@ -73,11 +74,11 @@ pub fn recorded_audio() -> Html {
     html! {
         <div class="space-y-4" data-recorded-audio-inspector="">
             <RecordedAssets />
-            <SearchFrame class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60">
+            <SearchFrame class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2">
                 <TextField
                     node_ref={input.clone()}
-                    label="Search recorded audio by Hanzi or Pinyin"
-                    placeholder="Hanzi or Pinyin"
+                    label="Search recorded audio by Hanzi, Pinyin or English"
+                    placeholder="Hanzi, Pinyin or English"
                     maxlength="128"
                     autocomplete="off"
                     value={query.text.clone()}
@@ -91,12 +92,14 @@ pub fn recorded_audio() -> Html {
                 {match current.map(|current| &current.result) {
                     None => html! {<LoadingState label="Searching recordings" class="flex justify-center" />},
                     Some(Err(error)) => html! {<div role="alert" class="flex items-center gap-2 text-sm"><span class="flex-1">{error}</span><IconButton class={style} title="Retry lookup" label="Retry lookup" on_click={retry} icon={IconData::LUCIDE_ROTATE_CCW} width="18px" height="18px" /></div>},
-                    Some(Ok(page)) => {
+                    Some(Ok(result)) => {
+                        let page = &result.page;
+                        let glosses = &result.glosses;
                         let pages = page.total.div_ceil(RECORDING_PAGE_SIZE);
                         html! {
                             <div class="space-y-2">
                                 if page.total == 0 { <p class={Typography::BodyMuted.class()}>{"No matching recordings"}</p> }
-                                {for page.assets.iter().map(|asset| html! { <RecordingRow key={format!("{}-{}-{}", asset.revision(), asset.key(), asset.is_syllable())} asset={asset.clone()} /> })}
+                                {for page.assets.iter().map(|asset| html! { <RecordingRow key={format!("{}-{}-{}", asset.revision(), asset.key(), asset.is_syllable())} asset={asset.clone()} gloss={glosses.get(asset.key()).cloned()} /> })}
                                 if pages > 1 {
                                     <div class="flex items-center justify-center gap-3 text-sm" aria-label="Recording pages">
                                         <PageStepper button_class={style} previous_disabled={query.page == 0} next_disabled={query.page + 1 >= pages} previous_label="Previous page" next_label="Next page" on_previous={previous} on_next={next}>

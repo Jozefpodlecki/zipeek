@@ -1,15 +1,13 @@
 use std::collections::BTreeMap;
 use zipeek_application::notifications::Notifications;
 use zipeek_application::practice::session::{
-    EvidenceSubmissionPort, PracticeSession, RecordingPreference, SessionFinalizationPort,
+    EvidenceSubmissionPort, PracticeSession, SessionFinalizationPort,
 };
-use zipeek_browser::time::LearningClock;
 use zipeek_pedagogy::learning::LearningTime;
 use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 
 use super::super::PracticeSessionError;
 use super::PracticeSessionStore;
-use crate::practice::history::recording_preference;
 
 pub(super) struct SubmissionPort<'a> {
     store: &'a PracticeSessionStore,
@@ -43,15 +41,11 @@ impl EvidenceSubmissionPort for SubmissionPort<'_> {
     }
 
     fn recording_enabled(&self) -> Result<bool, Self::Error> {
-        Ok(
-            recording_preference(&self.store.storage).map_err(PracticeSessionError::Storage)?
-                == RecordingPreference::Enabled,
-        )
+        self.store.recording_enabled()
     }
 
     fn capture_time(&self, timestamp: i64) -> Result<LearningTime, Self::Error> {
-        LearningClock::capture(timestamp)
-            .map_err(|error| PracticeSessionError::Storage(error.to_string()))
+        self.store.capture_time(timestamp)
     }
 
     fn persist_record(&self, session: &PracticeSession) -> Result<(), Self::Error> {
@@ -63,24 +57,35 @@ impl EvidenceSubmissionPort for SubmissionPort<'_> {
         session_id: &str,
         event_ids: Vec<String>,
     ) -> Result<BTreeMap<String, String>, Self::Error> {
-        self.repository
+        self.store.ensure_current()?;
+        let result = self
+            .repository
             .practice_round_evidence(session_id, event_ids)
             .await
-            .map_err(storage_error)
+            .map_err(storage_error)?;
+        self.store.ensure_current()?;
+        Ok(result)
     }
 
     async fn event_evidence(&self, id: &str) -> Result<Vec<String>, Self::Error> {
-        self.repository
+        self.store.ensure_current()?;
+        let result = self
+            .repository
             .event_evidence(id)
             .await
-            .map_err(storage_error)
+            .map_err(storage_error)?;
+        self.store.ensure_current()?;
+        Ok(result)
     }
 
     async fn commit(&self, id: &str, evidence: &str) -> Result<(), Self::Error> {
+        self.store.ensure_current()?;
         self.repository
             .commit(id, evidence)
             .await
-            .map_err(storage_error)
+            .map_err(storage_error)?;
+        self.store.ensure_current()?;
+        Ok(())
     }
 
     fn notify_learning_changed(&self) {

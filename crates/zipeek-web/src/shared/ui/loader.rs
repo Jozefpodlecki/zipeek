@@ -1,4 +1,4 @@
-use zipeek_ui::feedback::Spinner;
+use zipeek_ui::feedback::{Spinner, SpinnerSize};
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
@@ -16,7 +16,7 @@ pub fn loader(_props: &Props) -> Html {
             <div
                 class="loading-panel"
             >
-                <Spinner />
+                <Spinner size={SpinnerSize::Large} />
                 <p>
                     {"Preparing Zipeek"}
                 </p>

@@ -24,7 +24,7 @@ pub struct SourceStatus {
     pub baidu_mode: BaiduMode,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BaiduMode {
     Disabled,
@@ -33,10 +33,43 @@ pub enum BaiduMode {
     RemoteCached,
 }
 
+impl BaiduMode {
+    pub fn remote_enabled(self) -> bool {
+        matches!(self, Self::RemoteEphemeral | Self::RemoteCached)
+    }
+
+    pub fn cache_enabled(self) -> bool {
+        matches!(self, Self::CacheOnly | Self::RemoteCached)
+    }
+
+    pub fn with_remote(self, enabled: bool) -> Self {
+        Self::from_options(enabled, self.cache_enabled())
+    }
+
+    pub fn with_cache(self, enabled: bool) -> Self {
+        Self::from_options(self.remote_enabled(), enabled)
+    }
+
+    fn from_options(remote: bool, cache: bool) -> Self {
+        match (remote, cache) {
+            (true, true) => Self::RemoteCached,
+            (true, false) => Self::RemoteEphemeral,
+            (false, true) => Self::CacheOnly,
+            (false, false) => Self::Disabled,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct BaiduModeArguments {
+    mode: BaiduMode,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum KaikkiStatus {
     Unavailable,
+    Failed { error: String },
     Unindexed {
         source_bytes: u64,
     },
@@ -155,6 +188,13 @@ impl RefinementService {
             .0
             .native()?
             .invoke("lexical_sources_status", &())
+            .await?)
+    }
+    pub async fn set_baidu_mode(&self, mode: BaiduMode) -> Result<BaiduMode, ServiceError> {
+        Ok(self
+            .0
+            .native()?
+            .invoke("lexical_sources_set_baidu_mode", &BaiduModeArguments { mode })
             .await?)
     }
     pub async fn lookup_source(

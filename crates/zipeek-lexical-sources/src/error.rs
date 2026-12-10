@@ -2,7 +2,7 @@
 pub enum SourceError {
     #[error("Lexical query must contain 1–128 characters and no control characters")]
     InvalidQuery,
-    #[error("This lexical source is disabled or not authorised")]
+    #[error("This lexical source is disabled")]
     Disabled,
     #[error("The Kaikki JSONL source is not configured or is missing")]
     MissingSource,

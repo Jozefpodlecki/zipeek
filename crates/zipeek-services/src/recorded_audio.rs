@@ -1,4 +1,4 @@
-use std::{cell::RefCell, future::Future, rc::Rc};
+use std::{cell::RefCell, collections::BTreeSet, future::Future, rc::Rc};
 
 use futures::future::{FutureExt, LocalBoxFuture, Shared};
 use gloo::net::http::Request;
@@ -110,9 +110,9 @@ impl RecordedSpeechService {
         })
     }
 
-    pub async fn search(&self, query: &str, page: usize) -> Result<RecordingPage, String> {
+    pub async fn search(&self, query: &str, english_matches: &BTreeSet<String>, page: usize) -> Result<RecordingPage, String> {
         self.clear_failed_loads();
-        Ok(self.load_index().await?.search(query, page))
+        Ok(self.load_index().await?.search(query, english_matches, page))
     }
 
     pub async fn exact_blob(&self, asset: &RecordingAsset) -> Result<Blob, String> {

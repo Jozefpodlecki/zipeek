@@ -1,8 +1,8 @@
-use crate::button::Button;
+use crate::button::{ButtonVariant, IconButton};
 use crate::attributes::DataAttributes;
 use crate::layout::DisclosurePanel;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 
 #[derive(Properties, PartialEq)]
 pub struct TechnicalDetailsViewProps {
@@ -19,13 +19,8 @@ pub fn technical_details_view(props: &TechnicalDetailsViewProps) -> Html {
             summary_class="cursor-theme-pointer" summary={html! { {"Technical details"} }}>
             <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <code class="text-xs">{props.code}</code>
-                <Button
-                    on_click={props.on_copy.clone()}
-                    class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-line px-3 text-xs text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                    <Icon data={IconData::LUCIDE_COPY} width="16px" height="16px" />
-                    {"Copy details"}
-                </Button>
+                <IconButton variant={ButtonVariant::IconOutline} icon={IconData::LUCIDE_COPY}
+                    label="Copy details" title="Copy details" on_click={props.on_copy.clone()} />
             </div>
             <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-raised p-3 text-xs" tabindex="0">
                 {props.details.clone()}

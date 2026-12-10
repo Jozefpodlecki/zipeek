@@ -1,9 +1,9 @@
+use crate::js_interop::JsInteropError;
 use thiserror::Error;
 use uuid::Uuid;
 use web_sys::{Storage, Window};
-use crate::js_interop::JsInteropError;
 
-#[derive(Debug, Error)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum StorageGenerationError {
     #[error(transparent)]
     Browser(#[from] JsInteropError),
@@ -23,7 +23,10 @@ pub struct StorageGeneration {
 }
 
 impl StorageGeneration {
-    pub fn initialize(storage: &Storage, key: &'static str) -> Result<Self, StorageGenerationError> {
+    pub fn initialize(
+        storage: &Storage,
+        key: &'static str,
+    ) -> Result<Self, StorageGenerationError> {
         let identity = match read_identity(storage, key)? {
             Some(identity) => identity,
             None => {
@@ -64,4 +67,3 @@ pub fn session_storage(window: &Window) -> Result<Storage, StorageGenerationErro
         .map_err(|error| JsInteropError::new("Opening session storage", error))?
         .ok_or(StorageGenerationError::SessionUnavailable)
 }
-

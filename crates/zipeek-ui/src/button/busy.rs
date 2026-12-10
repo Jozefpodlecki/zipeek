@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use crate::attributes::DataAttributes;
-use crate::feedback::Spinner;
+use crate::feedback::{Spinner, SpinnerSize};
 use super::{Button, ButtonVariant};
 
 #[derive(Properties, PartialEq)]
@@ -28,7 +28,7 @@ pub fn busy_button(props: &BusyButtonProps) -> Html {
         <Button variant={props.variant} class={props.class.clone()} on_click={props.on_click.clone()} disabled={props.disabled}
             title={props.title.clone()} label={props.label.clone()} data={props.data.clone()}
             busy={props.pending.then_some("true")}>
-            if props.pending { <Spinner /> } else { {for props.children.iter()} }
+            if props.pending { <Spinner size={SpinnerSize::Small} /> } else { {for props.children.iter()} }
         </Button>
     }
 }

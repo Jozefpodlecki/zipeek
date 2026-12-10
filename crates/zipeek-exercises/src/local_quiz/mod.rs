@@ -205,3 +205,12 @@ impl QuizRound {
 
 #[cfg(test)]
 mod tests;
+
+pub fn needs_waveform(variants: impl IntoIterator<Item = ExerciseVariant>) -> bool {
+    variants.into_iter().any(|variant| {
+        matches!(
+            variant,
+            ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning
+        )
+    })
+}

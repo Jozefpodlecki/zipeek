@@ -149,7 +149,7 @@ pub(crate) fn ingest(
         return Err(failure("missing CC-CEDICT snapshot"));
     };
     let snapshot_id = snapshot.id.get();
-    let path = root.join(&snapshot.filename);
+    let path = root.join(snapshot.input_relative_path());
     let bytes = read(&path)?;
     if sha256_hex(&bytes) != snapshot.sha256 {
         return Err(failure(

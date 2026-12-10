@@ -27,7 +27,24 @@ condition = { platforms = ["windows", "linux"] }
 command = "cargo"
 args = ["run", "--quiet", "--release", "--locked", "-p", "zipeek-cli", "--", "duckdb", "prepare"]
 
+[tasks.prepare-dictionary-sources]
+description = "Acquire or verify all external dictionary sources in one CLI invocation, including Kaikki"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["dictionary", "prepare"]
+
+[tasks.prepare-dictionary-sources.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
+
+[tasks.prepare-dictionary-sources-required]
+description = "Acquire or verify required dictionary sources without optional Kaikki evidence"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["dictionary", "prepare", "--required-only"]
+
+[tasks.prepare-dictionary-sources-required.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
+
 [tasks.db-compile]
+dependencies = ["prepare-dictionary-sources-required"]
 description = "Validate authored lexical data and compile or reuse the canonical WIP Protobuf"
 command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "compile", "target/dictionary-wip.pb", "--wip"]
@@ -118,7 +135,7 @@ command = "cargo"
 args = ["run", "--release", "--locked", "-p", "zipeek-data-compiler", "--", "classifiers-accept", "${ZIPEEK_CLASSIFIER_REVIEW_WORKSPACE}", "${ZIPEEK_CLASSIFIER_OUTPUT}", "--data", "${ZIPEEK_CLASSIFIER_DATA}"]
 
 [tasks.db-check]
-dependencies = ["db-compile", "db-generator-build", "prepare-decompositions"]
+dependencies = ["db-compile", "db-generator-build"]
 description = "Validate pinned inputs and import in memory; write no database"
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-check"]
@@ -136,12 +153,15 @@ args = ["build", "--quiet", "--release", "--locked", "-p", "zipeek-db-gen"]
 
 [tasks.prepare-decompositions]
 description = "Acquire and verify the pinned CJK Decomposition corpus"
-command = "cargo"
-args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare-decompositions"]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["hanzi", "prepare-decompositions"]
+
+[tasks.prepare-decompositions.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.db-generate]
 description = "Generate and validate a fresh dictionary candidate using native Rust"
-dependencies = ["db-compile", "prepare-decompositions", "db-generator-build"]
+dependencies = ["db-compile", "db-generator-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db-generate"]
 
@@ -160,8 +180,11 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db
 
 [tasks.web-install]
 description = "Install locked npm dependencies explicitly, never during a Trunk build"
-command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "install"]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["web", "install"]
+
+[tasks.web-install.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.prepare-duckdb]
 description = "Prepare DuckDB and Arrow vendor assets using Rust"
@@ -175,22 +198,31 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "we
 
 [tasks.prepare-assets]
 description = "Prepare or reuse DuckDB, summary and local font assets"
-command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "prepare"]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["web", "prepare"]
+
+[tasks.prepare-assets.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.prepare-hanzi]
 description = "Verify pinned Hanzi Writer Git blobs; fetch only missing objects"
-command = "cargo"
-args = ["run", "--locked", "-p", "zipeek-cli", "--", "hanzi", "prepare"]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["hanzi", "prepare"]
+
+[tasks.prepare-hanzi.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.setup-all]
-description = "Set up web assets, backgrounds and original Hanzi Writer database inputs"
-dependencies = ["setup", "prepare-backgrounds", "prepare-hanzi", "docs"]
+description = "Set up web assets, backgrounds, required dictionary sources and documentation"
+dependencies = ["setup", "prepare-backgrounds", "prepare-dictionary-sources-required", "docs"]
 
 [tasks.verify-assets]
 description = "Fail fast if web vendor assets are absent or stale"
-command = "cargo"
-args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "web", "verify"]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["web", "verify"]
+
+[tasks.verify-assets.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.setup]
 description = "Explicit first-time npm install and vendor preparation"
@@ -234,30 +266,6 @@ cwd = "crates/zipeek-web"
 command = "trunk"
 args = ["serve", "index.web.html", "--html-output", "index.html", "--open"]
 
-[tasks.desktop-servers-build]
-description = "Compile debug AI, image and speech server executables"
-command = "cargo"
-args = ["build", "--locked", "-p", "zipeek-ai-server", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
-
-[tasks.desktop-sidecars]
-dependencies = ["prepare-native-duckdb"]
-
- description = "Stage prebuilt debug sidecars via the existing CLI; never build implicitly"
- command = "target/debug/zipeek-cli.exe"
- args = ["desktop-sidecars"]
-
-[tasks.desktop-sidecars.linux]
-command = "target/debug/zipeek-cli"
-
-[tasks.debug-cli-build]
-description = "Explicitly build debug CLI before staging sidecars"
-command = "cargo"
-args = ["build", "--locked", "-p", "zipeek-cli"]
-
-[tasks.desktop-sidecars-rebuild]
-description = "Explicitly rebuild debug services and CLI, then stage sidecars"
-dependencies = ["desktop-servers-build", "debug-cli-build", "desktop-sidecars"]
-
 [tasks.desktop-servers-build-release]
 description = "Compile release AI, image and speech server executables"
 command = "cargo"
@@ -274,51 +282,32 @@ args = [
     "-p", "zipeek-cli"
 ]
 
-[tasks.desktop-sidecars-release]
-dependencies = [
-    "prepare-native-duckdb",
-    "desktop-servers-build-release",
-    "release-cli-build"
-]
+[tasks.desktop-resources]
+description = "Stage native dictionary and DuckDB resources only"
+dependencies = ["prepare-native-duckdb", "release-cli-build"]
 command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
-args = ["desktop-sidecars", "--release"]
+args = ["desktop-sidecars", "--resources-only"]
 
-[tasks.desktop-sidecars-release.linux]
+[tasks.desktop-resources.linux]
 command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.desktop-dev]
-dependencies = [
-    "prepare-certificates",
-    "release-cli-build",
-    "desktop-sidecars",
-    "pedagogy-worker",
-    "docs"
-]
+description = "Launch the desktop host; use existing optimised services if available"
+dependencies = ["prepare-certificates", "desktop-resources", "pedagogy-worker", "docs"]
 cwd = "crates/zipeek-app"
 command = "cargo"
 args = ["tauri", "dev", "--target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}"]
 
-[tasks.desktop-resources-linux]
-description = "Stage native dictionary and DuckDB runtime for Linux host development without inference binaries"
-condition = { platforms = ["linux"] }
-dependencies = ["prepare-native-duckdb", "release-cli-build"]
-command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
-args = ["desktop-sidecars", "--resources-only"]
-
-[tasks.desktop-dev-linux-host]
-description = "Launch Linux desktop development without bundled inference sidecars"
-condition = { platforms = ["linux"] }
-dependencies = ["prepare-certificates", "desktop-resources-linux", "pedagogy-worker", "docs"]
-cwd = "crates/zipeek-app"
-command = "cargo"
-args = ["tauri", "dev", "--config", "tauri.linux-host-only.conf.json"]
+[tasks.desktop-dev-with-services]
+description = "Explicitly build optimised inference services before starting the debug host"
+dependencies = ["desktop-servers-build-release", "desktop-dev"]
 
 [tasks.desktop-build]
-description = "Build release sidecars and package the Tauri desktop installer"
-dependencies = ["desktop-sidecars-release", "pedagogy-worker", "docs"]
+description = "Package the desktop host without compiling or bundling inference services"
+dependencies = ["desktop-resources", "pedagogy-worker", "docs"]
 cwd = "crates/zipeek-app"
 command = "cargo"
-args = ["tauri", "build"]
+args = ["tauri", "build", "--target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}"]
 
 [tasks.image-server]
 description = "Run the loopback-only image service (placeholder backend by default)"
@@ -337,12 +326,12 @@ command = "cargo"
 args = ["test", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
 
 [tasks.pack]
- description = "Pack source using the prebuilt release CLI; no implicit Cargo build"
- command = "target/release/zipeek-cli.exe"
- args = ["pack"]
+description = "Pack source using the prebuilt release CLI; no implicit Cargo build"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["pack"]
 
 [tasks.pack.linux]
-command = "target/release/zipeek-cli"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.pack-verified]
 description = "Run the locked Rust release gates before packaging a source checkpoint"
@@ -359,12 +348,12 @@ command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "pack-e2e", "--all"]
 
 [tasks.unpack]
- description = "Restore latest source archive using the prebuilt release CLI; no implicit Cargo build"
- command = "target/release/zipeek-cli.exe"
- args = ["unpack"]
+description = "Restore latest source archive using the prebuilt release CLI; no implicit Cargo build"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["unpack"]
 
 [tasks.unpack.linux]
-command = "target/release/zipeek-cli"
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.db-compress]
 description = "Gzip the latest verified dictionary candidate and update its manifest using native Rust"

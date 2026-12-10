@@ -33,12 +33,7 @@ impl Database {
             let database = Self {
                 session: Rc::new(()),
                 handle: DatabaseHandle::Native(native),
-                info: DatabaseInfo {
-                    engine: info.engine,
-                    native_engine: info.native_engine,
-                    storage_compatibility: info.storage_compatibility,
-                    row_count: info.row_count,
-                },
+                info,
             };
             database.validate_contract().await?;
             return Ok(database);
@@ -54,6 +49,8 @@ impl Database {
                 native_engine: db_info.native_engine,
                 storage_compatibility: db_info.storage_compatibility,
                 row_count: db_info.row_count,
+                download: Some(db_info.download),
+                native_fts: None,
             },
         };
         database.validate_contract().await?;

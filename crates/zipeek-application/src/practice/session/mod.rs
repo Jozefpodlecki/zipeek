@@ -28,8 +28,8 @@ pub fn session_storage_key(id: &str) -> Result<String, SessionStateError> {
     Ok(format!("{SESSION_KEY_PREFIX}{id}"))
 }
 
-use super::{ExerciseConfiguration, SessionMode};
 use super::resumable_scores_supported;
+use super::{ExerciseConfiguration, SessionMode};
 pub use error::SessionStateError;
 pub use model::{ExerciseReadiness, PracticeSession, PracticeStep};
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
@@ -231,8 +231,8 @@ mod codec;
 pub use codec::{decode_stored_session, encode_stored_session};
 mod inventory;
 pub use inventory::{
-    PracticeSessionInventory, completed_removal_allowed, ensure_new_session_allowed,
-    inventory_keys_match, inspect_inventory, SessionInventoryPort,
+    PracticeSessionInventory, SessionInventoryPort, completed_removal_allowed,
+    ensure_new_session_allowed, inspect_inventory, inventory_keys_match,
 };
 
 mod history;
@@ -256,3 +256,19 @@ pub use storage_workflow::{
     SessionStoragePort, clear_invalid_sessions, create_session, discard_session,
     remove_completed_session, save_session,
 };
+
+mod launch;
+mod launch_configuration;
+mod learning_preferences;
+mod preparation_error;
+mod replay;
+mod requirements;
+
+pub use launch::SessionLaunchRequest;
+pub use learning_preferences::LearningPreferences;
+pub use preparation_error::SessionPreparationError;
+pub use replay::SessionReplayRequest;
+pub use requirements::SessionRequirements;
+
+mod launch_material;
+pub use launch_material::{prepare_acquired_vocabulary, prepare_launch_sentences};

@@ -1,5 +1,6 @@
 use std::{
     path::PathBuf,
+    sync::{PoisonError, RwLock},
     time::{Duration, SystemTime},
 };
 
@@ -63,50 +64,56 @@ impl BaiduMode {
 
 pub struct BaiduSource {
     cache_dir: PathBuf,
-    mode: BaiduMode,
-    client: Option<Client>,
+    mode: RwLock<BaiduMode>,
+    client: Client,
     gate: Mutex<RequestGate>,
 }
 
 impl BaiduSource {
     pub fn new(cache_dir: PathBuf, mode: BaiduMode) -> Result<Self, SourceError> {
-        let client = if mode.requests_remote() {
-            Some(
-                Client::builder()
-                    .user_agent(concat!("Zipeek/", env!("CARGO_PKG_VERSION")))
-                    .redirect(reqwest::redirect::Policy::none())
-                    .connect_timeout(Duration::from_secs(10))
-                    .timeout(Duration::from_secs(20))
-                    .build()?,
-            )
-        } else {
-            None
-        };
+        let client = Client::builder()
+            .user_agent(concat!("Zipeek/", env!("CARGO_PKG_VERSION")))
+            .redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(20))
+            .build()?;
         Ok(Self {
             cache_dir,
-            mode,
+            mode: RwLock::new(mode),
             client,
             gate: Mutex::new(RequestGate::default()),
         })
     }
 
+    pub fn mode(&self) -> BaiduMode {
+        *self.mode.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub async fn set_mode(&self, mode: BaiduMode, settings_path: PathBuf) -> Result<(), SourceError> {
+        let _gate = self.gate.lock().await;
+        tokio::task::spawn_blocking(move || mode.save(&settings_path))
+            .await
+            .map_err(|error| SourceError::Worker(error.to_string()))??;
+        *self.mode.write().unwrap_or_else(PoisonError::into_inner) = mode;
+        Ok(())
+    }
+
     pub async fn lookup(&self, query: &str) -> Result<Evidence, SourceError> {
-        if self.mode == BaiduMode::Disabled {
+        let mut gate = self.gate.lock().await;
+        let mode = self.mode();
+        if mode == BaiduMode::Disabled {
             return Err(SourceError::Disabled);
         }
         let path = cache_path(&self.cache_dir, query);
-        if self.mode.reads_cache() {
+        if mode.reads_cache() {
             if let Some(evidence) = load_cached(path.clone(), query.to_owned()).await? {
                 return Ok(evidence);
             }
         }
-        let client = self.client.as_ref().ok_or(SourceError::CacheMiss)?;
-        let mut gate = self.gate.lock().await;
-        if self.mode.reads_cache() {
-            if let Some(evidence) = load_cached(path.clone(), query.to_owned()).await? {
-                return Ok(evidence);
-            }
+        if !mode.requests_remote() {
+            return Err(SourceError::CacheMiss);
         }
+        let client = &self.client;
         if let Some(status) = gate.blocked_status {
             return Err(SourceError::Http(status));
         }
@@ -168,7 +175,7 @@ impl BaiduSource {
         let fetched = unix_seconds()?;
         let raw = RawResponse::parse(&bytes)?;
         let evidence = project_response(&raw, query, fetched, LookupOrigin::Remote)?;
-        if self.mode == BaiduMode::RemoteCached {
+        if mode == BaiduMode::RemoteCached {
             let envelope = CacheEnvelope::new(query, fetched, raw);
             tokio::task::spawn_blocking(move || store_cache(&path, &envelope))
                 .await

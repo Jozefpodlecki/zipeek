@@ -21,12 +21,14 @@ pub struct Callbacks {
     pub add_tile: Callback<usize>,
     pub remove_tile: Callback<usize>,
     pub reorder_tile: Callback<(usize, usize)>,
+    pub move_to_end: Callback<usize>,
 }
 
 pub fn callbacks(controller: &TranslationController) -> Callbacks {
     let add = controller.session.clone();
     let remove = controller.session.clone();
     let reorder = controller.session.clone();
+    let end = controller.session.clone();
 
     Callbacks {
         generate: generate(controller.clone()),
@@ -38,6 +40,7 @@ pub fn callbacks(controller: &TranslationController) -> Callbacks {
         remove_tile: Callback::from(move |index| {
             remove.dispatch(SessionAction::MoveTile(TileMove::Remove(index)))
         }),
+        move_to_end: Callback::from(move |tile| end.dispatch(SessionAction::MoveTile(TileMove::End(tile)))),
         reorder_tile: Callback::from(move |(from, to)| {
             reorder.dispatch(SessionAction::MoveTile(TileMove::Before {
                 tile: from,

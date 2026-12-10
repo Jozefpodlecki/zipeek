@@ -1,13 +1,13 @@
 use super::{ServiceAvailability, ServiceOperation, probe};
 use std::rc::Rc;
 use yew::prelude::*;
-use zipeek_services::process::ServiceStatus;
+use zipeek_services::process::{ServiceFailure, ServiceFailureKind, ServiceStatus};
 
 #[derive(Clone)]
 pub struct MonitorState {
     pub status: Option<ServiceStatus>,
     pub availability: ServiceAvailability,
-    pub error: Option<String>,
+    pub error: Option<ServiceFailure>,
     pub busy: bool,
     pub operation: Option<ServiceOperation>,
     pub refresh_epoch: u64,
@@ -30,7 +30,7 @@ pub enum MonitorAction {
     Deactivate,
     Refresh,
     Checking,
-    NativeStatus(Result<ServiceStatus, String>),
+    NativeStatus(u64, Result<ServiceStatus, String>),
     BrowserStatus(Result<(), probe::ProbeError>),
     BeginManagement(ServiceOperation),
     FinishManagement(Result<ServiceStatus, String>),
@@ -48,26 +48,26 @@ impl Reducible for MonitorState {
             }
             MonitorAction::Refresh => {
                 next.availability = ServiceAvailability::Checking;
-                next.error = None;
                 next.refresh_epoch = next.refresh_epoch.wrapping_add(1);
             }
             MonitorAction::Checking => {
                 next.availability = ServiceAvailability::Checking;
-                next.error = None;
             }
-            MonitorAction::NativeStatus(result) => match result {
+            MonitorAction::NativeStatus(epoch, _) if next.busy || epoch != next.refresh_epoch => {}
+            MonitorAction::NativeStatus(_, result) => match result {
                 Ok(status) => {
                     next.availability = if status.healthy {
                         ServiceAvailability::Available
                     } else {
                         ServiceAvailability::Unavailable
                     };
+                    if status.failure.is_some() {
+                        next.error = None;
+                    }
                     next.status = Some(status);
-                    next.error = None;
                 }
                 Err(message) => {
-                    next.availability = ServiceAvailability::Failed(message.clone());
-                    next.error = Some(message);
+                    next.availability = ServiceAvailability::Failed(message);
                 }
             },
             MonitorAction::BrowserStatus(result) => {
@@ -83,16 +83,31 @@ impl Reducible for MonitorState {
                 next.busy = true;
                 next.operation = Some(operation);
                 next.error = None;
+                next.refresh_epoch = next.refresh_epoch.wrapping_add(1);
             }
             MonitorAction::FinishManagement(result) => {
+                let operation = next.operation.take();
                 next.busy = false;
-                next.operation = None;
                 match result {
                     Ok(status) => {
+                        next.availability = if status.healthy {
+                            ServiceAvailability::Available
+                        } else {
+                            ServiceAvailability::Unavailable
+                        };
                         next.status = Some(status);
                         next.error = None;
                     }
-                    Err(message) => next.error = Some(message),
+                    Err(details) => {
+                        next.error = Some(ServiceFailure {
+                            kind: if operation == Some(ServiceOperation::Stopping) {
+                                ServiceFailureKind::Stop
+                            } else {
+                                ServiceFailureKind::Start
+                            },
+                            details,
+                        });
+                    }
                 }
                 next.refresh_epoch = next.refresh_epoch.wrapping_add(1);
             }

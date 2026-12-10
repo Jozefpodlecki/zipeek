@@ -3,6 +3,12 @@ use std::collections::HashSet;
 use super::config::Config;
 use super::layout::{Layout, Point, Random};
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AnimationVariant {
+    Fade,
+    Sequential { interval: f64 },
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Glyph {
     pub slot: usize,
@@ -14,6 +20,7 @@ pub struct Glyph {
     pub delay: f64,
     pub opacity: f64,
     pub drift: f64,
+    pub animation: AnimationVariant,
     pub character: String,
 }
 
@@ -76,27 +83,39 @@ impl Scene {
         let duration = self
             .random
             .between(self.config.duration.0, self.config.duration.1);
-        let size = self.random.between(self.config.size.0, self.config.size.1);
+        let count = character.chars().count();
+        let max_size = self.config.size_limit(count);
+        let size = self.random.between(self.config.size.0.min(max_size), max_size);
+        let animation = if count > 1 && self.random.index(2) == Some(1) {
+            AnimationVariant::Sequential {
+                interval: self.random.between(0.2, 0.6),
+            }
+        } else {
+            AnimationVariant::Fade
+        };
+        let distance = self.random.between(8.0, Config::MAX_DRIFT);
+        let drift = if self.random.index(2) == Some(0) {
+            -distance
+        } else {
+            distance
+        };
         Glyph {
             slot,
             revision: self.revision,
             region,
             point,
-            size: if character.chars().count() > 1 {
-                size.min(22.0)
-            } else {
-                size
-            },
+            size,
             duration,
             delay: if initial {
-                -self.random.between(0.0, duration)
+                0.2 + slot as f64 * 0.45 + self.random.between(0.0, 0.2)
             } else {
-                self.random.between(0.15, 1.4)
+                self.random.between(0.5, 2.5)
             },
             opacity: self
                 .random
                 .between(self.config.opacity.0, self.config.opacity.1),
-            drift: self.random.between(5.0, 12.0),
+            drift,
+            animation,
             character,
         }
     }

@@ -23,11 +23,37 @@ mod snapshot_tests {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DatabaseStorageInfo {
+    pub path: String,
+    pub exists: bool,
+    pub size_bytes: Option<u64>,
+    pub wal_size_bytes: Option<u64>,
+    pub writable: bool,
+    pub modified_unix_seconds: Option<u64>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct DictionaryDownload {
+    pub url: String,
+    pub filename: String,
+    pub size_bytes: u64,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct NativeFtsExtension {
+    pub path: String,
+    pub version: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct DatabaseInfo {
     pub engine: String,
     pub native_engine: String,
     pub storage_compatibility: String,
     pub row_count: u32,
+    pub download: Option<DictionaryDownload>,
+    pub native_fts: Option<NativeFtsExtension>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]

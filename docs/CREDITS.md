@@ -47,7 +47,7 @@ This is a project-level inventory, not an exhaustive dependency bill of material
 
 - [AreaCity-JsSpider-StatsGov](https://github.com/xiangyuecn/AreaCity-JsSpider-StatsGov), dataset revision `2025.251231.260403`: Province Quest map bundle. Upstream references include AreaCity, National Geographical Names Database, Tencent Maps and Amap. Redistribution rights remain unresolved; local development only pending review.
 - Shared course and practice artwork: `crates/zipeek-web/static/courses/` and `crates/zipeek-web/static/practice/`. Provenance and any adaptation or generation rights still require review before public distribution.
-- Other retained generator inputs, including relationships and the idiom JSON, are not assigned a licence merely because they appear in the source tree. Verify their provenance and actual import/distribution status before redistribution.
+- Other retained generator inputs, including relationships and the idiom JSON, are not assigned a licence merely because they appear in the source tree. The idiom JSON strongly matches [jaaack-wang/Chinese-fixed-phrases-idioms](https://github.com/jaaack-wang/Chinese-fixed-phrases-idioms), sourced from cy.5156edu.com; exact revision and redistribution rights are unverified. Both inputs remain private pending provenance and rights review. See [dictionary sources](dictionary-data/schema/sources.md).
 
 ## Learning and design inspirations
 

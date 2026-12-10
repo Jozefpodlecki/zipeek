@@ -3,7 +3,7 @@ use crate::{
     tauri::{Command, commands},
 };
 
-pub use crate::tauri::commands::ServiceStatus;
+pub use crate::tauri::commands::{ServiceFailure, ServiceFailureKind, ServiceStatus};
 
 #[derive(Clone)]
 pub struct ProcessService(pub(crate) AppServices);

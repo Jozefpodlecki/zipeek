@@ -1,3 +1,113 @@
+# R818 WIP: independent service deployment and dictionary bootstrap
+
+Archive: `zipeek-R818-WIP-service-deploy-dictionary-bootstrap-20261210-100148.zip`.
+
+Baseline: `zipeek-R818-WIP-desktop-release-matrix-20261210-012326.zip`. Limited-toolchain source session; approved implementation work. No dependency or lockfile changes, no canonical compiler metadata or source snapshot identity changes, no personal-data or generated dictionary modifications. The generator manifest changes only the two HSK notice locations; new candidate artifacts must be generated and approved before the existing exact INPUTS.toml validation will pass.
+
+## Implemented
+
+- Replaced the separate CC-CEDICT, Kaikki, HSK and Unicode cargo-make tasks with one `dictionary prepare` invocation. It runs HSK, Unicode, Hanzi Writer, CJK Decomposition, CC-CEDICT and Kaikki sequentially; `--required-only` omits Kaikki and is used by db-compile/setup-all. `--reference-only` prepares HSK, Unicode, Hanzi Writer and CJK Decomposition for CI with an approved dictionary. Focused CLI commands remain for diagnostic/recovery operations. No automatic acquisition of the unlicensed idiom input; historic CC-CEDICT checksum and no-replacement protections remain.
+- Moved the original three HSK files byte-for-byte into `crates/zipeek-db-gen/data/hsk-complete/`. Updated acquisition destination, ignore/attribute rules, generator notices and source provenance. The shared SourceSnapshot relative input path resolves canonical HSK snapshot 5 without changing serialized filename/ordinal identity. Compiler/refinement and generator source reads use it. Generated artifact notices remain flat and unchanged in name. Check for obsolete root HSK copies after unpack; do not stage them or delete before comparing verified bytes. No compatibility fallback to the old path.
+- Removed `.github/scripts/install-dictionary.ps1`; `zipeek-cli db-install-approved --run-id ... --manifest-sha256 ...` uses authenticated GitHub CLI to retrieve the explicitly selected dictionary-candidate artifact, verifies the supplied manifest hash, and calls the existing validated Rust installer without rewriting latest.json. CI/Pages/desktop workflows now invoke this Rust entry point. Approved artifact producer and repository variables are still outstanding.
+- Added `deploy-services.yml`: manual independent service choice (AI/image/speech), version and protected source tag, resolved to one commit; native Windows/Linux x64 matrix on persistent trusted CUDA runners. Build only selected service in release mode with an external per-target/per-service Cargo target cache. The CLI `service-package` creates common tar.gz executable candidates for both platforms with project notices, manifest, source commit, executable hash and archive checksum. CUDA/runtime shared libraries, eSpeak, models, dependency notices, protocol compatibility and signing are not bundled/validated. A hosted approval-environment job checks both package hashes and creates a draft in an explicitly configured independent distribution repository; it refuses the source repository. No service release URL, runner, token or repository configuration was invented. No automatic publication or native download manager implemented.
+- Normal CI excludes the three standalone CUDA service package roots; protocol/mock consumer dependencies remain. Existing standalone service validation is deferred to dedicated CUDA-enabled verification, not claimed passed. Updated local setup, CI, command and source documentation. README four badges and AGENTS unchanged.
+
+## Actual verification and limitations
+
+Static checks: parsed Makefile TOML and checked all task dependency references; parsed all four workflow YAML documents and checked job dependencies; parsed existing Tauri configuration JSON; recomputed every generator manifest notice checksum; confirmed original HSK files match their previous bytes exactly; confirmed all Cargo manifests, Cargo.lock, rust-toolchain.toml, canonical compiler metadata, README and AGENTS match baseline byte-for-byte. Archive CRC, safe root inventory, UTF-8 names and decoded source byte equality checked after creation. No Rustfmt, compilation, tests, actual download, GitHub runner execution, native package creation, Docs regeneration or native unpack acceptance under limited-toolchain profile. New service workflow requires protected `master` and source tags, configured `service-build` and `service-release` environments, two trusted CUDA runners, `ZIPEEK_SERVICE_RELEASE_REPOSITORY` and `ZIPEEK_SERVICE_RELEASE_TOKEN`. Runtime dependency closure, licence and signing reviews, immutable service catalogue, protocol compatibility and authenticated managed installation remain future work. Old approved dictionary manifest must be regenerated and pinned again. Inherited release blockers and prior evidence below are retained, not superseded by source-only edits.
+
+## Changed file inventory
+
+Modified source paths (excluding this handoff): 27. Added paths: 6. Removed paths: 4 (including three HSK files moved to the new folder).
+
+### Modified
+
+- `.gitattributes`
+- `.github/workflows/ci.yml`
+- `.github/workflows/deploy-desktop.yml`
+- `.github/workflows/deploy-gh.yml`
+- `.gitignore`
+- `Makefile.toml`
+- `crates/zipeek-cli/src/cli/command.rs`
+- `crates/zipeek-cli/src/database/install.rs`
+- `crates/zipeek-cli/src/database/mod.rs`
+- `crates/zipeek-cli/src/desktop/mod.rs`
+- `crates/zipeek-cli/src/resources/dictionary.rs`
+- `crates/zipeek-data-compiler/src/lookup/index.rs`
+- `crates/zipeek-data-compiler/src/sources.rs`
+- `crates/zipeek-data-protocol/src/model.rs`
+- `crates/zipeek-db-gen/data/ATTRIBUTION.md`
+- `crates/zipeek-db-gen/data/MANIFEST.toml`
+- `crates/zipeek-db-gen/src/lexical/ingestion.rs`
+- `crates/zipeek-db-gen/src/lexical/supplementary.rs`
+- `docs/architecture/modules/tauri-managed-services.md`
+- `docs/build-deployment/ci.md`
+- `docs/build-deployment/commands.md`
+- `docs/build-deployment/linux-desktop.md`
+- `docs/build-deployment/release-naming.md`
+- `docs/dictionary-data/schema/lexical-protocol.md`
+- `docs/dictionary-data/schema/sources.md`
+- `docs/getting-started/local-development.md`
+- `docs/project-management/current.md`
+
+### Added
+
+- `.github/workflows/deploy-services.yml`
+- `crates/zipeek-cli/src/database/approved.rs`
+- `crates/zipeek-cli/src/desktop/service_package.rs`
+- `crates/zipeek-db-gen/data/hsk-complete/HSK-LICENSE.txt`
+- `crates/zipeek-db-gen/data/hsk-complete/HSK-SOURCE-README.txt`
+- `crates/zipeek-db-gen/data/hsk-complete/hsk-complete-a66fd30.json`
+
+### Removed
+
+- `.github/scripts/install-dictionary.ps1`
+- `crates/zipeek-db-gen/data/HSK-LICENSE.txt`
+- `crates/zipeek-db-gen/data/HSK-SOURCE-README.txt`
+- `crates/zipeek-db-gen/data/hsk-complete-a66fd30.json`
+
+## Inherited handoff
+
+# R818 WIP: dictionary acquisition and desktop release matrix
+
+Archive: `zipeek-R818-WIP-desktop-release-matrix-20261210-012326.zip`.
+
+Baseline: `zipeek-R818-WIP-linux-setup-dictionary-inputs-20261210-011031.zip`. Limited-toolchain source session; approved implementation batch. No dependency version, compiler metadata, generator manifest, schema or personal-data changes.
+
+## Implemented
+
+- HSK acquisition uses the existing filtered bare Git cache, pinned commit, selected blob IDs, exact sizes and SHA-256 for JSON/README/LICENSE; existing 1 MiB blob-reader limit retained for other consumers, HSK uses a bounded explicit limit. Unicode 17.0.0 acquisition uses the official URLs, exact existing size/hash and no-replacement publication. Individual Git exclusions and aggregate `prepare-dictionary-sources`; CC-CEDICT and optional Kaikki remain as previously implemented. Private supplied bytes retained in source handoff. Idiom upstream remains a strong match, not a confirmed licensed pinned blob; no automatic idiom fetch or public redistribution.
+- `release-cli-build` first in local onboarding. Setup and acquisition tasks use target-specific prebuilt release CLI; no dependency upgrades. Vendor fallback DuckDB notice now resolves from `vendor-src`; existing static native licence notice is retained for desktop distributions.
+- Removed mandatory Tauri externalBin and Linux-only host override; `desktop-dev`/`desktop-build` stage dictionary and native runtime only; explicit `desktop-dev-with-services` builds optimised service binaries. Native registry accepts host-resolved app-local-data service root and resolves debug host's sibling release path, retaining absolute overrides and all existing health/ownership/containment logic. Production path is manually provisioned only; authenticated executable package download, compatibility validation and release hosting are not implemented.
+- Renamed Pages workflow to `deploy-gh.yml`, updated CI call and README deployment badge. Added manual `deploy-desktop.yml` Windows x64 NSIS and Ubuntu 24.04 x64 deb/AppImage matrix with host-only builds. Both must succeed before creating a draft release on an existing tag. No actual GitHub release was created. Signing/updater latest.json and package acceptance remain outstanding. CI/Pages/desktop use an explicitly selected approved dictionary candidate Actions artifact and manifest digest; existing CLI validates and installs it. Candidate producer and remote repository variables/environment protection are not configured. Full existing workspace validation still includes inference and raw-input fixtures; those need provisioning/toolchain decisions. This is not an accepted release pipeline.
+- Updated owning build, source provenance, native services and current-state documentation, preserving four root README badges and AGENTS.
+
+## Static verification and outstanding gates
+
+Parsed Makefile TOML (all task dependencies resolve), all three workflow YAML files, and all remaining Tauri config JSON; verified no externalBin remains. Recomputed HSK and Unicode data and notice hashes against existing compiler/generator pins. Compared all Cargo manifests, Cargo.lock, Rust toolchain file, compiler metadata, generator manifest and AGENTS bytes with baseline. Source archive CRC and entry inventory checked after packaging. No Rustfmt, Cargo compilation, tests, live downloads, GitHub runner execution, native installer validation, Docs generation or native unpack acceptance performed under this source-only scope. Prior developer-reported WSL successful launch and identical dictionary SHA-256 apply to baseline, not this checkpoint. Preserve all inherited unresolved acceptance below. Before public push, review tracked files and remove acquired inputs from Git index only (do not delete local files), confirm idiom rights, provision exact historical CC-CEDICT, and configure the approved candidate workflow and release metadata/signing.
+
+## Inherited handoff
+
+# R818 WIP: Linux setup and dictionary input acquisition
+
+Archive: `zipeek-R818-WIP-linux-setup-dictionary-inputs-20261210-011031.zip`.
+
+Baseline: developer-supplied `zipeek-source-0.1.0-20261210-005134.zip` (3,005 source files). Execution profile: limited-toolchain source session. No dependency upgrades, new tests, data changes, AI Tutor implementation or service distribution changes.
+
+## Implemented
+
+- Recorded the developer-reported first successful Linux/WSLg desktop launch on 10 December 2026 and reconstructed actual setup in `docs/build-deployment/linux-desktop.md`: separate Git clones and VS Code WSL, Rust 1.100.1, native Node 22/npm, exact wasm-bindgen 0.2.130, native GTK/WebKitGTK build dependencies, Bash executable-cache and Windows PATH contamination, vendor assets, target-triple native libraries/executables, private CA verification/trust/removal, and Mesa troubleshooting. Dictionary SHA-256 matched between WSL workspaces; measured workflow durations 295.08 s and 190.96 s are not a controlled benchmark. Lockfile already contains process-wrap 11.1.0. Native GUI launch is not package or complete functional acceptance.
+- Replace blanket dictionary-data ignore with explicit acquired/local/transient exclusions: CC-CEDICT, Kaikki, download staging, lexical lock, redundant extracted Unihan, unverified idiom JSON/ZIP and relationships CSV. Track approved source inputs and notices after reviewing Git status. Added byte-preserving Git attributes for Unicode and lexical identity snapshots. The supplied private source snapshots, including original CC-CEDICT and idiom data, remain in the handoff; do not publish unapproved material. Exclude the two redundant/transient files from future pack and this archive; they remain in the original upload.
+- Add `zipeek-cli dictionary cedict` and `dictionary kaikki`, exposed by `cargo make prepare-cedict` / `prepare-kaikki`. CC-CEDICT acquisition reads the existing compiler metadata SHA-256, streams a bounded ZIP from the user-specified export, extracts only the named member, checks size/CRC/hash and publishes without replacing existing data. `db-compile` invokes this preparation. A changed live export fails closed; the original exact pinned file is preserved in this source handoff. Kaikki is optional, bounded to 4 GiB, checks basic JSONL records and reports SHA-256; it does not require or modify the dictionary and does not replace an existing local extract. The postprocessed upstream download is marked deprecated. Neither download endpoint has been exercised in this source-only session.
+- Source provenance: HSK complete.json at a66fd30b9580da2c2af7eb19e4b9d8099a29c061 in jelleverheyen/hsk-vocabulary and drkameleon/complete-hsk-vocabulary. Strong idiom source match: jaaack-wang/Chinese-fixed-phrases-idioms, original Chinese filename, 30,310 scraped records from cy.5156edu.com. Exact remote idiom bytes/revision and redistribution rights unverified; preserve privately. Unicode CJKRadicals is a distinct data file, LICENSE.txt is the shared Unicode License V3, Unihan.zip includes its pinned member. Updated stale CC-CEDICT attribution date to the actual 2026-12-07 export and preserved all original bytes and checksums.
+- Corrected remaining prebuilt debug sidecar and Linux pack paths; unpack is already target-specific in the supplied baseline. Updated owning source, release, CLI command, current-state, onboarding and CI documents. No changes to Cargo manifests, Cargo.lock, README, AGENTS or generator/compiler metadata.
+
+## Verification and deferred gates
+
+Static TOML parsing, baseline comparison, all declared generator input/notice hashes, all four lexical source hashes, exact idiom ZIP member equality, exact redundant Unihan member equality, root/source inventory and ZIP integrity verified. 19 existing paths changed including this handoff; one Rust source added; two transient/redundant paths omitted from packaging (not deleted from original upload). No Cargo, Rustfmt, cargo-make, new/existing tests, live downloads, Docs generation/validation, native unpack, CI or runtime checks performed on the new source. Verify new CLI compilation and both acquisition paths using the existing toolchain, including rejection of changed CC-CEDICT and safe reuse. The default moving CC-CEDICT export is not an immutable historical mirror; unattended CI needs a trusted copy of the pinned snapshot and authorised idiom input (or an approved replacement) before publishing. Linux system trust automation, WSL/WebKitGTK functional acceptance, full inference builds, independent service release design, native package/loader and process-containment verification remain outstanding. The earlier WSL runtime evidence applies to the supplied baseline only. Review Git staging before public push, including all third-party rights and notices.
+
+## Inherited checkpoint
+
 # R818 WIP: Linux desktop foundations and WSL host development
 
 Archive: `zipeek-R818-WIP-linux-desktop-foundations-20261209-211224.zip`.

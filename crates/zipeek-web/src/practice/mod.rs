@@ -32,7 +32,8 @@ pub use zipeek_application::practice::session::PracticeSessionInventory;
 pub use session_store::{
     PracticeSessionError, PracticeSessionStore,
 };
-pub use session_ui::feedback::{ContinueExercise, ContinueExerciseKind};
+pub use session_ui::feedback::{ContinueExercise, ContinueExerciseKind, ExerciseReview, FeedbackVerdict};
+pub use session_ui::review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase};
 pub use session_ui::instruction::InstructionIcon;
 pub use session_ui::local_session::LocalPracticeSession;
 pub use session_ui::setup::PracticeSetup;

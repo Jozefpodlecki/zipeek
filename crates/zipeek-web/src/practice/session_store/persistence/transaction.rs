@@ -1,7 +1,7 @@
-use std::future::Future;
-use zipeek_browser::storage::BrowserLockService;
 use super::super::PracticeSessionError;
 use super::PracticeSessionStore;
+use std::future::Future;
+use zipeek_browser::storage::BrowserLockService;
 
 const LOCK_NAME: &str = "zipeek-practice-session-repository";
 pub(super) const GENERATION_LOCK_NAME: &str = "zipeek-practice-generation";
@@ -18,16 +18,16 @@ impl PracticeSessionStore {
         locks
             .exclusive(LOCK_NAME, move || async move {
                 store.ensure_current()?;
-                operation().await
+                let result = operation().await?;
+                store.ensure_current()?;
+                Ok(result)
             })
             .await
     }
 
     pub(super) fn ensure_current(&self) -> Result<(), PracticeSessionError> {
         if let Some(generation) = &self.generation {
-            generation
-                .ensure_current()
-                .map_err(|error| PracticeSessionError::Storage(error.to_string()))?;
+            generation.ensure_current()?;
         }
         Ok(())
     }
@@ -48,7 +48,9 @@ impl PracticeSessionStore {
         self.lock_service()?
             .exclusive(GENERATION_LOCK_NAME, move || async move {
                 store.ensure_current()?;
-                operation().await
+                let result = operation().await?;
+                store.ensure_current()?;
+                Ok(result)
             })
             .await
     }

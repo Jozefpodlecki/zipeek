@@ -6,6 +6,7 @@ use super::Result;
 
 pub(super) fn ignored(name: &str) -> bool {
     name.starts_with("duckdb_temp_")
+        || name.starts_with(".dictionary-download-")
         || matches!(
             name,
             ".git"
@@ -18,6 +19,7 @@ pub(super) fn ignored(name: &str) -> bool {
                 | "index.desktop.html"
                 | "index.web.html"
                 | "kaikki.org-dictionary-Chinese-words.jsonl"
+                | "lexical-identities.lock"
                 | ".unpack-backups"
                 | "__pycache__"
                 | ".venv"
@@ -41,7 +43,8 @@ fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {
 pub(super) use crate::cli::STATIC_ROOT;
 
 pub(super) fn protected_generated_asset(relative: &Path) -> bool {
-    if relative == Path::new("crates/zipeek-web/index.web.html")
+    if relative == Path::new("crates/zipeek-db-gen/data/unicode/17.0.0/Unihan_IRGSources.txt")
+        || relative == Path::new("crates/zipeek-web/index.web.html")
         || relative == Path::new("crates/zipeek-web/index.desktop.html")
     {
         return true;

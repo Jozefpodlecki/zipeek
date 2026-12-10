@@ -1,5 +1,5 @@
 use super::connections::{
-    NativeConnections, checkpoint_personal, commit_history, dictionary_path,
+    NativeConnections, checkpoint_personal, commit_history, dictionary_candidate, dictionary_path,
     export_learning_snapshot, extract_storage_version, open_dictionary_connection,
     open_personal_connection, personal_connection, validate_dictionary_schema,
 };
@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::fs::File;
 use tokio::sync::{mpsc, oneshot};
-use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::native::Parameters;
 use zipeek_db::native::learning::NativeLearningRepository;
@@ -39,6 +39,8 @@ pub enum Request {
     ),
     Checkpoint(oneshot::Sender<Result<(), String>>),
     Open(oneshot::Sender<Result<DatabaseInfo, DatabaseError>>),
+    DictionaryStorageInfo(oneshot::Sender<Result<DatabaseStorageInfo, String>>),
+    DictionaryStorageReveal(oneshot::Sender<Result<(), String>>),
     #[cfg(debug_assertions)]
     RebuildFts(oneshot::Sender<Result<(), String>>),
     Query(
@@ -85,8 +87,25 @@ pub fn worker(
         staged_extension,
     } = paths;
     let mut connections: Option<NativeConnections> = None;
+    let mut active_dictionary_path = None;
+    let mut native_fts = None;
     while let Some(request) = rx.blocking_recv() {
         match request {
+            Request::DictionaryStorageInfo(reply) => {
+                let path = active_dictionary_path.clone().unwrap_or_else(|| {
+                    dictionary_candidate(resource.as_deref(), &staged_dictionary)
+                });
+                let result = super::storage::inspect(&path, cfg!(debug_assertions))
+                    .map_err(|error| error.to_string());
+                let _ = reply.send(result);
+            }
+            Request::DictionaryStorageReveal(reply) => {
+                let path = active_dictionary_path.clone().unwrap_or_else(|| {
+                    dictionary_candidate(resource.as_deref(), &staged_dictionary)
+                });
+                let result = super::storage::reveal(&path).map_err(|error| error.to_string());
+                let _ = reply.send(result);
+            }
             #[cfg(debug_assertions)]
             Request::Refinement(request, reply) => {
                 let result = connections
@@ -117,7 +136,9 @@ pub fn worker(
                         connections = None;
                     }
                     if connections.is_none() {
+                        active_dictionary_path = None;
                         let path = dictionary_path(resource.as_deref(), &staged_dictionary)?;
+                        active_dictionary_path = Some(path.clone());
                         let extension_path = extension
                             .as_deref()
                             .filter(|path| path.is_file())
@@ -125,7 +146,7 @@ pub fn worker(
                                 (cfg!(debug_assertions) && staged_extension.is_file())
                                     .then_some(staged_extension.as_path())
                             });
-                        let dictionary = open_dictionary_connection(
+                        let (dictionary, extension_info) = open_dictionary_connection(
                             &path,
                             cfg!(debug_assertions),
                             extension_path,
@@ -141,6 +162,7 @@ pub fn worker(
                             dictionary,
                             personal,
                         });
+                        native_fts = Some(extension_info);
                     }
                     let dictionary = &connections
                         .as_ref()
@@ -172,6 +194,8 @@ pub fn worker(
                         engine: metadata.engine,
                         storage_compatibility: storage_version.to_owned(),
                         row_count: metadata.row_count,
+                        download: None,
+                        native_fts: native_fts.clone(),
                     })
                 })();
                 let _ = reply.send(result);
@@ -317,6 +341,9 @@ pub fn worker(
             }
             Request::ResetPersonal(reply) => {
                 let result = reset::reset_personal_database(&mut connections, personal.as_deref());
+                if connections.is_none() {
+                    active_dictionary_path = None;
+                }
                 let _ = reply.send(result);
             }
             Request::EraseHistory(reply) => {

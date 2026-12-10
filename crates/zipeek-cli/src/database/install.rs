@@ -134,9 +134,12 @@ pub fn install_dictionary_files(
 }
 
 pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
-    let work = root.join(crate::cli::DATABASE_WORKFLOW_ROOT);
     let candidate = CandidateDirectory::latest(root)?;
-    let candidate = candidate.path();
+    install_candidate(root, candidate.path(), require_enrichment)
+}
+
+pub fn install_candidate(root: &Path, candidate: &Path, require_enrichment: bool) -> Result<()> {
+    let work = root.join(crate::cli::DATABASE_WORKFLOW_ROOT);
     let ValidatedBundle {
         report,
         database,

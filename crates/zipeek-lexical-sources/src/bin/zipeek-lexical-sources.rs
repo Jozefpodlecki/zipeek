@@ -58,4 +58,4 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-const USAGE: &str = "Usage: zipeek-lexical-sources index|status <Kaikki JSONL> <cache dir>\n       zipeek-lexical-sources lookup <Kaikki JSONL> <cache dir> <headword>\n       zipeek-lexical-sources baidu <cache dir> <headword> (permission flags required)";
+const USAGE: &str = "Usage: zipeek-lexical-sources index|status <Kaikki JSONL> <cache dir>\n       zipeek-lexical-sources lookup <Kaikki JSONL> <cache dir> <headword>\n       zipeek-lexical-sources baidu <cache dir> <headword>";

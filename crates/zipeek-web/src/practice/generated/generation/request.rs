@@ -13,6 +13,7 @@ use crate::platform::ai::AiRuntime;
 use crate::practice::PracticeRepository;
 use crate::settings::PreferencesService;
 
+#[derive(Clone, Copy)]
 pub struct GenerationRequest<'a> {
     pub exercise_id: &'a str,
     pub vocabulary: &'a HashMap<String, String>,
@@ -27,6 +28,7 @@ pub struct GenerationRequest<'a> {
     pub phrase_options: PhraseOptions,
 }
 
+#[derive(Clone, Copy)]
 pub struct GenerationServices<'a> {
     pub practice: &'a PracticeRepository,
     pub courses: &'a MaterialRepository,

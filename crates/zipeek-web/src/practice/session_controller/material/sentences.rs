@@ -1,9 +1,8 @@
 use zipeek_application::practice::SentenceSnapshot;
-use zipeek_ai_protocol::saved_sentence_exercises::prepare_translation;
+use zipeek_application::practice::session::prepare_launch_sentences;
 use zipeek_db::sentence_bank::{SentenceBankQuery, SentenceBankResponse};
 use zipeek_exercises::material::SentenceSource;
-use zipeek_exercises::practice_draft::{PracticeDraft, TranslationDirection};
-use zipeek_exercises::translation::TranslationDirection as ExerciseTranslationDirection;
+use zipeek_exercises::practice_draft::PracticeDraft;
 use zipeek_services::database::DatabaseService;
 
 use super::super::SessionLaunchError;
@@ -29,33 +28,5 @@ pub(super) async fn resolve(
             "Unexpected database response".to_owned(),
         ));
     };
-    let snapshot =
-        SentenceSnapshot::new(records).map_err(SessionLaunchError::SentenceMaterial)?;
-    if draft.has_exercise("sentence-translation") {
-        let directions = match draft.translation.direction {
-            TranslationDirection::ChineseToEnglish => {
-                &[ExerciseTranslationDirection::ChineseToEnglish][..]
-            }
-            TranslationDirection::EnglishToChinese => {
-                &[ExerciseTranslationDirection::EnglishToChinese][..]
-            }
-            TranslationDirection::Mixed => &[
-                ExerciseTranslationDirection::ChineseToEnglish,
-                ExerciseTranslationDirection::EnglishToChinese,
-            ][..],
-        };
-        for direction in directions {
-            let eligible = snapshot.records().iter().any(|record| {
-                record.material().is_ok_and(|material| {
-                    prepare_translation(material.content(), *direction).is_ok()
-                })
-            });
-            if !eligible {
-                return Err(SessionLaunchError::SentenceMaterial(
-                    "No saved sentence fits the selected translation direction and word-bank limits".to_owned(),
-                ));
-            }
-        }
-    }
-    Ok(Some(snapshot))
+    Ok(Some(prepare_launch_sentences(records, draft)?))
 }

@@ -1,3 +1,4 @@
+mod approved;
 mod candidate;
 mod compress;
 mod generate;
@@ -6,6 +7,7 @@ mod manifest;
 mod preload;
 
 use crate::error::Result;
+pub use approved::install_approved;
 pub use compress::compress_latest;
 pub use generate::{check, generate};
 pub use install::install;

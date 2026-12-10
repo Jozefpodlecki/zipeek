@@ -1,3 +1,4 @@
+use thirtyfour::By;
 use std::collections::BTreeSet;
 use zipeek_e2e::learner::TranslationPage;
 use zipeek_e2e::page_objects::WebDriverActions;
@@ -31,7 +32,11 @@ async fn translation_from_visible_tiles(context: ScenarioContext) -> HarnessResu
     {
         page.select_tile(tile).await?;
     }
+    let slot = context.driver.query_single("[data-exercise-review-slot]").await?;
+    let height = slot.rect().await?.height;
     e2e_ensure_eq!(page.check().await?, "correct");
+    let reviewed = context.driver.query_single("[data-exercise-review-slot]").await?;
+    e2e_ensure!((reviewed.rect().await?.height - height).abs() < 1.0);
     page.continue_after_feedback().await?;
     page.wait_for_practice_progress(2).await?;
     context.open_route("/browse").await?;
@@ -55,6 +60,8 @@ async fn malformed_response_is_recoverable(context: ScenarioContext) -> HarnessR
         .query_single("[data-practice-generation-error]")
         .await?;
     e2e_ensure!(!alert.text().await?.is_empty());
+    let history = context.driver.query_single("[data-generation-retry-history]").await?;
+    e2e_ensure!(history.find_all(By::Css("li")).await?.len() == 2);
     e2e_ensure!(
         context
             .driver

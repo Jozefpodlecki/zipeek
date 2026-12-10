@@ -1,9 +1,7 @@
 * text=auto eol=lf
 
-/crates/zipeek-db-gen/data/hsk-complete-a66fd30.json -text
+/crates/zipeek-db-gen/data/hsk-complete/** -text
 /crates/zipeek-db-gen/data/cedict_ts.u8 -text
-/crates/zipeek-db-gen/data/HSK-LICENSE.txt -text
-/crates/zipeek-db-gen/data/HSK-SOURCE-README.txt -text
 /crates/zipeek-db-gen/data/CC-BY-SA-4.0.txt -text
 /crates/zipeek-db-gen/data/chinese_proverbs.csv -text
 /crates/zipeek-db-gen/data/PROVERBS-NOTICE.md -text
@@ -23,3 +21,8 @@ crates/zipeek-web/static/hanzi-*.duckdb.gz filter=lfs diff=lfs merge=lfs -text
 /crates/zipeek-db-gen/data/hanzi-writer-source/ARPHICPL.TXT -text
 /crates/zipeek-db-gen/data/materials/** -text
 /crates/zipeek-db-gen/data/world/** -text
+
+# Preserve original Unicode and idiom snapshot bytes across checkouts.
+/crates/zipeek-db-gen/data/unicode/** -text
+/crates/zipeek-db-gen/data/chinese_idioms_and_sayings.json -text
+/crates/zipeek-db-gen/data/lexical-identities.json -text

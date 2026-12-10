@@ -62,7 +62,7 @@ pub struct TextFieldProps {
 #[function_component(TextField)]
 pub fn text_field(props: &TextFieldProps) -> Html {
     props.data.apply(html! {
-        <input type={props.kind.native_type()} class={classes!(props.style.class(), props.class.clone())} value={props.value.clone()}
+        <input type={props.kind.native_type()} class={classes!("text-field", props.style.class(), props.class.clone())} value={props.value.clone()}
             oninput={props.on_input.clone()} id={props.id.clone()} aria-label={props.label.clone()}
             aria-describedby={props.described_by.clone()} aria-invalid={props.invalid.clone()}
             maxlength={props.maxlength.clone()} placeholder={props.placeholder.clone()}

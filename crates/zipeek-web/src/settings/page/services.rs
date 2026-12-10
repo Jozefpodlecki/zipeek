@@ -28,7 +28,6 @@ pub fn desktop_services_settings() -> Html {
                     <Icon data={IconData::LUCIDE_SERVER} width="20px" height="20px" />
                     <h2 id="desktop-services-heading" class={Typography::Subheading.class()}>{"Services"}</h2>
                 </div>
-                <p class="w-full text-sm text-muted">{"Manage local processes and check external inference endpoints."}</p>
             </header>
             <h3 class="px-1 text-xs font-semibold text-muted">{"Managed services"}</h3>
             <div class="space-y-3" data-managed-service-list="">

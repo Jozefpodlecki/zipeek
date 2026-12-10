@@ -5,7 +5,7 @@ use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDri
 const NATIVE_FIXTURE: &str = r#"
 const status = {phase:'idle',current:'0.1.0',version:null,notes:null,received:0,total:null,error:null,failure_stage:null,failure_kind:null,http_status:null,server_origin:null,ready:false};
 const model = {id:'fixture-model',name:'Fixture model',slot:'ai',source:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',license:'Apache 2.0',license_url:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',hardware:'Fixture only',selected:false,status:{phase:'missing',received:0,total:1024,error:null}};
-window.maintenanceFixture = {checks:0,downloads:0,installs:0,modelStarts:0,status,model};
+window.maintenanceFixture = {checks:0,downloads:0,installs:0,modelStarts:0,serviceStarts:0,serviceFailure:null,status,model};
 window.__TAURI__ = {
  event:{listen:async()=>()=>{}},
  core:{isTauri:()=>true,invoke:async(command,args)=>{
@@ -13,7 +13,15 @@ window.__TAURI__ = {
   if(command==='shutdown_status') return 'idle';
   if(command==='database_open') return {engine:'v2.0.0',native_engine:'v2.0.0',storage_compatibility:'v2.0.0',row_count:1};
   if(command==='database_query'||command==='history_rows'||command==='learning_query') return [];
-  if(command==='service_status') return {service:args.service,label:args.service,phase:'stopped',running:false,healthy:false,owned:false,pid:null,message:'Stopped'};
+  if(command==='service_status') {
+   const failure = args.service==='speech' ? fixture.serviceFailure : null;
+   return {service:args.service,label:args.service,phase:failure?'failed':'stopped',running:false,healthy:false,owned:false,pid:null,modelPath:null,message:failure?'Fixture startup failure':'Stopped',failure};
+  }
+  if(command==='start_service') {
+   fixture.serviceStarts++;
+   fixture.serviceFailure={kind:'start',details:'Fixture startup failure\nRecent service output: fixture diagnostic'};
+   throw {kind:'process_failure',details:fixture.serviceFailure.details};
+  }
   if(command==='update_status') return structuredClone(status);
   if(command==='model_overview') return {packs:[structuredClone(model)],selections:model.selected?{ai:model.name}:{},ai_resolution:model.selected?{state:"detected",path:"C:/models/fixture.gguf",origin:"managed"}:{state:"missing"}};
   if(command==='update_check'){fixture.checks++;Object.assign(status,{phase:'available',version:'0.2.0',notes:'Fixture release'});return;}
@@ -168,6 +176,27 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     ctx.checkpoint("native-update-later-preserves-page").await?;
     Ok(())
+}
+
+async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.add_init_script(NATIVE_FIXTURE).await?;
+    ctx.driver.refresh().await?;
+    ctx.open_route("/settings?section=services").await?;
+    let driver = &ctx.driver;
+    driver.query_single("[data-service-start='speech']:not([disabled])").await?.click().await?;
+    driver.query(By::Css("[data-component='app-toast']")).with_text("Speech: failed to start").first().await?;
+    driver.query(By::Css("[data-service-error='speech']")).with_text("Fixture startup failure").first().await?;
+    driver.query_single("[data-service-health='speech']:not([disabled])").await?.click().await?;
+    driver.query(By::Css("[data-native-service='speech'] [role='status']")).with_text("Failed to start").first().await?;
+    driver.query(By::Css("[data-service-error='speech']")).with_text("Fixture startup failure").first().await?;
+    driver.query_single("[data-native-service='speech'] details summary").await?.click().await?;
+    driver.query(By::Css("[data-native-service='speech'] pre")).with_text("fixture diagnostic").first().await?;
+    driver.query_single("[data-settings-tab-button='ai']").await?.click().await?;
+    driver.query_single("[data-settings-tab-button='services']").await?.click().await?;
+    driver.query(By::Css("[data-service-error='speech']")).with_text("Fixture startup failure").first().await?;
+    let starts: u64 = driver.execute("return maintenanceFixture.serviceStarts", vec![]).await?.convert()?;
+    zipeek_e2e::e2e_ensure_eq!(starts, 1);
+    ctx.checkpoint("native-service-start-failure-persisted").await
 }
 
 async fn open_export_query(ctx: &ScenarioContext) -> HarnessResult<()> {
@@ -401,6 +430,7 @@ fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
     vec![
         zipeek_e2e::ScenarioCase::new("maintenance_browser_absent", no_native_controls),
         zipeek_e2e::ScenarioCase::new("maintenance_native_controls", native_controls),
+        zipeek_e2e::ScenarioCase::new("native_service_start_failure", native_service_start_failure),
         zipeek_e2e::ScenarioCase::new("browser_export_notifications", browser_export_notifications),
         zipeek_e2e::ScenarioCase::new("native_exports_and_health", native_exports_and_health),
     ]

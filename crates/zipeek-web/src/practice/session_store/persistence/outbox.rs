@@ -1,3 +1,4 @@
+use futures::{FutureExt, future::LocalBoxFuture};
 use zipeek_application::notifications::Notifications;
 use zipeek_application::practice::session::{
     CompletionDisposition, PracticeSession, discard_with_history, finalize_history,
@@ -16,17 +17,8 @@ impl PracticeSessionStore {
         database: DatabaseService,
         notifications: &Notifications,
     ) -> Result<CompletionDisposition, PracticeSessionError> {
-        let store = self.clone();
-        let id = id.to_owned();
-        let repository = LearningHistoryRepository::new(database);
-        let notifications = notifications.clone();
-        self.locked(move || async move {
-            let mut saved = store.load(&id)?;
-            submit_incremental(
-                &mut saved,
-                &SubmissionPort::new(&store, &repository, &notifications),
-            )
-            .await
+        self.with_submission(id, database, notifications, |saved, port| {
+            submit_incremental(saved, port).boxed_local()
         })
         .await
     }
@@ -37,18 +29,11 @@ impl PracticeSessionStore {
         database: DatabaseService,
         notifications: &Notifications,
     ) -> Result<(), PracticeSessionError> {
-        let store = self.clone();
-        let expected = expected.clone();
-        let repository = LearningHistoryRepository::new(database);
-        let notifications = notifications.clone();
-        self.locked(move || async move {
-            let mut saved = store.load(expected.id.as_str())?;
-            discard_with_history(
-                &mut saved,
-                &expected,
-                &SubmissionPort::new(&store, &repository, &notifications),
-            )
-            .await
+        self.with_submission(expected.id.as_str(), database, notifications, {
+            let expected = expected.clone();
+            move |saved, port| {
+                async move { discard_with_history(saved, &expected, port).await }.boxed_local()
+            }
         })
         .await
     }
@@ -59,18 +44,38 @@ impl PracticeSessionStore {
         database: DatabaseService,
         notifications: &Notifications,
     ) -> Result<CompletionDisposition, PracticeSessionError> {
+        self.with_submission(expected.id.as_str(), database, notifications, {
+            let expected = expected.clone();
+            move |saved, port| {
+                async move { finalize_history(saved, &expected, port).await }.boxed_local()
+            }
+        })
+        .await
+    }
+
+    async fn with_submission<T, F>(
+        &self,
+        id: &str,
+        database: DatabaseService,
+        notifications: &Notifications,
+        operation: F,
+    ) -> Result<T, PracticeSessionError>
+    where
+        T: 'static,
+        F: for<'a> FnOnce(
+                &'a mut PracticeSession,
+                &'a SubmissionPort<'a>,
+            ) -> LocalBoxFuture<'a, Result<T, PracticeSessionError>>
+            + 'static,
+    {
         let store = self.clone();
-        let expected = expected.clone();
+        let id = id.to_owned();
         let repository = LearningHistoryRepository::new(database);
         let notifications = notifications.clone();
         self.locked(move || async move {
-            let mut saved = store.load(expected.id.as_str())?;
-            finalize_history(
-                &mut saved,
-                &expected,
-                &SubmissionPort::new(&store, &repository, &notifications),
-            )
-            .await
+            let mut saved = store.load(&id)?;
+            let port = SubmissionPort::new(&store, &repository, &notifications);
+            operation(&mut saved, &port).await
         })
         .await
     }

@@ -24,7 +24,7 @@ fn failure(message: impl Into<String>) -> LexicalImportError {
 }
 
 fn checked_source(root: &Path, snapshot: &SourceSnapshot) -> Result<Vec<u8>, LexicalImportError> {
-    let path = root.join(&snapshot.filename);
+    let path = root.join(snapshot.input_relative_path());
     let bytes = fs::read(&path).map_err(|source| LexicalImportError::Read { path, source })?;
     if sha256_hex(&bytes) != snapshot.sha256 {
         return Err(failure(format!(

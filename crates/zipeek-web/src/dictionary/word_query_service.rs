@@ -143,6 +143,10 @@ impl WordQueryService {
         self.repository().browse_search(query).await
     }
 
+    pub async fn english_recording_spellings(&self, text: &str) -> Result<BTreeSet<String>, DbError> {
+        self.repository().english_recording_spellings(text).await
+    }
+
     pub async fn suggest_words(&self, query: &str, limit: u32) -> Result<Vec<Word>, DbError> {
         self.repository().suggest_words(query, limit).await
     }

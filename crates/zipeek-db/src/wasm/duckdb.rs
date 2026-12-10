@@ -24,6 +24,7 @@ pub struct DuckDbInfo {
     pub native_engine: String,
     pub storage_compatibility: String,
     pub row_count: u32,
+    pub download: crate::contracts::DictionaryDownload,
 }
 
 #[derive(Debug, Deserialize)]
@@ -161,6 +162,7 @@ impl DuckDb {
             row_count: metadata.row_count,
             native_engine: dictionary.native_engine,
             storage_compatibility: dictionary.storage_compatibility,
+            download: dictionary.download,
         };
         Ok(Self {
             session: Rc::new(Handle(session)),

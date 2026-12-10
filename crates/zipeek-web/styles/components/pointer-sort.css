@@ -1,0 +1,13 @@
+[data-pointer-sort] [data-sort-item]:not(:disabled) {
+    touch-action: none;
+    user-select: none;
+    cursor: var(--theme-cursor-grab, grab);
+}
+
+[data-pointer-sort][data-pointer-sort-active] [data-sort-item]:not(:disabled) {
+    cursor: var(--theme-cursor-grabbing, grabbing);
+}
+
+[data-pointer-sort-source] {
+    opacity: 0.28;
+}
