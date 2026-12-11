@@ -1,3 +1,5 @@
+mod acoustic;
+pub use acoustic::{AcousticComparison, ReferenceMeasurement};
 mod browser;
 mod local;
 mod pronunciation;
@@ -145,6 +147,13 @@ impl fmt::Debug for SpeechService {
 }
 
 impl SpeechService {
+    pub async fn maintain_tts_cache(&self, action: zipeek_browser::local_speech::CacheAction) -> Result<zipeek_browser::local_speech::CacheStatus, String> {
+        zipeek_browser::local_speech::maintain_tts_cache(action).await.map_err(|error| {
+            let detail = error.as_string().unwrap_or_else(|| format!("{error:?}"));
+            format!("Local speech cache unavailable or busy: {detail}")
+        })
+    }
+
     pub fn new(
         window: Window,
         clock: PerformanceClock,
@@ -209,17 +218,7 @@ impl SpeechService {
         self.preferences
             .read_checked()
             .map_err(SpeechError::Preferences)?;
-        let local = if local_speech::allowed() {
-            match local_speech::service_capabilities().await {
-                Ok(capabilities) => capabilities.synthesis,
-                Err(error) => {
-                    log::debug!("Local TTS availability check failed: {error:?}");
-                    false
-                }
-            }
-        } else {
-            false
-        };
+        let local = self.local.synthesis_ready().await;
         SpeechOperation::Waveform
             .select(
                 SpeechProvider::Local,

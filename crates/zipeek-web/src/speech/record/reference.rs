@@ -14,9 +14,52 @@ use crate::dictionary::use_word_query_service;
 use crate::dictionary::{ReadingGlyph, aligned_syllables, resolve_text_readings};
 
 pub struct RecordReference {
-    pub waveform: UseStateHandle<Vec<f32>>,
-    pub status: UseStateHandle<ReferenceStatus>,
-    pub glyphs: UseStateHandle<Vec<ReadingGlyph>>,
+    pub waveform: Vec<f32>,
+    pub status: ReferenceStatus,
+    pub glyphs: Vec<ReadingGlyph>,
+}
+
+#[derive(Clone, Default)]
+enum ReferenceAudio {
+    #[default]
+    Idle,
+    Loading,
+    PlaybackOnly,
+    Ready(Vec<f32>),
+    Failed,
+}
+
+#[derive(Clone, Default)]
+struct ReferenceView {
+    audio: ReferenceAudio,
+    glyphs: Vec<ReadingGlyph>,
+}
+
+enum ReferenceAction {
+    Reset(bool),
+    Readings(Vec<ReadingGlyph>),
+    Audio(ReferenceAudio),
+}
+
+impl Reducible for ReferenceView {
+    type Action = ReferenceAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            ReferenceAction::Reset(loading) => {
+                next.audio = if loading {
+                    ReferenceAudio::Loading
+                } else {
+                    ReferenceAudio::Idle
+                };
+                next.glyphs.clear();
+            }
+            ReferenceAction::Readings(glyphs) => next.glyphs = glyphs,
+            ReferenceAction::Audio(audio) => next.audio = audio,
+        }
+        Rc::new(next)
+    }
 }
 
 #[hook]
@@ -27,15 +70,11 @@ pub fn use_record_reference(
 ) -> RecordReference {
     let words = use_word_query_service();
     let speech = use_speech_service();
-    let reference_waveform = use_state(Vec::<f32>::new);
-    let reference_status = use_state(|| ReferenceStatus::Idle);
-    let reading_glyphs = use_state(Vec::<ReadingGlyph>::new);
+    let view = use_reducer(ReferenceView::default);
     {
         let words = words.clone();
         let audio = audio.clone();
-        let reference_waveform = reference_waveform.clone();
-        let reference_status = reference_status.clone();
-        let reading_glyphs = reading_glyphs.clone();
+        let view = view.clone();
         let key = state.target().map(str::to_owned);
         let mode = state.mode;
         let word_numeric = if state.mode == TargetMode::Vocabulary {
@@ -47,16 +86,19 @@ pub fn use_record_reference(
             None
         };
         use_effect_with(
-            (key, word_numeric, retry, mode),
-            move |(key, word_numeric, _retry, mode)| {
+            (
+                words.clone(),
+                speech.clone(),
+                key,
+                word_numeric,
+                retry,
+                mode,
+            ),
+            move |(words, speech, key, word_numeric, _retry, mode)| {
+                let words = words.clone();
+                let speech = speech.clone();
                 audio.borrow_mut().clear_reference();
-                reference_waveform.set(Vec::new());
-                reading_glyphs.set(Vec::new());
-                reference_status.set(if key.is_some() {
-                    ReferenceStatus::Loading
-                } else {
-                    ReferenceStatus::Idle
-                });
+                view.dispatch(ReferenceAction::Reset(key.is_some()));
                 let pending = Rc::new(Cell::new(true));
                 let current = pending.clone();
                 let timer = key.as_ref().map(|text| {
@@ -64,9 +106,7 @@ pub fn use_record_reference(
                     let word_numeric = word_numeric.clone();
                     let words = words.clone();
                     let audio = audio.clone();
-                    let reference_waveform = reference_waveform.clone();
-                    let reference_status = reference_status.clone();
-                    let reading_glyphs = reading_glyphs.clone();
+                    let view = view.clone();
                     let pending = pending.clone();
                     Timeout::new(
                         if *mode == TargetMode::Vocabulary {
@@ -75,6 +115,7 @@ pub fn use_record_reference(
                             600
                         },
                         move || {
+                            let reading_view = view.clone();
                             let reading_text = text.clone();
                             let reading_pending = pending.clone();
                             spawn_local(async move {
@@ -83,31 +124,30 @@ pub fn use_record_reference(
                                         words.text_reading_candidates(&reading_text).await.ok()?;
                                     let mut resolved =
                                         resolve_text_readings(&reading_text, &candidates);
-                                    if let Some(numeric) = word_numeric.as_deref() {
-                                        if let Some(syllables) =
+                                    if let Some(numeric) = word_numeric.as_deref()
+                                        && let Some(syllables) =
                                             aligned_syllables(&reading_text, numeric)
-                                        {
-                                            for (glyph, pinyin) in
-                                                resolved.iter_mut().zip(syllables)
-                                            {
-                                                glyph.pinyin = Some(pinyin);
-                                            }
+                                    {
+                                        for (glyph, pinyin) in resolved.iter_mut().zip(syllables) {
+                                            glyph.pinyin = Some(pinyin);
                                         }
                                     }
                                     Some(resolved)
                                 }
                                 .await;
-                                if reading_pending.get() {
-                                    if let Some(readings) = resolved {
-                                        reading_glyphs.set(readings);
-                                    }
+                                if reading_pending.get()
+                                    && let Some(readings) = resolved
+                                {
+                                    reading_view.dispatch(ReferenceAction::Readings(readings));
                                 }
                             });
                             spawn_local(async move {
                                 if let Err(error) = speech.require_waveform().await {
                                     log::warn!("Reference speech unavailable: {error}");
                                     if pending.get() {
-                                        reference_status.set(ReferenceStatus::PlaybackOnly);
+                                        view.dispatch(ReferenceAction::Audio(
+                                            ReferenceAudio::PlaybackOnly,
+                                        ));
                                     }
                                     return;
                                 }
@@ -118,14 +158,18 @@ pub fn use_record_reference(
                                     local_speech::prepare_record_reference_audio(&text).await;
                                 match result {
                                     Ok(prepared) if pending.get() => {
-                                        reference_waveform.set(prepared.peaks.clone());
+                                        let peaks = prepared.peaks.clone();
                                         audio.borrow_mut().store_reference(prepared);
-                                        reference_status.set(ReferenceStatus::Ready);
+                                        view.dispatch(ReferenceAction::Audio(
+                                            ReferenceAudio::Ready(peaks),
+                                        ));
                                     }
                                     Ok(prepared) => local_speech::dispose_matching_audio(&prepared),
                                     Err(error) if pending.get() => {
                                         error_1(&error);
-                                        reference_status.set(ReferenceStatus::Failed);
+                                        view.dispatch(ReferenceAction::Audio(
+                                            ReferenceAudio::Failed,
+                                        ));
                                     }
                                     Err(_) => {}
                                 }
@@ -136,13 +180,21 @@ pub fn use_record_reference(
                 move || {
                     current.set(false);
                     drop(timer);
+                    audio.borrow_mut().clear_reference();
                 }
             },
         );
     }
+    let (status, waveform) = match &view.audio {
+        ReferenceAudio::Idle => (ReferenceStatus::Idle, Vec::new()),
+        ReferenceAudio::Loading => (ReferenceStatus::Loading, Vec::new()),
+        ReferenceAudio::PlaybackOnly => (ReferenceStatus::PlaybackOnly, Vec::new()),
+        ReferenceAudio::Ready(peaks) => (ReferenceStatus::Ready, peaks.clone()),
+        ReferenceAudio::Failed => (ReferenceStatus::Failed, Vec::new()),
+    };
     RecordReference {
-        waveform: reference_waveform,
-        status: reference_status,
-        glyphs: reading_glyphs,
+        waveform,
+        status,
+        glyphs: view.glyphs.clone(),
     }
 }

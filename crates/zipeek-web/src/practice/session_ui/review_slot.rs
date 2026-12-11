@@ -58,10 +58,10 @@ pub fn exercise_review_slot(props: &ExerciseReviewSlotProps) -> Html {
     };
     html! {
         <div class="h-56 min-w-0 sm:h-52" data-exercise-review-slot="" data-review-phase={props.phase.key()}>
-            if props.phase == ReviewPhase::Reviewed {
-                <div class="h-full min-h-0 overflow-y-auto">{for props.children.iter()}</div>
-            } else {
-                <section class="flex h-full min-h-0 flex-col gap-2 rounded-xl border border-line bg-raised/50 p-4" aria-busy={busy.to_string()}>
+            <section class="flex h-full min-h-0 flex-col gap-2 rounded-xl border border-line bg-raised/50 p-4" aria-busy={busy.to_string()}>
+                if props.phase == ReviewPhase::Reviewed {
+                    {for props.children.iter()}
+                } else {
                     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto" data-exercise-review-body="">
                         if let Some(notice) = &props.notice {
                             {notice.clone()}
@@ -80,8 +80,8 @@ pub fn exercise_review_slot(props: &ExerciseReviewSlotProps) -> Html {
                         }
                     </div>
                     <div class="flex shrink-0 items-center justify-end gap-3" data-exercise-review-actions="">{props.actions.clone()}</div>
-                </section>
-            }
+                }
+            </section>
         </div>
     }
 }

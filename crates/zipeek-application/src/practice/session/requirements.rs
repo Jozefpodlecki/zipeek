@@ -10,6 +10,7 @@ use super::{PracticeSession, SessionPreparationError};
 pub struct SessionRequirements {
     pub text_ai: bool,
     pub waveform: bool,
+    pub quiz_images: bool,
 }
 
 impl SessionRequirements {
@@ -17,6 +18,7 @@ impl SessionRequirements {
         Self {
             text_ai: plan.requires_text_ai(),
             waveform: needs_waveform(draft.active_formats()),
+            quiz_images: draft.active_formats().into_iter().any(ExerciseVariant::needs_image),
         }
     }
 
@@ -32,6 +34,9 @@ impl SessionRequirements {
                             .iter()
                             .filter_map(|format| ExerciseVariant::from_seed_token(format)),
                     ),
+                    ExerciseConfiguration::MultipleChoice(options) => needs_waveform(
+                        options.formats.iter().filter_map(|format| ExerciseVariant::from_seed_token(format)),
+                    ),
                     _ => false,
                 });
         let mut text_ai = false;
@@ -40,6 +45,10 @@ impl SessionRequirements {
                 .map_err(|_| SessionPreparationError::UnsupportedSession)?;
             text_ai |= plan.requires_text_ai();
         }
-        Ok(Self { text_ai, waveform })
+        let quiz_images = saved.exercise_configurations.values().any(|config| match config {
+            ExerciseConfiguration::MultipleChoice(options) => options.formats.iter().filter_map(|token| ExerciseVariant::from_seed_token(token)).any(ExerciseVariant::needs_image),
+            _ => false,
+        });
+        Ok(Self { text_ai, waveform, quiz_images })
     }
 }

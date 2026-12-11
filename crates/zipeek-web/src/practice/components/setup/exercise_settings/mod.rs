@@ -6,6 +6,7 @@ mod hunt;
 mod image;
 mod listening;
 mod matching;
+mod selection;
 mod narrative;
 mod phrase;
 mod transformation;
@@ -81,7 +82,10 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         "image" if flow.draft.has_exercise("image-vocabulary") => html! {
             <ImageSettings options={flow.exercise_options.image_vocabulary} on_action={on_action} />
         },
-        "matching" | "multiple-choice" => html! {
+        "multiple-choice" => html! {
+            <selection::SelectionSettings draft={flow.draft.clone()} counts={flow.exercise_options.selection_counts} on_action={on_action} />
+        },
+        "matching" => html! {
             <MatchingSettings draft={flow.draft.clone()} family={flow.navigation.active_tab}
                 pair_count={flow.exercise_options.matching_pairs}
                 show_pinyin={flow.exercise_options.matching_show_pinyin}

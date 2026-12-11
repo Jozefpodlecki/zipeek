@@ -1,16 +1,15 @@
-use super::super::utils::waveform_bar;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
-pub struct MatchingWaveformProps {
+pub struct PlaybackWaveformProps {
     pub peaks: Vec<f32>,
     pub progress: f64,
     pub duration_seconds: f64,
 }
 
-#[function_component(MatchingWaveform)]
-pub fn matching_waveform(props: &MatchingWaveformProps) -> Html {
+#[function_component(PlaybackWaveform)]
+pub fn playback_waveform(props: &PlaybackWaveformProps) -> Html {
     html! {
         <span class="flex w-full items-center justify-center gap-3" aria-hidden="true" data-audio-playback-progress={format!("{:.2}", props.progress)}>
             <Icon data={IconData::LUCIDE_PLAY} width="18" height="18" />
@@ -28,4 +27,10 @@ pub fn matching_waveform(props: &MatchingWaveformProps) -> Html {
             <span class="shrink-0 text-xs tabular-nums text-muted">{format!("{:.1}s", props.duration_seconds)}</span>
         </span>
     }
+}
+
+fn waveform_bar(peak: f32, index: usize, count: usize, progress: f64) -> (f32, bool) {
+    let height = 3.0 + peak.clamp(0.0, 1.0) * 23.0;
+    let played = count > 0 && (index as f64 + 0.5) / count as f64 <= progress;
+    (height, played)
 }

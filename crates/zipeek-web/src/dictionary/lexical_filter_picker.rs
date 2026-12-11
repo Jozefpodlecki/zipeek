@@ -219,7 +219,7 @@ pub fn lexical_filter_picker(props: &LexicalFilterPickerProps) -> Html {
                 }
             })}
             if picker.open && !props.disabled {
-                <div data-lexical-filter-panel="" class="absolute left-0 top-full z-30 mt-2 w-[min(24rem,80vw)] rounded-xl border border-line bg-canvas p-3 shadow-lg">
+                <div data-lexical-filter-panel="" class={classes!("absolute", "top-full", "z-30", "mt-2", "w-[min(24rem,80vw)]", "rounded-xl", "border", "border-line", "bg-canvas", "p-3", "shadow-lg", if props.children.is_empty() { "left-0" } else { "right-0" })}>
                     <SearchField node_ref={input} label="Search vocabulary filters" placeholder="Idioms, HSK, categories…" value={picker.query.clone()} on_input={search} on_keydown={key} class="min-h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm" data={DataAttributes::default().with("data-lexical-filter-search", "")} />
                     {match &metadata {
                         None => html! {

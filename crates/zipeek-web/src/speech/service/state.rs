@@ -1,3 +1,4 @@
+use zipeek_application::operations::RequestScope;
 use zipeek_application::speech::{Clip, PronunciationRetry, PronunciationSource};
 use std::cell::{Cell, RefCell};
 
@@ -18,6 +19,7 @@ impl PlaybackTicket {
 
 #[derive(Default)]
 pub struct SpeechState {
+    pub(super) optional_preparation: RequestScope,
     pub(super) pronunciation_retry: Cell<PronunciationRetry>,
     pub(super) source: Cell<Option<PronunciationSource>>,
     pub(super) recording_ranges: RefCell<Vec<Clip>>,

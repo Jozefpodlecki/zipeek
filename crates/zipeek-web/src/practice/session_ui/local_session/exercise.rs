@@ -14,6 +14,7 @@ pub fn render_exercise(
     prepared: &PreparedExercise,
     step: &PracticeStep,
     actions: &ExerciseActions,
+    contextual_image: Option<&str>,
 ) -> Html {
     let context = ExerciseRenderContext {
         saved,
@@ -21,6 +22,7 @@ pub fn render_exercise(
         on_outcome: &actions.on_outcome,
         on_retry: &actions.on_retry,
         on_hanzi_ready_change: &actions.on_ready_change,
+        contextual_image,
     };
     match &step.readiness {
         ExerciseReadiness::Ready => render_registered(&context, prepared),

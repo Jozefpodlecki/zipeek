@@ -1,4 +1,6 @@
 mod activity;
+mod visual;
+pub use visual::*;
 pub use activity::*;
 mod disclosure;
 mod page_header;

@@ -1,7 +1,7 @@
 use yew::prelude::*;
-use zipeek_ui::display::{Badge, DataTable, MetricCard, TableStyle};
+use zipeek_ui::display::{Badge, DataTable, MetricCard, TableStyle, PlaybackWaveform, PitchContour, PitchScale};
 use zipeek_ui::feedback::{EmptyState, LoadingState, SpinnerSize, StatusKind, StatusNotice};
-use zipeek_ui::layout::ActivityFrame;
+use zipeek_ui::layout::{ActivityFrame, ActivityVisual, VisualAsset, VisualPlacement, VisualMedia};
 use zipeek_ui::layout::{DisclosurePanel, FlowStyle, Panel, PanelStyle};
 use zipeek_ui::progress::{LinearProgress, OutcomeProgress, SegmentState};
 use zipeek_ui::typography::Typography;
@@ -34,6 +34,34 @@ pub fn presentation_examples() -> Html {
                 stimulus={html! { <p lang="zh-Hans" class="text-lg">{"你好"}</p> }}>
                 <p>{"The host supplies instructions, stimuli, answers and feedback."}</p>
             </ActivityFrame>
+            {for VisualPlacement::ALL.into_iter().map(|placement| html! {
+                <ActivityFrame embedded=true visual={Some(ActivityVisual { placement, asset: Some(VisualAsset { url: "landing/panorama.webp".into(), alt: "Landscape".into() }) })}
+                    heading={html! { <h5 class="font-medium text-ink">{placement.name()}</h5> }}
+                    stimulus={html! { <p lang="zh-Hans" class="text-lg">{"他们一起去旅行。"}</p> }}>
+                    <p>{"Full-width answer content"}</p>
+                </ActivityFrame>
+            })}
+            <ActivityFrame embedded=true visual={Some(ActivityVisual { placement: VisualPlacement::Left, asset: None })}
+                heading={html! { <h5>{"Reserved visual region"}</h5> }} stimulus={html! { <p>{"Pending visual"}</p> }} />
+            <ActivityFrame embedded=true visual={Some(ActivityVisual { placement: VisualPlacement::Backdrop, asset: None })}
+                heading={html! { <h5>{"Text-only fallback"}</h5> }} stimulus={html! { <p>{"No image available"}</p> }} />
+            <h5 class={Typography::Heading.class()}>{"Discovery visual media"}</h5>
+            <div class="relative h-36 w-full overflow-hidden rounded-xl sm:h-56">
+                <VisualMedia asset={VisualAsset { url: "landing/panorama.webp".into(), alt: "Landscape".into() }} contain=true show_loading=true />
+            </div>
+            <div class="relative h-36 w-full overflow-hidden rounded-xl sm:h-56">
+                <LoadingState label="Preparing media" size={SpinnerSize::Compact} class="absolute inset-0 grid place-items-center" />
+            </div>
+            <h5 class={Typography::Heading.class()}> {"Playback waveform (sample peaks)"} </h5>
+            <PlaybackWaveform peaks={vec![0.1, 0.5, 0.9, 0.4, 0.2, 0.8, 0.6, 0.1]} progress={0.0} duration_seconds={1.2} />
+            <PlaybackWaveform peaks={vec![0.1, 0.5, 0.9, 0.4, 0.2, 0.8, 0.6, 0.1]} progress={0.55} duration_seconds={1.2} />
+            <h5 class={Typography::Heading.class()}>{"Pitch contour (illustrative samples)"}</h5>
+            <PitchContour label="Reference" points={vec![(20, Some(160.0)), (60, Some(190.0)), (100, None), (140, Some(220.0)), (180, Some(200.0))]} duration_ms={200} time_extent_ms={280} />
+            <PitchContour label="Recording" points={vec![(20, Some(110.0)), (60, Some(125.0)), (100, Some(155.0)), (140, None), (180, Some(170.0)), (220, Some(140.0)), (260, Some(110.0))]} duration_ms={280} time_extent_ms={280} />
+            <PitchContour label="No estimate" points={vec![(20, None), (60, None)]} duration_ms={80} time_extent_ms={80} />
+            <h5 class={Typography::Heading.class()}> {"Speaker-relative pitch (illustrative samples)"} </h5>
+            <PitchContour label="Reference" scale={PitchScale::RelativeSemitones { half_range: 6 }} points={vec![(20, Some(-2.0)), (60, Some(0.0)), (100, None), (140, Some(3.0)), (180, Some(1.0))]} duration_ms={200} time_extent_ms={280} />
+            <PitchContour label="Recording" scale={PitchScale::RelativeSemitones { half_range: 6 }} points={vec![(20, Some(-3.0)), (60, Some(-1.0)), (100, Some(0.0)), (140, None), (180, Some(4.0)), (220, Some(2.0)), (260, Some(-2.0))]} duration_ms={280} time_extent_ms={280} />
             <EmptyState title="No matching items" message="An empty result is distinct from a failure." />
         </Panel>
     }

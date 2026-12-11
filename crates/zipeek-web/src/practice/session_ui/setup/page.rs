@@ -165,7 +165,7 @@ pub fn practice_setup() -> Html {
     };
     let selected_variants = draft.active_formats();
     let (image_readiness, on_retry_image) = use_image_readiness(
-        draft.has_exercise("image-vocabulary"),
+        draft.has_exercise("image-vocabulary") || selected_variants.iter().any(|variant| variant.needs_image()),
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
@@ -334,6 +334,7 @@ pub fn practice_setup() -> Html {
                     draft: (*draft).clone(),
                     variants: selected_variants.clone(),
                     matching_pairs: flow.exercise_options.matching_pairs,
+                    selection_counts: flow.exercise_options.selection_counts,
                     sentence_source_label: match &draft.sentence_source {
                         SentenceSource::PersonalSet(id) => sentence_sources.as_ref()
                             .and_then(|result| result.as_ref().ok())

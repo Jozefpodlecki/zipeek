@@ -1,6 +1,7 @@
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use super::{MatchingProps, waveform::MatchingWaveform};
+use super::MatchingProps;
+use zipeek_ui::display::PlaybackWaveform;
 use crate::dictionary::SenseBadges;
 use crate::practice::session_ui::feedback::{ContinueExercise, ContinueExerciseKind};
 use crate::practice::session_ui::local_quiz_session::tile::{
@@ -115,7 +116,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                     let audio = prepared_audio.as_ref().and_then(|value| value.as_ref().ok()).and_then(|items| items.get(index)).cloned();
                                     if let Some(audio) = audio {
                                         let progress = if *active_audio == Some(id) { *playback_progress } else { 0.0 };
-                                        html! { <MatchingWaveform peaks={audio.peaks.clone()} progress={progress} duration_seconds={audio.duration_seconds} /> }
+                                        html! { <PlaybackWaveform peaks={audio.peaks.clone()} progress={progress} duration_seconds={audio.duration_seconds} /> }
                                     } else { Html::default() }
                                 } else {
                                     let text = if reverse { question.option_for(word) } else { question.prompt_for(word) };

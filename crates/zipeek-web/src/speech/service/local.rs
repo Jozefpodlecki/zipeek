@@ -9,6 +9,15 @@ impl LocalSpeechService {
         local_speech::allowed()
     }
 
+    pub async fn synthesis_ready(&self) -> bool {
+        if !self.available() { return false; }
+        zipeek_services::monitoring::with_timeout(async {
+            local_speech::service_capabilities().await
+                .map(|capabilities| capabilities.synthesis)
+                .map_err(|error| format!("{error:?}"))
+        }).await.unwrap_or(false)
+    }
+
     pub async fn prepare(&self, text: &str) -> Result<AudioClips, JsValue> {
         AudioClips::new(vec![local_speech::synthesize_pronunciation(text).await?])
     }

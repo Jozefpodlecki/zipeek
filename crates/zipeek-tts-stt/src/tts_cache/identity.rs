@@ -23,11 +23,16 @@ impl Backend {
 pub struct CacheKey {
     digest: String,
     persistent: bool,
+    filename_stem: String,
 }
 
 impl CacheKey {
     pub fn digest(&self) -> &str {
         &self.digest
+    }
+
+    pub fn filename_stem(&self) -> &str {
+        &self.filename_stem
     }
 
     pub fn persistent(&self) -> bool {
@@ -70,11 +75,28 @@ impl BackendIdentities {
         field(&mut hash, backend.contract().as_bytes());
         field(&mut hash, identity.unwrap_or("memory-only").as_bytes());
         field(&mut hash, text.as_bytes());
+        let digest = hex(hash);
+        let prefix = readable_prefix(text);
+        let backend_label = match backend { Backend::Qwen => "qwen", Backend::Espeak => "espeak" };
+        let filename_stem = format!("tts-{prefix}_{backend_label}_{digest}");
         CacheKey {
-            digest: hex(hash),
+            digest,
+            filename_stem,
             persistent: identity.is_some(),
         }
     }
+}
+
+// Limit both filename length and the alphabet; never interpret synthesis input as a path.
+fn readable_prefix(text: &str) -> String {
+    let mut prefix = String::new();
+    for ch in text.chars().take(16) {
+        let safe = if ch.is_alphanumeric() { ch } else { '_' };
+        if prefix.len() + safe.len_utf8() > 48 { break; }
+        prefix.push(safe);
+    }
+    let trimmed = prefix.trim_matches('_');
+    if trimmed.is_empty() { "text".into() } else { trimmed.into() }
 }
 
 fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> Option<String> {
@@ -182,6 +204,17 @@ fn hex(hash: Sha256) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn readable_filenames_preserve_identity_and_are_path_safe() {
+        let ids = BackendIdentities::default();
+        let key = ids.key(Backend::Qwen, "隆重");
+        assert_eq!(key.filename_stem(), format!("tts-隆重_qwen_{}", key.digest()));
+        let unsafe_key = ids.key(Backend::Espeak, "../CON:*?\\/你好");
+        assert!(!unsafe_key.filename_stem().contains(['/', '\\', ':', '*', '?']));
+        assert!(unsafe_key.filename_stem().ends_with(unsafe_key.digest()));
+        assert!(ids.key(Backend::Qwen, &"隆".repeat(100)).filename_stem().len() <= 130);
+    }
 
     #[test]
     fn keys_separate_text_backend_and_asset_identity() {

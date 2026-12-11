@@ -86,6 +86,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     );
     let generation_epoch =
         generation_hook::use_exercise_generation(session.clone(), props.id.clone());
+    let contextual_images = super::contextual_images::use_contextual_images(&session);
     let retry_restore = {
         let restore_retry = restore_retry.clone();
         let session = session.clone();
@@ -229,11 +230,13 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             on_ready_change,
         };
         let key = view.key();
+        let contextual_image = view.saved.current_step().and_then(|step| contextual_images.ready_for(step));
         html! {
             <SessionContent
                 {key}
                 saved={view.saved}
                 prepared={view.prepared}
+                {contextual_image}
                 {actions}
                 {completion}
             />

@@ -1,7 +1,7 @@
-use zipeek_ui::input::{Combobox, OptionItem, OptionList};
-use zipeek_ui::button::{Button, IconButton};
 use crate::platform::storage::use_local_storage;
 use wasm_bindgen_futures::spawn_local;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::input::{Combobox, OptionItem, OptionList};
 
 mod state;
 
@@ -27,7 +27,8 @@ pub fn excluded_words() -> Html {
     {
         let words = words.clone();
         let state = state.clone();
-        use_effect_with(state.ids.clone(), move |ids| {
+        use_effect_with((words.clone(), state.ids.clone()), move |(words, ids)| {
+            let words = words.clone();
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
             let ids = ids.clone();
@@ -47,43 +48,53 @@ pub fn excluded_words() -> Html {
     {
         let words = words.clone();
         let state = state.clone();
-        use_effect_with(state.query.clone(), move |query| {
-            let live = Rc::new(Cell::new(true));
-            let pending = live.clone();
-            let query = query.trim().to_owned();
-            let timer = if query.is_empty() {
-                None
-            } else {
-                Some(Timeout::new(220, move || {
-                    spawn_local(async move {
-                        let result = words
-                            .suggest_words(&query, 12)
-                            .await
-                            .map_err(|error| error.to_string());
-                        if pending.get() {
-                            state.dispatch(Action::SuggestionsLoaded { query, result });
-                        }
-                    });
-                }))
-            };
-            move || {
-                live.set(false);
-                drop(timer);
-            }
-        });
+        use_effect_with(
+            (words.clone(), state.query.clone()),
+            move |(words, query)| {
+                let words = words.clone();
+                let live = Rc::new(Cell::new(true));
+                let pending = live.clone();
+                let query = query.trim().to_owned();
+                let timer = if query.is_empty() {
+                    None
+                } else {
+                    Some(Timeout::new(220, move || {
+                        spawn_local(async move {
+                            let result = words
+                                .suggest_words(&query, 12)
+                                .await
+                                .map_err(|error| error.to_string());
+                            if pending.get() {
+                                state.dispatch(Action::SuggestionsLoaded { query, result });
+                            }
+                        });
+                    }))
+                };
+                move || {
+                    live.set(false);
+                    drop(timer);
+                }
+            },
+        );
     }
 
     let save = {
         let state = state.clone();
         let storage = cap_local_storage.clone();
         Callback::from(move |(id, include): (WordId, bool)| {
-            let mut ids = state.ids.clone();
-            if include {
-                ids.insert(id);
+            let mut ids = match exclusions::read_saved_checked(&storage) {
+                Ok(ids) => ids,
+                Err(message) => {
+                    state.dispatch(Action::SaveFailed(message));
+                    return;
+                }
+            };
+            let changed = if include {
+                ids.insert(id)
             } else {
-                ids.remove(&id);
-            }
-            if ids == state.ids {
+                ids.remove(&id)
+            };
+            if !changed {
                 return;
             }
             match exclusions::write_saved(&storage, &ids) {

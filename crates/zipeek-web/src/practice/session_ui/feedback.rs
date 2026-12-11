@@ -84,7 +84,7 @@ pub(super) struct ExerciseFeedbackProps {
 pub(super) fn exercise_feedback(props: &ExerciseFeedbackProps) -> Html {
     html! {
         <section
-            class={classes!(if props.reserved { "flex h-full min-h-0 flex-col gap-2" } else { "space-y-3" }, "rounded-xl", "border", "bg-raised/50", "p-4", if props.theme_neutral { "border-line" } else { props.verdict.visual_class() })}
+            class={classes!(if props.reserved { "flex min-h-0 flex-1 flex-col gap-2" } else { "space-y-3 rounded-xl border bg-raised/50 p-4" }, (!props.reserved).then_some(if props.theme_neutral { "border-line" } else { props.verdict.visual_class() }))}
             role="status"
             aria-live="polite"
             aria-atomic="true"
@@ -92,7 +92,7 @@ pub(super) fn exercise_feedback(props: &ExerciseFeedbackProps) -> Html {
             data-practice-feedback-verdict={props.verdict.status()}
         >
             <p class="flex shrink-0 items-center gap-2 font-semibold text-ink">
-                if props.theme_neutral { <Icon data={match props.verdict { FeedbackVerdict::Correct => IconData::LUCIDE_CHECK, FeedbackVerdict::Partial => IconData::LUCIDE_MINUS, FeedbackVerdict::Incorrect => IconData::LUCIDE_X }} width="18" height="18" class="text-accent" /> }
+                if props.theme_neutral || props.reserved { <Icon data={match props.verdict { FeedbackVerdict::Correct => IconData::LUCIDE_CHECK, FeedbackVerdict::Partial => IconData::LUCIDE_MINUS, FeedbackVerdict::Incorrect => IconData::LUCIDE_X }} width="18" height="18" class={if props.theme_neutral { "text-accent" } else { match props.verdict { FeedbackVerdict::Correct => "text-practice-correct", FeedbackVerdict::Partial => "text-practice-partial", FeedbackVerdict::Incorrect => "text-practice-incorrect" } }} /> }
                 {props.verdict.label()}
             </p>
             {for props.children.iter()}
@@ -191,6 +191,8 @@ pub struct ContinueExerciseProps {
     pub disabled: bool,
     #[prop_or_default]
     pub kind: ContinueExerciseKind,
+    #[prop_or_default]
+    pub reserved: bool,
 }
 
 #[function_component(ContinueExercise)]
@@ -203,7 +205,7 @@ pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
     html! {
         <div
             class="flex shrink-0 flex-wrap items-center justify-end gap-3"
-            data-practice-actions=""
+            data-practice-actions="" data-exercise-review-actions={props.reserved.then_some("")}
         >
             <IconButton class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" title={label.clone()} label={label} on_click={props.on_continue.clone()} disabled={props.disabled} data={DataAttributes::default().with("data-practice-continue", "").with("data-exercise-kind", props.kind.key())} icon={IconData::LUCIDE_ARROW_RIGHT} width="18" height="18" />
         </div>
@@ -245,6 +247,7 @@ pub fn exercise_review(props: &ExerciseReviewProps) -> Html {
                 disabled={props.disabled}
                 label={props.label.clone()}
                 kind={props.kind}
+                reserved={props.reserved}
             />
         </ExerciseFeedback>
     }

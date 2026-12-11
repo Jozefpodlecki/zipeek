@@ -1,4 +1,10 @@
+mod acoustic;
+mod cache;
+pub use cache::{CacheAction, CacheStatus, maintain_tts_cache};
 mod browser_api;
+pub use acoustic::{analyze_recording, analyze_reference_clip};
+pub use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, PitchFrame};
+pub use zipeek_tts_stt_client::SpeechCapabilities as LocalSpeechCapabilities;
 mod error;
 mod lifecycle;
 pub mod live;
@@ -158,12 +164,6 @@ pub fn recorded_wav_waveform(wav: &[u8]) -> Vec<f32> {
     WaveformPeaks::from_samples(&pcm, 32).as_slice().to_vec()
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LocalSpeechCapabilities {
-    pub synthesis: bool,
-    pub recognition: bool,
-}
-
 pub async fn service_capabilities() -> Result<LocalSpeechCapabilities, JsValue> {
     require_available()?;
     let response = speech_environment()?
@@ -174,10 +174,7 @@ pub async fn service_capabilities() -> Result<LocalSpeechCapabilities, JsValue> 
         .await?
         .as_string()
         .unwrap_or_default();
-    Ok(LocalSpeechCapabilities {
-        synthesis: body.lines().any(|line| line == "synthesis=true"),
-        recognition: body.lines().any(|line| line == "recognition=true"),
-    })
+    LocalSpeechCapabilities::parse(&body).map_err(|error| rejected(&error.to_string()))
 }
 
 pub async fn capabilities() -> Result<String, JsValue> {
@@ -431,27 +428,23 @@ async fn send_audio(
     Ok(transcript)
 }
 
-pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
-    require_available()?;
+async fn recording_pcm(url: &str) -> Result<Vec<u8>, JsValue> {
     if !url.starts_with("blob:") {
-        return Err(rejected(
-            "Only an in-memory browser recording may be transcribed",
-        ));
+        return Err(rejected("Only an in-memory browser recording may be processed"));
     }
+    let response = speech_environment()?.http.object_url_response(url).await?;
+    let data = JsFuture::from(response.array_buffer()?).await?.dyn_into::<ArrayBuffer>()?;
+    if data.byte_length() == 0 || data.byte_length() > 8_000_000 {
+        return Err(rejected("Recording exceeds local speech size limit"));
+    }
+    decode_audio(data).await
+}
+
+pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
     let (generation, abort) = begin(OperationKind::Recording)?;
     let _operation = OperationGuard::new(generation);
-    async {
-        let response = speech_environment()?.http.object_url_response(url).await?;
-        let data = JsFuture::from(response.array_buffer()?)
-            .await?
-            .dyn_into::<ArrayBuffer>()?;
-        if data.byte_length() == 0 || data.byte_length() > 8_000_000 {
-            return Err(rejected("Recording exceeds local transcription size limit"));
-        }
-        let wav = decode_audio(data).await?;
-        send_audio(&wav, generation, &abort).await
-    }
-    .await
+    let wav = recording_pcm(url).await?;
+    send_audio(&wav, generation, &abort).await
 }
 
 pub async fn transcribe_microphone() -> Result<String, JsValue> {

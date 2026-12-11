@@ -72,7 +72,7 @@ impl PracticeSession {
                                     })
                             }
                             ("multiple-choice", ExerciseConfiguration::MultipleChoice(options)) => {
-                                options.formats.is_empty()
+                                !options.counts.valid() || options.formats.is_empty()
                                     || options.formats.iter().any(|format| {
                                         ExerciseVariant::from_seed_token(format)
                                             .is_none_or(|variant| !variant.is_mcq())
@@ -192,7 +192,7 @@ impl PracticeSession {
                                 }
                                 _ => true,
                             }),
-                        Ok(GeneratedInstance::SentenceTranslation { sentence }) => {
+                        Ok(GeneratedInstance::SentenceTranslation { sentence, .. }) => {
                             self.sentences.as_ref().is_some_and(|snapshot| {
                                 !snapshot.records().iter().any(|record| {
                                     record.hanzi == sentence.chinese

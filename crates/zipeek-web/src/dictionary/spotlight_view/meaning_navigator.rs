@@ -40,6 +40,8 @@ pub fn meaning_navigator(props: &MeaningNavigatorProps) -> Html {
         <section
             data-meaning-navigator=""
             data-component="word-meaning-navigator"
+            data-meaning-index={(selected + 1).to_string()}
+            data-meaning-count={count.to_string()}
             data-state="ready"
             class={if count > 1 {"inline-flex max-w-full flex-col items-center gap-2 rounded-xl border border-line bg-raised/50 px-2 py-1.5"} else {"inline-flex max-w-full flex-col items-center gap-2 py-1"}}
             aria-label="Word meanings"

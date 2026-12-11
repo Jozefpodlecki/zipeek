@@ -11,11 +11,15 @@ The Settings route is `#/settings` (`crates/zipeek-web/src/app/routing/mod.rs`).
 | Learning | Practice history preference/status, saved outcome inspection, grouped backup/restore and deletion, and diagnostic worker check |
 
 
+## Contextual illustration policy (R818 WIP)
+
+Settings → Exercises exposes an opt-in contextual illustration preference for generated Sentence Translation, a 0–100% eligible-round frequency (default 50%), and optional preparation of the next illustration (default on). The preference is additive and defaults to disabled for existing installations. Saved personal sentences are not sent for this feature. Only enable it when the configured image service can execute independently of language and speech resources; cross-service GPU admission is not yet implemented. Optional illustration failure does not change the exercise result. See [shared exercise foundation](shared-exercise-foundation.md) for the ownership and remaining acceptance boundaries.
+
 ## Preferences and credentials
 
 `settings/preferences/` (`crates/zipeek-web/src/settings/preferences/mod.rs`) stores a JSON document at `zipeek.preferences.v1` including `preset`, `density`, `dark`, `font`, `character_size`, `image_server_url`, `ai_url`, `ai_model`, `learning_history_enabled` and independent speech-provider preferences. The source supplies defaults for omitted fields. The saved model and endpoint are shared with both the public translator and Practice generated translation; neither question should expose another editable model/URL form. `zipeek-browser/src/ai_configuration.rs` (`crates/zipeek-browser/src/ai_configuration.rs`) keeps an optional API key in thread-local browser module memory, not in the JSON preferences. It may be lost on reload.
 
-The preferences domain separates the persisted model and defaults (`model.rs`), appearance and learning values, browser storage (`store.rs`), typed persistence errors (`error.rs`) and the application-facing service (`service.rs`). Both checked and permissive reads use the same JSON decoding path; checked reads additionally require the current installation generation. Permissive presentation reads retain their existing logged default behavior. The key, serialized fields and defaults are unchanged.
+The preferences domain separates the persisted model and defaults (`model.rs`), appearance and learning values, browser storage (`store.rs`), typed persistence errors (`error.rs`) and the application-facing service (`service.rs`). Both checked and permissive reads use the same JSON decoding path; checked reads additionally require the current installation generation. Permissive presentation reads retain their existing logged default behavior. The storage key remains unchanged; the additive contextual illustration field defaults safely when omitted.
 
 Matching Hanzi-click audio is owned exclusively by the existing per-exercise configuration, persisted in its Practice session configuration. The obsolete global setting and Practice-only settings section are removed; no migration is provided.
 

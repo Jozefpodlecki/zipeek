@@ -7,6 +7,8 @@ pub enum SpeechError {
     UnsupportedOperation,
     #[error("Speech request exceeds size limit")]
     PayloadTooLarge,
+    #[error("Speech response exceeds size limit")]
+    ResponseTooLarge,
     #[error("Speech service is unavailable: {0}")]
     Transport(String),
     #[error("Speech service responded with HTTP {0}")]

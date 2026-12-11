@@ -6,9 +6,10 @@ use futures::{
 };
 use wasm_bindgen_futures::spawn_local;
 use zipeek_browser::audio::{AudioClips, WaveformPeaks};
+use zipeek_browser::local_speech::{self, AcousticMeasurements};
 
 use zipeek_application::notifications::SpeechNotification;
-use zipeek_application::speech::{NoSpeechProvider, PronunciationPlan, PronunciationRequest, PronunciationSource, SpeechOperation};
+use zipeek_application::speech::{NoSpeechProvider, PronunciationPlan, PronunciationRequest, PronunciationRequirement, PronunciationSource, SpeechOperation};
 
 use super::{PlaybackTicket, SpeechError, SpeechEvent, SpeechMode, SpeechService};
 use zipeek_application::speech::{Clip, RecordingAsset};
@@ -25,10 +26,10 @@ impl PronunciationAudio {
     async fn prepare(
         source: PronunciationSource,
         clips: AudioClips,
-        presentation: PronunciationPresentation,
+        presentation: PronunciationRequirement,
         recording_ranges: Vec<Clip>,
     ) -> Self {
-        let waveform = if presentation == PronunciationPresentation::Waveform {
+        let waveform = if presentation.prepares_waveform() {
             match clips.waveform().await {
                 Ok(peaks) => Some(peaks),
                 Err(error) => {
@@ -70,18 +71,36 @@ impl PreparedPronunciation {
         }
     }
 
+    pub(super) fn matches_target(&self, target: &PronunciationRequest) -> bool {
+        self.request.as_ref() == target
+    }
+
+    pub(super) fn is_continuous_reference(&self) -> bool {
+        matches!(&self.payload, PronunciationPayload::Audio(audio) if audio.clips.iter().count() == 1)
+    }
+
+    /// Analyze only a real, continuous audio-backed reference. Browser voice
+    /// playback and separate syllable clips do not supply such a reference.
+    pub(super) async fn acoustic_measurements(&self) -> Result<Option<AcousticMeasurements>, SpeechError> {
+        let PronunciationPayload::Audio(audio) = &self.payload else {
+            return Ok(None);
+        };
+        let mut clips = audio.clips.iter();
+        let Some(clip) = clips.next() else {
+            return Ok(None);
+        };
+        if clips.next().is_some() {
+            return Ok(None);
+        }
+        local_speech::analyze_reference_clip(clip).await.map(Some).map_err(SpeechError::Local)
+    }
+
     pub fn waveform(&self) -> Option<&WaveformPeaks> {
         match &self.payload {
             PronunciationPayload::Audio(audio) => audio.waveform.as_ref(),
             PronunciationPayload::Native | PronunciationPayload::Silent => None,
         }
     }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PronunciationPresentation {
-    Playback,
-    Waveform,
 }
 
 struct ResolvedPronunciation {
@@ -136,13 +155,13 @@ impl SpeechService {
         &self,
         request: Rc<PronunciationRequest>,
         mut plan: PronunciationPlan,
-        presentation: PronunciationPresentation,
+        presentation: PronunciationRequirement,
     ) -> Result<ResolvedPronunciation, SpeechError> {
-        let mut failure = SpeechError::NoProvider(NoSpeechProvider(SpeechOperation::Playback));
+        let mut failure = SpeechError::NoProvider(NoSpeechProvider(presentation.operation()));
         while let Some(source) = plan.take_first() {
             let result = match source {
                 PronunciationSource::Browser => {
-                    if self.browser.available(request.language()) {
+                    if presentation.accepts_browser() && self.browser.available(request.language()) {
                         return Ok(ResolvedPronunciation {
                             prepared: PreparedPronunciation {
                                 request,
@@ -158,20 +177,22 @@ impl SpeechService {
                     .prepare(request.text(), request.reading())
                     .await
                     .map_err(SpeechError::RecordedPlayback),
-                PronunciationSource::Local => self
-                    .local
-                    .prepare(request.text())
-                    .await
-                    .map(|clips| Some((clips, Vec::new())))
-                    .map_err(SpeechError::Local),
+                PronunciationSource::Local => {
+                    if !self.local.synthesis_ready().await { continue; }
+                    self.local.prepare(request.text()).await
+                        .map(|clips| Some((clips, Vec::new())))
+                        .map_err(SpeechError::Local)
+                },
             };
             match result {
                 Ok(Some((clips, ranges))) => {
+                    if presentation == PronunciationRequirement::ContinuousReference && clips.iter().count() != 1 {
+                        continue;
+                    }
+                    let clip_count = clips.iter().count();
                     let audio = PronunciationAudio::prepare(source, clips, presentation, ranges).await;
-                    if source == PronunciationSource::Local {
-                        let mut retry = self.state.pronunciation_retry.get();
-                        retry.local_succeeded();
-                        self.state.pronunciation_retry.set(retry);
+                    if !presentation.accepts_audio(clip_count, audio.waveform.is_some()) {
+                        continue;
                     }
                     return Ok(ResolvedPronunciation {
                         prepared: PreparedPronunciation {
@@ -206,9 +227,38 @@ impl SpeechService {
             });
         }
         let plan = self.pronunciation_plan(&request)?;
-        self.resolve_pronunciation(request, plan, PronunciationPresentation::Waveform)
+        self.resolve_pronunciation(request, plan, PronunciationRequirement::PreferWaveform)
             .await
             .map(|result| result.prepared)
+    }
+
+    pub(super) async fn prepare_continuous_reference(&self, target: &PronunciationRequest) -> Result<PreparedPronunciation, SpeechError> {
+        let plan = self.pronunciation_plan(target)?;
+        self.resolve_pronunciation(Rc::new(target.clone()), plan, PronunciationRequirement::ContinuousReference)
+            .await.map(|result| result.prepared)
+    }
+
+    pub async fn prepare_waveform_mandarin(
+        &self, text: &str, reading: Option<&str>,
+    ) -> Result<PreparedPronunciation, SpeechError> {
+        let request = Rc::new(PronunciationRequest::new(text, "zh-CN", reading).ok_or(SpeechError::InvalidText)?);
+        if self.mode == SpeechMode::Silent {
+            return Ok(PreparedPronunciation { request, payload: PronunciationPayload::Silent });
+        }
+        let plan = self.pronunciation_plan(&request)?;
+        self.resolve_pronunciation(request, plan, PronunciationRequirement::Waveform)
+            .await.map(|result| result.prepared)
+    }
+
+    pub async fn prepare_optional_mandarin(
+        &self,
+        text: &str,
+        reading: Option<&str>,
+    ) -> Result<Option<PreparedPronunciation>, SpeechError> {
+        let Some(_ticket) = self.state.optional_preparation.try_begin() else {
+            return Ok(None);
+        };
+        self.prepare_waveform_mandarin(text, reading).await.map(Some)
     }
 
     pub fn speak_mandarin(&self, text: &str) -> Result<(), SpeechError> {
@@ -363,7 +413,7 @@ impl SpeechService {
         let service = self.clone();
         spawn_local(async move {
             let result = Abortable::new(
-                service.resolve_pronunciation(request, plan, PronunciationPresentation::Playback),
+                service.resolve_pronunciation(request, plan, PronunciationRequirement::Playback),
                 registration,
             )
             .await;

@@ -13,7 +13,7 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::{HskLevel, Word, WordId, WordIdError};
 
-use zipeek_services::dictionary::{Database, DbError};
+use zipeek_services::dictionary::{Database, DbError, LexicalGloss};
 
 #[derive(Debug, thiserror::Error)]
 pub enum WordLookupError {
@@ -164,6 +164,12 @@ impl WordQueryService {
 
     pub async fn entry_detail(&self, id: WordId) -> Result<Option<DictionaryEntryDetail>, DbError> {
         self.repository().entry_detail(id).await
+    }
+
+    pub async fn lexical_glosses(&self, id: WordId, criteria: &LexicalCriteria) -> Result<Vec<LexicalGloss>, DbError> {
+        self.repository()
+            .lexical_glosses(&BTreeSet::from([id.as_i32()]), &criteria.categories, &criteria.part_of_speech)
+            .await
     }
 
     pub async fn meanings(&self, id: WordId) -> Result<Vec<DictionaryMeaning>, DbError> {

@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -116,13 +117,13 @@ pub fn story_practice(props: &StoryProps) -> Html {
                         disabled={already_used || answered} {onclick}>{word}</button> }
                 })}
             </div>
+            <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(reviewed.is_some())} actions={if reviewed.is_some() { Html::default() } else { html! { <div class="flex justify-end"><ExercisePrimaryAction label="Check answers" on_activate={on_check} disabled={!completed} /></div> } } }>
             if let Some(correct) = *reviewed {
-                <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} theme_neutral=true {on_continue}>
+                <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} theme_neutral=true {on_continue}>
                     <p class={Typography::BodyMuted.class()}>{if correct { "All gaps are correct." } else { "Review the completed passage and continue." }}</p>
                 </ExerciseReview>
-            } else {
-                <div class="flex justify-end"><ExercisePrimaryAction label="Check answers" on_activate={on_check} disabled={!completed} /></div>
-            }
+                }
+            </ExerciseReviewSlot>
             </ExerciseSurface>
         </div>
     }

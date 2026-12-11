@@ -165,6 +165,8 @@ async fn generate(
                 request.seed,
                 request.translation_direction,
                 request.translation_ordinal,
+                zipeek_application::practice::wants_contextual_scene(
+                    services.preferences.read().illustrations, request.seed),
                 trace,
             )
             .await

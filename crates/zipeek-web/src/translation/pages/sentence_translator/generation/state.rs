@@ -1,8 +1,8 @@
 use super::model::{TargetVocabulary, TargetWord};
-use crate::platform::ai::SentenceComplexity;
 use crate::practice::GrammarSelection;
 use std::rc::Rc;
 use yew::prelude::*;
+use zipeek_application::practice::SentenceComplexity;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum GenerationTab {

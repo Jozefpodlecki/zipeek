@@ -150,8 +150,8 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
                 if let Some(verdict) = state.verdict() {
                     if verdict == Verdict::Incorrect && props.options.retry_incorrect {
                         <ExerciseFeedback reserved=true verdict={FeedbackVerdict::Incorrect}>
-                            <p class="flex-1 text-sm text-ink">{"Try another order"}</p>
-                            <div class="flex shrink-0 justify-end">
+                            <p class="min-h-0 flex-1 overflow-y-auto text-sm text-ink" data-exercise-review-body="">{"Try another order"}</p>
+                            <div class="flex shrink-0 justify-end" data-exercise-review-actions="">
                                 <IconButton on_click={retry} title="Try again" label="Try again" class="inline-flex size-11 items-center justify-center rounded-lg border border-line text-ink hover:bg-surface" icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
                             </div>
                         </ExerciseFeedback>

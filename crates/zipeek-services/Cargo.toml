@@ -18,7 +18,7 @@ practice = ["dictionary", "dep:zipeek-exercises"]
 simulation = ["dictionary", "materials", "dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue"]
 recorded-audio = ["dep:zipeek-application", "zipeek-application/speech", "zipeek-browser/audio", "dep:gloo", "dep:futures", "web-sys/Blob", "web-sys/Response"]
 browser-export = ["zipeek-browser/files", "web-sys/Blob"]
-image-generation = ["dep:gloo", "dep:futures"]
+image-generation = ["dep:gloo", "dep:futures", "dep:zipeek-application", "zipeek-application/operations"]
 
 learning = ["dep:zipeek-pedagogy"]
 

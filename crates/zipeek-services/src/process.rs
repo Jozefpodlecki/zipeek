@@ -5,7 +5,7 @@ use crate::{
 
 pub use crate::tauri::commands::{ServiceFailure, ServiceFailureKind, ServiceStatus};
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct ProcessService(pub(crate) AppServices);
 
 impl ProcessService {

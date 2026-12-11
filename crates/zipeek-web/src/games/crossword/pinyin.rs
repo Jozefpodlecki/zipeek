@@ -1,5 +1,5 @@
-use zipeek_ui::button::IconButton;
 use zipeek_exercises::crossword::normalize_pinyin;
+use zipeek_ui::button::IconButton;
 
 use web_sys::Document;
 
@@ -51,6 +51,7 @@ pub fn use_crossword_pinyin(
     let pinyin_input = use_state(String::new);
     let pinyin_ref = use_node_ref();
     let latest_query = use_mut_ref(String::new);
+    let focus_timer = use_mut_ref(|| None::<Timeout>);
     {
         let latest_query = latest_query.clone();
         let query = (*pinyin_input).clone();
@@ -63,9 +64,11 @@ pub fn use_crossword_pinyin(
         let pinyin_input = pinyin_input.clone();
         let pinyin_ref = pinyin_ref.clone();
         let latest_query = latest_query.clone();
+        let focus_timer = focus_timer.clone();
         let can_type = session.game.as_ref().is_some_and(|game| !game.finished());
         let document = document.clone();
         use_effect_with(can_type, move |can_type| {
+            let pending_focus = focus_timer.clone();
             let listener = if *can_type {
                 Some(EventListener::new(&document, "keydown", move |raw| {
                     let event = raw.unchecked_ref::<KeyboardEvent>();
@@ -84,17 +87,19 @@ pub fn use_crossword_pinyin(
                     };
                     pinyin_input.set(next_query);
                     let pinyin_ref = pinyin_ref.clone();
-                    Timeout::new(0, move || {
+                    *pending_focus.borrow_mut() = Some(Timeout::new(0, move || {
                         if let Some(input) = pinyin_ref.cast::<HtmlInputElement>() {
                             let _ = input.focus();
                         }
-                    })
-                    .forget();
+                    }));
                 }))
             } else {
                 None
             };
-            move || drop(listener)
+            move || {
+                drop(listener);
+                focus_timer.borrow_mut().take();
+            }
         });
     }
     let on_pinyin_input = {

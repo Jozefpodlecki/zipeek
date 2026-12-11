@@ -37,3 +37,8 @@ See [current validation](../../project-management/current.md) before claiming th
 ## Optional answer slots (R816 WIP)
 
 Tile-mode Translate Sentence can optionally display the required tile count through shared answer slots. The existing translation directions, saved-sentence preparation and AI assessment remain unchanged. Phrase Builder uses the same interaction component with a separate deterministic assessor and dictionary-only reading enrichment.
+
+
+## Generation configuration ownership
+
+Application Practice owns the existing `SentenceTarget`, `SentenceComplexity`, five-target limit and `TargetVocabulary` selection policy. Selecting a different definition of the same Hanzi replaces the existing slot; selecting that exact target again removes it. Full selections still allow replacement. Invalid or over-limit targets cannot enter the configuration. Web retains dictionary acquisition, effect/service identity, prompt generation and presentation; serialized target fields and exercise defaults are unchanged.

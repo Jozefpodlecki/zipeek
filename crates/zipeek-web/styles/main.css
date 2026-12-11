@@ -10,6 +10,7 @@
 @import "./layout.css";
 @import "./components/suggestions.css";
 @import "./components/pointer-sort.css";
+@import "./components/activity-visual.css";
 @import "./animations/ambient.css";
 @import "./animations/crossword.css";
 @import "./animations/hanzi.css";

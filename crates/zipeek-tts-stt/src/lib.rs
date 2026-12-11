@@ -5,6 +5,7 @@
 #![allow(unused)]
 #![allow(unused_imports)]
 
+pub mod acoustic_analysis;
 pub mod audio_codec;
 pub mod candle_streaming_stt;
 mod candle_stt;

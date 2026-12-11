@@ -1,3 +1,4 @@
+use thirtyfour::prelude::{By, WebElement};
 use zipeek_e2e::learner::TranslationPage;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure, e2e_ensure_eq};
@@ -5,6 +6,14 @@ use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure,
 const ASSESS: &str = "[data-sentence-bank-assess]:not([disabled])";
 const SAVE: &str = "[data-sentence-bank-save]:not([disabled])";
 const ENTRY: &str = "[data-sentence-bank-entry]";
+
+async fn saved_entry(ctx: &ScenarioContext, hanzi: &str) -> HarnessResult<WebElement> {
+    let label = ctx
+        .driver
+        .query_with_text(format!("{ENTRY} p[lang='zh-Hans']"), hanzi)
+        .await?;
+    Ok(label.find(By::XPath("..")).await?)
+}
 
 async fn create_set(ctx: &ScenarioContext, name: &str) -> HarnessResult<()> {
     ctx.driver
@@ -71,7 +80,7 @@ async fn assessed_sentences_persist_and_share_membership(
     e2e_ensure!(ctx.driver.find_all_css(SAVE).await?.is_empty());
     ctx.driver.query_single(ASSESS).await?.click().await?;
     ctx.driver.query_single(SAVE).await?.click().await?;
-    let original = ctx.driver.query_with_text(ENTRY, "我去学校。").await?;
+    let original = saved_entry(&ctx, "我去学校。").await?;
     let id = original
         .attr("data-sentence-bank-entry")
         .await?
@@ -83,7 +92,7 @@ async fn assessed_sentences_persist_and_share_membership(
         .query_single("[data-sentence-bank-existing]")
         .await?;
     ctx.driver.query_single(SAVE).await?.click().await?;
-    let shared = ctx.driver.query_with_text(ENTRY, "我去学校。").await?;
+    let shared = saved_entry(&ctx, "我去学校。").await?;
     e2e_ensure_eq!(
         shared.attr("data-sentence-bank-entry").await?.as_deref(),
         Some(id.as_str())
@@ -107,7 +116,7 @@ async fn assessed_sentences_persist_and_share_membership(
                 "[data-sentence-bank-set-name='{name}'][aria-pressed='true']"
             ))
             .await?;
-        let saved = ctx.driver.query_with_text(ENTRY, "我去学校。").await?;
+        let saved = saved_entry(&ctx, "我去学校。").await?;
         e2e_ensure_eq!(
             saved.attr("data-sentence-bank-entry").await?.as_deref(),
             Some(id.as_str())

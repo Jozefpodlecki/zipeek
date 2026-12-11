@@ -89,7 +89,15 @@ fn oversized_vocabulary_cannot_become_an_unreadable_quiz_option() {
 fn every_quiz_format_presents_the_approved_prompt_and_option_fields() {
     use zipeek_core::practice::ExerciseVariant;
     for format in ExerciseVariant::ALL {
-        let round = prepare_for_format(&words(), 41, format).unwrap();
+        let mut candidates = words();
+        if format.needs_image() {
+            for (word, meaning) in candidates.iter_mut().zip(["apple", "banana", "cat", "dog", "table", "chair", "boat", "train", "hat", "book"]) {
+                word.meaning = meaning.into();
+                word.sense_id = Some(1);
+                word.parts_of_speech = vec!["noun".into()];
+            }
+        }
+        let round = prepare_for_format(&candidates, 41, format).unwrap();
         let answer = round.answer();
         let prompt = round.prompt_for(answer);
         let option = round.option_for(answer);
@@ -102,6 +110,23 @@ fn every_quiz_format_presents_the_approved_prompt_and_option_fields() {
             ExerciseVariant::MultipleChoiceHanziMeaning => (&answer.hanzi, &answer.meaning),
             ExerciseVariant::MultipleChoiceMeaningHanzi => (&answer.meaning, &answer.hanzi),
             ExerciseVariant::MultipleChoiceMeaningPinyin => (&answer.meaning, &answer.pinyin),
+            ExerciseVariant::MultipleChoiceHanziPinyin => (&answer.hanzi, &answer.pinyin),
+            ExerciseVariant::MultipleChoicePinyinHanzi => (&answer.pinyin, &answer.hanzi),
+            ExerciseVariant::MultipleChoiceAudioHanzi => (&answer.hanzi, &answer.hanzi),
+            ExerciseVariant::MultipleChoiceAudioMeaning => (&answer.hanzi, &answer.meaning),
+            ExerciseVariant::MultipleChoiceAudioPinyin => (&answer.hanzi, &answer.pinyin),
+            ExerciseVariant::MultipleChoiceHanziAudio => (&answer.hanzi, &answer.hanzi),
+            ExerciseVariant::MultipleChoiceMeaningAudio => (&answer.meaning, &answer.hanzi),
+            ExerciseVariant::MultipleChoicePinyinAudio => (&answer.pinyin, &answer.hanzi),
+            ExerciseVariant::MultipleChoicePinyinMeaning => (&answer.pinyin, &answer.meaning),
+            ExerciseVariant::MultipleChoiceHanziImage => (&answer.hanzi, &answer.meaning),
+            ExerciseVariant::MultipleChoiceMeaningImage => (&answer.meaning, &answer.meaning),
+            ExerciseVariant::MultipleChoicePinyinImage => (&answer.pinyin, &answer.meaning),
+            ExerciseVariant::MultipleChoiceAudioImage => (&answer.hanzi, &answer.meaning),
+            ExerciseVariant::MultipleChoiceImageHanzi => (&answer.meaning, &answer.hanzi),
+            ExerciseVariant::MultipleChoiceImageMeaning => (&answer.meaning, &answer.meaning),
+            ExerciseVariant::MultipleChoiceImagePinyin => (&answer.meaning, &answer.pinyin),
+            ExerciseVariant::MultipleChoiceImageAudio => (&answer.meaning, &answer.hanzi),
         };
         assert_eq!(prompt, expected_prompt);
         assert_eq!(option, expected_option);
@@ -161,7 +186,7 @@ fn pair_attempts_distinguish_errors_repeats_and_wrong_choices() {
 }
 
 #[test]
-fn matching_round_size_is_configurable_but_multiple_choice_is_four() {
+fn matching_and_multiple_choice_round_sizes_are_configurable() {
     for count in 2..=7 {
         let result = prepare_for_format_with_count(
             &words(),
@@ -193,10 +218,12 @@ fn matching_round_size_is_configurable_but_multiple_choice_is_four() {
             Err(QuizError::InvalidSelection)
         );
     }
-    assert_eq!(
-        prepare_for_format_with_count(&words(), 41, ExerciseVariant::MultipleChoiceHanziMeaning, 5),
-        Err(QuizError::InvalidSelection)
-    );
+    for count in 2..=6 {
+        let round = prepare_for_format_with_count(&words(), 41, ExerciseVariant::MultipleChoiceHanziMeaning, count).unwrap();
+        assert_eq!(round.words.len(), count);
+        assert_eq!(round.grade(round.answer_id), Ok(true));
+    }
+    assert_eq!(prepare_for_format_with_count(&words(), 41, ExerciseVariant::MultipleChoiceHanziMeaning, 7), Err(QuizError::InvalidSelection));
 }
 
 #[test]
@@ -269,4 +296,33 @@ fn identical_surname_glosses_cannot_be_distinguished_by_a_badge() {
         prepare(&candidates, 17),
         Err(QuizError::InsufficientDistinctWords)
     );
+}
+
+#[test]
+fn audio_option_selection_does_not_commit_before_confirmation() {
+    let initial = QuizInteraction::default();
+    let pending = initial.transition(QuizInteractionAction::PreviewChoice(7));
+    assert_eq!(pending.selected(), None);
+    assert_eq!(pending.pending_choice(), Some(7));
+    let confirmed = pending.transition(QuizInteractionAction::ConfirmChoice);
+    assert_eq!(confirmed.selected(), Some(7));
+    assert_eq!(confirmed.transition(QuizInteractionAction::PreviewChoice(8)).selected(), Some(7));
+}
+
+#[test]
+fn required_media_respects_direction_and_visual_senses() {
+    let mut candidates = words()[..4].to_vec();
+    for (word, meaning) in candidates.iter_mut().zip(["apple", "dog", "chair", "boat"]) {
+        word.meaning = meaning.into();
+        word.sense_id = Some(1);
+        word.parts_of_speech = vec!["noun".into()];
+    }
+    let image_to_audio = prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceImageAudio, 3).unwrap();
+    assert_eq!(image_to_audio.image_words().len(), 1);
+    assert_eq!(image_to_audio.audio_words().len(), 3);
+    let audio_to_image = prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceAudioImage, 2).unwrap();
+    assert_eq!(audio_to_image.image_words().len(), 2);
+    assert_eq!(audio_to_image.audio_words().len(), 1);
+    candidates[0].sense_id = None;
+    assert!(prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceHanziImage, 4).is_err());
 }

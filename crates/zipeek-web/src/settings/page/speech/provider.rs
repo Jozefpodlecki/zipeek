@@ -16,14 +16,16 @@ fn provider_card(
 ) -> Html {
     let style = classes!(
         "flex",
-        "min-h-24",
-        "flex-col",
+        "min-h-10",
+        "flex-row",
+        "flex-wrap",
         "items-center",
         "justify-center",
         "gap-2",
-        "rounded-xl",
+        "rounded-lg",
         "border",
-        "p-3",
+        "px-3",
+        "py-2",
         "text-sm",
         "font-medium",
         "focus-visible:outline-2",
@@ -36,7 +38,7 @@ fn provider_card(
     );
     html! {
         <Segment selected={selected} on_select={onclick} class={style} data={DataAttributes::default().with("data-speech-preference", kind).with("data-speech-provider", key)}>
-            <Icon data={icon} width="28px" height="28px" />
+            <Icon data={icon} width="18px" height="18px" />
             {label}
         </Segment>
     }
@@ -79,8 +81,9 @@ pub fn speech_provider() -> Html {
         <div class="space-y-4">
             <fieldset class="space-y-2" aria-label="Pronunciation">
                 <legend class="font-semibold">{"Pronunciation"}</legend>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="flex flex-wrap gap-2">
                     {for [
+                        (TtsProvider::Automatic, "automatic", "Automatic", IconData::LUCIDE_WAND_2),
                         (TtsProvider::Browser, "browser", "Browser synthesis", IconData::LUCIDE_GLOBE),
                         (TtsProvider::Local, "local", "Local speech engine", IconData::LUCIDE_CPU),
                         (TtsProvider::Recorded, "recorded", "Recorded Mandarin audio", IconData::LUCIDE_FILE_AUDIO),
@@ -93,7 +96,7 @@ pub fn speech_provider() -> Html {
             </fieldset>
             <fieldset class="space-y-2" aria-label="Speech recognition">
                 <legend class="font-semibold">{"Speech recognition"}</legend>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="flex flex-wrap gap-2">
                     {for [
                         (SttProvider::Browser, "browser", "Browser speech recognition", IconData::LUCIDE_GLOBE),
                         (SttProvider::Local, "local", "Local transcription engine", IconData::LUCIDE_CPU),
@@ -104,7 +107,7 @@ pub fn speech_provider() -> Html {
                     })}
                 </div>
             </fieldset>
-            <p class={Typography::BodyMuted.class()}>{"Your choices are saved independently. Available alternatives are used automatically. Browser recognition may use a cloud service. Recorded and local pronunciation can supply waveforms; Matching reference audio, recording references and recorded-audio transcription still require local speech."}</p>
+            <p class={Typography::BodyMuted.class()}>{"Your choices are saved independently. Automatic prefers available local synthesis, then recorded audio, then browser playback. Explicit preferences retain their priority. Browser recognition may use a cloud service. Recorded and local pronunciation can supply waveforms; Matching reference audio, recording references and recorded-audio transcription still require local speech."}</p>
             if let Some(error) = &*failure { <p role="alert" class="text-sm">{error}</p> }
         </div>
     }

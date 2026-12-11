@@ -2,6 +2,7 @@ use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::platform::storage::use_local_storage;
 use crate::practice::use_practice_repository;
+use crate::shared::request_lifecycle::use_request_scope;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
@@ -57,12 +58,14 @@ pub fn crossword_page() -> Html {
                 mistakes: game.mistakes,
             }),
     );
-    let mounted = use_mut_ref(|| true);
+    let requests = use_request_scope();
+    let pending_timer = use_mut_ref(|| None::<Timeout>);
     {
-        let mounted = mounted.clone();
+        let pending_timer = pending_timer.clone();
         use_effect_with((), move |_| {
-            *mounted.borrow_mut() = true;
-            move || *mounted.borrow_mut() = false
+            move || {
+                pending_timer.borrow_mut().take();
+            }
         });
     }
 
@@ -113,7 +116,8 @@ pub fn crossword_page() -> Html {
         let session = session.clone();
         let workflow = workflow.clone();
         let local_storage = cap_local_storage.clone();
-        let mounted = mounted.clone();
+        let requests = requests.clone();
+        let pending_timer = pending_timer.clone();
         Callback::from(move |_| {
             if workflow.loading {
                 return;
@@ -122,6 +126,9 @@ pub fn crossword_page() -> Html {
                 workflow.dispatch(WorkflowAction::Begin);
                 return;
             }
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             let mut filters = DictionaryFilters::default();
             filters.hsk = workflow.bands.clone();
             let practice = practice.clone();
@@ -129,7 +136,7 @@ pub fn crossword_page() -> Html {
             let workflow = workflow.clone();
             let history = storage::load_rotation(&local_storage);
             workflow.dispatch(WorkflowAction::Begin);
-            let mounted = mounted.clone();
+            let pending_timer = pending_timer.clone();
             spawn_local(async move {
                 let result = async {
                     let words = practice.crossword_words_for_filters(&filters).await.map_err(|e| e.to_string())?;
@@ -145,14 +152,13 @@ pub fn crossword_page() -> Html {
                     }
                     Ok(vocabulary)
                 }.await;
-                if !*mounted.borrow() {
+                if !ticket.is_current() {
                     return;
                 }
                 match result {
                     Ok(vocabulary) => {
-                        let mounted = mounted.clone();
-                        Timeout::new(20, move || {
-                            if !*mounted.borrow() {
+                        *pending_timer.borrow_mut() = Some(Timeout::new(20, move || {
+                            if !ticket.complete() {
                                 return;
                             }
                             session.dispatch(CrosswordAction::Start {
@@ -161,10 +167,13 @@ pub fn crossword_page() -> Html {
                                 history,
                             });
                             workflow.dispatch(WorkflowAction::Complete);
-                        })
-                        .forget();
+                        }));
                     }
-                    Err(message) => workflow.dispatch(WorkflowAction::Fail(message)),
+                    Err(message) => {
+                        if ticket.complete() {
+                            workflow.dispatch(WorkflowAction::Fail(message));
+                        }
+                    }
                 }
             });
         })
@@ -174,25 +183,27 @@ pub fn crossword_page() -> Html {
         let pinyin_input = pinyin.query.clone();
         let workflow = workflow.clone();
         let local_storage = cap_local_storage.clone();
-        let mounted = mounted.clone();
+        let requests = requests.clone();
+        let pending_timer = pending_timer.clone();
         Callback::from(move |_| {
             if workflow.loading {
                 return;
             }
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             let history = storage::load_rotation(&local_storage);
             pinyin_input.set(String::new());
             workflow.dispatch(WorkflowAction::Regenerate);
             let workflow = workflow.clone();
             let session = session.clone();
-            let mounted = mounted.clone();
-            Timeout::new(20, move || {
-                if !*mounted.borrow() {
+            *pending_timer.borrow_mut() = Some(Timeout::new(20, move || {
+                if !ticket.complete() {
                     return;
                 }
                 session.dispatch(CrosswordAction::Reset { history });
                 workflow.dispatch(WorkflowAction::Complete);
-            })
-            .forget();
+            }));
         })
     };
     let on_place = {

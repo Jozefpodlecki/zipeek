@@ -34,6 +34,8 @@ pub use zipeek_services::dictionary::{
 };
 
 mod spotlight;
+mod spotlight_view;
+pub(crate) use spotlight_view::WordSpotlight;
 
 pub use spotlight::*;
 

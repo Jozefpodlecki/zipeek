@@ -19,6 +19,7 @@ impl PracticeExerciseOptions {
                 && !self.authored.valid())
             || (has("type") && !self.type_exercise.valid())
             || (has("matching") && !(2..=7).contains(&self.matching_pairs))
+            || (has("multiple-choice") && !self.selection_counts.valid())
         {
             return Err(SessionPreparationError::InvalidExerciseSettings);
         }
@@ -99,7 +100,7 @@ impl ExerciseConfiguration {
             #[cfg(debug_assertions)]
             Self::TestExercise(value) => value.duration_ms = spec.debug_load_ms(),
             Self::CharacterHunt(value) => value.difficulty = draft.hunt_difficulty,
-            Self::MultipleChoice(_) => {}
+            Self::MultipleChoice(value) => value.counts = options.selection_counts,
         }
     }
 }

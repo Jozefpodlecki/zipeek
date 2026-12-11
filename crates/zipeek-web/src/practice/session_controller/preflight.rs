@@ -8,11 +8,13 @@ use super::SessionLaunchError;
 pub(super) struct CapabilityPreflight {
     ai: AiRuntime,
     speech: SpeechService,
+    image: zipeek_services::image::ImageService,
+    image_endpoint: String,
 }
 
 impl CapabilityPreflight {
-    pub fn new(ai: AiRuntime, speech: SpeechService) -> Self {
-        Self { ai, speech }
+    pub fn new(ai: AiRuntime, speech: SpeechService, image: zipeek_services::image::ImageService, image_endpoint: String) -> Self {
+        Self { ai, speech, image, image_endpoint }
     }
 
     pub async fn check(&self, requirements: SessionRequirements) -> Result<(), SessionLaunchError> {
@@ -24,6 +26,9 @@ impl CapabilityPreflight {
                 .require_waveform()
                 .await
                 .map_err(SessionLaunchError::SpeechPreflight)?;
+        }
+        if requirements.quiz_images {
+            zipeek_services::image_generation::check_health(&self.image, &self.image_endpoint).await.map_err(SessionLaunchError::ImagePreflight)?;
         }
         Ok(())
     }

@@ -13,6 +13,7 @@ pub struct ReviewProps {
     pub draft: PracticeDraft,
     pub variants: Vec<ExerciseVariant>,
     pub matching_pairs: u8,
+    pub selection_counts: zipeek_exercises::local_quiz::SelectionCounts,
     pub sentence_source_label: Option<String>,
     pub on_edit_exercises: Callback<MouseEvent>,
 }
@@ -61,6 +62,15 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                                         <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                                             if is_matching {
                                                 <span>{format!("{} pairs", props.matching_pairs)}</span>
+                                            }
+                                            if id == "multiple-choice" {
+                                                <span>{format!("Text: {} options", props.selection_counts.text.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
+                                                if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == zipeek_core::practice::QuizModality::Image) {
+                                                    <span>{format!("Image: {} options", props.selection_counts.image.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
+                                                }
+                                                if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == zipeek_core::practice::QuizModality::Audio) {
+                                                    <span>{format!("Audio: {} options", props.selection_counts.audio.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
+                                                }
                                             }
                                             if reversed {
                                                 <span>{"Reversed columns"}</span>

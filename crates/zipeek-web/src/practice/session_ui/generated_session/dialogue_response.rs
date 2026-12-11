@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::typography::Typography;
 use zipeek_ui::button::IconButton;
 use crate::practice::session_ui::{
@@ -115,8 +116,9 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                         }
                     })}
                 </div>
+                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())} actions={if verdict.is_some() { Html::default() } else { html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={selected.is_none()} /> } } }>
                 if let Some(result) = *verdict {
-                    <ExerciseReview verdict={if result { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} {on_continue}>
+                    <ExerciseReview reserved=true verdict={if result { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} {on_continue}>
                         <div class="flex items-center gap-2">
                             <IconButton title="Play correct reply" label="Play correct reply" on_click={on_play_reply} class="text-accent" icon={IconData::LUCIDE_VOLUME_2} width="20" height="20" />
                             <p lang="zh-Hans">{&props.content.choices[correct]}</p>
@@ -124,9 +126,8 @@ pub fn dialogue_response(props: &DialogueResponseProps) -> Html {
                         <p>{&props.content.correct_translation}</p>
                         <p class={Typography::BodyMuted.class()}>{&props.content.explanation}</p>
                     </ExerciseReview>
-                } else {
-                    <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={selected.is_none()} />
                 }
+                </ExerciseReviewSlot>
                 if let Some(error) = &*audio_error { <p role="alert" class={Typography::BodyMuted.class()}>{error}</p> }
             </ExerciseSurface>
         </div>

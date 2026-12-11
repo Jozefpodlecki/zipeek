@@ -131,8 +131,8 @@ pub fn write_hanzi_page() -> Html {
 
     let direct_word_status = html! {
         <>
-            <WriteHanziRouteStatus message={state.direct_status.clone()} />
-            if let Some(error) = &state.direct_error {
+            <WriteHanziRouteStatus message={state.direct.message()} />
+            if let state::DirectWordState::Failed(error) = &state.direct {
                 <InlineError message="Could not load selected word" code="DICTIONARY_WORD" details={error.clone()} />
             }
         </>

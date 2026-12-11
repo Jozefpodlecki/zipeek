@@ -1,0 +1,69 @@
+use yew::prelude::*;
+use zipeek_core::practice::{ExerciseVariant, QuizModality};
+use zipeek_exercises::{local_quiz::{ChoiceCounts, SelectionCounts}, practice_draft::PracticeDraft};
+use zipeek_ui::input::Checkbox;
+use super::widgets::{ConfigPanel, ButtonMarker, ConfigMultiSelect, MultiSelectChoice};
+use crate::practice::state::setup_flow::PracticeSetupAction;
+
+#[derive(Properties, PartialEq)]
+pub struct SelectionSettingsProps {
+    pub draft: PracticeDraft,
+    pub counts: SelectionCounts,
+    pub on_action: Callback<PracticeSetupAction>,
+}
+
+#[function_component(SelectionSettings)]
+pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
+    html! {
+        <ConfigPanel family={Some(AttrValue::from("multiple-choice"))}>
+            <fieldset class="space-y-2">
+                <legend class="font-semibold">{"Question → answer"}</legend>
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-80 table-fixed text-center text-xs" data-selection-format-matrix="">
+                        <thead><tr>
+                            <th scope="col" class="text-left">{"Question"}</th>
+                            {for QuizModality::ALL.into_iter().map(|kind| html! { <th scope="col" class="py-2 font-medium">{kind.label()}</th> })}
+                        </tr></thead>
+                        <tbody>
+                        {for QuizModality::ALL.into_iter().map(|prompt| html! {
+                            <tr>
+                                <th scope="row" class="py-2 text-left font-medium">{prompt.label()}</th>
+                                {for QuizModality::ALL.into_iter().map(|answer| {
+                                    let variant = ExerciseVariant::ALL.into_iter().find(|variant| variant.is_mcq() && variant.modalities() == (prompt, answer));
+                                    html! { <td class="py-2">
+                                        if let Some(variant) = variant {
+                                            <Checkbox checked={props.draft.multiple_choice_formats.contains(&variant)}
+                                                class="size-4 accent-accent" label={variant.label()}
+                                                on_change={props.on_action.reform(move |_: Event| PracticeSetupAction::ToggleFormat(variant))}
+                                                data={zipeek_ui::attributes::DataAttributes::default().with("data-setup-choice", variant.seed_token())} />
+                                        } else {
+                                            <span class="text-muted" aria-label="Unavailable">{"—"}</span>
+                                        }
+                                    </td> }
+                                })}
+                            </tr>
+                        })}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-muted">{"Formats vary between rounds. Images require eligible concrete vocabulary and a ready image service."}</p>
+                if props.draft.multiple_choice_formats.is_empty() {
+                    <p role="status" class="text-xs text-muted">{"Choose at least one format."}</p>
+                }
+            </fieldset>
+            <div class="space-y-3 border-t border-line pt-3">
+                <p class="font-semibold">{"Answer counts"}</p>
+                {for [(QuizModality::Hanzi, "Text"), (QuizModality::Image, "Image"), (QuizModality::Audio, "Audio")].into_iter().map(|(kind,label)| {
+                    let selected = props.counts.for_answer(kind);
+                    html! { <ConfigMultiSelect label={label} marker={ButtonMarker::None}
+                        choices={(ChoiceCounts::MIN..=ChoiceCounts::MAX).map(|count| {
+                            // ConfigMultiSelect uses static labels/IDs, as all other setup choices do.
+                            let token = ["2", "3", "4", "5", "6"][usize::from(count - 2)];
+                            MultiSelectChoice { id: token, label: token, selected: selected.contains(count),
+                                on_toggle: props.on_action.reform(move |()| PracticeSetupAction::ToggleSelectionCount(kind, count)) }
+                        }).collect::<Vec<_>>()} /> }
+                })}
+            </div>
+        </ConfigPanel>
+    }
+}

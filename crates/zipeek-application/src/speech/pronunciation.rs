@@ -1,4 +1,38 @@
-use super::TtsProvider;
+use super::{SpeechOperation, TtsProvider};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PronunciationRequirement {
+    Playback,
+    PreferWaveform,
+    Waveform,
+    ContinuousReference,
+}
+
+impl PronunciationRequirement {
+    pub const fn operation(self) -> SpeechOperation {
+        match self {
+            Self::Playback | Self::PreferWaveform => SpeechOperation::Playback,
+            Self::Waveform | Self::ContinuousReference => SpeechOperation::Waveform,
+        }
+    }
+
+    pub const fn accepts_browser(self) -> bool {
+        matches!(self, Self::Playback | Self::PreferWaveform)
+    }
+
+    pub const fn prepares_waveform(self) -> bool {
+        !matches!(self, Self::Playback)
+    }
+
+    pub const fn accepts_audio(self, clip_count: usize, has_waveform: bool) -> bool {
+        clip_count > 0 && match self {
+            Self::Waveform => has_waveform,
+            Self::ContinuousReference => clip_count == 1,
+            _ => true,
+        }
+    }
+}
+
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PronunciationSource {
@@ -72,7 +106,6 @@ impl PronunciationPlan {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PronunciationRetry {
-    local_after_ms: f64,
     recorded_after_ms: f64,
 }
 
@@ -86,7 +119,7 @@ impl PronunciationRetry {
         now_ms: f64,
     ) -> PronunciationPlan {
         let mandarin = language == "zh-CN";
-        let local = mandarin && local_available && now_ms >= self.local_after_ms;
+        let local = mandarin && local_available;
         let recorded = mandarin && now_ms >= self.recorded_after_ms;
         PronunciationPlan(
             preferred
@@ -105,12 +138,39 @@ impl PronunciationRetry {
     pub fn failed(&mut self, source: PronunciationSource, now_ms: f64) {
         match source {
             PronunciationSource::Recorded => self.recorded_after_ms = now_ms + 30_000.0,
-            PronunciationSource::Local => self.local_after_ms = now_ms + 60_000.0,
+            PronunciationSource::Local => {},
             PronunciationSource::Browser => {}
         }
     }
 
-    pub fn local_succeeded(&mut self) {
-        self.local_after_ms = 0.0;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn automatic_retries_local_on_next_request_after_recovery() {
+        let mut retry = PronunciationRetry::default();
+        retry.failed(PronunciationSource::Local, 1.0);
+        let mut unavailable = retry.plan(TtsProvider::Automatic, "zh-CN", true, false, 2.0);
+        assert_eq!(unavailable.take_first(), Some(PronunciationSource::Recorded));
+        let mut recovered = retry.plan(TtsProvider::Automatic, "zh-CN", true, true, 3.0);
+        assert_eq!(recovered.take_first(), Some(PronunciationSource::Local));
+        assert_eq!(recovered.take_first(), Some(PronunciationSource::Recorded));
+        assert_eq!(recovered.take_first(), Some(PronunciationSource::Browser));
+    }
+
+    #[test]
+    fn requirements_distinguish_playback_waveforms_and_reference() {
+        use PronunciationRequirement::*;
+        assert!(Playback.accepts_browser());
+        assert!(PreferWaveform.accepts_browser());
+        assert!(!Waveform.accepts_browser());
+        assert!(!ContinuousReference.accepts_browser());
+        assert!(Waveform.accepts_audio(2, true));
+        assert!(!Waveform.accepts_audio(1, false));
+        assert!(!ContinuousReference.accepts_audio(2, true));
+        assert!(ContinuousReference.accepts_audio(1, false));
     }
 }

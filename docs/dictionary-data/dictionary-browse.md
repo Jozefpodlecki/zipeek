@@ -18,7 +18,13 @@ Default browsing ranks numeric-leading and all-numeric headwords after Chinese h
 
 ## Discovery filters
 
-Discover uses the shared lexical criteria and session catalogue; random selection applies database predicates before selecting an entry. Discovery history is session-local. The `/discover` route is the entry point.
+Discover uses the shared lexical criteria and session catalogue; random selection applies database predicates before selecting an entry. The `/discover` route is the entry point. The shared spotlight controller retains up to 32 entries in session-local history; Word of the Day retains its existing presentation.
+
+Discover defaults to media-first mixed image/audio selection, with text always available as a fallback. The existing text preference explicitly mixes text-only items into the seeded rotation when enabled. One eye action toggles Pinyin and meaning together; the existing automatic reveal settings are presented as a single preference. A compact shared-action toolbar replaces separate header, reveal and recording control groups. The history controller and Word of the Day behaviour remain unchanged.
+
+Application owns the exploratory `DiscoveryScene` policy, which uses the selected dictionary sense and a bounded neutral contextual prompt. It supports actions, qualities, idioms and abstract concepts as mnemonic scenes, with specific semantic guidance for economics, politics and finance; function-word and unsuitable glosses fall back. Illustrations are not definitions, factual political depictions, market data or assessment stimuli. Exercises retain the stricter existing image-question eligibility rules. The shared 64-entry session image URL cache is keyed by endpoint, entry, sense and prompt; differing contextual and assessed prompts intentionally do not alias. The generation service validates backend readiness on a cache miss. Failed decoding evicts only the matching URL. Typed text fallback notices distinguish unavailable senses, ineligible illustrations, busy image admission, image failure/unavailability and unavailable waveform audio.
+
+Discover requires real waveform-capable pronunciation, uses the shared speech resolution policy and exposes the existing optional microphone recording and descriptive pitch comparison. No assessment evidence is created. Optional image/audio admission remains bounded; stale completions cannot publish into a new card, but provider work may continue. Existing prepared media are not replaced during playback. Durable model-aware cache, global inference scheduling, next-item prefetch (deferred by user), sentence discovery, calibration, and runtime acceptance remain outstanding.
 
 ## Entry presentation and stroke previews
 

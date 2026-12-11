@@ -3,6 +3,7 @@ use zipeek_ui::display::{DataTable, TableStyle};
 use zipeek_ui::button::IconButton;
 use crate::platform::storage::use_opfs_store;
 use wasm_bindgen_futures::spawn_local;
+use crate::shared::request_lifecycle::use_request_scope;
 use yew::prelude::*;
 use yew_icons::IconData;
 
@@ -10,73 +11,42 @@ use crate::platform::storage::personal_data::{OpfsEntry, OpfsEntryKind};
 
 #[derive(Clone, PartialEq)]
 enum Listing {
-    Idle,
     Loading,
     Ready(Vec<OpfsEntry>, bool),
     Failed(String),
 }
 
-#[function_component(OpfsInspector)]
-pub fn opfs_inspector() -> Html {
-    let cap_opfs_store = use_opfs_store();
-    let listing = use_state(|| Listing::Idle);
-    let request = use_mut_ref(|| 0_u64);
+#[hook]
+fn use_opfs_listing() -> (UseStateHandle<Listing>, Callback<MouseEvent>) {
+    let opfs = use_opfs_store();
+    let listing = use_state(|| Listing::Loading);
+    let revision = use_state_eq(|| 0_u64);
+    let requests = use_request_scope();
     {
         let listing = listing.clone();
-        let request = request.clone();
-        let opfs = cap_opfs_store.clone();
-        use_effect_with((), move |_| {
-            let id = {
-                let mut current = request.borrow_mut();
-                *current = current.wrapping_add(1);
-                *current
-            };
+        use_effect_with((opfs, *revision), move |(opfs, _)| {
+            let ticket = requests.begin();
             listing.set(Listing::Loading);
-            let pending = request.clone();
-            let state = listing.clone();
-            spawn_local(async move {
-                let result = opfs.list_root().await.map_err(|error| error.to_string());
-                if *pending.borrow() == id {
-                    state.set(match result {
-                        Ok(listing) => Listing::Ready(listing.entries, listing.truncated),
-                        Err(message) => Listing::Failed(message),
-                    });
-                }
-            });
-            move || {
-                let mut current = request.borrow_mut();
-                *current = current.wrapping_add(1);
-            }
-        });
-    }
-    let refresh = {
-        let opfs = cap_opfs_store.clone();
-        let listing = listing.clone();
-        let request = request.clone();
-        Callback::from(move |_: MouseEvent| {
-            if matches!(&*listing, Listing::Loading) {
-                return;
-            }
-            let id = {
-                let mut current = request.borrow_mut();
-                *current = current.wrapping_add(1);
-                *current
-            };
-            listing.set(Listing::Loading);
-            let state = listing.clone();
-            let pending = request.clone();
             let opfs = opfs.clone();
             spawn_local(async move {
-                let result = opfs.list_root().await.map_err(|error| error.to_string());
-                if *pending.borrow() == id {
-                    state.set(match result {
+                let result = opfs.list_root().await;
+                if ticket.complete() {
+                    listing.set(match result {
                         Ok(listing) => Listing::Ready(listing.entries, listing.truncated),
-                        Err(message) => Listing::Failed(message),
+                        Err(error) => Listing::Failed(error.to_string()),
                     });
                 }
             });
-        })
-    };
+            move || requests.invalidate()
+        });
+    }
+    let refresh = Callback::from(move |_: MouseEvent| revision.set((*revision).wrapping_add(1)));
+    (listing, refresh)
+}
+
+#[function_component(OpfsInspector)]
+pub fn opfs_inspector() -> Html {
+    let (listing, refresh) = use_opfs_listing();
     let loading = matches!(&*listing, Listing::Loading);
     html! {
         <section data-debug-opfs="" class="space-y-4 rounded-xl border border-line bg-raised p-4">
@@ -85,7 +55,7 @@ pub fn opfs_inspector() -> Html {
                 <IconButton label="Refresh OPFS files" title="Refresh" on_click={refresh} disabled={loading} class="inline-flex size-10 items-center justify-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" icon={IconData::LUCIDE_REFRESH_CW} width="18" height="18" icon_class={if loading {"animate-spin motion-reduce:animate-none"} else {""}} />
             </div>
             {match &*listing {
-                Listing::Idle | Listing::Loading => html! { <p role="status" class={Typography::BodyMuted.class()}>{"Reading files…"}</p> },
+                Listing::Loading => html! { <p role="status" class={Typography::BodyMuted.class()}>{"Reading files…"}</p> },
                 Listing::Failed(message) => html! { <p role="alert" class="text-sm text-danger">{message}</p> },
                 Listing::Ready(entries, _) if entries.is_empty() => html! { <p role="status" class={Typography::BodyMuted.class()}>{"No files or folders in the OPFS root."}</p> },
                 Listing::Ready(entries, truncated) => html! {

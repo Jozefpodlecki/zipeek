@@ -20,8 +20,26 @@ pub struct Props {
     pub on_panel: Callback<Element>,
 }
 
-#[function_component(OnboardingForm)]
-pub fn onboarding_form(props: &Props) -> Html {
+#[derive(Clone, PartialEq, Eq)]
+enum Submission {
+    Idle,
+    Saving,
+    Failed(String),
+}
+
+struct OnboardingController {
+    ready: bool,
+    selected: UseStateHandle<Preset>,
+    recording_enabled: UseStateHandle<bool>,
+    submission: UseStateHandle<Submission>,
+    existing_consent: Result<bool, String>,
+    on_recording_change: Callback<Event>,
+    on_save: Callback<MouseEvent>,
+    preview_preset: Callback<Preset>,
+}
+
+#[hook]
+fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingController {
     let database_status = use_database_status();
     let ready = matches!(database_status, DatabaseStatus::Ready(_));
     let dictionary = use_dictionary();
@@ -32,14 +50,13 @@ pub fn onboarding_form(props: &Props) -> Html {
     let existing_consent = cap_preferences.recording_enabled();
     let initially_enabled = matches!(&existing_consent, Ok(true));
     let recording_enabled = use_state(move || initially_enabled);
-    let saving = use_state_eq(|| false);
-    let in_flight = use_mut_ref(|| false);
-    let error = use_state(|| None::<String>);
+    let submission = use_state_eq(|| Submission::Idle);
+    let requests = crate::shared::request_lifecycle::use_request_scope();
     let on_recording_change = {
         let recording_enabled = recording_enabled.clone();
-        let error = error.clone();
+        let submission = submission.clone();
         Callback::from(move |event: Event| {
-            error.set(None);
+            submission.set(Submission::Idle);
             recording_enabled.set(event.target_unchecked_into::<HtmlInputElement>().checked());
         })
     };
@@ -50,50 +67,53 @@ pub fn onboarding_form(props: &Props) -> Html {
         let selected = selected.clone();
         let preview_preset = appearance.preview_preset.clone();
         let recording_enabled = recording_enabled.clone();
-        let error = error.clone();
-        let on_enter = props.on_enter.clone();
-        let saving = saving.clone();
-        let in_flight = in_flight.clone();
+        let submission = submission.clone();
+        let on_enter = on_enter.clone();
         Callback::from(move |event: MouseEvent| {
-            if !ready || dictionary.database().is_err() || *in_flight.borrow() {
+            if !ready || dictionary.database().is_err() {
                 return;
             }
-            *in_flight.borrow_mut() = true;
-            saving.set(true);
-            error.set(None);
+            let Some(ticket) = requests.try_begin() else { return; };
+            submission.set(Submission::Saving);
             let chosen = *selected;
             let enabled = *recording_enabled;
             let repository = repository.clone();
             let preferences = preferences.clone();
             let preview_preset = preview_preset.clone();
             let on_enter = on_enter.clone();
-            let error = error.clone();
-            let saving = saving.clone();
-            let in_flight = in_flight.clone();
-            let dictionary = dictionary.clone();
+            let submission = submission.clone();
+                let dictionary = dictionary.clone();
             spawn_local(async move {
-                let result = repository.set_learning(enabled).await.and_then(|()| {
-                    preferences.update(|settings| settings.preset = chosen.key().to_owned())
-                });
-                *in_flight.borrow_mut() = false;
-                saving.set(false);
+                let result = match repository.set_learning(enabled).await {
+                    Ok(()) => preferences.update(|settings| settings.preset = chosen.key().to_owned())
+                        .map_err(|message| format!("Learning preference saved, but theme could not be saved: {message}")),
+                    Err(message) => Err(message),
+                };
+                if !ticket.complete() { return; }
+                submission.set(Submission::Idle);
                 match result {
                     Ok(()) => {
                         preview_preset.emit(chosen);
                         if dictionary.database().is_ok() {
                             on_enter.emit(event);
                         } else {
-                            error.set(Some(
-                                "Dictionary is no longer ready. Retry after it is available."
-                                    .into(),
+                            submission.set(Submission::Failed(
+                                "Dictionary is no longer ready. Retry after it is available.".into(),
                             ));
                         }
                     }
-                    Err(message) => error.set(Some(message)),
+                    Err(message) => submission.set(Submission::Failed(message)),
                 }
             });
         })
     };
+    OnboardingController { ready, selected, recording_enabled, submission, existing_consent, on_recording_change, on_save, preview_preset: appearance.preview_preset.clone() }
+}
+
+#[function_component(OnboardingForm)]
+pub fn onboarding_form(props: &Props) -> Html {
+    let OnboardingController { ready, selected, recording_enabled, submission, existing_consent, on_recording_change, on_save, preview_preset } = use_onboarding_controller(props.on_enter.clone());
+    let saving = *submission == Submission::Saving;
     html! {
         <main data-onboarding-form="" class="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6">
             <WelcomePanel on_panel={props.on_panel.clone()} class={classes!("p-5", "sm:p-7")}>
@@ -102,12 +122,12 @@ pub fn onboarding_form(props: &Props) -> Html {
                     {for Preset::ALL.into_iter().map(|preset| {
                         let chosen = *selected == preset;
                         let selected = selected.clone();
-                        let error = error.clone();
-                        let preview_preset = appearance.preview_preset.clone();
+                        let submission = submission.clone();
+                        let preview_preset = preview_preset.clone();
                         let onclick = Callback::from(move |_: MouseEvent| {
                             selected.set(preset);
                             preview_preset.emit(preset);
-                            error.set(None);
+                            submission.set(Submission::Idle);
                         });
                         let tile_classes = classes!(
                             "rounded-xl", "border-2", "p-1.5", "text-left",
@@ -120,7 +140,7 @@ pub fn onboarding_form(props: &Props) -> Html {
                             },
                         );
                         html! {
-                            <Button key={preset.key()} pressed={chosen.to_string()} disabled={*saving} on_click={onclick} class={tile_classes} data={DataAttributes::default().with("data-onboarding-theme", preset.key())}>
+                            <Button key={preset.key()} pressed={chosen.to_string()} disabled={saving} on_click={onclick} class={tile_classes} data={DataAttributes::default().with("data-onboarding-theme", preset.key())}>
                                 <img src={format!("backgrounds/{}", preset.background())} alt="" loading="lazy" class="aspect-[2.4/1] w-full rounded-lg object-cover" />
                                 <span class="flex min-h-8 items-center justify-between gap-1 px-1 text-xs font-medium sm:text-sm">
                                     <span class="flex min-w-0 items-center gap-1">
@@ -142,7 +162,7 @@ pub fn onboarding_form(props: &Props) -> Html {
                     <span class="relative block h-6 w-11 shrink-0">
                         <Checkbox
                             checked={*recording_enabled}
-                            disabled={*saving}
+                            disabled={saving}
                             on_change={on_recording_change}
                             class="peer absolute inset-0 z-10 size-full cursor-theme-pointer opacity-0"
                             data={DataAttributes::default().with("data-onboarding-recording", "")}
@@ -155,12 +175,12 @@ pub fn onboarding_form(props: &Props) -> Html {
                 {if let Err(message) = &existing_consent {
                     html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}</p> }
                 } else { Html::default() }}
-                {if let Some(message) = &*error {
+                {if let Submission::Failed(message) = &*submission {
                     html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{message.clone()}</p> }
                 } else { Html::default() }}
                 <div class="flex justify-center">
-                    <Button disabled={*saving || !ready} on_click={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none" data={DataAttributes::default().with("data-onboarding-finish", "")}>
-                        {if *saving { "Saving…" } else { "Start" }}
+                    <Button disabled={saving || !ready} on_click={on_save} class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-welcome-action px-8 font-semibold text-welcome-action-ink transition-colors hover:bg-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none" data={DataAttributes::default().with("data-onboarding-finish", "")}>
+                        <>{if saving { "Saving…" } else { "Start" }}</>
                         <span aria-hidden="true"><Icon data={IconData::LUCIDE_PLAY} width="16px" height="16px" /></span>
                     </Button>
                 </div>

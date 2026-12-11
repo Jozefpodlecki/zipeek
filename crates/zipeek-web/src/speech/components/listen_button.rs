@@ -1,4 +1,4 @@
-use zipeek_ui::button::IconButton;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::attributes::DataAttributes;
 use crate::speech::use_speech_service;
 use yew::prelude::*;
@@ -11,6 +11,8 @@ pub struct ListenButtonProps {
     pub pinyin: Option<AttrValue>,
     #[prop_or_default]
     pub compact: bool,
+    #[prop_or_default]
+    pub outlined: bool,
 }
 
 #[function_component(ListenButton)]
@@ -31,6 +33,6 @@ pub fn listen_button(props: &ListenButtonProps) -> Html {
         })
     };
     html! {
-        <IconButton label="Listen" title="Listen" class={if props.compact { "grid size-9 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" } else { "grid size-11 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised" }} on_click={onclick} data={DataAttributes::default().with("data-listen", "")} icon={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />
+        <IconButton label="Listen" title="Listen" variant={if props.outlined { ButtonVariant::CompactIconOutline } else { ButtonVariant::Existing }} class={if props.outlined { "text-accent" } else if props.compact { "grid size-9 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" } else { "grid size-11 shrink-0 place-items-center rounded-lg text-accent hover:bg-raised" }} on_click={onclick} data={DataAttributes::default().with("data-listen", "")} icon={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />
     }
 }

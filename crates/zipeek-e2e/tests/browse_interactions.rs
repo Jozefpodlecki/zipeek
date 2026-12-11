@@ -337,44 +337,34 @@ async fn browse_live_query_round_trip(ctx: ScenarioContext) -> HarnessResult<()>
 async fn word_discovery_meaning_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/discover").await?;
-    let current = driver.query_single("[data-meaning-counter]").await?;
-    let label = current.text().await?;
-    zipeek_e2e::e2e_ensure!(
-        label.starts_with("1 of "),
-        "Unexpected initial meaning: {label}"
-    );
-    let count = label
-        .split_whitespace()
-        .nth(2)
-        .ok_or("Meaning counter is missing a total")?
-        .parse::<usize>()
-        .map_err(|error| format!("Invalid meaning count: {error}"))?;
-    zipeek_e2e::e2e_ensure!(count > 0);
-    let previous = driver.query_single("[data-previous-meaning]").await?;
-    zipeek_e2e::e2e_ensure!(!previous.is_enabled().await?);
-    let next = driver.query_single("[data-next-meaning]").await?;
-    zipeek_e2e::e2e_ensure_eq!(next.is_enabled().await?, count > 1);
-    if count > 1 {
-        next.click().await?;
-        driver
-            .query_with_text("[data-meaning-counter]", "2 of ")
-            .await?;
-        previous.click().await?;
+    driver.query_single("[data-lexical-filter-toggle]").await?.click().await?;
+    for (name, enabled) in [("images", false), ("audio", false), ("text", true), ("reveal", false), ("autoplay", false)] {
+        let checkbox = driver.query_single(format!("[data-discover-preference='{name}']")).await?;
+        if checkbox.is_selected().await? != enabled { checkbox.click().await?; }
     }
-    driver
-        .query_single("[data-next-random-word]")
-        .await?
-        .click()
-        .await?;
-    let refreshed = driver
-        .query_with_text("[data-meaning-counter]", "1 of ")
-        .await?
-        .text()
-        .await?;
-    zipeek_e2e::e2e_ensure!(
-        refreshed.starts_with("1 of "),
-        "New word must reset meaning selection"
-    );
+    driver.query_single("[data-lexical-filter-toggle]").await?.click().await?;
+    driver.query_single("[data-discovery-mode='text']").await?;
+    driver.query_single("[data-discover-reveal]").await?.click().await?;
+    driver.query_single("[data-discover-reveal][aria-pressed=true]").await?;
+    driver.query_single("[data-discover-reveal]").await?.click().await?;
+    driver.query_single("[data-discover-reveal][aria-pressed=false]").await?;
+    driver.query_single("[data-discover-reveal]").await?.click().await?;
+    let current = driver.query_single("[data-meaning-index='1']").await?;
+    let count = current.attr("data-meaning-count").await?.ok_or("Missing meaning count")?.parse::<usize>().map_err(|error| format!("Invalid meaning count: {error}"))?;
+    zipeek_e2e::e2e_ensure!(count > 0);
+    if count > 1 {
+        let previous = driver.query_single("[data-previous-meaning]").await?;
+        zipeek_e2e::e2e_ensure!(!previous.is_enabled().await?);
+        let next = driver.query_single("[data-next-meaning]").await?;
+        zipeek_e2e::e2e_ensure!(next.is_enabled().await?);
+        next.click().await?;
+        driver.query_single("[data-meaning-index='2']").await?;
+        previous.click().await?;
+        driver.query_single("[data-meaning-index='1']").await?;
+    }
+    driver.query_single("[data-next-random-word]").await?.click().await?;
+    driver.query_single("[data-discover-reveal]").await?.click().await?;
+    driver.query_single("[data-meaning-index='1']").await?;
     ctx.checkpoint("word-discovery-meaning-navigation").await?;
     Ok(())
 }

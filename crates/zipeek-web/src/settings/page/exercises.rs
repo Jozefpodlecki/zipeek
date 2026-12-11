@@ -4,7 +4,8 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
 use zipeek_ui::button::Button;
-use zipeek_ui::input::Checkbox;
+use zipeek_ui::input::{Checkbox, ConfigRangeField};
+use yew_icons::IconData;
 use zipeek_ui::config::NumberPicker;
 use zipeek_application::practice::MAX_GENERATION_RETRIES;
 use zipeek_ui::typography::Typography;
@@ -16,6 +17,7 @@ pub fn exercise_settings() -> Html {
     let spacing = use_state(|| cap_preferences.read().exercise_hanzi_spacing);
     let ambient = use_state(|| cap_preferences.read().ambient_practice_vocabulary);
     let retries = use_state(|| cap_preferences.read().generation_retries());
+    let illustrations = use_state_eq(|| cap_preferences.read().illustrations);
     let error = use_state(|| None::<String>);
     let choose = {
         let preferences = cap_preferences.clone();
@@ -75,6 +77,40 @@ pub fn exercise_settings() -> Html {
             }
         })
     };
+    enum IllustrationChange { Enabled(bool), Frequency(u8), Prefetch(bool) }
+    let update_illustrations = {
+        let preferences = cap_preferences.clone();
+        let illustrations = illustrations.clone();
+        let error = error.clone();
+        Callback::from(move |change: IllustrationChange| {
+            match preferences.update(|settings| match change {
+                IllustrationChange::Enabled(value) => settings.illustrations.enabled = value,
+                IllustrationChange::Frequency(value) => settings.illustrations.frequency = value,
+                IllustrationChange::Prefetch(value) => settings.illustrations.prefetch = value,
+            }) {
+                Ok(()) => { illustrations.set(preferences.read().illustrations); error.set(None); }
+                Err(message) => error.set(Some(message)),
+            }
+        })
+    };
+    let toggle_illustrations = {
+        let update = update_illustrations.clone();
+        Callback::from(move |event: Event| {
+            let input = event.target_unchecked_into::<HtmlInputElement>();
+            update.emit(IllustrationChange::Enabled(input.checked()));
+        })
+    };
+    let frequency = {
+        let update = update_illustrations.clone();
+        Callback::from(move |value: usize| update.emit(IllustrationChange::Frequency(value.min(100) as u8)))
+    };
+    let prefetch = {
+        let update = update_illustrations.clone();
+        Callback::from(move |event: Event| {
+            let input = event.target_unchecked_into::<HtmlInputElement>();
+            update.emit(IllustrationChange::Prefetch(input.checked()));
+        })
+    };
     let typography = ExerciseTypography {
         size: *size,
         spacing: *spacing,
@@ -111,6 +147,21 @@ pub fn exercise_settings() -> Html {
                 <Checkbox checked={*ambient} on_change={toggle_ambient} class="size-4 accent-accent" />
             </label>
             <NumberPicker label="AI generation retries" description="Retry invalid generated content before showing an error. Zero disables retries." min={0} max={MAX_GENERATION_RETRIES} selected={*retries} on_change={choose_retries} marker={Some("data-ai-generation-retries")} />
+            <fieldset class="space-y-3 border-t border-line pt-3" data-contextual-illustration-settings="">
+                <legend class="font-semibold">{"Contextual illustrations"}</legend>
+                <label class="flex items-center justify-between gap-3 text-sm">
+                    <span>{"AI illustrations in Sentence Translation"}</span>
+                    <Checkbox checked={illustrations.enabled} on_change={toggle_illustrations} class="size-4 accent-accent" />
+                </label>
+                <p class={Typography::BodyMuted.class()}>{"Enable only if the image service has sufficient independent resources for concurrent AI and speech. Running image jobs cannot be preempted. Saved personal sentences are not sent for illustration."}</p>
+                if illustrations.enabled {
+                    <ConfigRangeField label="Illustration frequency (%)" icon={IconData::LUCIDE_IMAGE} min={0} max={100} step={5} value={usize::from(illustrations.frequency())} on_change={frequency} slider_id="contextual-illustration-frequency" />
+                    <label class="flex items-center justify-between gap-3 text-sm">
+                        <span>{"Prepare next illustration"}</span>
+                        <Checkbox checked={illustrations.prefetch} on_change={prefetch} class="size-4 accent-accent" />
+                    </label>
+                }
+            </fieldset>
             if let Some(message) = error.as_ref() { <p role="alert">{message}</p> }
         </section>
     }

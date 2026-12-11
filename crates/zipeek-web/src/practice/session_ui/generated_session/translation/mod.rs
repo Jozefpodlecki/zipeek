@@ -1,4 +1,5 @@
 use zipeek_ui::typography::Typography;
+use zipeek_ui::layout::{ActivityVisual, VisualAsset, VisualPlacement};
 use super::order::shuffled_indices;
 mod actions;
 mod answer_actions;
@@ -28,6 +29,10 @@ use zipeek_core::sentence_tiles::{TileMove, assembled_answer_with_separator, is_
 pub struct TranslationPracticeProps {
     pub sentence: Sentence,
     pub seed: u64,
+    #[prop_or_default]
+    pub contextual_scene: bool,
+    #[prop_or_default]
+    pub contextual_image: Option<String>,
     pub show_pinyin: bool,
     pub show_slots: bool,
     pub highlight_boundary_words: bool,
@@ -38,6 +43,19 @@ pub struct TranslationPracticeProps {
 #[function_component(TranslationPractice)]
 pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let state = use_reducer(TranslationState::default);
+    // Initial layout is frozen for this keyed exercise. Late art is a backdrop
+    // only, so a completed network request cannot reflow the answer controls.
+    let initial_image = use_state(|| props.contextual_image.clone());
+    let placement = use_state(|| {
+        if props.contextual_image.is_some() {
+            let source = if props.sentence.direction == "zh-to-en" { &props.sentence.chinese } else { &props.sentence.english };
+            VisualPlacement::weighted(props.seed, source.chars().count() <= if props.sentence.direction == "zh-to-en" { 28 } else { 110 })
+        } else { VisualPlacement::Backdrop }
+    });
+    let visual = props.contextual_scene.then(|| ActivityVisual {
+        placement: *placement,
+        asset: props.contextual_image.clone().or_else(|| (*initial_image).clone()).map(|url| VisualAsset { url: url.into(), alt: "Contextual illustration".into() }),
+    });
     let cap_speech = use_speech_service();
     let audio_error = use_state(|| None::<String>);
     let on_play_audio = {
@@ -108,7 +126,7 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
     };
     html! {
         <div class="w-full" data-generated-translation="">
-            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-translation")} instruction="Translate the sentence" embedded=true {stimulus}>
+            <ExerciseSurface icon={InstructionIcon::Exercise("sentence-translation")} instruction="Translate the sentence" embedded=true {stimulus} {visual}>
             <span class="sr-only" data-generated-translation-target="">
                 {if source_is_chinese {"English"} else {"Chinese"}}
             </span>

@@ -11,6 +11,7 @@ use zipeek_services::maintenance::ModelSlot;
 use controller::{SpeechSettingsController, use_speech_settings_controller};
 
 mod controller;
+mod cache;
 mod diagnostics;
 mod feedback;
 mod playback;
@@ -19,6 +20,7 @@ mod recorded_audio;
 mod state;
 
 use diagnostics::SpeechDiagnostics;
+use cache::SpeechCache;
 use playback::SpeechPlayback;
 use provider::SpeechProvider;
 use recorded_audio::RecordedAudio;
@@ -29,6 +31,7 @@ enum SpeechTab {
     Models,
     Playback,
     RecordedAudio,
+    Cache,
     Diagnostics,
 }
 
@@ -49,11 +52,11 @@ pub fn speech_settings() -> Html {
                 <h2 class={Typography::Subheading.class()}>{"Speech"}</h2>
             </div>
             <nav class="flex flex-wrap gap-1 border-b border-line pb-2" aria-label="Speech sections">
-                {for [(SpeechTab::Provider, "Provider", IconData::LUCIDE_SERVER), (SpeechTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (SpeechTab::Playback, "Playback", IconData::LUCIDE_VOLUME_2), (SpeechTab::RecordedAudio, "Recorded Audio", IconData::LUCIDE_FILE_AUDIO), (SpeechTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != SpeechTab::Models || cap_is_desktop).map(|(value, label, icon)| {
+                {for [(SpeechTab::Provider, "Provider", IconData::LUCIDE_SERVER), (SpeechTab::Models, "Models", IconData::LUCIDE_FILE_BOX), (SpeechTab::Playback, "Playback", IconData::LUCIDE_VOLUME_2), (SpeechTab::RecordedAudio, "Recorded Audio", IconData::LUCIDE_FILE_AUDIO), (SpeechTab::Cache, "Cache", IconData::LUCIDE_DATABASE), (SpeechTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO)].into_iter().filter(|(value, _, _)| *value != SpeechTab::Models || cap_is_desktop).map(|(value, label, icon)| {
                     let active = *tab == value;
                     let tab = tab.clone();
                     let onclick = Callback::from(move |_| tab.set(value));
-                    html! { <Button on_click={onclick} disabled={!state.phase.is_idle()} pressed={active.to_string()} class={classes!("inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", "disabled:opacity-50", if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" })} data={DataAttributes::default().with("data-speech-subtab", match value { SpeechTab::Provider => "provider", SpeechTab::Models => "models", SpeechTab::Playback => "playback", SpeechTab::RecordedAudio => "recorded-audio", SpeechTab::Diagnostics => "diagnostics" })}><Icon data={icon} width="16px" height="16px"/>{label}</Button> }
+                    html! { <Button on_click={onclick} disabled={!state.phase.is_idle()} pressed={active.to_string()} class={classes!("inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm", "disabled:opacity-50", if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" })} data={DataAttributes::default().with("data-speech-subtab", match value { SpeechTab::Provider => "provider", SpeechTab::Models => "models", SpeechTab::Playback => "playback", SpeechTab::RecordedAudio => "recorded-audio", SpeechTab::Cache => "cache", SpeechTab::Diagnostics => "diagnostics" })}><Icon data={icon} width="16px" height="16px"/>{label}</Button> }
                 })}
             </nav>
             if *tab == SpeechTab::Models { <StageEntrance key="models"><ModelDownloads slots={vec![ModelSlot::Tts, ModelSlot::Stt]} embedded={true}/></StageEntrance> }
@@ -74,6 +77,9 @@ pub fn speech_settings() -> Html {
             }
             if *tab == SpeechTab::RecordedAudio {
                 <StageEntrance key="recorded-audio"><RecordedAudio /></StageEntrance>
+            }
+            if *tab == SpeechTab::Cache {
+                <StageEntrance key="cache"><SpeechCache /></StageEntrance>
             }
             if *tab == SpeechTab::Diagnostics {
                 <StageEntrance key="diagnostics">

@@ -159,7 +159,7 @@ pub fn authored_settings(props: &AuthoredSettingsProps) -> Html {
             "speaking" => html! { <>
                 <ConfigSwitch label="Show pinyin" checked={options.speaking_pinyin} on_change={on_pinyin}/>
                 <ConfigSwitch label="Show translation" checked={options.speaking_meaning} on_change={on_meaning}/>
-                <p class={Typography::Caption.class()}>{"Local recording practice. No automated pronunciation score."}</p>
+                <p class={Typography::Caption.class()}>{"Local recording with optional spoken-text verification. No pronunciation score."}</p>
             </> },
             _ => Html::default(),
         }}

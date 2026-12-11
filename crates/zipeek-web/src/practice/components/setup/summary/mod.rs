@@ -49,6 +49,7 @@ pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
                     draft={props.review.draft.clone()}
                     variants={props.review.variants.clone()}
                     matching_pairs={props.review.matching_pairs}
+                    selection_counts={props.review.selection_counts}
                     sentence_source_label={props.review.sentence_source_label.clone()}
                     on_edit_exercises={props.review.on_edit_exercises.clone()}
                 />

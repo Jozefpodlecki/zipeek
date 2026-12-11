@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::layout::PanelStyle;
 mod layout;
 mod state;
@@ -99,9 +100,12 @@ pub fn image_practice(props: &ImagePracticeProps) -> Html {
                         <ImageAnswerGrid words={words} selected={state.selected.clone()}
                             columns={props.grid_size} checked={state.checked}
                             disabled={state.load != ImageLoad::Ready} on_toggle={on_toggle} />
-                        {if state.checked {
-                            html! {
-                                <ExerciseReview
+                        <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(state.checked)}
+                            actions={if state.checked { Html::default() } else { html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check}
+                                    disabled={state.selected.len() != props.correct_ids.len()
+                                        || state.load != ImageLoad::Ready} /> } } }>
+                            if state.checked {
+                                <ExerciseReview reserved=true
                                     verdict={if state.selected == props.correct_ids {
                                         FeedbackVerdict::Correct
                                     } else {
@@ -113,13 +117,7 @@ pub fn image_practice(props: &ImagePracticeProps) -> Html {
                                         .map(|word| word.hanzi.as_str()).collect::<Vec<_>>().join(", "))}</p>
                                 </ExerciseReview>
                             }
-                        } else {
-                            html! {
-                                <ExercisePrimaryAction label="Check answer" on_activate={on_check}
-                                    disabled={state.selected.len() != props.correct_ids.len()
-                                        || state.load != ImageLoad::Ready} />
-                            }
-                        }}
+                        </ExerciseReviewSlot>
                     </div>
                 </ExerciseSurface>
             </div>

@@ -17,6 +17,7 @@ use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard, OwnedSemaphorePermit, Se
 
 use crate::{speech::SpeechError, speech_workers::ComputeDevice};
 use config::DiskConfig;
+use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheStatus};
 use disk::DiskCache;
 use identity::BackendIdentities;
 use memory::TtsAudioCache;
@@ -24,7 +25,12 @@ use memory::TtsAudioCache;
 const MAX_REQUESTS: usize = 32;
 const DUPLICATE_WAIT: Duration = Duration::from_secs(190);
 
+#[derive(Clone)]
 pub struct RequestGuard {
+    _lease: Arc<RequestLease>,
+}
+
+struct RequestLease {
     _slot: OwnedSemaphorePermit,
     _key: OwnedMutexGuard<()>,
 }
@@ -99,12 +105,11 @@ impl TtsCache {
             .await
             .map_err(|_| SpeechError::Timeout("waiting for duplicate TTS request timed out"))?;
         Ok(RequestGuard {
-            _slot: slot,
-            _key: key,
+            _lease: Arc::new(RequestLease { _slot: slot, _key: key }),
         })
     }
 
-    pub async fn get(self: &Arc<Self>, key: &CacheKey) -> Option<Vec<u8>> {
+    pub async fn get(self: &Arc<Self>, request: &RequestGuard, key: &CacheKey) -> Option<Vec<u8>> {
         if let Some(wav) = lock(&self.memory).get(key.digest()) {
             tracing::debug!(bytes = wav.len(), "TTS memory cache hit");
             return Some(wav);
@@ -113,12 +118,15 @@ impl TtsCache {
             return None;
         }
         let cache = Arc::clone(self);
+        let stem = key.filename_stem().to_owned();
         let key = key.digest().to_owned();
+        let lease = request.clone();
         match tokio::task::spawn_blocking(move || {
+            let _lease = lease;
             let wav = {
                 let disk = lock(&cache.disk);
                 disk.as_ref()
-                    .map(|disk| disk.get(&key))
+                    .map(|disk| disk.get_readable(&stem, &key))
                     .transpose()?
                     .flatten()
             };
@@ -148,15 +156,36 @@ impl TtsCache {
         }
     }
 
-    pub async fn insert(self: &Arc<Self>, key: &CacheKey, wav: &[u8]) {
+    pub async fn maintain(self: &Arc<Self>, action: CacheAction) -> Result<CacheStatus, SpeechError> {
+        // The exclusive lease also covers detached disk I/O if a caller disconnects.
+        let permit = self.requests.clone().try_acquire_many_owned(MAX_REQUESTS as u32)
+            .map_err(|_| SpeechError::Busy)?;
+        let cache = Arc::clone(self);
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            let mut memory = lock(&cache.memory);
+            if action != CacheAction::Status { *memory = TtsAudioCache::new(); }
+            let (memory_entries, memory_bytes) = memory.usage();
+            let disk = lock(&cache.disk);
+            if action == CacheAction::ClearAll {
+                if let Some(disk) = disk.as_ref() { disk.clear()?; }
+            }
+            let disk = disk.as_ref().map(DiskCache::status).transpose()?;
+            Ok::<_, SpeechError>(CacheStatus { memory_entries, memory_bytes, disk })
+        }).await.map_err(|_| SpeechError::Inference("TTS cache maintenance task failed".into()))?
+    }
+
+    pub async fn insert(self: &Arc<Self>, request: &RequestGuard, key: &CacheKey, wav: &[u8]) {
         lock(&self.memory).insert(key.digest().to_owned(), wav.to_vec());
         if !key.persistent() {
             return;
         }
         let cache = Arc::clone(self);
-        let key = key.digest().to_owned();
+        let key = key.filename_stem().to_owned();
         let wav = wav.to_vec();
+        let lease = request.clone();
         match tokio::task::spawn_blocking(move || {
+            let _lease = lease;
             let disk = lock(&cache.disk);
             if let Some(disk) = disk.as_ref() {
                 disk.insert(&key, &wav)?;
@@ -181,6 +210,20 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    async fn maintenance_requires_exclusive_admission_and_clears_memory() {
+        let cache = Arc::new(TtsCache::memory_only());
+        let key = cache.key(Backend::Qwen, "隆重");
+        let guard = cache.guard(&key).await.unwrap();
+        cache.insert(&guard, &key, &[1, 2, 3]).await;
+        assert!(matches!(cache.maintain(CacheAction::ClearAll).await, Err(SpeechError::Busy)));
+        drop(guard);
+        assert_eq!(cache.maintain(CacheAction::Status).await.unwrap().memory_entries, 1);
+        assert_eq!(cache.maintain(CacheAction::ClearMemory).await.unwrap().memory_entries, 0);
+        let guard = cache.guard(&key).await.unwrap();
+        assert!(cache.get(&guard, &key).await.is_none());
+    }
+
+    #[tokio::test]
     async fn duplicate_requests_recheck_memory_after_first_request() {
         let cache = Arc::new(TtsCache::memory_only());
         let key = cache.key(Backend::Qwen, "你好");
@@ -189,9 +232,9 @@ mod tests {
         let task = tokio::spawn(async move {
             let key = second.key(Backend::Qwen, "你好");
             let _guard = second.guard(&key).await.unwrap();
-            second.get(&key).await
+            second.get(&_guard, &key).await
         });
-        cache.insert(&key, &[1, 2, 3]).await;
+        cache.insert(&guard, &key, &[1, 2, 3]).await;
         drop(guard);
         assert_eq!(task.await.unwrap(), Some(vec![1, 2, 3]));
     }

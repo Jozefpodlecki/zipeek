@@ -17,7 +17,7 @@ pub struct AudioPreparation {
 }
 
 #[hook]
-pub fn use_matching_audio(quiz_format: String, round: Rc<QuizRound>) -> AudioPreparation {
+pub fn use_quiz_audio(round: Rc<QuizRound>) -> AudioPreparation {
     let speech = use_speech_service();
     let prepared_audio = use_state(|| None::<Result<Vec<MatchingAudio>, String>>);
     let audio_progress = use_state(|| 0usize);
@@ -29,18 +29,18 @@ pub fn use_matching_audio(quiz_format: String, round: Rc<QuizRound>) -> AudioPre
         let audio_progress = audio_progress.clone();
         let audio_failed_word = audio_failed_word.clone();
         use_effect_with(
-            (quiz_format, round, *audio_retry),
-            move |(token, round, _)| {
+            (round, *audio_retry),
+            move |(round, _)| {
                 let alive = Rc::new(Cell::new(true));
                 let owned = Rc::new(RefCell::new(Vec::<MatchingAudio>::new()));
                 prepared_audio.set(None);
                 audio_progress.set(0);
                 audio_failed_word.set(None);
-                let is_audio = matches!(token.as_str(), "audio-hanzi" | "audio-meaning");
+                let is_audio = round.format.needs_audio();
                 if is_audio {
                     {
                         let question = round;
-                        let words = question.words.clone();
+                        let words: Vec<_> = question.audio_words().into_iter().cloned().collect();
                         let pending = alive.clone();
                         let prepared = owned.clone();
                         let result_state = prepared_audio.clone();

@@ -39,12 +39,15 @@ impl Default for MatchingConfiguration {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MultipleChoiceConfiguration {
     pub formats: Vec<String>,
+    #[serde(default)]
+    pub counts: zipeek_exercises::local_quiz::SelectionCounts,
 }
 
 impl Default for MultipleChoiceConfiguration {
     fn default() -> Self {
         Self {
             formats: vec!["hanzi-to-meaning".to_owned()],
+            counts: Default::default(),
         }
     }
 }

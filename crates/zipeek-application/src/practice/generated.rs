@@ -38,6 +38,8 @@ pub enum GeneratedInstance {
     },
     SentenceTranslation {
         sentence: Sentence,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        contextual_scene: Option<super::ContextualScene>,
     },
     PhraseBuilder {
         content: PhraseChallenge,
@@ -78,8 +80,14 @@ impl GeneratedInstance {
         if raw.len() > 262_144 {
             return Err(GeneratedInstanceError::TooLarge);
         }
-        let instance: Self =
+        let mut instance: Self =
             serde_json::from_str(raw).map_err(GeneratedInstanceError::InvalidStructure)?;
+        // Optional visual metadata is not part of linguistic validation.
+        if let Self::SentenceTranslation { contextual_scene, .. } = &mut instance {
+            if contextual_scene.as_ref().is_some_and(|scene| !scene.valid()) {
+                *contextual_scene = None;
+            }
+        }
         match (&instance, exercise_id) {
             (Self::StoryBuilder { content }, "story-builder") => {
                 content.validate_playable().map_err(|message| {
@@ -111,7 +119,7 @@ impl GeneratedInstance {
                     .validate()
                     .map_err(|error| GeneratedInstanceError::InvalidSentence(error.to_owned()))?;
             }
-            (Self::SentenceTranslation { sentence }, "sentence-translation") => {
+            (Self::SentenceTranslation { sentence, .. }, "sentence-translation") => {
                 let vocabulary = SentenceVocabulary::new(
                     "Saved exercise".to_owned(),
                     sentence.target_words.clone(),

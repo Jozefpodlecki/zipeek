@@ -1,4 +1,4 @@
-use zipeek_ui::button::IconButton;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::attributes::DataAttributes;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -16,14 +16,25 @@ enum PlaybackState {
     Failed,
 }
 
-#[derive(Properties, PartialEq)]
-pub struct ListeningAudioProps {
-    pub pronunciation: PreparedPronunciation,
-    pub autoplay: bool,
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum PreparedAudioLayout {
+    #[default]
+    Panel,
+    Compact,
 }
 
-#[function_component(ListeningAudio)]
-pub fn listening_audio(props: &ListeningAudioProps) -> Html {
+#[derive(Properties, PartialEq)]
+pub struct PreparedAudioPlayerProps {
+    pub pronunciation: PreparedPronunciation,
+    pub autoplay: bool,
+    #[prop_or_default]
+    pub suspended: bool,
+    #[prop_or_default]
+    pub layout: PreparedAudioLayout,
+}
+
+#[function_component(PreparedAudioPlayer)]
+pub fn prepared_audio_player(props: &PreparedAudioPlayerProps) -> Html {
     let speech = use_speech_service();
     let state = use_state_eq(|| PlaybackState::Idle);
     let active = use_mut_ref(|| None::<PlaybackTicket>);
@@ -32,7 +43,9 @@ pub fn listening_audio(props: &ListeningAudioProps) -> Html {
         let active = active.clone();
         let state = state.clone();
         let pronunciation = props.pronunciation.clone();
+        let suspended = props.suspended;
         Callback::from(move |()| {
+            if suspended { return; }
             if let Some(ticket) = active.borrow_mut().take() {
                 speech.cancel_pronunciation(ticket);
                 state.set(PlaybackState::Idle);
@@ -71,9 +84,11 @@ pub fn listening_audio(props: &ListeningAudioProps) -> Html {
         let active = active.clone();
         let speech = speech.clone();
         let play = play.clone();
+        let state = state.clone();
         use_effect_with(
             (props.pronunciation.clone(), props.autoplay),
             move |(_, autoplay)| {
+                state.set(PlaybackState::Idle);
                 if *autoplay {
                     play.emit(());
                 }
@@ -84,6 +99,19 @@ pub fn listening_audio(props: &ListeningAudioProps) -> Html {
                 }
             },
         );
+    }
+    {
+        let active = active.clone();
+        let speech = speech.clone();
+        let state = state.clone();
+        use_effect_with(props.suspended, move |suspended| {
+            if *suspended {
+                if let Some(ticket) = active.borrow_mut().take() {
+                    speech.cancel_pronunciation(ticket);
+                }
+                state.set(PlaybackState::Idle);
+            }
+        });
     }
     let onclick = play.reform(|_: MouseEvent| ());
     let playing = *state == PlaybackState::Playing;
@@ -105,14 +133,17 @@ pub fn listening_audio(props: &ListeningAudioProps) -> Html {
     } else {
         IconData::LUCIDE_VOLUME_2
     };
+    let compact = props.layout == PreparedAudioLayout::Compact;
     html! {
-        <div data-component="listening-audio" data-pronunciation-source={source} class="rounded-xl border border-line bg-raised px-4 py-5">
-            <div class="flex min-h-16 items-center justify-center gap-4">
-                <IconButton class="grid size-14 shrink-0 place-items-center rounded-full bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" label={label} title={label} on_click={onclick} data={DataAttributes::default().with("data-listening-play", "").with("data-playing", playing.to_string())} icon={icon} width="26" height="26" />
-                if let Some(peaks) = waveform {
-                    <div class="min-w-0 flex-1">
-                        <AudioWaveform peaks={peaks.clone()} activity={if playing { WaveformActivity::Active } else { WaveformActivity::Quiet }} />
-                    </div>
+        <div data-component="listening-audio" data-pronunciation-source={source} class={if compact { "shrink-0" } else { "rounded-xl border border-line bg-raised px-4 py-5" }}>
+            <div class={if compact { "flex items-center" } else { "flex min-h-16 items-center justify-center gap-4" }}>
+                <IconButton variant={if compact { ButtonVariant::CompactIconOutline } else { ButtonVariant::Existing }} class={if compact { "" } else { "grid size-14 shrink-0 place-items-center rounded-full bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" }} label={label} title={label} disabled={props.suspended} on_click={onclick} data={DataAttributes::default().with("data-listening-play", "").with("data-playing", playing.to_string())} icon={icon} width={if compact { "18" } else { "26" }} height={if compact { "18" } else { "26" }} />
+                if !compact {
+                    if let Some(peaks) = waveform {
+                        <div class="min-w-0 flex-1">
+                            <AudioWaveform peaks={peaks.clone()} activity={if playing { WaveformActivity::Active } else { WaveformActivity::Quiet }} />
+                        </div>
+                    }
                 }
             </div>
             if *state == PlaybackState::Failed {

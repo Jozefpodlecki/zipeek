@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use crate::shared::request_lifecycle::use_request_scope;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -28,15 +28,12 @@ pub fn use_bank_commands(
     let ai = use_ai_runtime();
     let controller = BankController::new(database, ai);
     let notifications = use_notification_service();
-    let pending = use_mut_ref(|| false);
-    let active = use_memo((), |_| Cell::new(true));
+    let requests = use_request_scope();
+    let identity = controller.clone();
     let command = {
-        let active = active.clone();
+        let requests = requests.clone();
         let state = state.clone();
         Callback::from(move |command: Command| {
-            if !active.get() || *pending.borrow() || state.busy() {
-                return;
-            }
             let operation = match &command {
                 Command::Load(..) => Operation::Loading,
                 Command::Create => Operation::Creating,
@@ -44,13 +41,22 @@ pub fn use_bank_commands(
                 Command::Save if state.can_save() => Operation::Saving,
                 Command::Save => return,
             };
-            *pending.borrow_mut() = true;
+            let save_content = state.save_content();
+            let save_target = state
+                .snapshot
+                .as_ref()
+                .and_then(|snapshot| snapshot.selected_set())
+                .cloned();
+            let set_name = state.set_name.clone();
+            let hanzi = state.hanzi.clone();
+            let context = state.context.clone();
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             state.dispatch(Action::Begin(operation));
             let state = state.clone();
             let controller = controller.clone();
             let notifications = notifications.clone();
-            let active = active.clone();
-            let pending = pending.clone();
             let on_saved = on_saved.clone();
             spawn_local(async move {
                 let mut refreshing = operation == Operation::Loading;
@@ -58,51 +64,44 @@ pub fn use_bank_commands(
                     Command::Load(selected, offset) => {
                         controller.load(selected, offset).await.map(Action::Loaded)
                     }
-                    Command::Create => match controller.create_set(&state.set_name).await {
+                    Command::Create => match controller.create_set(&set_name).await {
                         Ok(id) => {
                             refreshing = true;
                             notifications.success("Sentence Set created");
-                            if active.get() {
-                                state.dispatch(Action::Created);
+                            if !ticket.is_current() {
+                                return;
                             }
+                            state.dispatch(Action::Created);
                             controller.load(Some(id), 0).await.map(Action::Loaded)
                         }
                         Err(error) => Err(error),
                     },
                     Command::Assess => controller
-                        .assess(&state.hanzi, &state.context)
+                        .assess(&hanzi, &context)
                         .await
                         .map(Action::Assessed),
-                    Command::Save => {
-                        let accepted = state.save_content();
-                        let target = state
-                            .snapshot
-                            .as_ref()
-                            .and_then(|snapshot| snapshot.selected_set())
-                            .cloned();
-                        match (accepted, target) {
-                            (Some(content), Some(target)) => {
-                                let id = target.id.clone();
-                                let saved_hanzi = content.hanzi().to_owned();
-                                match controller.save(content, target, origin).await {
-                                    Ok(()) => {
-                                        refreshing = true;
-                                        notifications.success("Sentence saved");
-                                        if active.get() {
-                                            state.dispatch(Action::Saved);
-                                            on_saved.emit(saved_hanzi);
-                                        }
-                                        controller.load(Some(id), 0).await.map(Action::Loaded)
+                    Command::Save => match (save_content, save_target) {
+                        (Some(content), Some(target)) => {
+                            let id = target.id.clone();
+                            let saved_hanzi = content.hanzi().to_owned();
+                            match controller.save(content, target, origin).await {
+                                Ok(()) => {
+                                    refreshing = true;
+                                    notifications.success("Sentence saved");
+                                    if !ticket.is_current() {
+                                        return;
                                     }
-                                    Err(error) => Err(error),
+                                    state.dispatch(Action::Saved);
+                                    on_saved.emit(saved_hanzi);
+                                    controller.load(Some(id), 0).await.map(Action::Loaded)
                                 }
+                                Err(error) => Err(error),
                             }
-                            _ => Err(BankError::UnexpectedResponse),
                         }
-                    }
+                        _ => Err(BankError::UnexpectedResponse),
+                    },
                 };
-                *pending.borrow_mut() = false;
-                if !active.get() {
+                if !ticket.complete() {
                     return;
                 }
                 match result {
@@ -117,10 +116,10 @@ pub fn use_bank_commands(
     };
     {
         let command = command.clone();
-        let active = active.clone();
-        use_effect_with((), move |_| {
+        use_effect_with(identity, move |_| {
+            requests.invalidate();
             command.emit(Command::Load(None, 0));
-            move || active.set(false)
+            move || requests.invalidate()
         });
     }
     command

@@ -1,6 +1,7 @@
 use yew::prelude::*;
 
 use crate::attributes::DataAttributes;
+use super::{ActivityVisual, AdaptiveStimulus, VisualMedia, VisualPlacement};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ActivityFrameSize {
@@ -26,6 +27,8 @@ pub struct ActivityFrameProps {
     #[prop_or_default]
     pub stimulus: Html,
     #[prop_or_default]
+    pub visual: Option<ActivityVisual>,
+    #[prop_or_default]
     pub size: ActivityFrameSize,
     #[prop_or_default]
     pub translucent: bool,
@@ -39,6 +42,11 @@ pub struct ActivityFrameProps {
 
 #[function_component(ActivityFrame)]
 pub fn activity_frame(props: &ActivityFrameProps) -> Html {
+    let backdrop = props.visual.as_ref().filter(|visual| visual.placement == VisualPlacement::Backdrop);
+    let stimulus = match props.visual.as_ref().filter(|visual| visual.placement != VisualPlacement::Backdrop) {
+        Some(visual) => html! { <AdaptiveStimulus visual={visual.clone()}><>{props.stimulus.clone()}</></AdaptiveStimulus> },
+        None => props.stimulus.clone(),
+    };
     props.data.apply(html! {
         <section class={classes!(
             "mx-auto", "w-full", "min-w-0", "space-y-4", "rounded-2xl", "border",
@@ -46,9 +54,17 @@ pub fn activity_frame(props: &ActivityFrameProps) -> Html {
             if props.embedded { "border-transparent shadow-none bg-transparent" } else { "shadow-sm" },
             if props.translucent { "bg-surface/75 backdrop-blur-md" } else if props.embedded { "" } else { "bg-surface" },
             props.size.width_class(),
-        )}>
+            backdrop.is_some().then_some("activity-frame-backdrop"),
+        )} data-activity-visual={props.visual.as_ref().map(|visual| visual.placement.name())}>
+            if let Some(visual) = backdrop {
+                <div class="activity-backdrop-layer" aria-hidden="true">
+                    if let Some(asset) = &visual.asset {
+                        <VisualMedia key={asset.url.to_string()} asset={asset.clone()} backdrop=true />
+                    }
+                </div>
+            }
             {props.heading.clone()}
-            {props.stimulus.clone()}
+            {stimulus}
             {for props.children.iter()}
         </section>
     })

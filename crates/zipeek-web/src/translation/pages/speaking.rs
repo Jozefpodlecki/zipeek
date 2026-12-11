@@ -3,6 +3,7 @@ use crate::practice::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_exercises::speaking::PREVIEW_TARGETS;
+use zipeek_application::speech::PronunciationRequest;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::layout::FlowStyle;
@@ -113,11 +114,12 @@ pub fn speaking_practice(props: &SpeakingPracticeProps) -> Html {
             </section>
             <SpeakingRecorder
                 key={target.id}
+                target={PronunciationRequest::new(target.sentence, "zh-CN", Some(target.pinyin))}
             />
             <p
                 class={Typography::BodyMuted.class()}
             >
-                {"Changing the sentence discards the previous recording. This is local, unscored practice; it does not assess tones, pronunciation, or vocabulary proficiency."}
+                {"Changing the sentence discards the previous recording. Text verification is optional and unscored; it does not assess pronunciation, tones or proficiency."}
             </p>
             {
                 if props.on_completed.is_some() {

@@ -5,12 +5,12 @@ use zipeek_ai_protocol::sentence_analysis::{
 };
 
 use super::completion::structured_request_rejected;
-use super::generation::{MAX_SENTENCE_TARGETS, SentenceComplexity, SentenceTarget};
 use super::native_ai;
 use super::{AiConfiguration, AiConnectionTrace, AiRuntime, AiTraceMessage, TranslationOutcome};
 use zipeek_ai_client::{
     AiClient, StreamUpdate, TranslationDirection, translation_messages, validate_source,
 };
+use zipeek_application::practice::{MAX_SENTENCE_TARGETS, SentenceComplexity, SentenceTarget};
 
 impl AiRuntime {
     pub async fn translate(&self, source: &str, direction: &str) -> Result<String, String> {

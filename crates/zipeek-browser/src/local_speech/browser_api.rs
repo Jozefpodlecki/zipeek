@@ -1,4 +1,6 @@
 use crate::speech_wav::encode_mono_pcm16;
+use zipeek_tts_stt_client::acoustic_protocol::ANALYSIS_PATH;
+use zipeek_tts_stt_client::cache_protocol::CACHE_PATH;
 
 use js_sys::global;
 
@@ -36,17 +38,6 @@ pub(super) fn invoke(
         arguments.push(value);
     }
     function.apply(target, &arguments)
-}
-
-pub(super) fn new_object(name: &str, values: &[JsValue]) -> Result<JsValue, JsValue> {
-    let constructor = property(&global(), name)?
-        .dyn_into::<Function>()
-        .map_err(|_| JsValue::from_str(&format!("Missing browser constructor: {name}")))?;
-    let arguments = Array::new();
-    for value in values {
-        arguments.push(value);
-    }
-    Reflect::construct(&constructor, &arguments).map(JsValue::from)
 }
 
 pub(super) async fn wait(value: JsValue) -> Result<JsValue, JsValue> {
@@ -170,6 +161,8 @@ async fn native_speech_response(
         ("GET", "/v1/capabilities") => "capabilities",
         ("POST", "/v1/tts") => "tts",
         ("POST", "/v1/stt") => "stt",
+        ("POST", ANALYSIS_PATH) => "analyze",
+        ("POST", CACHE_PATH) => "tts-cache",
         _ => return Err(JsValue::from_str("Unsupported native speech operation")),
     };
     let bytes = match (operation, data) {
@@ -186,7 +179,7 @@ async fn native_speech_response(
                 result
             }
         }
-        ("stt", Some(value)) => Array::from(&Uint8Array::new(value)),
+        ("stt" | "analyze" | "tts-cache", Some(value)) => Array::from(&Uint8Array::new(value)),
         _ => return Err(JsValue::from_str("Speech body missing")),
     };
     let args = Object::new();

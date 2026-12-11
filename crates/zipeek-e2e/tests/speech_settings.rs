@@ -8,12 +8,18 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
     zipeek_e2e::e2e_ensure!(text.contains("Speech"));
     zipeek_e2e::e2e_ensure!(text.contains("Pronunciation"));
     zipeek_e2e::e2e_ensure!(text.contains("Speech recognition"));
+    driver.query_single("[data-speech-preference='tts'][data-speech-provider='automatic']").await?;
     driver
         .query_single("[data-speech-preference='tts'][data-speech-provider='browser']")
         .await?;
     driver
         .query_single("[data-speech-preference='stt'][data-speech-provider='local']")
         .await?;
+    driver.click("[data-speech-subtab=cache]").await?;
+    driver.query_single("[data-speech-cache]").await?;
+    driver.query_single("[data-speech-cache-refresh]").await?;
+    driver.query_single("[data-speech-cache-clear-memory]").await?;
+    driver.query_single("[data-speech-cache-clear-all]").await?;
     driver
         .query_single("[data-speech-subtab=playback]")
         .await?

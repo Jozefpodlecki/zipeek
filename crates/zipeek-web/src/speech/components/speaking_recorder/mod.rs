@@ -1,12 +1,13 @@
 use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_window;
-use zipeek_application::speech::{SpeechOperation};
-use crate::speech::{use_speech_service};
-use wasm_bindgen_futures::spawn_local;
+use zipeek_application::speech::{PronunciationRequest, TargetVerification};
+use crate::speech::{PreparedPronunciation, use_speech_service};
 
+mod acoustic_view;
 mod bindings;
+mod checks;
 mod state;
 
 use wasm_bindgen::{JsValue, closure::Closure};
@@ -17,7 +18,9 @@ use yew::prelude::*;
 use yew_icons::IconData;
 
 use self::{
+    acoustic_view::AcousticView,
     bindings::RecorderBindings,
+    checks::{CheckState, use_recording_checks},
     state::{RecorderAction, RecorderState, RecordingPhase},
 };
 use super::audio_waveform::{AudioWaveform, WaveformActivity};
@@ -54,6 +57,7 @@ fn recorder_controls(props: &RecorderControlsProps) -> Html {
 #[derive(Properties, PartialEq)]
 struct RecorderPlaybackProps {
     audio_url: String,
+    on_playback_change: Callback<bool>,
 }
 
 #[function_component(RecorderPlayback)]
@@ -65,30 +69,41 @@ fn recorder_playback(props: &RecorderPlaybackProps) -> Html {
             src={props.audio_url.clone()}
             class="w-full"
             aria-label="Play your recording"
+            onplay={props.on_playback_change.reform(|_: Event| true)}
+            onpause={props.on_playback_change.reform(|_: Event| false)}
+            onended={props.on_playback_change.reform(|_: Event| false)}
+            onerror={props.on_playback_change.reform(|_: Event| false)}
+            onemptied={props.on_playback_change.reform(|_: Event| false)}
         />
     }
 }
 
-#[derive(Clone, PartialEq)]
-enum TranscriptionState {
-    Idle,
-    Running,
-    Finished(Result<String, String>),
+#[derive(Properties, PartialEq)]
+pub struct SpeakingRecorderProps {
+    /// The caller keys the recorder to the target's lifetime, so changing
+    /// vocabulary or the authored sentence disposes the previous recording.
+    #[prop_or_default]
+    pub target: Option<PronunciationRequest>,
+    #[prop_or_default]
+    pub reference: Option<PreparedPronunciation>,
 }
 
 #[function_component(SpeakingRecorder)]
-pub fn speaking_recorder() -> Html {
+pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
     let cap_window = use_browser_window();
     let recorder = use_reducer(RecorderState::default);
     let bindings = use_mut_ref(|| None::<RecorderBindings>);
-    let transcription = use_state(|| TranscriptionState::Idle);
-    let transcription_epoch = use_mut_ref(|| 0_u64);
+    let checks = use_recording_checks();
+    let learner_playing = use_state_eq(|| false);
+    let on_playback_change = {
+        let learner_playing = learner_playing.clone();
+        Callback::from(move |playing| learner_playing.set(playing))
+    };
 
     {
         let recorder = recorder.clone();
         let bindings = bindings.clone();
         let window = cap_window.clone();
-        let transcription_epoch = transcription_epoch.clone();
         use_effect_with((), move |_| {
             let levels_callback = {
                 let recorder = recorder.clone();
@@ -136,7 +151,6 @@ pub fn speaking_recorder() -> Html {
             recorder.dispatch(RecorderAction::Initialized);
 
             move || {
-                *transcription_epoch.borrow_mut() += 1;
                 local_speech::cancel();
                 if let Some(active) = bindings.borrow_mut().take() {
                     active.dispose();
@@ -149,12 +163,12 @@ pub fn speaking_recorder() -> Html {
     let on_start = {
         let recorder = recorder.clone();
         let bindings = bindings.clone();
-        let transcription = transcription.clone();
-        let transcription_epoch = transcription_epoch.clone();
+        let checks = checks.clone();
+        let learner_playing = learner_playing.clone();
         Callback::from(move |_: MouseEvent| {
-            *transcription_epoch.borrow_mut() += 1;
+            learner_playing.set(false);
+            checks.reset();
             local_speech::cancel();
-            transcription.set(TranscriptionState::Idle);
             recorder.dispatch(RecorderAction::StartRequested);
             if let Some(active) = bindings.borrow().as_ref() {
                 active.start();
@@ -176,12 +190,12 @@ pub fn speaking_recorder() -> Html {
     let on_discard = {
         let recorder = recorder.clone();
         let bindings = bindings.clone();
-        let transcription = transcription.clone();
-        let transcription_epoch = transcription_epoch.clone();
+        let checks = checks.clone();
+        let learner_playing = learner_playing.clone();
         Callback::from(move |_: MouseEvent| {
-            *transcription_epoch.borrow_mut() += 1;
+            learner_playing.set(false);
+            checks.reset();
             local_speech::cancel();
-            transcription.set(TranscriptionState::Idle);
             if let Some(active) = bindings.borrow().as_ref() {
                 active.discard();
             }
@@ -192,43 +206,23 @@ pub fn speaking_recorder() -> Html {
     let on_transcribe = {
         let speech = speech.clone();
         let url = recorder.audio_url.clone();
-        let transcription = transcription.clone();
-        let transcription_epoch = transcription_epoch.clone();
-        Callback::from(move |_: MouseEvent| {
-            if matches!(&*transcription, TranscriptionState::Running) || url.is_empty() {
-                return;
-            }
-            *transcription_epoch.borrow_mut() += 1;
-            let revision = *transcription_epoch.borrow();
-            let transcription_epoch = transcription_epoch.clone();
-            let transcription = transcription.clone();
-            let url = url.clone();
-            transcription.set(TranscriptionState::Running);
-            let speech = speech.clone();
-            spawn_local(async move {
-                if let Err(error) = speech.stt_provider(SpeechOperation::RecordedAudio).await {
-                    if *transcription_epoch.borrow() == revision {
-                        transcription.set(TranscriptionState::Finished(Err(error.to_string())));
-                    }
-                    return;
-                }
-                if *transcription_epoch.borrow() != revision {
-                    return;
-                }
-                let result = local_speech::transcribe_recording(&url)
-                    .await
-                    .map(|value| JsValue::from_str(&value))
-                    .and_then(|value| {
-                        value
-                            .as_string()
-                            .ok_or_else(|| JsValue::from_str("No transcript"))
-                    })
-                    .map_err(|error| error.as_string().unwrap_or_else(|| format!("{error:?}")));
-                if *transcription_epoch.borrow() == revision {
-                    transcription.set(TranscriptionState::Finished(result));
-                }
-            });
-        })
+        let checks = checks.clone();
+        Callback::from(move |_: MouseEvent| checks.transcribe(speech.clone(), url.clone()))
+    };
+    let on_analyze = {
+        let url = recorder.audio_url.clone();
+        let checks = checks.clone();
+        let target = props.target.clone();
+        let reference = props.reference.clone();
+        Callback::from(move |_: MouseEvent| checks.analyze(speech.clone(), url.clone(), target.clone(), reference.clone()))
+    };
+    let transcription = &*checks.transcript;
+    let acoustic = &*checks.acoustic;
+    let busy = checks.busy();
+    let action_label = if props.target.is_some() {
+        "Check spoken text"
+    } else {
+        "Transcribe locally"
     };
     let recording = recorder.phase == RecordingPhase::Recording;
     let ready = recorder.phase == RecordingPhase::Ready && !recorder.audio_url.is_empty();
@@ -264,21 +258,70 @@ pub fn speaking_recorder() -> Html {
                     on_discard={on_discard}
                 />
                 if ready {
-                    <RecorderPlayback audio_url={recorder.audio_url.clone()} />
+                    <RecorderPlayback audio_url={recorder.audio_url.clone()} {on_playback_change} />
                     if local_speech::allowed() {
-                        <IconButton on_click={on_transcribe} disabled={matches!(&*transcription, TranscriptionState::Running)} title="Transcribe locally" label="Transcribe locally" class="inline-flex size-11 items-center justify-center rounded-lg border border-line disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" icon={if matches!(&*transcription, TranscriptionState::Running) { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_FILE_TEXT }} width="20" height="20" icon_class={if matches!(&*transcription, TranscriptionState::Running) {"animate-spin motion-reduce:animate-none"} else {""}} />
+                        <div class="flex flex-wrap gap-2">
+                            <IconButton on_click={on_transcribe} disabled={busy} title={action_label} label={action_label} variant={ButtonVariant::RaisedIcon} icon={if transcription.running() { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_FILE_TEXT }} width="20" height="20" icon_class={if transcription.running() {"animate-spin motion-reduce:animate-none"} else {""}} />
+                            <IconButton on_click={on_analyze} disabled={busy} title="Compare pitch" label="Compare pitch" variant={ButtonVariant::RaisedIcon} icon={if acoustic.running() { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_ACTIVITY }} width="20" height="20" icon_class={if acoustic.running() {"animate-spin motion-reduce:animate-none"} else {""}} data={DataAttributes::default().with("data-action", "analyze-pitch")} />
+                        </div>
                     }
-                    if let TranscriptionState::Finished(result) = &*transcription {
+                    if transcription.running() {
+                        <p role="status" class={Typography::BodyMuted.class()}>{"Recognising speech…"}</p>
+                    }
+                    if let CheckState::Finished(result) = transcription {
                         <p role={if result.is_ok() {"status"} else {"alert"}} class="text-sm">
                             {if result.is_ok() {"Mandarin transcript: "} else {"Transcription failed: "}}
-                            <span lang="zh-CN">{result.as_ref().map(String::as_str).unwrap_or_else(|error| error.as_str())}</span>
+                            if let Ok(text) = result {
+                                <span lang="zh-CN">{text}</span>
+                            } else if let Err(error) = result {
+                                {error}
+                            }
                         </p>
+                        if let (Some(target), Ok(transcript)) = (&props.target, result) {
+                            <TargetVerificationView target={target.clone()} transcript={transcript.clone()} />
+                        }
+                    }
+                    if acoustic.running() {
+                        <p role="status" class={Typography::BodyMuted.class()}>{"Measuring pitch…"}</p>
+                    }
+                    if let CheckState::Finished(result) = acoustic {
+                        {match result {
+                            Ok(comparison) => html! { <AcousticView comparison={comparison.clone()} suspended={busy || *learner_playing} /> },
+                            Err(error) => html! { <p role="alert" class="text-sm text-danger">{error}</p> },
+                        }}
                     }
                 }
                 <p class={Typography::Caption.class()}>
-                    {"Recordings stay in this browser tab. Local transcription is optional and sends the selected recording only to the loopback Whisper service. No score is awarded. Recording stops automatically after 30 seconds."}
+                    {"Recording stops after 30 seconds. No score is awarded."}
+                    if local_speech::allowed() {
+                        {" Text and pitch checks send the recording to the trusted local speech service."}
+                    }
                 </p>
             </div>
         </section>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+struct TargetVerificationProps {
+    target: PronunciationRequest,
+    transcript: String,
+}
+
+#[function_component(TargetVerificationView)]
+fn target_verification_view(props: &TargetVerificationProps) -> Html {
+    let verdict = props.target.verify_transcript(&props.transcript);
+    let message = match verdict {
+        TargetVerification::Match => "Recognised text matches the target.",
+        TargetVerification::DifferentTranscript => "Recognised text differs from the target. Listen and try again.",
+        TargetVerification::NoRecognizedText => "No spoken text was recognised. Try recording again.",
+        TargetVerification::UnsupportedTarget => "Text verification is unavailable for this target.",
+    };
+    html! {
+        <div class="space-y-1" role="status" data-component="target-verification">
+            <p class={Typography::BodyMuted.class()}>{message}</p>
+            <p class="text-sm">{"Expected: "}<span lang="zh-CN">{props.target.text()}</span></p>
+            <p class={Typography::Caption.class()}>{"Text recognition only; pronunciation and tones are not assessed."}</p>
+        </div>
     }
 }

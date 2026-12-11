@@ -1,6 +1,7 @@
 mod actions;
 mod ambient;
 mod content;
+mod contextual_images;
 mod controls;
 mod exercise;
 mod exercise_surface;

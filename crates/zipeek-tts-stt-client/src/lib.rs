@@ -1,12 +1,18 @@
 #![allow(unused)]
 #![allow(unused_imports)]
 pub mod live_protocol;
+pub mod acoustic_protocol;
+pub mod cache_protocol;
+
+use acoustic_protocol::{AcousticMeasurements, ANALYSIS_PATH, ANALYSIS_CONTENT_TYPE, MAX_ANALYSIS_BYTES};
+use cache_protocol::{CacheAction, CacheStatus, CACHE_PATH, CACHE_CONTENT_TYPE, MAX_CACHE_STATUS_BYTES};
 
 use std::error::Error as StdError;
 use std::io::Error as IoError;
 use std::str::from_utf8;
 
 use std::{
+    collections::BTreeMap,
     fmt,
     io::{Read, Write},
     net::{Ipv4Addr, SocketAddrV4, TcpStream},
@@ -58,6 +64,7 @@ pub struct SpeechCapabilities {
     pub language: String,
     pub synthesis: bool,
     pub recognition: bool,
+    pub acoustic_analysis: bool,
 }
 
 impl SpeechClient {
@@ -143,6 +150,22 @@ impl SpeechClient {
         Ok(text)
     }
 
+    pub fn analyze(&self, wav: &[u8]) -> Result<AcousticMeasurements, SpeechClientError> {
+        if wav.len() > MAX_AUDIO_BYTES || validate_pcm16_wav(wav, Some(16_000)).is_err() {
+            return Err(SpeechClientError::InvalidInput("audio must be mono 16 kHz PCM16 WAV, at most 30 seconds"));
+        }
+        let body = self.request("POST", ANALYSIS_PATH, Some("audio/wav"), wav,
+            MAX_ANALYSIS_BYTES, ANALYSIS_CONTENT_TYPE)?;
+        AcousticMeasurements::decode(&body)
+            .ok_or(SpeechClientError::Protocol("invalid acoustic measurements"))
+    }
+
+    pub fn maintain_tts_cache(&self, action: CacheAction) -> Result<CacheStatus, SpeechClientError> {
+        let body = self.request("POST", CACHE_PATH, Some(CACHE_CONTENT_TYPE), action.bytes(),
+            MAX_CACHE_STATUS_BYTES, CACHE_CONTENT_TYPE)?;
+        CacheStatus::decode(&body).ok_or(SpeechClientError::Protocol("invalid TTS cache status"))
+    }
+
     fn request(
         &self,
         method: &str,
@@ -194,42 +217,39 @@ impl Default for SpeechClient {
     }
 }
 
+impl SpeechCapabilities {
+    pub fn parse(body: &str) -> Result<Self, SpeechClientError> {
+        parse_capabilities(body)
+    }
+}
+
 fn parse_capabilities(body: &str) -> Result<SpeechCapabilities, SpeechClientError> {
-    let mut provider = None;
-    let mut language = None;
-    let mut synthesis = None;
-    let mut recognition = None;
+    let mut fields = BTreeMap::new();
     for line in body.lines() {
-        let (key, value) = line
-            .split_once('=')
+        let (key, value) = line.split_once('=')
             .ok_or(SpeechClientError::Protocol("malformed capability line"))?;
-        let slot = match key {
-            "provider" => &mut provider,
-            "language" => &mut language,
-            "synthesis" => &mut synthesis,
-            "recognition" => &mut recognition,
-            _ => return Err(SpeechClientError::Protocol("unknown capability field")),
-        };
-        if slot.replace(value).is_some() {
+        if !matches!(key, "provider" | "language" | "synthesis" | "recognition" | "acoustic_analysis"
+            | "neural_tts_loaded" | "neural_stt_loaded" | "neural_tts_status" | "neural_stt_status"
+            | "neural_tts_failure" | "neural_stt_failure") {
+            return Err(SpeechClientError::Protocol("unknown capability field"));
+        }
+        if fields.insert(key, value).is_some() {
             return Err(SpeechClientError::Protocol("duplicate capability field"));
         }
     }
-    if provider != Some("local") || language != Some("zh-CN") {
-        return Err(SpeechClientError::Protocol(
-            "unexpected speech provider or language",
-        ));
+    if fields.get("provider") != Some(&"local") || fields.get("language") != Some(&"zh-CN") {
+        return Err(SpeechClientError::Protocol("unexpected speech provider or language"));
     }
-    fn boolean(value: Option<&str>) -> Result<bool, SpeechClientError> {
-        match value {
-            Some("true") => Ok(true),
-            Some("false") => Ok(false),
-            _ => Err(SpeechClientError::Protocol("invalid capability flag")),
-        }
-    }
+    let boolean = |key| match fields.get(key).copied() {
+        Some("true") => Ok(true),
+        Some("false") => Ok(false),
+        _ => Err(SpeechClientError::Protocol("invalid capability flag")),
+    };
     Ok(SpeechCapabilities {
         language: "zh-CN".into(),
-        synthesis: boolean(synthesis)?,
-        recognition: boolean(recognition)?,
+        synthesis: boolean("synthesis")?,
+        recognition: boolean("recognition")?,
+        acoustic_analysis: boolean("acoustic_analysis")?,
     })
 }
 
@@ -458,7 +478,7 @@ mod tests {
     fn rejects_untrusted_capability_fields() {
         assert!(
             parse_capabilities(
-                "provider=local\nlanguage=zh-CN\nsynthesis=true\nrecognition=false\n"
+                "provider=local\nlanguage=zh-CN\nsynthesis=true\nrecognition=false\nacoustic_analysis=true\nneural_stt_status=ready\n"
             )
             .is_ok()
         );

@@ -21,6 +21,8 @@ impl TtsAudioCache {
         }
     }
 
+    pub fn usage(&self) -> (u32, u64) { (self.entries.len() as u32, self.bytes as u64) }
+
     pub fn get(&mut self, key: &str) -> Option<Vec<u8>> {
         let position = self.entries.iter().position(|entry| entry.key == key)?;
         let entry = self.entries.remove(position)?;

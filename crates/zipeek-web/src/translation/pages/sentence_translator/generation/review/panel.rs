@@ -1,10 +1,10 @@
 use super::super::state::{GenerationConfiguration, GenerationTab};
 use super::summary::GenerationSummary;
 use crate::courses::GrammarPatternRow;
-use crate::platform::ai::SentenceComplexity;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_application::practice::SentenceComplexity;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::navigation::Segment;

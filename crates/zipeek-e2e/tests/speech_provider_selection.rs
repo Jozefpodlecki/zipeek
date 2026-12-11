@@ -70,13 +70,14 @@ fn capability_fallback_does_not_change_preferences_and_errors_name_the_operation
         .select(SttProvider::Local.into(), SpeechAvailability::default())
         .unwrap_err();
     assert!(error.to_string().contains("recorded-audio transcription"));
-    assert_eq!(TtsProvider::default(), TtsProvider::Browser);
+    assert_eq!(TtsProvider::default(), TtsProvider::Automatic);
     assert_eq!(SttProvider::default(), SttProvider::Browser);
 }
 
 #[test]
 fn pronunciation_preferences_have_explicit_fallback_order() {
-    use TtsProvider::{Browser, Local, Recorded};
+    use TtsProvider::{Automatic, Browser, Local, Recorded};
+    assert_eq!(Automatic.fallback_order(), [Local, Recorded, Browser]);
     assert_eq!(Browser.fallback_order(), [Browser, Recorded, Local]);
     assert_eq!(Local.fallback_order(), [Local, Recorded, Browser]);
     assert_eq!(Recorded.fallback_order(), [Recorded, Local, Browser]);

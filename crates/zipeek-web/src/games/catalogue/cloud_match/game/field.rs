@@ -4,13 +4,13 @@ use super::{
     motion::{CloudId, CloudMotion, CloudWorld},
     tile,
 };
-use zipeek_browser::animation::FrameQueue;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
 use web_sys::HtmlElement;
 use yew::prelude::*;
+use zipeek_browser::animation::FrameQueue;
 use zipeek_exercises::cloud_match::{CloudGame, CloudSide};
 
 #[derive(Properties, PartialEq)]
@@ -45,6 +45,13 @@ fn schedule_frame(
 #[function_component(CloudField)]
 pub fn field(props: &CloudFieldProps) -> Html {
     let root = use_node_ref();
+    let celebrations = use_mut_ref(exit::Celebrations::default);
+    {
+        let celebrations = celebrations.clone();
+        use_effect_with(props.round.seed, move |_| {
+            move || celebrations.borrow_mut().clear()
+        });
+    }
     let paused = use_mut_ref(|| Rc::new(Cell::new(false)));
     let retained_world = use_mut_ref(|| None::<(usize, u64, Rc<RefCell<CloudWorld>>)>);
     let pause_state = paused.borrow().clone();
@@ -107,16 +114,17 @@ pub fn field(props: &CloudFieldProps) -> Html {
     }
 
     let field_choose = {
+        let celebrations = celebrations.clone();
         let choose = props.choose.clone();
         let root = root.clone();
         let selected = props.round.selected;
         Callback::from(move |chosen: (CloudSide, i32)| {
-            if let Some(first) = selected {
-                if first.0 != chosen.0 && first.1 == chosen.1 {
-                    if let Some(arena) = root.cast::<HtmlElement>() {
-                        exit::celebrate(&arena, first, chosen);
-                    }
-                }
+            if let Some(first) = selected
+                && first.0 != chosen.0
+                && first.1 == chosen.1
+                && let Some(arena) = root.cast::<HtmlElement>()
+            {
+                celebrations.borrow_mut().celebrate(&arena, first, chosen);
             }
             choose.emit(chosen);
         })

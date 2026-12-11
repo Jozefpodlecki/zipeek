@@ -8,7 +8,8 @@ repository.workspace = true
 license.workspace = true
 
 [features]
-default = ["preferences", "speech", "simulation", "practice", "statistics", "personal-data", "notifications"]
+operations = []
+default = ["operations", "preferences", "speech", "simulation", "practice", "statistics", "personal-data", "notifications"]
 preferences = ["speech", "dep:zipeek-exercises", "dep:zipeek-pedagogy", "dep:serde_json"]
 speech = ["dep:zipeek-core"]
 simulation = ["dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue", "dep:zipeek-pedagogy", "dep:zipeek-db", "dep:chrono", "dep:thiserror"]

@@ -132,6 +132,8 @@ pub struct PracticeExerciseOptions {
     #[serde(default)]
     pub narrative_patterns: GrammarSelection,
     pub matching_pairs: u8,
+    #[serde(default)]
+    pub selection_counts: zipeek_exercises::local_quiz::SelectionCounts,
     #[serde(default = "default_matching_pinyin")]
     pub translation_show_pinyin: bool,
     #[serde(default)]
@@ -167,6 +169,7 @@ impl Default for PracticeExerciseOptions {
             authored: Default::default(),
             narrative_patterns: Default::default(),
             matching_pairs: 4,
+            selection_counts: Default::default(),
             translation_show_pinyin: true,
             translation_show_slots: false,
             translation_highlight_boundary_words: false,

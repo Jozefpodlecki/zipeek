@@ -78,6 +78,7 @@ pub enum PracticeSetupAction {
     ToggleFormat(ExerciseVariant),
     SetMatchingColumnOrder(MatchingColumnOrder),
     SetMatchingPairs(u8),
+    ToggleSelectionCount(zipeek_core::practice::QuizModality, u8),
     SetImageGridSize(u8),
     SetImageCorrectCount(u8),
     SetPassageSentences(u8),
@@ -373,6 +374,15 @@ impl Reducible for PracticeSetupFlow {
                 if candidate.valid() {
                     next.exercise_options.image_vocabulary = candidate;
                 }
+            }
+            PracticeSetupAction::ToggleSelectionCount(kind, count) => {
+                let counts = &mut next.exercise_options.selection_counts;
+                let selected = match kind {
+                    zipeek_core::practice::QuizModality::Audio => &mut counts.audio,
+                    zipeek_core::practice::QuizModality::Image => &mut counts.image,
+                    _ => &mut counts.text,
+                };
+                *selected = selected.toggled(count);
             }
             PracticeSetupAction::SetMatchingPairs(count) => {
                 if (2..=7).contains(&count) {

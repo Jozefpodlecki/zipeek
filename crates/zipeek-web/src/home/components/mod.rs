@@ -9,4 +9,3 @@ mod technical_details;
 mod welcome_background;
 mod welcome_panel;
 mod welcome_video;
-pub mod word_spotlight;

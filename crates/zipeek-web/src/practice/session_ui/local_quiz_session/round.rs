@@ -31,7 +31,9 @@ impl QuizRequest {
             ExerciseConfiguration::Matching(options) if !format.is_mcq() => {
                 usize::from(options.pair_count)
             }
-            ExerciseConfiguration::MultipleChoice(_) if format.is_mcq() => 4,
+            ExerciseConfiguration::MultipleChoice(options) if format.is_mcq() => options.counts
+                .for_answer(format.modalities().1).choose(step.instance_seed)
+                .ok_or(PreparationError::Configuration)?,
             _ => return Err(PreparationError::Configuration),
         };
         if step.generated_instance.is_some() {
@@ -52,7 +54,7 @@ impl QuizRequest {
     ) -> Result<QuizRound, PreparationError> {
         let words = self.source.load_for_quiz(repository).await?;
         let candidates = repository
-            .quiz_vocabulary(&words, self.source.filters(), self.seed)
+            .quiz_vocabulary(&words, self.source.filters(), self.seed, self.format.needs_image())
             .await?;
         prepare_for_format_with_count(&candidates, self.seed, self.format, self.pair_count)
             .map_err(PreparationError::Quiz)

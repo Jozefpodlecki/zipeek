@@ -9,6 +9,7 @@ use crate::practice::session_ui::preparation::{DirectExercise, PreparedExercise}
 pub struct ExerciseRenderContext<'a> {
     pub saved: &'a PracticeSession,
     pub step: &'a PracticeStep,
+    pub contextual_image: Option<&'a str>,
     pub on_outcome: &'a Callback<ExerciseOutcome>,
     pub on_retry: &'a Callback<MouseEvent>,
     pub on_hanzi_ready_change: &'a Callback<bool>,

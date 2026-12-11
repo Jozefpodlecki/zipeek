@@ -1,4 +1,4 @@
-use zipeek_ui::button::IconButton;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::attributes::DataAttributes;
 use crate::app::Route;
 use crate::word_sets::use_word_sets;
@@ -7,7 +7,7 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 use zipeek_core::WordId;
 
-#[derive(Properties, PartialEq)]
+#[derive(Clone, Properties, PartialEq)]
 pub struct ActionsProps {
     pub daily: bool,
     #[prop_or_default]
@@ -17,6 +17,8 @@ pub struct ActionsProps {
     pub writing_link: String,
     pub sentences_link: String,
     pub ai_configured: bool,
+    #[prop_or_default]
+    pub leading: Html,
 }
 
 #[derive(Properties, PartialEq)]
@@ -40,11 +42,11 @@ fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
         let busy = sets.busy();
         let toggle = Callback::from(move |_: MouseEvent| sets.set_membership(set_id.clone(), word, !included));
         html! {
-            <IconButton title={title.clone()} label={title} pressed={included.to_string()} disabled={busy} on_click={toggle} class="grid size-10 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-discover-bookmark", "")} icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
+            <IconButton title={title.clone()} label={title} pressed={included.to_string()} disabled={busy} on_click={toggle} variant={ButtonVariant::CompactIconOutline} class="text-accent" data={DataAttributes::default().with("data-discover-bookmark", "")} icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
         }
     } else {
         html! {
-            <Link<Route> to={Route::Profile} classes="grid size-10 place-items-center rounded-lg border border-line text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
+            <Link<Route> to={Route::Profile} classes="grid size-9 place-items-center rounded-lg border border-line text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
                 <span class="sr-only">{"Choose a Word Set"}</span>
                 <Icon data={IconData::LUCIDE_BOOKMARK_PLUS} width="18px" height="18px" />
             </Link<Route>>
@@ -56,8 +58,8 @@ fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
 pub fn spotlight_actions(props: &ActionsProps) -> Html {
     let action_classes = classes!(
         "inline-flex",
-        "min-h-10",
-        "min-w-10",
+        if props.daily { "min-h-10" } else { "min-h-9" },
+        if props.daily { "min-w-10" } else { "min-w-9" },
         "items-center",
         "justify-center",
         "gap-2",
@@ -76,7 +78,8 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
     );
     let labels = props.daily && !props.compact;
     html! {
-        <div class="mt-2 flex flex-wrap items-center justify-center gap-2" data-spotlight-actions="">
+        <div class={classes!("flex", "flex-wrap", "items-center", "justify-center", "gap-2", if props.daily { "mt-2" } else { "" })} data-spotlight-actions="">
+            {props.leading.clone()}
             if !props.daily {
                 <SpotlightWordSetAction word_id={props.word_id} />
             }
@@ -93,7 +96,7 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
                     <Icon data={IconData::LUCIDE_WAND_2} width="18px" height="18px" />
                     if labels { {"Sentences"} }
                 </a>
-            } else {
+            } else if props.daily {
                 <span data-sentences-unavailable="" title="Choose an AI model in Settings to generate sentences" role="note" aria-label="Sentences unavailable until an AI model is configured" class="grid size-10 place-items-center rounded-lg border border-line text-muted opacity-50">
                     <Icon data={IconData::LUCIDE_WAND_2} width="18px" height="18px" />
                 </span>

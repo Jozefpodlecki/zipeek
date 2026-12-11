@@ -35,28 +35,32 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
     {
         let word_queries = word_queries.clone();
         let state = state.clone();
-        use_effect_with(direct_word_id, move |requested| {
-            let active = Rc::new(Cell::new(true));
-            if let Some(id) = *requested {
-                let pending = active.clone();
+        use_effect_with(
+            (word_queries.clone(), direct_word_id),
+            move |(word_queries, requested)| {
                 let word_queries = word_queries.clone();
-                let state = state.clone();
-                state.dispatch(WriteHanziAction::DirectLoading);
-                spawn_local(async move {
-                    let response = async {
-                        word_queries
-                            .by_id(id)
-                            .await
-                            .map_err(|error| error.to_string())
-                    }
-                    .await;
-                    if pending.get() {
-                        state.dispatch(WriteHanziAction::DirectLoaded(response));
-                    }
-                });
-            }
-            move || active.set(false)
-        });
+                let active = Rc::new(Cell::new(true));
+                if let Some(id) = *requested {
+                    let pending = active.clone();
+                    let word_queries = word_queries.clone();
+                    let state = state.clone();
+                    state.dispatch(WriteHanziAction::DirectLoading);
+                    spawn_local(async move {
+                        let response = async {
+                            word_queries
+                                .by_id(id)
+                                .await
+                                .map_err(|error| error.to_string())
+                        }
+                        .await;
+                        if pending.get() {
+                            state.dispatch(WriteHanziAction::DirectLoaded(response));
+                        }
+                    });
+                }
+                move || active.set(false)
+            },
+        );
     }
 
     {
@@ -97,6 +101,7 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
         let state = state.clone();
         use_effect_with(
             (
+                word_queries.clone(),
                 state.mode,
                 state.selected_set.clone(),
                 ids,
@@ -104,14 +109,18 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                 source_ready,
                 state.retry_generation,
             ),
-            move |(mode, selected_set, ids, submitted, source_ready, _)| {
+            move |(word_queries, mode, selected_set, ids, submitted, source_ready, _)| {
+                let word_queries = word_queries.clone();
                 let alive = Rc::new(Cell::new(true));
                 let pending = alive.clone();
                 let source_mode = *mode;
                 let selected_set = selected_set.clone();
                 let ids = ids.clone();
                 let submitted = submitted.clone();
-                if *source_ready && source_mode == state::VocabularyMode::Search && submitted.is_empty() {
+                if *source_ready
+                    && source_mode == state::VocabularyMode::Search
+                    && submitted.is_empty()
+                {
                     state.dispatch(WriteHanziAction::SearchLoaded {
                         mode: source_mode,
                         selected_set,

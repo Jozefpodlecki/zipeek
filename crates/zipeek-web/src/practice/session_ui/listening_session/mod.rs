@@ -1,6 +1,6 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::layout::GridStyle;
 use zipeek_ui::typography::Typography;
-mod audio;
 mod preparation;
 
 pub use preparation::{ListeningRequest, PreparedListening};
@@ -20,7 +20,7 @@ use super::{
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use audio::ListeningAudio;
+use crate::speech::PreparedAudioPlayer;
 
 fn meaning(word: &Word) -> &str {
     word.english
@@ -66,7 +66,7 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
     html! {
         <div data-listening-session="" class="w-full">
             <ExerciseSurface icon={InstructionIcon::Exercise("listening-choice")} instruction="Listen and choose the correct answer">
-                <ListeningAudio pronunciation={prompt.pronunciation.clone()} autoplay={prompt.options.autoplay} />
+                <PreparedAudioPlayer pronunciation={prompt.pronunciation.clone()} autoplay={prompt.options.autoplay} />
                 <div role="group" aria-label="Choose the correct answer" class={GridStyle::ThreeColumns.class()}>
                     {for question.choices.iter().map(|choice| {
                         let id = choice.id;
@@ -91,8 +91,9 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
                     })}
                 </div>
                 <div data-listening-feedback="">
+                    <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(answer.is_some())}>
                     if let Some(correct) = answer {
-                        <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} kind={ContinueExerciseKind::ListeningChoice}>
+                        <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={continue_session} kind={ContinueExerciseKind::ListeningChoice}>
                             if !correct {
                                 <p class="text-sm font-medium">{format!("Correct answer: {}", question.spoken_hanzi)}</p>
                             }
@@ -105,6 +106,7 @@ pub fn resumable_listening_choice(props: &ResumableListeningChoiceProps) -> Html
                             }
                         </ExerciseReview>
                     }
+                    </ExerciseReviewSlot>
                 </div>
             </ExerciseSurface>
         </div>

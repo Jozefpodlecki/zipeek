@@ -10,6 +10,13 @@ Canonical placement and dependency contract for all 35 workspace members. Read w
 - Prefer existing owning crates over new crates, forwarding shims or generic frameworks. Consult this register before changing dependencies or adding capabilities. Update it when ownership or feature declarations change.
 - WIP debt is explicit below. Do not confuse intended placement with completed extraction; no compilation, feature-matrix or runtime acceptance has been performed for this checkpoint.
 
+## Contextual visual stimulus ownership (R818 WIP)
+
+- AI Protocol owns the optional contextual sentence response and independent validation; Application owns immutable scene metadata, persisted illustration preferences, seeded admission eligibility and current/next candidate selection.
+- Services extends its existing `image-generation` feature with Application's existing `operations` capability for one optional request ticket. No new external dependency or pin. This ticket does not coordinate language, speech or essential image requests or guarantee provider cancellation.
+- UI owns `ActivityVisual`, `VisualPlacement`, `AdaptiveStimulus` and backdrop/media presentation. Web owns ephemeral session image publication, concrete service calls and preferences UI. Durable exercise identity and assessment remain Application/Exercises-owned.
+- The existing native inference gate and image job coordinator remain authoritative within their current scopes. Cross-service resource arbitration and durable cache/retention are deferred until their owning contracts are reconciled. See [shared exercise foundation](../learning-practice/practice/shared-exercise-foundation.md).
+
 ## Approved future AI Tutor placement
 
 [AI Tutor](../learning-practice/ai-tutor/README.md) is deferred. These are prospective ownership constraints, not implemented modules, manifest edges or approval to start coding.
@@ -126,19 +133,20 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-application` — Portable application use cases
 
-**Owns:** Portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
+**Owns:** Portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
 
 **Does not own:** Yew, Tauri, browser globals, CSS class selection, router mappings, concrete network/storage resources or committed database transactions.
 
 **Platform and state:** Portable; owns application values, session revision and transition semantics, not durable writes.
 
-**Public consumer contract and placement:** Use the domain modules and explicit capability features. Preserve serialized data contracts. Compose exercise-owned Type configuration and answer policy directly; do not implement exercise grading in Application. Practice evidence submission uses an explicit `EvidenceSubmissionPort`: the caller owns the session lock, current consent lookup, generation fence, concrete commits, snapshot writes and notifications; application owns their ordering and conflict decisions. Simulator recording uses a `RecordingPort` for concrete commits, generation guards, progress and cooperative yield; the simulation engine owns generation and catalogue identities. Notification queues and local subscriptions are portable; web owns presentation timers. `SessionFinalizationPort` extends submission with observation and removal operations; application validates expected progress and completes evidence before removal. `ObservationReconciliationPort` separates consent and durable recording from completed/latest-step selection. Callers retain the repository lock across these workflows. `SessionMutationPort` owns save/progress and restoration sequencing, including conditional consent/time capture and post-save or replay observation reconciliation. `ObservationJournalPort` separates immutable-key identity, size/encoding validation, idempotence/conflict decisions, exact read-back and stable-inbox verification from concrete storage. `sentence_vocabulary` and `prepare_saved_translation` own deterministic selection and validated local translation preparation over the existing protocol and database record types. Browser storage and AI execution stay outside these portable workflows. `SessionLaunchRequest`, `SessionReplayRequest` and `SessionRequirements` own launch admission/configuration construction, completed replay preparation and capability aggregation; construction-only associated methods on `PracticeExerciseOptions`, `ExerciseConfiguration` and `PracticeSession` own their validation and configuration responsibilities. `LearningPreferences` owns captured recognition/evidence policy application before storage. Saved-sentence launch eligibility and acquired-word filtering are also portable; browser service checks and resource acquisition remain adapters. `SessionInventoryPort` and `SessionStoragePort` provide portable inventory and create/save/remove/discard/invalid-record cleanup sequencing. The web adapter retains complete browser key capture, storage generation checks, repository locking, concrete reads/writes/removal and notifications. Setup, progress reset and update installation consume the inventory’s shared policy predicates; installation permits valid unfinished Practice sessions, but rejects invalid records or completed records awaiting cleanup. `PronunciationRequest`, `PronunciationPlan` and `PronunciationRetry` own validated request data, ordered eligible providers and cooldown state; the host supplies availability and monotonic time and executes media preparation/playback. Explicit discard reconciles the completed observation prefix before evidence submission even for unfinished sessions, retaining the snapshot if repair fails. Rolling journal compaction and cross-store atomicity remain unresolved.
+**Public consumer contract and placement:** Use the domain modules and explicit capability features. `operations` owns request tickets without Yew or I/O; web closes component scopes and invalidates them on identity changes. Practice owns standalone sentence-generation target/complexity configuration and bounded target selection as well as saved-session configuration. Preserve serialized data contracts. Compose exercise-owned Type configuration and answer policy directly; do not implement exercise grading in Application. Practice evidence submission uses an explicit `EvidenceSubmissionPort`: the caller owns the session lock, current consent lookup, generation fence, concrete commits, snapshot writes and notifications; application owns their ordering and conflict decisions. Simulator recording uses a `RecordingPort` for concrete commits, generation guards, progress and cooperative yield; the simulation engine owns generation and catalogue identities. Notification queues and local subscriptions are portable; web owns presentation timers. `SessionFinalizationPort` extends submission with observation and removal operations; application validates expected progress and completes evidence before removal. `ObservationReconciliationPort` separates consent and durable recording from completed/latest-step selection. Callers retain the repository lock across these workflows. `SessionMutationPort` owns save/progress and restoration sequencing, including conditional consent/time capture and post-save or replay observation reconciliation. `ObservationJournalPort` separates immutable-key identity, size/encoding validation, idempotence/conflict decisions, exact read-back and stable-inbox verification from concrete storage. `sentence_vocabulary` and `prepare_saved_translation` own deterministic selection and validated local translation preparation over the existing protocol and database record types. Browser storage and AI execution stay outside these portable workflows. `SessionLaunchRequest`, `SessionReplayRequest` and `SessionRequirements` own launch admission/configuration construction, completed replay preparation and capability aggregation; construction-only associated methods on `PracticeExerciseOptions`, `ExerciseConfiguration` and `PracticeSession` own their validation and configuration responsibilities. `LearningPreferences` owns captured recognition/evidence policy application before storage. Saved-sentence launch eligibility and acquired-word filtering are also portable; browser service checks and resource acquisition remain adapters. `SessionInventoryPort` and `SessionStoragePort` provide portable inventory and create/save/remove/discard/invalid-record cleanup sequencing. The web adapter retains complete browser key capture, storage generation checks, repository locking, concrete reads/writes/removal and notifications. Setup, progress reset and update installation consume the inventory’s shared policy predicates; installation permits valid unfinished Practice sessions, but rejects invalid records or completed records awaiting cleanup. `PronunciationRequest`, `PronunciationPlan` and `PronunciationRetry` own validated request data, ordered eligible providers and cooldown state; the host supplies availability and monotonic time and executes media preparation/playback. Explicit discard reconciles the completed observation prefix before evidence submission even for unfinished sessions, retaining the snapshot if repair fails. Rolling journal compaction and cross-store atomicity remain unresolved.
 
 **Manifest-declared workspace dependencies:** `zipeek-db` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-core` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-simulator` (dependencies; optional; no defaults).
 
 **Declared Cargo features:**
 
-- `default`: `preferences`, `speech`, `simulation`, `practice`, `statistics`, `personal-data`, `notifications`
+- `default`: `operations`, `preferences`, `speech`, `simulation`, `practice`, `statistics`, `personal-data`, `notifications`
+- `operations`: no additional dependencies
 - `preferences`: `speech`, `dep:zipeek-exercises`, `dep:zipeek-pedagogy`, `dep:serde_json`
 - `speech`: `dep:zipeek-core`
 - `simulation`: `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`, `dep:zipeek-pedagogy`, `dep:zipeek-db`, `dep:chrono`, `dep:thiserror`
@@ -586,7 +594,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-tts-stt` — Native speech inference runtime
 
-**Owns:** TTS/STT model execution, streaming recognition, audio codecs, speech workers, cache and service endpoints.
+**Owns:** TTS/STT model execution, streaming recognition, audio codecs, descriptive native acoustic measurements and independent bounded CPU analysis admission, speech workers, cache and service endpoints.
 
 **Does not own:** Application pronunciation selection, browser microphone and process supervision.
 
@@ -602,7 +610,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-tts-stt-client` — Speech service wire client
 
-**Owns:** Speech API and live transcription protocol contracts and transport.
+**Owns:** Speech API, descriptive acoustic result/capability contracts and live transcription protocol contracts and transport.
 
 **Does not own:** Model execution, microphone ownership, pronunciation policy.
 
@@ -618,7 +626,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-ui` — Shared presentation design system
 
-**Owns:** Native control primitives, typed styles, layout, interaction hooks, feedback, progress and overlay presentation, including the composable ActivityFrame shell with a host-supplied optional stimulus slot.
+**Owns:** Native control primitives, typed styles, layout, interaction hooks, feedback, progress and overlay presentation, including descriptive absolute and relative pitch contour presentation and the composable ActivityFrame shell with a host-supplied optional stimulus slot.
 
 **Does not own:** Domain services, routes, learning rules and app notification scheduling.
 
@@ -647,3 +655,11 @@ No explicit feature table (dependency defaults and target declarations still app
 **Declared Cargo features:**
 
 - `release-e2e`: `zipeek-browser/release-e2e`
+
+### Multimodal local quiz ownership
+
+Core owns directional modality taxonomy and stable format tokens; Exercises owns count policy, distinct/sense eligibility, required media projection and selection/assessment transitions. Application persists and validates the policy and declares media preflight requirements. Services selects eligible reviewed glosses and provides existing image generation; Browser owns prepared audio URLs and playback. UI owns waveform presentation and image containment/load notifications only. Web coordinates preparation tickets and composes the existing shared activity and review slots. No provider execution is introduced into UI or the portable quiz model.
+
+### Discovery media
+
+Application owns persisted discovery mode preferences, seeded policy and exploratory contextual `DiscoveryScene` prompts, distinct from assessed stimuli. Services owns reviewed lexical gloss retrieval and bounded shared vocabulary image URL reuse. Exercises owns the existing strict assessed visual-gloss eligibility/prompt policy. Web dictionary owns spotlight history, media admission/publication and reveal state; Web speech owns prepared playback and optional recording. UI owns generic visual decoding/presentation. No duplicate Discover inference backend or assessment lifecycle is introduced.

@@ -24,6 +24,26 @@ impl VocabularyMode {
     }
 }
 
+#[derive(Clone, Default, PartialEq)]
+pub enum DirectWordState {
+    #[default]
+    Idle,
+    Loading,
+    Ready,
+    Unavailable(String),
+    Failed(String),
+}
+
+impl DirectWordState {
+    pub fn message(&self) -> String {
+        match self {
+            Self::Loading => "Loading selected word…".into(),
+            Self::Unavailable(message) => message.clone(),
+            _ => String::new(),
+        }
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct WriteHanziState {
     pub mode: VocabularyMode,
@@ -37,8 +57,7 @@ pub struct WriteHanziState {
     pub highlighted: usize,
     pub page: usize,
     pub character_index: usize,
-    pub direct_status: String,
-    pub direct_error: Option<String>,
+    pub direct: DirectWordState,
 }
 
 impl Default for WriteHanziState {
@@ -55,8 +74,7 @@ impl Default for WriteHanziState {
             highlighted: 0,
             page: 0,
             character_index: 0,
-            direct_status: String::new(),
-            direct_error: None,
+            direct: DirectWordState::Idle,
         }
     }
 }
@@ -218,26 +236,28 @@ impl Reducible for WriteHanziState {
                 }
             }
             WriteHanziAction::DirectLoading => {
-                next.direct_error = None;
-                next.direct_status = "Loading selected word…".to_owned()
+                next.direct = DirectWordState::Loading;
+                next.chosen = None;
             }
             WriteHanziAction::DirectLoaded(result) => match result {
                 Ok(Some(word)) if !hanzi_characters(&word.simplified).is_empty() => {
                     next.chosen = Some(word);
                     next.character_index = 0;
                     next.suggestions_open = true;
-                    next.direct_status.clear();
+                    next.direct = DirectWordState::Ready;
                 }
                 Ok(Some(_)) => {
-                    next.direct_status =
-                        "The requested entry has no supported Hanzi characters.".to_owned()
+                    next.direct = DirectWordState::Unavailable(
+                        "The requested entry has no supported Hanzi characters.".into(),
+                    )
                 }
                 Ok(None) => {
-                    next.direct_status = "The requested dictionary word was not found.".to_owned()
+                    next.direct = DirectWordState::Unavailable(
+                        "The requested dictionary word was not found.".into(),
+                    )
                 }
                 Err(error) => {
-                    next.direct_status.clear();
-                    next.direct_error = Some(error);
+                    next.direct = DirectWordState::Failed(error);
                 }
             },
         }

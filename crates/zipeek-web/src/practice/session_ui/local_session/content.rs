@@ -75,6 +75,8 @@ pub fn preparation_failure_view(props: &PreparationFailureViewProps) -> Html {
 pub struct SessionContentProps {
     pub saved: Rc<PracticeSession>,
     pub prepared: PreparedExercise,
+    #[prop_or_default]
+    pub contextual_image: Option<String>,
     pub actions: ExerciseActions,
     pub completion: CompletionFeedback,
 }
@@ -88,7 +90,7 @@ pub fn session_content(props: &SessionContentProps) -> Html {
     let Some(step) = saved.current_step() else {
         return html! { <p role="alert">{"This session has no active exercise."}</p> };
     };
-    let exercise = exercise::render_exercise(saved, &props.prepared, step, &props.actions);
+    let exercise = exercise::render_exercise(saved, &props.prepared, step, &props.actions, props.contextual_image.as_deref());
     let state = match step.readiness {
         ExerciseReadiness::NeedsGeneration
         | ExerciseReadiness::Queued

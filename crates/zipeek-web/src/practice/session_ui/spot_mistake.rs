@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use std::rc::Rc;
@@ -115,19 +116,19 @@ pub fn spot_mistake(props: &SpotMistakeProps) -> Html {
                     on_composition={Some(on_composition)}
                     disabled={answer.checked}
                 /> }
-                {if !answer.checked { html! {
-                    <ExerciseSubmitAction label="Check answer" spot_mistake=true
-                        disabled={!answer.can_check(repair_required)} />
-                }} else { Html::default() }}
-            </form>
-            {if answer.checked { html! {
-                <ExerciseReview verdict={if verdict.identified && (!repair_required || verdict.repaired) { FeedbackVerdict::Correct } else if repair_required && (verdict.identified || verdict.repaired) { FeedbackVerdict::Partial } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} kind={ContinueExerciseKind::SpotMistake}>
+                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(answer.checked)}
+                    actions={if answer.checked { Html::default() } else { html! { <ExerciseSubmitAction label="Check answer" spot_mistake=true
+                        disabled={!answer.can_check(repair_required)} /> } } }>
+                    if answer.checked {
+                        <ExerciseReview reserved=true verdict={if verdict.identified && (!repair_required || verdict.repaired) { FeedbackVerdict::Correct } else if repair_required && (verdict.identified || verdict.repaired) { FeedbackVerdict::Partial } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} kind={ContinueExerciseKind::SpotMistake}>
                     <p>{if verdict.identified { "Mistake identified correctly" } else { "Mistake not identified" }}</p>
                     if repair_required { <p>{if verdict.repaired { "Correction accepted" } else { "Correction not accepted" }}</p> }
                     <p lang="zh-CN" class={typography.tile()}>{spot_mistake::corrected_sentence(prompt, prompt.accepted_replacements[0]).unwrap_or_default()}</p>
                     <p class={Typography::BodyMuted.class()}>{prompt.explanation}</p>
                 </ExerciseReview>
-            }} else { Html::default() }}
+                    }
+                </ExerciseReviewSlot>
+            </form>
             </ExerciseSurface>
         </div>
     }

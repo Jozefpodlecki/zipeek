@@ -1,4 +1,4 @@
-use crate::{Word, normalize_for_comparison, practice::ExerciseVariant};
+use crate::{Word, normalize_for_comparison, practice::{ExerciseVariant, QuizModality}};
 
 pub(crate) fn labels(word: &Word, variant: ExerciseVariant) -> (&str, &str) {
     let english = word
@@ -6,16 +6,14 @@ pub(crate) fn labels(word: &Word, variant: ExerciseVariant) -> (&str, &str) {
         .as_deref()
         .and_then(|value| value.split('|').next())
         .unwrap_or("");
-    match variant {
-        ExerciseVariant::MatchingEnglishPinyin => (english, &word.pinyin),
-        ExerciseVariant::MatchingPinyinHanzi => (&word.pinyin, &word.simplified),
-        ExerciseVariant::MatchingAudioHanzi => (&word.simplified, &word.simplified),
-        ExerciseVariant::MatchingHanziMeaning
-        | ExerciseVariant::MatchingAudioMeaning
-        | ExerciseVariant::MultipleChoiceHanziMeaning => (&word.simplified, english),
-        ExerciseVariant::MultipleChoiceMeaningHanzi => (english, &word.simplified),
-        ExerciseVariant::MultipleChoiceMeaningPinyin => (english, &word.pinyin),
-    }
+    let text = |kind| match kind {
+        QuizModality::Hanzi | QuizModality::Audio => word.simplified.as_str(),
+        QuizModality::Meaning => english,
+        QuizModality::Pinyin => word.pinyin.as_str(),
+        QuizModality::Image => english,
+    };
+    let (prompt, answer) = variant.modalities();
+    (text(prompt), text(answer))
 }
 
 pub(crate) fn eligible(word: &Word, variant: ExerciseVariant) -> bool {
@@ -29,20 +27,11 @@ pub(crate) fn eligible(word: &Word, variant: ExerciseVariant) -> bool {
 
 pub(crate) fn answer_key(word: &Word, variant: ExerciseVariant) -> String {
     let (_, right) = labels(word, variant);
-    match variant {
-        ExerciseVariant::MatchingEnglishPinyin | ExerciseVariant::MultipleChoiceMeaningPinyin => {
-            normalize_for_comparison(right)
-        }
-        ExerciseVariant::MatchingPinyinHanzi
-        | ExerciseVariant::MatchingAudioHanzi
-        | ExerciseVariant::MultipleChoiceMeaningHanzi => right.to_owned(),
-        ExerciseVariant::MatchingHanziMeaning
-        | ExerciseVariant::MatchingAudioMeaning
-        | ExerciseVariant::MultipleChoiceHanziMeaning => right
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ")
-            .to_lowercase(),
+    match variant.modalities().1 {
+        QuizModality::Pinyin => normalize_for_comparison(right),
+        QuizModality::Audio => normalize_for_comparison(&word.pinyin),
+        QuizModality::Hanzi | QuizModality::Image => right.to_owned(),
+        QuizModality::Meaning => right.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase(),
     }
 }
 

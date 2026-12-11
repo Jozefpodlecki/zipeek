@@ -1,4 +1,4 @@
-use crate::home::components::word_spotlight::WordSpotlight;
+use crate::dictionary::WordSpotlight;
 
 use yew::prelude::*;
 

@@ -41,3 +41,8 @@ The Practice wrapper separates the request-bound word loader, character progress
 
 
 The standalone vocabulary input uses shared clear and clipboard-paste controls. Clearing immediately invalidates the submitted search and retains the selected writing target; new targets require explicit selection. Paste reads only on user activation, applies the same typed query transition, bounds text to 128 characters and restores input focus. Clipboard failures use the shared notification service. A later input change or unmount invalidates pending paste results.
+
+
+## Vocabulary request ownership
+
+The Write Hanzi page's data hook follows both request inputs and the concrete word-query service identity for direct-word and search/set loads. Direct-word status is a typed idle/loading/ready/unavailable/failure value, so failure and loading messages cannot disagree. Starting another direct-word request clears the old chosen word. Page selection and rendering remain web-owned; stroke algorithms and reference policy remain in Hanzi Writing. No saved progress or stroke contract changes.

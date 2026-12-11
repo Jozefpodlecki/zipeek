@@ -51,7 +51,7 @@ pub fn evaluate(
     let material = MaterialPlan::from_draft(draft);
     let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
         && material.as_ref().is_ok_and(|plan| plan.requires_text_ai());
-    let needs_image = material
+    let needs_image = draft.active_formats().iter().any(|variant| variant.needs_image()) || material
         .as_ref()
         .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
     let missing_image = needs_image && *image_readiness != ServiceAvailability::Available;
@@ -110,9 +110,9 @@ pub fn evaluate(
         (message, Some(ExternalService::AiText))
     } else if missing_image {
         let message = match image_readiness {
-            ServiceAvailability::Checking => "Checking the image service for Picture vocabulary...".to_owned(),
-            ServiceAvailability::Failed(error) => format!("Picture vocabulary needs a ready image generation service. {error}"),
-            _ => "Picture vocabulary needs a ready image generation service. Start it in Image Generation settings and retry.".to_owned(),
+            ServiceAvailability::Checking => "Checking the image service for visual exercises...".to_owned(),
+            ServiceAvailability::Failed(error) => format!("Visual exercises need a ready image generation service. {error}"),
+            _ => "Visual exercises need a ready image generation service. Start it in Image Generation settings and retry.".to_owned(),
         };
         (message, Some(ExternalService::ImageGeneration))
     } else if !supported {

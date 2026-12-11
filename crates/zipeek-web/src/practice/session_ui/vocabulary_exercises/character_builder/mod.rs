@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::typography::Typography;
 use std::rc::Rc;
 
@@ -101,27 +102,24 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
                 html! { <div class="flex justify-center" data-practice-audio=""><ListenButton hanzi={props.word.simplified.clone()} /></div> }
             } else { Html::default() }}
             <div class="w-full" data-practice-answer-feedback="">
-                {if auto_error {
-                    html! { <span role="status" class="text-sm font-semibold text-ink">{"Not quite, try another arrangement"}</span> }
-                } else if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
-                    html! {
-                        <ExerciseReview verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder}>
+                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(reviewed)}
+                    notice={if auto_error {
+                        Some(html! { <span role="status" class="text-sm font-semibold text-ink">{"Not quite, try another arrangement"}</span> })
+                    } else if state.retry_notice && !props.options.automatic_check {
+                        Some(html! { <p role="status" data-practice-retry-notice="">{"Try again"}</p> })
+                    } else { None }}
+                    actions={if !reviewed && !props.options.automatic_check {
+                        html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={auto_error || state.selection.len() != capacity} vocabulary=true /> }
+                    } else { Html::default() }}>
+                    if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
+                        <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder}>
                             {if correct { Html::default() } else { html! { <p>{format!("Correct answer: {}", props.word.simplified)}</p> } }}
                         </ExerciseReview>
                     }
-                } else if state.retry_notice && !props.options.automatic_check {
-                    html! { <p role="status" data-practice-retry-notice="">{"Try again"}</p> }
-                } else {
-                    Html::default()
-                }}
+                </ExerciseReviewSlot>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3">
-            {for props.children.iter()}
-            {if reviewed {
-                Html::default()
-            } else if !props.options.automatic_check {
-                html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={state.selection.len() != capacity} vocabulary=true /> }
-            } else { Html::default() }}
+                {for props.children.iter()}
             </div>
             </ExerciseSurface>
         </div>

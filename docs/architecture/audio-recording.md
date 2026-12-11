@@ -78,3 +78,8 @@ Every HTTP endpoint, including health and capability checks, requires a localhos
 ## Record vocabulary selection
 
 Record uses shared dictionary lexical criteria with pronunciation-specific eligibility. Single-character headwords and classifier-only entries are excluded by default and can be enabled explicitly. Reference waveform preparation and direct pronunciation playback are distinct capabilities.
+
+
+## Reference view ownership
+
+The recording page derives reference status and waveform from one audio state (idle, loading, playback-only, ready with peaks, or failed), while reading results update their independent field through the same reducer. Reference effects depend on the current word-query and speech service identities. Effect cleanup clears owned reference audio; late prepared resources still use the existing disposal capability. Transport, provider fallback, consent and microphone ownership remain with their existing services.

@@ -11,6 +11,7 @@ pub enum LocalQuizMode {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct QuizInteraction {
     pub(super) selected: Option<i32>,
+    pending_choice: Option<i32>,
     pub(super) selected_right: Option<i32>,
     pub(super) matched: BTreeSet<i32>,
     pub(super) last_matched: Option<i32>,
@@ -23,6 +24,8 @@ pub struct QuizInteraction {
 pub enum QuizInteractionAction {
     Reset,
     Select(i32),
+    PreviewChoice(i32),
+    ConfirmChoice,
     PickPrompt(i32),
     PickAnswer(i32),
     PairCorrect(i32),
@@ -36,6 +39,8 @@ impl QuizInteraction {
     pub fn selected(&self) -> Option<i32> {
         self.selected
     }
+
+    pub fn pending_choice(&self) -> Option<i32> { self.pending_choice }
 
     pub fn selected_right(&self) -> Option<i32> {
         self.selected_right
@@ -94,7 +99,15 @@ impl QuizInteraction {
         let mut next = self.clone();
         match action {
             QuizInteractionAction::Reset => next = Self::default(),
-            QuizInteractionAction::Select(id) => next.selected = Some(id),
+            QuizInteractionAction::Select(id) => {
+                if next.selected.is_none() { next.selected = Some(id); }
+            }
+            QuizInteractionAction::PreviewChoice(id) => {
+                if next.selected.is_none() { next.pending_choice = Some(id); }
+            }
+            QuizInteractionAction::ConfirmChoice => {
+                if next.selected.is_none() { next.selected = next.pending_choice.take(); }
+            }
             QuizInteractionAction::PickPrompt(id) => {
                 if !next.matched.contains(&id) {
                     next.selected = Some(id);

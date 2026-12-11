@@ -4,6 +4,8 @@ use zipeek_ui::button::{Button, ButtonVariant, IconButton};
 use zipeek_db::contracts::NativeFtsExtension;
 use crate::{platform::service_hooks::use_database_service, shared::ui::InlineError};
 use serde::Deserialize;
+use std::rc::Rc;
+use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -47,92 +49,118 @@ pub struct FtsDiagnosticsProps {
     pub extension: NativeFtsExtension,
 }
 
-#[function_component(FtsDiagnostics)]
-pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
-    let database = use_database_service();
-    let result = use_state(|| None::<Result<Snapshot, String>>);
-    let busy = use_state_eq(|| false);
-    let confirm = use_state_eq(|| false);
-    let action_error = use_state(|| None::<String>);
-    let rebuilding = use_state_eq(|| false);
-    let rebuilt = use_state_eq(|| false);
-    let refresh = {
-        let database = database.clone();
-        let result = result.clone();
-        let busy = busy.clone();
-        Callback::from(move |_: MouseEvent| {
-            if *busy {
-                return;
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Operation { Idle, Checking, Confirming, Rebuilding }
+
+#[derive(Clone, PartialEq)]
+struct FtsState {
+    operation: Operation,
+    revision: u64,
+    database: Option<DatabaseService>,
+    snapshot: Option<Result<Snapshot, String>>,
+    rebuild_result: Option<Result<(), String>>,
+}
+
+impl Default for FtsState {
+    fn default() -> Self {
+        Self { operation: Operation::Idle, revision: 0, database: None, snapshot: None, rebuild_result: None }
+    }
+}
+
+enum Action {
+    Reset(DatabaseService),
+    Refresh,
+    Rebuild,
+    Cancel,
+    Complete(u64, Result<Snapshot, String>, Option<Result<(), String>>),
+}
+
+impl Reducible for FtsState {
+    type Action = Action;
+    fn reduce(self: Rc<Self>, action: Action) -> Rc<Self> {
+        let mut next = (*self).clone();
+        match action {
+            Action::Reset(database) => {
+                next = Self::default();
+                next.operation = Operation::Checking;
+                next.database = Some(database);
+                next.revision = self.revision.wrapping_add(1);
             }
-            let database = database.clone();
-            let result = result.clone();
-            let busy = busy.clone();
-            busy.set(true);
-            spawn_local(async move {
-                result.set(Some(snapshot(&database).await));
-                busy.set(false);
-            });
-        })
-    };
+            Action::Refresh if matches!(next.operation, Operation::Idle | Operation::Confirming) => {
+                next.operation = Operation::Checking;
+                next.revision = next.revision.wrapping_add(1);
+            }
+            Action::Rebuild if next.operation == Operation::Idle => next.operation = Operation::Confirming,
+            Action::Rebuild if next.operation == Operation::Confirming => {
+                next.operation = Operation::Rebuilding;
+                next.rebuild_result = None;
+                next.revision = next.revision.wrapping_add(1);
+            }
+            Action::Cancel if next.operation == Operation::Confirming => next.operation = Operation::Idle,
+            Action::Complete(revision, snapshot, rebuild_result) if revision == next.revision => {
+                next.operation = Operation::Idle;
+                next.snapshot = Some(snapshot);
+                if rebuild_result.is_some() { next.rebuild_result = rebuild_result; }
+            }
+            _ => return self,
+        }
+        Rc::new(next)
+    }
+}
+
+#[hook]
+fn use_fts_controller(extension: &NativeFtsExtension) -> UseReducerHandle<FtsState> {
+    let database = use_database_service();
+    let state = use_reducer_eq(FtsState::default);
+    let requests = use_request_scope();
+    // Reset the snapshot when the underlying database or extension changes.
     {
-        let database = database.clone();
-        let result = result.clone();
-        let busy = busy.clone();
-        use_effect_with((database.clone(), props.extension.clone()), move |_| {
-            busy.set(true);
-            spawn_local(async move {
-                result.set(Some(snapshot(&database).await));
-                busy.set(false);
-            });
+        let state = state.clone();
+        let requests = requests.clone();
+        use_effect_with((database.clone(), extension.clone()), move |(database, _)| {
+            state.dispatch(Action::Reset(database.clone()));
+            move || requests.invalidate()
         });
     }
-    let rebuild = {
-        let database = database.clone();
-        let result = result.clone();
-        let busy = busy.clone();
-        let confirm = confirm.clone();
-        let action_error = action_error.clone();
-        let rebuilding = rebuilding.clone();
-        let rebuilt = rebuilt.clone();
-        Callback::from(move |_: MouseEvent| {
-            if *busy {
-                return;
+    {
+        let state = state.clone();
+        use_effect_with((state.database.clone(), state.revision, state.operation), move |(database, revision, operation)| {
+            let ticket = requests.begin();
+            if let Some(database) = database.as_ref().filter(|_| matches!(operation, Operation::Checking | Operation::Rebuilding)) {
+                let database = database.clone();
+                let revision = *revision;
+                let rebuild = *operation == Operation::Rebuilding;
+                spawn_local(async move {
+                    if !ticket.is_current() { return; }
+                    let rebuilt = if rebuild { Some(database.rebuild_fts().await.map_err(|error| error.to_string())) } else { None };
+                    let result = snapshot(&database).await;
+                    if ticket.complete() { state.dispatch(Action::Complete(revision, result, rebuilt)); }
+                });
             }
-            if !*confirm {
-                confirm.set(true);
-                return;
-            }
-            confirm.set(false);
-            busy.set(true);
-            rebuilding.set(true);
-            rebuilt.set(false);
-            action_error.set(None);
-            let database = database.clone();
-            let result = result.clone();
-            let busy = busy.clone();
-            let action_error = action_error.clone();
-            let rebuilding = rebuilding.clone();
-            let rebuilt = rebuilt.clone();
-            spawn_local(async move {
-                match database.rebuild_fts().await {
-                    Ok(()) => rebuilt.set(true),
-                    Err(error) => action_error.set(Some(error.to_string())),
-                }
-                result.set(Some(snapshot(&database).await));
-                rebuilding.set(false);
-                busy.set(false);
-            });
-        })
-    };
+            move || requests.invalidate()
+        });
+    }
+    state
+}
+
+#[function_component(FtsDiagnostics)]
+pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
+    let state = use_fts_controller(&props.extension);
+    let busy = matches!(state.operation, Operation::Checking | Operation::Rebuilding);
+    let rebuilding = state.operation == Operation::Rebuilding;
+    let confirm = state.operation == Operation::Confirming;
+    let refresh = { let state = state.clone(); Callback::from(move |_| state.dispatch(Action::Refresh)) };
+    let rebuild = { let state = state.clone(); Callback::from(move |_| state.dispatch(Action::Rebuild)) };
+    let cancel = { let state = state.clone(); Callback::from(move |_| state.dispatch(Action::Cancel)) };
     html! {
         <section class="mt-5 min-w-0 space-y-3 border-t border-line pt-4" data-component="fts-diagnostics">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class={Typography::Heading.class()}>{"Full-text search"}</h4>
-                <IconButton variant={ButtonVariant::IconOutline} icon={IconData::LUCIDE_REFRESH_CW} label="Refresh search diagnostics" title="Refresh" on_click={refresh} disabled={*busy} class="disabled:opacity-50" icon_class={if *busy { "animate-spin motion-reduce:animate-none" } else { "" }} />
+                <IconButton variant={ButtonVariant::IconOutline} icon={IconData::LUCIDE_REFRESH_CW} label="Refresh search diagnostics" title="Refresh" on_click={refresh} disabled={busy} class="disabled:opacity-50" icon_class={if busy { "animate-spin motion-reduce:animate-none" } else { "" }} />
             </div>
-            if *busy { <p role="status" class={Typography::BodyMuted.class()}>{if *rebuilding { "Rebuilding search index…" } else { "Checking search index…" }}</p> }
-            if let Some(Err(error)) = &*result { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={error.clone()} /> }
-            if let Some(Ok(data)) = &*result {
+            if busy { <p role="status" class={Typography::BodyMuted.class()}>{if rebuilding { "Rebuilding search index…" } else { "Checking search index…" }}</p> }
+            if let Some(Err(error)) = &state.snapshot { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={error.clone()} /> }
+            if let Some(Ok(data)) = &state.snapshot {
                 <dl class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
                     <dt class="text-muted">{"Extension"}</dt><dd class="text-success">{"Loaded"}</dd>
                     <dt class="text-muted">{"Index"}</dt><dd class={if data.dirty == 0 { "text-success" } else { "text-warning" }}>{if data.dirty == 0 { "Current" } else { "Rebuild recommended" }}</dd>
@@ -146,15 +174,15 @@ pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
                     </dl>
                 </DisclosurePanel>
                 <div class="flex flex-wrap items-center gap-2">
-                    <Button variant={ButtonVariant::CompactSecondary} on_click={rebuild} disabled={*busy}>
-                        {if *confirm { "Confirm rebuild" } else { "Rebuild index" }}
+                    <Button variant={ButtonVariant::CompactSecondary} on_click={rebuild} disabled={busy}>
+                        <>{if confirm { "Confirm rebuild" } else { "Rebuild index" }}</>
                     </Button>
-                    if *confirm { <Button variant={ButtonVariant::CompactOutline} on_click={Callback::from(move |_| confirm.set(false))}>{"Cancel"}</Button> }
+                    if confirm { <Button variant={ButtonVariant::CompactOutline} on_click={cancel}>{"Cancel"}</Button> }
                 </div>
-                if *confirm { <p class={Typography::Caption.class()}>{"Searches may be delayed during rebuild. No lexical entries are deleted."}</p> }
+                if confirm { <p class={Typography::Caption.class()}>{"Searches may be delayed during rebuild. No lexical entries are deleted."}</p> }
             }
-            if *rebuilt && !*busy { <p role="status" class="flex items-center gap-2 text-sm text-success"><Icon data={IconData::LUCIDE_CHECK_CIRCLE} width="16" height="16" />{"Search index rebuilt"}</p> }
-            if let Some(error) = &*action_error { <InlineError message="Could not rebuild search index" code="FTS_REBUILD" details={error.clone()} /> }
+            if matches!(&state.rebuild_result, Some(Ok(()))) && !busy { <p role="status" class="flex items-center gap-2 text-sm text-success"><Icon data={IconData::LUCIDE_CHECK_CIRCLE} width="16" height="16" />{"Search index rebuilt"}</p> }
+            if let Some(Err(error)) = &state.rebuild_result { <InlineError message="Could not rebuild search index" code="FTS_REBUILD" details={error.clone()} /> }
         </section>
     }
 }

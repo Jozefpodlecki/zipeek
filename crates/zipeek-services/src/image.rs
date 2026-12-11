@@ -1,13 +1,35 @@
 use web_sys::Url;
+#[cfg(feature = "image-generation")]
+use crate::image_generation::CacheKey;
 
 use crate::{AppServices, RuntimeKind, ServiceError, tauri::commands};
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ImageService(pub(crate) AppServices);
 
 impl ImageService {
     pub fn desktop_mode(&self) -> bool {
         self.0.runtime() == RuntimeKind::Desktop
+    }
+
+    #[cfg(feature = "image-generation")]
+    pub(super) fn try_contextual_image(&self) -> Option<zipeek_application::operations::RequestTicket> {
+        self.0.contextual_image_scope.try_begin()
+    }
+
+    #[cfg(feature = "image-generation")]
+    pub(super) fn cached_vocabulary_image(&self, key: &CacheKey) -> Option<String> {
+        self.0.vocabulary_images.borrow_mut().get(key)
+    }
+
+    #[cfg(feature = "image-generation")]
+    pub(super) fn remember_vocabulary_image(&self, key: CacheKey, url: String) {
+        self.0.vocabulary_images.borrow_mut().insert(key, url);
+    }
+
+    #[cfg(feature = "image-generation")]
+    pub(super) fn forget_vocabulary_image(&self, key: &CacheKey, url: &str) {
+        self.0.vocabulary_images.borrow_mut().forget(key, url);
     }
 
     pub async fn health(&self) -> Result<String, ServiceError> {

@@ -1,4 +1,5 @@
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_application::preferences::DiscoveryPreferences;
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
 use zipeek_ui::attributes::DataAttributes;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_navigator;
@@ -12,6 +13,9 @@ use wasm_bindgen_futures::spawn_local;
 
 use crate::dictionary::{LexicalCriteria, WordSpotlightData, WordSpotlightSelection};
 
+mod discovery_card;
+mod discovery_media;
+use discovery_card::DiscoveryCard;
 mod meaning_navigator;
 mod state;
 mod status;
@@ -42,6 +46,10 @@ pub struct WordSpotlightProps {
     pub compact: bool,
     #[prop_or_default]
     pub criteria: LexicalCriteria,
+    #[prop_or_default]
+    pub discovery_preferences: DiscoveryPreferences,
+    #[prop_or_default]
+    pub discovery_seed: u64,
 }
 
 #[function_component(WordSpotlight)]
@@ -177,41 +185,46 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                             .unwrap_or_default()
                     ),
                 );
-                let word_display_meaning = html! {
-                    <MeaningNavigator
-                        meanings={meanings.clone()}
-                        selected={state.meaning_index}
-                        on_select={on_select_meaning}
-                    />
+                let actions = actions::ActionsProps {
+                    daily: props.daily, compact: props.compact, word_id: word.id,
+                    dictionary_link: link, writing_link, sentences_link, ai_configured,
+                    leading: Html::default(),
                 };
-                html! {
-                    <div
-                        class={classes!(
-                            "mx-auto", "flex", "w-full", "max-w-2xl", "flex-col",
-                            "items-center", "text-center",
-                            if props.compact { "gap-2" } else { "gap-3" },
-                        )}
-                    >
-                        <WordSpotlightHeader
-                            simplified={word.simplified.clone()}
-                            traditional={word.traditional.clone()}
-                            pinyin={word.pinyin.clone()}
-                            on_copy={on_copy}
-                            compact={props.compact}
+                if !props.daily {
+                    html! { <DiscoveryCard key={word.id.as_i32()} word={word.clone()} meanings={meanings.clone()} selected={state.meaning_index}
+                        on_select={on_select_meaning} on_copy={on_copy} criteria={props.criteria.clone()}
+                        preferences={props.discovery_preferences} seed={props.discovery_seed} {actions} /> }
+                } else {
+                    let word_display_meaning = html! {
+                        <MeaningNavigator
+                            meanings={meanings.clone()}
+                            selected={state.meaning_index}
+                            on_select={on_select_meaning}
                         />
-                        {word_display_meaning}
-                        <SpotlightRelations relations={relations.clone()} />
-                        <SpotlightMetadata entry={entry.clone()} show_kind={!props.daily} />
-                        <SpotlightActions
-                            daily={props.daily}
-                            compact={props.compact}
-                            word_id={word.id}
-                            dictionary_link={link}
-                            writing_link={writing_link}
-                            sentences_link={sentences_link}
-                            ai_configured={ai_configured}
-                        />
-                    </div>
+                    };
+                    html! {
+                        <div
+                            class={classes!(
+                                "mx-auto", "flex", "w-full", "max-w-2xl", "flex-col",
+                                "items-center", "text-center",
+                                if props.compact { "gap-2" } else { "gap-3" },
+                            )}
+                        >
+                            <WordSpotlightHeader
+                                simplified={word.simplified.clone()}
+                                traditional={word.traditional.clone()}
+                                pinyin={word.pinyin.clone()}
+                                on_copy={on_copy}
+                                compact={props.compact}
+                            />
+                            {word_display_meaning}
+                            <SpotlightRelations relations={relations.clone()} />
+                            <SpotlightMetadata entry={entry.clone()} show_kind={!props.daily} />
+                            <SpotlightActions daily={actions.daily} compact={actions.compact} word_id={actions.word_id}
+                                dictionary_link={actions.dictionary_link} writing_link={actions.writing_link}
+                                sentences_link={actions.sentences_link} ai_configured={actions.ai_configured} />
+                        </div>
+                    }
                 }
             }
         }
@@ -234,9 +247,9 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             {spotlight_content}
             if !props.daily {
                 <div class="mt-4 flex items-center justify-center gap-3 border-t border-line pt-3" aria-label="Discovery history">
-                    <IconButton label="Previous discovery" title="Previous discovery" disabled={!configured || state.is_loading() || !state.can_previous()} on_click={on_previous} class="grid size-9 place-items-center rounded-lg border border-line text-muted hover:text-ink disabled:opacity-35" data={DataAttributes::default().with("data-discover-previous", "")} icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                    <Button label="Next discovery" title="Next discovery" disabled={!configured || !matches!(state.status, SpotlightStatus::Ready)} on_click={on_next} class="inline-flex h-9 items-center gap-2 rounded-lg bg-brand-action px-3 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-40" data={DataAttributes::default().with("data-next-random-word", "").with("data-action", "refresh-spotlight-word")}>
-                        <Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />{"Discover"}
+                    <IconButton label="Previous discovery" title="Previous discovery" disabled={!configured || state.is_loading() || !state.can_previous()} on_click={on_previous} variant={ButtonVariant::CompactIconOutline} data={DataAttributes::default().with("data-discover-previous", "")} icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
+                    <Button label="Next discovery" title="Next discovery" disabled={!configured || !matches!(state.status, SpotlightStatus::Ready)} on_click={on_next} variant={ButtonVariant::CompactPrimary} data={DataAttributes::default().with("data-next-random-word", "").with("data-action", "refresh-spotlight-word")}>
+                        <span class="inline-flex items-center gap-2"><Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />{"Next"}</span>
                     </Button>
                 </div>
             }

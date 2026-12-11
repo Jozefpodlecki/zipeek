@@ -13,6 +13,12 @@ pub struct WordSpotlightHeaderProps {
     pub on_copy: Callback<MouseEvent>,
     #[prop_or_default]
     pub compact: bool,
+    #[prop_or(true)]
+    pub show_listen: bool,
+    #[prop_or_default]
+    pub hide_actions: bool,
+    #[prop_or(true)]
+    pub show_pinyin: bool,
 }
 
 #[function_component(WordSpotlightHeader)]
@@ -42,14 +48,18 @@ pub fn word_spotlight_header(props: &WordSpotlightHeaderProps) -> Html {
                 >
                     {&props.simplified}
                 </strong>
+                if !props.hide_actions {
                 <div
                     class="inline-flex items-center gap-1"
                     role="group"
                     aria-label="Word actions"
                 >
-                    <ListenButton hanzi={props.simplified.clone()} pinyin={Some(AttrValue::from(props.pinyin.clone()))} />
+                    if props.show_listen {
+                        <ListenButton hanzi={props.simplified.clone()} pinyin={Some(AttrValue::from(props.pinyin.clone()))} />
+                    }
                     <IconButton on_click={props.on_copy.clone()} title="Copy Chinese characters" label="Copy Chinese characters" class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line bg-raised text-accent hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-copy-hanzi", "").with("data-action", "copy-spotlight-hanzi")} icon={IconData::LUCIDE_COPY} width="19px" height="19px" />
                 </div>
+                }
             </div>
             if let Some(traditional) = traditional {
                 <span
@@ -59,9 +69,9 @@ pub fn word_spotlight_header(props: &WordSpotlightHeaderProps) -> Html {
                     {traditional}
                 </span>
             }
-            <span class="text-lg font-semibold text-accent">
-                {&props.pinyin}
-            </span>
+            if props.show_pinyin {
+                <span class="text-lg font-semibold text-accent">{&props.pinyin}</span>
+            }
         </div>
     }
 }

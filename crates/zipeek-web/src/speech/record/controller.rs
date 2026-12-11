@@ -1,7 +1,7 @@
 use super::reference::use_record_reference;
-use zipeek_application::speech::{SpeechOperation};
 use crate::speech::{SpeechService, use_speech_service};
 use web_sys::console::error_1;
+use zipeek_application::speech::SpeechOperation;
 
 use gloo::timers::callback::Interval;
 use std::cell::Cell;
@@ -256,7 +256,6 @@ pub fn use_record_controller() -> RecordController {
         let generation = generation.clone();
         let audio = audio.clone();
         let speech = speech.clone();
-        let reference_status = reference_status.clone();
         Callback::from(move |_: MouseEvent| {
             if state.playback == Playback::Reference {
                 *generation.borrow_mut() += 1;
@@ -267,7 +266,7 @@ pub fn use_record_controller() -> RecordController {
             if state.stage != RecordingStage::Idle
                 || state.playback != Playback::None
                 || matches!(
-                    *reference_status,
+                    reference_status,
                     ReferenceStatus::Idle | ReferenceStatus::Loading
                 )
             {
@@ -434,9 +433,9 @@ pub fn use_record_controller() -> RecordController {
     RecordController {
         state,
         microphone_waveform: (*microphone_waveform).clone(),
-        reference_waveform: (*reference_waveform).clone(),
-        reference_status: *reference_status,
-        reading_glyphs: (*reading_glyphs).clone(),
+        reference_waveform,
+        reference_status,
+        reading_glyphs,
         recorded_waveform,
         has_recording,
         on_mode,

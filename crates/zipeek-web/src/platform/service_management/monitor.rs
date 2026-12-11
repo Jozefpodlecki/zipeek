@@ -13,7 +13,7 @@ use crate::shared::notifications::use_notification_service;
 
 use super::{
     ServiceHandle, ServiceOperation, probe,
-    state::{MonitorAction, MonitorState},
+    state::{ManagementOperation, MonitorAction, MonitorState},
 };
 
 const POLL_TICK_MS: u32 = 5_000;
@@ -62,6 +62,15 @@ pub fn use_service_handle(
 ) -> ServiceHandle {
     let state = use_reducer(MonitorState::default);
     let notifications = use_notification_service();
+    let management_requests = crate::shared::request_lifecycle::use_request_scope();
+    {
+        let management_requests = management_requests.clone();
+        let state = state.clone();
+        use_effect_with((name, enabled, managed, process.clone()), move |_| {
+            state.dispatch(MonitorAction::Deactivate);
+            move || management_requests.invalidate()
+        });
+    }
     let refresh = {
         let state = state.clone();
         Callback::from(move |(): ()| {
@@ -81,11 +90,12 @@ pub fn use_service_handle(
                 endpoint,
                 config_epoch,
                 state.refresh_epoch,
-                state.busy,
+                state.operation.is_some(),
+                name,
+                process.clone(),
             ),
-            move |(enabled, managed, endpoint, _, epoch, busy)| {
+            move |(enabled, managed, endpoint, _, epoch, busy, _, _)| {
                 if !*enabled {
-                    state.dispatch(MonitorAction::Deactivate);
                     return Box::new(|| {}) as Box<dyn FnOnce()>;
                 }
                 if *busy {
@@ -138,7 +148,7 @@ pub fn use_service_handle(
                                         let result = probe::check(name, &endpoint).await;
                                         if active.get() {
                                             let succeeded = result.is_ok();
-                                            state.dispatch(MonitorAction::BrowserStatus(result));
+                                            state.dispatch(MonitorAction::BrowserStatus(epoch, result));
                                             schedule.complete(succeeded);
                                         }
                                     }
@@ -171,16 +181,15 @@ pub fn use_service_handle(
         let state = state.clone();
         let process = process.clone();
         let notifications = notifications.clone();
+        let management_requests = management_requests.clone();
         Callback::from(move |(): ()| {
             let process = process.clone();
-            if !enabled || !managed || state.busy {
+            if !enabled || !managed || state.operation.is_some() {
                 return;
             }
-            state.dispatch(MonitorAction::BeginManagement(if start {
-                ServiceOperation::Starting
-            } else {
-                ServiceOperation::Stopping
-            }));
+            let Some(ticket) = management_requests.try_begin() else { return; };
+            let id = ticket.id();
+            state.dispatch(MonitorAction::BeginManagement(ManagementOperation { id, kind: if start { ServiceOperation::Starting } else { ServiceOperation::Stopping } }));
             let state = state.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
@@ -200,7 +209,9 @@ pub fn use_service_handle(
                     let operation = if start { "start" } else { "stop" };
                     notifications.error(format!("{label}: failed to {operation}. See service details."));
                 }
-                state.dispatch(MonitorAction::FinishManagement(result));
+                if ticket.complete() {
+                    state.dispatch(MonitorAction::FinishManagement(id, result));
+                }
             });
         })
     };
@@ -209,8 +220,8 @@ pub fn use_service_handle(
         name,
         status: state.status.clone(),
         availability: state.availability.clone(),
-        busy: state.busy,
-        operation: state.operation,
+        busy: state.operation.is_some(),
+        operation: state.operation.map(|operation| operation.kind),
         error: state.error.clone(),
         managed,
         start: action(true),

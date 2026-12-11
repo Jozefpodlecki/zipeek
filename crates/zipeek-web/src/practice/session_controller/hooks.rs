@@ -18,7 +18,10 @@ use super::SessionLauncher;
 fn use_preflight() -> CapabilityPreflight {
     let ai = use_ai_runtime();
     let speech = use_speech_service();
-    CapabilityPreflight::new(ai, speech)
+    let image = crate::platform::service_hooks::use_native_image();
+    let preferences = use_preferences_service();
+    let endpoint = if image.desktop_mode() { zipeek_services::image_generation::DEFAULT_URL.to_owned() } else { preferences.image_server_url() };
+    CapabilityPreflight::new(ai, speech, image, endpoint)
 }
 
 #[hook]

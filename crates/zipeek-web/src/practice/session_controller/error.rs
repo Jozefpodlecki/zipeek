@@ -49,6 +49,8 @@ pub enum SessionLaunchError {
     InvalidTransformation,
     #[error("{0}")]
     InvalidNarrative(String),
+    #[error("Image preflight failed: {0}")]
+    ImagePreflight(String),
     #[error("Speech preflight failed: {0}")]
     SpeechPreflight(#[source] SpeechError),
     #[error("Cannot prepare local session: {0:?}")]

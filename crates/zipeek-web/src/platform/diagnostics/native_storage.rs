@@ -2,6 +2,7 @@ use zipeek_ui::typography::Typography;
 use zipeek_ui::button::IconButton;
 use crate::platform::service_hooks::use_database_service;
 use wasm_bindgen_futures::spawn_local;
+use crate::shared::request_lifecycle::use_request_scope;
 use yew::prelude::*;
 use yew_icons::IconData;
 use super::storage_view::{StoragePath, format_size};
@@ -35,101 +36,67 @@ pub struct NativeStorageProps {
     pub kind: DatabaseKind,
 }
 
-#[function_component(NativeStorageInspector)]
-pub fn native_storage_inspector(props: &NativeStorageProps) -> Html {
-    let kind = props.kind;
-    let native_database = use_database_service();
+#[hook]
+fn use_native_storage(kind: DatabaseKind) -> (UseStateHandle<NativeStorageState>, UseStateHandle<Option<String>>, Callback<MouseEvent>, Callback<MouseEvent>) {
+    let database = use_database_service();
     let state = use_state(|| NativeStorageState::Loading);
     let action_error = use_state(|| None::<String>);
-    let request_generation = use_mut_ref(|| 0_u64);
-    let mounted = use_mut_ref(|| true);
+    let revision = use_state_eq(|| 0_u64);
+    let requests = use_request_scope();
+    let reveals = use_request_scope();
     {
         let state = state.clone();
-        let generation = request_generation.clone();
-        let mounted = mounted.clone();
-        let native_database = native_database.clone();
-        use_effect_with(kind, move |_| {
-            *mounted.borrow_mut() = true;
-            let id = {
-                let mut current = generation.borrow_mut();
-                *current = current.wrapping_add(1);
-                *current
-            };
-            let active = generation.clone();
-            let mounted_for_task = mounted.clone();
-            let native_database = native_database.clone();
+        let requests = requests.clone();
+        let reveals = reveals.clone();
+        let action_error = action_error.clone();
+        use_effect_with((kind, database.clone(), *revision), move |(kind, database, _)| {
+            let ticket = requests.begin();
+            reveals.invalidate();
+            action_error.set(None);
+            state.set(NativeStorageState::Loading);
+            let kind = *kind;
+            let database = database.clone();
             spawn_local(async move {
                 let result = match kind {
-                    DatabaseKind::Personal => native_database.personal_storage_info().await,
-                    DatabaseKind::Dictionary => native_database.dictionary_storage_info().await,
+                    DatabaseKind::Personal => database.personal_storage_info().await,
+                    DatabaseKind::Dictionary => database.dictionary_storage_info().await,
                 };
-                if *mounted_for_task.borrow() && *active.borrow() == id {
+                if ticket.complete() {
                     state.set(match result {
                         Ok(info) => NativeStorageState::Ready(info),
                         Err(error) => NativeStorageState::Failed(error.to_string()),
                     });
                 }
             });
-            move || {
-                *mounted.borrow_mut() = false;
-                let mut current = generation.borrow_mut();
-                *current = current.wrapping_add(1);
-            }
+            move || { requests.invalidate(); reveals.invalidate(); }
         });
     }
-    let refresh = {
-        let state = state.clone();
-        let generation = request_generation.clone();
-        let mounted = mounted.clone();
-        let native_database = native_database.clone();
-        Callback::from(move |_: MouseEvent| {
-            let native_database = native_database.clone();
-            let id = {
-                let mut current = generation.borrow_mut();
-                *current = current.wrapping_add(1);
-                *current
-            };
-            state.set(NativeStorageState::Loading);
-            let state = state.clone();
-            let generation = generation.clone();
-            let mounted = mounted.clone();
-            let native_database = native_database.clone();
-            spawn_local(async move {
-                let result = match kind {
-                    DatabaseKind::Personal => native_database.personal_storage_info().await,
-                    DatabaseKind::Dictionary => native_database.dictionary_storage_info().await,
-                };
-                if *mounted.borrow() && *generation.borrow() == id {
-                    state.set(match result {
-                        Ok(info) => NativeStorageState::Ready(info),
-                        Err(error) => NativeStorageState::Failed(error.to_string()),
-                    });
-                }
-            });
-        })
-    };
+    let refresh = Callback::from(move |_: MouseEvent| revision.set((*revision).wrapping_add(1)));
     let reveal = {
         let action_error = action_error.clone();
-        let mounted = mounted.clone();
-        let native_database = native_database.clone();
         Callback::from(move |_: MouseEvent| {
-            let native_database = native_database.clone();
+            let database = database.clone();
             let action_error = action_error.clone();
-            let mounted = mounted.clone();
+            let ticket = reveals.begin();
             action_error.set(None);
             spawn_local(async move {
                 let result = match kind {
-                    DatabaseKind::Personal => native_database.personal_storage_reveal().await,
-                    DatabaseKind::Dictionary => native_database.dictionary_storage_reveal().await,
+                    DatabaseKind::Personal => database.personal_storage_reveal().await,
+                    DatabaseKind::Dictionary => database.dictionary_storage_reveal().await,
                 };
-                if let Err(error) = result {
-                    if *mounted.borrow() {
-                        action_error.set(Some(error.to_string()));
-                    }
+                if ticket.complete() {
+                    if let Err(error) = result { action_error.set(Some(error.to_string())); }
                 }
             });
         })
     };
+    (state, action_error, refresh, reveal)
+}
+
+#[function_component(NativeStorageInspector)]
+pub fn native_storage_inspector(props: &NativeStorageProps) -> Html {
+    let kind = props.kind;
+    let (state, action_error, refresh, reveal) = use_native_storage(kind);
     let personal = kind == DatabaseKind::Personal;
     let refresh_label = format!("Refresh {} details", kind.title().to_lowercase());
     let loading = matches!(&*state, NativeStorageState::Loading);

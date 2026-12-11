@@ -1,3 +1,5 @@
+use crate::acoustic_analysis::measure_stt_pcm;
+use zipeek_tts_stt_client::acoustic_protocol::AcousticMeasurements;
 use crate::audio_codec::decode_for_stt;
 use crate::candle_stt::tensor::pcm_to_qwen_audio_input;
 use crate::candle_stt::weights::probe_qwen_asr_checkpoint;
@@ -126,6 +128,7 @@ pub struct Speech {
     qwen_tts_model: PathBuf,
     synthesis: Arc<Semaphore>,
     recognition: Arc<Semaphore>,
+    acoustic_analysis: Arc<Semaphore>,
     tts_worker: TtsWorker,
     stt_worker: SttWorker,
     tts_cache: Arc<TtsCache>,
@@ -227,6 +230,7 @@ impl Speech {
             candle_tts_model,
             synthesis: Arc::new(Semaphore::new(1)),
             recognition: Arc::new(Semaphore::new(1)),
+            acoustic_analysis: Arc::new(Semaphore::new(1)),
             tts_worker,
             stt_worker,
             tts_cache: Arc::new(TtsCache::memory_only()),
@@ -345,8 +349,8 @@ impl Speech {
             Backend::Espeak
         };
         let cache_key = self.tts_cache.key(backend, text);
-        let _request = self.tts_cache.guard(&cache_key).await?;
-        if let Some(cached) = self.tts_cache.get(&cache_key).await {
+        let request = self.tts_cache.guard(&cache_key).await?;
+        if let Some(cached) = self.tts_cache.get(&request, &cache_key).await {
             return Ok(cached);
         }
         let permit = self
@@ -365,7 +369,7 @@ impl Speech {
             .map_err(|_| SpeechError::Timeout("Qwen3-TTS inference timed out"))?;
             drop(cancellation_guard);
             if let Ok(ref wav) = result {
-                self.tts_cache.insert(&cache_key, wav).await;
+                self.tts_cache.insert(&request, &cache_key, wav).await;
             }
             return result;
         }
@@ -413,7 +417,7 @@ impl Speech {
         .await;
         match result {
             Ok(Ok(output)) => {
-                self.tts_cache.insert(&cache_key, &output).await;
+                self.tts_cache.insert(&request, &cache_key, &output).await;
                 Ok(output)
             }
             Ok(Err(error)) => {
@@ -427,6 +431,24 @@ impl Speech {
                 Err(SpeechError::Timeout("speech synthesis timed out"))
             }
         }
+    }
+
+    pub async fn maintain_tts_cache(&self, action: zipeek_tts_stt_client::cache_protocol::CacheAction) -> Result<zipeek_tts_stt_client::cache_protocol::CacheStatus, SpeechError> {
+        self.tts_cache.maintain(action).await
+    }
+
+    /// Independent CPU operation, with admission held even if the HTTP caller disconnects.
+    pub async fn analyze_audio(&self, audio: Vec<u8>) -> Result<AcousticMeasurements, SpeechError> {
+        let permit = self.acoustic_analysis.clone().try_acquire_owned()
+            .map_err(|_| SpeechError::Busy)?;
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            let samples = decode_for_stt(&audio, InputFormat::Wav)?;
+            measure_stt_pcm(&samples)
+                .map_err(|_| SpeechError::Invalid("invalid acoustic analysis samples"))
+        })
+        .await
+        .map_err(|error| SpeechError::Codec(format!("acoustic worker failed: {error}")))?
     }
 
     pub async fn transcribe(&self, audio: Vec<u8>) -> Result<String, SpeechError> {

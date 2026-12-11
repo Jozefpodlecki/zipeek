@@ -1,4 +1,6 @@
 mod assessment;
+mod counts;
+pub use counts::{ChoiceCounts, SelectionCounts};
 mod interaction;
 
 pub use assessment::evaluate;
@@ -6,7 +8,9 @@ pub use interaction::{LocalQuizMode, QuizInteraction, QuizInteractionAction};
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-use zipeek_core::practice::ExerciseVariant;
+use zipeek_core::practice::{ExerciseVariant, QuizModality};
+use zipeek_core::normalize_for_comparison;
+use crate::image_questions::{visual_prompt_for_subject, visual_subject_for_gloss};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,6 +25,17 @@ pub struct QuizWord {
     pub parts_of_speech: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
+}
+
+impl QuizWord {
+    pub fn visual_subject(&self) -> Option<String> {
+        self.sense_id?;
+        visual_subject_for_gloss(&self.meaning, &self.parts_of_speech)
+    }
+
+    pub fn visual_prompt(&self) -> Option<String> {
+        self.visual_subject().map(|subject| visual_prompt_for_subject(&subject))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +89,7 @@ pub fn prepare_for_format_with_count(
     format: ExerciseVariant,
     pair_count: usize,
 ) -> Result<QuizRound, QuizError> {
-    if !(2..=7).contains(&pair_count) || (format.is_mcq() && pair_count != 4) {
+    if !(2..=7).contains(&pair_count) || (format.is_mcq() && pair_count > usize::from(ChoiceCounts::MAX)) {
         return Err(QuizError::InvalidSelection);
     }
     let mut eligible = words
@@ -103,12 +118,22 @@ pub fn prepare_for_format_with_count(
     rng.shuffle(&mut eligible);
     let mut prompts = BTreeSet::new();
     let mut choices = BTreeSet::new();
+    let mut subjects: Vec<String> = Vec::new();
+    let mut spoken = BTreeSet::new();
     eligible.retain(|word| {
-        let prompt = prompt_text(word, format).to_lowercase();
-        let choice = option_text(word, format).to_lowercase();
+        let (prompt_kind, answer_kind) = format.modalities();
+        let prompt = distinct_key(word, prompt_kind);
+        let choice = distinct_key(word, answer_kind);
         if prompts.contains(&prompt) || choices.contains(&choice) {
             return false;
         }
+        if format.needs_audio() && spoken.contains(&word.hanzi) { return false; }
+        if format.needs_image() {
+            let Some(subject) = word.visual_subject() else { return false; };
+            if subjects.iter().any(|other| crate::image_questions::confusable(other, &subject)) { return false; }
+            subjects.push(subject);
+        }
+        if format.needs_audio() { spoken.insert(word.hanzi.clone()); }
         prompts.insert(prompt);
         choices.insert(choice);
         true
@@ -126,40 +151,47 @@ pub fn prepare_for_format_with_count(
     })
 }
 
-fn prompt_text(word: &QuizWord, format: ExerciseVariant) -> &str {
-    match format {
-        ExerciseVariant::MatchingEnglishPinyin
-        | ExerciseVariant::MultipleChoiceMeaningHanzi
-        | ExerciseVariant::MultipleChoiceMeaningPinyin => &word.meaning,
-        ExerciseVariant::MatchingPinyinHanzi => &word.pinyin,
-        ExerciseVariant::MatchingHanziMeaning
-        | ExerciseVariant::MatchingAudioHanzi
-        | ExerciseVariant::MatchingAudioMeaning
-        | ExerciseVariant::MultipleChoiceHanziMeaning => &word.hanzi,
+fn modality_text(word: &QuizWord, kind: QuizModality) -> &str {
+    match kind {
+        QuizModality::Hanzi | QuizModality::Audio => &word.hanzi,
+        QuizModality::Meaning => &word.meaning,
+        QuizModality::Pinyin => &word.pinyin,
+        QuizModality::Image => &word.meaning,
     }
 }
 
-fn option_text(word: &QuizWord, format: ExerciseVariant) -> &str {
-    match format {
-        ExerciseVariant::MatchingEnglishPinyin | ExerciseVariant::MultipleChoiceMeaningPinyin => {
-            &word.pinyin
-        }
-        ExerciseVariant::MatchingPinyinHanzi
-        | ExerciseVariant::MatchingAudioHanzi
-        | ExerciseVariant::MultipleChoiceMeaningHanzi => &word.hanzi,
-        ExerciseVariant::MatchingHanziMeaning
-        | ExerciseVariant::MatchingAudioMeaning
-        | ExerciseVariant::MultipleChoiceHanziMeaning => &word.meaning,
+fn distinct_key(word: &QuizWord, kind: QuizModality) -> String {
+    match kind {
+        // Homophones are indistinguishable in audio-only choices; readings, not
+        // spellings, must be distinct. Preserve tone distinctions.
+        QuizModality::Audio | QuizModality::Pinyin => normalize_for_comparison(&word.pinyin),
+        _ => modality_text(word, kind).to_lowercase(),
     }
 }
 
 impl QuizRound {
+    pub fn image_words(&self) -> Vec<&QuizWord> {
+        if !self.format.needs_image() { return Vec::new(); }
+        if self.format.modalities().1 == QuizModality::Image { self.words.iter().collect() }
+        else { vec![self.answer()] }
+    }
+
+    /// Audio-only prompts need only the target clip; audio options and matching need every clip.
+    pub fn audio_words(&self) -> Vec<&QuizWord> {
+        if !self.format.needs_audio() { return Vec::new(); }
+        if self.format.is_mcq() && self.format.modalities().1 != QuizModality::Audio {
+            vec![self.answer()]
+        } else {
+            self.words.iter().collect()
+        }
+    }
+
     pub fn prompt_for<'a>(&self, word: &'a QuizWord) -> &'a str {
-        prompt_text(word, self.format)
+        modality_text(word, self.format.modalities().0)
     }
 
     pub fn option_for<'a>(&self, word: &'a QuizWord) -> &'a str {
-        option_text(word, self.format)
+        modality_text(word, self.format.modalities().1)
     }
 
     pub fn answer(&self) -> &QuizWord {
@@ -207,10 +239,5 @@ impl QuizRound {
 mod tests;
 
 pub fn needs_waveform(variants: impl IntoIterator<Item = ExerciseVariant>) -> bool {
-    variants.into_iter().any(|variant| {
-        matches!(
-            variant,
-            ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning
-        )
-    })
+    variants.into_iter().any(ExerciseVariant::needs_audio)
 }

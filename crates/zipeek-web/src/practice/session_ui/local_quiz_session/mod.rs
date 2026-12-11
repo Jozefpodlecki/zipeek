@@ -1,11 +1,12 @@
 mod audio;
+mod audio_notice;
+mod images;
 mod matching;
 mod multiple_choice;
 mod round;
 mod session;
 mod state;
 mod tile;
-mod utils;
 
 pub use session::LocalQuizSession;
 pub use zipeek_exercises::local_quiz::LocalQuizMode;

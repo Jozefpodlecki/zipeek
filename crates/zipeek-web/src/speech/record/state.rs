@@ -15,19 +15,6 @@ pub enum RecordingStage {
     Recognizing,
 }
 
-pub fn comparable(text: &str) -> String {
-    text.chars()
-        .filter(|character| {
-            !character.is_whitespace()
-                && !character.is_ascii_punctuation()
-                && !matches!(
-                    character,
-                    '。' | '，' | '！' | '？' | '、' | '；' | '：' | '“' | '”' | '（' | '）'
-                )
-        })
-        .collect()
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TargetMode {
     Vocabulary,

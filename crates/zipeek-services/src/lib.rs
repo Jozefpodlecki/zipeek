@@ -1,4 +1,8 @@
 use std::{fmt, rc::Rc};
+#[cfg(feature = "image-generation")]
+use std::cell::RefCell;
+#[cfg(feature = "image-generation")]
+use image_generation::VocabularyImageCache;
 use web_sys::Window;
 
 pub mod ai;
@@ -43,6 +47,10 @@ pub enum RuntimeKind {
 pub struct AppServices {
     runtime: RuntimeKind,
     native: Option<Rc<tauri::TauriClient>>,
+    #[cfg(feature = "image-generation")]
+    contextual_image_scope: zipeek_application::operations::RequestScope,
+    #[cfg(feature = "image-generation")]
+    vocabulary_images: Rc<RefCell<VocabularyImageCache>>,
     #[cfg(target_arch = "wasm32")]
     personal_database: database::PersonalDatabaseAvailability,
 }
@@ -92,6 +100,10 @@ impl ServiceFactory {
                 RuntimeKind::Browser
             },
             native,
+            #[cfg(feature = "image-generation")]
+            contextual_image_scope: Default::default(),
+            #[cfg(feature = "image-generation")]
+            vocabulary_images: Default::default(),
         })
     }
 }
@@ -149,6 +161,10 @@ mod tests {
         let services = AppServices {
             runtime: RuntimeKind::Browser,
             native: None,
+            #[cfg(feature = "image-generation")]
+            contextual_image_scope: Default::default(),
+            #[cfg(feature = "image-generation")]
+            vocabulary_images: Default::default(),
             #[cfg(target_arch = "wasm32")]
             personal_database: database::PersonalDatabaseAvailability::Disabled(
                 database::PersonalDatabaseUnavailable::MissingDocument,

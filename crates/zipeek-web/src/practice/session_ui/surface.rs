@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use zipeek_ui::{
     attributes::DataAttributes,
-    layout::{ActivityFrame, ActivityFrameSize},
+    layout::{ActivityFrame, ActivityFrameSize, ActivityVisual},
 };
 
 use super::instruction::{ExerciseInstruction, InstructionIcon};
@@ -12,6 +12,8 @@ pub struct ExerciseSurfaceProps {
     pub instruction: AttrValue,
     #[prop_or_default]
     pub stimulus: Html,
+    #[prop_or_default]
+    pub visual: Option<ActivityVisual>,
     #[prop_or_default]
     pub size: ActivityFrameSize,
     #[prop_or_default]
@@ -30,7 +32,7 @@ pub fn exercise_surface(props: &ExerciseSurfaceProps) -> Html {
         html! { <ExerciseInstruction icon={props.icon} text={props.instruction.clone()} /> }
     };
     html! {
-        <ActivityFrame heading={heading} stimulus={props.stimulus.clone()} size={props.size} embedded={props.embedded} translucent={props.translucent}
+        <ActivityFrame heading={heading} stimulus={props.stimulus.clone()} visual={props.visual.clone()} size={props.size} embedded={props.embedded} translucent={props.translucent}
             data={DataAttributes::default().with("data-practice-exercise-surface", "")}>
             {for props.children.iter()}
         </ActivityFrame>

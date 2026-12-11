@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
 use std::ops::Deref;
@@ -169,16 +170,11 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                     on_composition={Some(on_composition)}
                     disabled={answer.checked}
                 /> }
-                {if !answer.checked {
-                    html! {
-                        <ExerciseSubmitAction label="Check answer"
-                            disabled={!answer.can_check(is_dictation)} />
-                    }
-                } else { Html::default() }}
-            </form>
-            {if answer.checked {
-                html! {
-                    <ExerciseReview verdict={if is_correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
+                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(answer.checked)}
+                    actions={if answer.checked { Html::default() } else { html! { <ExerciseSubmitAction label="Check answer"
+                            disabled={!answer.can_check(is_dictation)} /> } } }>
+                    if answer.checked {
+                        <ExerciseReview reserved=true verdict={if is_correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
                         <p lang="zh-CN" class={typography.tile()}>
                             {if is_dictation { dictation.transcript.to_owned() } else {
                                 format!("{}{}{}", cloze.sentence_before, cloze.accepted_hanzi[0], cloze.sentence_after)
@@ -188,8 +184,9 @@ pub fn authored_exercise(props: &AuthoredExerciseProps) -> Html {
                             {if is_dictation { dictation.meaning } else { cloze.explanation }}
                         </p>
                     </ExerciseReview>
-                }
-            } else { Html::default() }}
+                    }
+                </ExerciseReviewSlot>
+            </form>
             </ExerciseSurface>
         </div>
     }

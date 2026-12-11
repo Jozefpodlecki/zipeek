@@ -41,7 +41,7 @@ pub fn prepare_saved_translation(
         let record = &records[(start + offset) % records.len()];
         let material = record.material().map_err(|error| error.to_string())?;
         if let Ok(sentence) = prepare_translation(material.content(), direction) {
-            return Ok(GeneratedInstance::SentenceTranslation { sentence });
+            return Ok(GeneratedInstance::SentenceTranslation { sentence, contextual_scene: None });
         }
     }
     Err("No saved sentence fits this translation direction and word-bank limits".to_owned())

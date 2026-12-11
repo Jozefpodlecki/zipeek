@@ -3,13 +3,18 @@ use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_services::process::{ServiceFailure, ServiceFailureKind, ServiceStatus};
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct ManagementOperation {
+    pub id: u64,
+    pub kind: ServiceOperation,
+}
+
 #[derive(Clone)]
 pub struct MonitorState {
     pub status: Option<ServiceStatus>,
     pub availability: ServiceAvailability,
     pub error: Option<ServiceFailure>,
-    pub busy: bool,
-    pub operation: Option<ServiceOperation>,
+    pub operation: Option<ManagementOperation>,
     pub refresh_epoch: u64,
 }
 
@@ -19,7 +24,6 @@ impl Default for MonitorState {
             status: None,
             availability: ServiceAvailability::NotChecked,
             error: None,
-            busy: false,
             operation: None,
             refresh_epoch: 0,
         }
@@ -31,9 +35,9 @@ pub enum MonitorAction {
     Refresh,
     Checking,
     NativeStatus(u64, Result<ServiceStatus, String>),
-    BrowserStatus(Result<(), probe::ProbeError>),
-    BeginManagement(ServiceOperation),
-    FinishManagement(Result<ServiceStatus, String>),
+    BrowserStatus(u64, Result<(), probe::ProbeError>),
+    BeginManagement(ManagementOperation),
+    FinishManagement(u64, Result<ServiceStatus, String>),
 }
 
 impl Reducible for MonitorState {
@@ -44,7 +48,7 @@ impl Reducible for MonitorState {
         match action {
             MonitorAction::Deactivate => {
                 next = Self::default();
-                next.refresh_epoch = self.refresh_epoch;
+                next.refresh_epoch = self.refresh_epoch.wrapping_add(1);
             }
             MonitorAction::Refresh => {
                 next.availability = ServiceAvailability::Checking;
@@ -53,7 +57,7 @@ impl Reducible for MonitorState {
             MonitorAction::Checking => {
                 next.availability = ServiceAvailability::Checking;
             }
-            MonitorAction::NativeStatus(epoch, _) if next.busy || epoch != next.refresh_epoch => {}
+            MonitorAction::NativeStatus(epoch, _) if next.operation.is_some() || epoch != next.refresh_epoch => {}
             MonitorAction::NativeStatus(_, result) => match result {
                 Ok(status) => {
                     next.availability = if status.healthy {
@@ -70,7 +74,8 @@ impl Reducible for MonitorState {
                     next.availability = ServiceAvailability::Failed(message);
                 }
             },
-            MonitorAction::BrowserStatus(result) => {
+            MonitorAction::BrowserStatus(epoch, _) if epoch != next.refresh_epoch || next.operation.is_some() => {}
+            MonitorAction::BrowserStatus(_, result) => {
                 next.status = None;
                 next.error = None;
                 next.availability = match result {
@@ -80,14 +85,14 @@ impl Reducible for MonitorState {
                 };
             }
             MonitorAction::BeginManagement(operation) => {
-                next.busy = true;
+                if next.operation.is_some() { return self; }
                 next.operation = Some(operation);
                 next.error = None;
                 next.refresh_epoch = next.refresh_epoch.wrapping_add(1);
             }
-            MonitorAction::FinishManagement(result) => {
-                let operation = next.operation.take();
-                next.busy = false;
+            MonitorAction::FinishManagement(id, result) => {
+                if next.operation.is_none_or(|operation| operation.id != id) { return self; }
+                let operation = next.operation.take().map(|operation| operation.kind);
                 match result {
                     Ok(status) => {
                         next.availability = if status.healthy {

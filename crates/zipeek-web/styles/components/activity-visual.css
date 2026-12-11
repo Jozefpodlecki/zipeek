@@ -1,0 +1,24 @@
+/* Shared visual stimulus layout. The image layer does not participate in input. */
+.activity-stimulus-container { container-type: inline-size; }
+.activity-stimulus { display: grid; gap: 0.75rem; align-items: center; min-width: 0; }
+.activity-stimulus-image { position: relative; overflow: hidden; min-width: 0; height: 10rem; border-radius: 0.75rem; background: var(--raised); }
+.activity-stimulus-content { min-width: 0; overflow-wrap: anywhere; }
+.activity-visual-media { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.activity-visual-image { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 300ms ease; }
+.activity-visual-media[data-visual-load="ready"] .activity-visual-image { opacity: 1; }
+.activity-visual-media[data-visual-load="failed"] .activity-visual-image { visibility: hidden; }
+@container (min-width: 30rem) {
+    .activity-stimulus[data-stimulus-placement="left"], .activity-stimulus[data-stimulus-placement="right"] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    .activity-stimulus[data-stimulus-placement="right"] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .activity-stimulus[data-stimulus-placement="right"] .activity-stimulus-image { grid-column: 2; grid-row: 1; }
+    .activity-stimulus[data-stimulus-placement="right"] .activity-stimulus-content { grid-column: 1; grid-row: 1; }
+}
+.activity-frame-backdrop { position: relative; isolation: isolate; }
+/* Absolute child excluded from the frame's space-y sibling flow. */
+.activity-backdrop-layer { position: absolute; inset: 0; z-index: -1; margin: 0 !important; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.activity-backdrop-layer + * { margin-block-start: 0 !important; }
+.activity-visual-image-backdrop { object-position: center 35%; }
+.activity-backdrop-layer .activity-visual-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 76%, transparent), color-mix(in srgb, var(--canvas) 94%, transparent)); }
+@media (prefers-reduced-motion: reduce) { .activity-visual-image { transition: none; } }
+
+.activity-visual-image-contain { object-fit: contain; }

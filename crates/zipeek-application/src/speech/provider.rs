@@ -8,6 +8,7 @@ use std::{
 #[serde(rename_all = "snake_case")]
 pub enum TtsProvider {
     #[default]
+    Automatic,
     Browser,
     Local,
     Recorded,
@@ -70,7 +71,7 @@ impl TtsProvider {
     pub const fn fallback_order(self) -> [Self; 3] {
         match self {
             Self::Browser => [Self::Browser, Self::Recorded, Self::Local],
-            Self::Local => [Self::Local, Self::Recorded, Self::Browser],
+            Self::Automatic | Self::Local => [Self::Local, Self::Recorded, Self::Browser],
             Self::Recorded => [Self::Recorded, Self::Local, Self::Browser],
         }
     }

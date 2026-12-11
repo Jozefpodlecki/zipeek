@@ -17,6 +17,8 @@ pub struct GeneratedPracticeProps {
     pub raw: String,
     pub exercise_id: String,
     pub seed: u64,
+    #[prop_or_default]
+    pub contextual_image: Option<String>,
     #[prop_or(false)]
     pub show_pinyin: bool,
     #[prop_or_default]
@@ -78,10 +80,12 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Ok(GeneratedInstance::PhraseBuilder { content }) => html! {
             <phrase::PhrasePractice key={format!("{}:{}", props.seed, props.raw)} content={content} seed={props.seed} on_assessed={props.on_assessed.clone()} />
         },
-        Ok(GeneratedInstance::SentenceTranslation { sentence }) => html! {
+        Ok(GeneratedInstance::SentenceTranslation { sentence, contextual_scene }) => html! {
             <translation::TranslationPractice
                 key={format!("{}:{}", props.seed, props.raw)}
                 sentence={sentence}
+                contextual_scene={contextual_scene.is_some()}
+                contextual_image={props.contextual_image.clone()}
                 seed={props.seed}
                 show_pinyin={props.show_pinyin}
                 show_slots={props.show_slots}

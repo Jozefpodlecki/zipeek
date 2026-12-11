@@ -40,7 +40,7 @@ pub fn control_examples() -> Html {
                 <Button variant={ButtonVariant::CompactPrimary} on_click={on_click.clone()}>{"Primary"}</Button>
                 <Button variant={ButtonVariant::CompactSecondary} on_click={on_click.clone()}>{"Secondary"}</Button>
                 <Button variant={ButtonVariant::CompactSecondary} disabled=true>{"Disabled"}</Button>
-                <IconButton icon={IconData::LUCIDE_PLUS} label="Increment example counter" variant={ButtonVariant::Secondary} class="grid size-9 place-items-center" on_click={on_click} />
+                <IconButton icon={IconData::LUCIDE_PLUS} label="Increment example counter" variant={ButtonVariant::CompactIconOutline} on_click={on_click} />
                 <BusyButton pending={*busy} on_click={toggle_busy.clone()} class="min-h-9 rounded-lg border border-line px-3" label="Toggle example busy state">{"Start busy example"}</BusyButton>
                 if *busy { <Button variant={ButtonVariant::CompactSecondary} on_click={toggle_busy}>{"Reset busy example"}</Button> }
                 <span class={Typography::BodyMuted.class()} role="status">{format!("Actions: {}", *count)}</span>

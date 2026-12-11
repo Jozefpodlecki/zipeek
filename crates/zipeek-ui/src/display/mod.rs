@@ -9,3 +9,9 @@ pub use filter_chip::*;
 pub use group::*;
 pub use metric::*;
 pub use table::*;
+
+mod playback_waveform;
+pub use playback_waveform::*;
+
+mod pitch_contour;
+pub use pitch_contour::*;

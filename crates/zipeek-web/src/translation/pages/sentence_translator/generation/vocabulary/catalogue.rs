@@ -1,18 +1,18 @@
-use zipeek_ui::layout::GridStyle;
-use zipeek_ui::input::SearchField;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::super::model::{TargetVocabulary, TargetWord, display_meaning};
 use super::card::VocabularyCard;
 use super::state::{SearchAction, SearchResult, VocabularySearch};
 use crate::dictionary::use_word_query_service;
-use crate::platform::ai::MAX_SENTENCE_TARGETS;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_application::practice::MAX_SENTENCE_TARGETS;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::SearchField;
+use zipeek_ui::layout::GridStyle;
 
 const SUGGESTION_LIMIT: u32 = 20;
 
@@ -30,8 +30,9 @@ pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
     {
         let dispatch = state.dispatcher();
         use_effect_with(
-            (state.query.clone(), state.revision),
-            move |(query, revision)| {
+            (words.clone(), state.query.clone(), state.revision),
+            move |(words, query, revision)| {
+                let words = words.clone();
                 let live = Rc::new(Cell::new(true));
                 let pending = live.clone();
                 let query = query.clone();

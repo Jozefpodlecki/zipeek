@@ -34,7 +34,7 @@ impl ChartInstance {
             .owner_document()
             .ok_or_else(|| JsValue::from_str("Chart canvas has no owner document"))?;
         let module_url = chart_module_url(&document)?;
-        let module = unsafe { load_chart_module(&module_url).await? };
+        let module = load_chart_module(&module_url).await?;
         let constructor =
             Reflect::get(&module, &JsValue::from_str("Chart"))?.dyn_into::<Function>()?;
         let register = Reflect::get(constructor.as_ref(), &JsValue::from_str("register"))?

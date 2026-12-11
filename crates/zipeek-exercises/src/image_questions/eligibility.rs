@@ -4,7 +4,20 @@ use zipeek_core::{PartOfSpeech, Word};
 
 use super::model::{ImageQuestionError, VisualWord};
 
-fn visual_name(text: &str) -> Option<String> {
+pub fn visual_subject_for_gloss(gloss: &str, parts_of_speech: &[String]) -> Option<String> {
+    if !parts_of_speech.iter().any(|kind| matches!(kind.as_str(), "noun" | "noun_morpheme"))
+        || parts_of_speech.iter().any(|kind| matches!(kind.as_str(), "idiom" | "fixed_expression"))
+    {
+        return None;
+    }
+    visual_name(gloss)
+}
+
+pub fn visual_prompt_for_subject(subject: &str) -> String {
+    format!("Simple centered illustration of {subject}, isolated on a neutral plain background. Clear recognizable subject, uniform educational illustration style. No text, captions, letters, symbols, logos or watermark.")
+}
+
+pub(crate) fn visual_name(text: &str) -> Option<String> {
     let primary = text.split([';', '|']).next()?.trim();
     if primary.len() > 48
         || ['(', ')', '/', ':']
@@ -123,7 +136,7 @@ fn concept_family(name: &str) -> &str {
     }
 }
 
-pub(super) fn confusable(a: &str, b: &str) -> bool {
+pub(crate) fn confusable(a: &str, b: &str) -> bool {
     let a = concept_family(a);
     let b = concept_family(b);
     a == b

@@ -1,3 +1,4 @@
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::typography::Typography;
 use zipeek_ui::button::{Button, IconButton};
 use zipeek_ui::attributes::DataAttributes;
@@ -215,8 +216,12 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                         })}
                     </div>
                 </div>
+                <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(verdict.is_some())} actions={if verdict.is_some() { Html::default() } else { html! { <div class="flex items-center justify-between gap-3">
+                        <IconButton title="Reset assembly" label="Reset assembly" class="inline-flex size-11 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={state.selected() == puzzle.provided.as_slice()} on_click={on_reset} icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
+                        <IconButton title="Check answer" label="Check answer" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={!state.ready(puzzle)} on_click={on_check} data={DataAttributes::default().with("data-practice-primary-action", "")} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
+                    </div> } } }>
                 if let Some(correct) = verdict {
-                    <ExerciseReview theme_neutral=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
+                    <ExerciseReview reserved=true theme_neutral=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue}>
                         <div class="flex flex-wrap items-center gap-4">
                             <div class="relative size-24 shrink-0 overflow-hidden rounded-lg border border-line bg-surface" style="container-type:inline-size" aria-label="Correct component arrangement">
                                 {for puzzle.decomposition.slots().iter().enumerate().map(|(index, slot)| html! {
@@ -231,12 +236,8 @@ fn assembly_board(props: &AssemblyBoardProps) -> Html {
                             </div>
                         </div>
                     </ExerciseReview>
-                } else {
-                    <div class="flex items-center justify-between gap-3">
-                        <IconButton title="Reset assembly" label="Reset assembly" class="inline-flex size-11 items-center justify-center rounded-lg border border-line hover:bg-raised disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={state.selected() == puzzle.provided.as_slice()} on_click={on_reset} icon={IconData::LUCIDE_ROTATE_CCW} width="20" height="20" />
-                        <IconButton title="Check answer" label="Check answer" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-brand-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent" disabled={!state.ready(puzzle)} on_click={on_check} data={DataAttributes::default().with("data-practice-primary-action", "")} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
-                    </div>
                 }
+                </ExerciseReviewSlot>
             </ExerciseSurface>
         </div>
     }

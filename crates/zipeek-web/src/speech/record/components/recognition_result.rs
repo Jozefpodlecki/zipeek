@@ -9,7 +9,7 @@ use crate::dictionary::use_word_query_service;
 use crate::dictionary::{ReadingGlyph, resolve_text_readings};
 use crate::speech::record::state::RecordState;
 use crate::speech::record::state::TargetMode;
-use crate::speech::record::state::comparable;
+use zipeek_application::speech::TargetVerification;
 
 #[derive(Properties, PartialEq)]
 pub struct RecognitionResultProps {
@@ -48,9 +48,8 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
         return Html::default();
     };
     let expected = state.target().unwrap_or_default();
-    let expected_normalized = comparable(expected);
-    let heard_normalized = comparable(heard);
-    let matches = expected_normalized == heard_normalized;
+    let verdict = TargetVerification::compare_mandarin(expected, heard);
+    let matches = verdict == TargetVerification::Match;
     let expected_pinyin = if state.mode == TargetMode::Vocabulary {
         state.vocabulary.selected().map(|word| word.pinyin.as_str())
     } else {
@@ -68,10 +67,11 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
                 .zip(characters.iter())
                 .all(|(glyph, character)| glyph.character == *character)
     });
-    let status_text = if matches {
-        "Recognized text matches the reference"
-    } else {
-        "Recognized text differs from the reference. Check the recording and retry if needed."
+    let status_text = match verdict {
+        TargetVerification::Match => "Recognized text matches the reference",
+        TargetVerification::DifferentTranscript => "Recognized text differs from the reference. Check the recording and retry if needed.",
+        TargetVerification::NoRecognizedText => "No spoken text was recognized.",
+        TargetVerification::UnsupportedTarget => "No reference text is available for comparison.",
     };
 
     html! {
@@ -105,6 +105,7 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
                     </p>
                 </div>
             </div>
+            <p class={Typography::Caption.class()}>{"Text recognition only. Displayed Pinyin is a dictionary reading, not an assessment of spoken sounds or tones."}</p>
         </section>
     }
 }
