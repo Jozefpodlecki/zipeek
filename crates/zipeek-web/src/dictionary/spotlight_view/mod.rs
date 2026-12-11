@@ -1,42 +1,39 @@
-use zipeek_application::preferences::DiscoveryPreferences;
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
-use crate::platform::ai::use_ai_runtime;
-use crate::platform::browser::use_browser_navigator;
-use zipeek_browser::clipboard::copy_hanzi;
-
 use chrono::Utc;
 use js_sys::encode_uri_component;
-use std::cell::Cell;
-use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
+use yew::prelude::*;
+use zipeek_application::preferences::DiscoveryPreferences;
+use zipeek_browser::clipboard::copy_hanzi;
 
 use crate::dictionary::{LexicalCriteria, WordSpotlightData, WordSpotlightSelection};
+use crate::platform::ai::use_ai_runtime;
+use crate::platform::browser::use_browser_navigator;
+use crate::shared::notifications::use_notification_service;
 
+mod actions;
+mod controller;
 mod discovery_card;
+mod discovery_controls;
 mod discovery_media;
-use discovery_card::DiscoveryCard;
+mod discovery_media_view;
+mod history;
 mod meaning_navigator;
+mod metadata;
+mod relations;
 mod state;
 mod status;
 mod word_header;
 
-use crate::dictionary::use_word_query_service;
-use yew::prelude::*;
-
-use crate::shared::notifications::use_notification_service;
-
-mod relations;
+use actions::{ActionsProps, SpotlightActions};
+use controller::use_spotlight_state;
+use discovery_card::DiscoveryCard;
+use history::SpotlightHistory;
 use meaning_navigator::MeaningNavigator;
-use relations::SpotlightRelations;
-mod actions;
-use actions::SpotlightActions;
-mod metadata;
 use metadata::SpotlightMetadata;
-use state::{SpotlightAction, SpotlightState, SpotlightStatus};
+use relations::SpotlightRelations;
+use state::{SpotlightAction, SpotlightStatus};
 use status::SpotlightStatusView;
 use word_header::WordSpotlightHeader;
-use yew_icons::{Icon, IconData};
 
 #[derive(Properties, PartialEq)]
 pub struct WordSpotlightProps {
@@ -55,7 +52,6 @@ pub struct WordSpotlightProps {
 #[function_component(WordSpotlight)]
 pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     let ai_client = use_ai_runtime();
-    let word_queries = use_word_query_service();
     let cap_navigator = use_browser_navigator();
     let mounted = use_mut_ref(|| true);
     {
@@ -71,40 +67,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
     } else {
         WordSpotlightSelection::Discover(props.criteria.clone())
     };
-    let state = {
-        let selection = selection.clone();
-        use_reducer(move || SpotlightState::new(selection))
-    };
-    {
-        let dispatch = state.dispatcher();
-        use_effect_with(selection.clone(), move |selection| {
-            dispatch.dispatch(SpotlightAction::Configure(selection.clone()));
-        });
-    }
-    {
-        let dispatch = state.dispatcher();
-        let previous = state.previous_id();
-        let loading = state.is_loading();
-        use_effect_with(
-            (word_queries, state.selection.clone(), state.revision),
-            move |(service, selection, revision)| {
-                let active = Rc::new(Cell::new(true));
-                if loading {
-                    let pending = active.clone();
-                    let selection = selection.clone();
-                    let service = service.clone();
-                    let revision = *revision;
-                    spawn_local(async move {
-                        let result = service.spotlight(selection, previous).await;
-                        if pending.get() {
-                            dispatch.dispatch(SpotlightAction::Loaded(revision, result));
-                        }
-                    });
-                }
-                move || active.set(false)
-            },
-        );
-    }
+    let state = use_spotlight_state(&selection);
     let toast = use_notification_service();
     let on_next = {
         let dispatch = state.dispatcher();
@@ -185,15 +148,31 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                             .unwrap_or_default()
                     ),
                 );
-                let actions = actions::ActionsProps {
-                    daily: props.daily, compact: props.compact, word_id: word.id,
-                    dictionary_link: link, writing_link, sentences_link, ai_configured,
+                let actions = ActionsProps {
+                    daily: props.daily,
+                    compact: props.compact,
+                    word_id: word.id,
+                    dictionary_link: link,
+                    writing_link,
+                    sentences_link,
+                    ai_configured,
                     leading: Html::default(),
                 };
                 if !props.daily {
-                    html! { <DiscoveryCard key={word.id.as_i32()} word={word.clone()} meanings={meanings.clone()} selected={state.meaning_index}
-                        on_select={on_select_meaning} on_copy={on_copy} criteria={props.criteria.clone()}
-                        preferences={props.discovery_preferences} seed={props.discovery_seed} {actions} /> }
+                    html! {
+                        <DiscoveryCard
+                            key={word.id.as_i32()}
+                            word={word.clone()}
+                            meanings={meanings.clone()}
+                            selected={state.meaning_index}
+                            on_select={on_select_meaning}
+                            {on_copy}
+                            criteria={props.criteria.clone()}
+                            preferences={props.discovery_preferences}
+                            seed={props.discovery_seed}
+                            {actions}
+                        />
+                    }
                 } else {
                     let word_display_meaning = html! {
                         <MeaningNavigator
@@ -220,9 +199,15 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                             {word_display_meaning}
                             <SpotlightRelations relations={relations.clone()} />
                             <SpotlightMetadata entry={entry.clone()} show_kind={!props.daily} />
-                            <SpotlightActions daily={actions.daily} compact={actions.compact} word_id={actions.word_id}
-                                dictionary_link={actions.dictionary_link} writing_link={actions.writing_link}
-                                sentences_link={actions.sentences_link} ai_configured={actions.ai_configured} />
+                            <SpotlightActions
+                                daily={actions.daily}
+                                compact={actions.compact}
+                                word_id={actions.word_id}
+                                dictionary_link={actions.dictionary_link}
+                                writing_link={actions.writing_link}
+                                sentences_link={actions.sentences_link}
+                                ai_configured={actions.ai_configured}
+                            />
                         </div>
                     }
                 }
@@ -246,12 +231,12 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
         >
             {spotlight_content}
             if !props.daily {
-                <div class="mt-4 flex items-center justify-center gap-3 border-t border-line pt-3" aria-label="Discovery history">
-                    <IconButton label="Previous discovery" title="Previous discovery" disabled={!configured || state.is_loading() || !state.can_previous()} on_click={on_previous} variant={ButtonVariant::CompactIconOutline} data={DataAttributes::default().with("data-discover-previous", "")} icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />
-                    <Button label="Next discovery" title="Next discovery" disabled={!configured || !matches!(state.status, SpotlightStatus::Ready)} on_click={on_next} variant={ButtonVariant::CompactPrimary} data={DataAttributes::default().with("data-next-random-word", "").with("data-action", "refresh-spotlight-word")}>
-                        <span class="inline-flex items-center gap-2"><Icon data={IconData::LUCIDE_DICE_5} width="18px" height="18px" />{"Next"}</span>
-                    </Button>
-                </div>
+                <SpotlightHistory
+                    can_previous={configured && !state.is_loading() && state.can_previous()}
+                    can_next={configured && matches!(state.status, SpotlightStatus::Ready)}
+                    {on_previous}
+                    {on_next}
+                />
             }
         </section>
     }

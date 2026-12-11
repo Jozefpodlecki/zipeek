@@ -1,10 +1,12 @@
 use serde::{Deserialize, Serialize};
+use zipeek_ai_protocol::contextual_sentence::valid_description;
+use zipeek_core::practice::ExerciseVariant;
 use zipeek_core::seeded_random::SeededRandom;
 
 use crate::preferences::IllustrationPreferences;
 
-/// Scene metadata belongs to the immutable generated language exercise.
-/// It is not an answer or assessment requirement.
+use super::{GeneratedInstance, session::{ExerciseReadiness, PracticeSession, PracticeStep}};
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ContextualScene {
@@ -13,12 +15,12 @@ pub struct ContextualScene {
 
 impl ContextualScene {
     pub fn new(description: String) -> Option<Self> {
-        zipeek_ai_protocol::contextual_sentence::valid_description(&description)
+        valid_description(&description)
             .then_some(Self { description })
     }
 
     pub fn valid(&self) -> bool {
-        zipeek_ai_protocol::contextual_sentence::valid_description(&self.description)
+        valid_description(&self.description)
     }
 
     pub fn prompt(&self) -> String {
@@ -26,14 +28,11 @@ impl ContextualScene {
     }
 }
 
-/// Independent seeded draw; never consume the exercise ordering RNG.
 pub fn wants_contextual_scene(preferences: IllustrationPreferences, seed: u64) -> bool {
     preferences.enabled && SeededRandom::new(seed ^ 0xc235_8d1a_9f60_42e7).index(100)
         < usize::from(preferences.frequency())
 }
 
-/// Immutable identity for contextual work; a step ID alone does not identify
-/// the generated content after a retry or restored session.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ContextualCandidate {
     pub step_id: String,
@@ -42,8 +41,7 @@ pub struct ContextualCandidate {
 }
 
 impl ContextualCandidate {
-    pub fn for_step(step: &super::session::PracticeStep) -> Option<Self> {
-        use super::{GeneratedInstance, session::ExerciseReadiness};
+    pub fn for_step(step: &PracticeStep) -> Option<Self> {
         if step.exercise_id != "sentence-translation" || step.outcome.is_some() || step.readiness != ExerciseReadiness::Ready {
             return None;
         }
@@ -54,7 +52,7 @@ impl ContextualCandidate {
 }
 
 pub fn contextual_candidates(
-    session: &super::session::PracticeSession,
+    session: &PracticeSession,
     preferences: IllustrationPreferences,
 ) -> Vec<ContextualCandidate> {
     if !preferences.enabled || preferences.frequency() == 0 || session.is_completed() || session.sentences.is_some() {
@@ -64,13 +62,10 @@ pub fn contextual_candidates(
     session.steps.iter().skip(session.current).take(count).filter_map(ContextualCandidate::for_step).collect()
 }
 
-/// Existing essential image preparation takes precedence over optional work.
-/// Do not evict ready contextual assets merely because admission is paused.
-pub fn contextual_admission(session: &super::session::PracticeSession) -> bool {
-    use super::session::ExerciseReadiness;
+pub fn contextual_admission(session: &PracticeSession) -> bool {
     !session.steps.iter().skip(session.current).take(3).any(|step| {
         (step.exercise_id == "image-vocabulary" && matches!(step.readiness, ExerciseReadiness::Queued | ExerciseReadiness::Generating))
-            || (step.outcome.is_none() && step.quiz_format.as_deref().and_then(zipeek_core::practice::ExerciseVariant::from_seed_token).is_some_and(zipeek_core::practice::ExerciseVariant::needs_image))
+            || (step.outcome.is_none() && step.quiz_format.as_deref().and_then(ExerciseVariant::from_seed_token).is_some_and(ExerciseVariant::needs_image))
     })
 }
 

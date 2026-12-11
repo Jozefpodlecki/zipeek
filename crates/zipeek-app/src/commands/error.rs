@@ -35,10 +35,12 @@ mod tests {
     }
 
     #[test]
-    fn ai_and_speech_errors_preserve_string_ipc_contract() {
+    fn ai_errors_preserve_structured_ipc_contract() {
         let ai: CommandError = AiError::OutputLimit.into();
         let speech: CommandError = SpeechError::Http(503).into();
-        assert_eq!(serde_json::to_value(ai).unwrap(), "AI output limit reached");
+        let value = serde_json::to_value(ai).unwrap();
+        assert_eq!(value["service"], "language_ai");
+        assert_eq!(value["class"], "output_limit");
         assert_eq!(
             serde_json::to_value(speech).unwrap(),
             "Speech service responded with HTTP 503"

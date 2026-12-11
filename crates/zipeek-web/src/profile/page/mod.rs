@@ -1,9 +1,11 @@
+use std::rc::Rc;
 use zipeek_ui::typography::Typography;
 mod acquisition_backup;
 mod collections;
 mod drawer;
 mod excluded_words;
 mod hsk;
+mod navigation;
 
 use self::{
     acquisition_backup::AcquisitionBackupPanel, collections::AcquiredCollections, drawer::DrawerPreferences, excluded_words::ExcludedWords,
@@ -11,11 +13,20 @@ use self::{
 };
 use crate::dictionary::WordSetsBackupPage;
 use crate::sentence_bank::SentenceSetsPage;
-use crate::word_sets::WordSetsPage;
-use wasm_bindgen::JsCast;
-use web_sys::{Element, HtmlElement, KeyboardEvent};
+use collections::WordSetsPage;
 use yew::prelude::*;
 use zipeek_core::material::AcquisitionKind;
+
+use yew_icons::IconData;
+use navigation::{NavigationItem, NavigationRow};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ProfileSection {
+    Sets,
+    Learning,
+    Drawer,
+    Backup,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ProfileTab {
@@ -31,218 +42,174 @@ enum ProfileTab {
     Backup,
 }
 
+impl ProfileSection {
+    const ALL: [Self; 4] = [Self::Sets, Self::Learning, Self::Drawer, Self::Backup];
+    fn item(self) -> NavigationItem {
+        let (key, label, icon) = match self {
+            Self::Sets => ("sets", "Sets", IconData::LUCIDE_LAYERS),
+            Self::Learning => ("learning", "Learning", IconData::LUCIDE_GRADUATION_CAP),
+            Self::Drawer => ("drawer", "Drawer Menu", IconData::LUCIDE_MENU),
+            Self::Backup => ("backup", "Backup & Restore", IconData::LUCIDE_DATABASE),
+        };
+        NavigationItem { key, label, icon }
+    }
+    fn tabs(self) -> &'static [ProfileTab] {
+        match self {
+            Self::Sets => &[ProfileTab::WordSets, ProfileTab::CharacterSets, ProfileTab::RadicalSets,
+                ProfileTab::GrammarSets, ProfileTab::PinyinSets, ProfileTab::SentenceSets],
+            Self::Learning => &[ProfileTab::Hsk, ProfileTab::ExcludedWords],
+            _ => &[],
+        }
+    }
+}
+
 impl ProfileTab {
-    const ALL: [Self; 10] = [
-        Self::WordSets,
-        Self::CharacterSets,
-        Self::RadicalSets,
-        Self::GrammarSets,
-        Self::PinyinSets,
-        Self::SentenceSets,
-        Self::ExcludedWords,
-        Self::Hsk,
-        Self::Drawer,
-        Self::Backup,
-    ];
-
-    const fn label(self) -> &'static str {
-        match self {
-            Self::WordSets => "Word Sets",
-            Self::Backup => "Backup & Restore",
-            Self::CharacterSets => "Hanzi Sets",
-            Self::RadicalSets => "Radical Sets",
-            Self::GrammarSets => "Grammar Sets",
-            Self::PinyinSets => "Pinyin Sets",
-            Self::SentenceSets => "Sentence Sets",
-            Self::ExcludedWords => "Excluded Words",
-            Self::Hsk => "HSK",
-            Self::Drawer => "Drawer Menu",
-        }
-    }
-
-    const fn key(self) -> &'static str {
-        match self {
-            Self::WordSets => "word-sets",
-            Self::Backup => "backup",
-            Self::CharacterSets => "character-sets",
-            Self::RadicalSets => "radical-sets",
-            Self::GrammarSets => "grammar-sets",
-            Self::PinyinSets => "pinyin-sets",
-            Self::SentenceSets => "sentence-sets",
-            Self::ExcludedWords => "excluded-words",
-            Self::Hsk => "hsk",
-            Self::Drawer => "drawer",
-        }
-    }
-
-    const fn id(self) -> &'static str {
-        match self {
-            Self::WordSets => "profile-tab-word-sets",
-            Self::Backup => "profile-tab-backup",
-            Self::CharacterSets => "profile-tab-character-sets",
-            Self::RadicalSets => "profile-tab-radical-sets",
-            Self::GrammarSets => "profile-tab-grammar-sets",
-            Self::PinyinSets => "profile-tab-pinyin-sets",
-            Self::SentenceSets => "profile-tab-sentence-sets",
-            Self::ExcludedWords => "profile-tab-excluded-words",
-            Self::Hsk => "profile-tab-hsk",
-            Self::Drawer => "profile-tab-drawer",
-        }
-    }
-
-    fn next(self) -> Self {
-        let index = Self::ALL.iter().position(|tab| *tab == self).unwrap_or_default();
-        Self::ALL[(index + 1) % Self::ALL.len()]
-    }
-
-    fn previous(self) -> Self {
-        let index = Self::ALL.iter().position(|tab| *tab == self).unwrap_or_default();
-        Self::ALL[(index + Self::ALL.len() - 1) % Self::ALL.len()]
+    fn item(self) -> NavigationItem {
+        let (key, label, icon) = match self {
+            Self::WordSets => ("word-sets", "Words", IconData::LUCIDE_BOOK_OPEN),
+            Self::CharacterSets => ("character-sets", "Hanzi", IconData::LUCIDE_LANGUAGES),
+            Self::RadicalSets => ("radical-sets", "Radicals", IconData::LUCIDE_PUZZLE),
+            Self::GrammarSets => ("grammar-sets", "Grammar", IconData::LUCIDE_LIST_ORDERED),
+            Self::PinyinSets => ("pinyin-sets", "Pinyin", IconData::LUCIDE_VOLUME_2),
+            Self::SentenceSets => ("sentence-sets", "Sentences", IconData::LUCIDE_MESSAGE_CIRCLE),
+            Self::Hsk => ("hsk", "HSK", IconData::LUCIDE_GRADUATION_CAP),
+            Self::ExcludedWords => ("excluded-words", "Excluded Words", IconData::LUCIDE_X),
+            Self::Drawer => ("drawer", "Drawer Menu", IconData::LUCIDE_MENU),
+            Self::Backup => ("backup", "Backup & Restore", IconData::LUCIDE_DATABASE),
+        };
+        NavigationItem { key, label, icon }
     }
 }
 
-#[derive(Properties, PartialEq)]
-struct ProfileTabButtonProps {
-    tab: ProfileTab,
-    selected: bool,
-    on_select: Callback<ProfileTab>,
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct ProfileNavigation {
+    section: ProfileSection,
+    sets: ProfileTab,
+    learning: ProfileTab,
 }
 
-#[function_component(ProfileTabButton)]
-fn profile_tab_button(props: &ProfileTabButtonProps) -> Html {
-    let on_click = {
-        let on_select = props.on_select.clone();
-        let tab = props.tab;
-        Callback::from(move |_| on_select.emit(tab))
-    };
+impl Default for ProfileNavigation {
+    fn default() -> Self {
+        Self {
+            section: ProfileSection::Sets,
+            sets: ProfileTab::WordSets,
+            learning: ProfileTab::Hsk,
+        }
+    }
+}
 
-    let on_keydown = {
-        let on_select = props.on_select.clone();
-        let tab = props.tab;
-        Callback::from(move |event: KeyboardEvent| {
-            let (selected, movement) = match event.key().as_str() {
-                "ArrowRight" => (tab.next(), TabFocusMovement::Next),
-                "ArrowLeft" => (tab.previous(), TabFocusMovement::Previous),
-                "Home" => (ProfileTab::WordSets, TabFocusMovement::First),
-                "End" => (ProfileTab::Backup, TabFocusMovement::Last),
-                _ => return,
-            };
-            event.prevent_default();
-            on_select.emit(selected);
-            focus_profile_tab(&event, movement);
-        })
-    };
+impl ProfileNavigation {
+    fn active(self) -> ProfileTab {
+        match self.section {
+            ProfileSection::Sets => self.sets,
+            ProfileSection::Learning => self.learning,
+            ProfileSection::Drawer => ProfileTab::Drawer,
+            ProfileSection::Backup => ProfileTab::Backup,
+        }
+    }
+    fn select(&mut self, tab: ProfileTab) {
+        if ProfileSection::Sets.tabs().contains(&tab) {
+            self.section = ProfileSection::Sets;
+            self.sets = tab;
+        } else if ProfileSection::Learning.tabs().contains(&tab) {
+            self.section = ProfileSection::Learning;
+            self.learning = tab;
+        }
+    }
+}
 
-    html! {
-        <button
-            id={props.tab.id()}
-            type="button"
-            role="tab"
-            data-tab={props.tab.key()}
-            aria-controls="profile-tab-panel"
-            aria-selected={props.selected.to_string()}
-            tabindex={if props.selected { "0" } else { "-1" }}
-            class={classes!(
-                "min-h-11", "rounded-lg", "px-2", "text-sm", "font-semibold",
-                if props.selected {
-                    classes!("bg-brand-action", "text-white")
-                } else {
-                    classes!("text-muted", "hover:bg-raised")
+enum NavigationAction {
+    Section(ProfileSection),
+    Tab(ProfileTab),
+}
+
+impl Reducible for ProfileNavigation {
+    type Action = NavigationAction;
+
+    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+        let mut next = *self;
+        match action {
+            NavigationAction::Section(section) => next.section = section,
+            NavigationAction::Tab(tab) => {
+                if next.section.tabs().contains(&tab) {
+                    next.select(tab);
                 }
-            )}
-            onclick={on_click}
-            onkeydown={on_keydown}
-        >
-            {props.tab.label()}
-        </button>
-    }
-}
-
-enum TabFocusMovement {
-    Next,
-    Previous,
-    First,
-    Last,
-}
-
-fn focus_profile_tab(event: &KeyboardEvent, movement: TabFocusMovement) {
-    let Some(current) = event
-        .current_target()
-        .and_then(|target| target.dyn_into::<Element>().ok())
-    else {
-        return;
-    };
-    let Some(parent) = current.parent_element() else {
-        return;
-    };
-    let destination = match movement {
-        TabFocusMovement::Next => current
-            .next_element_sibling()
-            .or_else(|| parent.first_element_child()),
-        TabFocusMovement::Previous => current
-            .previous_element_sibling()
-            .or_else(|| parent.last_element_child()),
-        TabFocusMovement::First => parent.first_element_child(),
-        TabFocusMovement::Last => parent.last_element_child(),
-    };
-    if let Some(button) = destination.and_then(|element| element.dyn_into::<HtmlElement>().ok()) {
-        let _ = button.focus();
+            }
+        }
+        Rc::new(next)
     }
 }
 
 #[function_component(ProfilePage)]
 pub fn profile_page() -> Html {
-    let tab = use_state(|| ProfileTab::WordSets);
-    let on_select = {
-        let tab = tab.clone();
-        Callback::from(move |selected: ProfileTab| tab.set(selected))
+    let navigation = use_reducer_eq(ProfileNavigation::default);
+    let section = navigation.section;
+    let active = navigation.active();
+    let on_section = {
+        let navigation = navigation.clone();
+        Callback::from(move |key: &'static str| {
+            if let Some(section) = ProfileSection::ALL.into_iter().find(|section| section.item().key == key) {
+                navigation.dispatch(NavigationAction::Section(section));
+            }
+        })
     };
-
+    let on_tab = {
+        let navigation = navigation.clone();
+        Callback::from(move |key: &'static str| {
+            let tab = [ProfileSection::Sets, ProfileSection::Learning]
+                .into_iter()
+                .flat_map(ProfileSection::tabs)
+                .copied()
+                .find(|tab| tab.item().key == key);
+            if let Some(tab) = tab {
+                navigation.dispatch(NavigationAction::Tab(tab));
+            }
+        })
+    };
+    let has_subtabs = !section.tabs().is_empty();
+    let content = match active {
+        ProfileTab::WordSets => html! { <WordSetsPage /> },
+        ProfileTab::Backup => html! {
+            <div class="space-y-5">
+                <AcquisitionBackupPanel />
+                <WordSetsBackupPage />
+            </div>
+        },
+        ProfileTab::CharacterSets => html! { <AcquiredCollections key="character" kind={AcquisitionKind::Character} /> },
+        ProfileTab::RadicalSets => html! { <AcquiredCollections key="radical" kind={AcquisitionKind::Radical} /> },
+        ProfileTab::GrammarSets => html! { <AcquiredCollections key="grammar" kind={AcquisitionKind::Grammar} /> },
+        ProfileTab::PinyinSets => html! { <AcquiredCollections key="pinyin" kind={AcquisitionKind::Pinyin} /> },
+        ProfileTab::SentenceSets => html! { <SentenceSetsPage /> },
+        ProfileTab::ExcludedWords => html! { <ExcludedWords /> },
+        ProfileTab::Hsk => html! { <HskSettings /> },
+        ProfileTab::Drawer => html! { <DrawerPreferences /> },
+    };
+    let primary_items = ProfileSection::ALL.into_iter().map(ProfileSection::item).collect::<Vec<_>>();
+    let secondary_items = section.tabs().iter().copied().map(ProfileTab::item).collect::<Vec<_>>();
     html! {
-        <section
-            data-component="profile-page"
-            class="mx-auto flex w-full max-w-7xl flex-col gap-5 py-4"
-        >
+        <section data-component="profile-page" class="mx-auto flex w-full max-w-7xl flex-col gap-4 py-4">
             <header>
                 <h1 class={Typography::PageTitleCompact.class()}>{"Profile"}</h1>
             </header>
-            <div
-                role="tablist"
-                aria-label="Profile settings"
-                class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface p-1 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-10"
-            >
-                {for ProfileTab::ALL.into_iter().map(|item| html! {
-                    <ProfileTabButton
-                        key={item.key()}
-                        tab={item}
-                        selected={*tab == item}
-                        on_select={on_select.clone()}
+            <NavigationRow
+                items={primary_items}
+                selected={section.item().key}
+                primary=true
+                on_select={on_section}
+            />
+            <div id="profile-section-panel" role="tabpanel" aria-labelledby={format!("profile-section-{}", section.item().key)} tabindex={if has_subtabs { "-1" } else { "0" }} class="min-w-0 space-y-3">
+                if has_subtabs {
+                    <NavigationRow
+                        key={section.item().key}
+                        items={secondary_items}
+                        selected={active.item().key}
+                        primary=false
+                        on_select={on_tab}
                     />
-                })}
-            </div>
-            <div
-                id="profile-tab-panel"
-                role="tabpanel"
-                aria-labelledby={tab.id()}
-                tabindex="0"
-            >
-                {match *tab {
-                    ProfileTab::WordSets => html! {
-                        <div class="space-y-5">
-                            <AcquiredCollections key="vocabulary" kind={AcquisitionKind::Vocabulary} />
-                            <WordSetsPage />
-                        </div>
-                    },
-                    ProfileTab::Backup => html! { <div class="space-y-5"><AcquisitionBackupPanel /><WordSetsBackupPage /></div> },
-                    ProfileTab::CharacterSets => html! { <AcquiredCollections key="character" kind={AcquisitionKind::Character} /> },
-                    ProfileTab::RadicalSets => html! { <AcquiredCollections key="radical" kind={AcquisitionKind::Radical} /> },
-                    ProfileTab::GrammarSets => html! { <AcquiredCollections key="grammar" kind={AcquisitionKind::Grammar} /> },
-                    ProfileTab::PinyinSets => html! { <AcquiredCollections key="pinyin" kind={AcquisitionKind::Pinyin} /> },
-                    ProfileTab::SentenceSets => html! { <SentenceSetsPage /> },
-                    ProfileTab::ExcludedWords => html! { <ExcludedWords /> },
-                    ProfileTab::Hsk => html! { <HskSettings /> },
-                    ProfileTab::Drawer => html! { <DrawerPreferences /> },
-                }}
+                    <div id="profile-tab-panel" role="tabpanel" aria-labelledby={format!("profile-tab-{}", active.item().key)} tabindex="0">{content}</div>
+                } else {
+                    {content}
+                }
             </div>
         </section>
     }

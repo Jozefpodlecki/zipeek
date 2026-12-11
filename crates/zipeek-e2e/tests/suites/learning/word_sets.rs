@@ -7,8 +7,9 @@ pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
     ctx.checkpoint("word-sets-initial-state").await?;
+    driver.query_single("[data-open-create-word-set]").await?.click().await?;
     driver
-        .query_single("[data-component='word-sets-page'] [data-new-word-set]")
+        .query_single("[data-new-word-set]")
         .await?
         .send_keys("E2E saved vocabulary")
         .await?;
@@ -120,8 +121,9 @@ pub async fn dictionary_search_is_independent_of_saved_word_sets(
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
+    driver.query_single("[data-open-create-word-set]").await?.click().await?;
     driver
-        .find_css("[data-new-word-set]")
+        .query_single("[data-new-word-set]")
         .await?
         .send_keys("Separate collection")
         .await?;
@@ -158,8 +160,9 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
+    driver.query_single("[data-open-create-word-set]").await?.click().await?;
     driver
-        .find_css("[data-new-word-set]")
+        .query_single("[data-new-word-set]")
         .await?
         .send_keys("Removal guard")
         .await?;

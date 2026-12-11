@@ -73,7 +73,7 @@ impl ImageClient {
             MAX_BODY,
             CONTROL_TIMEOUT,
         )
-        .map_err(ImageError::Transport)?;
+        .map_err(|error| ImageError::Transport(error.to_string()))?;
         if status != expected {
             return Err(ImageError::from_http(status, &bytes));
         }

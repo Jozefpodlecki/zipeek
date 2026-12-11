@@ -1,8 +1,9 @@
 use std::time::Duration;
+use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
 use axum::extract::ws::WebSocket;
 use tokio::sync::mpsc;
-use zipeek_ai_core::GenerationCancellation;
+use zipeek_ai_core::{GenerationCancellation, GenerationError};
 use zipeek_ai_protocol::realtime::{ClientFrame, ServerFrame};
 
 use crate::AiServer;
@@ -73,17 +74,17 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
                         } else if let Err(error) = result {
                             ServerFrame::Failed {
                                 request_id: id,
-                                message: error.to_string(),
+                                failure: generation_failure(error),
                             }
                         } else if !completed {
                             ServerFrame::Failed {
                                 request_id: id,
-                                message: "model finished without a completion marker".into(),
+                                failure: AiFailure::new(AiFailureClass::InvalidResponse, "model finished without a completion marker"),
                             }
                         } else if !has_content {
                             ServerFrame::Failed {
                                 request_id: id,
-                                message: "model returned an empty response".into(),
+                                failure: AiFailure::new(AiFailureClass::EmptyCompletion, "model returned an empty response"),
                             }
                         } else {
                             ServerFrame::Completed { request_id: id }
@@ -128,7 +129,7 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
                         } else if connection
                             .send_frame(&ServerFrame::Failed {
                                 request_id,
-                                message: "request is not active".into(),
+                                failure: AiFailure::new(AiFailureClass::RequestRejected, "request is not active"),
                             })
                             .await
                             .is_err()
@@ -141,7 +142,7 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
                             if connection
                                 .send_frame(&ServerFrame::Failed {
                                     request_id,
-                                    message: "connection already has an active request".into(),
+                                    failure: AiFailure::new(AiFailureClass::Busy, "connection already has an active request"),
                                 })
                                 .await
                                 .is_err()
@@ -154,7 +155,7 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
                             if connection
                                 .send_frame(&ServerFrame::Failed {
                                     request_id,
-                                    message: "model is busy".into(),
+                                    failure: AiFailure::new(AiFailureClass::Busy, "model is busy"),
                                 })
                                 .await
                                 .is_err()
@@ -195,4 +196,16 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
             }
         }
     }
+}
+
+fn generation_failure(error: GenerationError) -> AiFailure {
+    let class = match &error {
+        GenerationError::InvalidRequest(_) | GenerationError::UnsupportedCapability(_) => {
+            AiFailureClass::RequestRejected
+        }
+        GenerationError::ModelUnavailable(_) => AiFailureClass::Unavailable,
+        GenerationError::Cancelled => AiFailureClass::Cancelled,
+        GenerationError::Backend(_) => AiFailureClass::Transient,
+    };
+    AiFailure::new(class, error.to_string())
 }

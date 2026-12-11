@@ -1,14 +1,18 @@
+use super::images::ImagePreparation;
+use super::images::use_quiz_images;
 use super::{
-    LocalQuizMode, audio::use_quiz_audio, audio_notice::AudioNotice, matching::Matching, multiple_choice::MultipleChoice,
-    state::QuizInteractionState,
+    LocalQuizMode, audio::use_quiz_audio, audio_notice::AudioNotice, matching::Matching,
+    multiple_choice::MultipleChoice, state::QuizInteractionState,
 };
 use crate::practice::session_ui::instruction::InstructionIcon;
 use crate::practice::session_ui::surface::ExerciseSurface;
+use crate::shared::request_lifecycle::use_request_scope;
 use gloo::timers::callback::Timeout;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::local_quiz::{QuizInteractionAction, QuizRound, evaluate};
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use zipeek_ui::button::{Button, ButtonVariant};
 use zipeek_ui::layout::ActivityFrameSize;
 
 #[derive(Properties, PartialEq)]
@@ -30,10 +34,22 @@ pub struct LocalQuizSessionProps {
 #[function_component(LocalQuizSession)]
 pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
     let interaction = use_reducer_eq(QuizInteractionState::default);
+    let submission_scope = use_request_scope();
+    let submitted = use_mut_ref(|| None);
+    {
+        let submission_scope = submission_scope.clone();
+        let submitted = submitted.clone();
+        use_effect_with(props.round.clone(), move |_| {
+            submission_scope.invalidate();
+            submitted.borrow_mut().take();
+            || ()
+        });
+    }
     let round = props.round.clone();
     let audio = use_quiz_audio(round.clone());
-    let audio_ready = !round.format.needs_audio() || audio.prepared_audio.as_ref().is_some_and(Result::is_ok);
-    let (images, retry_images, image_revision) = super::images::use_quiz_images(round.clone(), audio_ready);
+    let audio_ready =
+        !round.format.needs_audio() || audio.prepared_audio.as_ref().is_some_and(Result::is_ok);
+    let (images, retry_images, image_revision) = use_quiz_images(round.clone(), audio_ready);
     {
         let on_ready_change = props.on_ready_change.clone();
         let ready = interaction.ready(&round, props.mode);
@@ -93,44 +109,67 @@ pub fn local_quiz_session(props: &LocalQuizSessionProps) -> Html {
             ) else {
                 return;
             };
+            let Some(ticket) = submission_scope.try_begin() else {
+                return;
+            };
+            *submitted.borrow_mut() = Some(ticket);
             on_assessed.emit(assessment);
         })
     };
     let question = round.as_ref();
-    let body = if question.format.needs_audio() && !audio.prepared_audio.as_ref().is_some_and(Result::is_ok) {
+    let body = if !audio_ready {
         html! { <AudioNotice question={question.clone()} audio={audio.clone()} /> }
-    } else if let super::images::ImagePreparation::Preparing { completed, total } = &images {
-        html! { <p role="status" aria-live="polite" class="py-8 text-center text-muted">{format!("Preparing images… {completed}/{total}")}</p> }
-    } else if let super::images::ImagePreparation::Failed(error) = &images {
-        html! { <div class="space-y-3"><p role="alert" class="text-sm text-muted">{format!("Could not prepare images: {error}")}</p><zipeek_ui::button::Button variant={zipeek_ui::button::ButtonVariant::CompactSecondary} on_click={retry_images.clone()}>{"Retry"}</zipeek_ui::button::Button></div> }
-    } else { match props.mode {
-        LocalQuizMode::MultipleChoice => html! {
-            <MultipleChoice
-                question={question.clone()}
-                key={image_revision}
-                images={match &images { super::images::ImagePreparation::Ready(urls) => urls.clone(), _ => Default::default() }}
-                on_retry_images={retry_images.clone()}
-                audio={audio.clone()}
-                interaction={interaction.clone()}
-                on_continue={on_continue.clone()}
-            />
-        },
-        LocalQuizMode::Matching => html! {
-            <Matching
-                question={question.clone()}
-                quiz_format={props.quiz_format.clone()}
-                seed={props.seed}
-                reverse_matching={props.reverse_matching}
-                show_pinyin={props.show_pinyin}
-                play_hanzi_audio={props.play_hanzi_audio}
-                interaction={interaction.clone()}
-                audio={audio}
-                on_pick_pair={on_pick_pair}
-                on_pick_prompt={on_pick_prompt}
-                on_continue={on_continue.clone()}
-            />
-        },
-    }};
+    } else if let ImagePreparation::Preparing { completed, total } = &images {
+        html! {
+            <p role="status" aria-live="polite" class="py-8 text-center text-muted">
+                {format!("Preparing images… {completed}/{total}")}
+            </p>
+        }
+    } else if let ImagePreparation::Failed(error) = &images {
+        html! {
+            <div class="space-y-3">
+                <p role="alert" class="text-sm text-muted">{format!("Could not prepare images: {error}")}</p>
+                <Button variant={ButtonVariant::CompactSecondary} on_click={retry_images.clone()}>
+                    {"Retry"}
+                </Button>
+            </div>
+        }
+    } else {
+        match props.mode {
+            LocalQuizMode::MultipleChoice => {
+                let urls = match &images {
+                    ImagePreparation::Ready(urls) => urls.clone(),
+                    _ => Default::default(),
+                };
+                html! {
+                    <MultipleChoice
+                        question={question.clone()}
+                        key={image_revision}
+                        images={urls}
+                        on_retry_images={retry_images.clone()}
+                        audio={audio.clone()}
+                        interaction={interaction.clone()}
+                        on_continue={on_continue.clone()}
+                    />
+                }
+            }
+            LocalQuizMode::Matching => html! {
+                <Matching
+                    question={question.clone()}
+                    quiz_format={props.quiz_format.clone()}
+                    seed={props.seed}
+                    reverse_matching={props.reverse_matching}
+                    show_pinyin={props.show_pinyin}
+                    play_hanzi_audio={props.play_hanzi_audio}
+                    interaction={interaction.clone()}
+                    audio={audio}
+                    on_pick_pair={on_pick_pair}
+                    on_pick_prompt={on_pick_prompt}
+                    on_continue={on_continue.clone()}
+                />
+            },
+        }
+    };
     html! {
         <div data-local-quiz="" class="w-full">
             <ExerciseSurface

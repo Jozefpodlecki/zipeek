@@ -2,9 +2,12 @@ use js_sys::Reflect;
 use serde::Deserialize;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
+use zipeek_ai_protocol::failure::AiFailure;
 
 #[derive(Debug, Error)]
 pub enum TauriError {
+    #[error(transparent)]
+    Ai(#[from] AiFailure),
     #[error("Tauri bridge unavailable")]
     BridgeUnavailable,
     #[error("Tauri API unavailable: {0}")]
@@ -38,6 +41,9 @@ struct IpcError {
 
 impl TauriError {
     pub fn rejection(command: &'static str, value: JsValue) -> Self {
+        if let Ok(error) = serde_wasm_bindgen::from_value::<AiFailure>(value.clone()) {
+            return Self::Ai(error);
+        }
         if let Ok(error) = serde_wasm_bindgen::from_value::<IpcError>(value.clone()) {
             return Self::Rejected {
                 command,

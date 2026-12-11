@@ -1,7 +1,6 @@
 use yew::prelude::*;
 use crate::feedback::{LoadingState, SpinnerSize};
 
-/// Presentation only: this has no exercise or service semantics.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VisualPlacement { Left, Right, Top, Backdrop }
 
@@ -41,7 +40,21 @@ pub struct ActivityVisual {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum VisualLoad { Pending, Ready, Failed }
+pub enum VisualLoad {
+    Pending,
+    Ready,
+    Failed,
+}
+
+impl VisualLoad {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Ready => "ready",
+            Self::Failed => "failed",
+        }
+    }
+}
 
 #[derive(Properties, PartialEq)]
 pub struct VisualMediaProps {
@@ -56,20 +69,43 @@ pub struct VisualMediaProps {
     pub on_status: Callback<VisualLoad>,
 }
 
-/// The wrapper owns only decode visibility. A failed optional image never
-/// changes the dimensions of its enclosing stimulus.
 #[function_component(VisualMedia)]
 pub fn visual_media(props: &VisualMediaProps) -> Html {
     let load = use_state_eq(|| VisualLoad::Pending);
-    let onload = { let load = load.clone(); let status = props.on_status.clone(); Callback::from(move |_: Event| { load.set(VisualLoad::Ready); status.emit(VisualLoad::Ready); }) };
-    let onerror = { let load = load.clone(); let status = props.on_status.clone(); Callback::from(move |_: Event| { load.set(VisualLoad::Failed); status.emit(VisualLoad::Failed); }) };
+    let onload = {
+        let load = load.clone();
+        let status = props.on_status.clone();
+        Callback::from(move |_: Event| {
+            load.set(VisualLoad::Ready);
+            status.emit(VisualLoad::Ready);
+        })
+    };
+    let onerror = {
+        let load = load.clone();
+        let status = props.on_status.clone();
+        Callback::from(move |_: Event| {
+            load.set(VisualLoad::Failed);
+            status.emit(VisualLoad::Failed);
+        })
+    };
+    let image_classes = classes!(
+        "activity-visual-image",
+        props.backdrop.then_some("activity-visual-image-backdrop"),
+        props.contain.then_some("activity-visual-image-contain"),
+    );
     html! {
-        <div class="activity-visual-media" data-visual-load={match *load { VisualLoad::Pending => "pending", VisualLoad::Ready => "ready", VisualLoad::Failed => "failed" }}>
+        <div class="activity-visual-media" data-visual-load={(*load).name()}>
             if props.show_loading && *load == VisualLoad::Pending {
                 <LoadingState label="Loading illustration" size={SpinnerSize::Compact} class="absolute inset-0 grid place-items-center" />
             }
-            <img src={props.asset.url.clone()} alt={props.asset.alt.clone()} {onload} {onerror}
-                draggable="false" class={classes!("activity-visual-image", props.backdrop.then_some("activity-visual-image-backdrop"), props.contain.then_some("activity-visual-image-contain"))} />
+            <img
+                src={props.asset.url.clone()}
+                alt={props.asset.alt.clone()}
+                {onload}
+                {onerror}
+                draggable="false"
+                class={image_classes}
+            />
         </div>
     }
 }

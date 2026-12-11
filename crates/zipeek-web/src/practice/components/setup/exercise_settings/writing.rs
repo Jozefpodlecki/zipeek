@@ -1,43 +1,43 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
     PanelMarker, RadioMarker, SwitchMarker,
 };
 use zipeek_application::practice::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
-use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
 
 #[derive(Properties, PartialEq)]
 pub struct WritingSettingsProps {
     pub options: WriteHanziOptions,
-    pub on_action: Callback<PracticeSetupAction>,
+    pub on_action: Callback<ExerciseOptionEdit>,
 }
 
 #[function_component(WritingSettings)]
 pub fn writing_settings(props: &WritingSettingsProps) -> Html {
-    let on_mode = props.on_action.reform(PracticeSetupAction::SetWritingMode);
+    let on_mode = props.on_action.reform(ExerciseOptionEdit::SetWritingMode);
     let on_prefill = props
         .on_action
-        .reform(PracticeSetupAction::SetWritingPrefill);
+        .reform(ExerciseOptionEdit::SetWritingPrefill);
     let on_policy = props
         .on_action
-        .reform(PracticeSetupAction::SetWritingCharacterPolicy);
+        .reform(ExerciseOptionEdit::SetWritingCharacterPolicy);
     let on_guidance = props
         .on_action
-        .reform(PracticeSetupAction::SetWritingGuidance);
+        .reform(ExerciseOptionEdit::SetWritingGuidance);
     let on_assistance = props
         .on_action
-        .reform(PracticeSetupAction::SetWritingAssistance);
+        .reform(ExerciseOptionEdit::SetWritingAssistance);
     let on_animation = props
         .on_action
-        .reform(PracticeSetupAction::SetWritingAnimation);
+        .reform(ExerciseOptionEdit::SetWritingAnimation);
     let on_pinyin = props
         .on_action
-        .reform(PracticeSetupAction::SetWritingPinyin);
+        .reform(ExerciseOptionEdit::SetWritingPinyin);
     let on_meaning = props
         .on_action
-        .reform(PracticeSetupAction::SetWritingMeaning);
-    let on_audio = props.on_action.reform(PracticeSetupAction::SetWritingAudio);
+        .reform(ExerciseOptionEdit::SetWritingMeaning);
+    let on_audio = props.on_action.reform(ExerciseOptionEdit::SetWritingAudio);
     let selected_key = match props.options.guidance {
         WritingGuidance::None => "none",
         WritingGuidance::StartCue => "start",

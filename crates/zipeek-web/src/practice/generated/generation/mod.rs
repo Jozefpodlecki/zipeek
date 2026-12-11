@@ -10,7 +10,7 @@ use super::GeneratedInstance;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
 use zipeek_application::practice::{GenerationError, GenerationRetryPolicy, GenerationTrace};
 use request::GenerationKind;
-use zipeek_application::practice::{prepare_saved_translation, sentence_vocabulary};
+use zipeek_application::practice::{prepare_saved_translation, sentence_vocabulary, wants_contextual_scene};
 
 pub use request::{GenerationRequest, GenerationServices};
 
@@ -165,7 +165,7 @@ async fn generate(
                 request.seed,
                 request.translation_direction,
                 request.translation_ordinal,
-                zipeek_application::practice::wants_contextual_scene(
+                wants_contextual_scene(
                     services.preferences.read().illustrations, request.seed),
                 trace,
             )

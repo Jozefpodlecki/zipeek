@@ -1,23 +1,22 @@
+use super::audio::AudioPreparation;
+use super::playback::use_quiz_playback;
+use super::state::QuizInteractionState;
+use crate::dictionary::SenseBadges;
+use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use crate::practice::session_ui::feedback::{AnswerState, FeedbackVerdict};
+use crate::practice::session_ui::feedback::{ExercisePrimaryAction, ExerciseReview};
 use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
-use zipeek_ui::layout::{GridStyle, VisualAsset, VisualLoad, VisualMedia};
+use crate::settings::use_preferences_service;
 use std::{collections::BTreeMap, rc::Rc};
+use yew::prelude::*;
+use zipeek_browser::local_speech::MatchingAudio;
+use zipeek_core::practice::QuizModality;
+use zipeek_exercises::local_quiz::QuizInteractionAction;
+use zipeek_exercises::local_quiz::QuizRound;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, ButtonVariant};
 use zipeek_ui::display::PlaybackWaveform;
-use super::audio::AudioPreparation;
-use zipeek_browser::local_speech::{self, MatchingAudio};
-use wasm_bindgen_futures::spawn_local;
-use gloo::timers::callback::Interval;
-use super::state::QuizInteractionState;
-use zipeek_exercises::local_quiz::QuizInteractionAction;
-use crate::dictionary::SenseBadges;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
-use crate::practice::session_ui::feedback::{ExerciseReview, ExercisePrimaryAction};
-use crate::practice::session_ui::feedback::{AnswerState, FeedbackVerdict};
-use crate::settings::use_preferences_service;
-use yew::prelude::*;
-use zipeek_core::practice::QuizModality;
-use zipeek_exercises::local_quiz::QuizRound;
+use zipeek_ui::layout::{GridStyle, VisualAsset, VisualLoad, VisualMedia};
 
 #[derive(Properties, PartialEq)]
 pub struct MultipleChoiceProps {
@@ -35,62 +34,60 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
     let question = &props.question;
     let interaction = props.interaction.clone();
     let on_continue = props.on_continue.clone();
-    let verdict = interaction.selected().and_then(|id| question.grade(id).ok());
+    let verdict = interaction
+        .selected()
+        .and_then(|id| question.grade(id).ok());
     let prompt = question.prompt_for(question.answer());
     let (prompt_kind, answer_kind) = question.format.modalities();
     let hanzi_prompt = prompt_kind == QuizModality::Hanzi;
     let audio_options = answer_kind == QuizModality::Audio;
     let decoded = use_reducer_eq(DecodedImages::default);
-    let all_images_ready = question.image_words().iter().all(|word| decoded.0.get(&word.id) == Some(&VisualLoad::Ready));
-    let image_failed = decoded.0.values().any(|status| *status == VisualLoad::Failed);
-    let active_audio = use_state(|| None::<i32>);
-    let playback_progress = use_state_eq(|| 0.0_f64);
-    {
-        let playback_progress = playback_progress.clone();
-        use_effect_with(*active_audio, move |active| {
-            let interval = active.map(|_| Interval::new(60, move || {
-                if let Some(fraction) = local_speech::playback_progress() {
-                    playback_progress.set(fraction.clamp(0.0, 1.0));
-                }
-            }));
-            move || drop(interval)
-        });
-    }
-    let playback_error = use_state_eq(|| None::<String>);
-    let scope = crate::shared::request_lifecycle::use_request_scope();
-    let play = {
-        let active_audio = active_audio.clone();
-        let playback_progress = playback_progress.clone();
-        let playback_error = playback_error.clone();
-        Callback::from(move |(id, audio): (i32, MatchingAudio)| {
-            let ticket = scope.begin();
-            playback_error.set(None);
-            active_audio.set(Some(id));
-            playback_progress.set(0.0);
-            let playback_error = playback_error.clone();
-            spawn_local(async move {
-                let result = local_speech::play_matching_audio(&audio).await;
-                if ticket.is_current() && result.is_err() {
-                    playback_error.set(Some("Playback failed. Try playing the clip again.".to_owned()));
-                }
-            });
-        })
+    let image_status = |id| {
+        props
+            .images
+            .get(&id)
+            .and_then(|url| decoded.0.get(&(id, url.clone())))
     };
-    let clips = props.audio.prepared_audio.as_ref().and_then(|result| result.as_ref().ok());
-    let grid = if matches!(question.words.len(), 3 | 6) { GridStyle::ThreeColumns } else { GridStyle::TwoColumns };
+    let all_images_ready = question
+        .image_words()
+        .iter()
+        .all(|word| image_status(word.id) == Some(&VisualLoad::Ready));
+    let image_failed = question
+        .image_words()
+        .iter()
+        .any(|word| image_status(word.id) == Some(&VisualLoad::Failed));
+    let playback = use_quiz_playback(props.question.clone());
+    let active_audio = playback.state.active_id();
+    let playback_progress = playback.state.progress();
+    let playback_error = playback.state.failed();
+    let play = &playback.play;
+    let clips = props
+        .audio
+        .prepared_audio
+        .as_ref()
+        .and_then(|result| result.as_ref().ok());
+    let grid = if matches!(question.words.len(), 3 | 6) {
+        GridStyle::ThreeColumns
+    } else {
+        GridStyle::TwoColumns
+    };
     let confirm = {
         let interaction = interaction.clone();
-        Callback::from(move |_: MouseEvent| interaction.dispatch(QuizInteractionAction::ConfirmChoice))
+        Callback::from(move |_: MouseEvent| {
+            interaction.dispatch(QuizInteractionAction::ConfirmChoice)
+        })
     };
     let actions = if audio_options && verdict.is_none() {
         html! { <ExercisePrimaryAction label="Check" disabled={interaction.pending_choice().is_none() || !all_images_ready} on_activate={confirm} /> }
-    } else { Html::default() };
+    } else {
+        Html::default()
+    };
     html! {
         <div class="space-y-6" data-mcq-exercise="">
             <div class="space-y-3 rounded-xl border border-line bg-raised/60 px-4 py-6 text-center sm:py-8">
                 if prompt_kind == QuizModality::Audio {
                     if let Some(clip) = clips.and_then(|items| items.first()) {
-                        {audio_button(question.answer_id, clip, "Play question", &play, *active_audio, *playback_progress)}
+                        {audio_button(question.answer_id, clip, "Play question", play, active_audio, playback_progress)}
                     }
                 } else if prompt_kind == QuizModality::Image {
                     {image_card(question.answer_id, props.images.get(&question.answer_id), "Question illustration", &decoded)}
@@ -115,7 +112,7 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                         html! {
                             <div key={id} class={classes!("min-w-0", "rounded-xl", "border-2", "p-3", "space-y-2", appearance)}>
                                 if let Some(clip) = clips.and_then(|items| items.get(index)) {
-                                    {audio_button(id, clip, &format!("Play option {}", index + 1), &play, *active_audio, *playback_progress)}
+                                    {audio_button(id, clip, &format!("Play option {}", index + 1), play, active_audio, playback_progress)}
                                 }
                                 <Button variant={ButtonVariant::CompactSecondary} class="w-full" pressed={is_selected.to_string()} disabled={verdict.is_some() || !all_images_ready} on_click={on_pick}
                                     data={DataAttributes::default().with("data-mcq-correct", (verdict.is_some() && is_correct_answer).then_some("")).with("data-mcq-incorrect", (verdict == Some(false) && is_selected).then_some(""))}>
@@ -138,12 +135,17 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
                 })}
             </div>
             if image_failed {
-                <div class="space-y-2"><p role="alert" class="text-sm text-muted">{"An illustration could not be loaded."}</p><Button variant={ButtonVariant::CompactSecondary} on_click={props.on_retry_images.clone()}>{"Retry images"}</Button></div>
+                <div class="space-y-2">
+                    <p role="alert" class="text-sm text-muted">{"An illustration could not be loaded."}</p>
+                    <Button variant={ButtonVariant::CompactSecondary} on_click={props.on_retry_images.clone()}>
+                        {"Retry images"}
+                    </Button>
+                </div>
             } else if !all_images_ready {
                 <p role="status" class="text-sm text-muted">{"Loading illustrations…"}</p>
             }
-            if let Some(error) = playback_error.as_ref() {
-                <p role="alert" class="text-sm text-muted">{error}</p>
+            if playback_error {
+                <p role="alert" class="text-sm text-muted">{"Playback failed. Try playing the clip again."}</p>
             }
             <ExerciseReviewSlot {actions} phase={ReviewPhase::from_reviewed(verdict.is_some())}>
             {if let Some(correct) = verdict {
@@ -162,7 +164,14 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
     }
 }
 
-fn audio_button(id: i32, clip: &MatchingAudio, label: &str, play: &Callback<(i32, MatchingAudio)>, active: Option<i32>, progress: f64) -> Html {
+fn audio_button(
+    id: i32,
+    clip: &MatchingAudio,
+    label: &str,
+    play: &Callback<(i32, MatchingAudio)>,
+    active: Option<i32>,
+    progress: f64,
+) -> Html {
     let on_click = {
         let clip = clip.clone();
         play.reform(move |_: MouseEvent| (id, clip.clone()))
@@ -175,20 +184,36 @@ fn audio_button(id: i32, clip: &MatchingAudio, label: &str, play: &Callback<(i32
 }
 
 #[derive(Default, PartialEq, Eq)]
-struct DecodedImages(BTreeMap<i32, VisualLoad>);
+struct DecodedImages(BTreeMap<(i32, String), VisualLoad>);
 impl Reducible for DecodedImages {
-    type Action = (i32, VisualLoad);
-    fn reduce(self: Rc<Self>, (id, status): Self::Action) -> Rc<Self> {
+    type Action = (i32, String, VisualLoad);
+    fn reduce(self: Rc<Self>, (id, url, status): Self::Action) -> Rc<Self> {
         let mut next = self.0.clone();
-        next.insert(id, status);
+        next.insert((id, url), status);
         Rc::new(Self(next))
     }
 }
-fn image_card(id: i32, url: Option<&String>, alt: &str, decoded: &UseReducerHandle<DecodedImages>) -> Html {
-    let status = { let decoded = decoded.clone(); Callback::from(move |status| decoded.dispatch((id, status))) };
-    html! { <div class="relative mx-auto aspect-square w-full max-w-48 overflow-hidden rounded-lg bg-raised">
-        if let Some(url) = url {
-            <VisualMedia key={url.to_string()} asset={VisualAsset { url: url.clone().into(), alt: alt.to_owned().into() }} contain=true on_status={status} />
-        }
-    </div> }
+fn image_card(
+    id: i32,
+    url: Option<&String>,
+    alt: &str,
+    decoded: &UseReducerHandle<DecodedImages>,
+) -> Html {
+    let status = {
+        let decoded = decoded.clone();
+        let url = url.cloned().unwrap_or_default();
+        Callback::from(move |status| decoded.dispatch((id, url.clone(), status)))
+    };
+    html! {
+        <div class="relative mx-auto aspect-square w-full max-w-48 overflow-hidden rounded-lg bg-raised">
+            if let Some(url) = url {
+                <VisualMedia
+                    key={url.to_string()}
+                    asset={VisualAsset { url: url.clone().into(), alt: alt.to_owned().into() }}
+                    contain=true
+                    on_status={status}
+                />
+            }
+        </div>
+    }
 }

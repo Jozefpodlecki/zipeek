@@ -70,10 +70,10 @@ pub fn foundation_examples() -> Html {
                         <Segment class="rounded-lg border border-line px-3 py-2" selected={*selected} on_select={on_select}> {"Segment"} </Segment>
                     </ActionToolbar>
                     <div role="tablist" aria-label="Gallery tab example">
-                        <TabButton class="rounded-lg border border-line px-3 py-2" selected={*tab == 0} on_select={first_tab}>{"First"}</TabButton>
-                        <TabButton class="rounded-lg border border-line px-3 py-2" selected={*tab == 1} on_select={second_tab}>{"Second"}</TabButton>
+                        <TabButton id="gallery-tab-first" controls="gallery-tab-panel" class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2" selected={*tab == 0} on_select={first_tab}><yew_icons::Icon data={IconData::LUCIDE_LAYERS} width="16px" height="16px" />{"First"}</TabButton>
+                        <TabButton id="gallery-tab-second" controls="gallery-tab-panel" class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2" selected={*tab == 1} on_select={second_tab}><yew_icons::Icon data={IconData::LUCIDE_GRADUATION_CAP} width="16px" height="16px" />{"Second"}</TabButton>
                     </div>
-                    <div role="tabpanel" aria-label="Example content">{if *tab == 0 { "First tab content" } else { "Second tab content" }}</div>
+                    <div id="gallery-tab-panel" role="tabpanel" aria-labelledby={if *tab == 0 { "gallery-tab-first" } else { "gallery-tab-second" }}>{if *tab == 0 { "First tab content" } else { "Second tab content" }}</div>
                     if *expanded { <p class={Typography::Caption.class()}> {"Local disclosure state"} </p> }
                 </div>
             </ResponsiveGrid>

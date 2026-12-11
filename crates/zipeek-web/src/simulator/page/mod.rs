@@ -1,22 +1,22 @@
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog, Drawer};
 use web_sys::HtmlInputElement;
 use zipeek_exercises::definition::exercise_title;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::Button;
 use zipeek_ui::input::TextField;
 use zipeek_ui::layout::{FlowStyle, GridStyle};
 use zipeek_ui::navigation::Segment;
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
 use zipeek_ui::typography::Typography;
 
+mod draft;
+mod toolbar;
 mod range_field;
 mod setup;
-use chrono::{Duration, Utc};
-use setup::RunSpecification;
 mod recognition_distribution;
 mod results;
 mod run_log;
 
+use draft::{DraftAction, SimulatorDraft};
+use toolbar::{SimulatorTab, SimulatorToolbar};
 use range_field::{RangeField, RangeFieldIcon};
 use recognition_distribution::RecognitionDistribution;
 pub use results::{ExecutionReport, report_state_icon, report_stop_action};
@@ -25,79 +25,7 @@ use yew_icons::{Icon, IconData};
 
 use crate::simulator::task::TaskPhase;
 use crate::simulator::task::{RunMode, SimulatorTaskContext};
-use zipeek_simulator::{EXERCISES, GAMES, ScenarioConfiguration};
-
-fn rebalance(weights: [u8; 7], selected: usize, value: u8) -> [u8; 7] {
-    let available = 100_usize - usize::from(value);
-    let existing = weights
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| *index != selected)
-        .map(|(_, weight)| usize::from(*weight))
-        .sum::<usize>();
-    let mut next = [0_u8; 7];
-    next[selected] = value;
-    let mut fractions = Vec::with_capacity(6);
-    let mut allocated = 0;
-    for index in 0..7 {
-        if index == selected {
-            continue;
-        }
-        let numerator = if existing == 0 {
-            available
-        } else {
-            usize::from(weights[index]) * available
-        };
-        let denominator = if existing == 0 { 6 } else { existing };
-        next[index] = (numerator / denominator) as u8;
-        allocated += usize::from(next[index]);
-        fractions.push((index, numerator % denominator));
-    }
-    fractions.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-    for (index, _) in fractions.into_iter().take(available - allocated) {
-        next[index] += 1;
-    }
-    next
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum SimulatorTab {
-    Targets,
-    Learning,
-    Timing,
-    Exercises,
-    Games,
-}
-
-impl SimulatorTab {
-    const ALL: [Self; 5] = [
-        Self::Targets,
-        Self::Learning,
-        Self::Timing,
-        Self::Exercises,
-        Self::Games,
-    ];
-
-    fn icon(self) -> IconData {
-        match self {
-            Self::Targets => IconData::LUCIDE_TARGET,
-            Self::Learning => IconData::LUCIDE_GRADUATION_CAP,
-            Self::Timing => IconData::LUCIDE_CLOCK,
-            Self::Exercises => IconData::LUCIDE_BOOK_OPEN,
-            Self::Games => IconData::LUCIDE_GAMEPAD_2,
-        }
-    }
-
-    const fn title(self) -> &'static str {
-        match self {
-            Self::Targets => "Targets",
-            Self::Learning => "Learning",
-            Self::Timing => "Timing",
-            Self::Exercises => "Exercises",
-            Self::Games => "Games",
-        }
-    }
-}
+use zipeek_simulator::{EXERCISES, GAMES};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ExerciseGroup {
@@ -152,21 +80,12 @@ enum SimulatorDrawer {
 
 #[function_component(LearningSimulator)]
 pub fn learning_simulator() -> Html {
-    let configuration = use_state(|| ScenarioConfiguration {
-        repeated_practice: true,
-        practice_duration_minutes: 15,
-        ..ScenarioConfiguration::default()
-    });
+    let draft = use_reducer_eq(SimulatorDraft::default);
+    let configuration = draft.configuration;
     let exercise_group = use_state(|| ExerciseGroup::Vocabulary);
     let active_tab = use_state(|| SimulatorTab::Targets);
     let drawer = use_state(SimulatorDrawer::default);
-    let seed_text = use_state(|| ScenarioConfiguration::default().seed.to_string());
-    let end_date = use_state(|| {
-        (Utc::now() - Duration::days(1))
-            .format("%Y-%m-%d")
-            .to_string()
-    });
-    let specification = RunSpecification::parse(*configuration, &seed_text, &end_date, Utc::now());
+    let specification = draft.specification();
     let validation_error = specification.as_ref().err().cloned();
     let task = use_context::<SimulatorTaskContext>()
         .expect("Learning Simulator requires its app-level task provider");
@@ -179,158 +98,44 @@ pub fn learning_simulator() -> Html {
         });
     }
 
-    let on_months = {
-        let configuration = configuration.clone();
-        Callback::from(move |months: usize| {
-            configuration.set(ScenarioConfiguration {
-                months: months as u8,
-                ..*configuration
-            });
-        })
+    let on_edit = {
+        let dispatcher = draft.dispatcher();
+        Callback::from(move |action: DraftAction| dispatcher.dispatch(action))
     };
-    let on_vocabulary = {
-        let configuration = configuration.clone();
-        Callback::from(move |vocabulary_items| {
-            configuration.set(ScenarioConfiguration {
-                vocabulary_items,
-                ..*configuration
-            });
-        })
+    let on_tab = {
+        let active_tab = active_tab.clone();
+        Callback::from(move |tab: SimulatorTab| active_tab.set(tab))
     };
-    let on_hanzi = {
-        let configuration = configuration.clone();
-        Callback::from(move |hanzi_items| {
-            configuration.set(ScenarioConfiguration {
-                hanzi_items,
-                ..*configuration
-            });
-        })
-    };
-    let on_radicals = {
-        let configuration = configuration.clone();
-        Callback::from(move |radical_items| {
-            configuration.set(ScenarioConfiguration {
-                radical_items,
-                ..*configuration
-            });
-        })
-    };
-    let on_grammar = {
-        let configuration = configuration.clone();
-        Callback::from(move |grammar_items| {
-            configuration.set(ScenarioConfiguration {
-                grammar_items,
-                ..*configuration
-            });
-        })
-    };
-    let on_session_spacing = {
-        let configuration = configuration.clone();
-        Callback::from(move |value: usize| {
-            configuration.set(ScenarioConfiguration {
-                session_spacing_hours: value as u8,
-                ..*configuration
-            });
-        })
-    };
-    let on_practice_duration = {
-        let configuration = configuration.clone();
-        Callback::from(move |value: usize| {
-            configuration.set(ScenarioConfiguration {
-                practice_duration_minutes: value as u8,
-                ..*configuration
-            });
-        })
-    };
-    let on_revisit_min = {
-        let configuration = configuration.clone();
-        Callback::from(move |value: usize| {
-            configuration.set(ScenarioConfiguration {
-                revisit_min_days: value as u8,
-                revisit_max_days: configuration.revisit_max_days.max(value as u8),
-                ..*configuration
-            });
-        })
-    };
-    let on_revisit_max = {
-        let configuration = configuration.clone();
-        Callback::from(move |value: usize| {
-            configuration.set(ScenarioConfiguration {
-                revisit_max_days: value as u8,
-                revisit_min_days: configuration.revisit_min_days.min(value as u8),
-                ..*configuration
-            });
-        })
-    };
-    let on_small_preset = {
-        let configuration = configuration.clone();
-        Callback::from(move |_: MouseEvent| {
-            configuration.set(ScenarioConfiguration {
-                months: 1,
-                vocabulary_items: 25,
-                hanzi_items: 25,
-                radical_items: 5,
-                grammar_items: 5,
-                ..*configuration
-            });
-        })
-    };
+    let on_months = on_edit.reform(DraftAction::Months);
+    let on_vocabulary = on_edit.reform(DraftAction::Vocabulary);
+    let on_hanzi = on_edit.reform(DraftAction::Hanzi);
+    let on_radicals = on_edit.reform(DraftAction::Radicals);
+    let on_grammar = on_edit.reform(DraftAction::Grammar);
+    let on_session_spacing = on_edit.reform(DraftAction::SessionSpacing);
+    let on_practice_duration = on_edit.reform(DraftAction::PracticeDuration);
+    let on_revisit_min = on_edit.reform(DraftAction::RevisitMin);
+    let on_revisit_max = on_edit.reform(DraftAction::RevisitMax);
+    let on_small_preset = on_edit.reform(|_: MouseEvent| DraftAction::SmallScenario);
     let on_seed = {
-        let seed_text = seed_text.clone();
+        let on_edit = on_edit.clone();
         Callback::from(move |event: InputEvent| {
             if let Some(input) = event.target_dyn_into::<HtmlInputElement>() {
-                seed_text.set(input.value());
+                on_edit.emit(DraftAction::Seed(input.value()));
             }
         })
     };
     let on_end_date = {
-        let end_date = end_date.clone();
+        let on_edit = on_edit.clone();
         Callback::from(move |event: Event| {
             if let Some(input) = event.target_dyn_into::<HtmlInputElement>() {
-                end_date.set(input.value());
+                on_edit.emit(DraftAction::EndDate(input.value()));
             }
         })
     };
-    let on_preset = {
-        let configuration = configuration.clone();
-        Callback::from(move |weights: [u8; 7]| {
-            configuration.set(ScenarioConfiguration {
-                stage_weights: weights,
-                ..*configuration
-            });
-        })
-    };
-    let on_recognition_weight = {
-        let configuration = configuration.clone();
-        Callback::from(move |(index, value): (usize, usize)| {
-            configuration.set(ScenarioConfiguration {
-                stage_weights: rebalance(configuration.stage_weights, index, value as u8),
-                ..*configuration
-            });
-        })
-    };
-    let on_exercise_weight = {
-        let configuration = configuration.clone();
-        Callback::from(move |(index, value): (usize, usize)| {
-            let mut activity_distribution = configuration.activity_distribution;
-            activity_distribution.exercises[index] = value as u16;
-            configuration.set(ScenarioConfiguration {
-                activity_distribution,
-                ..*configuration
-            });
-        })
-    };
-    let on_game_weight = {
-        let configuration = configuration.clone();
-        Callback::from(move |(index, value): (usize, usize)| {
-            let mut activity_distribution = configuration.activity_distribution;
-            activity_distribution.games[index] = value as u16;
-            configuration.set(ScenarioConfiguration {
-                activity_distribution,
-                ..*configuration
-            });
-        })
-    };
+    let on_preset = on_edit.reform(DraftAction::RecognitionPreset);
+    let on_recognition_weight = on_edit.reform(|(index, value)| DraftAction::RecognitionWeight(index, value));
+    let on_exercise_weight = on_edit.reform(|(index, value)| DraftAction::ExerciseWeight(index, value));
+    let on_game_weight = on_edit.reform(|(index, value)| DraftAction::GameWeight(index, value));
     let on_generate = {
         let specification = specification.clone();
         let task = task.clone();
@@ -377,79 +182,27 @@ pub fn learning_simulator() -> Html {
         specification
             .as_ref()
             .map(|spec| spec.configuration)
-            .unwrap_or(*configuration)
+            .unwrap_or(configuration)
     });
     let on_stop = {
         let task = task.clone();
         Callback::from(move |_: MouseEvent| task.stop())
     };
 
-    let action_class = classes!(
-        "grid",
-        "size-9",
-        "shrink-0",
-        "place-items-center",
-        "rounded-lg",
-        "border",
-        "border-line",
-        "hover:bg-raised",
-        "disabled:opacity-40",
-        "focus-visible:outline-2",
-        "focus-visible:outline-accent"
-    );
-    let progress_title = match task.state.phase {
-        TaskPhase::Stopping => format!("Stopping · {}%", task.state.progress),
-        _ => format!("{} · {}%", task.state.stage.label(), task.state.progress),
-    };
-    let report_title = match task.state.phase {
-        TaskPhase::Complete => "Execution report · Completed",
-        TaskPhase::Failed => "Execution report · Failed",
-        TaskPhase::Stopped => "Execution report · Stopped",
-        _ => "Execution report",
-    };
-
     html! {
         <section data-learning-simulator="" class="min-w-0 space-y-3">
-            <div class="flex flex-wrap items-center gap-2 border-b border-line" data-simulator-toolbar="">
-                <nav aria-label="Simulation workflow" class="flex min-w-0 flex-wrap gap-1">
-                    {for SimulatorTab::ALL.into_iter().map(|tab| {
-                        let selected = *active_tab == tab;
-                        let active_tab = active_tab.clone();
-                        let onclick = Callback::from(move |_: MouseEvent| active_tab.set(tab));
-                        html! {
-                            <button
-                                key={tab.title()}
-                                type="button"
-                                aria-current={if selected { Some("page") } else { None }}
-                                {onclick}
-                                class={classes!(
-                                    "inline-flex", "items-center", "gap-2", "border-b-2",
-                                    "px-2", "py-2", "text-sm", "font-semibold",
-                                    "focus-visible:outline-2", "focus-visible:outline-accent",
-                                    if selected { classes!("border-accent", "text-ink") } else { classes!("border-transparent", "text-muted", "hover:text-ink") },
-                                )}
-                            >
-                                <Icon data={tab.icon()} width="16px" height="16px" />
-                                {tab.title()}
-                            </button>
-                        }
-                    })}
-                </nav>
-                <div class="ml-auto flex shrink-0 items-center gap-2" aria-label="Simulation actions">
-                    <IconButton on_click={open_execution} disabled={task.state.phase == TaskPhase::Idle} title={report_title} label="Open execution report" class={classes!(action_class.clone(), if task.state.phase == TaskPhase::Failed { "text-danger" } else { "text-ink" })} icon={if task.state.phase == TaskPhase::Failed { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_FILE_TEXT }} width="17px" height="17px" />
-                    if running {
-                        <IconButton on_click={on_stop.clone()} disabled={task.state.phase == TaskPhase::Stopping} title="Stop simulation" label="Stop simulation" class={classes!(action_class.clone(), "text-danger")} icon={IconData::LUCIDE_SQUARE} width="17px" height="17px" />
-                    } else {
-                        <IconButton on_click={on_preview} disabled={validation_error.is_some()} title="Preview simulation without writing history" label="Preview simulation" class={action_class.clone()} icon={IconData::LUCIDE_EYE} width="17px" height="17px" />
-                        <IconButton on_click={confirm_run} disabled={validation_error.is_some()} title="Run simulation" label="Run learning simulator" class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40" icon={IconData::LUCIDE_PLAY} width="17px" height="17px" />
-                    }
-                </div>
-            </div>
-            if running {
-                <LinearProgress label="Simulation progress" maximum="100" value={task.state.progress.to_string()} value_text={progress_title.clone()} title={progress_title} tabindex="0" class="h-1.5 overflow-hidden rounded-full bg-raised focus-visible:outline-2 focus-visible:outline-accent" data={DataAttributes::default().with("data-simulator-status", "")}>
-                    <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent transition-transform duration-300 ease-linear motion-reduce:transition-none" fraction={task.state.progress as f64 / 100.0} />
-                </LinearProgress>
-            }
+            <SimulatorToolbar
+                active_tab={*active_tab}
+                on_tab={on_tab}
+                phase={task.state.phase}
+                stage={task.state.stage}
+                progress={task.state.progress}
+                can_start={validation_error.is_none()}
+                on_report={open_execution}
+                on_stop={on_stop.clone()}
+                {on_preview}
+                on_run={confirm_run}
+            />
             if let Some(error) = &validation_error {
                 <p id="simulator-validation" role="alert" class={Typography::BodyMuted.class()}>{error}</p>
             }
@@ -466,13 +219,25 @@ pub fn learning_simulator() -> Html {
                     <span class="inline-flex items-center gap-2 text-sm font-medium text-ink"><Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="16px" height="16px" />{"Reproducibility seed"}</span>
                     <TextField
                         inputmode="numeric"
-                        value={(*seed_text).clone()}
+                        value={draft.seed_text.clone()}
                         on_input={on_seed}
                         described_by={validation_error.as_ref().map(|_| "simulator-validation")}
                         class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm tabular-nums text-ink"
                     />
                 </label>
-                <label class="block space-y-1 p-2"><span class="text-sm font-medium">{"History end date (UTC)"}</span><input type="date" aria-label="Simulation history end date" value={(*end_date).clone()} onchange={on_end_date} class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" /><span class="block text-xs text-muted">{"The seed, end date and all settings reproduce the same generated scenario."}</span></label>
+                <label class="block space-y-1 p-2">
+                    <span class="text-sm font-medium">{"History end date (UTC)"}</span>
+                    <input
+                        type="date"
+                        aria-label="Simulation history end date"
+                        value={draft.end_date.clone()}
+                        onchange={on_end_date}
+                        class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+                    />
+                    <span class="block text-xs text-muted">
+                        {"The seed, end date and all settings reproduce the same generated scenario."}
+                    </span>
+                </label>
             </div>
             }
             if *active_tab == SimulatorTab::Timing {

@@ -1,8 +1,7 @@
-use zipeek_application::practice::GenerationTrace;
 use crate::courses::MaterialRepository;
 use crate::dictionary::{TextReadingCandidates, resolve_text_readings};
+use crate::platform::ai::ai_failure_message;
 use crate::practice::PracticeRepository;
-use zipeek_application::practice::GrammarSelection;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use zipeek_ai_protocol::{
@@ -16,6 +15,8 @@ use zipeek_ai_protocol::{
         conversation_draft, dialogue_response_draft, reading_draft, story_sentences,
     },
 };
+use zipeek_application::practice::GenerationTrace;
+use zipeek_application::practice::GrammarSelection;
 use zipeek_exercises::ai_narrative::{NarrativeSettings, is_story_hanzi, valid_story_pinyin};
 
 use crate::platform::ai::AiRuntime;
@@ -150,7 +151,8 @@ async fn generate_plan<P: NarrativePlan>(
             P::schema(),
             4096,
         )
-        .await?;
+        .await
+        .map_err(ai_failure_message)?;
     trace.received(&raw);
     if raw.len() > 262_144 {
         return Err("AI passage exceeds the allowed response size".to_owned());

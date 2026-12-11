@@ -19,6 +19,7 @@ candle-nn = { version = "0.11.1", features = ["cuda"] }
 candle-transformers = { version = "0.11.1", features = ["cuda"] }
 candle-kernels = { version = "0.11.1" }
 symphonia = { version = "0.5.5", default-features = false, features = ["mp3", "flac"] }
+flacenc = { version = "0.5.1", default-features = false }
 opus-pure = "=0.2.3"
 shine-rs = "=0.1.5"
 serde_json = { workspace = true }

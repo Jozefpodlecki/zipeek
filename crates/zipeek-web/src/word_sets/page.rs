@@ -13,15 +13,34 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::{Word, WordId};
 
-use crate::dictionary::WordSetPanel;
+use crate::app::{Route, use_required_navigator};
+use crate::shared::ui::{ConfirmationDialog, Drawer};
+use zipeek_ui::input::InlineTitle;
+use super::WordSetsCommand;
+use crate::courses::MATERIAL_ACTION_CLASSES;
 use crate::speech::ListenButton;
 use crate::shared::ui::SearchActions;
 use super::lookup::WordSetLookup;
 
-#[function_component(WordSetsPage)]
-pub fn word_sets_page() -> Html {
+#[function_component(CustomSetContent)]
+pub fn custom_set_content() -> Html {
     let sets = use_word_sets();
     let word_queries = use_word_query_service();
+    let adding = use_state_eq(|| false);
+    let deleting = use_state_eq(|| false);
+    let navigator = use_required_navigator();
+    let toggle_add = { let adding = adding.clone(); Callback::from(move |_| adding.set(true)) };
+    let close_add = { let adding = adding.clone(); Callback::from(move |()| adding.set(false)) };
+    let request_delete = { let deleting = deleting.clone(); Callback::from(move |_| deleting.set(true)) };
+    let cancel_delete = { let deleting = deleting.clone(); Callback::from(move |()| deleting.set(false)) };
+    let confirm_delete = { let sets = sets.clone(); let deleting = deleting.clone(); let target = sets.target().clone(); Callback::from(move |()| { deleting.set(false); if let Some(set) = target.clone() { sets.emit(WordSetsCommand::Delete { set }); } }) };
+    let rename = { let sets = sets.clone(); let target = sets.target().clone(); Callback::from(move |name: String| { if let Some(set) = target.clone() { sets.emit(WordSetsCommand::Rename { set, name }); } }) };
+    let practice = { let target = sets.target().clone(); Callback::from(move |_| {
+        if let Some(id) = &target {
+            let source = format!("saved:{id}");
+            if let Err(error) = navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())]) { log::error!("Could not open Word Set: {error}"); }
+        }
+    }) };
     let selected = sets.selected_set().cloned();
     let ids = selected
         .as_ref()
@@ -140,6 +159,7 @@ pub fn word_sets_page() -> Html {
                                         </p>
                                         <ListenButton
                                             hanzi={word.simplified.clone()}
+                                            pinyin={Some(AttrValue::from(word.pinyin.clone()))}
                                             compact={true}
                                         />
                                         <IconButton class="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger focus-visible:bg-raised disabled:opacity-40" label={format!("Remove {} from this Word Set", word.simplified)} title="Remove word" disabled={sets.busy()} on_click={on_remove_word} data={DataAttributes::default().with("data-remove-word-id", id.to_string())} icon={IconData::LUCIDE_TRASH_2} width="17px" height="17px" />
@@ -154,55 +174,33 @@ pub fn word_sets_page() -> Html {
         }
     };
     html! {
-        <section
-            data-component="word-sets-page"
-            class="mx-auto flex w-full max-w-7xl flex-col gap-5 py-4"
-        >
-            <div
-                class="grid items-start gap-4 lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]"
-            >
-                <WordSetPanel />
-                <section
-                    class="flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5"
-                    data-word-set-vocabulary=""
-                    aria-label="Selected Word Set vocabulary"
-                >
-                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="min-w-0 break-words text-xl font-semibold">
-                            {selected.as_ref().map(|set| set.name.clone()).unwrap_or_else(|| "My vocabulary".to_owned())}
-                        </h2>
-                        if let Some(set) = selected.as_ref() {
-                            <div class="flex items-center gap-2">
-                                <span data-word-set-count={set.word_ids.len().to_string()} class="shrink-0 rounded-lg bg-raised px-3 py-1 text-xs font-semibold text-muted">{format!("{} words", set.word_ids.len())}</span>
-                                <a href="#/browse" class="grid size-9 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" data-word-set-add-words="" aria-label="Browse Dictionary" title="Browse Dictionary"><Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" /></a>
-                            </div>
-                        }
+        <section class="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-4" data-word-set-vocabulary="" aria-label="Selected Word Set vocabulary">
+            if let Some(set) = selected.as_ref() {
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2" data-target-word-set="" data-selected-word-set-id={set.id.to_string()}>
+                    <InlineTitle key={set.id.to_string()} title={set.name.clone()} disabled={sets.busy()} on_save={rename} edit_data={DataAttributes::default().with("data-open-rename-word-set", "")} field_data={DataAttributes::default().with("data-rename-word-set", "")} save_data={DataAttributes::default().with("data-confirm-rename-word-set", "")} />
+                    <div class="flex items-center gap-1">
+                        <span data-word-set-count={set.word_ids.len().to_string()} class="text-xs text-muted tabular-nums">{format!("{} words", set.word_ids.len())}</span>
+                        <IconButton class={MATERIAL_ACTION_CLASSES} icon={IconData::LUCIDE_PLAY} label="Practice this set" title="Practice this set" disabled={set.word_ids.len() < super::MIN_PRACTICE_WORDS} on_click={practice} data={DataAttributes::default().with("data-practice-selected-set", "")} />
+                        <IconButton class={MATERIAL_ACTION_CLASSES} icon={IconData::LUCIDE_PLUS} label="Add dictionary words" title="Add dictionary words" disabled={sets.busy()} on_click={toggle_add} data={DataAttributes::default().with("data-word-set-add-words", "")} />
+                        <IconButton class={MATERIAL_ACTION_CLASSES} icon={IconData::LUCIDE_TRASH_2} label="Delete Word Set" title="Delete Word Set" disabled={sets.busy()} on_click={request_delete} data={DataAttributes::default().with("data-delete-word-set", "")} />
                     </div>
-                    if let Some(set) = selected.as_ref() {
+                </div>
+                if *adding {
+                    <Drawer title="Add dictionary words" on_close={close_add}>
                         <WordSetLookup key={set.id.to_string()} set={set.clone()} />
-                    }
-                    {if !ids.is_empty() {
-                        html! {
-                            <SearchFrame class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3" show_icon={true}>
-                                <TextField
-                                    node_ref={input.clone()}
-                                    label="Search words in selected set"
-                                    maxlength="128"
-                                    style={FieldStyle::SearchInline}
-                                    placeholder="Filter saved words"
-                                    value={(*search).clone()}
-                                    on_input={on_search}
-                                    data={DataAttributes::default().with("data-word-set-search", "")}
-                                />
-                                <SearchActions value={(*search).clone()} {input} {on_change} />
-                            </SearchFrame>
-                        }
-                    } else { Html::default() }}
-                    <div data-word-set-scroll="" tabindex="0" role="region" aria-label="Words in selected set" class="max-h-[65vh] min-h-0 overflow-y-auto overscroll-contain pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                        {word_set_content}
-                    </div>
-                </section>
-            </div>
+                    </Drawer>
+                }
+                if *deleting {
+                    <ConfirmationDialog title="Delete Word Set?" description={format!("Delete '{}' from your Word Sets? This cannot be undone.", set.name)} confirm_label="Delete Word Set" on_cancel={cancel_delete} on_confirm={confirm_delete} confirm_test_id={Some(AttrValue::from("delete-word-set"))} cancel_test_id={Some(AttrValue::from("delete-word-set"))} />
+                }
+            }
+            if !ids.is_empty() {
+                <SearchFrame class="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface px-3" show_icon={true}>
+                    <TextField node_ref={input.clone()} label="Search words in selected set" maxlength="128" style={FieldStyle::SearchInline} placeholder="Filter words" value={(*search).clone()} on_input={on_search} data={DataAttributes::default().with("data-word-set-search", "")} />
+                    <SearchActions value={(*search).clone()} {input} {on_change} />
+                </SearchFrame>
+            }
+            <div data-word-set-scroll="" tabindex="0" role="region" aria-label="Words in selected set" class="max-h-[65vh] min-h-0 overflow-y-auto overscroll-contain pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{word_set_content}</div>
         </section>
     }
 }

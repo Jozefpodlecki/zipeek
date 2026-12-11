@@ -1,3 +1,4 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use yew::prelude::*;
 
 use crate::practice::state::setup_flow::PracticeSetupAction;
@@ -33,18 +34,18 @@ pub fn matching_settings(props: &MatchingSettingsProps) -> Html {
     let on_pairs = {
         let on_action = props.on_action.clone();
         Callback::from(move |count| {
-            on_action.emit(PracticeSetupAction::SetMatchingPairs(count));
+            on_action.emit(PracticeSetupAction::EditOptions(ExerciseOptionEdit::SetMatchingPairs(count)));
         })
     };
     let on_pinyin = {
         let on_action = props.on_action.clone();
         Callback::from(move |enabled: bool| {
-            on_action.emit(PracticeSetupAction::SetMatchingShowPinyin(enabled))
+            on_action.emit(PracticeSetupAction::EditOptions(ExerciseOptionEdit::SetMatchingShowPinyin(enabled)))
         })
     };
     let on_audio = props
         .on_action
-        .reform(PracticeSetupAction::SetMatchingPlayHanziAudio);
+        .reform(|value| PracticeSetupAction::EditOptions(ExerciseOptionEdit::SetMatchingPlayHanziAudio(value)));
     html! {
         <PracticeFormatSettings draft={props.draft.clone()} family={props.family.to_owned()}
             on_toggle={on_toggle} on_column_order={on_order} pair_count={props.pair_count} on_pair_count={on_pairs}>

@@ -5,6 +5,7 @@ use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure,
 async fn rapid_exclusions_preserve_both_edits(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/profile").await?;
+    driver.click("#profile-section-learning").await?;
     driver.click("#profile-tab-excluded-words").await?;
     driver
         .query_single("#profile-exclude-search")
@@ -44,7 +45,7 @@ async fn sentence_set_creation_is_admitted_once(ctx: ScenarioContext) -> Harness
         .await?;
     driver.execute("const button = document.querySelector('[data-sentence-bank-create]'); button.click(); button.click();", vec![]).await?;
     driver
-        .query_single("[data-sentence-bank-set-name='Admission fixture'][aria-pressed='true']")
+        .query_single("[data-sentence-bank-set-name='Admission fixture'][aria-current='true']")
         .await?;
     e2e_ensure_eq!(
         driver

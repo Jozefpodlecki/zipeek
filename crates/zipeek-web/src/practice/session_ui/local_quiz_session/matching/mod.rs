@@ -1,10 +1,8 @@
 mod board;
 
 use self::board::MatchingBoard;
-use super::{audio::AudioPreparation, state::QuizInteractionState};
-use gloo::timers::callback::Interval;
+use super::{audio::AudioPreparation, playback::use_quiz_playback, state::QuizInteractionState};
 use yew::prelude::*;
-use zipeek_browser::local_speech;
 use zipeek_exercises::local_quiz::QuizRound;
 
 #[derive(Clone, Properties, PartialEq)]
@@ -24,22 +22,12 @@ pub struct MatchingProps {
 
 #[function_component(Matching)]
 pub fn matching(props: &MatchingProps) -> Html {
-    let active_audio = use_state(|| None::<i32>);
-    let playback_progress = use_state_eq(|| 0.0_f64);
-    {
-        let playback_progress = playback_progress.clone();
-        use_effect_with(*active_audio, move |active| {
-            let interval = active.map(|_| {
-                let playback_progress = playback_progress.clone();
-                Interval::new(60, move || {
-                    if let Some(fraction) = local_speech::playback_progress() {
-                        let fraction = (fraction.clamp(0.0, 1.0) * 100.0).round() / 100.0;
-                        playback_progress.set(fraction);
-                    }
-                })
-            });
-            move || drop(interval)
-        });
+    let playback = use_quiz_playback(props.question.clone());
+    html! {
+        <MatchingBoard
+            matching={(*props).clone()}
+            playback={playback.state}
+            on_play={playback.play}
+        />
     }
-    html! { <MatchingBoard matching={(*props).clone()} active_audio={active_audio} playback_progress={playback_progress} /> }
 }

@@ -1,3 +1,4 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSwitch,
     PanelMarker,
@@ -19,18 +20,11 @@ pub struct TranslationSettingsProps {
 
 #[function_component(TranslationSettings)]
 pub fn translation_settings(props: &TranslationSettingsProps) -> Html {
-    let on_pinyin = props
-        .on_action
-        .reform(PracticeSetupAction::SetTranslationShowPinyin);
-    let on_slots = props
-        .on_action
-        .reform(PracticeSetupAction::SetTranslationShowSlots);
-    let on_boundary = props
-        .on_action
-        .reform(PracticeSetupAction::SetTranslationHighlightBoundaryWords);
-    let on_audio = props
-        .on_action
-        .reform(PracticeSetupAction::SetTranslationPlaySourceAudio);
+    let on_edit = props.on_action.reform(PracticeSetupAction::EditOptions);
+    let on_pinyin = on_edit.reform(ExerciseOptionEdit::SetTranslationShowPinyin);
+    let on_slots = on_edit.reform(ExerciseOptionEdit::SetTranslationShowSlots);
+    let on_boundary = on_edit.reform(ExerciseOptionEdit::SetTranslationHighlightBoundaryWords);
+    let on_audio = on_edit.reform(ExerciseOptionEdit::SetTranslationPlaySourceAudio);
     html! {
         <ConfigPanel marker={PanelMarker::Translation}>
             <fieldset data-translation-direction-setup="" class="space-y-2">

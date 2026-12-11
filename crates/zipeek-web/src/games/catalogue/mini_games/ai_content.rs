@@ -1,3 +1,4 @@
+use crate::platform::ai::ai_failure_message;
 use zipeek_exercises::mini_games::dialogue::DialogueState;
 use zipeek_exercises::mini_games::generated_sentence::GeneratedSentenceState;
 
@@ -99,6 +100,7 @@ async fn generate(
     ai_client
         .complete(&config.url, &config.model, messages)
         .await
+        .map_err(ai_failure_message)
 }
 
 pub async fn generate_sentences(

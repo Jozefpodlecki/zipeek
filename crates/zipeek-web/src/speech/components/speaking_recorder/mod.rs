@@ -1,14 +1,15 @@
 use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::button::IconButton;
 use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_window;
-use zipeek_application::speech::{PronunciationRequest, TargetVerification};
+use zipeek_application::speech::{PronunciationRequest};
 use crate::speech::{PreparedPronunciation, use_speech_service};
 
 mod acoustic_view;
 mod bindings;
 mod checks;
 mod state;
+mod results;
 
 use wasm_bindgen::{JsValue, closure::Closure};
 
@@ -18,9 +19,9 @@ use yew::prelude::*;
 use yew_icons::IconData;
 
 use self::{
-    acoustic_view::AcousticView,
     bindings::RecorderBindings,
-    checks::{CheckState, use_recording_checks},
+    checks::use_recording_checks,
+    results::RecordingResults,
     state::{RecorderAction, RecorderState, RecordingPhase},
 };
 use super::audio_waveform::{AudioWaveform, WaveformActivity};
@@ -43,12 +44,41 @@ fn recorder_controls(props: &RecorderControlsProps) -> Html {
     html! {
         <div class="flex flex-wrap gap-3">
             if recording {
-                <IconButton on_click={props.on_stop.clone()} class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent" title="Stop recording" label="Stop recording" data={DataAttributes::default().with("data-action", "stop-recording")} icon={IconData::LUCIDE_SQUARE} width="20" height="20" />
+                <IconButton
+                    on_click={props.on_stop.clone()}
+                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent"
+                    title="Stop recording"
+                    label="Stop recording"
+                    data={DataAttributes::default().with("data-action", "stop-recording")}
+                    icon={IconData::LUCIDE_SQUARE}
+                    width="20"
+                    height="20"
+                />
             } else {
-                <IconButton on_click={props.on_start.clone()} disabled={busy || !props.initialized} class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent" title="Record" label="Record" data={DataAttributes::default().with("data-action", "start-recording")} icon={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_MIC }} width="20" height="20" icon_class={if busy {"animate-spin motion-reduce:animate-none"} else {""}} />
+                <IconButton
+                    on_click={props.on_start.clone()}
+                    disabled={busy || !props.initialized}
+                    class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent"
+                    title="Record"
+                    label="Record"
+                    data={DataAttributes::default().with("data-action", "start-recording")}
+                    icon={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_MIC }}
+                    width="20"
+                    height="20"
+                    icon_class={if busy {"animate-spin motion-reduce:animate-none"} else {""}}
+                />
             }
             if props.ready {
-                <IconButton on_click={props.on_discard.clone()} class="inline-flex size-11 items-center justify-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" title="Discard recording" label="Discard recording" data={DataAttributes::default().with("data-action", "discard-recording")} icon={IconData::LUCIDE_TRASH_2} width="20" height="20" />
+                <IconButton
+                    on_click={props.on_discard.clone()}
+                    class="inline-flex size-11 items-center justify-center rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent"
+                    title="Discard recording"
+                    label="Discard recording"
+                    data={DataAttributes::default().with("data-action", "discard-recording")}
+                    icon={IconData::LUCIDE_TRASH_2}
+                    width="20"
+                    height="20"
+                />
             }
         </div>
     }
@@ -80,8 +110,6 @@ fn recorder_playback(props: &RecorderPlaybackProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 pub struct SpeakingRecorderProps {
-    /// The caller keys the recorder to the target's lifetime, so changing
-    /// vocabulary or the authored sentence disposes the previous recording.
     #[prop_or_default]
     pub target: Option<PronunciationRequest>,
     #[prop_or_default]
@@ -216,14 +244,7 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
         let reference = props.reference.clone();
         Callback::from(move |_: MouseEvent| checks.analyze(speech.clone(), url.clone(), target.clone(), reference.clone()))
     };
-    let transcription = &*checks.transcript;
-    let acoustic = &*checks.acoustic;
     let busy = checks.busy();
-    let action_label = if props.target.is_some() {
-        "Check spoken text"
-    } else {
-        "Transcribe locally"
-    };
     let recording = recorder.phase == RecordingPhase::Recording;
     let ready = recorder.phase == RecordingPhase::Ready && !recorder.audio_url.is_empty();
 
@@ -259,37 +280,16 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
                 />
                 if ready {
                     <RecorderPlayback audio_url={recorder.audio_url.clone()} {on_playback_change} />
-                    if local_speech::allowed() {
-                        <div class="flex flex-wrap gap-2">
-                            <IconButton on_click={on_transcribe} disabled={busy} title={action_label} label={action_label} variant={ButtonVariant::RaisedIcon} icon={if transcription.running() { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_FILE_TEXT }} width="20" height="20" icon_class={if transcription.running() {"animate-spin motion-reduce:animate-none"} else {""}} />
-                            <IconButton on_click={on_analyze} disabled={busy} title="Compare pitch" label="Compare pitch" variant={ButtonVariant::RaisedIcon} icon={if acoustic.running() { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_ACTIVITY }} width="20" height="20" icon_class={if acoustic.running() {"animate-spin motion-reduce:animate-none"} else {""}} data={DataAttributes::default().with("data-action", "analyze-pitch")} />
-                        </div>
-                    }
-                    if transcription.running() {
-                        <p role="status" class={Typography::BodyMuted.class()}>{"Recognising speech…"}</p>
-                    }
-                    if let CheckState::Finished(result) = transcription {
-                        <p role={if result.is_ok() {"status"} else {"alert"}} class="text-sm">
-                            {if result.is_ok() {"Mandarin transcript: "} else {"Transcription failed: "}}
-                            if let Ok(text) = result {
-                                <span lang="zh-CN">{text}</span>
-                            } else if let Err(error) = result {
-                                {error}
-                            }
-                        </p>
-                        if let (Some(target), Ok(transcript)) = (&props.target, result) {
-                            <TargetVerificationView target={target.clone()} transcript={transcript.clone()} />
-                        }
-                    }
-                    if acoustic.running() {
-                        <p role="status" class={Typography::BodyMuted.class()}>{"Measuring pitch…"}</p>
-                    }
-                    if let CheckState::Finished(result) = acoustic {
-                        {match result {
-                            Ok(comparison) => html! { <AcousticView comparison={comparison.clone()} suspended={busy || *learner_playing} /> },
-                            Err(error) => html! { <p role="alert" class="text-sm text-danger">{error}</p> },
-                        }}
-                    }
+                    <RecordingResults
+                        allowed={local_speech::allowed()}
+                        {busy}
+                        suspended={busy || *learner_playing}
+                        target={props.target.clone()}
+                        transcription={(*checks.transcript).clone()}
+                        acoustic={(*checks.acoustic).clone()}
+                        {on_transcribe}
+                        {on_analyze}
+                    />
                 }
                 <p class={Typography::Caption.class()}>
                     {"Recording stops after 30 seconds. No score is awarded."}
@@ -302,26 +302,3 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
     }
 }
 
-#[derive(Properties, PartialEq)]
-struct TargetVerificationProps {
-    target: PronunciationRequest,
-    transcript: String,
-}
-
-#[function_component(TargetVerificationView)]
-fn target_verification_view(props: &TargetVerificationProps) -> Html {
-    let verdict = props.target.verify_transcript(&props.transcript);
-    let message = match verdict {
-        TargetVerification::Match => "Recognised text matches the target.",
-        TargetVerification::DifferentTranscript => "Recognised text differs from the target. Listen and try again.",
-        TargetVerification::NoRecognizedText => "No spoken text was recognised. Try recording again.",
-        TargetVerification::UnsupportedTarget => "Text verification is unavailable for this target.",
-    };
-    html! {
-        <div class="space-y-1" role="status" data-component="target-verification">
-            <p class={Typography::BodyMuted.class()}>{message}</p>
-            <p class="text-sm">{"Expected: "}<span lang="zh-CN">{props.target.text()}</span></p>
-            <p class={Typography::Caption.class()}>{"Text recognition only; pronunciation and tones are not assessed."}</p>
-        </div>
-    }
-}

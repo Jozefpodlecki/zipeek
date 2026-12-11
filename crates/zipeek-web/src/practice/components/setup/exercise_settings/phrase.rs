@@ -1,36 +1,26 @@
+use zipeek_application::practice::{ExerciseOptionEdit, PhraseEdit};
 use yew::prelude::*;
 use zipeek_exercises::phrase_builder::{PhraseGranularity, PhraseLayout, PhraseOptions};
-
-use crate::practice::state::setup_flow::PracticeSetupAction;
 
 use super::widgets::{ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSwitch};
 
 #[derive(Properties, PartialEq)]
 pub struct PhraseSettingsProps {
     pub options: PhraseOptions,
-    pub on_action: Callback<PracticeSetupAction>,
+    pub on_action: Callback<ExerciseOptionEdit>,
 }
 
 #[function_component(PhraseSettings)]
 pub fn phrase_settings(props: &PhraseSettingsProps) -> Html {
     let options = props.options;
     let on_target = props.on_action.reform(move |show_target| {
-        PracticeSetupAction::SetPhraseOptions(PhraseOptions {
-            show_target,
-            ..options
-        })
+        ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Target(show_target))
     });
     let on_pinyin = props.on_action.reform(move |show_pinyin| {
-        PracticeSetupAction::SetPhraseOptions(PhraseOptions {
-            show_pinyin,
-            ..options
-        })
+        ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Pinyin(show_pinyin))
     });
     let on_hint = props.on_action.reform(move |enable_hint| {
-        PracticeSetupAction::SetPhraseOptions(PhraseOptions {
-            enable_hint,
-            ..options
-        })
+        ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Hint(enable_hint))
     });
     html! {
         <ConfigPanel>
@@ -39,7 +29,7 @@ pub fn phrase_settings(props: &PhraseSettingsProps) -> Html {
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>
                     {for [(PhraseLayout::FreeForm, "free-form", "Free area"), (PhraseLayout::Slots, "slots", "Slots"), (PhraseLayout::GroupedSlots, "grouped-slots", "Grouped slots")].into_iter().map(|(layout, id, label)| {
                         let on_select = props.on_action.reform(move |()| {
-                            PracticeSetupAction::SetPhraseOptions(PhraseOptions { layout, ..options })
+                            ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Layout(layout))
                         });
                         html! { <ConfigButton key={id} id={id} label={label} selected={options.layout == layout} compact=true {on_select} /> }
                     })}
@@ -50,7 +40,7 @@ pub fn phrase_settings(props: &PhraseSettingsProps) -> Html {
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>
                     {for [(PhraseGranularity::Hanzi, "hanzi", "Hanzi"), (PhraseGranularity::Words, "words", "Words"), (PhraseGranularity::Mixed, "mixed", "Mixed")].into_iter().map(|(granularity, id, label)| {
                         let on_select = props.on_action.reform(move |()| {
-                            PracticeSetupAction::SetPhraseOptions(PhraseOptions { granularity, ..options })
+                            ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Granularity(granularity))
                         });
                         html! { <ConfigButton key={id} id={id} label={label} selected={options.granularity == granularity} compact=true {on_select} /> }
                     })}
@@ -61,7 +51,7 @@ pub fn phrase_settings(props: &PhraseSettingsProps) -> Html {
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>
                     {for [0u8, 2, 4, 6, 8].into_iter().map(|distractors| {
                         let on_select = props.on_action.reform(move |()| {
-                            PracticeSetupAction::SetPhraseOptions(PhraseOptions { distractors, ..options })
+                            ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Distractors(distractors))
                         });
                         html! { <ConfigButton key={distractors.to_string()} id={format!("distractors-{distractors}")} label={distractors.to_string()} selected={options.distractors == distractors} compact=true {on_select} /> }
                     })}

@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS material_acquisitions (
 pub const READ: &str = "SELECT set_id FROM material_acquisitions ORDER BY set_id";
 pub const ACQUIRE: &str =
     "INSERT INTO material_acquisitions (set_id) VALUES (?) ON CONFLICT (set_id) DO NOTHING";
+pub const REMOVE: &str = "DELETE FROM material_acquisitions WHERE set_id = ?";
 pub const FIND: &str = "SELECT set_id FROM material_acquisitions WHERE set_id = ?";
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -20,6 +21,7 @@ pub const FIND: &str = "SELECT set_id FROM material_acquisitions WHERE set_id = 
 pub enum AcquisitionOperation {
     List,
     Acquire { set_id: MaterialSetId },
+    Remove { set_id: MaterialSetId },
     Merge { set_ids: Vec<MaterialSetId> },
 }
 
@@ -49,17 +51,24 @@ impl AcquisitionOperation {
     pub fn requested_sets(&self) -> &[MaterialSetId] {
         match self {
             Self::List => &[],
-            Self::Acquire { set_id } => slice::from_ref(set_id),
+            Self::Acquire { set_id } | Self::Remove { set_id } => slice::from_ref(set_id),
             Self::Merge { set_ids } => set_ids,
         }
+    }
+
+    pub fn mutation_sql(&self) -> &'static str {
+        match self { Self::Remove { .. } => REMOVE, _ => ACQUIRE }
     }
 
     pub fn validate(&self) -> Result<(), AcquisitionBatchError> {
         validate_set_ids(self.requested_sets())
     }
 
-    pub fn retained(&self, rows: &[MaterialAcquisition]) -> bool {
-        self.requested_sets().iter().all(|id| rows.iter().any(|row| &row.set_id == id))
+    pub fn satisfied_by(&self, rows: &[MaterialAcquisition]) -> bool {
+        match self {
+            Self::Remove { set_id } => !rows.iter().any(|row| &row.set_id == set_id),
+            _ => self.requested_sets().iter().all(|id| rows.iter().any(|row| &row.set_id == id)),
+        }
     }
 }
 

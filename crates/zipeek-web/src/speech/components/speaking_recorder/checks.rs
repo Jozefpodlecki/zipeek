@@ -1,4 +1,3 @@
-//! Explicit recording checks share one admission and cancellation lifetime.
 use std::{cell::RefCell, future::Future, rc::Rc};
 
 use futures::future::{AbortHandle, Abortable};

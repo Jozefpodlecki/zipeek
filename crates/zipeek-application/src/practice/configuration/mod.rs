@@ -1,7 +1,9 @@
+mod edits;
 mod exercise;
 mod grammar;
 mod options;
 
+pub use edits::{AuthoredEdit, BuildHanziEdit, ExerciseOptionEdit, MosaicEdit, PhraseEdit};
 pub use exercise::*;
 pub use grammar::{GrammarSelection, grammar_entries};
 pub use options::*;

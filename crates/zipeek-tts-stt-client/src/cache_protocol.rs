@@ -18,6 +18,26 @@ impl CacheAction {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CacheFailure {
+    Disabled,
+    Unavailable,
+    Busy,
+    Unsupported,
+    Failed,
+}
+
+impl CacheFailure {
+    pub fn from_http(status: u16) -> Option<Self> {
+        match status {
+            200 => None,
+            429 => Some(Self::Busy),
+            404 | 405 | 501 => Some(Self::Unsupported),
+            _ => Some(Self::Failed),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiskCacheStatus {
     pub directory: String,
@@ -46,6 +66,13 @@ impl CacheStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cache_http_failures_are_distinct() {
+        assert_eq!(CacheFailure::from_http(200), None);
+        assert_eq!(CacheFailure::from_http(429), Some(CacheFailure::Busy));
+        assert_eq!(CacheFailure::from_http(404), Some(CacheFailure::Unsupported));
+        assert_eq!(CacheFailure::from_http(500), Some(CacheFailure::Failed));
+    }
     #[test]
     fn exact_actions_and_bounded_status() {
         assert_eq!(CacheAction::parse(CacheAction::ClearAll.bytes()), Some(CacheAction::ClearAll));

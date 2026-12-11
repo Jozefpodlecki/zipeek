@@ -10,12 +10,13 @@ const CREATE: &str = "[data-create-word-set]";
 const SELECTED: &str = "[data-word-set-option][data-selected=true]";
 
 pub async fn create(driver: &WebDriver, name: &str) -> HarnessResult<()> {
+    driver.query_named("[data-open-create-word-set]", "Open creation").await?.click().await?;
     let input = driver.query_named(NAME, "Word Sets - create").await?;
     input.clear().await?;
     input.send_keys(name).await?;
     driver.find_css(CREATE).await?.click().await?;
     driver
-        .query_first_named(SELECTED, "Word Sets - create")
+        .query_with_text(SELECTED, name)
         .await?;
     e2e_ensure!(
         persisted_set_names(driver)

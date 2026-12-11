@@ -3,7 +3,7 @@ use std::{fs, io, io::Read, path::Path};
 
 use crate::speech_workers::ComputeDevice;
 
-const CACHE_VERSION: &str = "zipeek-tts-wav-v1";
+const CACHE_VERSION: &str = "zipeek-tts-flac-v2";
 
 #[derive(Clone, Copy)]
 pub enum Backend {
@@ -20,10 +20,15 @@ impl Backend {
     }
 }
 
+#[derive(Clone)]
 pub struct CacheKey {
     digest: String,
     persistent: bool,
     filename_stem: String,
+    text: String,
+    backend_label: &'static str,
+    contract: &'static str,
+    asset_identity: Option<String>,
 }
 
 impl CacheKey {
@@ -33,6 +38,17 @@ impl CacheKey {
 
     pub fn filename_stem(&self) -> &str {
         &self.filename_stem
+    }
+
+    pub fn metadata(&self) -> Vec<(&str, &str)> {
+        vec![
+            ("TEXT", &self.text),
+            ("LANGUAGE", "zh-CN"),
+            ("BACKEND", self.backend_label),
+            ("SYNTHESIS_CONTRACT", self.contract),
+            ("ASSET_FINGERPRINT", self.asset_identity.as_deref().unwrap_or("memory-only")),
+            ("CACHE_KEY", &self.digest),
+        ]
     }
 
     pub fn persistent(&self) -> bool {
@@ -82,6 +98,10 @@ impl BackendIdentities {
         CacheKey {
             digest,
             filename_stem,
+            text: text.to_owned(),
+            backend_label,
+            contract: backend.contract(),
+            asset_identity: identity.map(str::to_owned),
             persistent: identity.is_some(),
         }
     }

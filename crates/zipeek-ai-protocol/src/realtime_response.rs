@@ -1,4 +1,6 @@
+use crate::failure::{AiFailure, AiFailureClass};
 use crate::realtime::{MAX_REALTIME_FRAME_BYTES, ServerFrame};
+use std::{error::Error, fmt::{Display, Formatter, Result as FmtResult}};
 
 const MAX_TRANSLATION_BYTES: usize = 64 * 1024;
 
@@ -11,12 +13,12 @@ pub enum RealtimeResponseError {
     AlreadyFinished,
     OutputTooLarge,
     EmptyOutput,
-    GenerationFailed { message: String },
+    GenerationFailed { failure: AiFailure },
     Cancelled,
 }
 
-impl std::fmt::Display for RealtimeResponseError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for RealtimeResponseError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::FrameTooLarge => {
                 formatter.write_str("Local AI realtime frame exceeds the size limit")
@@ -35,20 +37,33 @@ impl std::fmt::Display for RealtimeResponseError {
             Self::EmptyOutput => {
                 formatter.write_str("Local AI generation completed without an answer")
             }
-            Self::GenerationFailed { message } => {
-                write!(formatter, "Local AI generation failed: {message}")
+            Self::GenerationFailed { failure } => {
+                write!(formatter, "Local AI generation failed: {failure}")
             }
             Self::Cancelled => formatter.write_str("Local AI generation was cancelled"),
         }
     }
 }
 
-impl std::error::Error for RealtimeResponseError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl Error for RealtimeResponseError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Decode(error) => Some(error),
             _ => None,
         }
+    }
+}
+
+impl RealtimeResponseError {
+    pub fn failure(&self) -> AiFailure {
+        let class = match self {
+            Self::GenerationFailed { failure } => return failure.clone(),
+            Self::Cancelled => AiFailureClass::Cancelled,
+            Self::EmptyOutput => AiFailureClass::EmptyCompletion,
+            Self::OutputTooLarge => AiFailureClass::OutputLimit,
+            _ => AiFailureClass::InvalidResponse,
+        };
+        AiFailure::new(class, self.to_string())
     }
 }
 
@@ -123,8 +138,8 @@ impl RealtimeResponse {
             {
                 Ok(Some(std::mem::take(&mut self.text)))
             }
-            ServerFrame::Failed { message, .. } => {
-                Err(RealtimeResponseError::GenerationFailed { message })
+            ServerFrame::Failed { failure, .. } => {
+                Err(RealtimeResponseError::GenerationFailed { failure })
             }
             ServerFrame::Cancelled { .. } => Err(RealtimeResponseError::Cancelled),
             ServerFrame::Completed { .. } if self.state == ResponseState::Streaming => {
@@ -138,6 +153,7 @@ impl RealtimeResponse {
 #[cfg(test)]
 mod tests {
     use super::{RealtimeResponse, RealtimeResponseError};
+    use crate::failure::{AiFailure, AiFailureClass};
     use crate::realtime::ServerFrame;
 
     fn send(
@@ -302,7 +318,7 @@ mod tests {
                 &mut started(),
                 ServerFrame::Failed {
                     request_id: "translation".into(),
-                    message: "busy".into()
+                    failure: AiFailure::new(AiFailureClass::Busy, "busy")
                 }
             )
             .unwrap_err()

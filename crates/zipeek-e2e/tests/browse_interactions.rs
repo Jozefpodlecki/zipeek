@@ -89,11 +89,13 @@ async fn profile_word_set_lookup_round_trip(ctx: ScenarioContext) -> HarnessResu
     let driver = &ctx.driver;
     ctx.open_route("/profile").await?;
     page_objects::word_sets::create(driver, "Profile lookup E2E").await?;
+    driver.query_single("[data-word-set-add-words]").await?.click().await?;
     let input = driver.query_single("[data-word-set-lookup-input]").await?;
     input.send_keys(FIXTURE_WORD).await?;
     let row = driver.query_first_named("[data-word-set-lookup-result]", "Profile dictionary lookup").await?;
     let id = row.attr("data-word-set-lookup-result").await?.ok_or("Missing dictionary identity")?;
     row.query_single("[data-word-set-lookup-add]").await?.click().await?;
+    driver.query_single("[data-context-drawer] button[aria-label='Close']").await?.click().await?;
     driver.query_single(&format!("[data-word-set-word-id='{id}']")).await?;
     driver.query_single("[data-word-set-count='1']").await?;
     driver.refresh().await?;

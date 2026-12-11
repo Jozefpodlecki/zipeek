@@ -1,4 +1,5 @@
 use super::{MAX_REALTIME_FRAME_BYTES, RealtimeGenerationRequest, RealtimeProtocolError};
+use crate::failure::AiFailure;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -17,13 +18,30 @@ pub enum ClientFrame {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ServerFrame {
-    Started { request_id: String },
-    Delta { request_id: String, text: String },
-    ReasoningDelta { request_id: String, text: String },
-    Completed { request_id: String },
-    Cancelled { request_id: String },
-    Failed { request_id: String, message: String },
-    Pong { request_id: String },
+    Started {
+        request_id: String,
+    },
+    Delta {
+        request_id: String,
+        text: String,
+    },
+    ReasoningDelta {
+        request_id: String,
+        text: String,
+    },
+    Completed {
+        request_id: String,
+    },
+    Cancelled {
+        request_id: String,
+    },
+    Failed {
+        request_id: String,
+        failure: AiFailure,
+    },
+    Pong {
+        request_id: String,
+    },
 }
 
 impl ClientFrame {

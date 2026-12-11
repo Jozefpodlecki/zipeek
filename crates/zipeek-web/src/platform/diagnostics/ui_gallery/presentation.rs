@@ -1,3 +1,7 @@
+use zipeek_ui::layout::CollectionWorkspace;
+use zipeek_ui::layout::CollectionListRow;
+use zipeek_ui::input::InlineTitle;
+use yew_icons::IconData;
 use yew::prelude::*;
 use zipeek_ui::display::{Badge, DataTable, MetricCard, TableStyle, PlaybackWaveform, PitchContour, PitchScale};
 use zipeek_ui::feedback::{EmptyState, LoadingState, SpinnerSize, StatusKind, StatusNotice};
@@ -5,6 +9,36 @@ use zipeek_ui::layout::{ActivityFrame, ActivityVisual, VisualAsset, VisualPlacem
 use zipeek_ui::layout::{DisclosurePanel, FlowStyle, Panel, PanelStyle};
 use zipeek_ui::progress::{LinearProgress, OutcomeProgress, SegmentState};
 use zipeek_ui::typography::Typography;
+
+#[function_component(CollectionExamples)]
+fn collection_examples() -> Html {
+    let title = use_state(|| "Example vocabulary".to_owned());
+    let on_save = {
+        let title = title.clone();
+        Callback::from(move |value: String| title.set(value))
+    };
+    let sidebar = html! {
+        <div class="space-y-2">
+            <p>{"Collections"}</p>
+            <CollectionListRow
+                title={(*title).clone()}
+                detail="19"
+                selected=true
+                icon={IconData::LUCIDE_FOLDER}
+                on_select={Callback::from(|_: MouseEvent| ())}
+            />
+        </div>
+    };
+    let content = html! {
+        <Panel style={PanelStyle::Standard}>
+            <InlineTitle title={(*title).clone()} {on_save} />
+            <p>{"Editable title example"}</p>
+        </Panel>
+    };
+    html! {
+        <CollectionWorkspace {sidebar} {content} />
+    }
+}
 
 #[function_component(PresentationExamples)]
 pub fn presentation_examples() -> Html {
@@ -62,6 +96,7 @@ pub fn presentation_examples() -> Html {
             <h5 class={Typography::Heading.class()}> {"Speaker-relative pitch (illustrative samples)"} </h5>
             <PitchContour label="Reference" scale={PitchScale::RelativeSemitones { half_range: 6 }} points={vec![(20, Some(-2.0)), (60, Some(0.0)), (100, None), (140, Some(3.0)), (180, Some(1.0))]} duration_ms={200} time_extent_ms={280} />
             <PitchContour label="Recording" scale={PitchScale::RelativeSemitones { half_range: 6 }} points={vec![(20, Some(-3.0)), (60, Some(-1.0)), (100, Some(0.0)), (140, None), (180, Some(4.0)), (220, Some(2.0)), (260, Some(-2.0))]} duration_ms={280} time_extent_ms={280} />
+            <CollectionExamples />
             <EmptyState title="No matching items" message="An empty result is distinct from a failure." />
         </Panel>
     }

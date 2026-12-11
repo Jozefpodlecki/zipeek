@@ -1,4 +1,5 @@
 use crate::dictionary::complete_pinyin;
+use crate::platform::ai::ai_failure_message;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_ai_client::StreamUpdate;
@@ -40,7 +41,9 @@ pub fn callbacks(controller: &TranslationController) -> Callbacks {
         remove_tile: Callback::from(move |index| {
             remove.dispatch(SessionAction::MoveTile(TileMove::Remove(index)))
         }),
-        move_to_end: Callback::from(move |tile| end.dispatch(SessionAction::MoveTile(TileMove::End(tile)))),
+        move_to_end: Callback::from(move |tile| {
+            end.dispatch(SessionAction::MoveTile(TileMove::End(tile)))
+        }),
         reorder_tile: Callback::from(move |(from, to)| {
             reorder.dispatch(SessionAction::MoveTile(TileMove::Before {
                 tile: from,
@@ -149,7 +152,8 @@ fn generate(controller: TranslationController) -> Callback<MouseEvent> {
                             }
                         },
                     )
-                    .await?;
+                    .await
+                    .map_err(ai_failure_message)?;
                 let mut sentence = parse_sentence_for_vocabulary(&raw, &vocabulary, direction)?;
                 if task.request_is_current(request_id) {
                     match task
@@ -284,6 +288,7 @@ fn evaluate(controller: TranslationController) -> Callback<MouseEvent> {
                     },
                 )
                 .await
+                .map_err(ai_failure_message)
             {
                 Ok(raw) => parse_evaluation(&raw),
                 Err(error) => Err(error),

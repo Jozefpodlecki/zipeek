@@ -1,4 +1,5 @@
 use crate::platform::ai::AiRuntime;
+use crate::platform::ai::ai_failure_message;
 use zipeek_services::image::ImageService;
 
 use zipeek_core::Word;
@@ -40,7 +41,8 @@ pub async fn generate(
     progress("Composing a scene with AI", 0);
     let raw = ai_client
         .complete_scene(&config.url, &config.model, image_scene::messages(&question))
-        .await?;
+        .await
+        .map_err(ai_failure_message)?;
     let (sentence, prompt) =
         image_scene::validate_scene(&question, &raw).map_err(|error| error.to_string())?;
     progress("Generating image from the scene", 0);

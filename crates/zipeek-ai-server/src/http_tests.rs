@@ -1,5 +1,6 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
+use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
 use super::RunningAiServer;
 use std::time::Duration;
@@ -633,7 +634,10 @@ async fn websocket_cancellation_terminates_active_generation() {
         postcard::from_bytes::<ServerFrame>(&recv_ws_binary(&mut stream).await).unwrap(),
         ServerFrame::Failed {
             request_id: "second".into(),
-            message: "connection already has an active request".into()
+            failure: AiFailure::new(
+                AiFailureClass::Busy,
+                "connection already has an active request"
+            )
         }
     );
     send_ws_fixture(&mut stream, r#"{"type":"cancel","request_id":"first"}"#).await;
@@ -675,7 +679,10 @@ async fn websocket_rejects_empty_successful_generation() {
         postcard::from_bytes::<ServerFrame>(&recv_ws_binary(&mut stream).await).unwrap(),
         ServerFrame::Failed {
             request_id: "empty".into(),
-            message: "model returned an empty response".into(),
+            failure: AiFailure::new(
+                AiFailureClass::EmptyCompletion,
+                "model returned an empty response"
+            ),
         }
     );
 }
@@ -848,10 +855,10 @@ async fn websocket_backpressure_is_failure_not_user_cancellation() {
             ServerFrame::Delta { request_id, .. } => assert_eq!(request_id, "overflow"),
             ServerFrame::Failed {
                 request_id,
-                message,
+                failure: error,
             } => {
                 assert_eq!(request_id, "overflow");
-                failure = Some(message);
+                failure = Some(error.detail);
                 break;
             }
             other => panic!("expected backpressure failure, received {other:?}"),

@@ -1,29 +1,34 @@
-#[derive(Default)]
-pub struct RequestState {
-    translation: u64,
-    copy: u64,
+use zipeek_application::operations::{RequestScope, RequestTicket};
+use yew::prelude::*;
+
+use crate::shared::request_lifecycle::use_request_scope;
+
+#[derive(Clone)]
+pub struct TranslatorRequests {
+    translation: RequestScope,
+    copy: RequestScope,
 }
 
-impl RequestState {
-    pub fn invalidate(&mut self) {
-        self.translation = self.translation.wrapping_add(1);
+impl TranslatorRequests {
+    pub fn invalidate(&self) {
+        self.translation.invalidate();
+        self.copy.invalidate();
     }
 
-    pub fn begin_translation(&mut self) -> u64 {
-        self.invalidate();
-        self.translation
+    pub fn begin_translation(&self) -> Option<RequestTicket> {
+        let ticket = self.translation.try_begin()?;
+        self.copy.invalidate();
+        Some(ticket)
     }
 
-    pub fn begin_copy(&mut self) -> (u64, u64) {
-        self.copy = self.copy.wrapping_add(1);
-        (self.translation, self.copy)
+    pub fn begin_copy(&self) -> RequestTicket {
+        self.copy.begin()
     }
+}
 
-    pub fn accepts_translation(&self, ticket: u64) -> bool {
-        self.translation == ticket
-    }
-
-    pub fn accepts_copy(&self, translation: u64, copy: u64) -> bool {
-        self.accepts_translation(translation) && self.copy == copy
-    }
+#[hook]
+pub fn use_translator_requests() -> TranslatorRequests {
+    let translation = use_request_scope();
+    let copy = use_request_scope();
+    TranslatorRequests { translation, copy }
 }

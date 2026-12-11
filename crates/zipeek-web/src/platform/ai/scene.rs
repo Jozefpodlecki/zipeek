@@ -1,4 +1,5 @@
 use web_sys::console::log_1;
+use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
 use web_sys::console::error_1;
 use web_sys::console::info_1;
@@ -17,15 +18,23 @@ impl AiRuntime {
         endpoint: &str,
         model: &str,
         messages: Vec<M>,
-    ) -> Result<String, String> {
+    ) -> Result<String, AiFailure> {
         if model.trim().is_empty() {
-            return Err("Choose an AI model in Settings before generating exercises".to_owned());
+            return Err(AiFailure::new(
+                AiFailureClass::Permanent,
+                "Choose an AI model in Settings before generating exercises",
+            ));
         }
         let messages = messages
             .into_iter()
             .map(serde_json::to_value)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|_| "Could not serialize image scene messages".to_owned())?;
+            .map_err(|_| {
+                AiFailure::new(
+                    AiFailureClass::Permanent,
+                    "Could not serialize image scene messages",
+                )
+            })?;
         let schema = ResponseFormat::strict_schema("image_scene", json_schema());
         let native = self.capability.enabled();
         let transport = if native { "desktop" } else { "browser_sse" };
@@ -39,16 +48,17 @@ impl AiRuntime {
                     model,
                     messages,
                     &self.api_key_for_request(),
-                    Some(
-                        serde_json::to_value(&schema)
-                            .map_err(|_| "Could not serialize scene schema".to_owned())?,
-                    ),
+                    Some(serde_json::to_value(&schema).map_err(|_| {
+                        AiFailure::new(
+                            AiFailureClass::Permanent,
+                            "Could not serialize scene schema",
+                        )
+                    })?),
                     Some(1024),
                 )
                 .await
-                .map_err(|error| error.to_string())
         } else {
-            let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+            let client = AiClient::new(endpoint, model).map_err(|error| error.failure())?;
             client
                 .complete_with_budget(
                     messages,
@@ -58,7 +68,7 @@ impl AiRuntime {
                     |_| {},
                 )
                 .await
-                .map_err(|error| error.to_string())
+                .map_err(|error| error.failure())
         };
         match &result {
             Ok(text) => {
@@ -72,18 +82,13 @@ impl AiRuntime {
                 );
             }
             Err(error) => {
-                let category = scene_error_category(error);
+                let category = format!("{:?}", error.class);
                 warn_1(
                     &format!("[ai.scene] failed transport={transport} category={category}").into(),
                 );
             }
         }
-        match result {
-            Err(error) if scene_schema_rejected(&error) => Err(format!(
-                "The AI provider rejected the strict image-scene JSON schema. No unconstrained fallback was attempted. {error}"
-            )),
-            other => other,
-        }
+        result
     }
 
     pub fn log_scene_validation(&self, attempt: u8, raw: &str, category: &str) {
@@ -106,28 +111,6 @@ impl AiRuntime {
             }
         }
     }
-}
-
-fn scene_error_category(error: &str) -> &'static str {
-    if scene_schema_rejected(error) {
-        "schema_rejected"
-    } else if error.contains("model_mismatch") || error.contains("model unavailable") {
-        "model_mismatch"
-    } else if error.contains("HTTP 400") || error.contains("HTTP 422") {
-        "invalid_request"
-    } else if error.contains("token limit") || error.contains("output limit") {
-        "output_limit"
-    } else if error.contains("timed out") {
-        "timeout"
-    } else {
-        "provider_error"
-    }
-}
-
-fn scene_schema_rejected(error: &str) -> bool {
-    error.contains("schema_rejected")
-        || error.contains("response_format")
-        || error.contains("json_schema")
 }
 
 fn scene_response_diagnostic(text: &str) -> String {

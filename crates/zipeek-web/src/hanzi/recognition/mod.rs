@@ -1,4 +1,5 @@
 use crate::hanzi::use_hanzi_repository;
+use crate::platform::ai::ai_failure_message;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::{use_browser_window, use_document_root};
 use web_sys::Element;
@@ -250,7 +251,8 @@ pub fn recognize_hanzi_page() -> Html {
                 let outcome = async {
                     let raw = ai_client
                         .complete_recognition(&config.url, &config.model, messages)
-                        .await?;
+                        .await
+                        .map_err(ai_failure_message)?;
                     let candidates = parse_candidates(&raw)?;
                     let hits = word_queries
                         .resolve_recognition_hits(candidates)

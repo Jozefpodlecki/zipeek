@@ -147,11 +147,8 @@ impl fmt::Debug for SpeechService {
 }
 
 impl SpeechService {
-    pub async fn maintain_tts_cache(&self, action: zipeek_browser::local_speech::CacheAction) -> Result<zipeek_browser::local_speech::CacheStatus, String> {
-        zipeek_browser::local_speech::maintain_tts_cache(action).await.map_err(|error| {
-            let detail = error.as_string().unwrap_or_else(|| format!("{error:?}"));
-            format!("Local speech cache unavailable or busy: {detail}")
-        })
+    pub async fn maintain_tts_cache(&self, action: local_speech::CacheAction) -> Result<local_speech::CacheStatus, local_speech::CacheFailure> {
+        local_speech::maintain_tts_cache(action).await
     }
 
     pub fn new(

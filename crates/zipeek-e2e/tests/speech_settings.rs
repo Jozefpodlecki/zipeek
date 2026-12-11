@@ -17,9 +17,12 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
         .await?;
     driver.click("[data-speech-subtab=cache]").await?;
     driver.query_single("[data-speech-cache]").await?;
-    driver.query_single("[data-speech-cache-refresh]").await?;
-    driver.query_single("[data-speech-cache-clear-memory]").await?;
-    driver.query_single("[data-speech-cache-clear-all]").await?;
+    driver.query_single("[data-speech-cache-refresh][aria-label='Refresh cache'] svg").await?;
+    driver.query_single("[data-speech-cache-offline], [data-speech-cache-disabled], [data-speech-cache-failure], [data-speech-cache-ready]").await?;
+    let cache_text = driver.query_single("[data-speech-cache]").await?.text().await?;
+    zipeek_e2e::e2e_ensure!(!cache_text.contains("os error"));
+    zipeek_e2e::e2e_ensure!(!cache_text.contains("SHA-256"));
+    zipeek_e2e::e2e_ensure!(!cache_text.contains("JsValue("));
     driver
         .query_single("[data-speech-subtab=playback]")
         .await?

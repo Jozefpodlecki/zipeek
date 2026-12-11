@@ -9,16 +9,16 @@ use crate::practice::session_ui::local_quiz_session::tile::{
 };
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
-use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_browser::local_speech;
+use zipeek_browser::local_speech::MatchingAudio;
+use super::super::playback::QuizPlaybackState;
 use zipeek_core::seeded_random::SeededRandom;
 
 #[derive(Properties, PartialEq)]
 pub struct MatchingBoardProps {
     pub matching: MatchingProps,
-    pub active_audio: UseStateHandle<Option<i32>>,
-    pub playback_progress: UseStateHandle<f64>,
+    pub playback: QuizPlaybackState,
+    pub on_play: Callback<(i32, MatchingAudio)>,
 }
 
 #[function_component(MatchingBoard)]
@@ -34,8 +34,8 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
     let on_pick_pair = props.on_pick_pair.clone();
     let on_pick_prompt = props.on_pick_prompt.clone();
     let on_continue = props.on_continue.clone();
-    let active_audio = board.active_audio.clone();
-    let playback_progress = board.playback_progress.clone();
+    let active_audio = board.playback.active_id();
+    let playback_progress = board.playback.progress();
     let audio_mode = matches!(props.quiz_format.as_str(), "audio-hanzi" | "audio-meaning");
     let audio_hanzi = props.quiz_format == "audio-hanzi";
     let reverse = props.reverse_matching && !audio_mode;
@@ -72,8 +72,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                         let id = word.id;
                         let is_selected = interaction.selected() == Some(id);
                         let on_pick_prompt = on_pick_prompt.clone();
-                        let active_audio_for_click = active_audio.clone();
-                        let progress_for_click = playback_progress.clone();
+                        let on_play = board.on_play.clone();
 
                         let disabled = interaction.matched().contains(&id);
                         let was_wrong = interaction.last_incorrect().is_some_and(|(left, _)| left == id);
@@ -99,13 +98,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                 }
                             }
                             if let Some(audio) = playable.clone() {
-                                progress_for_click.set(0.0);
-                                active_audio_for_click.set(Some(id));
-                                spawn_local(async move {
-                                    if let Err(error) = local_speech::play_matching_audio(&audio).await {
-                                        log::warn!("Matching audio playback failed: {error:?}");
-                                    }
-                                });
+                                on_play.emit((id, audio));
                             }
                         });
                         html! {
@@ -115,7 +108,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                     let index = question.words.iter().position(|item| item.id == id).unwrap_or(0);
                                     let audio = prepared_audio.as_ref().and_then(|value| value.as_ref().ok()).and_then(|items| items.get(index)).cloned();
                                     if let Some(audio) = audio {
-                                        let progress = if *active_audio == Some(id) { *playback_progress } else { 0.0 };
+                                        let progress = if active_audio == Some(id) { playback_progress } else { 0.0 };
                                         html! { <PlaybackWaveform peaks={audio.peaks.clone()} progress={progress} duration_seconds={audio.duration_seconds} /> }
                                     } else { Html::default() }
                                 } else {
@@ -172,6 +165,9 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
             <p role="status" aria-live="polite" data-matching-feedback="" class="sr-only">
                 {interaction.pairing_error().unwrap_or("")}
             </p>
+            if board.playback.failed() {
+                <p role="alert" class="text-sm text-muted">{"Playback failed. Try playing the clip again."}</p>
+            }
             <ContinueExercise on_continue={on_continue.clone()} kind={ContinueExerciseKind::LocalQuiz} disabled={!all_matched} />
         </div>
     }

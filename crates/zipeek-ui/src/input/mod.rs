@@ -1,4 +1,6 @@
 mod checkbox;
+mod inline_title;
+pub use inline_title::*;
 mod combobox;
 mod form_field;
 mod number_field;

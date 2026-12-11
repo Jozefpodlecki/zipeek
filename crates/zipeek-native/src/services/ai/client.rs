@@ -1,6 +1,7 @@
 use std::{net::SocketAddr, time::Duration};
 
 use serde_json::Value;
+use zipeek_ai_protocol::failure::AiFailure;
 
 use crate::services::native_http;
 
@@ -54,33 +55,6 @@ pub fn validate_credentials(endpoint: &str, key: &str) -> Result<SocketAddr, AiE
     Ok(address)
 }
 
-fn classify_ai_http_failure(status: u16, body: &[u8]) -> String {
-    let diagnostic = serde_json::from_slice::<Value>(body)
-        .ok()
-        .and_then(|value| {
-            value
-                .pointer("/error/message")
-                .or_else(|| value.get("error"))
-                .and_then(Value::as_str)
-                .map(|message| {
-                    let message = message.to_ascii_lowercase();
-                    if message.starts_with("model unavailable:") {
-                        "model_mismatch: selected model is not loaded by the AI server; refresh AI model selection"
-                    } else if message.contains("response_format") || message.contains("json_schema") {
-                        "schema_rejected: server does not accept this structured response format"
-                    } else if message.contains("context budget") || message.contains("context length") {
-                        "context_limit: request exceeds the model context budget"
-                    } else if message.contains("unsupported message role") {
-                        "invalid_messages: unsupported chat role"
-                    } else {
-                        "invalid_request: server rejected the request"
-                    }
-                })
-        })
-        .unwrap_or("unknown_rejection: server did not return a recognized error response");
-    format!("AI request rejected (HTTP {status}): {diagnostic}")
-}
-
 pub async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiError> {
     let address = validate_credentials(&endpoint, &key)?;
     let bytes = tokio::task::spawn_blocking(move || {
@@ -102,19 +76,12 @@ pub async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiErro
             MAX_AI_BODY,
             Duration::from_secs(20),
         )
-        .map_err(|message| {
-            if message == "Native service response timed out" {
-                AiError::Timeout
-            } else {
-                AiError::Transport(message)
-            }
-        })?;
-        if matches!(status, 401 | 403) {
-            return Err(AiError::AuthenticationRequired);
-        }
+        .map_err(AiError::from)?;
         if status != 200 {
-            return Err(AiError::Rejected(format!(
-                "AI model discovery returned HTTP {status}"
+            return Err(AiError::Rejected(AiFailure::http_response(
+                status,
+                &String::from_utf8_lossy(&bytes),
+                &key,
             )));
         }
         Ok::<_, AiError>(bytes)
@@ -187,10 +154,12 @@ pub async fn complete(
             MAX_AI_BODY,
             Duration::from_secs(180),
         )
-        .map_err(AiError::Transport)?;
+        .map_err(AiError::from)?;
         if status != 200 {
-            return Err(AiError::Rejected(classify_ai_http_failure(
-                status, &response,
+            return Err(AiError::Rejected(AiFailure::http_response(
+                status,
+                &String::from_utf8_lossy(&response),
+                &key,
             )));
         }
         let value: Value = serde_json::from_slice(&response)
@@ -215,7 +184,7 @@ pub async fn complete(
 
 #[cfg(test)]
 mod tests {
-    use super::{classify_ai_http_failure, validate_credentials, validated_endpoint};
+    use super::{validate_credentials, validated_endpoint};
 
     #[test]
     fn blocks_untrusted_destination_and_credentials() {
@@ -244,26 +213,19 @@ mod tests {
     }
 
     #[test]
-    fn native_http_rejections_preserve_safe_failure_categories() {
-        let model = classify_ai_http_failure(
-            400,
-            br#"{"error":{"message":"model unavailable: private-model-name"}}"#,
-        );
-        assert!(model.contains("model_mismatch"));
-        assert!(!model.contains("private-model-name"));
-        let schema = classify_ai_http_failure(
-            400,
-            br#"{"error":{"message":"response_format does not match the required strict schema"}}"#,
-        );
-        assert!(schema.contains("schema_rejected"));
-        let invalid = classify_ai_http_failure(
-            422,
-            br#"{"error":{"message":"some unknown invalid user content"}}"#,
-        );
-        assert!(invalid.contains("invalid_request"));
-        assert!(!invalid.contains("user content"));
-        let malformed = classify_ai_http_failure(400, b"<html>secret</html>");
-        assert!(malformed.contains("unknown_rejection"));
-        assert!(!malformed.contains("secret"));
+    fn http_failures_preserve_status_and_retry_policy() {
+        for status in [400, 422, 429, 503, 504] {
+            let error = super::AiError::Rejected(super::AiFailure::http(status, "HTTP rejection"));
+            let failure = error.failure();
+            assert_eq!(failure.status, Some(status));
+            assert_eq!(
+                failure.structured_request_rejected(),
+                matches!(status, 400 | 422)
+            );
+            assert_eq!(failure.retryable(), matches!(status, 429 | 503 | 504));
+            let restored: super::AiFailure =
+                serde_json::from_value(serde_json::to_value(error).unwrap()).unwrap();
+            assert_eq!(restored, failure);
+        }
     }
 }

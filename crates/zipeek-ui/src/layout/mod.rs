@@ -1,4 +1,6 @@
 mod activity;
+mod collection;
+pub use collection::*;
 mod visual;
 pub use visual::*;
 pub use activity::*;

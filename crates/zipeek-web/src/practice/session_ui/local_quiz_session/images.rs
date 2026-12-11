@@ -12,8 +12,6 @@ pub enum ImagePreparation {
     Failed(String),
 }
 
-/// Essential visual media: all required assets must be returned before mounting
-/// the selection surface. Decode readiness is checked separately by the renderer.
 #[hook]
 pub fn use_quiz_images(round: Rc<QuizRound>, admitted: bool) -> (ImagePreparation, Callback<MouseEvent>, u32) {
     let image = use_native_image();

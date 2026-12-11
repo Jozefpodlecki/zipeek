@@ -1,4 +1,7 @@
 mod client;
+#[cfg(debug_assertions)]
+use std::sync::Arc;
+use serde_json::Value;
 mod error;
 #[cfg(debug_assertions)]
 mod inference_gate;
@@ -23,19 +26,19 @@ pub enum AiHealthReport {
 
 pub struct NativeAi {
     #[cfg(debug_assertions)]
-    gate: std::sync::Arc<InferenceGate>,
+    gate: Arc<InferenceGate>,
 }
 
 impl NativeAi {
     pub fn new() -> Self {
         Self {
             #[cfg(debug_assertions)]
-            gate: std::sync::Arc::new(InferenceGate::new()),
+            gate: Arc::new(InferenceGate::new()),
         }
     }
 
     #[cfg(debug_assertions)]
-    pub fn refinement_gate(&self) -> std::sync::Arc<InferenceGate> {
+    pub fn refinement_gate(&self) -> Arc<InferenceGate> {
         self.gate.clone()
     }
 
@@ -53,6 +56,13 @@ impl NativeAi {
             Ok(models) if models.is_empty() => AiHealthReport::NoModels,
             Ok(models) => AiHealthReport::Reachable { models },
             Err(AiError::AuthenticationRequired) => AiHealthReport::AuthenticationRequired,
+            Err(AiError::Rejected(failure))
+                if failure
+                    .status
+                    .is_some_and(|status| matches!(status, 401 | 403)) =>
+            {
+                AiHealthReport::AuthenticationRequired
+            }
             Err(AiError::Timeout) => AiHealthReport::Timeout,
             Err(AiError::Transport(message)) => AiHealthReport::Unreachable { message },
             Err(AiError::InvalidResponse(message)) => AiHealthReport::Incompatible { message },
@@ -69,9 +79,9 @@ impl NativeAi {
         &self,
         endpoint: String,
         model: String,
-        messages: Vec<serde_json::Value>,
+        messages: Vec<Value>,
         key: String,
-        schema: Option<serde_json::Value>,
+        schema: Option<Value>,
         max_tokens: Option<u32>,
     ) -> Result<String, AiError> {
         #[cfg(debug_assertions)]

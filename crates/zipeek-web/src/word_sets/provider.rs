@@ -12,8 +12,8 @@ use crate::word_sets::state::WordSetsState;
 #[derive(Clone)]
 pub enum WordSetsCommand {
     Create(String),
-    Rename(String),
-    Delete,
+    Rename { set: word_sets::WordSetId, name: String },
+    Delete { set: word_sets::WordSetId },
     SetMembership { set: word_sets::WordSetId, word: WordId, included: bool },
     Import(String),
 }

@@ -27,6 +27,8 @@ pub enum MaterialAcquisitionError {
     Empty,
     #[error("Material set has not been acquired")]
     NotAcquired,
+    #[error("Material ownership removal was not verified")]
+    NotRemoved,
     #[error(transparent)]
     Backup(#[from] AcquisitionBackupError),
 }
@@ -58,6 +60,13 @@ impl MaterialRepository {
         Ok(AcquisitionReceipt { set, owned })
     }
 
+    pub async fn remove_acquisition(&self, personal: &DatabaseService, id: &MaterialSetId) -> Result<(), MaterialAcquisitionError> {
+        let operation = AcquisitionOperation::Remove { set_id: id.clone() };
+        let rows = personal.material_acquisitions(operation.clone()).await?;
+        if !operation.satisfied_by(&rows) { return Err(MaterialAcquisitionError::NotRemoved); }
+        Ok(())
+    }
+
     pub async fn export_acquisitions(&self, personal: &DatabaseService) -> Result<String, MaterialAcquisitionError> {
         let rows = personal.material_acquisitions(AcquisitionOperation::List).await?;
         Ok(encode_backup(&rows)?)
@@ -78,7 +87,7 @@ impl MaterialRepository {
         }
         let operation = AcquisitionOperation::Merge { set_ids };
         let rows = personal.material_acquisitions(operation.clone()).await?;
-        if !operation.retained(&rows) {
+        if !operation.satisfied_by(&rows) {
             return Err(MaterialAcquisitionError::NotAcquired);
         }
         Ok(())

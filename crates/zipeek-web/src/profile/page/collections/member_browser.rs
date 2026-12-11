@@ -49,6 +49,8 @@ impl Reducible for MemberQuery {
 #[derive(Properties, PartialEq)]
 pub struct MemberBrowserProps {
     pub set: MaterialSet,
+    #[prop_or_default]
+    pub header_actions: Html,
 }
 
 #[function_component(MemberBrowser)]
@@ -106,11 +108,12 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
         <section class="min-w-0 space-y-4 rounded-xl border border-line bg-surface p-4" data-component="profile-material-members" data-material-set={props.set.id.to_string()}>
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0 space-y-1">
-                    <h2 class="font-semibold wrap-break-word">{&props.set.title}</h2>
+                    <h2 class="text-xl font-semibold wrap-break-word">{&props.set.title}</h2>
                     if !props.set.description.is_empty() {
                         <p class={Typography::BodyMuted.class()}>{&props.set.description}</p>
                     }
                 </div>
+                {props.header_actions.clone()}
                 if can_review {
                     <IconButton title={if *reviewing { "Close review" } else { "Review flashcards" }} label={if *reviewing { "Close review" } else { "Review flashcards" }} pressed={reviewing.to_string()} on_click={toggle_review.clone()} class={MATERIAL_ACTION_CLASSES} icon={if *reviewing { IconData::LUCIDE_X } else { IconData::LUCIDE_BOOK_OPEN }} width="18px" height="18px" />
                 }
@@ -119,7 +122,7 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                 <CollectionReview set={props.set.clone()} on_close={toggle_review} />
             } else {
                 <form class="flex items-center gap-2 rounded-lg border border-line px-3" onsubmit={submit_search}>
-                    <SearchField maxlength="128" label="Search collection members" placeholder="Search members" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" value={(*search).clone()} on_input={on_search} />
+                    <SearchField maxlength="128" label="Search collection members" placeholder="Filter members" class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" value={(*search).clone()} on_input={on_search} />
                     <Button kind={ButtonKind::Submit} class={MATERIAL_ACTION_CLASSES} title="Search members" label="Search members">
                         <Icon data={IconData::LUCIDE_SEARCH} width="18px" height="18px" />
                     </Button>
@@ -138,7 +141,7 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
                         <p class="py-4 text-sm text-muted">{"No matching members"}</p>
                     },
                     CollectionResource::Ready(rows) => html! {
-                        <ul class="divide-y divide-line">
+                        <ul class="max-h-[65vh] overflow-y-auto overscroll-contain divide-y divide-line">
                             {for rows.0.iter().map(|row| html! {
                                 <MemberRow key={row.membership.position} row={row.clone()} />
                             })}

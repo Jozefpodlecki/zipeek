@@ -1,3 +1,4 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_ui::typography::Typography;
 mod additional;
 mod answer;
@@ -17,12 +18,13 @@ mod writing;
 
 use yew::prelude::*;
 
-use crate::practice::state::setup_flow::PracticeSetupAction;
-use crate::practice::state::setup_flow::PracticeSetupFlow;
+use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
 
-use self::widgets::{ConfigNumericInput, ConfigPanel, NumberFieldMarker, PanelMarker};
+use self::widgets::{ConfigNumericInput, ConfigPanel, ConfigSwitch, NumberFieldMarker, PanelMarker};
 
 use self::{
+    additional::{AuthoredSettings, BuildSettings, MosaicSettings},
+    phrase::PhraseSettings, selection::SelectionSettings,
     answer::AnswerSettings, hunt::HuntSettings, image::ImageSettings, listening::ListeningSettings,
     matching::MatchingSettings, narrative::NarrativeSettingsPanel,
     transformation::TransformationSettings, translation::TranslationSettings,
@@ -56,10 +58,11 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         let flow = flow.clone();
         Callback::from(move |action| flow.dispatch(action))
     };
+    let on_edit = on_action.reform(PracticeSetupAction::EditOptions);
     match flow.navigation.active_tab {
-        "build-hanzi" => html! { <additional::BuildSettings options={flow.exercise_options.build_hanzi} on_action={on_action}/> },
-        "word-mosaics" => html! { <additional::MosaicSettings options={flow.exercise_options.mosaic} on_action={on_action}/> },
-        "fill-blank" | "spot-mistake" | "audio-dictation" | "speaking" => html! { <additional::AuthoredSettings exercise={flow.navigation.active_tab} options={flow.exercise_options.authored} on_action={on_action}/> },
+        "build-hanzi" => html! { <BuildSettings options={flow.exercise_options.build_hanzi} on_action={on_edit}/> },
+        "word-mosaics" => html! { <MosaicSettings options={flow.exercise_options.mosaic} on_action={on_edit}/> },
+        "fill-blank" | "spot-mistake" | "audio-dictation" | "speaking" => html! { <AuthoredSettings exercise={flow.navigation.active_tab} options={flow.exercise_options.authored} on_action={on_edit}/> },
         "test-exercise" if cfg!(debug_assertions) && flow.has_debug_test() => {
             #[cfg(debug_assertions)]
             {
@@ -80,10 +83,10 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             }
         },
         "image" if flow.draft.has_exercise("image-vocabulary") => html! {
-            <ImageSettings options={flow.exercise_options.image_vocabulary} on_action={on_action} />
+            <ImageSettings options={flow.exercise_options.image_vocabulary} on_action={on_edit} />
         },
         "multiple-choice" => html! {
-            <selection::SelectionSettings draft={flow.draft.clone()} counts={flow.exercise_options.selection_counts} on_action={on_action} />
+            <SelectionSettings draft={flow.draft.clone()} counts={flow.exercise_options.selection_counts} on_action={on_action} />
         },
         "matching" => html! {
             <MatchingSettings draft={flow.draft.clone()} family={flow.navigation.active_tab}
@@ -93,27 +96,27 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
                 on_action={on_action} />
         },
         "phrase-builder" if flow.draft.has_exercise("phrase-builder") => html! {
-            <phrase::PhraseSettings options={flow.exercise_options.phrase_builder} on_action={on_action} />
+            <PhraseSettings options={flow.exercise_options.phrase_builder} on_action={on_edit} />
         },
         "sentence-builder" if flow.draft.has_exercise("sentence-builder") => {
             let options = flow.exercise_options.sentence_builder;
-            let on_auto = on_action.reform(PracticeSetupAction::SetSentenceBuilderAutoCheck);
-            let on_retry = on_action.reform(PracticeSetupAction::SetSentenceBuilderRetry);
-            let on_slots = on_action.reform(PracticeSetupAction::SetSentenceBuilderShowSlots);
+            let on_auto = on_edit.reform(ExerciseOptionEdit::SetSentenceBuilderAutoCheck);
+            let on_retry = on_edit.reform(ExerciseOptionEdit::SetSentenceBuilderRetry);
+            let on_slots = on_edit.reform(ExerciseOptionEdit::SetSentenceBuilderShowSlots);
             html! {
                 <ConfigPanel marker={PanelMarker::Builder}>
-                    <widgets::ConfigSwitch label="Show answer slots" checked={options.show_slots} on_change={on_slots} />
-                    <widgets::ConfigSwitch label="Check automatically when the sentence is complete" checked={options.automatic_check} on_change={on_auto} />
-                    <widgets::ConfigSwitch label="Allow retry after an incorrect arrangement" checked={options.retry_incorrect} on_change={on_retry} />
+                    <ConfigSwitch label="Show answer slots" checked={options.show_slots} on_change={on_slots} />
+                    <ConfigSwitch label="Check automatically when the sentence is complete" checked={options.automatic_check} on_change={on_auto} />
+                    <ConfigSwitch label="Allow retry after an incorrect arrangement" checked={options.retry_incorrect} on_change={on_retry} />
                 </ConfigPanel>
             }
         },
         "type" => html! {
-            <TypeSettings options={flow.exercise_options.type_exercise} on_action={on_action} />
+            <TypeSettings options={flow.exercise_options.type_exercise} on_action={on_edit} />
         },
         "character-builder" => {
             flow.exercise_options.for_exercise(flow.navigation.active_tab)
-                .map(|options| html! { <AnswerSettings options={options} on_action={on_action} /> })
+                .map(|options| html! { <AnswerSettings options={options} on_action={on_edit} /> })
                 .unwrap_or_default()
         }
         "hunt" if flow.draft.has_exercise("character-hunt") => html! {
@@ -121,19 +124,31 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         },
         "story-builder" | "reading-comprehension" | "conversation-practice" | "dialogue-response"
             if flow.draft.has_exercise(flow.navigation.active_tab) => html! {
-            <NarrativeSettingsPanel exercise_id={flow.navigation.active_tab} settings={flow.exercise_options.narrative} patterns={flow.exercise_options.narrative_patterns} on_action={on_action} />
+            <NarrativeSettingsPanel
+                exercise_id={flow.navigation.active_tab}
+                settings={flow.exercise_options.narrative}
+                patterns={flow.exercise_options.narrative_patterns}
+                on_action={on_edit}
+            />
         },
         "translation" if flow.draft.has_exercise("sentence-translation") => html! {
-            <TranslationSettings direction={flow.draft.translation.direction} show_pinyin={flow.exercise_options.translation_show_pinyin} show_slots={flow.exercise_options.translation_show_slots} highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words} play_source_audio={flow.exercise_options.translation_play_source_audio} on_action={on_action} />
+            <TranslationSettings
+                direction={flow.draft.translation.direction}
+                show_pinyin={flow.exercise_options.translation_show_pinyin}
+                show_slots={flow.exercise_options.translation_show_slots}
+                highlight_boundary_words={flow.exercise_options.translation_highlight_boundary_words}
+                play_source_audio={flow.exercise_options.translation_play_source_audio}
+                on_action={on_action}
+            />
         },
         "sentence-transformation" if flow.draft.has_exercise("sentence-transformation") => html! {
-            <TransformationSettings options={flow.exercise_options.sentence_transformation} on_action={on_action} />
+            <TransformationSettings options={flow.exercise_options.sentence_transformation} on_action={on_edit} />
         },
         "listening" if flow.draft.has_exercise("listening-choice") => html! {
-            <ListeningSettings options={flow.exercise_options.listening_choice} on_action={on_action} />
+            <ListeningSettings options={flow.exercise_options.listening_choice} on_action={on_edit} />
         },
         "write-hanzi" if flow.draft.has_exercise("write-hanzi") => html! {
-            <WritingSettings options={flow.exercise_options.write_hanzi} on_action={on_action} />
+            <WritingSettings options={flow.exercise_options.write_hanzi} on_action={on_edit} />
         },
         _ => description.map(|(_title, detail)| html! {
             <ConfigPanel marker={PanelMarker::Standalone}>

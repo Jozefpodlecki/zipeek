@@ -1,3 +1,4 @@
+use zipeek_exercises::local_quiz::SelectionCounts;
 use zipeek_exercises::{listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions};
 use super::GrammarSelection;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
@@ -133,7 +134,7 @@ pub struct PracticeExerciseOptions {
     pub narrative_patterns: GrammarSelection,
     pub matching_pairs: u8,
     #[serde(default)]
-    pub selection_counts: zipeek_exercises::local_quiz::SelectionCounts,
+    pub selection_counts: SelectionCounts,
     #[serde(default = "default_matching_pinyin")]
     pub translation_show_pinyin: bool,
     #[serde(default)]

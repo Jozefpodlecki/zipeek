@@ -1,28 +1,28 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel,
     ConfigSection, PanelMarker,
 };
-use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub options: ImageVocabularyOptions,
-    pub on_action: Callback<PracticeSetupAction>,
+    pub on_action: Callback<ExerciseOptionEdit>,
 }
 
 #[function_component(ImageSettings)]
 pub fn image_settings(props: &Props) -> Html {
     let on_change = props
         .on_action
-        .reform(PracticeSetupAction::SetImageCorrectCount);
+        .reform(ExerciseOptionEdit::SetImageCorrectCount);
     html! {
         <ConfigPanel marker={PanelMarker::Image}>
             <ConfigSection label="Answer grid">
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>
                     {for (2u8..=4).map(|size| {
-                        let on_select = props.on_action.reform(move |()| PracticeSetupAction::SetImageGridSize(size));
+                        let on_select = props.on_action.reform(move |()| ExerciseOptionEdit::SetImageGridSize(size));
                         html! { <ConfigButton key={size} id={size.to_string()} label={format!("{size} × {size}")} compact={true} marker={ButtonMarker::ImageGrid} selected={props.options.grid_size == size} {on_select}/> }
                     })}
                 </ConfigOptionGroup>

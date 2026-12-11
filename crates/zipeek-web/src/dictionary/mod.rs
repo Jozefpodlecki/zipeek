@@ -20,7 +20,7 @@ pub use lexical_filter_picker::LexicalFilterPicker;
 pub use word_query_service::*;
 mod state;
 
-pub use browse::{BrowseDetail, WordSetPanel, WordSetsBackupPage};
+pub use browse::{BrowseDetail, WordSetsBackupPage};
 pub use browse_controller::BrowseController;
 pub use browse_page::Browse;
 pub use discover::Discover;

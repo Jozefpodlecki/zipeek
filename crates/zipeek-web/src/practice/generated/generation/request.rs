@@ -1,5 +1,5 @@
-use zipeek_application::practice::GrammarSelection;
 use std::collections::HashMap;
+use zipeek_application::practice::GrammarSelection;
 use zipeek_db::sentence_bank::SentenceRecord;
 use zipeek_exercises::phrase_builder::PhraseOptions;
 

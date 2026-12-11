@@ -1,3 +1,5 @@
+use zipeek_services::image::ImageService;
+use zipeek_services::image_generation::check_health;
 use crate::platform::ai::AiRuntime;
 use crate::speech::SpeechService;
 use zipeek_application::practice::session::SessionRequirements;
@@ -8,13 +10,23 @@ use super::SessionLaunchError;
 pub(super) struct CapabilityPreflight {
     ai: AiRuntime,
     speech: SpeechService,
-    image: zipeek_services::image::ImageService,
+    image: ImageService,
     image_endpoint: String,
 }
 
 impl CapabilityPreflight {
-    pub fn new(ai: AiRuntime, speech: SpeechService, image: zipeek_services::image::ImageService, image_endpoint: String) -> Self {
-        Self { ai, speech, image, image_endpoint }
+    pub fn new(
+        ai: AiRuntime,
+        speech: SpeechService,
+        image: ImageService,
+        image_endpoint: String,
+    ) -> Self {
+        Self {
+            ai,
+            speech,
+            image,
+            image_endpoint,
+        }
     }
 
     pub async fn check(&self, requirements: SessionRequirements) -> Result<(), SessionLaunchError> {
@@ -28,7 +40,9 @@ impl CapabilityPreflight {
                 .map_err(SessionLaunchError::SpeechPreflight)?;
         }
         if requirements.quiz_images {
-            zipeek_services::image_generation::check_health(&self.image, &self.image_endpoint).await.map_err(SessionLaunchError::ImagePreflight)?;
+            check_health(&self.image, &self.image_endpoint)
+                .await
+                .map_err(SessionLaunchError::ImagePreflight)?;
         }
         Ok(())
     }

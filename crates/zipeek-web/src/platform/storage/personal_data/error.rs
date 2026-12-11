@@ -1,3 +1,4 @@
+use zipeek_application::personal_data::BackupError;
 use std::rc::Rc;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
@@ -8,7 +9,7 @@ pub enum PersonalDataError {
     #[error("Invalid backup: {0}")]
     InvalidBackup(String),
     #[error(transparent)]
-    Backup(#[from] zipeek_application::personal_data::BackupError),
+    Backup(#[from] BackupError),
     #[error("Browser storage operation failed: {0}")]
     Storage(String),
     #[error("Storage mutation failed: {operation}; rollback {rollback}")]

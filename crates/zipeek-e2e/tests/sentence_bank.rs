@@ -28,7 +28,7 @@ async fn create_set(ctx: &ScenarioContext, name: &str) -> HarnessResult<()> {
         .await?;
     ctx.driver
         .query_single(format!(
-            "[data-sentence-bank-set-name='{name}'][aria-pressed='true']"
+            "[data-sentence-bank-set-name='{name}'][aria-current='true']"
         ))
         .await?;
     Ok(())
@@ -113,7 +113,7 @@ async fn assessed_sentences_persist_and_share_membership(
             .await?;
         ctx.driver
             .query_single(format!(
-                "[data-sentence-bank-set-name='{name}'][aria-pressed='true']"
+                "[data-sentence-bank-set-name='{name}'][aria-current='true']"
             ))
             .await?;
         let saved = saved_entry(&ctx, "我去学校。").await?;

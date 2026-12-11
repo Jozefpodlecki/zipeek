@@ -45,9 +45,9 @@ impl PersonalMaterialAcquisitions {
                                 transaction
                                     .connection()
                                     .execute_prepared(
-                                        acquisition::ACQUIRE,
+                                        operation.mutation_sql(),
                                         &parameters,
-                                        "Acquiring material",
+                                        "Updating material ownership",
                                     )
                                     .await?;
                             }
@@ -82,9 +82,9 @@ impl PersonalMaterialAcquisitions {
 }
 
 fn verify(rows: &[MaterialAcquisition], operation: &AcquisitionOperation) -> Result<(), DbError> {
-    if !operation.retained(rows) {
+    if !operation.satisfied_by(rows) {
         return Err(DbError::Decode(
-            "Material acquisition was not retained".into(),
+            "Material ownership update was not verified".into(),
         ));
     }
     Ok(())

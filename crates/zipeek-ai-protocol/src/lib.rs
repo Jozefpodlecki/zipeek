@@ -8,8 +8,9 @@ use std::collections::BTreeSet;
 
 use zipeek_exercises::session::ExerciseInstance;
 
-pub mod exercise_types;
 pub mod contextual_sentence;
+pub mod exercise_types;
+pub mod failure;
 pub mod image_scene;
 pub mod json_schema;
 pub mod prompts;

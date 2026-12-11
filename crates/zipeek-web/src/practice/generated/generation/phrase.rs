@@ -1,3 +1,4 @@
+use crate::platform::ai::ai_failure_message;
 use std::iter::once;
 use zipeek_ai_protocol::prompts::phrase_builder::{messages, parse, schema};
 use zipeek_core::Word;
@@ -76,7 +77,8 @@ pub async fn generate(
             schema(options),
             1024,
         )
-        .await?;
+        .await
+        .map_err(ai_failure_message)?;
     trace.received(&raw);
     let draft = parse(&raw, &target, options)?;
     let lookup_text = once(draft.phrase.as_str())

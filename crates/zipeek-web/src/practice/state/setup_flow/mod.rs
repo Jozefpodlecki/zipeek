@@ -1,40 +1,26 @@
-use zipeek_exercises::listening_choice::ListeningHintVisibility;
-use zipeek_exercises::character_builder::AudioPreference;
-use zipeek_exercises::word_mosaics::MosaicOptions;
-use zipeek_application::practice::{
-    AuthoredOptions,
-    PracticeExerciseOptions, StrokeAssistance, WritingGuidance,
-};
-use zipeek_exercises::answer_policy::AnswerPolicy;
-use zipeek_exercises::typed_vocabulary::{TypePromptKind, TypedAnswerKind};
-use zipeek_exercises::ai_narrative::StoryPinyinVisibility;
-use zipeek_exercises::build_hanzi::BuildHanziOptions;
+use std::rc::Rc;
+
+use yew::Reducible;
+use zipeek_application::practice::{ExerciseOptionEdit, PracticeExerciseOptions};
+use zipeek_core::practice::ExerciseVariant;
+use zipeek_exercises::character_hunt::Difficulty as HuntDifficulty;
 use zipeek_exercises::definition::{
     ExerciseId, configuration_tab, definition as exercise_definition, is_quick_exercise,
 };
 use zipeek_exercises::material::SentenceSource;
-use zipeek_exercises::phrase_builder::PhraseOptions;
-use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
-
-use zipeek_application::practice::GrammarSelection;
-use zipeek_exercises::sentence_transformation::AnswerMode;
-
-use std::rc::Rc;
-
-mod navigation;
-pub use navigation::SetupNavigation;
-pub use vocabulary::PracticeRouteSource;
-mod vocabulary;
-
-use yew::Reducible;
-use zipeek_core::practice::ExerciseVariant;
-use zipeek_exercises::character_hunt::Difficulty as HuntDifficulty;
 use zipeek_exercises::practice_draft::{
     HskBand, MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection,
     VocabularySource,
 };
 
 use crate::practice::components::setup::flow_navigation::PracticeStep;
+
+mod navigation;
+mod vocabulary;
+
+pub use navigation::SetupNavigation;
+pub use vocabulary::PracticeRouteSource;
+use vocabulary::{hsk_standard, select_hsk_standard, toggle_hsk_band};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExerciseStage {
@@ -77,56 +63,10 @@ pub enum PracticeSetupAction {
     SelectHskStandard(u8),
     ToggleFormat(ExerciseVariant),
     SetMatchingColumnOrder(MatchingColumnOrder),
-    SetMatchingPairs(u8),
-    ToggleSelectionCount(zipeek_core::practice::QuizModality, u8),
-    SetImageGridSize(u8),
-    SetImageCorrectCount(u8),
-    SetPassageSentences(u8),
-    SetStoryGaps(u8),
-    SetStoryPinyin(StoryPinyinVisibility),
-    SetReadingPinyin(bool),
-    SetConversationPinyin(bool),
-    SetDialogueTurns(u8),
-    SetChatChoices(u8),
-    SetNarrativeGrammar(GrammarSelection),
-    SetBuildHanzi(BuildHanziOptions),
-    SetMosaic(MosaicOptions),
-    SetAuthored(AuthoredOptions),
-    SetMatchingShowPinyin(bool),
-    SetMatchingPlayHanziAudio(bool),
-    SetWritingGuidance(WritingGuidance),
-    SetWritingMode(WritingMode),
-    SetWritingPrefill(PrefillAmount),
-    SetWritingCharacterPolicy(WritingCharacterPolicy),
-    SetWritingAnimation(bool),
-    SetWritingAssistance(StrokeAssistance),
-    SetWritingPinyin(bool),
-    SetWritingMeaning(bool),
-    SetWritingAudio(bool),
-    SetListeningPinyin(ListeningHintVisibility),
-    SetListeningMeaning(ListeningHintVisibility),
-    SetListeningAutoplay(bool),
-    SetTransformationPatterns(GrammarSelection),
-    SetTransformationAnswerMode(AnswerMode),
-    SetTransformationShowPinyin(bool),
     SetLength(SessionLength),
     SetTranslationDirection(TranslationDirection),
-    SetTranslationShowPinyin(bool),
-    SetTranslationShowSlots(bool),
-    SetSentenceBuilderShowSlots(bool),
-    SetPhraseOptions(PhraseOptions),
-    SetTranslationHighlightBoundaryWords(bool),
-    SetTranslationPlaySourceAudio(bool),
     SetHuntDifficulty(HuntDifficulty),
-    SetCharacterBuilderRetry(bool),
-    SetTypeExerciseRetry(bool),
-    SetCharacterBuilderAudio(bool),
-    SetCharacterBuilderAutoCheck(bool),
-    SetSentenceBuilderAutoCheck(bool),
-    SetSentenceBuilderRetry(bool),
-    SetTypeExerciseHint(bool),
-    SetTypePromptKind(TypePromptKind),
-    SetTypeAnswerKind(TypedAnswerKind),
+    EditOptions(ExerciseOptionEdit),
 }
 
 impl PracticeSetupFlow {
@@ -204,7 +144,7 @@ impl Reducible for PracticeSetupFlow {
                 options,
                 advanced,
             } => {
-                next.hsk_standard = vocabulary::hsk_standard(&draft.vocabulary);
+                next.hsk_standard = hsk_standard(&draft.vocabulary);
                 next.draft = draft;
                 next.exercise_options = options;
                 next.navigation.enter(PracticeStep::Summary, advanced);
@@ -294,13 +234,13 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetVocabulary(source) => next.draft.vocabulary = source,
             PracticeSetupAction::SetSentenceSource(source) => next.draft.sentence_source = source,
             PracticeSetupAction::ToggleHskBand(band) => {
-                vocabulary::toggle_hsk_band(&mut next.draft, band);
+                toggle_hsk_band(&mut next.draft, band);
             }
             PracticeSetupAction::SelectHskStandard(system) => {
                 if !matches!(system, 0 | 2 | 3) {
                     return self;
                 }
-                if system != 0 && !vocabulary::select_hsk_standard(&mut next.draft, system) {
+                if system != 0 && !select_hsk_standard(&mut next.draft, system) {
                     return self;
                 }
                 next.hsk_standard = system;
@@ -315,127 +255,6 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetMatchingColumnOrder(order) => {
                 next.draft.matching_column_order = order;
             }
-            PracticeSetupAction::SetPassageSentences(count) => {
-                next.exercise_options.narrative.set_passage_sentences(count);
-            }
-            PracticeSetupAction::SetStoryGaps(count) => {
-                next.exercise_options.narrative.set_story_gaps(count);
-            }
-            PracticeSetupAction::SetStoryPinyin(visibility) => {
-                next.exercise_options.narrative.story_pinyin = visibility;
-            }
-            PracticeSetupAction::SetReadingPinyin(enabled) => {
-                next.exercise_options.narrative.reading_pinyin = enabled;
-            }
-            PracticeSetupAction::SetConversationPinyin(enabled) => {
-                next.exercise_options.narrative.conversation_pinyin = enabled;
-            }
-            PracticeSetupAction::SetNarrativeGrammar(patterns) => {
-                if patterns.valid() {
-                    next.exercise_options.narrative_patterns = patterns;
-                }
-            }
-            PracticeSetupAction::SetBuildHanzi(options) => {
-                if options.valid() {
-                    next.exercise_options.build_hanzi = options;
-                }
-            }
-            PracticeSetupAction::SetMosaic(options) => {
-                if options.valid() {
-                    next.exercise_options.mosaic = options;
-                }
-            }
-            PracticeSetupAction::SetAuthored(options) => {
-                if options.valid() {
-                    next.exercise_options.authored = options;
-                }
-            }
-            PracticeSetupAction::SetChatChoices(count) => {
-                next.exercise_options.narrative.set_chat_choices(count);
-            }
-            PracticeSetupAction::SetDialogueTurns(count) => {
-                next.exercise_options.narrative.set_dialogue_turns(count);
-            }
-            PracticeSetupAction::SetMatchingShowPinyin(enabled) => {
-                next.exercise_options.matching_show_pinyin = enabled;
-            }
-            PracticeSetupAction::SetMatchingPlayHanziAudio(enabled) => {
-                next.exercise_options.matching_play_hanzi_audio = enabled;
-            }
-            PracticeSetupAction::SetImageGridSize(size) => {
-                let candidate = next.exercise_options.image_vocabulary.with_grid(size);
-                if candidate.valid() {
-                    next.exercise_options.image_vocabulary = candidate;
-                }
-            }
-            PracticeSetupAction::SetImageCorrectCount(count) => {
-                let mut candidate = next.exercise_options.image_vocabulary;
-                candidate.correct_count = count;
-                if candidate.valid() {
-                    next.exercise_options.image_vocabulary = candidate;
-                }
-            }
-            PracticeSetupAction::ToggleSelectionCount(kind, count) => {
-                let counts = &mut next.exercise_options.selection_counts;
-                let selected = match kind {
-                    zipeek_core::practice::QuizModality::Audio => &mut counts.audio,
-                    zipeek_core::practice::QuizModality::Image => &mut counts.image,
-                    _ => &mut counts.text,
-                };
-                *selected = selected.toggled(count);
-            }
-            PracticeSetupAction::SetMatchingPairs(count) => {
-                if (2..=7).contains(&count) {
-                    next.exercise_options.matching_pairs = count;
-                }
-            }
-            PracticeSetupAction::SetWritingMode(mode) => {
-                next.exercise_options.write_hanzi.mode = mode
-            }
-            PracticeSetupAction::SetWritingPrefill(amount) => {
-                next.exercise_options.write_hanzi.prefill = amount
-            }
-            PracticeSetupAction::SetWritingCharacterPolicy(policy) => {
-                next.exercise_options.write_hanzi.character_policy = policy;
-            }
-            PracticeSetupAction::SetWritingGuidance(guidance) => {
-                next.exercise_options.write_hanzi.guidance = guidance;
-            }
-            PracticeSetupAction::SetWritingAssistance(assistance) => {
-                next.exercise_options.write_hanzi.assistance = assistance;
-            }
-            PracticeSetupAction::SetWritingAnimation(animation) => {
-                next.exercise_options.write_hanzi.animation = animation;
-            }
-            PracticeSetupAction::SetWritingPinyin(show) => {
-                next.exercise_options.write_hanzi.show_pinyin = show;
-            }
-            PracticeSetupAction::SetWritingMeaning(show) => {
-                next.exercise_options.write_hanzi.show_meaning = show;
-            }
-            PracticeSetupAction::SetWritingAudio(enabled) => {
-                next.exercise_options.write_hanzi.playable_audio = enabled;
-            }
-            PracticeSetupAction::SetListeningPinyin(visibility) => {
-                next.exercise_options.listening_choice.pinyin = visibility;
-            }
-            PracticeSetupAction::SetListeningMeaning(visibility) => {
-                next.exercise_options.listening_choice.meaning = visibility;
-            }
-            PracticeSetupAction::SetListeningAutoplay(enabled) => {
-                next.exercise_options.listening_choice.autoplay = enabled;
-            }
-            PracticeSetupAction::SetTransformationPatterns(patterns) => {
-                if patterns.valid() {
-                    next.exercise_options.sentence_transformation.patterns = patterns;
-                }
-            }
-            PracticeSetupAction::SetTransformationAnswerMode(mode) => {
-                next.exercise_options.sentence_transformation.answer_mode = mode;
-            }
-            PracticeSetupAction::SetTransformationShowPinyin(enabled) => {
-                next.exercise_options.sentence_transformation.show_pinyin = enabled;
-            }
             PracticeSetupAction::SetLength(length) => {
                 if matches!(length, SessionLength::Endless)
                     && !next.draft.supports_endless_session()
@@ -447,63 +266,10 @@ impl Reducible for PracticeSetupFlow {
             PracticeSetupAction::SetTranslationDirection(direction) => {
                 next.draft.translation.direction = direction;
             }
-            PracticeSetupAction::SetPhraseOptions(options) => {
-                if !options.valid() {
-                    return self;
-                }
-                next.exercise_options.phrase_builder = options;
-            }
-            PracticeSetupAction::SetTranslationShowSlots(enabled) => {
-                next.exercise_options.translation_show_slots = enabled;
-            }
-            PracticeSetupAction::SetSentenceBuilderShowSlots(enabled) => {
-                next.exercise_options.sentence_builder.show_slots = enabled;
-            }
-            PracticeSetupAction::SetTranslationShowPinyin(enabled) => {
-                next.exercise_options.translation_show_pinyin = enabled;
-            }
-            PracticeSetupAction::SetTranslationPlaySourceAudio(enabled) => {
-                next.exercise_options.translation_play_source_audio = enabled;
-            }
-            PracticeSetupAction::SetTranslationHighlightBoundaryWords(enabled) => {
-                next.exercise_options.translation_highlight_boundary_words = enabled;
-            }
             PracticeSetupAction::SetHuntDifficulty(difficulty) => {
                 next.draft.hunt_difficulty = difficulty
             }
-            PracticeSetupAction::SetCharacterBuilderRetry(value) => {
-                next.exercise_options.character_builder.answer_policy = AnswerPolicy::from_retry(value);
-            }
-            PracticeSetupAction::SetTypeExerciseRetry(value) => {
-                next.exercise_options.type_exercise.answer_policy = AnswerPolicy::from_retry(value);
-            }
-            PracticeSetupAction::SetSentenceBuilderAutoCheck(value) => {
-                next.exercise_options.sentence_builder.automatic_check = value;
-            }
-            PracticeSetupAction::SetSentenceBuilderRetry(value) => {
-                next.exercise_options.sentence_builder.retry_incorrect = value;
-            }
-            PracticeSetupAction::SetCharacterBuilderAutoCheck(value) => {
-                next.exercise_options.character_builder.automatic_check = value;
-            }
-            PracticeSetupAction::SetTypeAnswerKind(kind) => {
-                next.exercise_options.type_exercise =
-                    next.exercise_options.type_exercise.with_answer_kind(kind);
-            }
-            PracticeSetupAction::SetTypePromptKind(kind) => {
-                next.exercise_options.type_exercise =
-                    next.exercise_options.type_exercise.with_prompt_kind(kind);
-            }
-            PracticeSetupAction::SetTypeExerciseHint(value) => {
-                next.exercise_options.type_exercise.show_hint = value;
-            }
-            PracticeSetupAction::SetCharacterBuilderAudio(value) => {
-                next.exercise_options.character_builder.audio = if value {
-                    AudioPreference::Manual
-                } else {
-                    AudioPreference::Hidden
-                };
-            }
+            PracticeSetupAction::EditOptions(edit) => next.exercise_options.apply_edit(edit),
         }
         if next == *self { self } else { Rc::new(next) }
     }

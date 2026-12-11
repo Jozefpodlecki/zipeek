@@ -1,3 +1,4 @@
+use std::iter::once;
 use yew::prelude::*;
 use zipeek_application::speech::{AcousticDescription, RecordingNotice, RelativePitch};
 use zipeek_browser::local_speech::AcousticMeasurements;
@@ -25,7 +26,7 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
         && reference_plot.as_ref().is_none_or(|plot| plot.description.relative_pitch.is_some());
     let relative = *prefer_relative && relative_available;
     let scale = if relative {
-        let profiles = std::iter::once(&learner_plot).chain(reference_plot.iter())
+        let profiles = once(&learner_plot).chain(reference_plot.iter())
             .filter_map(|plot| plot.description.relative_pitch.as_ref());
         PitchScale::RelativeSemitones { half_range: RelativePitch::shared_half_range(profiles) }
     } else {
@@ -69,8 +70,6 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
     }
 }
 
-/// Adapt the validated speech wire result to the portable description and
-/// shared plot. Neither interpretation thresholds nor chart geometry live here.
 struct RecordingPlot {
     raw_points: Vec<(u32, Option<f32>)>,
     description: AcousticDescription,

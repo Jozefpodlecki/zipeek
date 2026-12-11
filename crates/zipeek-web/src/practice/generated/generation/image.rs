@@ -1,6 +1,7 @@
+use crate::platform::ai::ai_failure_message;
 use web_sys::console::info_1;
 use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate_scene};
-use zipeek_application::practice::GenerationTrace;
+use zipeek_application::practice::{GenerationRetryPolicy, GenerationTrace};
 use zipeek_core::Word;
 use zipeek_exercises::image_questions::{
     ImageQuestionMode, ImageVocabularyOptions, candidates_from_dictionary,
@@ -23,7 +24,7 @@ pub async fn generate(
     words: &[Word],
     seed: u64,
     options: ImageVocabularyOptions,
-    policy: zipeek_application::practice::GenerationRetryPolicy,
+    policy: GenerationRetryPolicy,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let candidates = candidates_from_dictionary(words);
@@ -45,7 +46,10 @@ pub async fn generate(
                 .map_err(|error| error.to_string())?;
         let messages = image_scene_messages(&question);
         trace.requesting();
-        let scene_raw = ai.complete_scene(url, model, messages).await?;
+        let scene_raw = ai
+            .complete_scene(url, model, messages)
+            .await
+            .map_err(ai_failure_message)?;
         trace.received(&scene_raw);
         match validate_scene(&question, &scene_raw) {
             Ok((scene, prompt)) => {
@@ -76,11 +80,7 @@ pub async fn generate(
     let (question, scene, prompt) = generated.ok_or_else(|| {
         last_error.map_or_else(
             || "AI image scene could not be prepared".to_owned(),
-            |error| {
-                format!(
-                    "AI scene failed validation: {error}"
-                )
-            },
+            |error| format!("AI scene failed validation: {error}"),
         )
     })?;
     let image_server = preferences.image_server_url();

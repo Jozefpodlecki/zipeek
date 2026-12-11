@@ -1,3 +1,4 @@
+use crate::platform::ai::ai_failure_message;
 use crate::platform::ai::use_ai_runtime;
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
@@ -87,6 +88,7 @@ pub fn use_translation_evaluation(
                             TranslationTask::Evaluation,
                         )
                         .await
+                        .map_err(ai_failure_message)
                         .and_then(|raw| parse_evaluation(&raw))
                 };
                 state.dispatch(TranslationAction::Evaluated { request_id, result });

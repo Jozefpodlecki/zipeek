@@ -1,3 +1,4 @@
+use zipeek_exercises::local_quiz::SelectionCounts;
 use zipeek_exercises::translation::SentenceTranslationConfiguration;
 use zipeek_exercises::{listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions};
 use zipeek_exercises::character_builder::CharacterBuilderOptions;
@@ -40,7 +41,7 @@ impl Default for MatchingConfiguration {
 pub struct MultipleChoiceConfiguration {
     pub formats: Vec<String>,
     #[serde(default)]
-    pub counts: zipeek_exercises::local_quiz::SelectionCounts,
+    pub counts: SelectionCounts,
 }
 
 impl Default for MultipleChoiceConfiguration {

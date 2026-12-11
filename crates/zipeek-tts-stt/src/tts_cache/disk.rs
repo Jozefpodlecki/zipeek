@@ -6,7 +6,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use crate::speech::finalize_synthesis_wav;
+use crate::audio_codec::{decode_cache_flac, encode_cache_flac};
 
 use super::config::DiskConfig;
 use zipeek_tts_stt_client::cache_protocol::DiskCacheStatus;
@@ -50,16 +50,6 @@ impl DiskCache {
         Ok(cache)
     }
 
-    pub fn get_readable(&self, stem: &str, digest: &str) -> io::Result<Option<Vec<u8>>> {
-        if let Some(wav) = self.get(stem)? { return Ok(Some(wav)); }
-        // A legacy hash can only be labelled when a real request resolves its identity.
-        let Some(wav) = self.get(digest)? else { return Ok(None); };
-        if let Err(error) = fs::rename(self.path(digest), self.path(stem)) {
-            tracing::debug!(%error, "could not rename legacy TTS entry");
-        }
-        Ok(Some(wav))
-    }
-
     pub fn status(&self) -> io::Result<DiskCacheStatus> {
         let mut entries = 0u32;
         let mut bytes = 0u64;
@@ -98,9 +88,9 @@ impl DiskCache {
             return Ok(None);
         }
         let mut file = OpenOptions::new().read(true).write(true).open(&path)?;
-        let mut wav = Vec::with_capacity(metadata.len() as usize);
-        (&mut file).take(MAX_FILE_BYTES + 1).read_to_end(&mut wav)?;
-        let valid = validate(wav);
+        let mut flac = Vec::with_capacity(metadata.len() as usize);
+        (&mut file).take(MAX_FILE_BYTES + 1).read_to_end(&mut flac)?;
+        let valid = decode_cache_flac(&flac);
         match valid {
             Ok(wav) => {
                 if let Err(error) = file.set_modified(SystemTime::now()) {
@@ -117,12 +107,12 @@ impl DiskCache {
         }
     }
 
-    pub fn insert(&self, key: &str, wav: &[u8]) -> io::Result<()> {
-        let bytes = wav.len() as u64;
+    pub fn insert(&self, key: &str, wav: &[u8], tags: &[(&str, &str)]) -> io::Result<()> {
+        let flac = encode_cache_flac(wav, tags).map_err(io::Error::other)?;
+        let bytes = flac.len() as u64;
         if bytes > self.max_bytes || bytes > MAX_FILE_BYTES {
             return Ok(());
         }
-        validate(wav.to_vec())?;
         let path = self.path(key);
         let temporary = self.directory.join(format!(
             ".tts-{}-{}-{}.part",
@@ -141,7 +131,7 @@ impl DiskCache {
             options.mode(0o600);
         }
         let mut file = options.open(&temporary)?;
-        let written = file.write_all(wav).and_then(|()| file.sync_all());
+        let written = file.write_all(&flac).and_then(|()| file.sync_all());
         drop(file);
         let result = written.and_then(|()| fs::rename(&temporary, &path));
         if result.is_err() {
@@ -154,7 +144,7 @@ impl DiskCache {
     }
 
     fn path(&self, key: &str) -> PathBuf {
-        self.directory.join(format!("{key}.wav"))
+        self.directory.join(format!("{key}.flac"))
     }
 
     fn prune(&self, protected: Option<&Path>) -> io::Result<()> {
@@ -220,8 +210,7 @@ impl DiskCache {
 }
 
 fn is_cache_filename(name: &str) -> bool {
-    let Some(stem) = name.strip_suffix(".wav") else { return false; };
-    if is_digest(stem) { return true; }
+    let Some(stem) = name.strip_suffix(".flac") else { return false; };
     let Some((label, digest)) = stem.rsplit_once('_') else { return false; };
     let Some((prefix, backend)) = label.strip_prefix("tts-").and_then(|label| label.rsplit_once('_')) else { return false; };
     matches!(backend, "qwen" | "espeak") && !prefix.is_empty() && prefix.len() <= 48
@@ -243,19 +232,6 @@ fn remove_if_present(path: &Path) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         result => result,
     }
-}
-
-fn validate(wav: Vec<u8>) -> io::Result<Vec<u8>> {
-    let invalid = || io::Error::new(io::ErrorKind::InvalidData, "invalid cached PCM16 WAV");
-    if wav.len() < 46 || wav.len() as u64 > MAX_FILE_BYTES {
-        return Err(invalid());
-    }
-    let riff_len = u32::from_le_bytes(wav[4..8].try_into().map_err(|_| invalid())?) as usize;
-    let data_len = u32::from_le_bytes(wav[40..44].try_into().map_err(|_| invalid())?) as usize;
-    if riff_len != wav.len() - 8 || data_len != wav.len() - 44 {
-        return Err(invalid());
-    }
-    finalize_synthesis_wav(wav).map_err(|_| invalid())
 }
 
 #[cfg(test)]
@@ -280,22 +256,21 @@ mod tests {
     }
 
     #[test]
-    fn migrates_known_hash_and_clears_only_owned_files() {
+    fn clears_only_owned_flac_files() {
         let directory = directory();
-        let cache = open(&directory, 4096);
-        let digest = "a".repeat(64);
-        let stem = format!("tts-隆重_qwen_{digest}");
+        let cache = open(&directory, 8192);
+        let stem = format!("tts-隆重_qwen_{}", "a".repeat(64));
         let wav = encode_native_tts_waveform(&[0.2, -0.2], 24_000).unwrap();
-        cache.insert(&digest, &wav).unwrap();
-        assert_eq!(cache.get_readable(&stem, &digest).unwrap(), Some(wav));
-        assert!(!cache.path(&digest).exists());
-        assert!(cache.path(&stem).exists());
-        fs::write(directory.join("unrelated.wav"), b"keep").unwrap();
+        cache.insert(&stem, &wav, &[("TEXT", "隆重")]).unwrap();
+        assert_eq!(cache.get(&stem).unwrap(), Some(wav));
+        fs::write(directory.join("unrelated.flac"), b"keep").unwrap();
+        fs::write(directory.join(format!("{stem}.wav")), b"old").unwrap();
         fs::create_dir(directory.join("nested")).unwrap();
         assert_eq!(cache.status().unwrap().entries, 1);
         cache.clear().unwrap();
         assert_eq!(cache.status().unwrap().entries, 0);
-        assert!(directory.join("unrelated.wav").exists());
+        assert!(directory.join("unrelated.flac").exists());
+        assert!(directory.join(format!("{stem}.wav")).exists());
         assert!(directory.join("nested").is_dir());
         fs::remove_dir_all(directory).unwrap();
     }
@@ -303,12 +278,12 @@ mod tests {
     #[test]
     fn persists_across_reopen_and_discards_truncated_entries() {
         let directory = directory();
-        let key = "a".repeat(64);
+        let key = format!("tts-你好_qwen_{}", "a".repeat(64));
         let wav = encode_native_tts_waveform(&[0.2, -0.2], 24_000).unwrap();
-        open(&directory, 1024).insert(&key, &wav).unwrap();
-        let cache = open(&directory, 1024);
-        assert_eq!(cache.get(&key).unwrap(), Some(wav.clone()));
-        fs::write(cache.path(&key), &wav[..wav.len() - 1]).unwrap();
+        open(&directory, 8192).insert(&key, &wav, &[]).unwrap();
+        let cache = open(&directory, 8192);
+        assert_eq!(cache.get(&key).unwrap(), Some(wav));
+        fs::write(cache.path(&key), b"fLaC").unwrap();
         assert_eq!(cache.get(&key).unwrap(), None);
         assert!(!cache.path(&key).exists());
         fs::remove_dir_all(directory).unwrap();
@@ -318,15 +293,16 @@ mod tests {
     fn evicts_old_entries_without_touching_unrelated_files() {
         let directory = directory();
         let wav = encode_native_tts_waveform(&[0.2, -0.2], 24_000).unwrap();
-        let cache = open(&directory, wav.len() as u64);
-        let first = "a".repeat(64);
-        let second = "b".repeat(64);
-        fs::write(directory.join("unrelated.wav"), b"keep").unwrap();
-        cache.insert(&first, &wav).unwrap();
-        cache.insert(&second, &wav).unwrap();
+        let size = encode_cache_flac(&wav, &[]).unwrap().len() as u64;
+        let cache = open(&directory, size);
+        let first = format!("tts-甲_qwen_{}", "a".repeat(64));
+        let second = format!("tts-乙_qwen_{}", "b".repeat(64));
+        fs::write(directory.join("unrelated.flac"), b"keep").unwrap();
+        cache.insert(&first, &wav, &[]).unwrap();
+        cache.insert(&second, &wav, &[]).unwrap();
         assert_eq!(cache.get(&first).unwrap(), None);
         assert_eq!(cache.get(&second).unwrap(), Some(wav));
-        assert_eq!(fs::read(directory.join("unrelated.wav")).unwrap(), b"keep");
+        assert_eq!(fs::read(directory.join("unrelated.flac")).unwrap(), b"keep");
         fs::remove_dir_all(directory).unwrap();
     }
 }

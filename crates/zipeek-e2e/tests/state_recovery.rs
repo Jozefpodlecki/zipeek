@@ -24,50 +24,54 @@ async fn image_endpoint(ctx: &ScenarioContext, value: &str) -> HarnessResult<()>
 async fn profile_keyboard_moves_focus_and_selection(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/profile").await?;
-    let first = driver.query_single("#profile-tab-word-sets").await?;
+    let first = driver.query_single("#profile-section-sets").await?;
     first.send_keys(Key::Left).await?;
     for (key, target) in [
         (None, "backup"),
+        (Some(Key::Right), "sets"),
+        (Some(Key::Right), "learning"),
+        (Some(Key::Right), "drawer"),
+        (Some(Key::End), "backup"),
+        (Some(Key::Home), "sets"),
+    ] {
+        if let Some(key) = key {
+            driver.active_element().await?.send_keys(key).await?;
+        }
+        let id = format!("profile-section-{target}");
+        driver.query_single(format!("#{id}[aria-selected='true'][tabindex='0']")).await?;
+        e2e_ensure_eq!(driver.active_element().await?.attr("id").await?.as_deref(), Some(id.as_str()));
+        e2e_ensure_eq!(driver.find_all_css("#profile-section-list [role='tab'][tabindex='0']").await?.len(), 1);
+        let panel = driver.query_single("#profile-section-panel").await?;
+        e2e_ensure_eq!(panel.attr("aria-labelledby").await?.as_deref(), Some(id.as_str()));
+        e2e_ensure!(panel.is_displayed().await?);
+    }
+    driver.query_single("#profile-tab-word-sets").await?.send_keys(Key::Left).await?;
+    for (key, target) in [
+        (None, "sentence-sets"),
         (Some(Key::Right), "word-sets"),
         (Some(Key::Right), "character-sets"),
-        (Some(Key::Right), "sentence-sets"),
-        (Some(Key::Right), "excluded-words"),
-        (Some(Key::End), "backup"),
+        (Some(Key::End), "sentence-sets"),
         (Some(Key::Home), "word-sets"),
+        (Some(Key::Right), "character-sets"),
     ] {
         if let Some(key) = key {
             driver.active_element().await?.send_keys(key).await?;
         }
         let id = format!("profile-tab-{target}");
-        driver
-            .query_single(format!("#{id}[aria-selected='true'][tabindex='0']"))
-            .await?;
-        e2e_ensure_eq!(
-            driver.active_element().await?.attr("id").await?.as_deref(),
-            Some(id.as_str()),
-            "Keyboard activation must move focus to {target}"
-        );
-        e2e_ensure_eq!(
-            driver
-                .find_all_css("[data-component='profile-page'] [role='tab'][tabindex='0']")
-                .await?
-                .len(),
-            1
-        );
-        e2e_ensure_eq!(
-            driver
-                .find_all_css("[data-component='profile-page'] [role='tab'][aria-selected='true']")
-                .await?
-                .len(),
-            1
-        );
+        driver.query_single(format!("#{id}[aria-selected='true'][tabindex='0']")).await?;
+        e2e_ensure_eq!(driver.active_element().await?.attr("id").await?.as_deref(), Some(id.as_str()));
+        e2e_ensure_eq!(driver.find_all_css("#profile-tab-list [role='tab'][tabindex='0']").await?.len(), 1);
         let panel = driver.query_single("#profile-tab-panel").await?;
-        e2e_ensure_eq!(
-            panel.attr("aria-labelledby").await?.as_deref(),
-            Some(id.as_str())
-        );
-        e2e_ensure!(panel.is_displayed().await?);
+        e2e_ensure_eq!(panel.attr("aria-labelledby").await?.as_deref(), Some(id.as_str()));
     }
+    driver.click("#profile-section-learning").await?;
+    driver.click("#profile-tab-excluded-words").await?;
+    driver.click("#profile-section-sets").await?;
+    driver.query_single("#profile-tab-character-sets[aria-selected='true']").await?;
+    driver.click("#profile-section-learning").await?;
+    driver.query_single("#profile-tab-excluded-words[aria-selected='true']").await?;
+    driver.click("#profile-section-backup").await?;
+    e2e_ensure!(driver.find_all_css("#profile-tab-list").await?.is_empty());
     ctx.checkpoint("profile-keyboard-wrap-home-end").await
 }
 

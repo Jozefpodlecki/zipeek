@@ -81,21 +81,14 @@ impl WordSetsController {
             };
             let mut next = existing.clone();
             let membership = matches!(&command, WordSetsCommand::SetMembership { .. });
+            let created = matches!(&command, WordSetsCommand::Create(_));
             let mutation = match command {
                 WordSetsCommand::Create(name) => word_sets::create(&mut next, &name)
                     .map(|_| ("Word Set created".to_owned(), false, None)),
-                WordSetsCommand::Rename(name) => state
-                    .target
-                    .as_ref()
-                    .ok_or_else(|| "Choose a personal Word Set".to_owned())
-                    .and_then(|id| word_sets::rename(&mut next, id, &name))
+                WordSetsCommand::Rename { set, name } => word_sets::rename(&mut next, &set, &name)
                     .map(|_| ("Word Set renamed".to_owned(), false, None)),
-                WordSetsCommand::Delete => state
-                    .target
-                    .as_ref()
-                    .ok_or_else(|| "Choose a personal Word Set".to_owned())
-                    .and_then(|id| word_sets::delete(&mut next, id))
-                    .map(|_| ("Word Set deleted".to_owned(), true, None)),
+                WordSetsCommand::Delete { set } => word_sets::delete(&mut next, &set)
+                    .map(|_| ("Word Set deleted".to_owned(), state.target.as_ref() == Some(&set), None)),
                 WordSetsCommand::SetMembership { set, word, included } => {
                     word_sets::set_membership(&mut next, &set, word, included).map(|()| {
                         let message = if included { "Word added to set" } else { "Word removed from set" };
@@ -139,7 +132,7 @@ impl WordSetsController {
                 }
                 match result.map(|()| (message, invalidate, changed_id)) {
                     Ok((message, invalidate, changed_id)) => {
-                        if membership { notifications.success(message.clone()); }
+                        if membership || created { notifications.success(message.clone()); }
                         if invalidate {
                             let _ = storage.set_active_dictionary_set(None);
                             if let Some(browse) = &browse {
@@ -157,7 +150,14 @@ impl WordSetsController {
                                     );
                                 }
                             }
+                            let new_target = created.then(|| next.last().map(|set| set.id.clone())).flatten();
                             state.dispatch(WordSetsAction::Committed(next, message.clone()));
+                            if let Some(id) = new_target {
+                                match storage.set_active_dictionary_set(Some(&id)) {
+                                    Ok(()) => state.dispatch(WordSetsAction::Select(Some(id))),
+                                    Err(error) => state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error))),
+                                }
+                            }
                         }
                     }
                     Err(error) => {

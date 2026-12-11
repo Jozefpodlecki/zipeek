@@ -1,3 +1,4 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_ui::typography::Typography;
 use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
@@ -5,26 +6,25 @@ use super::widgets::{
 };
 use zipeek_exercises::listening_choice::ListeningChoiceOptions;
 use zipeek_exercises::listening_choice::ListeningHintVisibility;
-use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ListeningSettingsProps {
     pub options: ListeningChoiceOptions,
-    pub on_action: Callback<PracticeSetupAction>,
+    pub on_action: Callback<ExerciseOptionEdit>,
 }
 
 #[function_component(ListeningSettings)]
 pub fn listening_settings(props: &ListeningSettingsProps) -> Html {
     let on_pinyin = props
         .on_action
-        .reform(PracticeSetupAction::SetListeningPinyin);
+        .reform(ExerciseOptionEdit::SetListeningPinyin);
     let on_meaning = props
         .on_action
-        .reform(PracticeSetupAction::SetListeningMeaning);
+        .reform(ExerciseOptionEdit::SetListeningMeaning);
     let on_autoplay = props
         .on_action
-        .reform(PracticeSetupAction::SetListeningAutoplay);
+        .reform(ExerciseOptionEdit::SetListeningAutoplay);
     html! {
         <ConfigPanel marker={PanelMarker::Listening}>
             <p class={Typography::BodyMuted.class()}>{"Choose when to reveal learning aids. Hints apply to every answer choice."}</p>

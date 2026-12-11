@@ -1,13 +1,14 @@
-use zipeek_application::practice::GenerationTrace;
 use crate::courses::MaterialRepository;
 use crate::dictionary::complete_pinyin;
+use crate::platform::ai::ai_failure_message;
 use crate::practice::PracticeRepository;
-use zipeek_application::practice::GrammarSelection;
 use std::iter::once;
 use zipeek_ai_protocol::prompts::sentence_transformation::{
     TransformationDraft, messages as transformation_messages,
 };
 use zipeek_ai_protocol::structured_schema::sentence_transformation;
+use zipeek_application::practice::GenerationTrace;
+use zipeek_application::practice::GrammarSelection;
 use zipeek_exercises::sentence_transformation::answer as transformation_answer;
 
 use super::super::GeneratedInstance;
@@ -63,7 +64,8 @@ pub async fn generate(
             sentence_transformation(),
             2048,
         )
-        .await?;
+        .await
+        .map_err(ai_failure_message)?;
     trace.received(&raw);
     if raw.len() > 262_144 {
         return Err("AI transformation exceeds the allowed response size".to_owned());

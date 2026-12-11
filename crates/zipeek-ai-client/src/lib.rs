@@ -23,7 +23,7 @@ pub use text_outcome::TextCompletionOutcome;
 mod tools;
 
 pub use client::{AiClient, CompletionOptions, discover_models};
-pub use error::{AiClientError, AiFailureClass};
+pub use error::{AiClientError, AiFailure, AiFailureClass};
 pub use message::{ChatMessage, ChatRole};
 pub use prompts::{
     TranslationDirection, connectivity_messages, translation_messages, validate_source,

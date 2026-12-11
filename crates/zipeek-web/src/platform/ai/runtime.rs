@@ -1,5 +1,5 @@
 use zipeek_browser::ai_configuration::{AiConfigurationStore, ExternalAiEndpoint};
-use zipeek_services::ServiceError;
+use zipeek_ai_protocol::failure::AiFailure;
 
 use web_sys::Storage;
 use zipeek_services::ai::AiService;
@@ -28,7 +28,7 @@ impl AiRuntime {
         self.capability.enabled()
     }
 
-    pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, ServiceError> {
+    pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, AiFailure> {
         self.capability.models(endpoint, key).await
     }
 

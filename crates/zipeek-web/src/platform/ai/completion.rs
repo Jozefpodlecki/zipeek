@@ -1,4 +1,6 @@
+use serde_json::Value;
 use zipeek_ai_protocol::evaluation_json_schema;
+use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 use zipeek_ai_protocol::sentence_pair_json_schema;
 
 use super::{AiRuntime, TranslationTask, native_ai};
@@ -9,11 +11,14 @@ impl AiRuntime {
         &self,
         endpoint: &str,
         model: &str,
-        messages: Vec<serde_json::Value>,
+        messages: Vec<Value>,
         task: TranslationTask,
-    ) -> Result<String, String> {
+    ) -> Result<String, AiFailure> {
         if model.trim().is_empty() || messages.is_empty() {
-            return Err("Sentence translation requires a selected AI model and messages".into());
+            return Err(AiFailure::new(
+                AiFailureClass::Permanent,
+                "Sentence translation requires a selected AI model and messages",
+            ));
         }
         if model == "local-gguf" {
             self.complete_realtime_translation(endpoint, messages, task)
@@ -28,13 +33,15 @@ impl AiRuntime {
         endpoint: &str,
         model: &str,
         messages: Vec<M>,
-    ) -> Result<String, String> {
+    ) -> Result<String, AiFailure> {
         if self.capability.enabled() {
             let values = messages
                 .into_iter()
                 .map(serde_json::to_value)
                 .collect::<Result<Vec<_>, _>>()
-                .map_err(|_| "Invalid native AI messages".to_owned())?;
+                .map_err(|_| {
+                    AiFailure::new(AiFailureClass::Permanent, "Invalid native AI messages")
+                })?;
             return native_ai::complete(
                 &self.capability,
                 endpoint,
@@ -46,24 +53,30 @@ impl AiRuntime {
             )
             .await;
         }
-        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.failure())?;
         client
             .complete(messages, &self.key_for_endpoint(endpoint))
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.failure())
     }
 
     pub async fn complete(
         &self,
         endpoint: &str,
         model: &str,
-        messages: Vec<serde_json::Value>,
-    ) -> Result<String, String> {
+        messages: Vec<Value>,
+    ) -> Result<String, AiFailure> {
         if model.trim().is_empty() {
-            return Err("Choose an AI model in Settings before generating exercises".to_owned());
+            return Err(AiFailure::new(
+                AiFailureClass::Permanent,
+                "Choose an AI model in Settings before generating exercises",
+            ));
         }
         if messages.is_empty() {
-            return Err("AI generation requires a request".to_owned());
+            return Err(AiFailure::new(
+                AiFailureClass::Permanent,
+                "AI generation requires a request",
+            ));
         }
         self.native_or_web_complete(endpoint, model, messages).await
     }
@@ -72,13 +85,16 @@ impl AiRuntime {
         &self,
         endpoint: &str,
         model: &str,
-        messages: Vec<serde_json::Value>,
+        messages: Vec<Value>,
         name: &str,
-        schema_value: serde_json::Value,
+        schema_value: Value,
         max_output_tokens: u32,
-    ) -> Result<String, String> {
+    ) -> Result<String, AiFailure> {
         if model.trim().is_empty() || messages.is_empty() {
-            return Err("AI generation requires a selected model and messages".to_owned());
+            return Err(AiFailure::new(
+                AiFailureClass::Permanent,
+                "AI generation requires a selected model and messages",
+            ));
         }
         let schema = ResponseFormat::strict_schema(name, schema_value);
         let result = if self.capability.enabled() {
@@ -93,7 +109,7 @@ impl AiRuntime {
             )
             .await
         } else {
-            let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+            let client = AiClient::new(endpoint, model).map_err(|error| error.failure())?;
             client
                 .complete_with_budget(
                     messages.clone(),
@@ -103,10 +119,10 @@ impl AiRuntime {
                     |_| {},
                 )
                 .await
-                .map_err(|error| error.to_string())
+                .map_err(|error| error.failure())
         };
         match result {
-            Err(error) if structured_request_rejected(&error) => {
+            Err(error) if error.structured_request_rejected() => {
                 self.native_or_web_complete(endpoint, model, messages).await
             }
             other => other,
@@ -117,8 +133,8 @@ impl AiRuntime {
         &self,
         endpoint: &str,
         model: &str,
-        messages: Vec<serde_json::Value>,
-    ) -> Result<String, String> {
+        messages: Vec<Value>,
+    ) -> Result<String, AiFailure> {
         if self.capability.enabled() {
             return native_ai::complete(
                 &self.capability,
@@ -131,7 +147,7 @@ impl AiRuntime {
             )
             .await;
         }
-        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.failure())?;
         client
             .complete_with_budget(
                 messages,
@@ -141,16 +157,16 @@ impl AiRuntime {
                 |_| {},
             )
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.failure())
     }
 
     pub async fn complete_with_updates<F>(
         &self,
         endpoint: &str,
         model: &str,
-        messages: Vec<serde_json::Value>,
+        messages: Vec<Value>,
         on_update: F,
-    ) -> Result<String, String>
+    ) -> Result<String, AiFailure>
     where
         F: FnMut(StreamUpdate),
     {
@@ -162,21 +178,21 @@ impl AiRuntime {
             on_update(StreamUpdate::Content(text.clone()));
             return Ok(text);
         }
-        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.failure())?;
         client
             .complete_with_updates(messages, &self.api_key_for_request(), on_update)
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.failure())
     }
 
     pub async fn complete_translation_with_updates<F>(
         &self,
         endpoint: &str,
         model: &str,
-        messages: Vec<serde_json::Value>,
+        messages: Vec<Value>,
         evaluation: bool,
         mut on_update: F,
-    ) -> Result<String, String>
+    ) -> Result<String, AiFailure>
     where
         F: FnMut(StreamUpdate),
     {
@@ -202,7 +218,7 @@ impl AiRuntime {
                 text
             })
         } else {
-            let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+            let client = AiClient::new(endpoint, model).map_err(|error| error.failure())?;
             client
                 .complete_with_budget(
                     messages.clone(),
@@ -212,10 +228,10 @@ impl AiRuntime {
                     |update| on_update(update),
                 )
                 .await
-                .map_err(|error| error.to_string())
+                .map_err(|error| error.failure())
         };
         match result {
-            Err(error) if structured_request_rejected(&error) => {
+            Err(error) if error.structured_request_rejected() => {
                 self.complete_with_updates(endpoint, model, messages, |update| on_update(update))
                     .await
             }
@@ -227,9 +243,9 @@ impl AiRuntime {
         &self,
         endpoint: &str,
         model: &str,
-        messages: Vec<serde_json::Value>,
+        messages: Vec<Value>,
         on_delta: F,
-    ) -> Result<String, String>
+    ) -> Result<String, AiFailure>
     where
         F: FnMut(&str),
     {
@@ -241,14 +257,10 @@ impl AiRuntime {
             on_delta(&text);
             return Ok(text);
         }
-        let client = AiClient::new(endpoint, model).map_err(|error| error.to_string())?;
+        let client = AiClient::new(endpoint, model).map_err(|error| error.failure())?;
         client
             .complete_streaming(messages, &self.api_key_for_request(), on_delta)
             .await
-            .map_err(|error| error.to_string())
+            .map_err(|error| error.failure())
     }
-}
-
-pub fn structured_request_rejected(error: &str) -> bool {
-    error.contains("HTTP 400") || error.contains("HTTP 422")
 }

@@ -1,3 +1,4 @@
+use crate::platform::ai::ai_failure_message;
 use zipeek_ai_protocol::saved_sentence_exercises::{
     TransformationPreparation, TransformationRequest, parse_transformation,
     transformation_json_schema, transformation_messages,
@@ -47,7 +48,8 @@ pub async fn transformation(
                 transformation_json_schema(),
                 2048,
             )
-            .await?;
+            .await
+            .map_err(ai_failure_message)?;
         trace.received(&raw);
         match parse_transformation(&raw, request)
             .map_err(|error| format!("Invalid saved transformation: {error:?}"))?

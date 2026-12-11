@@ -3,6 +3,7 @@ mod audio_notice;
 mod images;
 mod matching;
 mod multiple_choice;
+mod playback;
 mod round;
 mod session;
 mod state;

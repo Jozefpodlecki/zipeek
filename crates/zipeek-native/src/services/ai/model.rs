@@ -46,7 +46,7 @@ mod tests {
         let value = serde_json::to_value(request).unwrap();
         assert!(value.get("response_format").is_none());
         assert!(value.get("max_completion_tokens").is_none());
-        assert_eq!(value["temperature"], 0.2);
+        assert!((value["temperature"].as_f64().unwrap() - 0.2).abs() < 1e-7);
         assert_eq!(value["stream"], false);
     }
 }

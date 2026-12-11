@@ -256,8 +256,9 @@ pub async fn word_set_rename_switch_and_delete(ctx: ScenarioContext) -> HarnessR
         .await?;
 
     for name in ["E2E first", "E2E second"] {
+        driver.query_single("[data-open-create-word-set]").await?.click().await?;
         driver
-            .find_css("[data-new-word-set]")
+            .query_single("[data-new-word-set]")
             .await?
             .send_keys(name)
             .await?;
@@ -279,15 +280,13 @@ pub async fn word_set_rename_switch_and_delete(ctx: ScenarioContext) -> HarnessR
         .click()
         .await?;
     driver
-        .find_css("[data-word-set-rename-tools] summary")
+        .find_css("[data-open-rename-word-set]")
         .await?
         .click()
         .await?;
-    driver
-        .find_css("[data-rename-word-set]")
-        .await?
-        .send_keys("E2E renamed")
-        .await?;
+    let rename = driver.query_single("[data-rename-word-set]").await?;
+    rename.clear().await?;
+    rename.send_keys("E2E renamed").await?;
     driver
         .find_css("[data-confirm-rename-word-set]")
         .await?
@@ -302,7 +301,8 @@ pub async fn word_set_rename_switch_and_delete(ctx: ScenarioContext) -> HarnessR
         .click()
         .await?;
     driver.click(selectors::word_sets::DELETE).await?;
-    driver.click(selectors::word_sets::DELETE).await?;
+    driver.query_single("[data-confirm-action=delete-word-set]").await?.click().await?;
+    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
     let sets = zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?;
     zipeek_e2e::e2e_ensure!(sets.iter().any(|set| set["name"] == "E2E renamed"));
     zipeek_e2e::e2e_ensure!(!sets.iter().any(|set| set["name"] == "E2E second"));
@@ -316,8 +316,9 @@ pub async fn word_set_rename_switch_and_delete(ctx: ScenarioContext) -> HarnessR
 pub async fn browse_filter_listen_and_save_word(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
+    driver.query_single("[data-open-create-word-set]").await?.click().await?;
     driver
-        .find_css("[data-new-word-set]")
+        .query_single("[data-new-word-set]")
         .await?
         .send_keys("E2E browsing vocabulary")
         .await?;

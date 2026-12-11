@@ -12,7 +12,7 @@ default = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "dat
 database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
 refinement = ["database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
 sidecars = ["downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap"]
-ai = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio"]
+ai = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-ai-protocol"]
 speech = ["dep:serde", "dep:thiserror", "dep:tokio"]
 image = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-image-server"]
 multiplayer = ["dep:serde", "dep:serde_json", "dep:tokio", "dep:iroh", "dep:mdns-sd", "dep:rand"]
@@ -34,6 +34,7 @@ rand = { version = "0.10.3", optional = true }
 
 zipeek-db = { path = "../zipeek-db", features = ["native"], optional = true }
 zipeek-ai-client = { path = "../zipeek-ai-client", optional = true }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol", optional = true }
 zipeek-ai-tools = { path = "../zipeek-ai-tools", optional = true }
 zipeek-lexical-sources = { path = "../zipeek-lexical-sources", optional = true }
 

@@ -1,3 +1,4 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker,
     RadioMarker, SwitchMarker,
@@ -8,12 +9,11 @@ use zipeek_exercises::answer_policy::AnswerPolicy;
 use zipeek_exercises::typed_vocabulary::TypeExerciseOptions;
 use zipeek_exercises::typed_vocabulary::TypePromptKind;
 use zipeek_exercises::typed_vocabulary::TypedAnswerKind;
-use crate::practice::state::setup_flow::PracticeSetupAction;
 
 #[derive(Properties, PartialEq)]
 pub struct TypeSettingsProps {
     pub options: TypeExerciseOptions,
-    pub on_action: Callback<PracticeSetupAction>,
+    pub on_action: Callback<ExerciseOptionEdit>,
 }
 
 #[function_component(TypeSettings)]
@@ -21,13 +21,13 @@ pub fn type_settings(props: &TypeSettingsProps) -> Html {
     let on_retry = {
         let on_action = props.on_action.clone();
         Callback::from(move |value: bool| {
-            on_action.emit(PracticeSetupAction::SetTypeExerciseRetry(value))
+            on_action.emit(ExerciseOptionEdit::SetTypeExerciseRetry(value))
         })
     };
     let on_hint = {
         let on_action = props.on_action.clone();
         Callback::from(move |value: bool| {
-            on_action.emit(PracticeSetupAction::SetTypeExerciseHint(value))
+            on_action.emit(ExerciseOptionEdit::SetTypeExerciseHint(value))
         })
     };
     let answer_kinds = [
@@ -47,7 +47,7 @@ pub fn type_settings(props: &TypeSettingsProps) -> Html {
                 <legend class="font-semibold">{"Required answer"}</legend>
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>{for answer_kinds.into_iter().map(|kind| {
                     let on_action = props.on_action.clone();
-                    let on_select = Callback::from(move |_| on_action.emit(PracticeSetupAction::SetTypeAnswerKind(kind)));
+                    let on_select = Callback::from(move |_| on_action.emit(ExerciseOptionEdit::SetTypeAnswerKind(kind)));
                     html! {
                         <ConfigRadio
                             key={kind.id()}
@@ -64,7 +64,7 @@ pub fn type_settings(props: &TypeSettingsProps) -> Html {
                 <legend class="font-semibold">{"Question cue"}</legend>
                 <ConfigOptionGroup layout={ConfigLayout::Segments}>{for prompt_kinds.into_iter().filter(|kind| (TypeExerciseOptions { prompt_kind: *kind, ..props.options }).valid()).map(|kind| {
                     let on_action = props.on_action.clone();
-                    let on_select = Callback::from(move |_| on_action.emit(PracticeSetupAction::SetTypePromptKind(kind)));
+                    let on_select = Callback::from(move |_| on_action.emit(ExerciseOptionEdit::SetTypePromptKind(kind)));
                     html! {
                         <ConfigRadio
                             key={kind.id()}

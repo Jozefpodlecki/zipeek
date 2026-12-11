@@ -126,7 +126,7 @@ impl TtsCache {
             let wav = {
                 let disk = lock(&cache.disk);
                 disk.as_ref()
-                    .map(|disk| disk.get_readable(&stem, &key))
+                    .map(|disk| disk.get(&stem))
                     .transpose()?
                     .flatten()
             };
@@ -181,14 +181,14 @@ impl TtsCache {
             return;
         }
         let cache = Arc::clone(self);
-        let key = key.filename_stem().to_owned();
+        let key = key.clone();
         let wav = wav.to_vec();
         let lease = request.clone();
         match tokio::task::spawn_blocking(move || {
             let _lease = lease;
             let disk = lock(&cache.disk);
             if let Some(disk) = disk.as_ref() {
-                disk.insert(&key, &wav)?;
+                disk.insert(key.filename_stem(), &wav, &key.metadata())?;
             }
             Ok::<(), io::Error>(())
         })

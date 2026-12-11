@@ -1,38 +1,64 @@
-use crate::shared::{request_lifecycle::use_request_scope, ui::ConfirmationDialog};
+use crate::platform::{browser::use_browser_navigator, service_management::{use_monitored_service, ServiceAvailability, ServiceOperation}};
+use crate::shared::{notifications::use_notification_service, request_lifecycle::use_request_scope, ui::ConfirmationDialog};
 use crate::speech::use_speech_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_browser::local_speech::{CacheAction, CacheStatus};
-use zipeek_ui::{attributes::DataAttributes, button::{Button, ButtonVariant}, feedback::LoadingState, typography::Typography};
+use yew_icons::{Icon, IconData};
+use zipeek_browser::{clipboard::copy_hanzi, local_speech::{self, CacheAction, CacheFailure, CacheStatus}};
+use zipeek_ui::{attributes::DataAttributes, button::{ButtonVariant, IconButton}, feedback::LoadingState, progress::{LinearProgress, ScaledProgressFill}, typography::Typography};
 
 #[derive(Clone, PartialEq, Eq)]
 enum CacheView {
     Unchecked,
     Working(CacheAction),
-    Complete { action: CacheAction, status: CacheStatus },
-    Failed(String),
+    Ready(CacheStatus),
+    Failed(CacheFailure),
 }
 
 fn mib(bytes: u64) -> String { format!("{:.2} MiB", bytes as f64 / 1_048_576.0) }
 
+fn failure_message(failure: CacheFailure) -> &'static str {
+    match failure {
+        CacheFailure::Disabled => "Local speech is unavailable in this environment.",
+        CacheFailure::Unavailable => "Speech service is unavailable. Check the service and refresh.",
+        CacheFailure::Busy => "Speech generation or cache maintenance is in progress.",
+        CacheFailure::Unsupported => "Speech service update required.",
+        CacheFailure::Failed => "Cache operation failed. Refresh to check the current cache.",
+    }
+}
+
 #[function_component(SpeechCache)]
 pub fn speech_cache() -> Html {
     let speech = use_speech_service();
+    let allowed = local_speech::allowed();
+    let service = use_monitored_service("speech", allowed);
     let requests = use_request_scope();
+    let notifications = use_notification_service();
+    let navigator = use_browser_navigator();
+    let clipboard = navigator.clipboard();
     let view = use_state(|| CacheView::Unchecked);
     let confirm = use_state(|| false);
     let run = {
         let view = view.clone();
+        let notifications = notifications.clone();
         Callback::from(move |action: CacheAction| {
             let Some(ticket) = requests.try_begin() else { return; };
             view.set(CacheView::Working(action));
             let speech = speech.clone();
             let view = view.clone();
+            let notifications = notifications.clone();
             spawn_local(async move {
                 let result = speech.maintain_tts_cache(action).await;
                 if ticket.complete() {
                     view.set(match result {
-                        Ok(status) => CacheView::Complete { action, status },
+                        Ok(status) => {
+                            match action {
+                                CacheAction::Status => {},
+                                CacheAction::ClearMemory => notifications.success("Memory cache cleared"),
+                                CacheAction::ClearAll => notifications.success("Generated audio cleared"),
+                            };
+                            CacheView::Ready(status)
+                        },
                         Err(error) => CacheView::Failed(error),
                     });
                 }
@@ -41,47 +67,98 @@ pub fn speech_cache() -> Html {
     };
     {
         let run = run.clone();
-        use_effect_with((), move |_| { run.emit(CacheAction::Status); });
+        let confirm = confirm.clone();
+        use_effect_with(service.availability.clone(), move |availability| {
+            if *availability == ServiceAvailability::Available {
+                run.emit(CacheAction::Status);
+            } else {
+                confirm.set(false);
+                if let ServiceAvailability::Failed(detail) = availability {
+                    web_sys::console::warn_1(&wasm_bindgen::JsValue::from_str(detail));
+                }
+            }
+        });
     }
     let busy = matches!(&*view, CacheView::Working(_));
-    let ready = matches!(&*view, CacheView::Complete { .. });
-    let disk_ready = matches!(&*view, CacheView::Complete { status, .. } if status.disk.is_some());
-    let refresh = { let run = run.clone(); Callback::from(move |_| run.emit(CacheAction::Status)) };
+    let checking = matches!(service.availability, ServiceAvailability::NotChecked | ServiceAvailability::Checking);
+    let available = allowed && service.availability == ServiceAvailability::Available && !service.busy;
+    let refresh = {
+        let refresh = service.refresh.clone();
+        let view = view.clone();
+        Callback::from(move |_| { view.set(CacheView::Unchecked); refresh.emit(()); })
+    };
     let clear_memory = { let run = run.clone(); Callback::from(move |_| run.emit(CacheAction::ClearMemory)) };
     let open = { let confirm = confirm.clone(); Callback::from(move |_| confirm.set(true)) };
     let cancel = { let confirm = confirm.clone(); Callback::from(move |()| confirm.set(false)) };
-    let clear_all = { let confirm = confirm.clone(); Callback::from(move |()| { confirm.set(false); run.emit(CacheAction::ClearAll); }) };
+    let clear_all = { let confirm = confirm.clone(); Callback::from(move |()| { confirm.set(false); if available { run.emit(CacheAction::ClearAll); } }) };
     html! {
         <div class="space-y-3" data-speech-cache="">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
                 <h3 class={Typography::Heading.class()}>{"Generated audio"}</h3>
-                <Button variant={ButtonVariant::CompactSecondary} disabled={busy} on_click={refresh} data={DataAttributes::default().with("data-speech-cache-refresh", "")}>{"Refresh"}</Button>
+                <IconButton variant={ButtonVariant::CompactIconOutline} label="Refresh cache" title="Refresh cache" icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" disabled={!allowed || busy || checking || service.busy} on_click={refresh} data={DataAttributes::default().with("data-speech-cache-refresh", "")}/>
             </div>
-            <p class="text-sm text-muted">{"Local TTS memory and generated WAV files. Recorded Mandarin assets, models and your microphone recordings are not affected."}</p>
-            <div aria-live="polite" class="space-y-2 rounded-lg border border-line p-3 text-sm">
-                {match &*view {
-                    CacheView::Unchecked => html! { <p>{"Not checked"}</p> },
-                    CacheView::Working(action) => html! { <LoadingState label={if *action == CacheAction::Status { "Checking speech cache" } else { "Clearing speech cache" }} inline={true}/> },
-                    CacheView::Failed(error) => html! { <p role="alert">{error}</p> },
-                    CacheView::Complete { action, status } => html! {
-                        <>
-                            <div class="flex flex-wrap justify-between gap-2"><span>{"Memory"}</span><span>{format!("{} entries · {}", status.memory_entries, mib(status.memory_bytes))}</span></div>
-                            if let Some(disk) = &status.disk {
-                                <div class="flex flex-wrap justify-between gap-2"><span>{"Disk"}</span><span>{format!("{} files · {} / {}", disk.entries, mib(disk.bytes), mib(disk.max_bytes))}</span></div>
-                                <p class="break-all text-muted select-all">{disk.directory.clone()}</p>
-                            } else { <p class="text-muted">{"Persistent cache is disabled or unavailable. Existing disk files are not accessible to this service."}</p> }
-                            if *action != CacheAction::Status { <p>{if *action == CacheAction::ClearMemory {"Memory cache cleared."} else {"Generated audio cache cleared."}}</p> }
-                        </>
-                    },
-                }}
+            <div aria-live="polite" class="text-sm">
+                if !allowed {
+                    <p class="text-muted" role="status" data-speech-cache-disabled="">{failure_message(CacheFailure::Disabled)}</p>
+                } else if service.operation == Some(ServiceOperation::Starting) || service.status.as_ref().is_some_and(|status| status.phase == "starting") {
+                    <LoadingState label="Starting speech service" inline={true}/>
+                } else if service.operation == Some(ServiceOperation::Stopping) || service.status.as_ref().is_some_and(|status| status.phase == "stopping") {
+                    <LoadingState label="Stopping speech service" inline={true}/>
+                } else if checking {
+                    <LoadingState label="Checking speech service" inline={true}/>
+                } else if !available {
+                    <div class="flex flex-col items-center gap-2 py-6 text-center" role="status" data-speech-cache-offline="">
+                        <Icon data={IconData::LUCIDE_SERVER_OFF} width="28px" height="28px" class="text-muted"/>
+                        <p class="font-semibold">{if service.status.as_ref().is_some_and(|status| status.phase == "stopped") {"Speech service is not running"} else if matches!(&service.availability, ServiceAvailability::Failed(_)) {"Unable to check speech service"} else {"Speech service is unavailable"}}</p>
+                        <p class="text-muted">{if service.managed {"Check the speech service in Settings → Services."} else {"Start the local speech service and refresh."}}</p>
+                    </div>
+                } else {
+                    {match &*view {
+                        CacheView::Unchecked => html! { <LoadingState label="Checking cache" inline={true}/> },
+                        CacheView::Working(action) => html! { <LoadingState label={if *action == CacheAction::Status { "Checking cache" } else { "Clearing cache" }} inline={true}/> },
+                        CacheView::Failed(failure) => html! { <p role="status" data-speech-cache-failure="">{failure_message(*failure)}</p> },
+                        CacheView::Ready(status) => html! {
+                            <div class="space-y-2 rounded-lg border border-line p-3" data-speech-cache-ready="">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <Icon data={IconData::LUCIDE_CPU} width="18px" height="18px" class="text-muted"/>
+                                    <span class="flex-1 font-medium">{"Memory"}</span>
+                                    <span class="text-muted">{format!("{} entries · {}", status.memory_entries, mib(status.memory_bytes))}</span>
+                                    <IconButton variant={ButtonVariant::CompactIconOutline} label="Clear memory cache" title="Clear memory cache" icon={IconData::LUCIDE_ERASER} width="18px" height="18px" disabled={status.memory_entries == 0} on_click={clear_memory} data={DataAttributes::default().with("data-speech-cache-clear-memory", "")}/>
+                                </div>
+                                <div class="border-t border-line pt-2">
+                                    if let Some(disk) = &status.disk {
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <Icon data={IconData::LUCIDE_HARD_DRIVE} width="18px" height="18px" class="text-muted"/>
+                                            <span class="flex-1 font-medium">{"Disk"}</span>
+                                            <span class="text-muted">{format!("{} files · {} / {}", disk.entries, mib(disk.bytes), mib(disk.max_bytes))}</span>
+                                            <IconButton variant={ButtonVariant::CompactIconOutline} label="Copy cache folder path" title="Copy cache folder path" icon={IconData::LUCIDE_COPY} width="18px" height="18px" on_click={{
+                                                let path = disk.directory.clone();
+                                                let clipboard = clipboard.clone();
+                                                let notifications = notifications.clone();
+                                                Callback::from(move |_| {
+                                                    let path = path.clone(); let clipboard = clipboard.clone(); let notifications = notifications.clone();
+                                                    spawn_local(async move {
+                                                        match copy_hanzi(&clipboard, &path).await {
+                                                            Ok(()) => notifications.success("Cache path copied"),
+                                                            Err(_) => notifications.error("Could not copy cache path"),
+                                                        };
+                                                    });
+                                                })
+                                            }}/>
+                                            <IconButton variant={ButtonVariant::CompactIconOutline} label="Clear all generated audio" title="Clear all generated audio" icon={IconData::LUCIDE_TRASH_2} width="18px" height="18px" on_click={open} data={DataAttributes::default().with("data-speech-cache-clear-all", "")}/>
+                                        </div>
+                                        <LinearProgress class="mt-2 h-1.5 overflow-hidden rounded-full bg-raised" label="Disk cache usage" value={disk.bytes.min(disk.max_bytes).to_string()} maximum={disk.max_bytes.to_string()}>
+                                            <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent" fraction={(disk.bytes as f64 / disk.max_bytes as f64).clamp(0.0, 1.0)}/>
+                                        </LinearProgress>
+                                    } else { <p class="text-muted">{"Disk cache unavailable."}</p> }
+                                </div>
+                            </div>
+                        },
+                    }}
+                }
             </div>
-            <div class="flex flex-wrap gap-2">
-                <Button variant={ButtonVariant::CompactSecondary} disabled={!ready || busy} on_click={clear_memory} data={DataAttributes::default().with("data-speech-cache-clear-memory", "")}>{"Clear memory"}</Button>
-                <Button variant={ButtonVariant::CompactOutline} disabled={!disk_ready || busy} on_click={open} data={DataAttributes::default().with("data-speech-cache-clear-all", "")}>{"Clear all generated audio"}</Button>
-            </div>
-            <p class="text-sm text-muted">{"New WAV filenames expose a short input text prefix, backend and full cache hash. Keep this folder private. Existing hash-only files are renamed when their input is known on a disk hit. Prepared audio already held by an exercise is not replaced."}</p>
-            if *confirm {
-                <ConfirmationDialog title="Clear generated audio?" description="Delete all generated TTS cache files and clear service memory? Future requests will synthesize the audio again. Recorded assets and learner recordings are kept. This cannot be undone." confirm_label="Clear all" on_cancel={cancel} on_confirm={clear_all} busy={busy} confirm_test_id={Some(AttrValue::from("speech-cache-clear-all"))}/>
+            if *confirm && available {
+                <ConfirmationDialog title="Clear generated audio?" description="Delete generated FLAC files and clear memory? Future requests regenerate audio. Recorded assets, models and microphone recordings are kept. This cannot be undone." confirm_label="Clear all" on_cancel={cancel} on_confirm={clear_all} busy={busy} confirm_test_id={Some(AttrValue::from("speech-cache-clear-all"))}/>
             }
         </div>
     }

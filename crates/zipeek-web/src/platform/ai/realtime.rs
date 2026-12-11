@@ -1,5 +1,7 @@
+use serde_json::Value;
 use std::{cell::RefCell, rc::Rc};
 use uuid::Uuid;
+use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
 use futures::{
     channel::oneshot,
@@ -42,14 +44,19 @@ impl AiRuntime {
     pub async fn complete_realtime_translation(
         &self,
         endpoint: &str,
-        messages: Vec<serde_json::Value>,
+        messages: Vec<Value>,
         task: TranslationTask,
-    ) -> Result<String, String> {
+    ) -> Result<String, AiFailure> {
         let messages = messages
             .into_iter()
             .map(serde_json::from_value::<RealtimeMessage>)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|_| "Invalid Local AI translation messages")?;
+            .map_err(|_| {
+                AiFailure::new(
+                    AiFailureClass::Permanent,
+                    "Invalid Local AI translation messages",
+                )
+            })?;
         let request_id = Uuid::now_v7().to_string();
         let request = RealtimeGenerationRequest {
             messages,
@@ -66,7 +73,7 @@ impl AiRuntime {
             request,
         }
         .encode()
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| AiFailure::new(AiFailureClass::Unavailable, error.to_string()))?;
         let (opened, open_result) = oneshot::channel();
         let (finished, result) = oneshot::channel();
         let opened = Rc::new(RefCell::new(Some(opened)));
@@ -86,18 +93,22 @@ impl AiRuntime {
                 TextSocketEvent::Message(raw) => match response.borrow_mut().accept(&raw) {
                     Ok(Some(text)) => Some(Ok(text)),
                     Ok(None) => None,
-                    Err(error) => Some(Err(error.to_string())),
+                    Err(error) => Some(Err(error.failure())),
                 },
-                TextSocketEvent::Closed => Some(Err(
-                    "Local AI realtime connection closed before completion".into(),
-                )),
+                TextSocketEvent::Closed => Some(Err(AiFailure::new(
+                    AiFailureClass::Unavailable,
+                    "Local AI realtime connection closed before completion",
+                ))),
                 TextSocketEvent::Failed(TextSocketFailure::UnsupportedFrame) => {
-                    Some(Err("Local AI realtime received an unsupported frame".into()))
+                    Some(Err(AiFailure::new(
+                        AiFailureClass::InvalidResponse,
+                        "Local AI realtime received an unsupported frame",
+                    )))
                 }
-                TextSocketEvent::Failed(TextSocketFailure::Transport) => Some(Err(
-                    "Local AI realtime connection failed. Start Local AI in Settings and retry"
-                        .into(),
-                )),
+                TextSocketEvent::Failed(TextSocketFailure::Transport) => Some(Err(AiFailure::new(
+                    AiFailureClass::Unavailable,
+                    "Local AI realtime connection failed. Start Local AI in Settings and retry",
+                ))),
             };
             if let Some(outcome) = outcome {
                 opened.borrow_mut().take();
@@ -106,23 +117,29 @@ impl AiRuntime {
                 }
             }
         })
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| AiFailure::new(AiFailureClass::Unavailable, error.to_string()))?;
         let mut active = RealtimeRequest {
             socket,
             request_id,
             completed: false,
         };
         let operation = async {
-            open_result
-                .await
-                .map_err(|_| "Local AI realtime connection failed".to_owned())?;
+            open_result.await.map_err(|_| {
+                AiFailure::new(
+                    AiFailureClass::Unavailable,
+                    "Local AI realtime connection failed",
+                )
+            })?;
             active
                 .socket
                 .send(&start)
-                .map_err(|error| error.to_string())?;
-            result
-                .await
-                .map_err(|_| "Local AI realtime response was interrupted".to_owned())?
+                .map_err(|error| AiFailure::new(AiFailureClass::Unavailable, error.to_string()))?;
+            result.await.map_err(|_| {
+                AiFailure::new(
+                    AiFailureClass::Cancelled,
+                    "Local AI realtime response was interrupted",
+                )
+            })?
         };
         let (expired, timeout) = oneshot::channel();
         let _timer = Timeout::new(120_000, move || {
@@ -130,7 +147,10 @@ impl AiRuntime {
         });
         let result = match select(Box::pin(operation), timeout).await {
             Either::Left((result, _)) => result,
-            Either::Right(_) => Err("Local AI translation timed out. Retry the exercise".into()),
+            Either::Right(_) => Err(AiFailure::new(
+                AiFailureClass::Deadline,
+                "Local AI translation timed out. Retry the exercise",
+            )),
         };
         active.completed = result.is_ok();
         result

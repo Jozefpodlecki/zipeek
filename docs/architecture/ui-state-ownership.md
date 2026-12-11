@@ -49,3 +49,9 @@ The Sentences route owns one `GenerationConfiguration` reducer for target vocabu
 ## Icon Pairs
 
 `zipeek-games` owns the configuration/session reducer and transient board feedback. The web adapter owns dictionary acquisition, playback tickets and history effects; each completed round has its own recording identity. Tiles consume presentation properties, not reducer handles. The round owns matched-word inspection identity; inspection cannot affect scoring or reveal unmatched vocabulary. The inspector is permanently allocated presentation, and manual audio uses the same application playback adapter as automatic Hanzi audio. The shared game recording hook suppresses intentional opt-outs and sends actual errors through the application notification provider.
+
+## Practice setup and Spotlight ownership (source-only WIP)
+
+The Practice setup reducer owns navigation, session draft and one exercise options value. Portable `ExerciseOptionEdit` actions apply to the current `PracticeExerciseOptions`, including field edits for Build Hanzi, Mosaics, authored exercises and Phrase Builder. Existing validation and serialized configuration are retained. Option-only views emit typed edits rather than replacing option snapshots; no secondary writable store is introduced.
+
+The shared Spotlight controller owns dictionary request admission and history transitions. Discover's media controller separately owns preparation results and generation-tagged image failure transitions. The toolbar and media view receive presentation properties; reveal and recording visibility remain local interactions. A stale image decode callback cannot replace the current generation. Existing cache identity, selection policy and fallback behavior remain; no speculative preparation is added.

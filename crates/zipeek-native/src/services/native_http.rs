@@ -1,4 +1,5 @@
 use std::str::from_utf8;
+use std::{error::Error, fmt, io};
 
 use std::{
     io::{Read, Write},
@@ -7,6 +8,57 @@ use std::{
 };
 
 const MAX_HEADERS: usize = 16 * 1024;
+
+#[derive(Debug)]
+pub enum HttpError {
+    Io(io::Error),
+    Invalid(String),
+    Timeout,
+}
+
+impl HttpError {
+    pub fn is_timeout(&self) -> bool {
+        match self {
+            Self::Timeout => true,
+            Self::Io(error) => matches!(
+                error.kind(),
+                io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+            ),
+            Self::Invalid(_) => false,
+        }
+    }
+}
+
+impl From<&str> for HttpError {
+    fn from(detail: &str) -> Self {
+        Self::Invalid(detail.to_owned())
+    }
+}
+
+impl From<String> for HttpError {
+    fn from(detail: String) -> Self {
+        Self::Invalid(detail)
+    }
+}
+
+impl fmt::Display for HttpError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(error) => write!(formatter, "Native HTTP transport: {error}"),
+            Self::Invalid(detail) => formatter.write_str(detail),
+            Self::Timeout => formatter.write_str("Native service response timed out"),
+        }
+    }
+}
+
+impl Error for HttpError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Io(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 pub fn request(
     address: SocketAddr,
@@ -17,7 +69,7 @@ pub fn request(
     extra_headers: &[(&str, &str)],
     max_body: usize,
     timeout: Duration,
-) -> Result<(u16, Vec<u8>), String> {
+) -> Result<(u16, Vec<u8>), HttpError> {
     if !matches!(method, "GET" | "POST")
         || !path.starts_with('/')
         || path
@@ -28,13 +80,13 @@ pub fn request(
         return Err("Invalid native service request".into());
     }
     let mut socket = TcpStream::connect_timeout(&address, timeout.min(Duration::from_secs(5)))
-        .map_err(|error| format!("Cannot connect to native service: {error}"))?;
+        .map_err(HttpError::Io)?;
     socket
         .set_read_timeout(Some(timeout))
-        .map_err(|error| error.to_string())?;
+        .map_err(HttpError::Io)?;
     socket
         .set_write_timeout(Some(timeout.min(Duration::from_secs(5))))
-        .map_err(|error| error.to_string())?;
+        .map_err(HttpError::Io)?;
     let mut headers = format!(
         "{method} {path} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n",
         payload.len()
@@ -57,10 +109,8 @@ pub fn request(
     headers.push_str("\r\n");
     socket
         .write_all(headers.as_bytes())
-        .map_err(|error| error.to_string())?;
-    socket
-        .write_all(payload)
-        .map_err(|error| error.to_string())?;
+        .map_err(HttpError::Io)?;
+    socket.write_all(payload).map_err(HttpError::Io)?;
 
     let deadline = Instant::now() + timeout;
     let mut received = Vec::new();
@@ -68,14 +118,12 @@ pub fn request(
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
-            return Err("Native service response timed out".into());
+            return Err(HttpError::Timeout);
         }
         socket
             .set_read_timeout(Some(remaining))
-            .map_err(|error| error.to_string())?;
-        let count = socket
-            .read(&mut chunk)
-            .map_err(|error| format!("Native service response failed: {error}"))?;
+            .map_err(HttpError::Io)?;
+        let count = socket.read(&mut chunk).map_err(HttpError::Io)?;
         if count == 0 {
             break;
         }
@@ -84,7 +132,7 @@ pub fn request(
         }
         received.extend_from_slice(&chunk[..count]);
     }
-    parse_response(&received, max_body)
+    parse_response(&received, max_body).map_err(HttpError::Invalid)
 }
 
 fn parse_response(bytes: &[u8], max_body: usize) -> Result<(u16, Vec<u8>), String> {
@@ -155,7 +203,17 @@ fn parse_response(bytes: &[u8], max_body: usize) -> Result<(u16, Vec<u8>), Strin
 
 #[cfg(test)]
 mod tests {
-    use super::parse_response;
+    use super::{HttpError, parse_response};
+    use std::io::{Error, ErrorKind};
+
+    #[test]
+    fn timeout_detection_uses_io_identity() {
+        for kind in [ErrorKind::TimedOut, ErrorKind::WouldBlock] {
+            assert!(HttpError::Io(Error::new(kind, "opaque diagnostic")).is_timeout());
+        }
+        assert!(!HttpError::Io(Error::new(ErrorKind::ConnectionRefused, "timed out")).is_timeout());
+        assert!(!HttpError::Invalid("timed out".into()).is_timeout());
+    }
 
     #[test]
     fn handles_content_length_and_chunked_bodies() {

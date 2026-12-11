@@ -1,7 +1,7 @@
+use zipeek_application::practice::ExerciseOptionEdit;
 use super::grammar_picker::GrammarPatternPicker;
 use super::widgets::{ConfigChoice, ConfigOptionCards, ConfigPanel, ConfigSwitch, PanelMarker};
 use zipeek_application::practice::SentenceTransformationOptions;
-use crate::practice::state::setup_flow::PracticeSetupAction;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_exercises::sentence_transformation::AnswerMode;
@@ -9,17 +9,17 @@ use zipeek_exercises::sentence_transformation::AnswerMode;
 #[derive(Properties, PartialEq)]
 pub struct TransformationSettingsProps {
     pub options: SentenceTransformationOptions,
-    pub on_action: Callback<PracticeSetupAction>,
+    pub on_action: Callback<ExerciseOptionEdit>,
 }
 
 #[function_component(TransformationSettings)]
 pub fn transformation_settings(props: &TransformationSettingsProps) -> Html {
     let on_patterns = props
         .on_action
-        .reform(PracticeSetupAction::SetTransformationPatterns);
+        .reform(ExerciseOptionEdit::SetTransformationPatterns);
     let on_pinyin = props
         .on_action
-        .reform(PracticeSetupAction::SetTransformationShowPinyin);
+        .reform(ExerciseOptionEdit::SetTransformationShowPinyin);
     let choices = [
         (
             AnswerMode::Tiles,
@@ -52,7 +52,7 @@ pub fn transformation_settings(props: &TransformationSettingsProps) -> Html {
         selected: props.options.answer_mode == mode,
         on_select: props
             .on_action
-            .reform(move |()| PracticeSetupAction::SetTransformationAnswerMode(mode)),
+            .reform(move |()| ExerciseOptionEdit::SetTransformationAnswerMode(mode)),
     })
     .collect::<Vec<_>>();
     html! {

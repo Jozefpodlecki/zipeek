@@ -8,9 +8,11 @@ mod controls;
 mod dictionary_target;
 mod generation;
 mod insights;
+mod navigation;
 mod requests;
 mod results;
 mod state;
+mod submission;
 mod workspace;
 
 use dictionary_target::DictionarySentenceTarget;

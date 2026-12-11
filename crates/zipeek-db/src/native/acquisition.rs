@@ -10,7 +10,7 @@ pub enum AcquisitionStorageError {
     Database(#[from] super::Error),
     #[error("Invalid material acquisition identity")]
     InvalidIdentity,
-    #[error("Material acquisition was not retained")]
+    #[error("Material ownership update was not verified")]
     NotRetained,
     #[error(transparent)]
     Batch(#[from] AcquisitionBatchError),
@@ -32,15 +32,15 @@ impl<'a> NativeMaterialAcquisitions<'a> {
         if !operation.requested_sets().is_empty() {
             let mut transaction = DatabaseSession::new(self.0).transaction()?;
             for id in operation.requested_sets() {
-                self.0.execute(acquisition::ACQUIRE, Parameters::Positional(&[&id.as_str()]))?;
+                self.0.execute(operation.mutation_sql(), Parameters::Positional(&[&id.as_str()]))?;
             }
-            if !operation.retained(&self.read()?) {
+            if !operation.satisfied_by(&self.read()?) {
                 return Err(AcquisitionStorageError::NotRetained);
             }
             transaction.commit()?;
         }
         let rows = self.read()?;
-        if !operation.retained(&rows) {
+        if !operation.satisfied_by(&rows) {
             return Err(AcquisitionStorageError::NotRetained);
         }
         Ok(rows)
@@ -111,6 +111,21 @@ mod tests {
         assert_eq!(store.execute(operation)?, merged);
         assert!(store.execute(AcquisitionOperation::Merge { set_ids: vec!["duplicate".parse()?, "duplicate".parse()?] }).is_err());
         assert_eq!(store.execute(AcquisitionOperation::List)?, merged);
+        Ok(())
+    }
+
+    #[test]
+    fn removal_only_releases_the_requested_ownership() -> Result<(), Box<dyn std::error::Error>> {
+        let database = super::super::GeneratorDatabase::open()?;
+        let store = NativeMaterialAcquisitions::new(database.connection());
+        store.execute(AcquisitionOperation::Merge { set_ids: vec!["keep".parse()?, "remove".parse()?] })?;
+        let remove = AcquisitionOperation::Remove { set_id: "remove".parse()? };
+        let rows = store.execute(remove.clone())?;
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].set_id.as_str(), "keep");
+        assert_eq!(store.execute(remove)?, rows);
+        assert_eq!(store.execute(AcquisitionOperation::List)?, rows);
+        assert_eq!(store.execute(AcquisitionOperation::Acquire { set_id: "remove".parse()? })?.len(), 2);
         Ok(())
     }
 

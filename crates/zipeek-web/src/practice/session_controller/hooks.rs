@@ -1,6 +1,7 @@
+use zipeek_services::image_generation::DEFAULT_URL;
 use crate::courses::use_material_repository;
 use crate::platform::ai::use_ai_runtime;
-use crate::platform::service_hooks::use_database_service;
+use crate::platform::service_hooks::{use_database_service, use_native_image};
 use crate::practice::recall_review::use_recall_review_source;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::use_practice_repository;
@@ -18,9 +19,13 @@ use super::SessionLauncher;
 fn use_preflight() -> CapabilityPreflight {
     let ai = use_ai_runtime();
     let speech = use_speech_service();
-    let image = crate::platform::service_hooks::use_native_image();
+    let image = use_native_image();
     let preferences = use_preferences_service();
-    let endpoint = if image.desktop_mode() { zipeek_services::image_generation::DEFAULT_URL.to_owned() } else { preferences.image_server_url() };
+    let endpoint = if image.desktop_mode() {
+        DEFAULT_URL.to_owned()
+    } else {
+        preferences.image_server_url()
+    };
     CapabilityPreflight::new(ai, speech, image, endpoint)
 }
 

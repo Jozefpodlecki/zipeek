@@ -15,6 +15,8 @@ The Simulator creates deterministic synthetic learning scenarios and optionally 
 
 The engine never accesses a database, network service, DOM, Yew or Tauri handle. The simulator's `resolved-catalogue` feature (enabled by default) adds the portable `zipeek-core` dependency for canonical `WordId` and FNV-1a identity resolution. Application and services explicitly request this feature. Services catalogue loading no longer activates the application simulation feature; services recorded audio retains its own application dependency. The portable engine may be selected without the resolved-catalogue feature. Reduced feature combinations are not yet compiler-verified; this is not a change to the default product or routes.
 
+The web page uses a typed draft reducer for configuration edits and a separate toolbar receiving execution state and commands. The deterministic engine remains independent.
+
 ## Engine structure
 
 - `scenario/`: configuration, domain model, bounded progress, synchronous and cooperative generation, and the private builder. The builder has typed vocabulary, Hanzi, radical, grammar, incidental vocabulary, games and finished phases. Advancement keeps the original draw and rehearsal ordering, including the Hanzi rotation draw. Finalization owns session ordering, knowledge projection and verification.

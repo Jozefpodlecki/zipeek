@@ -1,3 +1,5 @@
+use zipeek_application::practice::ExerciseOptionEdit;
+use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use zipeek_core::practice::{ExerciseVariant, QuizModality};
 use zipeek_exercises::{local_quiz::{ChoiceCounts, SelectionCounts}, practice_draft::PracticeDraft};
@@ -14,32 +16,44 @@ pub struct SelectionSettingsProps {
 
 #[function_component(SelectionSettings)]
 pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
+    let on_edit = props.on_action.reform(PracticeSetupAction::EditOptions);
     html! {
         <ConfigPanel family={Some(AttrValue::from("multiple-choice"))}>
             <fieldset class="space-y-2">
                 <legend class="font-semibold">{"Question → answer"}</legend>
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-80 table-fixed text-center text-xs" data-selection-format-matrix="">
-                        <thead><tr>
-                            <th scope="col" class="text-left">{"Question"}</th>
-                            {for QuizModality::ALL.into_iter().map(|kind| html! { <th scope="col" class="py-2 font-medium">{kind.label()}</th> })}
-                        </tr></thead>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="text-left">{"Question"}</th>
+                                {for QuizModality::ALL.into_iter().map(|kind| html! {
+                                    <th scope="col" class="py-2 font-medium">{kind.label()}</th>
+                                })}
+                            </tr>
+                        </thead>
                         <tbody>
                         {for QuizModality::ALL.into_iter().map(|prompt| html! {
                             <tr>
                                 <th scope="row" class="py-2 text-left font-medium">{prompt.label()}</th>
                                 {for QuizModality::ALL.into_iter().map(|answer| {
-                                    let variant = ExerciseVariant::ALL.into_iter().find(|variant| variant.is_mcq() && variant.modalities() == (prompt, answer));
-                                    html! { <td class="py-2">
-                                        if let Some(variant) = variant {
-                                            <Checkbox checked={props.draft.multiple_choice_formats.contains(&variant)}
-                                                class="size-4 accent-accent" label={variant.label()}
-                                                on_change={props.on_action.reform(move |_: Event| PracticeSetupAction::ToggleFormat(variant))}
-                                                data={zipeek_ui::attributes::DataAttributes::default().with("data-setup-choice", variant.seed_token())} />
-                                        } else {
-                                            <span class="text-muted" aria-label="Unavailable">{"—"}</span>
-                                        }
-                                    </td> }
+                                    let variant = ExerciseVariant::ALL.into_iter().find(|variant| {
+                                        variant.is_mcq() && variant.modalities() == (prompt, answer)
+                                    });
+                                    html! {
+                                        <td class="py-2">
+                                            if let Some(variant) = variant {
+                                                <Checkbox
+                                                    checked={props.draft.multiple_choice_formats.contains(&variant)}
+                                                    class="size-4 accent-accent"
+                                                    label={variant.label()}
+                                                    on_change={props.on_action.reform(move |_: Event| PracticeSetupAction::ToggleFormat(variant))}
+                                                    data={DataAttributes::default().with("data-setup-choice", variant.seed_token())}
+                                                />
+                                            } else {
+                                                <span class="text-muted" aria-label="Unavailable">{"—"}</span>
+                                            }
+                                        </td>
+                                    }
                                 })}
                             </tr>
                         })}
@@ -55,13 +69,20 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                 <p class="font-semibold">{"Answer counts"}</p>
                 {for [(QuizModality::Hanzi, "Text"), (QuizModality::Image, "Image"), (QuizModality::Audio, "Audio")].into_iter().map(|(kind,label)| {
                     let selected = props.counts.for_answer(kind);
-                    html! { <ConfigMultiSelect label={label} marker={ButtonMarker::None}
-                        choices={(ChoiceCounts::MIN..=ChoiceCounts::MAX).map(|count| {
-                            // ConfigMultiSelect uses static labels/IDs, as all other setup choices do.
+                    let choices = (ChoiceCounts::MIN..=ChoiceCounts::MAX)
+                        .map(|count| {
                             let token = ["2", "3", "4", "5", "6"][usize::from(count - 2)];
-                            MultiSelectChoice { id: token, label: token, selected: selected.contains(count),
-                                on_toggle: props.on_action.reform(move |()| PracticeSetupAction::ToggleSelectionCount(kind, count)) }
-                        }).collect::<Vec<_>>()} /> }
+                            MultiSelectChoice {
+                                id: token,
+                                label: token,
+                                selected: selected.contains(count),
+                                on_toggle: on_edit.reform(move |()| ExerciseOptionEdit::ToggleSelectionCount(kind, count)),
+                            }
+                        })
+                        .collect::<Vec<_>>();
+                    html! {
+                        <ConfigMultiSelect label={label} marker={ButtonMarker::None} {choices} />
+                    }
                 })}
             </div>
         </ConfigPanel>

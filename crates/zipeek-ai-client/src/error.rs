@@ -1,8 +1,8 @@
-use serde_json::Value;
 use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
+use std::io::Error as IoError;
 use zipeek_ai_protocol::tool_calling::ToolContractError;
 
 #[derive(Debug)]
@@ -30,16 +30,7 @@ pub enum AiClientError {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AiFailureClass {
-    Transient,
-    Permanent,
-    Cancelled,
-    Deadline,
-    OutputLimit,
-    ContextBudget,
-    EmptyCompletion,
-}
+pub use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
 impl Display for AiClientError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
@@ -56,7 +47,7 @@ impl Display for AiClientError {
                 )?;
                 let mut cause = StdError::source(source);
                 while let Some(error) = cause {
-                    if let Some(io) = error.downcast_ref::<std::io::Error>() {
+                    if let Some(io) = error.downcast_ref::<IoError>() {
                         write!(
                             formatter,
                             ", io_kind={:?}, os_error={:?}",
@@ -102,6 +93,17 @@ impl StdError for AiClientError {
 }
 
 impl AiClientError {
+    pub fn failure(&self) -> AiFailure {
+        match self {
+            Self::Http { status, detail } => AiFailure::http(*status, detail.clone()),
+            Self::ToolRound { source, .. } | Self::ToolHandler { source, .. } => {
+                let mut failure = source.failure();
+                failure.detail = self.to_string();
+                failure
+            }
+            _ => AiFailure::new(self.class(), self.to_string()),
+        }
+    }
     pub(super) fn empty_tool_completion() -> Self {
         Self::EmptyToolCompletion
     }
@@ -112,96 +114,27 @@ impl AiClientError {
 
     pub fn class(&self) -> AiFailureClass {
         match self {
-            Self::Http {
-                status: 408 | 429 | 500..=599,
-                ..
-            } => AiFailureClass::Transient,
+            Self::Http { status, .. } => AiFailure::http(*status, "").class,
             Self::Transport(source) if source.is_timeout() => AiFailureClass::Deadline,
             Self::Transport(source) if source.is_builder() => AiFailureClass::Permanent,
-            Self::Transport(_) => AiFailureClass::Transient,
+            Self::Transport(_) => AiFailureClass::Unavailable,
             Self::Cancelled => AiFailureClass::Cancelled,
             Self::Deadline => AiFailureClass::Deadline,
             Self::OutputLimit => AiFailureClass::OutputLimit,
             Self::ContextBudget => AiFailureClass::ContextBudget,
             Self::EmptyToolCompletion => AiFailureClass::EmptyCompletion,
             Self::ToolRound { source, .. } | Self::ToolHandler { source, .. } => source.class(),
-            Self::Message(_) | Self::Http { .. } | Self::Contract(_) | Self::Json(_) => {
-                AiFailureClass::Permanent
-            }
+            Self::Message(_) | Self::Contract(_) | Self::Json(_) => AiFailureClass::Permanent,
         }
-    }
-}
-
-fn status_explanation(status: reqwest::StatusCode) -> &'static str {
-    match status.as_u16() {
-        401 | 403 => "AI authentication or access denied",
-        404 => "AI endpoint not found; check the /v1/ base URL",
-        400 | 422 => "AI request rejected; check the model and provider API compatibility",
-        429 => "AI rate limit exceeded",
-        500..=599 => "AI server unavailable",
-        _ => "AI request failed",
     }
 }
 
 pub(super) fn http_failure(status: reqwest::StatusCode, body: &str, key: &str) -> AiClientError {
-    let mut message = format!("{} (HTTP {})", status_explanation(status), status.as_u16());
-    let excerpt: String = body.chars().take(8192).collect();
-    if let Ok(payload) = serde_json::from_str::<Value>(&excerpt) {
-        let error = &payload["error"];
-        let provider_message = error.as_str().or_else(|| error["message"].as_str());
-        if let Some(provider_message) = provider_message {
-            let safe = provider_message
-                .replace(&['\r', '\n', '\t'][..], " ")
-                .chars()
-                .filter(|character| !character.is_control())
-                .collect::<String>();
-            let safe = if !key.is_empty() {
-                safe.replace(key, "[redacted]")
-            } else {
-                safe
-            };
-            let safe = redact_bearer(&safe);
-            let safe: String = safe.chars().take(240).collect();
-            if !safe.is_empty() {
-                message.push_str(": ");
-                message.push_str(&safe);
-            }
-        }
-        if let Some(code) = error["code"].as_str() {
-            let code: String = code
-                .chars()
-                .filter(|character| {
-                    character.is_ascii_alphanumeric() || matches!(*character, '_' | '-')
-                })
-                .take(48)
-                .collect();
-            if !code.is_empty() && (key.is_empty() || !code.contains(key)) {
-                message.push_str(&format!(" ({code})"));
-            }
-        }
-    }
+    let failure = AiFailure::http_response(status.as_u16(), body, key);
     AiClientError::Http {
         status: status.as_u16(),
-        detail: message,
+        detail: failure.detail,
     }
-}
-
-fn redact_bearer(input: &str) -> String {
-    let mut words = input.split_whitespace().peekable();
-    let mut safe = Vec::new();
-    while let Some(word) = words.next() {
-        if word.eq_ignore_ascii_case("Bearer") {
-            safe.push("Bearer".to_owned());
-            if words.next().is_some() {
-                safe.push("[redacted]".to_owned());
-            }
-        } else if word.starts_with("sk-") {
-            safe.push("[redacted]".to_owned());
-        } else {
-            safe.push(word.to_owned());
-        }
-    }
-    safe.join(" ")
 }
 
 pub(super) fn request_error(error: reqwest::Error) -> AiClientError {
@@ -239,7 +172,7 @@ mod tests {
                 detail: "rate limit".into(),
             }),
         };
-        assert_eq!(error.class(), AiFailureClass::Transient);
+        assert_eq!(error.class(), AiFailureClass::Busy);
         assert!(error.source().is_some());
         assert_eq!(
             AiClientError::OutputLimit.class(),
@@ -252,7 +185,7 @@ mod tests {
                 detail: "denied".into()
             }
             .class(),
-            AiFailureClass::Permanent
+            AiFailureClass::AuthenticationRequired
         );
     }
 }

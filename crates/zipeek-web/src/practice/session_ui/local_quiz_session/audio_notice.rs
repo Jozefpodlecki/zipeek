@@ -1,8 +1,13 @@
+use super::audio::AudioPreparation;
 use yew::prelude::*;
-use zipeek_ui::{layout::FlowStyle, typography::Typography, progress::LinearProgress, button::{Button, ButtonVariant}};
 use zipeek_exercises::local_quiz::QuizRound;
 use zipeek_ui::feedback::{LoadingState, SpinnerSize};
-use super::audio::AudioPreparation;
+use zipeek_ui::{
+    button::{Button, ButtonVariant},
+    layout::FlowStyle,
+    progress::LinearProgress,
+    typography::Typography,
+};
 
 #[derive(Properties, PartialEq)]
 pub struct AudioNoticeProps {
@@ -25,12 +30,12 @@ pub fn audio_notice(props: &AudioNoticeProps) -> Html {
                 <div class="space-y-2">
                     <h2 class="text-lg font-semibold text-ink">{"Preparing..."}</h2>
                     <p role="status" aria-live="polite" class="sr-only" data-audio-preparation-progress="">
-                        {format!("{} of {} audio prompts ready", *audio_progress, question.audio_words().len())}
+                        {format!("{} of {} audio prompts ready", audio_progress, question.audio_words().len())}
                     </p>
                 </div>
                 <LinearProgress class="h-1.5 w-full overflow-hidden rounded-full bg-raised" label="Audio preparation" maximum={question.audio_words().len().to_string()} value={audio_progress.to_string()}>
                     <div class="h-full rounded-full bg-brand-action transition-[width] duration-300 motion-reduce:transition-none"
-                        style={format!("width: {}%", *audio_progress * 100 / question.audio_words().len().max(1))} />
+                        style={format!("width: {}%", audio_progress * 100 / question.audio_words().len().max(1))} />
                 </LinearProgress>
             </div>
         }
@@ -40,11 +45,8 @@ pub fn audio_notice(props: &AudioNoticeProps) -> Html {
             .and_then(|v| v.as_ref().err())
             .cloned()
             .unwrap_or_default();
-        let on_retry = {
-            let audio_retry = audio_retry.clone();
-            Callback::from(move |_: MouseEvent| audio_retry.set(audio_retry.wrapping_add(1)))
-        };
-        let failed = (*audio_failed_word).clone();
+        let on_retry = audio_retry;
+        let failed = audio_failed_word.clone();
         html! {
             <div class="mx-auto flex w-full max-w-lg flex-col gap-4 py-4" data-audio-preparation-failed="">
                 <div class="space-y-1">
@@ -71,5 +73,7 @@ pub fn audio_notice(props: &AudioNoticeProps) -> Html {
                 </Button>
             </div>
         }
-    } else { Html::default() }
+    } else {
+        Html::default()
+    }
 }

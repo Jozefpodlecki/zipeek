@@ -1,8 +1,9 @@
+use zipeek_exercises::local_quiz::SelectionCounts;
 use zipeek_ui::button::Button;
 use crate::practice::components::descriptor::descriptor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_core::practice::ExerciseVariant;
+use zipeek_core::practice::{ExerciseVariant, QuizModality};
 use zipeek_exercises::material::SentenceSource;
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, VocabularySource};
 
@@ -13,7 +14,7 @@ pub struct ReviewProps {
     pub draft: PracticeDraft,
     pub variants: Vec<ExerciseVariant>,
     pub matching_pairs: u8,
-    pub selection_counts: zipeek_exercises::local_quiz::SelectionCounts,
+    pub selection_counts: SelectionCounts,
     pub sentence_source_label: Option<String>,
     pub on_edit_exercises: Callback<MouseEvent>,
 }
@@ -65,10 +66,10 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                                             }
                                             if id == "multiple-choice" {
                                                 <span>{format!("Text: {} options", props.selection_counts.text.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
-                                                if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == zipeek_core::practice::QuizModality::Image) {
+                                                if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == QuizModality::Image) {
                                                     <span>{format!("Image: {} options", props.selection_counts.image.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
                                                 }
-                                                if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == zipeek_core::practice::QuizModality::Audio) {
+                                                if props.variants.iter().any(|variant| variant.is_mcq() && variant.modalities().1 == QuizModality::Audio) {
                                                     <span>{format!("Audio: {} options", props.selection_counts.audio.values().map(|n| n.to_string()).collect::<Vec<_>>().join(" / "))}</span>
                                                 }
                                             }

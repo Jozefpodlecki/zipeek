@@ -1,4 +1,5 @@
 use super::*;
+use crate::failure::{AiFailure, AiFailureClass};
 
 fn request() -> RealtimeGenerationRequest {
     RealtimeGenerationRequest {
@@ -49,7 +50,7 @@ fn postcard_round_trips_every_command() {
         },
         ServerFrame::Failed {
             request_id: "r".into(),
-            message: "error".into(),
+            failure: AiFailure::new(AiFailureClass::Permanent, "error"),
         },
         ServerFrame::Pong {
             request_id: "r".into(),

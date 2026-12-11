@@ -1,6 +1,6 @@
 mod acoustic;
 mod cache;
-pub use cache::{CacheAction, CacheStatus, maintain_tts_cache};
+pub use cache::{CacheAction, CacheFailure, CacheStatus, maintain_tts_cache};
 mod browser_api;
 pub use acoustic::{analyze_recording, analyze_reference_clip};
 pub use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, PitchFrame};
@@ -726,7 +726,45 @@ pub fn dispose_matching_audio(audio: &MatchingAudio) {
     revoke(&audio.url);
 }
 
-pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<(), JsValue> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MatchingPlayback(SpeechGeneration);
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MatchingPlaybackStatus {
+    Waiting,
+    Playing(f64),
+    Finished,
+    Interrupted,
+}
+
+impl MatchingPlayback {
+    pub fn status(self) -> MatchingPlaybackStatus {
+        if !active(self.0) {
+            return MatchingPlaybackStatus::Interrupted;
+        }
+        let Some(audio) = LOCAL.with(|cell| cell.borrow().playback.audio.clone()) else {
+            return MatchingPlaybackStatus::Interrupted;
+        };
+        if audio.ended() {
+            return MatchingPlaybackStatus::Finished;
+        }
+        if audio.paused() {
+            return MatchingPlaybackStatus::Interrupted;
+        }
+        match playback_progress() {
+            Some(fraction) => MatchingPlaybackStatus::Playing(fraction),
+            None => MatchingPlaybackStatus::Waiting,
+        }
+    }
+
+    pub fn stop(self) {
+        if active(self.0) {
+            cancel();
+        }
+    }
+}
+
+pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<MatchingPlayback, JsValue> {
     require_available()?;
     cancel();
     let (generation, _) = begin(OperationKind::Playback)?;
@@ -738,7 +776,7 @@ pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<(), JsValue> {
         return Err(SpeechError::Cancelled.into());
     }
     operation.retain_playback();
-    Ok(())
+    Ok(MatchingPlayback(generation))
 }
 
 #[cfg(test)]

@@ -9,7 +9,7 @@ license.workspace = true
 
 [features]
 default = ["dictionary", "documents", "monitoring", "hanzi", "materials", "practice", "simulation", "recorded-audio", "browser-export", "image-generation", "learning"]
-dictionary = ["dep:zipeek-core", "dep:log", "dep:zipeek-ai-protocol", "dep:zipeek-hanzi-writing"]
+dictionary = ["dep:zipeek-core", "dep:log", "dep:zipeek-hanzi-writing"]
 documents = ["zipeek-browser/static-assets", "dep:zipeek-docs"]
 monitoring = ["dep:futures", "dep:gloo"]
 hanzi = ["dictionary"]
@@ -24,7 +24,7 @@ learning = ["dep:zipeek-pedagogy"]
 
 [dependencies]
 zipeek-simulator = { path = "../zipeek-simulator", default-features = false, optional = true }
-zipeek-ai-protocol = { path = "../zipeek-ai-protocol", optional = true }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing", optional = true }
 zipeek-pedagogy = { path = "../zipeek-pedagogy", optional = true }
 zipeek-exercises = { path = "../zipeek-exercises", optional = true }
