@@ -1,4 +1,5 @@
 use super::reference::use_record_reference;
+use crate::shared::request_lifecycle::use_request_scope;
 use crate::speech::{SpeechService, use_speech_service};
 use web_sys::console::error_1;
 use zipeek_application::speech::SpeechOperation;
@@ -80,7 +81,7 @@ pub fn use_record_controller() -> RecordController {
     let state = use_reducer(RecordState::default);
     let microphone_waveform = use_state(Vec::<f32>::new);
     let retry_epoch = use_state(|| 0_u32);
-    let generation = use_mut_ref(|| 0_u64);
+    let scope = use_request_scope();
     let audio = use_mut_ref(AudioResources::default);
 
     {
@@ -143,12 +144,11 @@ pub fn use_record_controller() -> RecordController {
         });
     }
     {
-        let generation = generation.clone();
+        let scope = scope.clone();
         let speech = speech.clone();
         use_effect_with((), move |_| {
             move || {
-                let mut revision = generation.borrow_mut();
-                *revision = revision.wrapping_add(1);
+                scope.invalidate();
                 cancel_speech(&speech);
             }
         });
@@ -160,13 +160,13 @@ pub fn use_record_controller() -> RecordController {
     let on_mode = {
         let speech = speech.clone();
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         Callback::from(move |mode: TargetMode| {
             if mode == state.mode {
                 return;
             }
-            *generation.borrow_mut() += 1;
+            scope.invalidate();
             audio.borrow_mut().clear();
             cancel_speech(&speech);
             state.dispatch(RecordAction::ChangeMode(mode));
@@ -175,7 +175,7 @@ pub fn use_record_controller() -> RecordController {
     let on_sentence = {
         let speech = speech.clone();
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         Callback::from(move |event: InputEvent| {
             let Some(target) = event.target() else {
@@ -188,7 +188,7 @@ pub fn use_record_controller() -> RecordController {
             if value.chars().count() > 200 {
                 return;
             }
-            *generation.borrow_mut() += 1;
+            scope.invalidate();
             audio.borrow_mut().clear();
             cancel_speech(&speech);
             state.dispatch(RecordAction::ChangeSentence(value));
@@ -196,7 +196,7 @@ pub fn use_record_controller() -> RecordController {
     };
     let on_criteria = {
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         let speech = speech.clone();
         Callback::from(move |criteria: LexicalCriteria| {
@@ -207,7 +207,7 @@ pub fn use_record_controller() -> RecordController {
             {
                 return;
             }
-            *generation.borrow_mut() += 1;
+            scope.invalidate();
             audio.borrow_mut().clear();
             cancel_speech(&speech);
             state.dispatch(RecordAction::ChangeCriteria(criteria));
@@ -215,7 +215,7 @@ pub fn use_record_controller() -> RecordController {
     };
     let on_eligibility = {
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         let speech = speech.clone();
         Callback::from(move |eligibility: PronunciationEligibility| {
@@ -226,7 +226,7 @@ pub fn use_record_controller() -> RecordController {
             {
                 return;
             }
-            *generation.borrow_mut() += 1;
+            scope.invalidate();
             audio.borrow_mut().clear();
             cancel_speech(&speech);
             state.dispatch(RecordAction::ChangeEligibility(eligibility));
@@ -235,7 +235,7 @@ pub fn use_record_controller() -> RecordController {
     let on_random = {
         let speech = speech.clone();
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         Callback::from(move |_: MouseEvent| {
             if state.mode != TargetMode::Vocabulary
@@ -245,7 +245,7 @@ pub fn use_record_controller() -> RecordController {
             {
                 return;
             }
-            *generation.borrow_mut() += 1;
+            scope.invalidate();
             audio.borrow_mut().clear();
             cancel_speech(&speech);
             state.dispatch(RecordAction::NextWord);
@@ -253,12 +253,12 @@ pub fn use_record_controller() -> RecordController {
     };
     let on_play = {
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         let speech = speech.clone();
         Callback::from(move |_: MouseEvent| {
-            if state.playback == Playback::Reference {
-                *generation.borrow_mut() += 1;
+            if state.playback.is_reference() {
+                scope.invalidate();
                 cancel_speech(&speech);
                 state.dispatch(RecordAction::Cancel);
                 return;
@@ -276,20 +276,28 @@ pub fn use_record_controller() -> RecordController {
                 return;
             };
             let prepared = audio.borrow().reference();
-            state.dispatch(RecordAction::BeginPlayback(Playback::Reference));
-            *generation.borrow_mut() += 1;
-            let request = *generation.borrow();
-            let generation = generation.clone();
+            let Some(ticket) = scope.try_begin() else {
+                return;
+            };
+            state.dispatch(RecordAction::BeginPlayback(Playback::Reference(None)));
             let state = state.clone();
             let speech = speech.clone();
             spawn_local(async move {
-                if *generation.borrow() != request {
+                if !ticket.is_current() {
                     return;
                 }
                 let result = match prepared {
-                    Some(prepared) => local_speech::play_prepared_reference(&prepared)
+                    Some(prepared) => {
+                        local_speech::play_prepared_reference(&prepared, |playback| {
+                            if ticket.is_current() {
+                                state.dispatch(RecordAction::PlaybackStarted(playback));
+                            } else {
+                                playback.stop();
+                            }
+                        })
                         .await
-                        .map_err(public_error),
+                        .map_err(public_error)
+                    }
                     None => match speech.speak_mandarin_tracked(&text) {
                         Ok(completion) => match completion.await {
                             Ok(result) => result.map_err(|error| error.to_string()),
@@ -298,7 +306,7 @@ pub fn use_record_controller() -> RecordController {
                         Err(error) => Err(error.to_string()),
                     },
                 };
-                if *generation.borrow() == request {
+                if ticket.complete() {
                     state.dispatch(RecordAction::EndPlayback(result.err()));
                 }
             });
@@ -311,7 +319,7 @@ pub fn use_record_controller() -> RecordController {
     let on_record = {
         let speech = speech.clone();
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         Callback::from(move |_: MouseEvent| {
             if state.stage == RecordingStage::Recording {
@@ -326,12 +334,13 @@ pub fn use_record_controller() -> RecordController {
             {
                 return;
             }
-            *generation.borrow_mut() += 1;
-            let request = *generation.borrow();
+            let Some(ticket) = scope.try_begin() else {
+                return;
+            };
+            let request = ticket.id();
             audio.borrow_mut().clear_recording();
             cancel_speech(&speech);
             state.dispatch(RecordAction::BeginRecording);
-            let generation = generation.clone();
             let state = state.clone();
             let audio = audio.clone();
             let auto_mode = match state.mode {
@@ -341,7 +350,7 @@ pub fn use_record_controller() -> RecordController {
             let speech = speech.clone();
             spawn_local(async move {
                 if let Err(error) = speech.stt_provider(SpeechOperation::RecordedAudio).await {
-                    if *generation.borrow() == request {
+                    if ticket.complete() {
                         state.dispatch(RecordAction::CompleteRecording {
                             transcript: Err(error.to_string()),
                             recording_id: None,
@@ -349,11 +358,11 @@ pub fn use_record_controller() -> RecordController {
                     }
                     return;
                 }
-                if *generation.borrow() != request {
+                if !ticket.is_current() {
                     return;
                 }
                 let result = local_speech::transcribe_microphone_with_auto_stop(auto_mode).await;
-                if *generation.borrow() != request {
+                if !ticket.complete() {
                     return;
                 }
                 match result {
@@ -375,11 +384,11 @@ pub fn use_record_controller() -> RecordController {
     let on_replay = {
         let speech = speech.clone();
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         let audio = audio.clone();
         Callback::from(move |_: MouseEvent| {
-            if state.playback == Playback::Recording {
-                *generation.borrow_mut() += 1;
+            if state.playback.is_recording() {
+                scope.invalidate();
                 cancel_speech(&speech);
                 state.dispatch(RecordAction::Cancel);
                 return;
@@ -391,14 +400,23 @@ pub fn use_record_controller() -> RecordController {
             let Some(wav) = wav else {
                 return;
             };
-            state.dispatch(RecordAction::BeginPlayback(Playback::Recording));
-            *generation.borrow_mut() += 1;
-            let request = *generation.borrow();
-            let generation = generation.clone();
+            let Some(ticket) = scope.try_begin() else {
+                return;
+            };
+            state.dispatch(RecordAction::BeginPlayback(Playback::Recording(None)));
             let state = state.clone();
             spawn_local(async move {
-                let result = local_speech::play_recorded_wav(wav.as_ref()).await;
-                if *generation.borrow() == request {
+                if !ticket.is_current() {
+                    return;
+                }
+                let result = local_speech::play_recorded_wav(wav.as_ref(), |playback| {
+                    if ticket.is_current() {
+                        state.dispatch(RecordAction::PlaybackStarted(playback));
+                    } else {
+                        playback.stop();
+                    }
+                }).await;
+                if ticket.complete() {
                     state.dispatch(RecordAction::EndPlayback(result.err().map(public_error)));
                 }
             });
@@ -407,9 +425,9 @@ pub fn use_record_controller() -> RecordController {
     let on_cancel = {
         let speech = speech.clone();
         let state = state.clone();
-        let generation = generation.clone();
+        let scope = scope.clone();
         Callback::from(move |_: MouseEvent| {
-            *generation.borrow_mut() += 1;
+            scope.invalidate();
             cancel_speech(&speech);
             state.dispatch(RecordAction::Cancel);
         })

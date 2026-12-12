@@ -3,7 +3,7 @@ use yew::prelude::*;
 
 use crate::courses::use_material_repository;
 use crate::dictionary::use_word_query_service;
-use crate::platform::ai::{AiRuntime, TranslationOutcome};
+use crate::platform::ai::{AiRuntime, TranslationOutcome, ai_failure_message};
 
 use super::SentenceMode;
 use super::generation::GenerationConfiguration;
@@ -27,6 +27,12 @@ pub fn use_translation_submission(
             || (mode != SentenceMode::Generate && state.source.trim().is_empty())
             || (mode == SentenceMode::Generate && !generation.ready())
         {
+            return;
+        }
+        if mode != SentenceMode::Generate && state.source.chars().count() > 4000 {
+            state.dispatch(TranslatorAction::Fail(
+                "Enter a sentence of at most 4,000 characters".to_owned(),
+            ));
             return;
         }
         let input = state.source.clone();
@@ -98,7 +104,7 @@ pub fn use_translation_submission(
                         sentence
                     }
                     Err(error) => {
-                        state.dispatch(TranslatorAction::Fail(error));
+                        state.dispatch(TranslatorAction::Fail(ai_failure_message(error)));
                         return;
                     }
                 }
@@ -147,7 +153,7 @@ pub fn use_translation_submission(
                         warning,
                     });
                 }
-                Err(error) => state.dispatch(TranslatorAction::Fail(error)),
+                Err(error) => state.dispatch(TranslatorAction::Fail(ai_failure_message(error))),
             }
         });
     })

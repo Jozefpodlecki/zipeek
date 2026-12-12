@@ -282,9 +282,7 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
             },
         );
     }
-    // Source-record dependencies are satisfied by the pinned index, even if
-    // the referenced lexical owner belongs to a later scheduling window.
-    // These records are editorial context, never additional owned provenance.
+
     let target_ids: BTreeSet<_> = group
         .members
         .iter()

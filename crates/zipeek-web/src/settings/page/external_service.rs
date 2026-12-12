@@ -1,11 +1,10 @@
-use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::layout::{DisclosurePanel, PanelStyle};
 use zipeek_ui::typography::Typography;
 use zipeek_ui::input::{TextField, TextFieldKind};
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_ai;
 use crate::shared::notifications::use_notification_bus;
-use std::cell::Cell;
-use std::rc::Rc;
+use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
@@ -66,13 +65,7 @@ pub fn external_ai_service_panel() -> Html {
     let draft = use_state(move || initial);
     let state = use_state(|| HealthState::Idle);
     let error = use_state(|| None::<String>);
-    let generation = use_mut_ref(|| Rc::new(Cell::new(0_u64)));
-    {
-        let generation = generation.borrow().clone();
-        use_effect_with((), move |_| {
-            move || generation.set(generation.get().wrapping_add(1))
-        });
-    }
+    let request_scope = use_request_scope();
     let parsed = ExternalAiEndpoint::parse(&draft);
     let dirty = draft.as_str() != saved.as_str();
     let checking = *state == HealthState::Checking;
@@ -81,31 +74,29 @@ pub fn external_ai_service_panel() -> Html {
         let draft = draft.clone();
         let error = error.clone();
         let state = state.clone();
-        let generation = generation.borrow().clone();
+        let request_scope = request_scope.clone();
         Callback::from(move |event: InputEvent| {
-            generation.set(generation.get().wrapping_add(1));
+            request_scope.invalidate();
             draft.set(event.target_unchecked_into::<HtmlInputElement>().value());
             error.set(None);
             state.set(HealthState::Idle);
         })
     };
-    let on_save = {
+    let on_commit = {
         let draft = draft.clone();
         let saved = saved.clone();
         let error = error.clone();
         let state = state.clone();
         let ai = cap_ai.clone();
         let notifications = cap_notifications.configuration.clone();
-        let generation = generation.borrow().clone();
-        Callback::from(move |_: MouseEvent| {
-            generation.set(generation.get().wrapping_add(1));
-            let endpoint = match ExternalAiEndpoint::parse(&draft) {
-                Ok(endpoint) => endpoint,
-                Err(failure) => {
-                    error.set(Some(failure.to_string()));
-                    return;
-                }
-            };
+        let request_scope = request_scope.clone();
+        Callback::from(move |event: FocusEvent| {
+            let value = event.target_unchecked_into::<HtmlInputElement>().value();
+            let Ok(endpoint) = ExternalAiEndpoint::parse(&value) else { return; };
+            if endpoint.as_str() == saved.as_str() && value == saved.as_str() {
+                return;
+            }
+            request_scope.invalidate();
             match ai.save_external_endpoint(&endpoint) {
                 Ok(()) => {
                     let value = endpoint.as_str().to_owned();
@@ -124,7 +115,7 @@ pub fn external_ai_service_panel() -> Html {
         let state = state.clone();
         let ai = cap_ai.clone();
         let native_ai = cap_native_ai.clone();
-        let generation = generation.borrow().clone();
+        let request_scope = request_scope.clone();
         Callback::from(move |_: MouseEvent| {
             let endpoint = match ExternalAiEndpoint::parse(&saved) {
                 Ok(endpoint) => endpoint,
@@ -133,16 +124,14 @@ pub fn external_ai_service_panel() -> Html {
                     return;
                 }
             };
-            let ticket = generation.get().wrapping_add(1);
-            generation.set(ticket);
+            let Some(ticket) = request_scope.try_begin() else { return; };
             let key = ai.key_for_endpoint(endpoint.as_str());
             let service = native_ai.clone();
-            let generation = generation.clone();
             let state = state.clone();
             state.set(HealthState::Checking);
             spawn_local(async move {
                 let report = service.probe(endpoint.as_str(), &key).await;
-                if generation.get() != ticket {
+                if !ticket.complete() {
                     return;
                 }
                 state.set(match report {
@@ -157,7 +146,7 @@ pub fn external_ai_service_panel() -> Html {
             <div class="flex flex-wrap items-center gap-3">
                 <span class="grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-raised text-accent"><Icon data={IconData::LUCIDE_SERVER} width="20px" height="20px" /></span>
                 <div class="min-w-0 flex-1">
-                    <h3 class={Typography::SmallHeading.class()}>{"LM Studio / OpenAI-compatible server"}</h3>
+                    <h3 class={Typography::SmallHeading.class()}>{"OpenAI-compatible server"}</h3>
                     <p role="status" class={Typography::Caption.class()}>{state.label()}</p>
                 </div>
                 if owner.supports(ServiceCapability::HealthCheck) {
@@ -171,15 +160,17 @@ pub fn external_ai_service_panel() -> Html {
                         <TextField
                             value={(*draft).clone()}
                             on_input={on_input}
+                            on_blur={on_commit}
                             invalid={parsed.is_err().to_string()}
                             class="min-h-9 w-full rounded-lg border border-line bg-raised px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent"
                             placeholder="http://127.0.0.1:1234/v1/"
                             kind={TextFieldKind::Url}
                         />
                     </label>
-                    <ServiceAction icon={IconData::LUCIDE_SAVE} label="Save external endpoint" onclick={on_save} disabled={!dirty || parsed.is_err()} />
                 </div>
-                <p class={Typography::Caption.class()}>{"Edit the connection port here; LM Studio's listening port is configured in LM Studio. Local default: 1234. Changing the endpoint clears the selected external model and saved session key. Configure authentication in Language AI."}</p>
+                <DisclosurePanel class="text-xs" summary_class="cursor-theme-pointer text-muted hover:text-ink" summary={html! {{"Connection details"}}}>
+                    <p class={Typography::Caption.class()}>{"Loopback ports are configurable; LM Studio defaults to 1234. Changing the endpoint clears its model and session key. Configure authentication in Language AI."}</p>
+                </DisclosurePanel>
             }
             if let Err(failure) = &parsed { <p role="alert" class={Typography::Caption.class()}>{failure.to_string()}</p> }
             if let Some(message) = error.as_ref() { <p role="alert" class={Typography::Caption.class()}>{message}</p> }

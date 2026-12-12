@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -112,7 +113,7 @@ fn regular_bytes(path: &Path) -> Result<Option<Vec<u8>>> {
             path: path.to_path_buf(),
             reason: "expected a regular file".into(),
         }),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(io_error(path, error)),
     }
 }
@@ -124,7 +125,7 @@ fn exists_directory(path: &Path) -> Result<bool> {
             path: path.to_path_buf(),
             reason: "expected a real window directory".into(),
         }),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
         Err(error) => Err(io_error(path, error)),
     }
 }
@@ -429,16 +430,16 @@ impl Progress {
 
 #[cfg(test)]
 mod tests {
+    use super::super::workspace::Manifest;
+    use crate::lookup::{Baseline, cedict};
+    use std::rc::Rc;
+
     use super::{Progress, Range, Reconciliation, Workspace, sha256_hex};
     use serde_json::json;
     use std::{collections::BTreeMap, fs};
 
     #[test]
     fn linked_record_in_later_window_inherits_deferred_owner_status() {
-        use super::super::workspace::Manifest;
-        use crate::lookup::{Baseline, cedict};
-        use std::rc::Rc;
-
         let root = std::env::temp_dir().join(format!(
             "zipeek-link-window-{}-{}",
             std::process::id(),
@@ -505,10 +506,6 @@ mod tests {
 
     #[test]
     fn abbreviation_in_later_window_inherits_typed_scope_deferral() {
-        use super::super::workspace::Manifest;
-        use crate::lookup::{Baseline, cedict};
-        use std::rc::Rc;
-
         let root = std::env::temp_dir().join(format!(
             "zipeek-abbreviation-window-{}-{}",
             std::process::id(),

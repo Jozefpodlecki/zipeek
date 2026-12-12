@@ -1,4 +1,5 @@
 use super::{Connection, DatabaseSession, Parameters, QueryParameter, TransactionFailure};
+use crate::refinement::QueueStatus;
 use crate::refinement::{Claim, RefinementError, RefinementHistory, RefinementRequest};
 use serde_json::{Value, json};
 
@@ -159,7 +160,7 @@ pub fn handle(
             if prepared(connection)? {
                 queries::status(connection)
             } else {
-                Ok(serde_json::to_value(crate::refinement::QueueStatus {
+                Ok(serde_json::to_value(QueueStatus {
                     available: true,
                     ..Default::default()
                 })

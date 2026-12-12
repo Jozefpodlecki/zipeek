@@ -2,6 +2,7 @@ use super::{
     MAX_TOOL_ARGUMENT_BYTES, MAX_TOOL_CALLS, MAX_TOOL_CONTEXT_BYTES, ToolCall, ToolChoice,
     ToolContractError, ToolDefinition, ToolMessage, ToolMode, ToolRole,
 };
+use serde_json::Value;
 use std::collections::BTreeSet;
 
 fn valid_name(value: &str) -> bool {
@@ -70,7 +71,7 @@ pub(super) fn validate_calls(calls: &[ToolCall]) -> Result<(), ToolContractError
                 "invalid, duplicate or oversized tool call",
             ));
         }
-        let value: serde_json::Value = serde_json::from_str(&call.function.arguments)
+        let value: Value = serde_json::from_str(&call.function.arguments)
             .map_err(|_| ToolContractError("tool arguments are not valid JSON"))?;
         if !value.is_object() {
             return Err(ToolContractError("tool arguments must be a JSON object"));

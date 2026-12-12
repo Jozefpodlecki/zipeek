@@ -1,4 +1,11 @@
+use super::ModelPath;
+use crate::tool_output::ToolOutput;
+use mistralrs::ToolChoice as MistralrsToolChoice;
+use serde_json::Value;
+use std::mem;
 use std::{sync::Arc, time::Duration};
+use tokio::runtime::Handle;
+use zipeek_ai_core::ToolCall;
 
 use mistralrs::{
     CalledFunction, Constraint, DeviceLayerMapMetadata, DeviceMapMetadata, GgufModelBuilder, Model,
@@ -19,7 +26,7 @@ pub struct LocalModel(Arc<Model>);
 
 impl LocalModel {
     pub async fn load(config: LocalModelConfig) -> Result<Self, String> {
-        let path = super::ModelPath::new(config.path)
+        let path = ModelPath::new(config.path)
             .map_err(|error| error.to_string())?
             .into_path();
         let directory = path
@@ -48,7 +55,7 @@ impl LocalModel {
                         },
                     ]));
             }
-            tokio::runtime::Handle::current()
+            Handle::current()
                 .block_on(builder.build())
                 .map(|model| Self(Arc::new(model)))
                 .map_err(|error| error.to_string())
@@ -62,14 +69,14 @@ fn build_request(request: GenerationRequest) -> Result<RequestBuilder, Generatio
     request.validate()?;
     let mut builder = RequestBuilder::new().with_truncate_sequence(false);
     let tools = request.tools.iter().map(|tool| {
-        let parameters: serde_json::Value = serde_json::from_str(&tool.parameters).map_err(|_| GenerationError::InvalidRequest("tool schema is not JSON"))?;
+        let parameters: Value = serde_json::from_str(&tool.parameters).map_err(|_| GenerationError::InvalidRequest("tool schema is not JSON"))?;
         serde_json::from_value::<Tool>(serde_json::json!({"type":"function", "function":{"name":tool.name,"description":tool.description,"parameters":parameters,"strict":tool.strict}})).map_err(|error| GenerationError::Backend(error.to_string()))
     }).collect::<Result<Vec<_>, _>>()?;
     let choice = match &request.tool_choice {
-        ToolChoice::Auto => mistralrs::ToolChoice::Auto,
-        ToolChoice::None => mistralrs::ToolChoice::None,
-        ToolChoice::Required => mistralrs::ToolChoice::Required,
-        ToolChoice::Function(name) => mistralrs::ToolChoice::Tool(
+        ToolChoice::Auto => MistralrsToolChoice::Auto,
+        ToolChoice::None => MistralrsToolChoice::None,
+        ToolChoice::Required => MistralrsToolChoice::Required,
+        ToolChoice::Function(name) => MistralrsToolChoice::Tool(
             tools
                 .iter()
                 .find(|tool| &tool.function.name == name)
@@ -155,7 +162,7 @@ struct Output {
     splitter: ReasoningSplitter,
     structured: StructuredOutput,
     bytes: usize,
-    tools: crate::tool_output::ToolOutput,
+    tools: ToolOutput,
 }
 
 impl Output {
@@ -167,16 +174,16 @@ impl Output {
         let text = match &event {
             GenerationEvent::Content(text) | GenerationEvent::Reasoning(text) => text,
             GenerationEvent::ToolCalls(_) | GenerationEvent::Complete => {
-                return Err(GenerationError::Backend(
+                return Err(GenerationError::InvalidResponse(
                     "Unexpected completion marker".into(),
                 ));
             }
         };
         self.bytes = self.bytes.checked_add(text.len()).ok_or_else(|| {
-            GenerationError::Backend("Model output exceeds response limit".into())
+            GenerationError::OutputLimit("Model output exceeds response limit".into())
         })?;
         if self.bytes > 4 * 1024 * 1024 {
-            return Err(GenerationError::Backend(
+            return Err(GenerationError::OutputLimit(
                 "Model output exceeds response limit".into(),
             ));
         }
@@ -192,14 +199,19 @@ impl Output {
         reason: &str,
         on_event: &mut (dyn FnMut(GenerationEvent) + Send),
     ) -> Result<(), GenerationError> {
-        if reason != self.tools.finish_reason() {
-            return Err(GenerationError::Backend(format!(
-                "Model did not complete its response: {reason}"
-            )));
+        if reason == "length" {
+            return Err(GenerationError::OutputLimit(
+                "Model reached its token budget".into(),
+            ));
         }
-        for event in std::mem::take(&mut self.splitter)
+        if reason != self.tools.finish_reason() {
+            return Err(GenerationError::InvalidResponse(
+                "Unexpected model completion reason".into(),
+            ));
+        }
+        for event in mem::take(&mut self.splitter)
             .finish()
-            .map_err(|message| GenerationError::Backend(message.into()))?
+            .map_err(|message| GenerationError::InvalidResponse(message.into()))?
         {
             self.emit(event, on_event)?;
         }
@@ -228,7 +240,7 @@ impl GenerationBackend for LocalModel {
                 splitter: ReasoningSplitter::default(),
                 structured: StructuredOutput::new(request.format.clone()),
                 bytes: 0,
-                tools: crate::tool_output::ToolOutput::new(&request),
+                tools: ToolOutput::new(&request),
             };
             let request = build_request(request)?;
             let mut stream = tokio::select! {
@@ -246,7 +258,7 @@ impl GenerationBackend for LocalModel {
                     Some(Response::Chunk(chunk)) => {
                         for choice in chunk.choices {
                             if choice.index != 0 {
-                                return Err(GenerationError::Backend(
+                                return Err(GenerationError::InvalidResponse(
                                     "Unexpected model response choice".into(),
                                 ));
                             }
@@ -266,13 +278,13 @@ impl GenerationBackend for LocalModel {
                                     .enumerate()
                                     .any(|(index, call)| call.index != index)
                                 {
-                                    return Err(GenerationError::Backend(
+                                    return Err(GenerationError::InvalidResponse(
                                         "Noncontiguous native tool-call indices".into(),
                                     ));
                                 }
                                 let calls = calls
                                     .into_iter()
-                                    .map(|call| zipeek_ai_core::ToolCall {
+                                    .map(|call| ToolCall {
                                         id: call.id,
                                         name: call.function.name,
                                         arguments: call.function.arguments,
@@ -290,7 +302,7 @@ impl GenerationBackend for LocalModel {
                                         .len(),
                                 );
                                 if output.bytes > 4 * 1024 * 1024 {
-                                    return Err(GenerationError::Backend(
+                                    return Err(GenerationError::OutputLimit(
                                         "Model output exceeds response limit".into(),
                                     ));
                                 }
@@ -316,12 +328,12 @@ impl GenerationBackend for LocalModel {
                         return Err(GenerationError::Backend(error));
                     }
                     None => {
-                        return Err(GenerationError::Backend(
+                        return Err(GenerationError::InvalidResponse(
                             "Model stream ended without a completion marker".into(),
                         ));
                     }
                     _ => {
-                        return Err(GenerationError::Backend(
+                        return Err(GenerationError::InvalidResponse(
                             "Unexpected model response type".into(),
                         ));
                     }
@@ -333,6 +345,8 @@ impl GenerationBackend for LocalModel {
 
 #[cfg(test)]
 mod tests {
+    use crate::tool_output::ToolOutput;
+
     use super::*;
     use mistralrs::{RequestLike, RequestMessage};
     use zipeek_ai_core::{ChatMessage, GenerationFormat, GenerationOptions};
@@ -534,7 +548,7 @@ mod tests {
                 splitter: ReasoningSplitter::default(),
                 structured: StructuredOutput::new(format),
                 bytes: 0,
-                tools: crate::tool_output::ToolOutput::default(),
+                tools: ToolOutput::default(),
             };
             let mut events = Vec::new();
             for event in output.splitter.push(content) {
@@ -555,7 +569,7 @@ mod tests {
             splitter: ReasoningSplitter::default(),
             structured: StructuredOutput::new(GenerationFormat::Text),
             bytes: 0,
-            tools: crate::tool_output::ToolOutput::default(),
+            tools: ToolOutput::default(),
         };
         let mut events = Vec::new();
         for event in output.splitter.push("<think>分析</think>你好") {

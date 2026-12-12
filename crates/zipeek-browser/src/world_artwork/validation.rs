@@ -77,7 +77,9 @@ pub fn parse<I: FromStr + Ord>(
             return Err(ArtworkError::FeatureIdentities);
         }
         if let Some(feature) = feature {
-            let identity: I = feature.parse().map_err(|_| ArtworkError::FeatureIdentities)?;
+            let identity: I = feature
+                .parse()
+                .map_err(|_| ArtworkError::FeatureIdentities)?;
             if element.local_name() != "path"
                 || element.id() != feature
                 || !expected.contains(&identity)

@@ -1,4 +1,6 @@
+use crate::lookup::SourceIndex;
 use serde_json::json;
+use std::path::Path;
 
 use crate::lookup::{SourceRecord, cedict};
 
@@ -290,14 +292,11 @@ fn conflicting_abbreviation_does_not_poison_unrelated_full_form() {
 
 #[test]
 fn pinned_abbreviation_requires_exact_type_reading_and_single_sense() {
-    use crate::lookup::SourceIndex;
-    use std::path::Path;
-
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let index = SourceIndex::load(&root.join("data"), &root.join("../zipeek-db-gen/data")).unwrap();
     let graph = Reconciliation::build(&index).unwrap();
     graph.validate_structure(125_492).unwrap();
-    // Independently audited against the exact pinned source snapshot.
+
     assert_eq!(graph.group_count(), 114_791);
     assert_eq!(graph.linked_count(), 2_391);
     assert_eq!(graph.unresolved_count(), 8_310);

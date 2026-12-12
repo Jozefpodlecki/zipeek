@@ -189,8 +189,6 @@ impl DbSession {
 
 impl Drop for DbSession {
     fn drop(&mut self) {
-        // An abandoned future cannot await a graceful close. Terminate before
-        // returning from Drop; never schedule SQL work beyond the storage lock.
         if !self.closed {
             self.worker.terminate();
         }

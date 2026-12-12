@@ -12,7 +12,6 @@ use super::{
 const MAX_SETS: usize = 250;
 const INSERT_BATCH: usize = 128;
 
-/// Only typed requests cross the service boundary. SQL and preconditions are built locally.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SentenceBankMutation {

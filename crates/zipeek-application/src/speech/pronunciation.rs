@@ -25,14 +25,14 @@ impl PronunciationRequirement {
     }
 
     pub const fn accepts_audio(self, clip_count: usize, has_waveform: bool) -> bool {
-        clip_count > 0 && match self {
-            Self::Waveform => has_waveform,
-            Self::ContinuousReference => clip_count == 1,
-            _ => true,
-        }
+        clip_count > 0
+            && match self {
+                Self::Waveform => has_waveform,
+                Self::ContinuousReference => clip_count == 1,
+                _ => true,
+            }
     }
 }
-
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PronunciationSource {
@@ -138,11 +138,10 @@ impl PronunciationRetry {
     pub fn failed(&mut self, source: PronunciationSource, now_ms: f64) {
         match source {
             PronunciationSource::Recorded => self.recorded_after_ms = now_ms + 30_000.0,
-            PronunciationSource::Local => {},
+            PronunciationSource::Local => {}
             PronunciationSource::Browser => {}
         }
     }
-
 }
 
 #[cfg(test)]
@@ -154,7 +153,10 @@ mod tests {
         let mut retry = PronunciationRetry::default();
         retry.failed(PronunciationSource::Local, 1.0);
         let mut unavailable = retry.plan(TtsProvider::Automatic, "zh-CN", true, false, 2.0);
-        assert_eq!(unavailable.take_first(), Some(PronunciationSource::Recorded));
+        assert_eq!(
+            unavailable.take_first(),
+            Some(PronunciationSource::Recorded)
+        );
         let mut recovered = retry.plan(TtsProvider::Automatic, "zh-CN", true, true, 3.0);
         assert_eq!(recovered.take_first(), Some(PronunciationSource::Local));
         assert_eq!(recovered.take_first(), Some(PronunciationSource::Recorded));

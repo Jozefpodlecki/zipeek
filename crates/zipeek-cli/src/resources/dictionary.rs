@@ -24,26 +24,26 @@ const DATA: &str = "crates/zipeek-db-gen/data";
 const CEDICT: &str = "cedict_ts.u8";
 const CEDICT_URL: &str = "https://cc-cedict.org/editor/editor_export_cedict.php?c=zip&v=2";
 const KAIKKI: &str = "kaikki.org-dictionary-Chinese-words.jsonl";
-const KAIKKI_URL: &str = "https://kaikki.org/dictionary/Chinese/kaikki.org-dictionary-Chinese.jsonl";
+const KAIKKI_URL: &str =
+    "https://kaikki.org/dictionary/Chinese/kaikki.org-dictionary-Chinese.jsonl";
 const CEDICT_LIMIT: u64 = 64 * 1024 * 1024;
 const KAIKKI_LIMIT: u64 = 4 * 1024 * 1024 * 1024;
 
 #[derive(Debug, Subcommand)]
 pub enum DictionaryCommand {
-    /// Acquire all dictionary sources, including optional current lexical evidence.
     Prepare {
         #[arg(long, conflicts_with = "reference_only")]
         required_only: bool,
         #[arg(long)]
         reference_only: bool,
     },
-    /// Acquire the exact compiler-pinned CC-CEDICT snapshot, if missing.
+
     Cedict,
-    /// Acquire the optional current Kaikki extract without replacing an existing source.
+
     Kaikki,
-    /// Acquire pinned HSK Git blobs and notices.
+
     Hsk,
-    /// Acquire pinned Unicode 17.0.0 inputs.
+
     Unicode,
 }
 
@@ -136,7 +136,9 @@ async fn prepare_download(
     let destination = data.join(name);
     if destination.try_exists()? {
         if !fs::symlink_metadata(&destination)?.is_file() {
-            return Err(format!("Not a regular dictionary input: {}", destination.display()).into());
+            return Err(
+                format!("Not a regular dictionary input: {}", destination.display()).into(),
+            );
         }
         let (size, hash) = hash_file(&destination)?;
         if size == 0 || expected.as_ref().is_some_and(|pin| pin != &hash) {
@@ -163,7 +165,7 @@ async fn prepare_download(
         if size == 0 || expected.as_ref().is_some_and(|pin| pin != &hash) {
             return Err(format!("Downloaded {name} SHA-256 {hash} differs from the compiler pin {}; the moving export is not the pinned snapshot. Restore the exact original bytes from a trusted archive; do not update metadata or ordinal identities automatically.", expected.as_deref().unwrap_or("nonempty input")).into());
         }
-        // A hard link publishes complete bytes without replacing a concurrently restored input.
+
         fs::hard_link(&candidate, &destination)?;
         println!("Prepared {} ({size} bytes, SHA-256 {hash})", destination.display());
         Ok(())
@@ -267,9 +269,24 @@ async fn validate_jsonl(path: &Path) -> Result<()> {
 }
 
 const UNICODE_INPUTS: &[(&str, &str, u64, &str)] = &[
-    ("CJKRadicals.txt", "https://www.unicode.org/Public/17.0.0/ucd/CJKRadicals.txt", 5491, "826f83be25cd18fb8a5015a514704504e1982e840ea14d058bf583e1cc620c83"),
-    ("Unihan.zip", "https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip", 8518517, "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e"),
-    ("LICENSE.txt", "https://www.unicode.org/license.txt", 1995, "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96"),
+    (
+        "CJKRadicals.txt",
+        "https://www.unicode.org/Public/17.0.0/ucd/CJKRadicals.txt",
+        5491,
+        "826f83be25cd18fb8a5015a514704504e1982e840ea14d058bf583e1cc620c83",
+    ),
+    (
+        "Unihan.zip",
+        "https://www.unicode.org/Public/17.0.0/ucd/Unihan.zip",
+        8518517,
+        "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e",
+    ),
+    (
+        "LICENSE.txt",
+        "https://www.unicode.org/license.txt",
+        1995,
+        "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+    ),
 ];
 
 async fn prepare_unicode(root: &Path) -> Result<()> {
@@ -280,7 +297,9 @@ async fn prepare_unicode(root: &Path) -> Result<()> {
         match fs::symlink_metadata(&destination) {
             Ok(metadata) => {
                 if !metadata.is_file() || hash_file(&destination)? != (size, digest.to_owned()) {
-                    return Err(format!("Invalid pinned Unicode input: {}", destination.display()).into());
+                    return Err(
+                        format!("Invalid pinned Unicode input: {}", destination.display()).into(),
+                    );
                 }
                 continue;
             }
@@ -298,7 +317,8 @@ async fn prepare_unicode(root: &Path) -> Result<()> {
             }
             fs::hard_link(&candidate, &destination)?;
             Ok(())
-        }.await;
+        }
+        .await;
         let cleanup = fs::remove_dir_all(&stage);
         result?;
         cleanup?;

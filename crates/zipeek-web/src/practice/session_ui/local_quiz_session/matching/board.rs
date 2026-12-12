@@ -10,7 +10,7 @@ use crate::practice::session_ui::local_quiz_session::tile::{
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
 use yew::prelude::*;
-use zipeek_browser::local_speech::MatchingAudio;
+use zipeek_browser::local_speech::PreparedSpeechAudio;
 use super::super::playback::QuizPlaybackState;
 use zipeek_core::seeded_random::SeededRandom;
 
@@ -18,7 +18,7 @@ use zipeek_core::seeded_random::SeededRandom;
 pub struct MatchingBoardProps {
     pub matching: MatchingProps,
     pub playback: QuizPlaybackState,
-    pub on_play: Callback<(i32, MatchingAudio)>,
+    pub on_play: Callback<(i32, PreparedSpeechAudio)>,
 }
 
 #[function_component(MatchingBoard)]
@@ -109,7 +109,7 @@ pub fn matching_board(board: &MatchingBoardProps) -> Html {
                                     let audio = prepared_audio.as_ref().and_then(|value| value.as_ref().ok()).and_then(|items| items.get(index)).cloned();
                                     if let Some(audio) = audio {
                                         let progress = if active_audio == Some(id) { playback_progress } else { 0.0 };
-                                        html! { <PlaybackWaveform peaks={audio.peaks.clone()} progress={progress} duration_seconds={audio.duration_seconds} /> }
+                                        html! { <PlaybackWaveform peaks={audio.peaks().to_vec()} progress={progress} duration_seconds={audio.duration_seconds()} /> }
                                     } else { Html::default() }
                                 } else {
                                     let text = if reverse { question.option_for(word) } else { question.prompt_for(word) };

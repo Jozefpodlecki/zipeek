@@ -68,7 +68,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-ai-protocol` — Authored AI wire and semantic contracts
 
-**Owns:** Prompt definitions, schema contracts, sentence analysis/assessment and generated-exercise validation.
+**Owns:** Prompt definitions, schema contracts, sentence analysis/assessment, generated-exercise validation and the serializable language AI failure identity, status and retry policy.
 
 **Does not own:** Transport, inference scheduling, UI or model installation.
 
@@ -180,7 +180,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** WASM platform infrastructure; owns browser handles, resource cleanup, scoped URL lifetimes and low-level storage operations.
 
-**Public consumer contract and placement:** Use storage/interop, storage-generation, learning-clock, animation-frame, events and object-url capabilities where applicable. `FrameQueue` coalesces pending frames and releases its slot before callbacks; consumers own their rendering and cancellation decisions. `TextBroadcast` owns the channel and message listener, including a reply-capable sender and explicit listener disconnection before a final message. Learning-change and active-tab channels use it; application echo suppression, heartbeat timing, peer expiry and warning presentation remain outside the browser crate. `ElementResizeObserver` owns its native observer and callback; dropping it disconnects observation before releasing the callback. Callers own geometry comparison, redraw scheduling and any feature-specific fallback or error presentation. `BrowserSynthesis` owns the utterance, voice selection and native event handlers, returning a typed one-shot outcome. Matching resource identity prevents obsolete terminal events from removing a replacement utterance; cancellation detaches handlers before clearing the browser queue. Application playback tickets, fallback and notifications remain with the speech adapter. Recorder-owned URLs are scoped resources. Key inventories are not atomic snapshots and rollback is best effort; callers retain domain locking, validation and durable transaction order. Complete microphone capture state ownership, remaining transferred object URLs and other browser observers in a future pass; the Courses map, ambient Hanzi and Write Hanzi share element resize ownership.
+**Public consumer contract and placement:** Use storage/interop, storage-generation, learning-clock, animation-frame, events and object-url capabilities where applicable. `FrameQueue` coalesces pending frames and releases its slot before callbacks; consumers own their rendering and cancellation decisions. `TextBroadcast` owns the channel and message listener, including a reply-capable sender and explicit listener disconnection before a final message. Learning-change and active-tab channels use it; application echo suppression, heartbeat timing, peer expiry and warning presentation remain outside the browser crate. `ElementResizeObserver` owns its native observer and callback; dropping it disconnects observation before releasing the callback. Callers own geometry comparison, redraw scheduling and any feature-specific fallback or error presentation. `BrowserSynthesis` owns the utterance, voice selection and native event handlers, returning a typed one-shot outcome. Matching resource identity prevents obsolete terminal events from removing a replacement utterance; cancellation detaches handlers before clearing the browser queue. Application playback tickets, fallback and notifications remain with the speech adapter. Recorder-owned URLs are scoped resources. Key inventories are not atomic snapshots and rollback is best effort; callers retain domain locking, validation and durable transaction order. Prepared speech owns immutable Blob data rather than transferred URLs. Ordinary and local playback share a scoped media owner; `SpeechPlayback` restricts status, seek and stop to its generation. Browser microphone failures and owner drop release capture resources, and obsolete permission/resume/deadline work is fenced. Remaining capture state consolidation, export URL lifetime and other browser observers are follow-ups; the Courses map, ambient Hanzi and Write Hanzi share element resize ownership.
 
 **Manifest-declared workspace dependencies:** `zipeek-tts-stt-client` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional).
 
@@ -470,7 +470,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Public consumer contract and placement:** Host supplies resolved paths and runtime handle; `database` and `refinement` are explicit capabilities. Preserve native development asset fallback and debug-only refinement. Keep Tauri command and updater-plugin policy in app. Native downloads and image client consume the AI model-resolution and image protocol libraries without activating their default local-inference capabilities. The standalone inference binaries retain their existing CUDA-enabled defaults; do not unify them into host-only build commands.
 
-**Manifest-declared workspace dependencies:** `zipeek-ai-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional; no defaults); `zipeek-image-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional; no defaults); `zipeek-db` (cfg(not(target_arch = "wasm32")) / dependencies; optional; features: native); `zipeek-ai-client` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-ai-tools` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-lexical-sources` (cfg(not(target_arch = "wasm32")) / dependencies; optional).
+**Manifest-declared workspace dependencies:** `zipeek-ai-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional; no defaults); `zipeek-image-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional; no defaults); `zipeek-db` (cfg(not(target_arch = "wasm32")) / dependencies; optional; features: native); `zipeek-ai-client` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-ai-protocol` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-ai-tools` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-lexical-sources` (cfg(not(target_arch = "wasm32")) / dependencies; optional).
 
 **Declared Cargo features:**
 
@@ -478,7 +478,7 @@ No explicit feature table (dependency defaults and target declarations still app
 - `database`: `dep:zipeek-db`, `dep:serde`, `dep:serde_json`, `dep:tokio`
 - `refinement`: `database`, `ai`, `dep:zipeek-ai-client`, `dep:zipeek-ai-tools`, `dep:zipeek-lexical-sources`
 - `sidecars`: `downloads`, `dep:serde`, `dep:serde_json`, `dep:tokio`, `dep:process-wrap`
-- `ai`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`
+- `ai`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`, `dep:zipeek-ai-protocol`
 - `speech`: `dep:serde`, `dep:thiserror`, `dep:tokio`
 - `image`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`, `dep:zipeek-image-server`
 - `multiplayer`: `dep:serde`, `dep:serde_json`, `dep:tokio`, `dep:iroh`, `dep:mdns-sd`, `dep:rand`
@@ -526,12 +526,12 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. Independent bridge and database feature profiles are outstanding.
 
-**Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies; optional); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; optional; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
+**Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; optional; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
 
 **Declared Cargo features:**
 
 - `default`: `dictionary`, `documents`, `monitoring`, `hanzi`, `materials`, `practice`, `simulation`, `recorded-audio`, `browser-export`, `image-generation`, `learning`
-- `dictionary`: `dep:zipeek-core`, `dep:log`, `dep:zipeek-ai-protocol`, `dep:zipeek-hanzi-writing`
+- `dictionary`: `dep:zipeek-core`, `dep:log`, `dep:zipeek-hanzi-writing`
 - `documents`: `zipeek-browser/static-assets`, `dep:zipeek-docs`
 - `monitoring`: `dep:futures`, `dep:gloo`
 - `hanzi`: `dictionary`
@@ -540,7 +540,7 @@ No explicit feature table (dependency defaults and target declarations still app
 - `simulation`: `dictionary`, `materials`, `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`
 - `recorded-audio`: `dep:zipeek-application`, `zipeek-application/speech`, `zipeek-browser/audio`, `dep:gloo`, `dep:futures`, `web-sys/Blob`, `web-sys/Response`
 - `browser-export`: `zipeek-browser/files`, `web-sys/Blob`
-- `image-generation`: `dep:gloo`, `dep:futures`
+- `image-generation`: `dep:gloo`, `dep:futures`, `dep:zipeek-application`, `zipeek-application/operations`
 - `learning`: `dep:zipeek-pedagogy`
 
 ## `zipeek-simulator` — Portable simulation engine

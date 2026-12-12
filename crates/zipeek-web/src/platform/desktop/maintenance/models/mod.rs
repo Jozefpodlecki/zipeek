@@ -7,23 +7,26 @@ use yew::prelude::*;
 use zipeek_services::maintenance::ModelSlot;
 use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
-use crate::platform::service_hooks::{use_ai_service, use_is_desktop};
+use crate::platform::service_hooks::use_is_desktop;
+use zipeek_services::process::ServiceStatus;
 
 use super::use_maintenance;
 use model_slot::ModelSlotView;
+use resolved_model::ResolvedModel;
 
 #[derive(Properties, PartialEq)]
 pub struct ModelDownloadsProps {
     pub slots: Vec<ModelSlot>,
     #[prop_or_default]
     pub embedded: bool,
+    #[prop_or_default]
+    pub ai_status: Option<ServiceStatus>,
 }
 
 #[function_component(ModelDownloads)]
 pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
     let is_desktop = use_is_desktop();
     let maintenance = use_maintenance();
-    let service = use_ai_service(is_desktop && props.slots.contains(&ModelSlot::Ai));
     if !is_desktop {
         return Html::default();
     }
@@ -48,9 +51,8 @@ pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
             if !props.embedded {
                 <h2 class={Typography::SectionTitle.class()}>{"Local models"}</h2>
             }
-            <p class={Typography::Caption.class()}>{"Model selection applies on the next service start."}</p>
             {for props.slots.iter().copied().map(|slot| html! {
-                <ModelSlotView {slot} models={state.models.clone()} ai_status={service.status.clone()}
+                <ModelSlotView {slot} models={state.models.clone()} ai_status={props.ai_status.clone()}
                     act={maintenance.act.clone()} {busy} {pending} embedded={props.embedded}
                     show_heading={!props.embedded || props.slots.len() > 1} />
             })}
@@ -61,5 +63,28 @@ pub fn model_downloads(props: &ModelDownloadsProps) -> Html {
                 <p role="status" class={Typography::BodyMuted.class()}>{"Checking your selection..."}</p>
             }
         </section>
+    }
+}
+
+#[derive(Properties, PartialEq)]
+pub struct SelectedAiModelProps {
+    pub status: Option<ServiceStatus>,
+}
+
+#[function_component(SelectedAiModel)]
+pub fn selected_ai_model(props: &SelectedAiModelProps) -> Html {
+    let maintenance = use_maintenance();
+    let state = &maintenance.state;
+    html! {
+        <>
+            if let Some(models) = &state.models {
+                <ResolvedModel resolution={models.ai_resolution.clone()} status={props.status.clone()} />
+            } else if state.poll_error.is_none() {
+                <p role="status" class={Typography::BodyMuted.class()}>{"Loading model…"}</p>
+            }
+            if let Some(error) = &state.poll_error {
+                <StatusNotice kind={StatusKind::Error} message={error.clone()} />
+            }
+        </>
     }
 }

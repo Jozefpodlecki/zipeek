@@ -1,4 +1,3 @@
-//! Correctable tool-request failures are distinct from transport or handler failures.
 use serde_json::{Value, json};
 
 #[derive(Debug)]
@@ -31,7 +30,6 @@ impl ToolRejection {
         json!({"tool_error":{"code":self.code(),"message":self.message()}})
     }
 
-    /// The top-level `tool_error` property is reserved for rejected calls.
     pub fn is_result(value: &Value) -> bool {
         value.get("tool_error").is_some()
     }

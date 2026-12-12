@@ -33,4 +33,3 @@ pub(super) fn wav_blob(bytes: &[u8]) -> Result<Blob, JsValue> {
     options.set_type("audio/wav");
     Blob::new_with_u8_array_sequence_and_options(&parts, &options)
 }
-

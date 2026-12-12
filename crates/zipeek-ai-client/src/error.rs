@@ -1,3 +1,6 @@
+use reqwest::Error as ReqwestError;
+use reqwest::StatusCode;
+use serde_json::Error as SerdeJsonError;
 use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
@@ -8,18 +11,18 @@ use zipeek_ai_protocol::tool_calling::ToolContractError;
 #[derive(Debug)]
 pub enum AiClientError {
     Message(String),
-    Http {
-        status: u16,
-        detail: String,
-    },
-    Transport(reqwest::Error),
+    Provider(AiFailure),
+    Transport(ReqwestError),
     EmptyToolCompletion,
+    EmptyTextCompletion {
+        reasoning_chars: usize,
+    },
     Cancelled,
     Deadline,
     OutputLimit,
     ContextBudget,
     Contract(ToolContractError),
-    Json(serde_json::Error),
+    Json(SerdeJsonError),
     ToolRound {
         round: usize,
         source: Box<AiClientError>,
@@ -35,10 +38,8 @@ pub use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 impl Display for AiClientError {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
-            Self::Message(message)
-            | Self::Http {
-                detail: message, ..
-            } => message.fmt(formatter),
+            Self::Message(message) => message.fmt(formatter),
+            Self::Provider(failure) => Display::fmt(failure, formatter),
             Self::Transport(source) => {
                 write!(
                     formatter,
@@ -63,6 +64,10 @@ impl Display for AiClientError {
             Self::EmptyToolCompletion => {
                 formatter.write_str("AI tool completion returned no final text or tool calls")
             }
+            Self::EmptyTextCompletion { reasoning_chars } => write!(
+                formatter,
+                "AI returned no text response (finish_reason=stop, reasoning_chars={reasoning_chars})"
+            ),
             Self::Cancelled => formatter.write_str("AI execution cancelled"),
             Self::Deadline => formatter.write_str("AI execution exceeded its deadline"),
             Self::OutputLimit => {
@@ -82,6 +87,7 @@ impl StdError for AiClientError {
     fn source(&self) -> Option<&(dyn StdError + 'static)> {
         match self {
             Self::Transport(source) => Some(source),
+            Self::Provider(failure) => Some(failure),
             Self::Contract(source) => Some(source),
             Self::Json(source) => Some(source),
             Self::ToolRound { source, .. } | Self::ToolHandler { source, .. } => {
@@ -95,7 +101,7 @@ impl StdError for AiClientError {
 impl AiClientError {
     pub fn failure(&self) -> AiFailure {
         match self {
-            Self::Http { status, detail } => AiFailure::http(*status, detail.clone()),
+            Self::Provider(failure) => failure.clone(),
             Self::ToolRound { source, .. } | Self::ToolHandler { source, .. } => {
                 let mut failure = source.failure();
                 failure.detail = self.to_string();
@@ -110,11 +116,12 @@ impl AiClientError {
 
     pub fn is_empty_tool_completion(&self) -> bool {
         matches!(self, Self::EmptyToolCompletion)
+            || matches!(self, Self::Provider(failure) if failure.class == AiFailureClass::EmptyCompletion)
     }
 
     pub fn class(&self) -> AiFailureClass {
         match self {
-            Self::Http { status, .. } => AiFailure::http(*status, "").class,
+            Self::Provider(failure) => failure.class,
             Self::Transport(source) if source.is_timeout() => AiFailureClass::Deadline,
             Self::Transport(source) if source.is_builder() => AiFailureClass::Permanent,
             Self::Transport(_) => AiFailureClass::Unavailable,
@@ -122,34 +129,35 @@ impl AiClientError {
             Self::Deadline => AiFailureClass::Deadline,
             Self::OutputLimit => AiFailureClass::OutputLimit,
             Self::ContextBudget => AiFailureClass::ContextBudget,
-            Self::EmptyToolCompletion => AiFailureClass::EmptyCompletion,
+            Self::EmptyToolCompletion | Self::EmptyTextCompletion { .. } => {
+                AiFailureClass::EmptyCompletion
+            }
             Self::ToolRound { source, .. } | Self::ToolHandler { source, .. } => source.class(),
-            Self::Message(_) | Self::Contract(_) | Self::Json(_) => AiFailureClass::Permanent,
+            Self::Json(_) => AiFailureClass::InvalidResponse,
+            Self::Message(_) | Self::Contract(_) => AiFailureClass::Permanent,
         }
     }
 }
 
-pub(super) fn http_failure(status: reqwest::StatusCode, body: &str, key: &str) -> AiClientError {
-    let failure = AiFailure::http_response(status.as_u16(), body, key);
-    AiClientError::Http {
-        status: status.as_u16(),
-        detail: failure.detail,
-    }
+pub(super) fn http_failure(status: StatusCode, body: &str, key: &str) -> AiClientError {
+    AiClientError::Provider(AiFailure::http_response(status.as_u16(), body, key))
 }
 
-pub(super) fn request_error(error: reqwest::Error) -> AiClientError {
+pub(super) fn request_error(error: ReqwestError) -> AiClientError {
     AiClientError::Transport(error.without_url())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{AiClientError, AiFailureClass, http_failure};
+    use reqwest::StatusCode;
+
+    use super::{AiClientError, AiFailure, AiFailureClass, http_failure};
     use std::error::Error;
 
     #[test]
     fn provider_errors_are_bounded_and_redacted() {
         let error = http_failure(
-            reqwest::StatusCode::BAD_REQUEST,
+            StatusCode::BAD_REQUEST,
             r#"{"error":{"message":"Bearer sk-secret-12345678 exceeded context length","code":"context_length_exceeded"}}"#,
             "sk-secret-12345678",
         );
@@ -167,10 +175,7 @@ mod tests {
     fn tool_context_preserves_sources_and_typed_retry_policy() {
         let error = AiClientError::ToolRound {
             round: 2,
-            source: Box::new(AiClientError::Http {
-                status: 429,
-                detail: "rate limit".into(),
-            }),
+            source: Box::new(AiClientError::Provider(AiFailure::http(429, "rate limit"))),
         };
         assert_eq!(error.class(), AiFailureClass::Busy);
         assert!(error.source().is_some());
@@ -180,11 +185,7 @@ mod tests {
         );
         assert_eq!(AiClientError::Cancelled.class(), AiFailureClass::Cancelled);
         assert_eq!(
-            AiClientError::Http {
-                status: 403,
-                detail: "denied".into()
-            }
-            .class(),
+            AiClientError::Provider(AiFailure::http(403, "denied")).class(),
             AiFailureClass::AuthenticationRequired
         );
     }

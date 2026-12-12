@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
+use crate::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
 use serde_json::json;
 use zipeek_core::{HskSystem, WordId, practice::PracticeFilter};
-use crate::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
 
 const PART_OF_SPEECH: &str = r#"
 EXISTS (

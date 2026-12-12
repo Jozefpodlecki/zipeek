@@ -1,3 +1,5 @@
+use serde_json::Error as SerdeJsonError;
+use std::str::Utf8Error;
 use thiserror::Error;
 use zipeek_core::hanzi_composition::Decomposition;
 
@@ -24,9 +26,9 @@ pub enum DecompositionSourceError {
     #[error("Duplicate CJK Decomposition token {token} at line {line}")]
     DuplicateToken { token: String, line: usize },
     #[error(transparent)]
-    Utf8(#[from] std::str::Utf8Error),
+    Utf8(#[from] Utf8Error),
     #[error(transparent)]
-    Json(#[from] serde_json::Error),
+    Json(#[from] SerdeJsonError),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

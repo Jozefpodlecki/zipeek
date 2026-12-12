@@ -1,4 +1,6 @@
+use mpsc::Receiver;
 use serde_json::{Value, json};
+use std::future;
 use std::{
     cell::Cell,
     io::{Read, Write},
@@ -8,6 +10,8 @@ use std::{
     thread,
     time::Duration,
 };
+use thread::JoinHandle;
+use zipeek_ai_client::ContextBudget;
 use zipeek_ai_client::{AiClient, AiClientError};
 use zipeek_ai_protocol::tool_calling::{
     FunctionDefinition, ToolDefinition, ToolMessage, ToolRole, ToolType,
@@ -54,7 +58,7 @@ fn reasoning_only_stop(streaming: bool) -> Reply {
     }
 }
 
-fn server(replies: Vec<Reply>) -> (AiClient, mpsc::Receiver<Value>, thread::JoinHandle<()>) {
+fn server(replies: Vec<Reply>) -> (AiClient, Receiver<Value>, JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
     let (sender, receiver) = mpsc::channel();
@@ -404,7 +408,7 @@ async fn cancellation_and_deadline_drop_an_awaiting_handler() {
                 let released = released.clone();
                 async move {
                     let _guard = DropGuard(released);
-                    std::future::pending::<Result<Value, AiClientError>>().await
+                    future::pending::<Result<Value, AiClientError>>().await
                 }
             })
             .unwrap();
@@ -413,7 +417,7 @@ async fn cancellation_and_deadline_drop_an_awaiting_handler() {
             tokio::time::sleep(Duration::from_millis(50)).await;
             if cancel {
                 handle.cancel();
-                std::future::pending::<()>().await;
+                future::pending::<()>().await;
             }
         };
         let result = ToolExecutor::new(client)
@@ -648,7 +652,7 @@ async fn evidence_compaction_keeps_exact_results_outside_provider_window() {
             ..ToolExecutionLimits::default()
         },
     );
-    input.options.context_budget = Some(zipeek_ai_client::ContextBudget {
+    input.options.context_budget = Some(ContextBudget {
         window_tokens: 20_000,
         reserve_tokens: 1024,
     });

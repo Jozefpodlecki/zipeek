@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::{
     collections::BTreeMap,
     fs::{self, File, OpenOptions},
@@ -98,7 +99,7 @@ fn lock_root(root: &Path) -> Result<File> {
             return Err(invalid(&path, "lock must be a regular file"));
         }
         Ok(_) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(error) => return Err(io_error(&path, error)),
     }
     let file = OpenOptions::new()
@@ -197,7 +198,7 @@ fn reset_inventory(root: &Path) -> Result<Vec<&'static str>> {
             validate_reset_tree(&candidates)?;
             entries.push("candidates");
         }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(error) => return Err(io_error(&candidates, error)),
     }
     Ok(entries)
@@ -213,7 +214,7 @@ fn move_reset_entry(from: &Path, to: &Path, name: &str) -> Result<()> {
                 "reset will not overwrite an existing path",
             ));
         }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(error) => return Err(io_error(&destination, error)),
     }
     fs::rename(&source, &destination).map_err(|error| io_error(&source, error))
@@ -283,7 +284,7 @@ impl Workspace {
     pub fn init(path: &Path, data: &Path, sources: &Path) -> Result<Self> {
         match fs::symlink_metadata(path) {
             Ok(_) => return Self::open(path, data, sources),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => return Err(io_error(path, error)),
         }
         let root = new_path(path)?;
@@ -338,7 +339,7 @@ impl Workspace {
     pub fn reset(path: &Path, data: &Path, sources: &Path) -> Result<Self> {
         match fs::symlink_metadata(path) {
             Ok(_) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Err(error) if error.kind() == ErrorKind::NotFound => {
                 return Self::init(path, data, sources);
             }
             Err(error) => return Err(io_error(path, error)),

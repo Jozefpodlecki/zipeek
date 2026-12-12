@@ -214,8 +214,7 @@ pub fn check_sources(index: &SourceIndex, directory: &Path) -> Result<Value> {
     let manifest = catalogue_manifest(index, &catalogue)?;
     let metadata = directory.join("metadata.json");
     let actual: CatalogueManifest = read_json(&metadata)?;
-    // CC-CEDICT is permitted to undergo line-ending normalization. Exact row equality below
-    // establishes the classifier contents; the raw source checksum remains provenance.
+
     let raw_source_sha256_matches = manifest.source_sha256 == actual.source_sha256;
     let mut expected = manifest;
     expected.source_sha256.clone_from(&actual.source_sha256);

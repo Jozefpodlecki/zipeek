@@ -117,6 +117,9 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
             }
         }
     }
+    if let Some(context) = &failure.preparation_context {
+        rows.push(("Preparation context", context.clone()));
+    }
     let mut diagnostics = format!("Exercise generation failed\n{}\n", failure.message);
     for (label, value) in &rows {
         diagnostics.push_str(&format!("{label}: {value}\n"));

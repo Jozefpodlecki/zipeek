@@ -76,8 +76,6 @@ const REQUIRED_TABLES: &[&str] = &[
     "world_regions",
 ];
 
-// Contract for the columns used by the shared lexical and search projections.
-// Other domain columns are guarded by the physical schema version and query tests.
 const REQUIRED_COLUMNS: &str = r#"
     ('ambient_characters', 'position', 'UINTEGER', 'NO'),
     ('ambient_characters', 'character', 'VARCHAR', 'NO'),

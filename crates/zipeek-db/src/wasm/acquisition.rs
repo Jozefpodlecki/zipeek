@@ -26,7 +26,9 @@ impl PersonalMaterialAcquisitions {
         &self,
         operation: AcquisitionOperation,
     ) -> Result<Vec<MaterialAcquisition>, DbError> {
-        operation.validate().map_err(|error| DbError::Decode(error.to_string()))?;
+        operation
+            .validate()
+            .map_err(|error| DbError::Decode(error.to_string()))?;
         let database = self.database.clone();
         self.lock
             .run(move || async move {

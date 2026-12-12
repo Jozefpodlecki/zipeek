@@ -1,5 +1,5 @@
 use std::rc::Rc;
-use zipeek_browser::local_speech;
+use zipeek_browser::local_speech::{PreparedSpeechAudio, recorded_wav_waveform};
 
 use super::state::RecordingId;
 
@@ -12,13 +12,7 @@ pub struct RecordedAudio {
 #[derive(Default)]
 pub struct AudioResources {
     recording: Option<RecordedAudio>,
-    reference: Option<local_speech::MatchingAudio>,
-}
-
-impl Drop for AudioResources {
-    fn drop(&mut self) {
-        self.clear();
-    }
+    reference: Option<PreparedSpeechAudio>,
 }
 
 impl AudioResources {
@@ -28,27 +22,23 @@ impl AudioResources {
     }
 
     pub fn clear_reference(&mut self) {
-        if let Some(reference) = self.reference.take() {
-            local_speech::dispose_matching_audio(&reference);
-        }
+        self.reference = None;
     }
 
     pub fn clear_recording(&mut self) {
         self.recording = None;
     }
 
-    pub fn store_reference(&mut self, reference: local_speech::MatchingAudio) {
-        if let Some(previous) = self.reference.replace(reference) {
-            local_speech::dispose_matching_audio(&previous);
-        }
+    pub fn store_reference(&mut self, reference: PreparedSpeechAudio) {
+        self.reference = Some(reference);
     }
 
-    pub fn reference(&self) -> Option<local_speech::MatchingAudio> {
+    pub fn reference(&self) -> Option<PreparedSpeechAudio> {
         self.reference.clone()
     }
 
     pub fn store(&mut self, id: RecordingId, wav: Vec<u8>) {
-        let waveform = local_speech::recorded_wav_waveform(&wav);
+        let waveform = recorded_wav_waveform(&wav);
         self.recording = Some(RecordedAudio {
             id,
             wav: Rc::new(wav),

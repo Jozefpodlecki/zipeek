@@ -1,4 +1,3 @@
-//! Versioned, provider-independent difficulty methodology and scoring.
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
@@ -86,9 +85,6 @@ pub struct DifficultyExample {
     pub rationale: String,
 }
 
-/// An identity in the canonical linguistic catalogues, not a learner identity.
-/// Hanzi use the exact Unicode character (simplified and traditional forms are
-/// distinct); grammar pattern zero is a valid catalogue identity.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "entity_type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum DifficultyTarget {
@@ -123,8 +119,6 @@ pub enum DifficultyAssessmentOrigin {
     AiAssisted,
 }
 
-/// Only the component assessments are authored. Derived aggregate scores are
-/// calculated from the accompanying versioned methodology, never model output.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DifficultyAssessment {
@@ -142,8 +136,6 @@ pub struct DifficultyAssessment {
     pub review_status: ReviewStatus,
 }
 
-/// The compiled representation of the six authoritative methodology files and
-/// optional identity-linked assessment JSONL sidecar. No learner data belongs here.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DifficultyDataset {
@@ -254,7 +246,6 @@ impl DifficultyDataset {
     }
 }
 
-/// Integer hundredths of a 1–10 score; absent if any weighted metric is unknown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DifficultyScore {
     pub assessed_weight: u8,
@@ -376,9 +367,6 @@ impl DifficultyMetrics {
     }
 }
 
-/// V1 frequency rank band. The caller must supply a verified rank and the
-/// population size from the same pinned corpus and eligible catalogue.
-/// Rank 1 is most frequent; ties must use their best shared rank.
 pub fn frequency_difficulty(
     rank: Option<u32>,
     population: u32,
@@ -395,7 +383,6 @@ pub fn frequency_difficulty(
     Ok(Some(band as u8))
 }
 
-/// V1 Hanzi stroke-count band; use the exact canonical written form.
 pub fn stroke_difficulty(strokes: Option<u16>) -> Result<Option<u8>, DifficultyError> {
     let Some(strokes) = strokes else {
         return Ok(None);

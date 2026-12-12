@@ -108,7 +108,6 @@ impl<'a> TranslationPage<'a> {
         if !updated {
             return Err("AI Settings inputs were not rendered".into());
         }
-        driver.find_css("[data-ai-save]").await?.click().await?;
         let saved = driver
             .execute(TRANSLATION_CONFIGURE_ENDPOINT_02, vec![])
             .await?

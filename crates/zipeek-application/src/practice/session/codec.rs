@@ -15,7 +15,8 @@ pub fn decode_stored_session(id: &str, raw: &str) -> Result<PracticeSession, Ses
 
 pub fn encode_stored_session(session: &PracticeSession) -> Result<String, SessionStateError> {
     session.validate()?;
-    let json = serde_json::to_string(session).map_err(|_| SessionStateError::InvalidStoredSession)?;
+    let json =
+        serde_json::to_string(session).map_err(|_| SessionStateError::InvalidStoredSession)?;
     if json.len() > MAX_STORED_SESSION_BYTES {
         return Err(SessionStateError::InvalidStoredSession);
     }

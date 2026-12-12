@@ -1,3 +1,4 @@
+use session::CompletionPolicy;
 mod context;
 mod outcome;
 mod schema;
@@ -36,7 +37,7 @@ impl ToolExecutor {
             request,
             cancellation,
             deadline,
-            session::CompletionPolicy::FinalText,
+            CompletionPolicy::FinalText,
             validate_final,
         )
         .await
@@ -56,15 +57,12 @@ impl ToolExecutor {
             request,
             cancellation,
             deadline,
-            session::CompletionPolicy::Evidence,
+            CompletionPolicy::Evidence,
             |_| Ok(()),
         )
         .await
     }
 
-    /// Collect optional read-only evidence when the caller already owns the primary
-    /// evidence. A clean stop before any invocation is a typed, empty outcome;
-    /// transport failures and rejected-only sessions remain errors.
     pub async fn collect_supplementary_evidence<D>(
         &self,
         request: ToolSessionRequest<'_>,
@@ -79,7 +77,7 @@ impl ToolExecutor {
             request,
             cancellation,
             deadline,
-            session::CompletionPolicy::SupplementaryEvidence,
+            CompletionPolicy::SupplementaryEvidence,
             |_| Ok(()),
         )
         .await

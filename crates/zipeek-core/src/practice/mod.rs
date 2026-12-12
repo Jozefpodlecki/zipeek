@@ -9,7 +9,8 @@ pub use normalize::{NormalizedPracticeQuery, SeedDisposition};
 pub use query::{ParsedPracticeQuery, QueryWarning};
 pub use state::{FixedProgress, OffsetAdvance, advance_offset, union_exclusions};
 pub use types::{
-    ExerciseMechanic, ExerciseVariant, FixedRounds, PracticeFilter, PracticeMode, QuestionFormat, QuizModality,
+    ExerciseMechanic, ExerciseVariant, FixedRounds, PracticeFilter, PracticeMode, QuestionFormat,
+    QuizModality,
 };
 
 #[cfg(test)]

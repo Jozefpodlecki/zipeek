@@ -1,4 +1,3 @@
-//! Bounded retries for rejected AI content, inside the caller's cancellable generation future.
 use super::{GenerationAttemptSummary, GenerationError, GenerationFailure, GenerationStage};
 use std::future::Future;
 
@@ -19,8 +18,9 @@ impl GenerationRetryPolicy {
 
     fn should_retry(self, failure: &GenerationFailure, previous: usize) -> bool {
         previous < usize::from(self.0)
-            && failure.stage == GenerationStage::ContentValidation
-            && failure.response.is_some()
+            && (failure.stage == GenerationStage::ModelResponseValidation
+                || (failure.stage == GenerationStage::ContentValidation
+                    && failure.response.is_some()))
     }
 
     pub async fn run<T, F, Fut>(self, mut generate: F) -> Result<T, GenerationError>
@@ -65,6 +65,10 @@ mod tests {
         assert!(policy.should_retry(&failure, 1));
         assert!(!policy.should_retry(&failure, 2));
         assert!(!GenerationRetryPolicy::new(0).should_retry(&failure, 0));
+        failure.stage = GenerationStage::ModelResponseValidation;
+        failure.response = None;
+        assert!(policy.should_retry(&failure, 0));
+        assert!(!policy.should_retry(&failure, 2));
         failure.stage = GenerationStage::Request;
         assert!(!policy.should_retry(&failure, 0));
         assert_eq!(GenerationRetryPolicy::new(u8::MAX).max_attempts(), 6);

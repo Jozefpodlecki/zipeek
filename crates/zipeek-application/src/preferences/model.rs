@@ -1,7 +1,13 @@
-use super::{EvidenceSubmission, ExerciseHanziSize, ExerciseHanziSpacing, HanziAnimationSpeed, HskPreferences, ReviewFocus};
+use super::DiscoveryPreferences;
 use super::DrawerDestination;
+use super::IllustrationPreferences;
+use super::{
+    EvidenceSubmission, ExerciseHanziSize, ExerciseHanziSpacing, HanziAnimationSpeed,
+    HskPreferences, ReviewFocus,
+};
 use crate::speech::{SttProvider, TtsProvider};
 use serde::{Deserialize, Serialize};
+use serde_json::Error as SerdeJsonError;
 use zipeek_pedagogy::RecognitionPolicy;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,8 +24,8 @@ pub struct Preferences {
     pub exercise_hanzi_spacing: ExerciseHanziSpacing,
     pub ambient_practice_vocabulary: bool,
     pub ai_generation_retries: u8,
-    pub illustrations: super::IllustrationPreferences,
-    pub discovery: super::DiscoveryPreferences,
+    pub illustrations: IllustrationPreferences,
+    pub discovery: DiscoveryPreferences,
     pub matching_mistake_tolerance: u8,
     pub recognition_policy: RecognitionPolicy,
     pub evidence_submission: EvidenceSubmission,
@@ -74,11 +80,11 @@ impl Default for Preferences {
 
 impl Preferences {
     pub fn generation_retries(&self) -> u8 {
-        self.ai_generation_retries.min(crate::practice::MAX_GENERATION_RETRIES)
+        self.ai_generation_retries
+            .min(crate::practice::MAX_GENERATION_RETRIES)
     }
 
-    pub fn parse(json: &str) -> Result<Self, serde_json::Error> {
+    pub fn parse(json: &str) -> Result<Self, SerdeJsonError> {
         serde_json::from_str(json)
     }
 }
-

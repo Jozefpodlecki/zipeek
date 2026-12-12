@@ -58,12 +58,12 @@ pub mod speech;
 
 #[cfg(feature = "interop")]
 pub mod js_interop;
+#[cfg(feature = "object-url")]
+mod object_url;
 #[cfg(feature = "interop")]
 pub mod reflection;
 #[cfg(feature = "storage")]
 pub mod storage;
-#[cfg(feature = "object-url")]
-mod object_url;
 
 #[cfg(feature = "animation-frame")]
 pub mod animation;

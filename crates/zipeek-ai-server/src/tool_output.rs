@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use zipeek_ai_core::ToolCall as ZipeekAiCoreToolCall;
 use zipeek_ai_core::{GenerationRequest, ToolChoice};
 use zipeek_ai_protocol::tool_calling::{
     CalledFunction, MAX_TOOL_ARGUMENT_BYTES, MAX_TOOL_CALLS, ToolCall, ToolFinishReason,
@@ -30,7 +31,7 @@ impl ToolOutput {
         }
     }
 
-    pub fn accept(&mut self, calls: Vec<zipeek_ai_core::ToolCall>) -> Result<(), &'static str> {
+    pub fn accept(&mut self, calls: Vec<ZipeekAiCoreToolCall>) -> Result<(), &'static str> {
         let choice = self
             .choice
             .as_ref()

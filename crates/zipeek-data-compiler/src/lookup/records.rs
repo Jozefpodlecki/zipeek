@@ -1,3 +1,4 @@
+use serde::de::Error as DeError;
 use serde::{
     Deserialize, Deserializer, Serialize,
     de::{MapAccess, Visitor},
@@ -27,8 +28,6 @@ pub struct SourceRecord {
 }
 
 impl SourceRecord {
-    /// Source glosses other than recognised cross-references and standalone
-    /// classifier annotations. Their semantic scope still requires review.
     pub fn meaning_glosses(&self) -> impl Iterator<Item = &str> {
         self.value["glosses"]
             .as_array()
@@ -94,8 +93,6 @@ impl ReferenceKind {
         }
     }
 
-    /// Recognise the directional source annotation without treating a reference
-    /// as a lexical definition. The original annotation remains in the record.
     pub fn annotation_target(self, annotation: &str) -> Option<&str> {
         let prefixes: &[&str] = match self {
             Self::Abbreviation => &[
@@ -269,7 +266,7 @@ impl<'de> Deserialize<'de> for OrderedObject {
                 let mut seen = BTreeSet::new();
                 while let Some((key, value)) = map.next_entry::<String, Value>()? {
                     if !seen.insert(key.clone()) {
-                        return Err(serde::de::Error::custom("duplicate source key"));
+                        return Err(DeError::custom("duplicate source key"));
                     }
                     rows.push((key, value));
                 }

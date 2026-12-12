@@ -1,7 +1,6 @@
 use super::QueryParameter;
 use serde_json::Value;
 
-/// Bind scalar data rather than constructing SQL from learner-owned strings.
 pub(super) fn owned_parameters(values: &[Value]) -> Option<Vec<Box<dyn QueryParameter>>> {
     values
         .iter()

@@ -2,6 +2,8 @@
 #![allow(unused)]
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
+use serde::de::DeserializeOwned;
+use serde_json::Value;
 
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
@@ -125,22 +127,22 @@ pub struct SentencePair {
     pub english: String,
 }
 
-pub fn sentence_pair_json_schema() -> serde_json::Value {
+pub fn sentence_pair_json_schema() -> Value {
     structured_schema::sentence_pair()
 }
 
-pub fn evaluation_json_schema() -> serde_json::Value {
+pub fn evaluation_json_schema() -> Value {
     structured_schema::translation_evaluation()
 }
 
-pub fn generation_messages(set: &StarterWordSet) -> Vec<serde_json::Value> {
+pub fn generation_messages(set: &StarterWordSet) -> Vec<Value> {
     generation_messages_for_direction(set, TranslationDirection::ChineseToEnglish)
 }
 
 pub fn generation_messages_for_direction(
     set: &StarterWordSet,
     direction: TranslationDirection,
-) -> Vec<serde_json::Value> {
+) -> Vec<Value> {
     generation_messages_for_vocabulary(
         &SentenceVocabulary {
             name: set.name.to_owned(),
@@ -157,14 +159,14 @@ pub fn generation_messages_for_direction(
 pub fn generation_messages_for_vocabulary(
     set: &SentenceVocabulary,
     direction: TranslationDirection,
-) -> Vec<serde_json::Value> {
+) -> Vec<Value> {
     vec![
         serde_json::json!({"role":"system", "content":prompts::sentence_generation::SYSTEM}),
         serde_json::json!({"role":"user", "content":prompts::sentence_generation::user(&set.name, &set.vocabulary.iter().map(String::as_str).collect::<Vec<_>>(), direction.code())}),
     ]
 }
 
-pub fn evaluation_messages(sentence: &str, answer: &str) -> Vec<serde_json::Value> {
+pub fn evaluation_messages(sentence: &str, answer: &str) -> Vec<Value> {
     evaluation_messages_for_direction(TranslationDirection::ChineseToEnglish, sentence, "", answer)
 }
 
@@ -173,7 +175,7 @@ pub fn evaluation_messages_for_direction(
     source: &str,
     reference: &str,
     answer: &str,
-) -> Vec<serde_json::Value> {
+) -> Vec<Value> {
     vec![
         serde_json::json!({"role":"system", "content":prompts::evaluation::SYSTEM}),
         serde_json::json!({"role":"user", "content":prompts::evaluation::user(direction.code(), source, reference, answer)}),
@@ -187,14 +189,14 @@ pub struct SimulatedAnswer {
     pub reason: String,
 }
 
-pub fn exercise_simulation_messages(instance: &ExerciseInstance) -> Vec<serde_json::Value> {
+pub fn exercise_simulation_messages(instance: &ExerciseInstance) -> Vec<Value> {
     vec![
         serde_json::json!({"role":"system", "content":prompts::exercise_simulation::SYSTEM}),
         serde_json::json!({"role":"user", "content":prompts::exercise_simulation::user(instance)}),
     ]
 }
 
-pub fn simulation_messages(chinese: &str, tiles: &[(usize, &str)]) -> Vec<serde_json::Value> {
+pub fn simulation_messages(chinese: &str, tiles: &[(usize, &str)]) -> Vec<Value> {
     vec![
         serde_json::json!({"role":"system", "content":prompts::quiz_simulation::SYSTEM}),
         serde_json::json!({"role":"user", "content":prompts::quiz_simulation::user(chinese, tiles)}),
@@ -218,7 +220,7 @@ pub fn parse_simulated_answer(raw: &str, tile_count: usize) -> Result<SimulatedA
     Ok(answer)
 }
 
-fn decode_json<T: serde::de::DeserializeOwned>(raw: &str) -> Result<T, String> {
+fn decode_json<T: DeserializeOwned>(raw: &str) -> Result<T, String> {
     let trimmed = raw.trim();
     let candidate = trimmed
         .strip_prefix("```json")

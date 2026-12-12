@@ -7,7 +7,8 @@ use web_sys::{Blob, Document, HtmlAnchorElement, Url};
 pub struct BrowserDownloadError(String);
 
 fn download_link(document: &Document) -> Result<HtmlAnchorElement, BrowserDownloadError> {
-    document.create_element("a")
+    document
+        .create_element("a")
         .map(|element| element.unchecked_into())
         .map_err(|error| BrowserDownloadError(format!("{error:?}")))
 }
@@ -18,7 +19,11 @@ fn start_download(link: &HtmlAnchorElement, url: &str, filename: &str) {
     link.click();
 }
 
-pub fn download_blob(document: &Document, blob: &Blob, filename: &str) -> Result<(), BrowserDownloadError> {
+pub fn download_blob(
+    document: &Document,
+    blob: &Blob,
+    filename: &str,
+) -> Result<(), BrowserDownloadError> {
     let link = download_link(document)?;
     let url = Url::create_object_url_with_blob(blob)
         .map_err(|error| BrowserDownloadError(format!("{error:?}")))?;
@@ -32,7 +37,11 @@ pub fn download_blob(document: &Document, blob: &Blob, filename: &str) -> Result
     Ok(())
 }
 
-pub fn download_url(document: &Document, url: &str, filename: &str) -> Result<(), BrowserDownloadError> {
+pub fn download_url(
+    document: &Document,
+    url: &str,
+    filename: &str,
+) -> Result<(), BrowserDownloadError> {
     let link = download_link(document)?;
     start_download(&link, url, filename);
     Ok(())

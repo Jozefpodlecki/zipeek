@@ -553,6 +553,8 @@ fn regular_or_absent(path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::{CandidateStore, MaterializationError, Seal, partition};
     use crate::refinement::{
         proposal::Proposal,
@@ -584,7 +586,7 @@ mod tests {
         }
     }
 
-    fn temporary(name: &str) -> std::path::PathBuf {
+    fn temporary(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!(
             "zipeek-candidates-{name}-{}-{}",
             std::process::id(),

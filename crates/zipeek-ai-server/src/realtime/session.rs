@@ -3,10 +3,11 @@ use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
 use axum::extract::ws::WebSocket;
 use tokio::sync::mpsc;
-use zipeek_ai_core::{GenerationCancellation, GenerationError};
+use zipeek_ai_core::GenerationCancellation;
 use zipeek_ai_protocol::realtime::{ClientFrame, ServerFrame};
 
 use crate::AiServer;
+use crate::failure::generation_failure;
 
 use super::{
     connection::{ConnectionError, RealtimeConnection},
@@ -74,7 +75,7 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
                         } else if let Err(error) = result {
                             ServerFrame::Failed {
                                 request_id: id,
-                                failure: generation_failure(error),
+                                failure: generation_failure(&error),
                             }
                         } else if !completed {
                             ServerFrame::Failed {
@@ -196,16 +197,4 @@ pub(super) async fn session(socket: WebSocket, server: AiServer) {
             }
         }
     }
-}
-
-fn generation_failure(error: GenerationError) -> AiFailure {
-    let class = match &error {
-        GenerationError::InvalidRequest(_) | GenerationError::UnsupportedCapability(_) => {
-            AiFailureClass::RequestRejected
-        }
-        GenerationError::ModelUnavailable(_) => AiFailureClass::Unavailable,
-        GenerationError::Cancelled => AiFailureClass::Cancelled,
-        GenerationError::Backend(_) => AiFailureClass::Transient,
-    };
-    AiFailure::new(class, error.to_string())
 }

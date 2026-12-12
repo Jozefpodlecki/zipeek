@@ -41,44 +41,88 @@ pub(super) fn named_format(name: &str) -> Option<GenerationFormat> {
     }
 }
 
+pub(super) fn schema_name(format: &GenerationFormat) -> &str {
+    match format {
+        GenerationFormat::Text => "text",
+        GenerationFormat::JsonSchema { name, .. } => name,
+        GenerationFormat::ImageScene => "image_scene",
+        GenerationFormat::SentenceTransformation => "sentence_transformation",
+        GenerationFormat::SentencePair => "sentence_pair",
+        GenerationFormat::TranslationEvaluation => "translation_evaluation",
+        GenerationFormat::StoryBuilder => "story_builder",
+        GenerationFormat::StorySentences => "story_sentences",
+        GenerationFormat::ReadingComprehension => "reading_comprehension",
+        GenerationFormat::ConversationPractice => "conversation_practice",
+        GenerationFormat::DialogueResponse => "dialogue_response",
+    }
+}
+
+#[cfg(test)]
 pub(super) fn matches_schema(value: &Value, schema: &Value) -> bool {
+    schema_violation(value, schema, "$").is_none()
+}
+
+pub(super) fn schema_violation(value: &Value, schema: &Value, path: &str) -> Option<String> {
+    let invalid = |reason: &str| Some(format!("{path}: {reason}"));
     match schema.get("type").and_then(Value::as_str) {
-        Some("string") => value.as_str().is_some_and(|s| {
-            schema
+        Some("string") => {
+            let Some(text) = value.as_str() else {
+                return invalid("expected string");
+            };
+            if schema
                 .get("enum")
                 .and_then(Value::as_array)
-                .is_none_or(|values| values.iter().any(|v| v.as_str() == Some(s)))
-        }),
-        Some("boolean") => value.is_boolean(),
-        Some("integer") => value.as_i64().is_some_and(|v| v >= 0),
-        Some("array") => value.as_array().is_some_and(|values| {
+                .is_some_and(|values| !values.iter().any(|v| v.as_str() == Some(text)))
+            {
+                return invalid("unexpected enum value");
+            }
+        }
+        Some("boolean") if value.is_boolean() => {}
+        Some("integer") if value.as_i64().is_some_and(|v| v >= 0) => {}
+        Some("array") => {
+            let Some(values) = value.as_array() else {
+                return invalid("expected array");
+            };
             let minimum = schema.get("minItems").and_then(Value::as_u64).unwrap_or(0);
             let maximum = schema
                 .get("maxItems")
                 .and_then(Value::as_u64)
                 .unwrap_or(u64::MAX);
-            (values.len() as u64) >= minimum
-                && (values.len() as u64) <= maximum
-                && schema
-                    .get("items")
-                    .is_some_and(|item| values.iter().all(|value| matches_schema(value, item)))
-        }),
+            if !(minimum..=maximum).contains(&(values.len() as u64)) {
+                return invalid("array length outside schema bounds");
+            }
+            let Some(item) = schema.get("items") else {
+                return invalid("missing item schema");
+            };
+            for (index, value) in values.iter().enumerate() {
+                if let Some(error) = schema_violation(value, item, &format!("{path}[{index}]")) {
+                    return Some(error);
+                }
+            }
+        }
         Some("object") => {
             let Some(fields) = schema.get("properties").and_then(Value::as_object) else {
-                return false;
+                return invalid("missing property schema");
             };
             let Some(object) = value.as_object() else {
-                return false;
+                return invalid("expected object");
             };
-            object.len() == fields.len()
-                && fields.iter().all(|(key, field)| {
-                    object
-                        .get(key)
-                        .is_some_and(|value| matches_schema(value, field))
-                })
+            for (key, field) in fields {
+                let child = format!("{path}.{key}");
+                let Some(value) = object.get(key) else {
+                    return Some(format!("{child}: missing required property"));
+                };
+                if let Some(error) = schema_violation(value, field, &child) {
+                    return Some(error);
+                }
+            }
+            if object.len() != fields.len() {
+                return invalid("unexpected additional property");
+            }
         }
-        _ => false,
+        _ => return invalid("value does not match schema type"),
     }
+    None
 }
 
 #[cfg(test)]

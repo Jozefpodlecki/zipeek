@@ -1,3 +1,4 @@
+use serde_json::Value;
 use std::env::var;
 use std::io::{self, Write};
 
@@ -15,7 +16,7 @@ async fn complex_sentences_against_live_model() {
         include_str!("fixtures/complex_zh_en.json"),
         include_str!("fixtures/complex_en_zh.json"),
     ] {
-        let fixture: serde_json::Value = serde_json::from_str(raw).unwrap();
+        let fixture: Value = serde_json::from_str(raw).unwrap();
         let source = fixture["source"].as_str().unwrap();
         let direction = fixture["direction"].as_str().unwrap();
         let translation_direction = TranslationDirection::try_from(direction).unwrap();

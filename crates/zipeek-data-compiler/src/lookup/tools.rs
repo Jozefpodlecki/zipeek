@@ -102,7 +102,6 @@ fn page<T: serde::Serialize>(rows: Vec<T>, args: &Value) -> Value {
     json!({"total":total,"offset":offset,"next_offset":(offset.saturating_add(limit)<total).then_some(offset.saturating_add(limit)),"items":rows.into_iter().skip(offset).take(limit).collect::<Vec<_>>()})
 }
 
-/// Domain constraints that the supported JSON Schema subset cannot express.
 fn validate_lookup_arguments(name: &str, args: &Value) -> Result<(), ToolRejection> {
     for key in ["snapshot_id", "record_id", "limit", "offset"] {
         if args.get(key).is_some_and(|value| value.as_u64().is_none()) {
@@ -151,8 +150,6 @@ pub fn invoke(index: &SourceIndex, name: &str, args: Value) -> Result<Value, AiC
     }
 }
 
-// The registry validates the wire schema before invoking this handler; the CLI
-// does the same above. Both paths share the domain constraints and lookup logic.
 pub(super) fn invoke_validated(
     index: &SourceIndex,
     name: &str,

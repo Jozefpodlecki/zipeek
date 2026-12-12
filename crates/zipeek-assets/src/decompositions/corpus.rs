@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::str;
 
 use zipeek_core::hanzi_composition::is_component_glyph;
 
@@ -43,7 +44,7 @@ pub struct Corpus {
 
 impl Corpus {
     pub fn parse(bytes: &[u8]) -> Result<Self, DecompositionSourceError> {
-        let text = std::str::from_utf8(bytes)?;
+        let text = str::from_utf8(bytes)?;
         let mut records = BTreeMap::new();
         for (index, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
             let line = line.trim();

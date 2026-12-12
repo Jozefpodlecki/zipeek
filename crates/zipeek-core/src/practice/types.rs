@@ -6,7 +6,6 @@ pub enum ExerciseMechanic {
     MultipleChoice,
 }
 
-/// The presentation channel of a vocabulary stimulus, independent of grading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum QuizModality {
     Hanzi,
@@ -17,12 +16,21 @@ pub enum QuizModality {
 }
 
 impl QuizModality {
-    pub const ALL: [Self; 5] = [Self::Hanzi, Self::Meaning, Self::Pinyin, Self::Image, Self::Audio];
+    pub const ALL: [Self; 5] = [
+        Self::Hanzi,
+        Self::Meaning,
+        Self::Pinyin,
+        Self::Image,
+        Self::Audio,
+    ];
 
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Hanzi => "Hanzi", Self::Meaning => "English", Self::Pinyin => "Pinyin",
-            Self::Audio => "Audio", Self::Image => "Image",
+            Self::Hanzi => "Hanzi",
+            Self::Meaning => "English",
+            Self::Pinyin => "Pinyin",
+            Self::Audio => "Audio",
+            Self::Image => "Image",
         }
     }
 }
@@ -200,8 +208,9 @@ impl ExerciseVariant {
         match self {
             Self::MatchingEnglishPinyin => QuestionFormat::EnglishToPinyin,
             Self::MatchingPinyinHanzi => QuestionFormat::PinyinToHanzi,
-            Self::MatchingHanziMeaning
-            | Self::MultipleChoiceHanziMeaning => QuestionFormat::HanziToMeaning,
+            Self::MatchingHanziMeaning | Self::MultipleChoiceHanziMeaning => {
+                QuestionFormat::HanziToMeaning
+            }
             Self::MatchingAudioHanzi => QuestionFormat::AudioToHanzi,
             Self::MatchingAudioMeaning => QuestionFormat::AudioToMeaning,
             Self::MultipleChoiceMeaningHanzi => QuestionFormat::MeaningToHanzi,
@@ -275,7 +284,7 @@ impl ExerciseVariant {
     }
 
     pub const fn modalities(self) -> (QuizModality, QuizModality) {
-        use QuizModality::{Audio, Hanzi, Meaning, Pinyin, Image};
+        use QuizModality::{Audio, Hanzi, Image, Meaning, Pinyin};
         match self.format() {
             QuestionFormat::EnglishToPinyin | QuestionFormat::MeaningToPinyin => (Meaning, Pinyin),
             QuestionFormat::PinyinToHanzi => (Pinyin, Hanzi),
@@ -302,7 +311,9 @@ impl ExerciseVariant {
 
     pub const fn requires_english(self) -> bool {
         let (prompt, answer) = self.modalities();
-        matches!(prompt, QuizModality::Meaning | QuizModality::Image) || matches!(answer, QuizModality::Meaning | QuizModality::Image) || matches!(self, Self::MatchingAudioHanzi)
+        matches!(prompt, QuizModality::Meaning | QuizModality::Image)
+            || matches!(answer, QuizModality::Meaning | QuizModality::Image)
+            || matches!(self, Self::MatchingAudioHanzi)
     }
 
     pub const fn needs_image(self) -> bool {
@@ -314,7 +325,6 @@ impl ExerciseVariant {
         let (prompt, answer) = self.modalities();
         matches!(prompt, QuizModality::Audio) || matches!(answer, QuizModality::Audio)
     }
-
 }
 
 #[cfg(test)]

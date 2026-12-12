@@ -1,4 +1,10 @@
+use super::duckdb_api::PreparedError;
+use super::personal_history::PersonalHistoryError;
+use super::personal_history::SnapshotError;
+use super::transport::DictionaryTransportError;
+use super::{duckdb_api::TransactionError, personal_storage::PersonalDatabaseError};
 use crate::EvidenceError;
+use crate::sentence_bank::SentenceBankError;
 
 use super::{bundle::BaseBundleError, is_memory_trap};
 use zipeek_browser::{js_interop::JsInteropError, storage::BrowserLockError};
@@ -28,15 +34,15 @@ pub enum DuckDbError {
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error(transparent)]
-    SentenceBank(#[from] crate::sentence_bank::SentenceBankError),
+    SentenceBank(#[from] SentenceBankError),
     #[error(transparent)]
     BrowserLock(#[from] BrowserLockError),
     #[error(transparent)]
     PersonalDatabase(#[from] super::personal_storage::PersonalDatabaseError),
     #[error(transparent)]
-    PersonalHistory(#[from] super::personal_history::PersonalHistoryError),
+    PersonalHistory(#[from] PersonalHistoryError),
     #[error(transparent)]
-    Snapshot(#[from] super::personal_history::SnapshotError),
+    Snapshot(#[from] SnapshotError),
     #[error(transparent)]
     DuckDb(#[from] DuckDbError),
     #[error(transparent)]
@@ -53,19 +59,17 @@ pub enum DbError {
     #[error(transparent)]
     Transaction(#[from] super::duckdb_api::TransactionError),
     #[error(transparent)]
-    Prepared(#[from] super::duckdb_api::PreparedError),
+    Prepared(#[from] PreparedError),
     #[error("Arrow learning import failed: {0}")]
     ArrowImport(#[source] Box<DbError>),
     #[error(transparent)]
-    Transport(#[from] super::transport::DictionaryTransportError),
+    Transport(#[from] DictionaryTransportError),
     #[error(transparent)]
     Bundle(#[from] BaseBundleError),
 }
 
 impl DbError {
-    /// Only a failed Arrow staging/merge path may select the verified prepared retry.
     pub(super) fn is_arrow_import_failure(&self) -> bool {
-        use super::{duckdb_api::TransactionError, personal_storage::PersonalDatabaseError};
         match self {
             Self::ArrowImport(_) => true,
             Self::Transaction(TransactionError::Cleanup { operation, .. }) => {
@@ -80,7 +84,6 @@ impl DbError {
     }
 
     pub(super) fn is_memory_trap(&self) -> bool {
-        use super::duckdb_api::TransactionError;
         fn transaction_trap(error: &TransactionError) -> bool {
             match error {
                 TransactionError::Begin(cause)
@@ -98,17 +101,14 @@ impl DbError {
             Self::ArrowImport(error) => error.is_memory_trap(),
             Self::Prepared(error) => error.is_memory_trap(),
             Self::Transaction(error) => transaction_trap(error),
-            Self::PersonalDatabase(error) => {
-                use super::personal_storage::PersonalDatabaseError;
-                match error {
-                    PersonalDatabaseError::Initialization(cause)
-                    | PersonalDatabaseError::Connection(cause)
-                    | PersonalDatabaseError::Cleanup(cause) => cause.is_memory_trap(),
-                    PersonalDatabaseError::OperationAndCleanup { operation, cleanup } => {
-                        operation.is_memory_trap() || cleanup.is_memory_trap()
-                    }
+            Self::PersonalDatabase(error) => match error {
+                PersonalDatabaseError::Initialization(cause)
+                | PersonalDatabaseError::Connection(cause)
+                | PersonalDatabaseError::Cleanup(cause) => cause.is_memory_trap(),
+                PersonalDatabaseError::OperationAndCleanup { operation, cleanup } => {
+                    operation.is_memory_trap() || cleanup.is_memory_trap()
                 }
-            }
+            },
             _ => false,
         }
     }
@@ -120,11 +120,12 @@ pub(super) fn js_error(operation: &'static str, value: wasm_bindgen::JsValue) ->
 
 #[cfg(test)]
 mod tests {
+    use super::super::personal_storage::PersonalDatabaseError;
+
     use super::*;
 
     #[test]
     fn arrow_import_failure_survives_session_cleanup_wrapper() {
-        use super::super::personal_storage::PersonalDatabaseError;
         let error = DbError::from(PersonalDatabaseError::OperationAndCleanup {
             operation: Box::new(DbError::ArrowImport(Box::new(DbError::Decode(
                 "stage failed".into(),

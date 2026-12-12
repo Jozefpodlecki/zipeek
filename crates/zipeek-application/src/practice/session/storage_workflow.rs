@@ -1,7 +1,7 @@
 use super::{
-    PracticeSession, SessionInventoryPort, SessionStateError, SESSION_KEY_PREFIX,
-    completed_removal_allowed, decode_stored_session,
-    ensure_new_session_allowed, inspect_inventory, session_storage_key,
+    PracticeSession, SESSION_KEY_PREFIX, SessionInventoryPort, SessionStateError,
+    completed_removal_allowed, decode_stored_session, ensure_new_session_allowed,
+    inspect_inventory, session_storage_key,
 };
 
 pub trait SessionStoragePort: SessionInventoryPort {

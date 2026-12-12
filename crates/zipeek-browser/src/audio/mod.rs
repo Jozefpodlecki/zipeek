@@ -6,6 +6,8 @@ mod waveform;
 
 pub use decoder::{AudioDecoder, DecodedAudioMetadata};
 pub use playback::AudioPlayer;
+#[cfg(feature = "local-speech")]
+pub(crate) use playback::{PlaybackCompletion, PlaybackMedia};
 pub use waveform::WaveformPeaks;
 
 use std::rc::Rc;

@@ -1,6 +1,10 @@
 use crate::realtime::upgrade;
 use std::io::Error as IoError;
 use std::io::Result as IoResult;
+use tokio::net::TcpListener;
+use tokio::sync::oneshot::Sender;
+use tokio::task::JoinHandle;
+use zipeek_ai_core::ToolSupport;
 
 use std::{net::SocketAddr, sync::Arc};
 
@@ -65,7 +69,7 @@ impl AiServer {
     }
 
     pub async fn run(self, address: SocketAddr) -> IoResult<RunningAiServer> {
-        let listener = tokio::net::TcpListener::bind(address).await?;
+        let listener = TcpListener::bind(address).await?;
         let address = listener.local_addr()?;
         let (shutdown, receiver) = tokio::sync::oneshot::channel();
         let task = tokio::spawn(async move {
@@ -95,8 +99,8 @@ impl AiServer {
 
 pub struct RunningAiServer {
     address: SocketAddr,
-    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
-    task: Option<tokio::task::JoinHandle<IoResult<()>>>,
+    shutdown: Option<Sender<()>>,
+    task: Option<JoinHandle<IoResult<()>>>,
 }
 
 impl RunningAiServer {
@@ -133,9 +137,9 @@ async fn health() -> Json<Value> {
 
 async fn models(State(state): State<AiServer>) -> Json<Value> {
     let support = match state.backend.tool_support() {
-        zipeek_ai_core::ToolSupport::Unsupported => "unsupported",
-        zipeek_ai_core::ToolSupport::Unverified => "unverified",
-        zipeek_ai_core::ToolSupport::Supported => "supported",
+        ToolSupport::Unsupported => "unsupported",
+        ToolSupport::Unverified => "unverified",
+        ToolSupport::Supported => "supported",
     };
     Json(
         json!({"object":"list","data":[{"id":state.model,"object":"model","owned_by":"zipeek","capabilities":{"tool_calling":support,"tools_with_structured_output":false}}]}),

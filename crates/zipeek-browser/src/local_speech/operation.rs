@@ -1,10 +1,14 @@
-use crate::object_url::ObjectUrl;
-use std::{cell::RefCell, mem::take};
+use std::{cell::RefCell, mem::take, rc::Rc};
+
+use super::{browser_api, error::SpeechError, vad::SpeechStopDetector};
+use crate::audio::PlaybackMedia;
+use crate::microphone::stop_tracks;
 use js_sys::Function;
 use wasm_bindgen::JsValue;
-use web_sys::{AbortController, AnalyserNode, AudioContext, HtmlAudioElement, MediaStream, MediaStreamAudioSourceNode, Navigator, Url, Window};
-use crate::microphone::stop_tracks;
-use super::{browser_api, error::SpeechError, vad::SpeechStopDetector};
+use web_sys::{
+    AbortController, AnalyserNode, AudioContext, MediaStream, MediaStreamAudioSourceNode,
+    Navigator, Url, Window,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct SpeechGeneration(u64);
@@ -42,16 +46,10 @@ impl ActiveOperation {
 
     fn abort(self) {
         match self {
-            Self::Idle => {},
+            Self::Idle => {}
             Self::Playback(controller) | Self::Recording(controller) => controller.abort(),
         }
     }
-}
-
-#[derive(Default)]
-pub(super) struct PlaybackState {
-    pub(super) audio: Option<HtmlAudioElement>,
-    pub(super) audio_url: Option<ObjectUrl>,
 }
 
 #[derive(Default)]
@@ -71,7 +69,7 @@ pub(super) struct LocalState {
     trusted_origin: bool,
     pub(super) generation: SpeechGeneration,
     operation: ActiveOperation,
-    pub(super) playback: PlaybackState,
+    pub(super) playback: Option<Rc<PlaybackMedia>>,
     pub(super) capture: CaptureState,
 }
 
@@ -145,10 +143,18 @@ pub fn cancel() {
     let (operation, playback, capture) = LOCAL.with(|cell| {
         let mut state = cell.borrow_mut();
         state.generation = state.generation.next();
-        (take(&mut state.operation), take(&mut state.playback), take(&mut state.capture))
+        (
+            take(&mut state.operation),
+            take(&mut state.playback),
+            take(&mut state.capture),
+        )
     });
-    let CaptureState { microphone, audio_context, recording_stop, .. } = capture;
-    let PlaybackState { audio, audio_url } = playback;
+    let CaptureState {
+        microphone,
+        audio_context,
+        recording_stop,
+        ..
+    } = capture;
     if let Some(stop) = recording_stop {
         let _ = stop.call0(&JsValue::NULL);
     }
@@ -156,12 +162,9 @@ pub fn cancel() {
         let _ = context.close();
     }
     operation.abort();
-    if let Some(audio) = audio {
-        let _ = audio.pause();
-        let _ = audio.remove_attribute("src");
-        audio.load();
+    if let Some(media) = playback {
+        media.stop();
     }
-    drop(audio_url);
     if let Some(microphone) = microphone {
         stop_tracks(&microphone);
     }
@@ -208,7 +211,9 @@ pub(super) fn active(generation: SpeechGeneration) -> bool {
     })
 }
 
-pub(super) fn begin(operation: OperationKind) -> Result<(SpeechGeneration, AbortController), JsValue> {
+pub(super) fn begin(
+    operation: OperationKind,
+) -> Result<(SpeechGeneration, AbortController), JsValue> {
     if operation == OperationKind::Playback {
         if !allowed() {
             return Err(rejected("Local speech synthesis requires a trusted origin"));
@@ -221,10 +226,8 @@ pub(super) fn begin(operation: OperationKind) -> Result<(SpeechGeneration, Abort
     {
         return Err(rejected("A local transcription is already running"));
     }
-    if operation == OperationKind::Recording {
-        cancel();
-    }
     let abort = AbortController::new()?;
+    cancel();
     let generation = LOCAL.with(|state| {
         let mut state = state.borrow_mut();
         state.generation = state.generation.next();
@@ -240,3 +243,34 @@ pub(super) fn begin(operation: OperationKind) -> Result<(SpeechGeneration, Abort
     Ok((generation, abort))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::{OperationKind, SpeechGeneration, valid_origin};
+
+    #[test]
+    fn generation_is_an_opaque_monotonic_token() {
+        assert_eq!(SpeechGeneration(0).next(), SpeechGeneration(1));
+        assert_eq!(SpeechGeneration(u64::MAX).next(), SpeechGeneration(0));
+        assert_ne!(SpeechGeneration(1), SpeechGeneration(2));
+    }
+
+    #[test]
+    fn operation_modes_are_distinct() {
+        assert_ne!(OperationKind::Recording, OperationKind::Playback);
+        assert_eq!(OperationKind::default(), OperationKind::Idle);
+    }
+
+    #[test]
+    fn origin_must_match_an_explicit_development_origin() {
+        assert!(valid_origin("http://localhost:1420"));
+        assert!(valid_origin("http://localhost.:1420"));
+        assert!(valid_origin("http://127.0.0.1:1420"));
+        assert!(!valid_origin("http://localhost:1421"));
+        assert!(!valid_origin("http://localhost.:1421"));
+        assert!(!valid_origin("http://localhost..:1420"));
+        assert!(!valid_origin("http://localhost.:1420.evil.test"));
+        assert!(!valid_origin("http://localhost.:1420@evil.test"));
+        assert!(valid_origin("https://localhost:1420"));
+        assert!(!valid_origin("http://localhost:1420.evil.test"));
+    }
+}

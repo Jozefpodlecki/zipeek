@@ -1,9 +1,9 @@
-use zipeek_native::refinement::NativeRefinement;
 use tauri::{State, command};
 use zipeek_db::refinement::{
     EnqueueRequest, EnqueueResult, HistoryRequest, RefinementError, RefinementHistory,
     RefinementStatus, WorkerConfig, WorkerStatus,
 };
+use zipeek_native::refinement::NativeRefinement;
 
 #[command]
 pub fn refinement_start(

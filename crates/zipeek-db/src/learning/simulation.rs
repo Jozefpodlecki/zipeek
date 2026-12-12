@@ -13,8 +13,7 @@ pub const IMPORT_BATCH_EVENTS: usize = 128;
 const INSERT_BATCH_ROWS: usize = 64;
 const INSERT_BATCH_PARAMETERS: usize = 512;
 const INSERT_BATCH_BYTES: usize = super::payload::MAX_PARAMETER_JSON_BYTES;
-// Keep joined result materialization small; unusually dense groups use the existing
-// per-item bounded read instead of increasing the browser allocation limit.
+
 pub const RECOGNITION_GROUP_ITEMS: usize = 8;
 const RECOGNITION_GROUP_ROWS: usize = 4096;
 
@@ -47,7 +46,6 @@ impl SimulationHostOperation {
     }
 }
 
-/// Browser-only observations; no learner data or engine heap estimate is included.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArrowFallbackReason {
     Layout,

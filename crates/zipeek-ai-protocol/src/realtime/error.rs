@@ -1,10 +1,14 @@
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
+use postcard::Error as PostcardError;
 use std::{error::Error, fmt};
 
 #[derive(Debug)]
 pub enum RealtimeProtocolError {
     FrameTooLarge,
-    Decode(postcard::Error),
-    Encode(postcard::Error),
+    Decode(PostcardError),
+    Encode(PostcardError),
     InvalidRequestId,
     InvalidMessageCount,
     InvalidMessage,
@@ -12,8 +16,8 @@ pub enum RealtimeProtocolError {
     InvalidTemperature,
 }
 
-impl fmt::Display for RealtimeProtocolError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for RealtimeProtocolError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         let description = match self {
             Self::FrameTooLarge => "Realtime request frame exceeds size limit",
             Self::Decode(_) => "Invalid realtime request frame",

@@ -1,3 +1,6 @@
+use io::Error as IoError;
+use io::ErrorKind;
+use io::Result as IoResult;
 use std::{
     fs, io,
     path::Path,
@@ -16,9 +19,9 @@ pub(crate) struct PinnedGitSource<'a> {
 pub(crate) struct GitProvider;
 
 impl GitProvider {
-    pub(crate) fn resolve_branch(repository: &str, branch: &str) -> io::Result<String> {
+    pub(crate) fn resolve_branch(repository: &str, branch: &str) -> IoResult<String> {
         let output = Self::execute(None, &["ls-remote", "--exit-code", repository, branch])?;
-        let text = String::from_utf8(output.stdout).map_err(io::Error::other)?;
+        let text = String::from_utf8(output.stdout).map_err(IoError::other)?;
         let mut lines = text.lines();
         let (revision, reference) = lines
             .next()
@@ -30,13 +33,13 @@ impl GitProvider {
         Ok(revision.to_owned())
     }
 
-    pub(crate) fn checkout(source: &PinnedGitSource<'_>, destination: &Path) -> io::Result<()> {
+    pub(crate) fn checkout(source: &PinnedGitSource<'_>, destination: &Path) -> IoResult<()> {
         if !is_commit_id(source.revision) {
             return Err(invalid("Git checkout requires a full commit ID"));
         }
         if destination.exists() {
-            return Err(io::Error::new(
-                io::ErrorKind::AlreadyExists,
+            return Err(IoError::new(
+                ErrorKind::AlreadyExists,
                 format!(
                     "Refusing to replace existing source directory {}",
                     destination.display()
@@ -81,8 +84,8 @@ impl GitProvider {
             )?;
             Self::verify_revision(&checkout, source.revision)?;
             if parent.join(name).exists() {
-                return Err(io::Error::new(
-                    io::ErrorKind::AlreadyExists,
+                return Err(IoError::new(
+                    ErrorKind::AlreadyExists,
                     "Git destination appeared during checkout",
                 ));
             }
@@ -94,12 +97,12 @@ impl GitProvider {
         result
     }
 
-    pub(crate) fn verify_revision(directory: &Path, revision: &str) -> io::Result<()> {
+    pub(crate) fn verify_revision(directory: &Path, revision: &str) -> IoResult<()> {
         if !is_commit_id(revision) {
             return Err(invalid("Expected a full Git commit ID"));
         }
         let output = Self::execute(Some(directory), &["rev-parse", "--verify", "HEAD"])?;
-        let actual = String::from_utf8(output.stdout).map_err(io::Error::other)?;
+        let actual = String::from_utf8(output.stdout).map_err(IoError::other)?;
         if !actual.trim().eq_ignore_ascii_case(revision) {
             return Err(invalid(format!(
                 "Git revision mismatch in {}: expected {revision}, found {}",
@@ -110,13 +113,13 @@ impl GitProvider {
         Ok(())
     }
 
-    pub(crate) fn read_blob(directory: &Path, revision: &str, path: &str) -> io::Result<Vec<u8>> {
+    pub(crate) fn read_blob(directory: &Path, revision: &str, path: &str) -> IoResult<Vec<u8>> {
         Self::verify_revision(directory, revision)?;
         let object = format!("{revision}:{path}");
         Ok(Self::execute(Some(directory), &["show", &object])?.stdout)
     }
 
-    fn execute(directory: Option<&Path>, args: &[&str]) -> io::Result<Output> {
+    fn execute(directory: Option<&Path>, args: &[&str]) -> IoResult<Output> {
         let mut command = Command::new("git");
         command.args(["-c", "core.autocrlf=false"]);
         command.env("GIT_TERMINAL_PROMPT", "0");
@@ -124,13 +127,13 @@ impl GitProvider {
             command.current_dir(directory);
         }
         let output = command.args(args).output().map_err(|error| {
-            io::Error::new(
+            IoError::new(
                 error.kind(),
                 format!("Could not execute git {}: {error}", args.join(" ")),
             )
         })?;
         if !output.status.success() {
-            return Err(io::Error::other(format!(
+            return Err(IoError::other(format!(
                 "Git {} failed ({}): {}",
                 args.join(" "),
                 output.status,
@@ -145,12 +148,16 @@ pub(crate) fn is_commit_id(value: &str) -> bool {
     value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-fn invalid(message: impl Into<String>) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, message.into())
+fn invalid(message: impl Into<String>) -> IoError {
+    IoError::new(ErrorKind::InvalidData, message.into())
 }
 
 #[cfg(test)]
 mod tests {
+    use io::Error as IoError;
+    use io::Result as IoResult;
+    use std::env;
+
     use super::*;
 
     #[test]
@@ -162,8 +169,8 @@ mod tests {
     }
 
     #[test]
-    fn pinned_sparse_checkout_preserves_existing_directory() -> io::Result<()> {
-        let root = std::env::temp_dir().join(format!(
+    fn pinned_sparse_checkout_preserves_existing_directory() -> IoResult<()> {
+        let root = env::temp_dir().join(format!(
             "zipeek-git-test-{}-{}",
             std::process::id(),
             NEXT_CHECKOUT.fetch_add(1, Ordering::Relaxed)
@@ -190,7 +197,7 @@ mod tests {
                 ],
             )?;
             let output = GitProvider::execute(Some(&origin), &["rev-parse", "HEAD"])?;
-            let revision = String::from_utf8(output.stdout).map_err(io::Error::other)?;
+            let revision = String::from_utf8(output.stdout).map_err(IoError::other)?;
             let repository = origin
                 .to_str()
                 .ok_or_else(|| invalid("Fixture path is not UTF-8"))?;

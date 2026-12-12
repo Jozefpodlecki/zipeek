@@ -1,4 +1,6 @@
 use crate::error::CliError;
+use crate::error::Result as ErrorResult;
+use std::num::NonZeroU64;
 use std::{
     env::var_os,
     fs::read_dir,
@@ -24,7 +26,7 @@ pub fn latest_download_release() -> Result<PathBuf, CliError> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct ReleaseNumber(std::num::NonZeroU64);
+struct ReleaseNumber(NonZeroU64);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum ReleaseStage {
@@ -75,7 +77,7 @@ fn release_key(name: &str) -> Option<ReleaseKey> {
     })
 }
 
-fn latest_release_in(downloads: &Path) -> crate::error::Result<PathBuf> {
+fn latest_release_in(downloads: &Path) -> ErrorResult<PathBuf> {
     let mut matches = Vec::new();
     for entry in read_dir(downloads)? {
         let entry = entry?;
@@ -108,6 +110,8 @@ fn latest_release_in(downloads: &Path) -> crate::error::Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error as ErrorError;
+
     use super::{latest_release_in, release_key};
     use crate::{
         archive::{paths::SourceFiles, unpack},
@@ -165,7 +169,7 @@ mod tests {
                 assert!(restored.join(required).is_file());
             }
             println!("Verified native unpack and source equality for {count} files");
-            Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+            Ok::<(), Box<dyn ErrorError + Send + Sync>>(())
         }
         .await;
         fs::remove_dir_all(&scratch)?;

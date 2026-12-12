@@ -1,6 +1,11 @@
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
 use std::{error::Error, fmt};
 
-use super::{MAX_OBSERVATION_BYTES, OBSERVATION_PREFIX, PracticeObservation, PracticeObservationError};
+use super::{
+    MAX_OBSERVATION_BYTES, OBSERVATION_PREFIX, PracticeObservation, PracticeObservationError,
+};
 
 #[derive(Debug)]
 pub enum ObservationJournalError {
@@ -18,14 +23,18 @@ impl From<PracticeObservationError> for ObservationJournalError {
     }
 }
 
-impl fmt::Display for ObservationJournalError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for ObservationJournalError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::Observation(error) => write!(f, "{error}"),
             Self::TooLarge => f.write_str("Practice observation exceeds the storage limit"),
             Self::Conflict => f.write_str("Conflicting previously saved Practice observation"),
-            Self::Missing => f.write_str("Practice observation disappeared during inbox enumeration"),
-            Self::KeyMismatch => f.write_str("Practice observation key does not match its identity"),
+            Self::Missing => {
+                f.write_str("Practice observation disappeared during inbox enumeration")
+            }
+            Self::KeyMismatch => {
+                f.write_str("Practice observation key does not match its identity")
+            }
             Self::InboxChanged => f.write_str("Practice observation inbox changed during read"),
         }
     }
@@ -46,8 +55,6 @@ pub enum ObservationRead {
     Verify,
 }
 
-/// A complete key inventory is required. This is not an atomic snapshot;
-/// callers retain responsibility for locking and cross-store transactions.
 pub trait ObservationJournalPort {
     type Error: From<ObservationJournalError>;
 
@@ -72,7 +79,9 @@ pub fn record_observation<P: ObservationJournalPort>(
     port: &P,
     observation: &PracticeObservation,
 ) -> Result<(), P::Error> {
-    let encoded = observation.encoded().map_err(ObservationJournalError::from)?;
+    let encoded = observation
+        .encoded()
+        .map_err(ObservationJournalError::from)?;
     if encoded.len() > MAX_OBSERVATION_BYTES {
         return Err(ObservationJournalError::TooLarge.into());
     }
@@ -98,12 +107,14 @@ pub fn read_observation_inbox<P: ObservationJournalPort>(
     let mut observations = Vec::with_capacity(keys.len());
     let mut raw_records = Vec::with_capacity(keys.len());
     for key in &keys {
-        let raw = port.read(key, ObservationRead::Read)?
+        let raw = port
+            .read(key, ObservationRead::Read)?
             .ok_or(ObservationJournalError::Missing)?;
         if raw.len() > MAX_OBSERVATION_BYTES {
             return Err(ObservationJournalError::TooLarge.into());
         }
-        let observation = PracticeObservation::decoded(&raw).map_err(ObservationJournalError::from)?;
+        let observation =
+            PracticeObservation::decoded(&raw).map_err(ObservationJournalError::from)?;
         if *key != observation_key(&observation.step_id) {
             return Err(ObservationJournalError::KeyMismatch.into());
         }
@@ -119,7 +130,9 @@ pub fn read_observation_inbox<P: ObservationJournalPort>(
         }
     }
     observations.sort_by(|a, b| {
-        a.finished_at_ms.cmp(&b.finished_at_ms).then_with(|| a.step_id.cmp(&b.step_id))
+        a.finished_at_ms
+            .cmp(&b.finished_at_ms)
+            .then_with(|| a.step_id.cmp(&b.step_id))
     });
     Ok(observations)
 }

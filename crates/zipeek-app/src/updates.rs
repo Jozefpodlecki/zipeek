@@ -1,8 +1,13 @@
-use zipeek_native::downloads::{catalog::https_url, storage};
+use crate::shutdown::ShutdownPhase;
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
+use tauri_plugin_updater::Error;
+use tokio::sync::Notify;
+use zipeek_native::database::NativeDatabase;
+use zipeek_native::downloads::{catalog::https_url, storage};
+use zipeek_native::refinement::NativeRefinement;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -225,7 +230,7 @@ impl NativeUpdates {
             .ok_or("No available update")?;
         let progress = self.clone();
         let verifying = self.clone();
-        let too_large = Arc::new(tokio::sync::Notify::new());
+        let too_large = Arc::new(Notify::new());
         let oversized = too_large.clone();
         self.mutate(|inner| {
             inner.status.received = 0;
@@ -264,10 +269,7 @@ impl NativeUpdates {
         services.begin_shutdown();
         let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
         #[cfg(debug_assertions)]
-        let refinement = app
-            .state::<zipeek_native::refinement::NativeRefinement>()
-            .inner()
-            .clone();
+        let refinement = app.state::<NativeRefinement>().inner().clone();
         #[cfg(debug_assertions)]
         refinement.begin_shutdown();
         let mut cleanup_pending = false;
@@ -292,17 +294,17 @@ impl NativeUpdates {
                     tauri::async_runtime::spawn(async move {
                         let _operation = operation;
                         let _ = worker.await;
-                        if app.state::<Shutdown>().phase() == crate::shutdown::ShutdownPhase::Idle {
+                        if app.state::<Shutdown>().phase() == ShutdownPhase::Idle {
                             services.allow_starts();
                             #[cfg(debug_assertions)]
-                            app.state::<zipeek_native::refinement::NativeRefinement>().allow_starts();
+                            app.state::<NativeRefinement>().allow_starts();
                         }
                     });
                     return Err("Stopping local services timed out. Retry installation after checking the services.".to_owned());
                 }
             };
             cleanup.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
-            tokio::time::timeout(Duration::from_secs(30), app.state::<zipeek_native::database::NativeDatabase>().checkpoint()).await
+            tokio::time::timeout(Duration::from_secs(30), app.state::<NativeDatabase>().checkpoint()).await
                 .map_err(|_| "Saving learning data timed out. Installation was stopped.".to_owned())?
                 .map_err(|e| e.to_string())?;
             let (update, bytes) = {
@@ -336,7 +338,7 @@ impl NativeUpdates {
 
 fn classify_plugin_error(error: &tauri_plugin_updater::Error) -> (UpdateFailureKind, Option<u16>) {
     use UpdateFailureKind as Kind;
-    use tauri_plugin_updater::Error;
+
     match error {
         Error::EmptyEndpoints | Error::UrlParse(_) | Error::InsecureTransportProtocol => {
             (Kind::Configuration, None)

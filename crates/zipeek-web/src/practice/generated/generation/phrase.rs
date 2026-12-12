@@ -78,7 +78,10 @@ pub async fn generate(
             1024,
         )
         .await
-        .map_err(ai_failure_message)?;
+        .map_err(|error| {
+            trace.request_failed(error.class);
+            ai_failure_message(error)
+        })?;
     trace.received(&raw);
     let draft = parse(&raw, &target, options)?;
     let lookup_text = once(draft.phrase.as_str())

@@ -99,6 +99,8 @@ pub fn verify(root: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::{SystemTime, UNIX_EPOCH};
+
     use super::*;
     use std::env::temp_dir;
     use std::process::id;
@@ -129,7 +131,6 @@ mod tests {
 
     #[test]
     fn preparation_is_idempotent_and_rejects_corrupt_files() -> Result<()> {
-        use std::time::{SystemTime, UNIX_EPOCH};
         let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
         let root = temp_dir().join(format!("zipeek-backgrounds-{}-{unique}", id()));
         let web = root.join(crate::cli::WEB_ROOT);

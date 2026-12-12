@@ -1,3 +1,4 @@
+use std::iter;
 use std::path::{Component, Path};
 
 use serde::{Deserialize, Serialize};
@@ -185,7 +186,7 @@ impl SourceIndex {
             }
             HanziCharacter::from_path(path)?;
         }
-        for file in self.files.iter().chain(std::iter::once(&self.license)) {
+        for file in self.files.iter().chain(iter::once(&self.license)) {
             if file.size_bytes == 0
                 || file.sha256.len() != 64
                 || !file.sha256.bytes().all(|byte| byte.is_ascii_hexdigit())

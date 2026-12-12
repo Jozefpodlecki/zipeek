@@ -1,3 +1,4 @@
+use serde_json::Value;
 use zipeek_ai_protocol::sentence_analysis::{json_schema, messages, parse};
 
 #[test]
@@ -6,7 +7,7 @@ fn complex_sentence_fixtures_follow_contract_in_both_directions() {
         include_str!("../../zipeek-ai-client/tests/fixtures/complex_zh_en.json"),
         include_str!("../../zipeek-ai-client/tests/fixtures/complex_en_zh.json"),
     ] {
-        let fixture: serde_json::Value = serde_json::from_str(raw).unwrap();
+        let fixture: Value = serde_json::from_str(raw).unwrap();
         let source = fixture["source"].as_str().unwrap();
         let direction = fixture["direction"].as_str().unwrap();
         let analysis = parse(&fixture["analysis"].to_string(), source, direction).unwrap();
@@ -24,7 +25,7 @@ fn complex_sentence_fixtures_follow_contract_in_both_directions() {
 
 #[test]
 fn strict_deserialization_rejects_missing_arrays_and_invented_properties() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+    let fixture: Value = serde_json::from_str(include_str!(
         "../../zipeek-ai-client/tests/fixtures/complex_zh_en.json"
     ))
     .unwrap();

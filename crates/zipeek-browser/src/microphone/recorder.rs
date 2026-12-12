@@ -61,7 +61,9 @@ impl MicrophoneRecorder {
             {
                 return;
             }
-            state.generation += 1;
+            state.generation = state.generation.wrapping_add(1);
+            state.clear_recorder();
+            state.release_capture();
             state.discard_audio();
             state.levels.fill(0.0);
             state.emit_levels();
@@ -73,8 +75,7 @@ impl MicrophoneRecorder {
             if let Err(error) = start_capture(weak.clone(), generation).await {
                 if let Some(inner) = weak.upgrade() {
                     let mut state = inner.borrow_mut();
-                    if !state.disposed && state.generation == generation {
-                        state.release_capture();
+                    if state.is_current(generation) {
                         let message = describe_capture_error(&error);
                         state.fail(&message);
                     }
@@ -92,7 +93,6 @@ impl MicrophoneRecorder {
         if let Some(recorder) = state.recorder.clone() {
             if recorder.state() == RecordingState::Recording {
                 if recorder.stop().is_err() {
-                    state.release_capture();
                     state.fail("Could not stop recording. Please try again.");
                 }
             }
@@ -101,19 +101,9 @@ impl MicrophoneRecorder {
 
     pub fn discard(&self) {
         let mut state = self.0.borrow_mut();
-        state.generation += 1;
-        if let Some(recorder) = state.recorder.take() {
-            if recorder.state() == RecordingState::Recording {
-                let _ = recorder.stop();
-            }
-            recorder.set_ondataavailable(None);
-            recorder.set_onstop(None);
-            recorder.set_onerror(None);
-        }
+        state.generation = state.generation.wrapping_add(1);
+        state.clear_recorder();
         state.release_capture();
-        state.on_data = None;
-        state.on_stop = None;
-        state.on_error = None;
         state.discard_audio();
         state.levels.fill(0.0);
         if !state.disposed {

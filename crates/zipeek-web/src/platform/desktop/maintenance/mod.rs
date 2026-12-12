@@ -6,7 +6,7 @@ mod progress;
 mod state;
 mod updates;
 
-pub use models::ModelDownloads;
+pub use models::{ModelDownloads, SelectedAiModel};
 pub use updates::{AppUpdateSettings, UpdateNotice};
 
 use crate::platform::browser::use_browser_document;

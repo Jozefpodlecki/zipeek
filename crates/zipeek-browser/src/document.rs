@@ -1,3 +1,6 @@
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
 use std::{error::Error, fmt, str::FromStr};
 
 use wasm_bindgen::JsValue;
@@ -9,8 +12,8 @@ pub struct AssetPath(String);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InvalidAssetPath;
 
-impl fmt::Display for InvalidAssetPath {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for InvalidAssetPath {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter.write_str("Expected a relative static asset path")
     }
 }
@@ -54,8 +57,8 @@ pub enum BrowserDocumentError {
     },
 }
 
-impl fmt::Display for BrowserDocumentError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for BrowserDocumentError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::MissingRoot => write!(formatter, "Document root is unavailable"),
             Self::MissingBody => write!(formatter, "Document body is unavailable"),
@@ -166,10 +169,25 @@ mod tests {
 
     #[test]
     fn static_asset_paths_are_relative_and_unambiguous() {
-        for path in ["courses/world.svg", "docs/", "docs/architecture/ui-architecture.md"] {
+        for path in [
+            "courses/world.svg",
+            "docs/",
+            "docs/architecture/ui-architecture.md",
+        ] {
             assert_eq!(path.parse::<AssetPath>().unwrap().as_ref(), path);
         }
-        for path in ["", "/world.svg", "../world.svg", "docs//index.json", "docs/./index.json", "https://example.com/world.svg", "docs/%2e%2e/world.svg", "world.svg?x=1", "world.svg#id", "docs\\index.json"] {
+        for path in [
+            "",
+            "/world.svg",
+            "../world.svg",
+            "docs//index.json",
+            "docs/./index.json",
+            "https://example.com/world.svg",
+            "docs/%2e%2e/world.svg",
+            "world.svg?x=1",
+            "world.svg#id",
+            "docs\\index.json",
+        ] {
             assert!(path.parse::<AssetPath>().is_err());
         }
     }

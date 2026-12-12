@@ -1,20 +1,19 @@
-use zipeek_exercises::local_quiz::SelectionCounts;
-use zipeek_exercises::translation::SentenceTranslationConfiguration;
-use zipeek_exercises::{listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions};
-use zipeek_exercises::character_builder::CharacterBuilderOptions;
-use zipeek_exercises::word_mosaics::MosaicOptions;
-use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
-use super::{
-    AuthoredOptions, GrammarSelection, SentenceTransformationOptions,
-    WriteHanziOptions,
-};
-use zipeek_exercises::typed_vocabulary::TypeExerciseOptions;
+use super::{AuthoredOptions, GrammarSelection, SentenceTransformationOptions, WriteHanziOptions};
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::build_hanzi::BuildHanziOptions;
+use zipeek_exercises::character_builder::CharacterBuilderOptions;
 use zipeek_exercises::character_hunt::Difficulty as HuntDifficulty;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
+use zipeek_exercises::local_quiz::SelectionCounts;
 use zipeek_exercises::phrase_builder::PhraseOptions;
+use zipeek_exercises::translation::SentenceTranslationConfiguration;
+use zipeek_exercises::typed_vocabulary::TypeExerciseOptions;
+use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
+use zipeek_exercises::word_mosaics::MosaicOptions;
+use zipeek_exercises::{
+    listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatchingConfiguration {

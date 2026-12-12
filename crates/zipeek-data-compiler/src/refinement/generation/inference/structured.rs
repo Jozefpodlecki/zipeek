@@ -171,10 +171,7 @@ fn retry_delay(attempt: u32, sequence: u64) -> Duration {
 }
 
 fn retryable(error: &AiClientError) -> bool {
-    matches!(
-        error.class(),
-        AiFailureClass::Transient | AiFailureClass::Deadline
-    )
+    error.failure().retryable()
 }
 
 async fn retry_completion<T, F, Fut>(
@@ -251,7 +248,7 @@ mod tests {
     use crate::refinement::workflow::Stage;
     use serde_json::{Value, json};
     use std::cell::Cell;
-    use zipeek_ai_client::AiClientError;
+    use zipeek_ai_client::{AiClientError, AiFailure};
 
     #[test]
     fn transport_backoff_is_bounded_and_staggered() {
@@ -266,10 +263,7 @@ mod tests {
         let result = retry_completion(Stage::Lexical, || {
             calls.set(calls.get() + 1);
             std::future::ready(if calls.get() == 1 {
-                Err(AiClientError::Http {
-                    status: 503,
-                    detail: "unavailable".into(),
-                })
+                Err(AiClientError::Provider(AiFailure::http(503, "unavailable")))
             } else {
                 Ok(7)
             })
@@ -284,15 +278,14 @@ mod tests {
         let calls = Cell::new(0);
         let result = retry_completion(Stage::Lexical, || {
             calls.set(calls.get() + 1);
-            std::future::ready(Err::<(), _>(AiClientError::Http {
-                status: 401,
-                detail: "denied".into(),
-            }))
+            std::future::ready(Err::<(), _>(AiClientError::Provider(AiFailure::http(
+                401, "denied",
+            ))))
         })
         .await;
         assert!(matches!(
             result,
-            Err(AiClientError::Http { status: 401, .. })
+            Err(AiClientError::Provider(failure)) if failure.status == Some(401)
         ));
         assert_eq!(calls.get(), 1);
     }
@@ -302,15 +295,15 @@ mod tests {
         let calls = Cell::new(0);
         let result = retry_completion(Stage::Lexical, || {
             calls.set(calls.get() + 1);
-            std::future::ready(Err::<(), _>(AiClientError::Http {
-                status: 429,
-                detail: "rate limit".into(),
-            }))
+            std::future::ready(Err::<(), _>(AiClientError::Provider(AiFailure::http(
+                429,
+                "rate limit",
+            ))))
         })
         .await;
         assert!(matches!(
             result,
-            Err(AiClientError::Http { status: 429, .. })
+            Err(AiClientError::Provider(failure)) if failure.status == Some(429)
         ));
         assert_eq!(calls.get(), 3);
     }

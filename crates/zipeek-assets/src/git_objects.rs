@@ -1,3 +1,6 @@
+use io::Error as IoError;
+use io::Result as IoResult;
+use std::str;
 use std::{
     collections::{BTreeMap, BTreeSet},
     io::{self, BufRead, BufReader, Read, Write},
@@ -10,7 +13,7 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum GitObjectError {
     #[error("Git I/O: {0}")]
-    Io(#[from] io::Error),
+    Io(#[from] IoError),
     #[error("Git {operation} failed: {stderr}")]
     Command { operation: String, stderr: String },
     #[error("Invalid Git object protocol: {0}")]
@@ -125,7 +128,7 @@ impl GitObjectCache {
             .split(|byte| *byte == 0)
             .filter(|entry| !entry.is_empty())
         {
-            let entry = std::str::from_utf8(entry)
+            let entry = str::from_utf8(entry)
                 .map_err(|error| GitObjectError::Protocol(error.to_string()))?;
             let (header, path) = entry
                 .split_once('\t')
@@ -173,11 +176,11 @@ impl GitObjectCache {
                 .stdout(Stdio::null())
                 .stderr(Stdio::inherit());
             let mut child = command.spawn()?;
-            let result = (|| -> io::Result<()> {
+            let result = (|| -> IoResult<()> {
                 let mut input = child
                     .stdin
                     .take()
-                    .ok_or_else(|| io::Error::other("Missing fetch stdin"))?;
+                    .ok_or_else(|| IoError::other("Missing fetch stdin"))?;
                 for id in batch {
                     writeln!(input, "{}", id.0)?;
                 }
@@ -223,11 +226,11 @@ impl GitBlobReader {
         let input = child
             .stdin
             .take()
-            .ok_or_else(|| io::Error::other("Missing Git stdin"))?;
+            .ok_or_else(|| IoError::other("Missing Git stdin"))?;
         let output = child
             .stdout
             .take()
-            .ok_or_else(|| io::Error::other("Missing Git stdout"))?;
+            .ok_or_else(|| IoError::other("Missing Git stdout"))?;
         Ok(Self {
             child,
             input: Some(input),
@@ -240,7 +243,7 @@ impl GitBlobReader {
         let input = self
             .input
             .as_mut()
-            .ok_or_else(|| io::Error::other("Closed Git stdin"))?;
+            .ok_or_else(|| IoError::other("Closed Git stdin"))?;
         writeln!(input, "{}", id.0)?;
         input.flush()?;
         let mut line = String::new();
@@ -324,6 +327,9 @@ impl Drop for GitBlobReader {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+    use std::error::Error as ErrorError;
+
     use super::*;
     use std::{
         fs,
@@ -347,14 +353,14 @@ mod tests {
 
     #[test]
     fn filtered_fetch_batches_missing_objects_and_reuses_cache_offline()
-    -> Result<(), Box<dyn std::error::Error>> {
-        let root = std::env::temp_dir().join(format!(
+    -> Result<(), Box<dyn ErrorError>> {
+        let root = env::temp_dir().join(format!(
             "zipeek-stroke-git-{}-{}",
             std::process::id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&root)?;
-        let result = (|| -> Result<(), Box<dyn std::error::Error>> {
+        let result = (|| -> Result<(), Box<dyn ErrorError>> {
             let origin = root.join("origin.git");
             assert!(
                 Command::new("git")

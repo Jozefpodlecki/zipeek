@@ -1,4 +1,6 @@
 use serde_json::{Value, json};
+use std::error::Error as ErrorError;
+use std::time::Instant;
 use std::{fs, path::PathBuf};
 use zipeek_db::learning::{
     arrow::{Layout, encode},
@@ -6,7 +8,7 @@ use zipeek_db::learning::{
     simulation::BatchInsert,
 };
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn ErrorError>> {
     let evidence = "猫\"\\\n".repeat(349_525) + "xx";
     let raw_bytes = evidence.len();
     let first = BatchInsert {
@@ -43,7 +45,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             json!("{}"),
         ],
     };
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     let ipc = encode(Layout::Attempt, &[first, second])?;
     let elapsed = started.elapsed();
     let path =

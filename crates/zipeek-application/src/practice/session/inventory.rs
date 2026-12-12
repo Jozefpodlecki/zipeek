@@ -1,4 +1,4 @@
-use super::{PracticeSession, SessionStateError, SESSION_KEY_PREFIX, decode_stored_session};
+use super::{PracticeSession, SESSION_KEY_PREFIX, SessionStateError, decode_stored_session};
 
 pub fn completed_removal_allowed(
     stored: &PracticeSession,
@@ -32,10 +32,7 @@ pub fn ensure_new_session_allowed(
     Ok(())
 }
 
-pub fn inventory_keys_match(
-    before: &[String],
-    after: &[String],
-) -> Result<(), SessionStateError> {
+pub fn inventory_keys_match(before: &[String], after: &[String]) -> Result<(), SessionStateError> {
     if before == after {
         Ok(())
     } else {
@@ -64,7 +61,10 @@ impl PracticeSessionInventory {
 
     pub fn order_for_recovery(&mut self) {
         self.sessions.sort_by(|left, right| {
-            right.is_completed().cmp(&left.is_completed()).then_with(|| left.id.cmp(&right.id))
+            right
+                .is_completed()
+                .cmp(&left.is_completed())
+                .then_with(|| left.id.cmp(&right.id))
         });
     }
 }

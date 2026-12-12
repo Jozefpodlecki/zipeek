@@ -1,9 +1,9 @@
 use super::{ConnectionState, DbConnection};
 use crate::wasm::DbError;
-use zipeek_browser::js_interop::JsInteropError;
 use crate::wasm::is_memory_trap;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
+use zipeek_browser::js_interop::JsInteropError;
 
 #[derive(Debug, Error)]
 pub enum TransactionError {

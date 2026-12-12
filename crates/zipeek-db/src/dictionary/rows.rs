@@ -1,7 +1,5 @@
 use serde::Deserialize;
 
-/// Projection of a lexical entry with aggregated meanings and parts of speech.
-/// The unsigned fields retain the physical DuckDB types until domain conversion.
 #[derive(Debug, Deserialize)]
 pub struct WordProjectionRow {
     pub id: u32,

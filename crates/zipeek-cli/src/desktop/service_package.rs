@@ -121,7 +121,9 @@ pub fn package(
     let destination = output.join(&name);
     let checksum = output.join(format!("{name}.sha256"));
     if destination.try_exists()? || checksum.try_exists()? {
-        return Err("Service candidate already exists; use a fresh release staging directory".into());
+        return Err(
+            "Service candidate already exists; use a fresh release staging directory".into(),
+        );
     }
     let temporary = output.join(format!("{name}.part"));
     let file = OpenOptions::new()

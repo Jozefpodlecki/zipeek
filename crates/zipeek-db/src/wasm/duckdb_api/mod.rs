@@ -1,3 +1,4 @@
+use zipeek_browser::js_interop::JsInteropError;
 mod arrow;
 mod prepared;
 mod raw;
@@ -96,8 +97,10 @@ impl DbConnection {
         self.ensure_usable()?;
         let result = self.raw.query(sql).await;
         if let Err(error) = &result {
-            if super::is_memory_trap(&zipeek_browser::js_interop::JsInteropError::new("Executing DuckDB query", error.clone()))
-            {
+            if super::is_memory_trap(&JsInteropError::new(
+                "Executing DuckDB query",
+                error.clone(),
+            )) {
                 self.state.set(ConnectionState::Unusable);
             }
         }

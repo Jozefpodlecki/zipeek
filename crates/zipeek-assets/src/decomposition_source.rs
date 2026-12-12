@@ -6,12 +6,15 @@ use crate::{
     },
     inputs::{SourceFile, verify_source_index},
 };
+use io::Error as IoError;
+use io::ErrorKind;
+use std::result::Result as StdResult;
 use std::{error::Error, fs, io, path::Path};
 
-type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
+type Result<T> = StdResult<T, Box<dyn Error + Send + Sync>>;
 
-fn invalid(message: impl Into<String>) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, message.into())
+fn invalid(message: impl Into<String>) -> IoError {
+    IoError::new(ErrorKind::InvalidData, message.into())
 }
 
 fn acquire(root: &Path, revision: &str) -> Result<[Vec<u8>; 3]> {
@@ -53,7 +56,7 @@ pub fn prepare(root: &Path, requested_revision: Option<&str>) -> Result<CorpusSu
                 Ok(_) => {
                     return Err(invalid(format!("Pinned checksum mismatch: {}", entry.path)).into());
                 }
-                Err(error) if error.kind() == io::ErrorKind::NotFound => missing = true,
+                Err(error) if error.kind() == ErrorKind::NotFound => missing = true,
                 Err(error) => return Err(error.into()),
             }
         }

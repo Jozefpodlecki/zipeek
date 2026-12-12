@@ -4,13 +4,13 @@ use thiserror::Error;
 use wasm_bindgen::JsValue;
 use web_sys::Document;
 
-use zipeek_browser::reflection::method;
-use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager};
 use super::duckdb_api::{AccessMode, DuckDbModule};
-use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 use super::rows::table_rows;
 use super::session::DbSession;
 use super::{BaseBundle, DbError, error::js_error};
+use zipeek_browser::reflection::method;
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager};
+use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 
 const PROBE_PATH: &str = "opfs://zipeek-personal-probe.duckdb";
 const PROBE_LOCK_NAME: &str = "zipeek-personal-db-probe";

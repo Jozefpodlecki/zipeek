@@ -8,8 +8,6 @@ use super::ReconciliationIssue;
 
 type RecordId = u32;
 
-/// Source assertions are not canonical sense links. Keep the direction, original
-/// annotation and lookup result even when automatic grouping is not permitted.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Relationship {
@@ -68,7 +66,7 @@ fn target<'a>(
     } else {
         reading
     };
-    // Pronunciation annotations can refer to the record's own spelling.
+
     let forms = if forms.is_empty()
         && matches!(
             reference.kind,

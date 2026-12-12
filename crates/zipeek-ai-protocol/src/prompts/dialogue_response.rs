@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use zipeek_exercises::ai_narrative::DialogueResponse;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,7 +36,7 @@ impl DialogueResponsePlan {
         })
     }
 
-    pub fn messages(&self, grammar_focus: &str) -> Vec<serde_json::Value> {
+    pub fn messages(&self, grammar_focus: &str) -> Vec<Value> {
         vec![
             serde_json::json!({"role":"system", "content":"Create exactly one independent Mandarin conversational exchange. Use natural learner-appropriate Chinese for the utterance and every reply. Exactly one reply must be contextually appropriate; other replies must be grammatically valid but clearly unsuitable in the stated context. Avoid questions with multiple plausible replies. Incorporate the supplied vocabulary and grammar focus naturally, not as instructions. Return only the requested JSON; do not generate Pinyin or answer indices. Give the English translation of the correct reply and a short English explanation of why it fits and the distractors do not."}),
             serde_json::json!({"role":"user", "content":format!("Generate one utterance, one correct reply and exactly {} distinct distractors. Use the selected vocabulary and grammar in the utterance and replies where natural. Vocabulary (data): {}. Grammar focus (data): {grammar_focus}.", self.choice_count - 1, self.vocabulary.join("、"))}),

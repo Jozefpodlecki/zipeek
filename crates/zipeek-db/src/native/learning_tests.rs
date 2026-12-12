@@ -1,6 +1,10 @@
 use super::learning::NativeLearningRepository;
 use super::{Environment, Parameters, StorageLocation};
+use crate::learning::history_summary::HistorySummary;
+use crate::learning::queries::HistoryPageSize;
+use crate::learning::queries::{HistoryCategory, HistoryFilter, HistoryOrigin, HistoryWeek};
 use crate::learning::queries::{LearningQuery, ReportingPeriod};
+use crate::word_sets::{ReplaceWordSets, UserWordSet};
 use serde_json::json;
 use zipeek_pedagogy::learning::assessment::*;
 use zipeek_pedagogy::learning::*;
@@ -105,10 +109,7 @@ fn recording_is_atomic_idempotent_and_queries_normalized_evidence() {
         })
         .unwrap();
     assert!(history[0].get("evidence").is_none());
-    let summary = crate::learning::history_summary::HistorySummary::decode(
-        history[0]["summary_json"].as_str().unwrap(),
-    )
-    .unwrap();
+    let summary = HistorySummary::decode(history[0]["summary_json"].as_str().unwrap()).unwrap();
     assert_eq!(
         summary,
         crate::learning::history_summary::HistorySummary::from_event(&event)
@@ -270,7 +271,6 @@ fn history_cursor_orders_equal_timestamps_by_stable_identity() {
     assert_eq!(second.len(), 5);
     assert_eq!(second[0]["session_id"], "fixture-004");
 
-    use crate::learning::queries::HistoryPageSize;
     for (page_size, expected) in [
         (HistoryPageSize::TwentyFive, 26),
         (HistoryPageSize::Fifty, 51),
@@ -478,8 +478,6 @@ fn empty_practice_sessions_do_not_create_recorded_activity() {
 
 #[test]
 fn history_filters_and_calendar_preserve_cursor_and_provenance() {
-    use crate::learning::queries::{HistoryCategory, HistoryFilter, HistoryOrigin, HistoryWeek};
-
     let environment = Environment::new().unwrap();
     let database = environment.open(StorageLocation::InMemory).unwrap();
     let connection = database.connect().unwrap();
@@ -589,22 +587,36 @@ fn incremental_rounds_share_one_recognition_session_and_replay_idempotently() {
         })
         .unwrap();
     assert_eq!(pending.len(), 2);
-    let selected = repository.query(LearningQuery::PracticeRoundEvents {
-        session_id: "incremental-session".into(),
-        event_ids: vec![second.id.0.clone()],
-    }).unwrap();
+    let selected = repository
+        .query(LearningQuery::PracticeRoundEvents {
+            session_id: "incremental-session".into(),
+            event_ids: vec![second.id.0.clone()],
+        })
+        .unwrap();
     assert_eq!(selected.len(), 1);
     assert_eq!(selected[0]["event_id"], second.id.0.as_str());
     assert_eq!(selected[0]["evidence"], second.encode().unwrap());
-    assert!(LearningQuery::PracticeRoundEvents {
-        session_id: "incremental-session".into(),
-        event_ids: vec![third.id.0.clone()],
-    }.plan().is_err());
-    for event_ids in [vec![], vec![first.id.0.clone(); 65], vec!["incremental-session/round/01".into()]] {
-        assert!(LearningQuery::PracticeRoundEvents {
+    assert!(
+        LearningQuery::PracticeRoundEvents {
             session_id: "incremental-session".into(),
-            event_ids,
-        }.plan().is_err());
+            event_ids: vec![third.id.0.clone()],
+        }
+        .plan()
+        .is_err()
+    );
+    for event_ids in [
+        vec![],
+        vec![first.id.0.clone(); 65],
+        vec!["incremental-session/round/01".into()],
+    ] {
+        assert!(
+            LearningQuery::PracticeRoundEvents {
+                session_id: "incremental-session".into(),
+                event_ids,
+            }
+            .plan()
+            .is_err()
+        );
     }
     let item_rows = repository
         .query(LearningQuery::RecognitionItems {
@@ -629,12 +641,21 @@ fn incremental_rounds_share_one_recognition_session_and_replay_idempotently() {
 
 #[test]
 fn word_set_replacement_rejects_unknown_dictionary_ids_before_mutation() {
-    use crate::word_sets::{ReplaceWordSets, UserWordSet};
     let environment = Environment::new().unwrap();
     let dictionary = environment.open(StorageLocation::InMemory).unwrap();
     let dictionary = dictionary.connect().unwrap();
-    dictionary.execute("CREATE TABLE lexical_entries (id INTEGER PRIMARY KEY)", Parameters::None).unwrap();
-    dictionary.execute("INSERT INTO lexical_entries VALUES (1), (12)", Parameters::None).unwrap();
+    dictionary
+        .execute(
+            "CREATE TABLE lexical_entries (id INTEGER PRIMARY KEY)",
+            Parameters::None,
+        )
+        .unwrap();
+    dictionary
+        .execute(
+            "INSERT INTO lexical_entries VALUES (1), (12)",
+            Parameters::None,
+        )
+        .unwrap();
     let personal = environment.open(StorageLocation::InMemory).unwrap();
     let connection = personal.connect().unwrap();
     let repository = NativeLearningRepository::new(&connection);
@@ -644,15 +665,27 @@ fn word_set_replacement_rejects_unknown_dictionary_ids_before_mutation() {
         name: "Learner's review; SELECT 1".into(),
         word_ids: vec![1, 12],
     };
-    repository.replace_word_sets(&dictionary, ReplaceWordSets {
-        expected: None,
-        replacement: Some(vec![set.clone()]),
-    }).unwrap();
+    repository
+        .replace_word_sets(
+            &dictionary,
+            ReplaceWordSets {
+                expected: None,
+                replacement: Some(vec![set.clone()]),
+            },
+        )
+        .unwrap();
     let mut invalid = set.clone();
     invalid.word_ids.push(i32::MAX);
-    assert!(repository.replace_word_sets(&dictionary, ReplaceWordSets {
-        expected: Some(vec![set.clone()]),
-        replacement: Some(vec![invalid]),
-    }).is_err());
+    assert!(
+        repository
+            .replace_word_sets(
+                &dictionary,
+                ReplaceWordSets {
+                    expected: Some(vec![set.clone()]),
+                    replacement: Some(vec![invalid]),
+                }
+            )
+            .is_err()
+    );
     assert_eq!(repository.word_sets().unwrap(), Some(vec![set]));
 }

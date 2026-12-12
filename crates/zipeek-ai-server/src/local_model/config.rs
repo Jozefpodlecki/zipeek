@@ -1,7 +1,15 @@
 use std::env::current_exe;
 use std::env::var;
 use std::env::{current_dir, var_os};
+use std::error::Error as ErrorError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
+use std::fs;
+use std::fs::File;
 use std::fs::read_dir;
+use std::io::Read;
+use std::path::Path;
 
 use std::path::PathBuf;
 
@@ -38,8 +46,8 @@ pub struct ModelPath(PathBuf);
 
 impl ModelPath {
     pub fn new(path: PathBuf) -> Result<Self, ModelResolutionError> {
-        let path = std::fs::canonicalize(&path)
-            .map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
+        let path =
+            fs::canonicalize(&path).map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
         if !path.is_file()
             || !path
                 .extension()
@@ -49,9 +57,9 @@ impl ModelPath {
             return Err(ModelResolutionError::InvalidPath(path));
         }
         let mut magic = [0u8; 4];
-        use std::io::Read;
-        let mut file = std::fs::File::open(&path)
-            .map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
+
+        let mut file =
+            File::open(&path).map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
         file.read_exact(&mut magic)
             .map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
         if &magic != b"GGUF" {
@@ -59,7 +67,7 @@ impl ModelPath {
         }
         Ok(Self(path))
     }
-    pub fn as_path(&self) -> &std::path::Path {
+    pub fn as_path(&self) -> &Path {
         &self.0
     }
     pub fn into_path(self) -> PathBuf {
@@ -101,8 +109,8 @@ pub enum ModelResolutionError {
     Directory(String),
 }
 
-impl std::fmt::Display for ModelResolutionError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for ModelResolutionError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::InvalidPath(path) => {
                 write!(f, "Invalid or missing GGUF model: {}", path.display())
@@ -117,7 +125,7 @@ impl std::fmt::Display for ModelResolutionError {
         }
     }
 }
-impl std::error::Error for ModelResolutionError {}
+impl ErrorError for ModelResolutionError {}
 impl From<ModelResolutionError> for String {
     fn from(error: ModelResolutionError) -> Self {
         error.to_string()
@@ -179,11 +187,14 @@ impl ModelResolver {
 
 #[cfg(test)]
 mod resolver_tests {
+    use std::env;
+    use std::fs;
+
     use super::*;
 
     #[test]
     fn explicit_selection_validates_the_file_header() {
-        let directory = std::env::temp_dir().join(format!(
+        let directory = env::temp_dir().join(format!(
             "zipeek-gguf-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -191,20 +202,20 @@ mod resolver_tests {
                 .unwrap()
                 .as_nanos()
         ));
-        std::fs::create_dir(&directory).unwrap();
+        fs::create_dir(&directory).unwrap();
         let path = directory.join("fixture.gguf");
-        std::fs::write(&path, b"GGUF").unwrap();
+        fs::write(&path, b"GGUF").unwrap();
         let resolved = ModelResolver::resolve(Some((path.clone(), ModelOrigin::External))).unwrap();
         assert_eq!(resolved.origin, ModelOrigin::External);
         assert_eq!(
             resolved.path.as_path(),
             std::fs::canonicalize(&path).unwrap()
         );
-        std::fs::write(&path, b"bad!").unwrap();
+        fs::write(&path, b"bad!").unwrap();
         assert!(matches!(
             ModelResolver::resolve(Some((path, ModelOrigin::External))),
             Err(ModelResolutionError::InvalidPath(_))
         ));
-        std::fs::remove_dir_all(directory).unwrap();
+        fs::remove_dir_all(directory).unwrap();
     }
 }

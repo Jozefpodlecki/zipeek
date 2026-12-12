@@ -49,7 +49,10 @@ pub async fn transformation(
                 2048,
             )
             .await
-            .map_err(ai_failure_message)?;
+            .map_err(|error| {
+                trace.request_failed(error.class);
+                ai_failure_message(error)
+            })?;
         trace.received(&raw);
         match parse_transformation(&raw, request)
             .map_err(|error| format!("Invalid saved transformation: {error:?}"))?

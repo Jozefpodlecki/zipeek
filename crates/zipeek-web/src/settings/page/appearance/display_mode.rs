@@ -45,9 +45,6 @@ pub fn display_mode() -> Html {
             <h3 class={Typography::SmallHeading.class()}>
                 {"Display mode"}
             </h3>
-            <p class="mt-1 text-xs text-muted">
-                {"Changes only when you use this control or the top-bar switch."}
-            </p>
             <div
                 class="mt-3 flex gap-2"
                 role="group"

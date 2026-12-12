@@ -1,15 +1,19 @@
-use zipeek_exercises::local_quiz::SelectionCounts;
-use zipeek_exercises::{listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions};
 use super::GrammarSelection;
+use serde::Deserializer;
+use serde::de::Error as DeError;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::authored::AuthoredOptions;
 use zipeek_exercises::build_hanzi::BuildHanziOptions;
 use zipeek_exercises::character_builder::CharacterBuilderOptions;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
+use zipeek_exercises::local_quiz::SelectionCounts;
 use zipeek_exercises::phrase_builder::PhraseOptions;
 use zipeek_exercises::typed_vocabulary::TypeExerciseOptions;
 use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
 use zipeek_exercises::word_mosaics::MosaicOptions;
+use zipeek_exercises::{
+    listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions,
+};
 use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
 
 use serde::{Deserialize, Serialize};
@@ -23,7 +27,7 @@ pub struct SentenceTransformationOptions {
 }
 
 impl<'de> Deserialize<'de> for SentenceTransformationOptions {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Wire {
@@ -40,7 +44,7 @@ impl<'de> Deserialize<'de> for SentenceTransformationOptions {
             (None, Some(1)) => GrammarSelection::default().toggle(130),
             (None, Some(2)) => GrammarSelection::default().toggle(104),
             (None, Some(3)) => GrammarSelection::default().toggle(28),
-            _ => return Err(serde::de::Error::custom("Invalid grammar selection")),
+            _ => return Err(DeError::custom("Invalid grammar selection")),
         };
         Ok(Self {
             patterns,

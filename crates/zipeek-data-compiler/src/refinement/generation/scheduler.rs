@@ -94,6 +94,10 @@ where
 
 #[cfg(test)]
 mod tests {
+    use crate::{lookup::cedict, refinement::reconciliation::Reconciliation};
+
+    use tokio::sync::Notify;
+
     use super::OrderedBatch;
     use std::{
         cell::{Cell, RefCell},
@@ -150,7 +154,7 @@ mod tests {
     #[tokio::test]
     async fn completed_later_jobs_release_worker_capacity_before_ordered_publication() {
         let completed = RefCell::new(Vec::new());
-        let release_first = tokio::sync::Notify::new();
+        let release_first = Notify::new();
         let mut jobs = OrderedBatch::new(
             (0..6).map(|ordinal| {
                 let completed = &completed;
@@ -209,8 +213,6 @@ mod tests {
 
     #[tokio::test]
     async fn cross_window_alias_never_allocates_an_independent_inference_job() {
-        use crate::{lookup::cedict, refinement::reconciliation::Reconciliation};
-
         let graph = Reconciliation::from_records(&[
             cedict("甲 甲 [jia3] /abbr. for 乙[yi3]/", 1).unwrap(),
             cedict("丙 丙 [bing3] /independent definition/", 2).unwrap(),

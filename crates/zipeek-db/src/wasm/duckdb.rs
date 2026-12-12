@@ -1,5 +1,6 @@
-use zipeek_browser::js_interop::JsInteropError;
+use crate::contracts::DictionaryDownload;
 use std::rc::Rc;
+use zipeek_browser::js_interop::JsInteropError;
 
 use js_sys::{Array, Object, Reflect};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -12,8 +13,8 @@ use super::rows::table_rows;
 use super::session::DbSession;
 use super::transport::download_dictionary;
 use super::{
-    BaseBundle, CryptoService, DbError, DuckDbError, HttpService, 
-    SubtleCryptoService, error::js_error,
+    BaseBundle, CryptoService, DbError, DuckDbError, HttpService, SubtleCryptoService,
+    error::js_error,
 };
 
 struct Handle(DbSession);
@@ -24,7 +25,7 @@ pub struct DuckDbInfo {
     pub native_engine: String,
     pub storage_compatibility: String,
     pub row_count: u32,
-    pub download: crate::contracts::DictionaryDownload,
+    pub download: DictionaryDownload,
 }
 
 #[derive(Debug, Deserialize)]

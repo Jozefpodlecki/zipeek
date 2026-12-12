@@ -25,3 +25,7 @@ When eligible words exist but none is unused, follow the configured policy. When
 ## Storage and privacy
 
 Store global exclusions and visitation locally through the established application storage abstraction. Validate loaded identifiers and data structures. Keep exposure, submitted outcomes, and course acquisition evidence separate. No automatic server transfer of personal histories. See [visitation architecture](vocabulary-visitation.md) and [acceptance](../../testing-quality/acceptance/approved-behavior-acceptance.md).
+
+## Planned assessed-image candidate retrieval
+
+Apply source membership, exclusions and reviewed sense-level visual eligibility before candidate limits. Preserve entry-level learning priority and deterministic sense selection, and search further eligible pages when necessary to form compatible grids. See the [visual representation contract](../schema/visual-representation.md) for the proposed schema and initial policy. The current bounded heuristic path remains implemented until the coordinated cutover.

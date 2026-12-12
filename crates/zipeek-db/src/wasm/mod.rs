@@ -1,3 +1,4 @@
+use zipeek_browser::js_interop::JsInteropError;
 mod acquisition;
 mod bundle;
 mod crypto;
@@ -36,6 +37,9 @@ pub use personal_storage::{PersonalDatabase, PersonalDatabaseError};
 
 pub use sentence_bank::PersonalSentenceBank;
 
-fn is_memory_trap(error: &zipeek_browser::js_interop::JsInteropError) -> bool {
-    error.message().to_ascii_lowercase().contains("memory access out of bounds")
+fn is_memory_trap(error: &JsInteropError) -> bool {
+    error
+        .message()
+        .to_ascii_lowercase()
+        .contains("memory access out of bounds")
 }

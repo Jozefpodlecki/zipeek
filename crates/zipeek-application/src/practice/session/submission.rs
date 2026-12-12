@@ -16,8 +16,6 @@ pub enum EvidenceSubmissionError {
     RecordingDisabled,
 }
 
-/// Operations supplied by the owner of the session lock. The caller must keep that
-/// lock across submission, acknowledgement and any subsequent session removal.
 pub trait EvidenceSubmissionPort {
     type Error: From<SessionStateError> + From<EvidenceSubmissionError>;
 

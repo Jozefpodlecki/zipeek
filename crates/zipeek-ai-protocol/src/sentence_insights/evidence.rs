@@ -1,4 +1,5 @@
 use super::GrammarFamily;
+use std::ops::Range;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EvidenceSource {
@@ -21,7 +22,7 @@ pub struct GrammarEvidenceMatch {
     pub family: GrammarFamily,
     pub pattern: String,
     pub fragment: String,
-    pub span: std::ops::Range<usize>,
+    pub span: Range<usize>,
     pub source: EvidenceSource,
 }
 

@@ -264,7 +264,7 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
                 .ok_or_else(usage)?;
             let options = editorial_options(args, false)?;
             let source_root = options.source_root.ok_or_else(usage)?;
-            let started = std::time::Instant::now();
+            let started = Instant::now();
             tracing::info!(
                 stage = "source_index",
                 "Loading pinned sources and canonical index"

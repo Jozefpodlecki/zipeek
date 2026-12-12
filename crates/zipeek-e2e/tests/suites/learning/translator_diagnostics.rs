@@ -66,12 +66,12 @@ pub async fn structured_rejection_returns_plain_translation(
         "Missing graceful fallback warning: {page}"
     );
     zipeek_e2e::e2e_ensure!(
-        page.contains("HTTP 400"),
-        "Provider rejection was not diagnosed: {page}"
+        !page.contains("HTTP 400"),
+        "Transport details leaked into the workspace: {page}"
     );
     zipeek_e2e::e2e_ensure!(
-        page.contains("context length exceeds fixture model limit"),
-        "Provider reason was discarded: {page}"
+        !page.contains("context length exceeds fixture model limit"),
+        "Provider diagnostics leaked into the workspace: {page}"
     );
     zipeek_e2e::e2e_ensure!(
         ctx.driver

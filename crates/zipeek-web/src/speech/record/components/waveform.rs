@@ -4,7 +4,7 @@ use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_browser::local_speech;
+use zipeek_browser::local_speech::{SpeechPlayback, SpeechPlaybackStatus};
 
 #[derive(Properties, PartialEq)]
 pub struct WaveformProps {
@@ -25,28 +25,28 @@ fn progress_bucket(value: f64) -> Option<f64> {
 }
 
 #[hook]
-pub fn use_playback_progress(active: bool) -> UseStateHandle<f64> {
-    let progress = use_state_eq(|| 0.0_f64);
+pub fn use_playback_progress(playback: Option<SpeechPlayback>) -> f64 {
+    let progress = use_state_eq(|| None::<(SpeechPlayback, f64)>);
     {
         let progress = progress.clone();
-        use_effect_with(active, move |active| {
-            let interval = if *active {
+        use_effect_with(playback, move |playback| {
+            progress.set(None);
+            let interval = playback.map(|handle| {
                 let progress = progress.clone();
-                Some(Interval::new(60, move || {
-                    if let Some(value) = local_speech::playback_progress() {
-                        if let Some(percentage) = progress_bucket(value) {
-                            progress.set(percentage);
-                        }
-                    }
-                }))
-            } else {
-                progress.set(0.0);
-                None
-            };
+                Interval::new(60, move || {
+                    let value = match handle.status() {
+                        SpeechPlaybackStatus::Playing(value) => progress_bucket(value),
+                        SpeechPlaybackStatus::Finished => Some(1.0),
+                        SpeechPlaybackStatus::Waiting | SpeechPlaybackStatus::Interrupted => None,
+                    };
+                    progress.set(value.map(|value| (handle, value)));
+                })
+            });
             move || drop(interval)
         });
     }
-    progress
+    progress.as_ref().filter(|(handle, _)| Some(*handle) == playback)
+        .map(|(_, value)| *value).unwrap_or_default()
 }
 
 #[function_component(Waveform)]
@@ -71,7 +71,15 @@ pub fn waveform(props: &WaveformProps) -> Html {
                 {for props.peaks.iter().enumerate().map(|(index, peak)| {
                     let height = 3.0 + peak.clamp(0.0, 1.0) * 34.0;
                     let played = (index as f64 + 0.5) / props.peaks.len().max(1) as f64;
-                    html! { <span key={index} class={classes!("min-w-0", "w-1", "rounded-full", "transition-colors", if played <= progress {"bg-violet-300"} else {"bg-brand-action/45"})} style={format!("height:{height:.1}px")} /> }
+                    let color = if played <= progress {
+                        "bg-violet-300"
+                    } else {
+                        "bg-brand-action/45"
+                    };
+                    let class = classes!("min-w-0", "w-1", "rounded-full", "transition-colors", color);
+                    html! {
+                        <span key={index} {class} style={format!("height:{height:.1}px")} />
+                    }
                 })}
             </div>
             if let Some(on_activate) = props.on_activate.as_ref() {

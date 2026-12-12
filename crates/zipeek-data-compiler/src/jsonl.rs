@@ -1,3 +1,5 @@
+use std::io::Error as IoError;
+use std::io::ErrorKind;
 use std::{
     fs::{self, File, OpenOptions},
     io::{BufRead, BufReader, BufWriter, Read, Write},
@@ -11,7 +13,7 @@ use crate::error::{CompilerError, Result};
 
 const MAX_RECORD_BYTES: u64 = 16 * 1024 * 1024;
 
-pub(crate) fn io_error(path: &Path, source: std::io::Error) -> CompilerError {
+pub(crate) fn io_error(path: &Path, source: IoError) -> CompilerError {
     CompilerError::Io {
         path: path.to_path_buf(),
         source,
@@ -153,7 +155,7 @@ pub(crate) fn replace_binary(path: &Path, bytes: &[u8]) -> Result<()> {
             .open(&temporary)
         {
             Ok(file) => break (temporary, file),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
             Err(error) => return Err(io_error(&temporary, error)),
         }
     };
@@ -209,9 +211,7 @@ pub fn publish_new(path: &Path, bytes: &[u8]) -> Result<()> {
                 .map_err(|error| io_error(&temporary, error))
         }) {
             Ok(()) => break temporary,
-            Err(CompilerError::Io { source, .. })
-                if source.kind() == std::io::ErrorKind::AlreadyExists =>
-            {
+            Err(CompilerError::Io { source, .. }) if source.kind() == ErrorKind::AlreadyExists => {
                 continue;
             }
             Err(error) => return Err(error),

@@ -8,7 +8,6 @@ use zipeek_e2e::{
 };
 
 const IMAGE_URL: &str = "[data-image-server-url]";
-const IMAGE_SAVE: &str = "[data-settings-image-server] [data-action='save']";
 const IMAGE_RESET: &str = "[data-settings-image-server] [data-action='reset']";
 const IMAGE_ALERT: &str = "[data-settings-image-server] [role='alert']";
 const IMAGE_STATUS: &str = "[data-settings-image-server] [role='status']";
@@ -79,7 +78,7 @@ async fn invalid_image_urls_preserve_saved_endpoint(ctx: ScenarioContext) -> Har
     ctx.open_route("/settings?section=images").await?;
     settings::select_section(&ctx.driver, Section::Images).await?;
     image_endpoint(&ctx, &ctx.image_url).await?;
-    ctx.driver.click(IMAGE_SAVE).await?;
+    ctx.driver.execute("document.activeElement.blur();", vec![]).await?;
     ctx.driver.query_single(IMAGE_STATUS).await?;
     for invalid in [
         "javascript:alert(1)",
@@ -87,7 +86,7 @@ async fn invalid_image_urls_preserve_saved_endpoint(ctx: ScenarioContext) -> Har
         "http://127.0.0.1:1431?token=secret",
     ] {
         image_endpoint(&ctx, invalid).await?;
-        ctx.driver.click(IMAGE_SAVE).await?;
+        ctx.driver.execute("document.activeElement.blur();", vec![]).await?;
         let alert = ctx.driver.query_single(IMAGE_ALERT).await?;
         e2e_ensure!(!alert.text().await?.trim().is_empty());
         e2e_ensure_eq!(
@@ -115,7 +114,7 @@ async fn image_reset_persists_default(ctx: ScenarioContext) -> HarnessResult<()>
     ctx.open_route("/settings?section=images").await?;
     settings::select_section(&ctx.driver, Section::Images).await?;
     image_endpoint(&ctx, &ctx.image_url).await?;
-    ctx.driver.click(IMAGE_SAVE).await?;
+    ctx.driver.execute("document.activeElement.blur();", vec![]).await?;
     ctx.driver.query_single(IMAGE_STATUS).await?;
     ctx.driver.click(IMAGE_RESET).await?;
     ctx.driver

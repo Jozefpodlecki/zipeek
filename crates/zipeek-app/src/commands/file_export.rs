@@ -1,3 +1,4 @@
+use fs::File;
 use std::{
     collections::VecDeque,
     fs::{self, OpenOptions},
@@ -6,6 +7,8 @@ use std::{
     process::Command,
     sync::Mutex,
 };
+use zipeek_db::query_export::QueryExportError;
+use zipeek_native::database::NativeDatabase;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -48,7 +51,7 @@ fn reserve_unique(
     directory: &Path,
     stem: &str,
     format: ExportFormat,
-) -> Result<(PathBuf, fs::File), FileExportError> {
+) -> Result<(PathBuf, File), FileExportError> {
     for index in 0..10_000 {
         let suffix = if index == 0 {
             String::new()
@@ -67,9 +70,7 @@ fn reserve_unique(
 
 fn write_unique(directory: &Path, request: &ExportRequest) -> Result<PathBuf, FileExportError> {
     request.validate().map_err(|error| match error {
-        zipeek_db::query_export::QueryExportError::InvalidFilename => {
-            FileExportError::InvalidFilename
-        }
+        QueryExportError::InvalidFilename => FileExportError::InvalidFilename,
         _ => FileExportError::TooLarge,
     })?;
     let (path, mut file) = reserve_unique(directory, &request.filename_stem, request.format)?;
@@ -149,7 +150,7 @@ pub async fn export_dictionary_query(
     })
     .await
     .map_err(|error| FileExportError::Worker(error.to_string()))??;
-    let database = app.state::<zipeek_native::database::NativeDatabase>();
+    let database = app.state::<NativeDatabase>();
     if let Err(error) = database.export_query(request, file).await {
         let _ = fs::remove_file(&path);
         return Err(FileExportError::Query(error.to_string()));
@@ -191,12 +192,14 @@ pub fn reveal_export(
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+
     use super::*;
     use zipeek_db::query_export::ExportSource;
 
     #[test]
     fn export_never_overwrites_an_existing_file() {
-        let directory = std::env::temp_dir().join(format!(
+        let directory = env::temp_dir().join(format!(
             "zipeek-export-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()

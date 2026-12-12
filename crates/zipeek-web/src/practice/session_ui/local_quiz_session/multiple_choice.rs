@@ -9,7 +9,7 @@ use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::settings::use_preferences_service;
 use std::{collections::BTreeMap, rc::Rc};
 use yew::prelude::*;
-use zipeek_browser::local_speech::MatchingAudio;
+use zipeek_browser::local_speech::PreparedSpeechAudio;
 use zipeek_core::practice::QuizModality;
 use zipeek_exercises::local_quiz::QuizInteractionAction;
 use zipeek_exercises::local_quiz::QuizRound;
@@ -166,9 +166,9 @@ pub fn multiple_choice(props: &MultipleChoiceProps) -> Html {
 
 fn audio_button(
     id: i32,
-    clip: &MatchingAudio,
+    clip: &PreparedSpeechAudio,
     label: &str,
-    play: &Callback<(i32, MatchingAudio)>,
+    play: &Callback<(i32, PreparedSpeechAudio)>,
     active: Option<i32>,
     progress: f64,
 ) -> Html {
@@ -178,7 +178,7 @@ fn audio_button(
     };
     html! {
         <Button variant={ButtonVariant::CompactSecondary} class="w-full min-w-0" label={label.to_owned()} {on_click}>
-            <PlaybackWaveform peaks={clip.peaks.clone()} progress={if active == Some(id) { progress } else { 0.0 }} duration_seconds={clip.duration_seconds} />
+            <PlaybackWaveform peaks={clip.peaks().to_vec()} progress={if active == Some(id) { progress } else { 0.0 }} duration_seconds={clip.duration_seconds()} />
         </Button>
     }
 }

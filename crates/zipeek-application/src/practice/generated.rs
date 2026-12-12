@@ -1,3 +1,5 @@
+use super::ContextualScene;
+use serde_json::Error as SerdeJsonError;
 use zipeek_ai_protocol::parse_sentence_for_vocabulary;
 use zipeek_exercises::phrase_builder::PhraseChallenge;
 use zipeek_exercises::sentence_transformation::GeneratedTransformation;
@@ -39,7 +41,7 @@ pub enum GeneratedInstance {
     SentenceTranslation {
         sentence: Sentence,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        contextual_scene: Option<super::ContextualScene>,
+        contextual_scene: Option<ContextualScene>,
     },
     PhraseBuilder {
         content: PhraseChallenge,
@@ -58,7 +60,7 @@ pub enum GeneratedInstanceError {
     #[error("Generated exercise exceeds the storage limit")]
     TooLarge,
     #[error("Generated exercise has an invalid structure")]
-    InvalidStructure(#[source] serde_json::Error),
+    InvalidStructure(#[source] SerdeJsonError),
     #[error("Generated narrative is invalid: {0}")]
     InvalidNarrative(String),
     #[error("Generated sentence vocabulary is invalid: {0}")]
@@ -82,9 +84,15 @@ impl GeneratedInstance {
         }
         let mut instance: Self =
             serde_json::from_str(raw).map_err(GeneratedInstanceError::InvalidStructure)?;
-        // Optional visual metadata is not part of linguistic validation.
-        if let Self::SentenceTranslation { contextual_scene, .. } = &mut instance {
-            if contextual_scene.as_ref().is_some_and(|scene| !scene.valid()) {
+
+        if let Self::SentenceTranslation {
+            contextual_scene, ..
+        } = &mut instance
+        {
+            if contextual_scene
+                .as_ref()
+                .is_some_and(|scene| !scene.valid())
+            {
                 *contextual_scene = None;
             }
         }

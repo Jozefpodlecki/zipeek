@@ -3,9 +3,12 @@ pub use generation_retry::{
     DEFAULT_GENERATION_RETRIES, GenerationRetryPolicy, MAX_GENERATION_RETRIES,
 };
 mod configuration;
-mod generated;
 mod contextual_visual;
-pub use contextual_visual::{ContextualCandidate, ContextualScene, contextual_admission, contextual_candidates, wants_contextual_scene};
+mod generated;
+pub use contextual_visual::{
+    ContextualCandidate, ContextualScene, contextual_admission, contextual_candidates,
+    wants_contextual_scene,
+};
 mod sources;
 
 pub use configuration::*;

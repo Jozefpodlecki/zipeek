@@ -1,3 +1,4 @@
+use crate::difficulty::DifficultyDataset;
 use crate::{
     CategoryId, EntryExampleSentence, ExampleSentence, ExampleSentenceId, GrammarPatternId,
     LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId,
@@ -374,7 +375,7 @@ pub struct Dictionary {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub omissions: Vec<SourceOmission>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub difficulty: Option<crate::difficulty::DifficultyDataset>,
+    pub difficulty: Option<DifficultyDataset>,
 }
 
 impl Dictionary {

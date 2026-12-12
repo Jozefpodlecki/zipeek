@@ -1,6 +1,6 @@
-use zipeek_exercises::translation::valid_translation_direction;
 use crate::practice::GeneratedInstance;
 use zipeek_exercises::practice_queue::requires_generation;
+use zipeek_exercises::translation::valid_translation_direction;
 
 use zipeek_exercises::definition::{
     definition as exercise_definition, supports_resumable_session_host,
@@ -9,8 +9,8 @@ use zipeek_exercises::definition::{
 use std::collections::BTreeSet;
 
 use super::{
-    ExerciseConfiguration, ExerciseOutcome, ExerciseReadiness, PracticeSession,
-    SessionStateError, resumable_scores_supported,
+    ExerciseConfiguration, ExerciseOutcome, ExerciseReadiness, PracticeSession, SessionStateError,
+    resumable_scores_supported,
 };
 use zipeek_core::practice::ExerciseVariant;
 
@@ -72,7 +72,8 @@ impl PracticeSession {
                                     })
                             }
                             ("multiple-choice", ExerciseConfiguration::MultipleChoice(options)) => {
-                                !options.counts.valid() || options.formats.is_empty()
+                                !options.counts.valid()
+                                    || options.formats.is_empty()
                                     || options.formats.iter().any(|format| {
                                         ExerciseVariant::from_seed_token(format)
                                             .is_none_or(|variant| !variant.is_mcq())

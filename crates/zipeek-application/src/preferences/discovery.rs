@@ -58,10 +58,23 @@ mod tests {
 
     #[test]
     fn disabled_media_never_appear_and_text_is_always_a_fallback() {
-        let preferences = DiscoveryPreferences { images: false, audio: false, text: false, ..Default::default() };
+        let preferences = DiscoveryPreferences {
+            images: false,
+            audio: false,
+            text: false,
+            ..Default::default()
+        };
         assert_eq!(preferences.modes(42), vec![DiscoveryMode::Text]);
-        let preferences = DiscoveryPreferences { images: false, audio: true, text: false, ..Default::default() };
-        assert_eq!(preferences.modes(42), vec![DiscoveryMode::Audio, DiscoveryMode::Text]);
+        let preferences = DiscoveryPreferences {
+            images: false,
+            audio: true,
+            text: false,
+            ..Default::default()
+        };
+        assert_eq!(
+            preferences.modes(42),
+            vec![DiscoveryMode::Audio, DiscoveryMode::Text]
+        );
     }
 
     #[test]

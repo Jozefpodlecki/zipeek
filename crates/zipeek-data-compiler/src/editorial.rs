@@ -85,7 +85,7 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
             dictionary.omissions = read_records::<SourceOmission>(&omissions)?
         }
         Ok(_) => return Err(CompilerError::BatchName { path: omissions }),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
         Err(error) => return Err(io_error(&omissions, error)),
     }
     let sentences = directory.join("example_sentences.jsonl");

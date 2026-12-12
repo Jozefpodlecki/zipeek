@@ -141,18 +141,23 @@ async fn generate_plan<P: NarrativePlan>(
     grammar: &str,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
+    let messages = plan.messages(grammar);
+    log::debug!("Practice request schema={} output_budget=4096 prompt_bytes={}", P::schema_name(), messages.iter().filter_map(|message| message["content"].as_str()).map(str::len).sum::<usize>());
     trace.requesting();
     let raw = ai
         .complete_exercise_json(
             url,
             model,
-            plan.messages(grammar),
+            messages,
             P::schema_name(),
             P::schema(),
             4096,
         )
         .await
-        .map_err(ai_failure_message)?;
+        .map_err(|error| {
+            trace.request_failed(error.class);
+            ai_failure_message(error)
+        })?;
     trace.received(&raw);
     if raw.len() > 262_144 {
         return Err("AI passage exceeds the allowed response size".to_owned());

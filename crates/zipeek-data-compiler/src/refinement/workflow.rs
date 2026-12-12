@@ -126,7 +126,9 @@ pub fn pending_reason(expected_stage: Stage, error: &CompilerError) -> Option<Pe
         }
         CompilerError::StructuredInference { stage, source } if *stage == expected_stage => {
             match source.class() {
-                AiFailureClass::Transient => Some(PendingReason::ProviderTransient),
+                AiFailureClass::Transient | AiFailureClass::Busy | AiFailureClass::Unavailable => {
+                    Some(PendingReason::ProviderTransient)
+                }
                 AiFailureClass::Deadline => Some(PendingReason::Deadline),
                 AiFailureClass::OutputLimit => Some(PendingReason::OutputLimit),
                 AiFailureClass::ContextBudget => Some(PendingReason::ContextBudget),
@@ -153,7 +155,7 @@ mod tests {
     use super::{Enrichment, PendingReason, Stage, lexical_rejection_reason, pending_reason};
     use crate::error::CompilerError;
     use std::path::PathBuf;
-    use zipeek_ai_client::AiClientError;
+    use zipeek_ai_client::{AiClientError, AiFailure};
 
     #[test]
     fn enrichment_failure_policy_does_not_downgrade_integrity_or_cancellation() {
@@ -201,10 +203,7 @@ mod tests {
                 Stage::Examples,
                 &CompilerError::StructuredInference {
                     stage: Stage::Examples,
-                    source: AiClientError::Http {
-                        status: 503,
-                        detail: "unavailable".into()
-                    }
+                    source: AiClientError::Provider(AiFailure::http(503, "unavailable"))
                 }
             ),
             Some(PendingReason::ProviderTransient)
@@ -214,10 +213,7 @@ mod tests {
                 Stage::Examples,
                 &CompilerError::StructuredInference {
                     stage: Stage::Examples,
-                    source: AiClientError::Http {
-                        status: 401,
-                        detail: "denied".into()
-                    }
+                    source: AiClientError::Provider(AiFailure::http(401, "denied"))
                 }
             ),
             None

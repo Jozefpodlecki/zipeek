@@ -1,8 +1,10 @@
 use super::GeneratedInstanceError;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use serde_json::Error as SerdeJsonError;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 use thiserror::Error;
+use zipeek_ai_protocol::failure::AiFailureClass;
 
 #[derive(Debug, Error)]
 pub enum GenerationError {
@@ -22,7 +24,7 @@ pub enum GenerationError {
     Diagnosed(Box<GenerationFailure>),
 
     #[error("Could not serialize generated exercise: {0}")]
-    Serialization(#[from] serde_json::Error),
+    Serialization(#[from] SerdeJsonError),
 }
 
 const MAX_RESPONSE_BYTES: usize = 32 * 1024;
@@ -35,6 +37,7 @@ pub enum GenerationStage {
     ContentValidation,
     ImageGeneration,
     Serialization,
+    ModelResponseValidation,
 }
 
 impl GenerationStage {
@@ -45,6 +48,7 @@ impl GenerationStage {
             Self::ContentValidation => "Content validation",
             Self::ImageGeneration => "Image generation",
             Self::Serialization => "Serialization",
+            Self::ModelResponseValidation => "Model response validation",
         }
     }
 }
@@ -63,6 +67,8 @@ pub struct GenerationFailure {
     pub stage: GenerationStage,
     pub model: Option<String>,
     pub elapsed_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preparation_context: Option<String>,
     pub response: Option<String>,
     pub response_truncated: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -84,6 +90,7 @@ impl From<String> for GenerationFailure {
             stage: GenerationStage::Preparation,
             model: None,
             elapsed_ms: None,
+            preparation_context: None,
             response: None,
             response_truncated: false,
             previous_attempts: Vec::new(),
@@ -106,12 +113,20 @@ impl GenerationFailure {
                 .response
                 .as_ref()
                 .is_none_or(|response| response.len() <= MAX_RESPONSE_BYTES)
+            && self
+                .preparation_context
+                .as_ref()
+                .is_none_or(|context| context.len() <= 4096)
             && (!self.response_truncated || self.response.is_some())
             && self.previous_attempts.len() <= usize::from(super::MAX_GENERATION_RETRIES)
-            && self.previous_attempts.iter().all(|attempt| !attempt.message.trim().is_empty() && attempt.message.len() <= 512)
+            && self
+                .previous_attempts
+                .iter()
+                .all(|attempt| !attempt.message.trim().is_empty() && attempt.message.len() <= 512)
     }
 
     pub fn clear_response(&mut self) {
+        self.preparation_context = None;
         self.response = None;
         self.response_truncated = false;
     }
@@ -130,6 +145,7 @@ pub struct GenerationTrace {
     stage: GenerationStage,
     model: String,
     started_ms: i64,
+    preparation_context: Option<String>,
     response: Option<String>,
     response_truncated: bool,
     secret: String,
@@ -142,6 +158,7 @@ impl GenerationTrace {
             stage: GenerationStage::Preparation,
             model,
             started_ms: Utc::now().timestamp_millis(),
+            preparation_context: None,
             response: None,
             response_truncated: false,
             secret,
@@ -149,10 +166,20 @@ impl GenerationTrace {
         }
     }
 
+    pub fn describe_preparation(&mut self, context: &str) {
+        self.preparation_context = Some(bounded(&self.redact(context), 4096));
+    }
+
     pub fn requesting(&mut self) {
         self.stage = GenerationStage::Request;
         self.response = None;
         self.response_truncated = false;
+    }
+
+    pub fn request_failed(&mut self, class: AiFailureClass) {
+        if class == AiFailureClass::InvalidResponse {
+            self.stage = GenerationStage::ModelResponseValidation;
+        }
     }
 
     fn redact(&self, text: &str) -> String {
@@ -208,6 +235,7 @@ impl GenerationTrace {
                     .saturating_sub(self.started_ms)
                     .max(0) as u64,
             ),
+            preparation_context: self.preparation_context,
             response: self.response,
             response_truncated: self.response_truncated,
             previous_attempts: self.previous_attempts,

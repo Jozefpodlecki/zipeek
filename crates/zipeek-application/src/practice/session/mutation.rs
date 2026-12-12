@@ -10,8 +10,6 @@ pub enum SessionMutationKind {
     Progress,
 }
 
-/// The host must hold its repository lock for the complete operation.
-/// Saving must merge with authoritative progress and publish only after persistence.
 pub trait SessionMutationPort {
     type Error: From<SessionStateError>;
 
@@ -58,8 +56,6 @@ where
     Ok(session)
 }
 
-/// Interrupted generation may be recovered only while the host owns its
-/// separate generation lock. Reconcile the durable prefix before resuming.
 pub fn restore_session<P: SessionMutationPort>(
     port: &P,
     id: &str,

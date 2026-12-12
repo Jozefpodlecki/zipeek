@@ -1,3 +1,9 @@
+use fs::File;
+use io::Error as IoError;
+use io::ErrorKind;
+use io::Result as IoResult;
+use std::error::Error as ErrorError;
+use std::result::Result as StdResult;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -13,7 +19,7 @@ const REPOSITORY: &str = "https://github.com/loqu8/audio-cmn.git";
 const PATHS: &[&str] = &["24k-abr/hsk", "24k-abr/syllabs", "README.md"];
 const MAX_ARCHIVE_BYTES: usize = 256 * 1024 * 1024;
 
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
+type Result<T> = StdResult<T, Box<dyn ErrorError + Send + Sync>>;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Lookup {
@@ -26,8 +32,8 @@ struct Lookup {
     word_readings: BTreeMap<String, BTreeSet<String>>,
 }
 
-fn invalid(message: impl Into<String>) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, message.into())
+fn invalid(message: impl Into<String>) -> IoError {
+    IoError::new(ErrorKind::InvalidData, message.into())
 }
 
 fn cache_dir(root: &Path) -> PathBuf {
@@ -111,7 +117,7 @@ pub fn fetch(root: &Path, requested: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-fn recording_key(path: &str) -> io::Result<(bool, String)> {
+fn recording_key(path: &str) -> IoResult<(bool, String)> {
     let (syllable, name) = if let Some(name) = path.strip_prefix("24k-abr/syllabs/") {
         (true, name)
     } else if let Some(name) = path.strip_prefix("24k-abr/hsk/") {
@@ -183,7 +189,7 @@ fn looks_like_mp3(bytes: &[u8]) -> bool {
     })
 }
 
-fn validate(lookup: &Lookup, length: usize) -> io::Result<()> {
+fn validate(lookup: &Lookup, length: usize) -> IoResult<()> {
     if lookup.format != 1
         || lookup.mime != "audio/mpeg"
         || !valid_revision(&lookup.revision)
@@ -228,7 +234,7 @@ fn validate(lookup: &Lookup, length: usize) -> io::Result<()> {
 fn pack<W: Write>(
     objects: BTreeMap<String, GitObjectId>,
     revision: String,
-    mut read: impl FnMut(&GitObjectId) -> std::result::Result<Vec<u8>, GitObjectError>,
+    mut read: impl FnMut(&GitObjectId) -> StdResult<Vec<u8>, GitObjectError>,
     mut output: W,
 ) -> Result<Lookup> {
     let mut lookup = Lookup {
@@ -315,7 +321,7 @@ pub fn build(root: &Path) -> Result<()> {
     let notice = reader.read_blob(&objects["README.md"], None)?;
     let staging = dir.join("build-staging");
     fs::create_dir_all(&staging)?;
-    let mut file = fs::File::create(staging.join("audio.data"))?;
+    let mut file = File::create(staging.join("audio.data"))?;
     let mut lookup = pack(
         objects,
         revision,

@@ -25,7 +25,10 @@ pub enum SessionVocabularyError {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "BTreeMap<String, String>", into = "BTreeMap<String, String>")]
+#[serde(
+    try_from = "BTreeMap<String, String>",
+    into = "BTreeMap<String, String>"
+)]
 pub struct SessionVocabulary(VocabularySource);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,7 +46,9 @@ impl SessionVocabulary {
     pub fn dictionary(filters: DictionaryFilters) -> Result<Self, SessionVocabularyError> {
         let canonical = decode(&encode(&filters)).map_err(SessionVocabularyError::Filters)?;
         if canonical != filters {
-            return Err(SessionVocabularyError::Filters("Non-canonical filter values".into()));
+            return Err(SessionVocabularyError::Filters(
+                "Non-canonical filter values".into(),
+            ));
         }
         Ok(Self(VocabularySource::Dictionary(filters)))
     }
@@ -84,13 +89,19 @@ impl SessionVocabulary {
             VocabularySource::Dictionary(filters) => Some(("source", encode(filters))),
             VocabularySource::Snapshot(ids) => Some((
                 "set_ids",
-                ids.iter().map(ToString::to_string).collect::<Vec<_>>().join(","),
+                ids.iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(","),
             )),
         }
     }
 
     pub fn query(&self) -> HashMap<String, String> {
-        self.entry().into_iter().map(|(key, value)| (key.to_owned(), value)).collect()
+        self.entry()
+            .into_iter()
+            .map(|(key, value)| (key.to_owned(), value))
+            .collect()
     }
 }
 
@@ -107,23 +118,34 @@ impl TryFrom<BTreeMap<String, String>> for SessionVocabulary {
         if let Some(filters) = value.remove("source") {
             return Self::dictionary(decode(&filters).map_err(SessionVocabularyError::Filters)?);
         }
-        let ids = value.remove("set_ids").ok_or(SessionVocabularyError::Ambiguous)?;
+        let ids = value
+            .remove("set_ids")
+            .ok_or(SessionVocabularyError::Ambiguous)?;
         if ids.is_empty() {
             return Err(SessionVocabularyError::Empty);
         }
         if ids.len() > 16_384 {
             return Err(SessionVocabularyError::TooLarge);
         }
-        let ids = ids.split(',').map(|id| {
-            let id = id.parse::<i64>().map_err(|_| SessionVocabularyError::InvalidId)?;
-            WordId::try_from(id).map_err(SessionVocabularyError::from)
-        }).collect::<Result<Vec<_>, _>>()?;
+        let ids = ids
+            .split(',')
+            .map(|id| {
+                let id = id
+                    .parse::<i64>()
+                    .map_err(|_| SessionVocabularyError::InvalidId)?;
+                WordId::try_from(id).map_err(SessionVocabularyError::from)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         Self::snapshot(ids)
     }
 }
 
 impl From<SessionVocabulary> for BTreeMap<String, String> {
     fn from(value: SessionVocabulary) -> Self {
-        value.entry().into_iter().map(|(key, value)| (key.to_owned(), value)).collect()
+        value
+            .entry()
+            .into_iter()
+            .map(|(key, value)| (key.to_owned(), value))
+            .collect()
     }
 }

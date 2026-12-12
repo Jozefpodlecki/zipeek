@@ -1,4 +1,10 @@
 use js_sys::Array;
+use std::error::Error as ErrorError;
+use std::fmt::Debug;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
+use std::net::SocketAddrV4;
 use std::{cell::RefCell, rc::Rc};
 
 use js_sys::{JSON, Reflect};
@@ -20,8 +26,8 @@ pub enum EndpointError {
     ManagedEndpoint,
 }
 
-impl std::fmt::Display for EndpointError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for EndpointError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.write_str(match self {
             Self::InvalidUrl => {
                 "Use an HTTP endpoint ending in /v1/ without credentials, query or fragment."
@@ -32,7 +38,7 @@ impl std::fmt::Display for EndpointError {
         })
     }
 }
-impl std::error::Error for EndpointError {}
+impl ErrorError for EndpointError {}
 
 impl ExternalAiEndpoint {
     pub fn parse(value: &str) -> Result<Self, EndpointError> {
@@ -44,7 +50,7 @@ impl ExternalAiEndpoint {
         if !matches!(path, "v1" | "v1/") {
             return Err(EndpointError::InvalidUrl);
         }
-        let address: std::net::SocketAddrV4 = authority
+        let address: SocketAddrV4 = authority
             .parse()
             .map_err(|_| EndpointError::InvalidAddress)?;
         if !(address.ip().is_private() || address.ip().is_loopback()) {
@@ -75,8 +81,8 @@ struct SessionKey {
     secret: String,
 }
 
-impl std::fmt::Debug for SessionKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Debug for SessionKey {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         f.debug_struct("SessionKey").finish_non_exhaustive()
     }
 }
@@ -204,27 +210,32 @@ impl AiConfigurationStore {
     }
 
     pub fn save_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
-        let parsed = Url::new(url).map_err(|_| "Invalid AI endpoint URL".to_owned())?;
-        if !matches!(parsed.protocol().as_str(), "http:" | "https:") {
-            return Err("Only HTTP(S) AI endpoints are supported".to_owned());
-        }
-        if !parsed.username().is_empty() || !parsed.password().is_empty() {
-            return Err("Do not place credentials in the endpoint URL".to_owned());
-        }
-        let model = model.trim();
-        if model.is_empty() {
+        if model.trim().is_empty() {
             return Err("A model identifier is required".to_owned());
         }
+        self.save_provider_configuration(url, model, key)
+    }
+
+    pub fn save_provider_configuration(
+        &self,
+        url: &str,
+        model: &str,
+        key: &str,
+    ) -> Result<(), String> {
+        let url = Self::normalized_url(url)?;
+        let model = model.trim();
         let (storage, document) = self
             .settings()
             .map_err(|_| "Browser storage unavailable; settings could not be saved".to_owned())?;
         let previous = self.configuration();
-        let url = parsed.href();
         Self::set_field(&document, "ai_url", &url)?;
         Self::set_field(&document, "ai_model", model)?;
         if url != LOCAL_URL {
             Self::set_field(&document, "ai_external_url", &url)?;
             Self::set_field(&document, "ai_external_model", model)?;
+        } else if previous.url != LOCAL_URL {
+            Self::set_field(&document, "ai_external_url", &previous.url)?;
+            Self::set_field(&document, "ai_external_model", &previous.model)?;
         }
         Self::persist(&storage, &document)?;
         if url == LOCAL_URL || previous.url != url {
@@ -237,6 +248,36 @@ impl AiConfigurationStore {
             });
         }
         Ok(())
+    }
+
+    fn normalized_url(url: &str) -> Result<String, String> {
+        let parsed = Url::new(url.trim()).map_err(|_| "Invalid AI endpoint URL".to_owned())?;
+        if !matches!(parsed.protocol().as_str(), "http:" | "https:") {
+            return Err("Only HTTP(S) AI endpoints are supported".to_owned());
+        }
+        if !parsed.username().is_empty() || !parsed.password().is_empty() {
+            return Err("Do not place credentials in the endpoint URL".to_owned());
+        }
+        let url = parsed.href();
+        if url.trim_end_matches('/') == LOCAL_URL.trim_end_matches('/') {
+            Ok(LOCAL_URL.to_owned())
+        } else {
+            Ok(url)
+        }
+    }
+
+    pub fn save_provider_endpoint(&self, url: &str) -> Result<(), String> {
+        let url = Self::normalized_url(url)?;
+        if url == LOCAL_URL {
+            return Err(EndpointError::ManagedEndpoint.to_string());
+        }
+        let current = self.configuration();
+        let model = if current.url == url {
+            current.model.as_str()
+        } else {
+            ""
+        };
+        self.save_provider_configuration(&url, model, "")
     }
 
     pub fn api_key_for_request(&self) -> String {

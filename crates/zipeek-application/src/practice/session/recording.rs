@@ -38,16 +38,23 @@ pub(super) fn compare_fixed_evidence(recorded: &[String], expected: &str) -> Evi
 }
 
 impl PracticeSession {
-    pub(super) fn incremental_disposition(&self) -> Result<CompletionDisposition, SessionStateError> {
+    pub(super) fn incremental_disposition(
+        &self,
+    ) -> Result<CompletionDisposition, SessionStateError> {
         if !self.submits_incrementally() {
             return Ok(CompletionDisposition::NotRecorded);
         }
         self.validate()?;
-        Ok(if self.steps[..self.current].iter().any(|step| step.learning_time.is_some()) {
-            CompletionDisposition::Recorded
-        } else {
-            CompletionDisposition::NotRecorded
-        })
+        Ok(
+            if self.steps[..self.current]
+                .iter()
+                .any(|step| step.learning_time.is_some())
+            {
+                CompletionDisposition::Recorded
+            } else {
+                CompletionDisposition::NotRecorded
+            },
+        )
     }
 
     pub fn capture_incremental_rounds<E>(
@@ -58,7 +65,9 @@ impl PracticeSession {
     where
         E: From<SessionStateError>,
     {
-        let steps = self.steps.get_mut(previous_current..self.current)
+        let steps = self
+            .steps
+            .get_mut(previous_current..self.current)
             .ok_or(SessionStateError::InvalidStoredSession)?;
         for step in steps {
             let timestamp = step.finished_at.ok_or(SessionStateError::InvalidResult)?;
@@ -71,7 +80,10 @@ impl PracticeSession {
         if self.is_completed() || !self.start_current()? {
             return Ok(false);
         }
-        self.revision = self.revision.checked_add(1).ok_or(SessionStateError::OutOfDate)?;
+        self.revision = self
+            .revision
+            .checked_add(1)
+            .ok_or(SessionStateError::OutOfDate)?;
         Ok(true)
     }
 }

@@ -1,4 +1,7 @@
+use io::Error as IoError;
+use serde_json::Error as SerdeJsonError;
 use std::{io, path::PathBuf};
+use toml::de::Error as DeError;
 
 use thiserror::Error;
 
@@ -8,7 +11,7 @@ pub enum InputError {
     Index {
         path: PathBuf,
         #[source]
-        source: serde_json::Error,
+        source: SerdeJsonError,
     },
     #[error("Source file index {path} must contain at least one member")]
     EmptyIndex { path: PathBuf },
@@ -16,13 +19,13 @@ pub enum InputError {
     Read {
         path: PathBuf,
         #[source]
-        source: io::Error,
+        source: IoError,
     },
     #[error("Invalid input manifest {path}: {source}")]
     Manifest {
         path: PathBuf,
         #[source]
-        source: toml::de::Error,
+        source: DeError,
     },
     #[error("Input manifest {path} has no sources")]
     EmptyManifest { path: PathBuf },

@@ -21,23 +21,6 @@ use super::navigation::SentenceToolNavigation;
 use super::results::TranslationResults;
 use super::state::{TranslationDirection, TranslatorAction, TranslatorState};
 
-fn actionable_translation_error(error: &str) -> String {
-    let normalized = error.to_ascii_lowercase();
-    if [
-        "failed to fetch",
-        "connection refused",
-        "networkerror",
-        "network request failed",
-    ]
-    .iter()
-    .any(|indicator| normalized.contains(indicator))
-    {
-        "Cannot reach the configured AI service. Check its address and connection in Settings, ensure the service is running, and try again.".to_owned()
-    } else {
-        error.to_owned()
-    }
-}
-
 #[derive(Properties, PartialEq)]
 pub struct SentenceWorkspaceProps {
     pub initial_mode: SentenceMode,
@@ -163,7 +146,6 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
         })
     };
 
-
     let on_mode = {
         let mode = mode.clone();
         let state = state.clone();
@@ -216,7 +198,7 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
                     role="alert"
                     class="rounded-xl border border-line bg-surface p-4 text-sm"
                 >
-                    {actionable_translation_error(&state.error)}
+                    {state.error.clone()}
                 </p>
             }
         }
@@ -234,10 +216,19 @@ pub fn sentence_workspace(props: &SentenceWorkspaceProps) -> Html {
             Html::default()
         }
     };
+    let page_state = if state.busy {
+        "translating"
+    } else if !state.error.is_empty() {
+        "error"
+    } else if !state.result.is_empty() {
+        "ready"
+    } else {
+        "idle"
+    };
     html! {
         <section
             data-component="translate-sentence-page"
-            data-state={if state.busy { "translating" } else if !state.error.is_empty() { "error" } else if !state.result.is_empty() { "ready" } else { "idle" }}
+            data-state={page_state}
             class="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4 px-3 py-5 sm:px-5"
         >
             <SentenceToolNavigation mode={*mode} {model_ready} {on_mode} />

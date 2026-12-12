@@ -3,6 +3,7 @@ use super::{
     manifest::{MANIFEST, ValidatedBundle, checked_file, validate},
 };
 use crate::{error::Result, integrity::hash_file};
+use flate2::write::GzEncoder;
 use std::{fs, io::copy as io_copy, path::Path};
 
 pub fn compress_latest(root: &Path) -> Result<()> {
@@ -33,7 +34,7 @@ fn compress_candidate(root: &Path, candidate: &Path) -> Result<()> {
     let result = (|| -> Result<()> {
         let mut reader = fs::File::open(&source)?;
         let writer = fs::File::create(&temporary)?;
-        let mut encoder = flate2::write::GzEncoder::new(writer, flate2::Compression::best());
+        let mut encoder = GzEncoder::new(writer, flate2::Compression::best());
         io_copy(&mut reader, &mut encoder)?;
         encoder.finish()?.sync_all()?;
         let (size, sha256) = hash_file(&temporary)?;

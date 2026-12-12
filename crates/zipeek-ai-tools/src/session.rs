@@ -9,6 +9,8 @@ use std::{
     rc::Rc,
 };
 use tracing::Instrument;
+use zipeek_ai_client::ContextBudget;
+use zipeek_ai_client::ToolRole;
 use zipeek_ai_client::{
     AiClient, AiClientError, AiFailureClass, RealtimeReasoningMode, ToolTurnOutcome,
     ToolTurnRequest,
@@ -41,8 +43,6 @@ impl ToolRegistry {
         })
     }
 
-    /// Register a read-only handler that can reject a correctable request without
-    /// disguising it as successful evidence. Ordinary sessions still fail on rejection.
     pub fn register_with_rejections<F, Fut>(
         &mut self,
         definition: ToolDefinition,
@@ -103,7 +103,7 @@ pub struct ToolSessionOptions {
     pub reasoning: Option<RealtimeReasoningMode>,
     pub require_initial_tool: bool,
     pub retry_empty_turn: bool,
-    pub context_budget: Option<zipeek_ai_client::ContextBudget>,
+    pub context_budget: Option<ContextBudget>,
 }
 
 impl ToolSessionOptions {
@@ -159,7 +159,7 @@ pub enum ToolSessionTermination {
 
 pub struct ToolSessionResult<T> {
     pub value: T,
-    /// Successful invocations; rejected requests never count as evidence.
+
     pub tool_calls: usize,
     pub rejected_calls: usize,
     pub history: Vec<ToolMessage>,
@@ -337,7 +337,7 @@ where
                 Ok(turn) => break turn,
                 Err(error) if empty_retry_available && error.is_empty_tool_completion() => {
                     empty_retry_available = false;
-                    working.messages.push(ToolMessage::text(zipeek_ai_client::ToolRole::User,
+                    working.messages.push(ToolMessage::text(ToolRole::User,
                         "The previous completion was empty. Invoke a registered tool with valid arguments now, or provide the requested final answer as assistant content. Reasoning alone cannot complete this request."));
                     if serde_json::to_vec(&(&working.messages, &definitions))
                         .map_err(AiClientError::Json)?
@@ -488,7 +488,7 @@ where
                     .map(|()| handler.clone())
                     .map_err(|error| ToolRejection::InvalidArguments(error.to_string()))
             };
-            // Strict consumers retain pre-dispatch validation of the whole round.
+
             if policy == CompletionPolicy::FinalText
                 && let Err(error) = &dispatch
             {

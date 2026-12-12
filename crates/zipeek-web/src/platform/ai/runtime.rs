@@ -62,13 +62,28 @@ impl AiRuntime {
         self.store.key_for_endpoint(url)
     }
 
-    pub fn save_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
+    fn configuration_endpoint(&self, url: &str) -> Result<String, String> {
         if self.capability.enabled() && url.trim_end_matches('/') != "http://127.0.0.1:1430/v1" {
             let endpoint = ExternalAiEndpoint::parse(url).map_err(|error| error.to_string())?;
-            self.store.save_configuration(endpoint.as_str(), model, key)
+            Ok(endpoint.as_str().to_owned())
         } else {
-            self.store.save_configuration(url, model, key)
+            Ok(url.to_owned())
         }
+    }
+
+    pub fn save_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
+        let endpoint = self.configuration_endpoint(url)?;
+        self.store.save_configuration(&endpoint, model, key)
+    }
+
+    pub fn save_provider_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
+        let endpoint = self.configuration_endpoint(url)?;
+        self.store.save_provider_configuration(&endpoint, model, key)
+    }
+
+    pub fn save_provider_endpoint(&self, url: &str) -> Result<(), String> {
+        let endpoint = self.configuration_endpoint(url)?;
+        self.store.save_provider_endpoint(&endpoint)
     }
 
     pub fn clear_key(&self) {

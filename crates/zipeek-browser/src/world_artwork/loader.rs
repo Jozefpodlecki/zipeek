@@ -23,7 +23,9 @@ impl WorldArtworkLoader {
     ) -> Result<WorldArtwork, ArtworkError> {
         let path: AssetPath = WORLD_ASSET.parse().map_err(AssetError::Path)?;
         let text = self.0.text(&path, cache, WORLD_LIMIT, cancellation).await?;
-        cancellation.require_active().map_err(ArtworkError::Transport)?;
+        cancellation
+            .require_active()
+            .map_err(ArtworkError::Transport)?;
         parse(&text, identities)
     }
 }

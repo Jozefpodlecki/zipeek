@@ -53,9 +53,6 @@ impl Drop for SynthesisState {
     }
 }
 
-/// Owns the native speech utterance and its handlers. Terminal events settle
-/// only the matching utterance. Cancelling detaches handlers before cancelling
-/// the browser queue and closes the pending completion receiver.
 #[derive(Clone)]
 pub struct BrowserSynthesis(Rc<SynthesisState>);
 
@@ -65,7 +62,10 @@ fn finish(state: &Weak<SynthesisState>, identity: &Rc<()>, succeeded: bool) {
     };
     let active = {
         let mut slot = state.active.borrow_mut();
-        if slot.as_ref().is_some_and(|active| Rc::ptr_eq(&active.identity, identity)) {
+        if slot
+            .as_ref()
+            .is_some_and(|active| Rc::ptr_eq(&active.identity, identity))
+        {
             slot.take()
         } else {
             None
@@ -75,7 +75,9 @@ fn finish(state: &Weak<SynthesisState>, identity: &Rc<()>, succeeded: bool) {
         let outcome = if succeeded {
             SynthesisOutcome::Completed
         } else {
-            SynthesisOutcome::Failed { started: active.started.get() }
+            SynthesisOutcome::Failed {
+                started: active.started.get(),
+            }
         };
         let completion = active.completion.take();
         drop(active);
@@ -102,7 +104,8 @@ impl BrowserSynthesis {
         self.0.synthesis.as_ref().is_some_and(|synthesis| {
             let voices = synthesis.get_voices();
             voices.length() == 0
-                || voices.iter()
+                || voices
+                    .iter()
                     .filter_map(|voice| voice.dyn_into::<SpeechSynthesisVoice>().ok())
                     .any(|voice| matching_language(&voice, language))
         })
@@ -121,13 +124,26 @@ impl BrowserSynthesis {
         text: &str,
         language: &str,
     ) -> Result<oneshot::Receiver<SynthesisOutcome>, SynthesisError> {
-        let synthesis = self.0.synthesis.as_ref().ok_or(SynthesisError::Unavailable)?;
-        let voices = synthesis.get_voices().iter()
+        let synthesis = self
+            .0
+            .synthesis
+            .as_ref()
+            .ok_or(SynthesisError::Unavailable)?;
+        let voices = synthesis
+            .get_voices()
+            .iter()
             .filter_map(|voice| voice.dyn_into::<SpeechSynthesisVoice>().ok())
             .collect::<Vec<_>>();
-        let matching = voices.iter().find(|voice| voice.lang().eq_ignore_ascii_case(language))
-            .or_else(|| voices.iter().find(|voice| matching_language(voice, language)));
-        let utterance = SpeechSynthesisUtterance::new_with_text(text).map_err(SynthesisError::Creation)?;
+        let matching = voices
+            .iter()
+            .find(|voice| voice.lang().eq_ignore_ascii_case(language))
+            .or_else(|| {
+                voices
+                    .iter()
+                    .find(|voice| matching_language(voice, language))
+            });
+        let utterance =
+            SpeechSynthesisUtterance::new_with_text(text).map_err(SynthesisError::Creation)?;
         utterance.set_lang(language);
         if let Some(voice) = matching {
             utterance.set_voice(Some(voice));

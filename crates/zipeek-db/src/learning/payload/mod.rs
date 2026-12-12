@@ -1,12 +1,9 @@
-//! Bounded prepared-parameter transport for browser learning inserts.
-//! Large strings are reconstructed inside the same transaction, never truncated.
-
 use serde_json::{Value, json};
 
 use super::{schema, simulation::BatchInsert};
 
 pub const MAX_PARAMETER_JSON_BYTES: usize = 256 * 1024;
-// Even six-byte JSON escaping of every input byte fits the statement budget.
+
 const FRAGMENT_BYTES: usize = 32 * 1024;
 const INLINE_STRING_JSON_BYTES: usize = 16 * 1024;
 const CREATE: &str = "CREATE TEMP TABLE zipeek_payload_fragments (slot INTEGER, part INTEGER, fragment VARCHAR NOT NULL)";
@@ -59,8 +56,6 @@ fn fragments(mut text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// Only trusted, fixed learning INSERT templates may be rewritten. Other SQL is rejected.
-/// The caller must execute every step inside its existing transaction.
 pub fn bounded_insert(insert: BatchInsert) -> Result<Vec<BatchInsert>, String> {
     if json_bytes(&insert.parameters) <= MAX_PARAMETER_JSON_BYTES {
         return Ok(vec![insert]);
@@ -96,8 +91,6 @@ pub fn bounded_insert(insert: BatchInsert) -> Result<Vec<BatchInsert>, String> {
             Value::String(text)
                 if text.len().saturating_mul(6).saturating_add(2) > INLINE_STRING_JSON_BYTES =>
             {
-                // Keep chunks small and preserve UTF-8 boundaries. The ordinal is explicit,
-                // since SQL aggregation order is otherwise unspecified.
                 let mut group = Vec::new();
                 for (part, fragment) in fragments(&text).enumerate() {
                     let row = [json!(slot), json!(part), json!(fragment)];

@@ -1,4 +1,5 @@
-//! Read-only provider readiness check. No dictionary index, output files or canonical writes.
+use tokio::runtime::Builder;
+
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -26,7 +27,7 @@ const PROBE: &str = "zpk-tool-probe-71cf";
 pub fn refine_check() -> Result<Value> {
     let config = ModelConfig::from_env()?;
     let client = AiClient::new(&config.endpoint, &config.model)?;
-    let runtime = tokio::runtime::Builder::new_current_thread()
+    let runtime = Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|source| CompilerError::RefinementRuntime { source })?;

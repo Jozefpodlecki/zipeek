@@ -1,5 +1,5 @@
-//! Fieldwise codec for the canonical difficulty envelope.
 use std::collections::BTreeMap;
+use wire::difficulty_target::Entity;
 
 use crate::{
     CodecError, GrammarPatternId, LexicalEntryId, ModelProvenance, SenseId, difficulty as model,
@@ -300,7 +300,6 @@ impl TryFrom<wire::DifficultyExample> for model::DifficultyExample {
 
 impl From<model::DifficultyTarget> for wire::DifficultyTarget {
     fn from(value: model::DifficultyTarget) -> Self {
-        use wire::difficulty_target::Entity;
         let entity = match value {
             model::DifficultyTarget::Hanzi { character } => Entity::Hanzi(character.to_string()),
             model::DifficultyTarget::Vocabulary { entry_id, sense_id } => {
@@ -322,7 +321,6 @@ impl From<model::DifficultyTarget> for wire::DifficultyTarget {
 impl TryFrom<wire::DifficultyTarget> for model::DifficultyTarget {
     type Error = CodecError;
     fn try_from(value: wire::DifficultyTarget) -> Result<Self, Self::Error> {
-        use wire::difficulty_target::Entity;
         match value
             .entity
             .ok_or(CodecError::MissingField("difficulty.target.entity"))?

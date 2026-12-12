@@ -1,15 +1,15 @@
-use super::{PracticeSessionId, SentenceSnapshot, SessionVocabulary};
 use super::evidence::SessionEvidenceState;
+use super::{PracticeSessionId, SentenceSnapshot, SessionVocabulary};
 use crate::practice::GenerationFailure;
-use crate::preferences::EvidenceSubmission;
 use crate::practice::{ExerciseConfiguration, SessionMode};
+use crate::preferences::EvidenceSubmission;
 use zipeek_pedagogy::RecognitionPolicy;
 use zipeek_pedagogy::learning::LearningTime;
 
-use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -68,4 +68,3 @@ pub struct PracticeSession {
     pub completed_at: Option<DateTime<Utc>>,
     pub steps: Vec<PracticeStep>,
 }
-

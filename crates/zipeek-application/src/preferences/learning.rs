@@ -97,4 +97,3 @@ pub enum EvidenceSubmission {
     OnCompletion,
     Incremental,
 }
-

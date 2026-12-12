@@ -1,4 +1,5 @@
 use serde_json::{Value, json};
+use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 
 pub fn messages(
     pattern: &str,
@@ -12,7 +13,6 @@ pub fn messages(
     ]
 }
 
-/// Untrusted model output, deliberately excluding pronunciation fields.
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TransformationDraft {
@@ -26,11 +26,9 @@ pub struct TransformationDraft {
 }
 
 impl TransformationDraft {
-    pub fn into_content(
-        self,
-    ) -> zipeek_exercises::sentence_transformation::GeneratedTransformation {
+    pub fn into_content(self) -> GeneratedTransformation {
         let bank_pinyin = vec![String::new(); self.bank.len()];
-        zipeek_exercises::sentence_transformation::GeneratedTransformation {
+        GeneratedTransformation {
             original: self.original,
             original_pinyin: String::new(),
             target_structure: self.target_structure,

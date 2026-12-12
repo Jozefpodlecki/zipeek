@@ -1,3 +1,4 @@
+use serde_json::Value;
 pub use zipeek_core::material::{GrammarObservation, SentenceAnalysis, VocabularyObservation};
 
 mod prompt;
@@ -37,10 +38,10 @@ pub fn parse(raw: &str, source: &str, direction: &str) -> Result<SentenceAnalysi
 }
 
 pub fn repair_messages(
-    mut original: Vec<serde_json::Value>,
+    mut original: Vec<Value>,
     invalid_response: &str,
     validation_error: &str,
-) -> Vec<serde_json::Value> {
+) -> Vec<Value> {
     let excerpt: String = invalid_response.chars().take(6000).collect();
     original.push(serde_json::json!({
         "role": "assistant",
@@ -59,7 +60,7 @@ pub fn repair_messages(
     original
 }
 
-pub fn messages(source: &str, direction: &str) -> Vec<serde_json::Value> {
+pub fn messages(source: &str, direction: &str) -> Vec<Value> {
     let target = match direction {
         "zh-en" => "idiomatic English",
         "en-zh" => "idiomatic Simplified Chinese",
@@ -73,6 +74,8 @@ pub fn messages(source: &str, direction: &str) -> Vec<serde_json::Value> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::Value;
+
     use super::*;
 
     fn fixture() -> String {
@@ -112,7 +115,7 @@ mod tests {
 
     #[test]
     fn accepts_optional_source_insights_and_alternatives() {
-        let mut value: serde_json::Value = serde_json::from_str(&fixture()).unwrap();
+        let mut value: Value = serde_json::from_str(&fixture()).unwrap();
         value["alternatives"] = serde_json::json!(["Tomorrow I plan to visit the library."]);
         value["features"] = serde_json::json!(["Intention", "Time expression"]);
         value["nuance"] = serde_json::json!(["The original indicates a planned action."]);

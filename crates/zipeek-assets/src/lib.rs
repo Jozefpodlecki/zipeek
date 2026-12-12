@@ -1,3 +1,4 @@
+use sha2::{Digest, Sha256};
 pub mod audio;
 pub mod decomposition_source;
 pub mod decompositions;
@@ -9,7 +10,6 @@ pub mod policy;
 pub mod strokes;
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    use sha2::{Digest, Sha256};
     hex::encode(Sha256::digest(bytes))
 }
 

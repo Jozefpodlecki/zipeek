@@ -1,5 +1,11 @@
+use rfd::FileDialog;
+use std::process::Command;
 use tauri::State;
-use zipeek_native::downloads::{NativeDownloads, ModelOverview, catalog::ModelSlot, error::{DownloadError, Result}};
+use zipeek_native::downloads::{
+    ModelOverview, NativeDownloads,
+    catalog::ModelSlot,
+    error::{DownloadError, Result},
+};
 
 #[tauri::command]
 pub async fn model_overview(downloads: State<'_, NativeDownloads>) -> Result<ModelOverview> {
@@ -34,7 +40,7 @@ pub async fn model_choose_existing(
 ) -> Result<()> {
     let downloads = downloads.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let dialog = rfd::FileDialog::new().set_title("Choose existing local model");
+        let dialog = FileDialog::new().set_title("Choose existing local model");
         let path = match slot {
             ModelSlot::Image => dialog.pick_folder(),
             ModelSlot::Ai => dialog.add_filter("GGUF model", &["gguf"]).pick_file(),
@@ -57,7 +63,7 @@ pub async fn reveal_ai_model(downloads: State<'_, NativeDownloads>) -> Result<()
     tauri::async_runtime::spawn_blocking(move || {
         let path = downloads.resolved_ai_path()?;
         let path = path.as_path();
-        use std::process::Command;
+
         #[cfg(target_os = "windows")]
         let result = Command::new("explorer.exe")
             .arg("/select,")

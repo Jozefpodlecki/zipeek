@@ -1,12 +1,14 @@
+use crate::TextCompletionOutcome;
+use serde_json::Value;
 use std::mem::take;
 
 use std::str::from_utf8;
 
 use serde::Deserialize;
 
-use crate::AiClientError;
-use crate::diagnostics::{Usage, finish_reason, log_usage, stream_error_category};
+use crate::diagnostics::{Usage, finish_reason, log_usage};
 use crate::tools::{ToolCallAccumulator, ToolCallDelta};
+use crate::{AiClientError, AiFailure};
 use zipeek_ai_protocol::tool_calling::{ToolFinishReason, ToolMessage, ToolRole, ToolTurn};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -19,7 +21,7 @@ pub enum StreamUpdate {
 struct StreamEvent {
     #[serde(default)]
     choices: Vec<StreamChoice>,
-    error: Option<serde_json::Value>,
+    error: Option<Value>,
     usage: Option<Usage>,
 }
 
@@ -134,19 +136,14 @@ impl SseDecoder {
             self.usage = Some(usage);
         }
         if let Some(error) = event.error {
-            let category = stream_error_category(&error);
+            let failure = AiFailure::stream_response(&error);
             tracing::warn!(
-                category,
+                class = ?failure.class,
                 content_bytes = self.content.len(),
                 reasoning_chars = self.reasoning_chars,
                 "Provider stream error"
             );
-            if category == "empty_response" && self.tool_mode {
-                return Err(AiClientError::empty_tool_completion());
-            }
-            return Err(AiClientError::Message(format!(
-                "AI provider stream error ({category})"
-            )));
+            return Err(AiClientError::Provider(failure));
         }
         if self.tool_mode && event.choices.len() > 1 {
             return Err(AiClientError::Message(
@@ -260,7 +257,7 @@ impl SseDecoder {
     pub fn finish_text_outcome<F: FnMut(StreamUpdate)>(
         mut self,
         on_delta: &mut F,
-    ) -> Result<crate::TextCompletionOutcome, AiClientError> {
+    ) -> Result<TextCompletionOutcome, AiClientError> {
         if !self.done {
             if !self.pending.is_empty() {
                 self.push(b"\n", on_delta)?;
@@ -281,7 +278,7 @@ impl SseDecoder {
         log_usage(self.usage.as_ref());
         if self.content.trim().is_empty() {
             if self.finish_reason.as_deref() == Some("stop") {
-                return Ok(crate::TextCompletionOutcome::EmptyStop {
+                return Ok(TextCompletionOutcome::EmptyStop {
                     reasoning_chars: self.reasoning_chars,
                 });
             }
@@ -291,7 +288,7 @@ impl SseDecoder {
                 self.reasoning_chars
             )));
         }
-        Ok(crate::TextCompletionOutcome::Completed(
+        Ok(TextCompletionOutcome::Completed(
             self.content.trim().to_owned(),
         ))
     }
@@ -305,7 +302,7 @@ mod tests {
     #[test]
     fn provider_empty_tool_error_is_recoverable_without_exposing_payload() {
         let mut decoder = SseDecoder::for_tools();
-        let data = b"data: {\"error\":{\"message\":\"model returned an empty response; private payload\"}}\n\n";
+        let data = b"data: {\"error\":{\"code\":\"empty_completion\",\"message\":\"private payload\"}}\n\n";
         let error = decoder.push(data, &mut |_| {}).unwrap_err();
         assert!(error.is_empty_tool_completion());
         assert!(!error.to_string().contains("private payload"));

@@ -9,8 +9,12 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zipeek_ai_core::{
-    ChatMessage, ChatRole, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
+    ChatMessage, ChatRole, GenerationError, GenerationFormat, GenerationOptions, GenerationRequest,
+    ReasoningMode, ToolCall as CoreToolCall, ToolChoice as CoreToolChoice,
+    ToolDefinition as CoreToolDefinition,
 };
+use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::json_schema::validate_schema;
 use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 use zipeek_ai_protocol::tool_calling::{
     ToolCall, ToolChoice, ToolDefinition, ToolMessage, ToolMode, ToolRole, validate_conversation,
@@ -52,15 +56,21 @@ struct ApiErrorBody {
     message: String,
     #[serde(rename = "type")]
     kind: &'static str,
+    code: AiFailureClass,
 }
 
 pub(super) fn rejection(status: StatusCode, message: impl Into<String>) -> Response {
+    failure_response(status, AiFailure::http(status.as_u16(), message))
+}
+
+pub(super) fn failure_response(status: StatusCode, failure: AiFailure) -> Response {
     (
         status,
         Json(ApiError {
             error: ApiErrorBody {
-                message: message.into(),
+                message: failure.detail,
                 kind: "invalid_request_error",
+                code: failure.class,
             },
         }),
     )
@@ -79,16 +89,60 @@ fn valid_structured_format(value: &Value, name: &str, schema: &Value) -> bool {
             })
 }
 
+#[derive(Debug)]
+pub(super) enum RequestValidationError {
+    ModelMismatch(String),
+    SchemaValidation(String),
+    UnsupportedSchema(String),
+    InvalidRequest(String),
+    Generation(GenerationError),
+}
+
+impl RequestValidationError {
+    pub fn category(&self) -> &'static str {
+        match self {
+            Self::ModelMismatch(_) => "model_mismatch",
+            Self::SchemaValidation(_) => "schema_validation",
+            Self::UnsupportedSchema(_) => "unsupported_schema",
+            Self::Generation(GenerationError::UnsupportedCapability(_)) => "unsupported_capability",
+            Self::InvalidRequest(_) | Self::Generation(_) => "invalid_request",
+        }
+    }
+
+    pub fn status(&self) -> StatusCode {
+        match self {
+            Self::Generation(GenerationError::UnsupportedCapability(_)) => {
+                StatusCode::NOT_IMPLEMENTED
+            }
+            _ => StatusCode::BAD_REQUEST,
+        }
+    }
+
+    pub fn detail(self) -> String {
+        match self {
+            Self::ModelMismatch(detail)
+            | Self::SchemaValidation(detail)
+            | Self::UnsupportedSchema(detail)
+            | Self::InvalidRequest(detail) => detail,
+            Self::Generation(error) => error.to_string(),
+        }
+    }
+}
+
 pub(super) fn validate_request(
     raw: CompletionRequest,
     model: &str,
-) -> Result<(GenerationRequest, bool), String> {
+) -> Result<(GenerationRequest, bool), RequestValidationError> {
     if raw.model != model {
-        return Err(format!("model unavailable: {}", raw.model));
+        return Err(RequestValidationError::ModelMismatch(format!(
+            "model unavailable: {}",
+            raw.model
+        )));
     }
     let tools = raw.tools.as_deref().unwrap_or_default();
     let choice = raw.tool_choice.as_ref().cloned().unwrap_or_default();
-    validate_tools(tools, &choice).map_err(|error| error.to_string())?;
+    validate_tools(tools, &choice)
+        .map_err(|error| RequestValidationError::InvalidRequest(error.to_string()))?;
     let format = match raw.response_format.as_ref() {
         None => GenerationFormat::Text,
         Some(value) if value.get("type").and_then(Value::as_str) == Some("text") => {
@@ -101,34 +155,46 @@ pub(super) fn validate_request(
                 .and_then(Value::as_str)
                 .unwrap_or_default();
             if let Some(format) = named_format(name) {
-                let expected = schema_for(&format)
-                    .ok_or_else(|| "unsupported structured output format".to_owned())?;
+                let expected = schema_for(&format).ok_or_else(|| {
+                    RequestValidationError::UnsupportedSchema(
+                        "unsupported structured output format".to_owned(),
+                    )
+                })?;
                 if !valid_structured_format(value, name, &expected) {
-                    return Err("response_format does not match the required strict schema".into());
+                    return Err(RequestValidationError::SchemaValidation(
+                        "response_format does not match the required strict schema".into(),
+                    ));
                 }
                 format
             } else {
-                // Custom schemas are owned by the calling application, not the inference server.
-                // Preserve exact contracts for all reserved built-in names.
                 if name.is_empty()
                     || name.len() > 64
                     || !name
                         .bytes()
                         .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
                 {
-                    return Err("invalid response_format schema name".into());
+                    return Err(RequestValidationError::SchemaValidation(
+                        "invalid response_format schema name".into(),
+                    ));
                 }
                 let schema = value
                     .get("json_schema")
                     .and_then(|format| format.get("schema"))
-                    .ok_or_else(|| "response_format requires a schema".to_owned())?;
+                    .ok_or_else(|| {
+                        RequestValidationError::SchemaValidation(
+                            "response_format requires a schema".into(),
+                        )
+                    })?;
                 if !valid_structured_format(value, name, schema)
                     || schema.get("type").and_then(Value::as_str) != Some("object")
                 {
-                    return Err("response_format requires a strict object schema".into());
+                    return Err(RequestValidationError::SchemaValidation(
+                        "response_format requires a strict object schema".into(),
+                    ));
                 }
-                zipeek_ai_protocol::json_schema::validate_schema(schema)
-                    .map_err(|error| format!("response_format: {error}"))?;
+                validate_schema(schema).map_err(|error| {
+                    RequestValidationError::SchemaValidation(format!("response_format: {error}"))
+                })?;
                 GenerationFormat::JsonSchema {
                     name: name.to_owned(),
                     schema_json: schema.to_string(),
@@ -145,7 +211,12 @@ pub(super) fn validate_request(
                 "user" => ToolRole::User,
                 "assistant" => ToolRole::Assistant,
                 "tool" => ToolRole::Tool,
-                _ => return Err(format!("unsupported message role: {}", message.role)),
+                _ => {
+                    return Err(RequestValidationError::InvalidRequest(format!(
+                        "unsupported message role: {}",
+                        message.role
+                    )));
+                }
             };
             Ok(ToolMessage {
                 role,
@@ -154,8 +225,9 @@ pub(super) fn validate_request(
                 tool_call_id: message.tool_call_id,
             })
         })
-        .collect::<Result<Vec<_>, String>>()?;
-    validate_conversation(&wire_messages).map_err(|error| error.to_string())?;
+        .collect::<Result<Vec<_>, RequestValidationError>>()?;
+    validate_conversation(&wire_messages)
+        .map_err(|error| RequestValidationError::InvalidRequest(error.to_string()))?;
     let messages = wire_messages
         .into_iter()
         .map(|message| ChatMessage {
@@ -169,7 +241,7 @@ pub(super) fn validate_request(
             tool_calls: message
                 .tool_calls
                 .into_iter()
-                .map(|call| zipeek_ai_core::ToolCall {
+                .map(|call| CoreToolCall {
                     id: call.id,
                     name: call.function.name,
                     arguments: call.function.arguments,
@@ -180,7 +252,7 @@ pub(super) fn validate_request(
         .collect();
     let tools = tools
         .iter()
-        .map(|tool| zipeek_ai_core::ToolDefinition {
+        .map(|tool| CoreToolDefinition {
             name: tool.function.name.clone(),
             description: tool.function.description.clone(),
             parameters: tool.function.parameters.to_string(),
@@ -188,12 +260,10 @@ pub(super) fn validate_request(
         })
         .collect();
     let tool_choice = match choice {
-        ToolChoice::Mode(ToolMode::Auto) => zipeek_ai_core::ToolChoice::Auto,
-        ToolChoice::Mode(ToolMode::None) => zipeek_ai_core::ToolChoice::None,
-        ToolChoice::Mode(ToolMode::Required) => zipeek_ai_core::ToolChoice::Required,
-        ToolChoice::Function { function, .. } => {
-            zipeek_ai_core::ToolChoice::Function(function.name)
-        }
+        ToolChoice::Mode(ToolMode::Auto) => CoreToolChoice::Auto,
+        ToolChoice::Mode(ToolMode::None) => CoreToolChoice::None,
+        ToolChoice::Mode(ToolMode::Required) => CoreToolChoice::Required,
+        ToolChoice::Function { function, .. } => CoreToolChoice::Function(function.name),
     };
     let options = GenerationOptions {
         max_output_tokens: raw.max_completion_tokens.or(raw.max_tokens).unwrap_or(512),
@@ -212,7 +282,9 @@ pub(super) fn validate_request(
         tools,
         tool_choice,
     };
-    request.validate().map_err(|error| error.to_string())?;
+    request
+        .validate()
+        .map_err(RequestValidationError::Generation)?;
     Ok((request, raw.stream))
 }
 

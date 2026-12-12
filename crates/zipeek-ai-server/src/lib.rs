@@ -8,6 +8,7 @@ pub mod local_model;
 mod completion;
 mod contract_schema;
 mod cors;
+mod failure;
 mod realtime;
 mod request;
 mod server;

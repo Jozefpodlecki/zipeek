@@ -1,8 +1,6 @@
 use super::{PracticeSession, SessionStateError};
 
 impl PracticeSession {
-    /// Merge an optimistic successor with the last persisted evidence cursor.
-    /// Persisted observations cannot be overwritten by a stale presentation snapshot.
     pub fn merge_successor(&self, successor: &Self) -> Result<Self, SessionStateError> {
         successor.validate()?;
         if self.revision.checked_add(1) != Some(successor.revision)

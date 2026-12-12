@@ -15,10 +15,11 @@ impl PerformanceClock {
     }
 }
 
-
 pub async fn yield_to_browser() {
     let (sender, receiver) = oneshot::channel();
-    let timer = Timeout::new(0, move || { let _ = sender.send(()); });
+    let timer = Timeout::new(0, move || {
+        let _ = sender.send(());
+    });
     let _ = receiver.await;
     drop(timer);
 }

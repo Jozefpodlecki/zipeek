@@ -1,9 +1,20 @@
 use serde_json::Value;
 use tauri::{State, command};
+use zipeek_db::acquisition::AcquisitionOperation;
+use zipeek_db::acquisition::MaterialAcquisition;
+use zipeek_db::learning::analysis::AnalysisCheckpoint;
+use zipeek_db::learning::material_progress::MaterialProgressRefresh;
+use zipeek_db::learning::queries::LearningQuery;
+use zipeek_db::sentence_bank::SentenceBankMutation;
+use zipeek_db::sentence_bank::SentenceBankQuery;
+use zipeek_db::sentence_bank::SentenceBankResponse;
+use zipeek_db::word_sets::ReplaceWordSets;
+use zipeek_db::word_sets::UserWordSet;
+use zipeek_native::downloads::NativeDownloads;
 
 use super::error::CommandError;
-use zipeek_native::database::{DatabaseError, NativeDatabase};
 use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_native::database::{DatabaseError, NativeDatabase};
 
 #[command]
 pub async fn database_open(state: State<'_, NativeDatabase>) -> Result<DatabaseInfo, CommandError> {
@@ -64,7 +75,7 @@ pub async fn learning_database_export(
 pub async fn personal_data_reset(
     confirmed: bool,
     state: State<'_, NativeDatabase>,
-    downloads: State<'_, zipeek_native::downloads::NativeDownloads>,
+    downloads: State<'_, NativeDownloads>,
 ) -> Result<(), CommandError> {
     if !confirmed {
         return Err(DatabaseError::Operation("Reset must be explicitly confirmed".into()).into());
@@ -96,13 +107,15 @@ pub async fn dictionary_storage_info(
 }
 
 #[command]
-pub async fn dictionary_storage_reveal(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
+pub async fn dictionary_storage_reveal(
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
     Ok(state.reveal_dictionary_storage().await?)
 }
 
 #[command]
 pub async fn learning_query(
-    query: zipeek_db::learning::queries::LearningQuery,
+    query: LearningQuery,
     state: State<'_, NativeDatabase>,
 ) -> Result<Vec<Value>, CommandError> {
     Ok(state.learning_query(query).await?)
@@ -110,7 +123,7 @@ pub async fn learning_query(
 
 #[command]
 pub async fn refresh_material_progress(
-    refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+    refresh: MaterialProgressRefresh,
     state: State<'_, NativeDatabase>,
 ) -> Result<bool, CommandError> {
     Ok(state.refresh_material_progress(refresh).await?)
@@ -118,7 +131,7 @@ pub async fn refresh_material_progress(
 
 #[command]
 pub async fn save_analysis_checkpoints(
-    checkpoints: Vec<zipeek_db::learning::analysis::AnalysisCheckpoint>,
+    checkpoints: Vec<AnalysisCheckpoint>,
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     Ok(state.save_analysis_checkpoints(checkpoints).await?)
@@ -127,13 +140,13 @@ pub async fn save_analysis_checkpoints(
 #[command]
 pub async fn read_word_sets(
     state: State<'_, NativeDatabase>,
-) -> Result<Option<Vec<zipeek_db::word_sets::UserWordSet>>, CommandError> {
+) -> Result<Option<Vec<UserWordSet>>, CommandError> {
     Ok(state.read_word_sets().await?)
 }
 
 #[command]
 pub async fn replace_word_sets(
-    change: zipeek_db::word_sets::ReplaceWordSets,
+    change: ReplaceWordSets,
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     Ok(state.replace_word_sets(change).await?)
@@ -141,15 +154,15 @@ pub async fn replace_word_sets(
 
 #[command]
 pub async fn sentence_bank_query(
-    query: zipeek_db::sentence_bank::SentenceBankQuery,
+    query: SentenceBankQuery,
     state: State<'_, NativeDatabase>,
-) -> Result<zipeek_db::sentence_bank::SentenceBankResponse, CommandError> {
+) -> Result<SentenceBankResponse, CommandError> {
     Ok(state.sentence_bank_query(query).await?)
 }
 
 #[command]
 pub async fn sentence_bank_mutate(
-    change: zipeek_db::sentence_bank::SentenceBankMutation,
+    change: SentenceBankMutation,
     state: State<'_, NativeDatabase>,
 ) -> Result<(), CommandError> {
     Ok(state.sentence_bank_mutate(change).await?)
@@ -163,8 +176,8 @@ pub async fn database_rebuild_fts(state: State<'_, NativeDatabase>) -> Result<()
 
 #[tauri::command]
 pub async fn material_acquisitions(
-    operation: zipeek_db::acquisition::AcquisitionOperation,
-    state: tauri::State<'_, zipeek_native::database::NativeDatabase>,
-) -> Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, CommandError> {
+    operation: AcquisitionOperation,
+    state: State<'_, NativeDatabase>,
+) -> Result<Vec<MaterialAcquisition>, CommandError> {
     Ok(state.material_acquisitions(operation).await?)
 }

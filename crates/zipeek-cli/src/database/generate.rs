@@ -1,12 +1,16 @@
 use std::{
-    env::{self, consts::EXE_SUFFIX}, fs, path::Path, process::Command, time::{SystemTime, UNIX_EPOCH},
+    env::{self, consts::EXE_SUFFIX},
+    fs,
+    path::Path,
+    process::Command,
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde_json::json;
 
-use crate::{cli::DATABASE_WORKFLOW_ROOT, database, error::Result};
 #[cfg(any(windows, target_os = "linux"))]
 use crate::native::duckdb::configure_runtime;
+use crate::{cli::DATABASE_WORKFLOW_ROOT, database, error::Result};
 
 pub fn generate(root: &Path, dictionary: Option<&Path>) -> Result<()> {
     let workflow = root.join(DATABASE_WORKFLOW_ROOT);

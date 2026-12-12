@@ -1,9 +1,9 @@
-use std::{cell::RefCell, rc::Rc};
+use std::rc::Rc;
 
 use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_browser::local_speech::{self, MatchingAudio};
+use zipeek_browser::local_speech::{self, PreparedSpeechAudio};
 use zipeek_exercises::local_quiz::QuizRound;
 
 use crate::{shared::request_lifecycle::use_request_scope, speech::use_speech_service};
@@ -13,7 +13,7 @@ enum PreparationState {
     Preparing {
         completed: usize,
     },
-    Ready(Vec<MatchingAudio>),
+    Ready(Vec<PreparedSpeechAudio>),
     Failed {
         message: String,
         word: Option<(usize, String)>,
@@ -22,7 +22,7 @@ enum PreparationState {
 
 #[derive(Clone, PartialEq)]
 pub struct AudioPreparation {
-    pub prepared_audio: Option<Result<Vec<MatchingAudio>, String>>,
+    pub prepared_audio: Option<Result<Vec<PreparedSpeechAudio>, String>>,
     pub progress: usize,
     pub failed_word: Option<(usize, String)>,
     pub retry: Callback<MouseEvent>,
@@ -41,8 +41,6 @@ pub fn use_quiz_audio(round: Rc<QuizRound>) -> AudioPreparation {
         use_effect_with(key.clone(), move |key| {
             let ticket = scope.begin();
             let (abort, registration) = AbortHandle::new_pair();
-            let owned = Rc::new(RefCell::new(Vec::<MatchingAudio>::new()));
-            let prepared = owned.clone();
             let key = key.clone();
             let words: Vec<_> = key.0.audio_words().into_iter().cloned().collect();
             let needs_audio = key.0.format.needs_audio();
@@ -55,6 +53,7 @@ pub fn use_quiz_audio(round: Rc<QuizRound>) -> AudioPreparation {
                         key.clone(),
                         PreparationState::Preparing { completed: 0 },
                     )));
+                    let mut prepared = Vec::with_capacity(words.len());
                     let mut failure = None;
                     if needs_audio {
                         if let Err(error) = speech.require_waveform().await {
@@ -67,10 +66,9 @@ pub fn use_quiz_audio(round: Rc<QuizRound>) -> AudioPreparation {
                                 match local_speech::prepare_matching_audio(&word.hanzi).await {
                                     Ok(audio) => {
                                         if !ticket.is_current() {
-                                            local_speech::dispose_matching_audio(&audio);
                                             return;
                                         }
-                                        prepared.borrow_mut().push(audio);
+                                        prepared.push(audio);
                                         snapshot.set(Some((
                                             key.clone(),
                                             PreparationState::Preparing {
@@ -93,7 +91,7 @@ pub fn use_quiz_audio(round: Rc<QuizRound>) -> AudioPreparation {
                     if ticket.complete() {
                         let state = match failure {
                             Some((message, word)) => PreparationState::Failed { message, word },
-                            None => PreparationState::Ready(prepared.borrow().clone()),
+                            None => PreparationState::Ready(prepared),
                         };
                         snapshot.set(Some((key, state)));
                     }
@@ -103,9 +101,6 @@ pub fn use_quiz_audio(round: Rc<QuizRound>) -> AudioPreparation {
             move || {
                 scope.invalidate();
                 abort.abort();
-                for audio in owned.borrow().iter() {
-                    local_speech::dispose_matching_audio(audio);
-                }
             }
         });
     }

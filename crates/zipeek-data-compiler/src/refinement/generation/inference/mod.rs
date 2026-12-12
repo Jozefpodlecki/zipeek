@@ -398,6 +398,8 @@ fn lexical_checkpoint_value(draft: &LexicalDraft) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::super::schema;
     use super::{
         Inference, LexicalDraft, ModelConfig, decode_structured, lexical_checkpoint_value,
@@ -455,7 +457,7 @@ mod tests {
                 .unwrap();
             assert!(result.is_pending());
         }
-        let invoked = std::cell::Cell::new(false);
+        let invoked = Cell::new(false);
         let result = inference
             .enrichment(Stage::Examples, async {
                 invoked.set(true);

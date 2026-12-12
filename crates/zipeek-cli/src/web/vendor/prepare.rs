@@ -47,10 +47,7 @@ pub(super) fn prepare_duckdb(root: &Path, output: &Path) -> Result<()> {
         "duckdb-browser.mjs",
     )?;
     fs::copy(
-        license(
-            &duckdb,
-            Some(&web.join("vendor-src/DUCKDB-LICENSE.txt")),
-        )?,
+        license(&duckdb, Some(&web.join("vendor-src/DUCKDB-LICENSE.txt")))?,
         output.join("DUCKDB-LICENSE.txt"),
     )?;
     fs::copy(license(&arrow, None)?, output.join("ARROW-LICENSE.txt"))?;

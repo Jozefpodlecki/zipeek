@@ -1,3 +1,4 @@
+use crate::difficulty::DifficultyTarget;
 use std::{
     collections::{HashMap, HashSet},
     error::Error,
@@ -255,7 +256,6 @@ pub fn validate_dictionary(dictionary: &Dictionary) -> Result<(), ValidationErro
         });
     }
     if let Some(difficulty) = &dictionary.difficulty {
-        use crate::difficulty::DifficultyTarget;
         difficulty
             .validate()
             .map_err(|error| ValidationError::InvalidDifficulty(error.to_string()))?;
@@ -276,8 +276,6 @@ pub fn validate_dictionary(dictionary: &Dictionary) -> Result<(), ValidationErro
                     }
                 }
                 DifficultyTarget::Hanzi { character } => {
-                    // The lexical envelope has no complete Hanzi catalogue; DB generation
-                    // additionally checks membership in the generated characters table.
                     if !matches!(u32::from(*character), 0x3007 | 0x3400..=0x4dbf | 0x4e00..=0x9fff | 0xf900..=0xfaff | 0x20000..=0x2a6df | 0x2a700..=0x2b739 | 0x2b740..=0x2b81d | 0x2b820..=0x2cea1 | 0x2ceb0..=0x2ebe0 | 0x2ebf0..=0x2ee5d | 0x2f800..=0x2fa1d | 0x30000..=0x3134a | 0x31350..=0x323af | 0x323b0..=0x3347f)
                     {
                         return Err(ValidationError::InvalidDifficulty(

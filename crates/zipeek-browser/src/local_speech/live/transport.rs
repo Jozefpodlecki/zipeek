@@ -100,8 +100,6 @@ pub(super) async fn wait_for_connection(socket: &WebSocket) -> Result<(), JsValu
     }
 }
 
-// Close the socket even if a future is cancelled during microphone permission
-// or worklet registration. Once established, LiveConnection owns it instead.
 pub(super) struct ConnectingSocket {
     pub(super) socket: WebSocket,
     pub(super) handed_off: Cell<bool>,

@@ -1,4 +1,5 @@
-use crate::diagnostics::{Usage, log_usage, stream_error_category};
+use crate::diagnostics::StreamActivity;
+use crate::diagnostics::{Usage, log_usage};
 use crate::{
     AiClientError, StreamUpdate,
     config::chat_url,
@@ -6,6 +7,7 @@ use crate::{
     stream::SseDecoder,
 };
 use futures_util::StreamExt;
+use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
 use zipeek_ai_protocol::tool_calling::{
@@ -89,14 +91,14 @@ struct Assistant {
 }
 
 pub async fn request_turn<F: FnMut(StreamUpdate)>(
-    http: &reqwest::Client,
+    http: &Client,
     endpoint: &str,
     model: &str,
     input: ToolTurnRequest<'_>,
     api_key: &str,
     mut on_update: F,
 ) -> Result<ToolTurnOutcome, AiClientError> {
-    let mut activity = crate::diagnostics::StreamActivity::default();
+    let mut activity = StreamActivity::default();
     let mut on_update = |update| {
         activity.observe(&update);
         on_update(update);
@@ -190,13 +192,6 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
         "Tool response received"
     );
     if !status.is_success() {
-        if serde_json::from_slice::<serde_json::Value>(&bytes)
-            .ok()
-            .and_then(|value| value.get("error").cloned())
-            .is_some_and(|error| stream_error_category(&error) == "empty_response")
-        {
-            return Err(AiClientError::empty_tool_completion());
-        }
         return Err(http_failure(
             status,
             &String::from_utf8_lossy(&bytes),

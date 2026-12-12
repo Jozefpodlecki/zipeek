@@ -3,7 +3,9 @@ use crate::object_url::ObjectUrl;
 
 use js_sys::{Array, Function};
 use wasm_bindgen::{JsValue, closure::Closure};
-use web_sys::{AnalyserNode, AudioContext, BlobEvent, MediaRecorder, MediaStream, Window};
+use web_sys::{
+    AnalyserNode, AudioContext, BlobEvent, MediaRecorder, MediaStream, RecordingState, Window,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum RecordingPhase {
@@ -55,6 +57,28 @@ pub(super) struct State {
 }
 
 impl State {
+    pub(super) fn is_current(&self, generation: u64) -> bool {
+        !self.disposed && self.generation == generation
+    }
+
+    pub(super) fn detach_recorder(&mut self) {
+        if let Some(recorder) = self.recorder.take() {
+            recorder.set_ondataavailable(None);
+            recorder.set_onstop(None);
+            recorder.set_onerror(None);
+            if recorder.state() != RecordingState::Inactive {
+                let _ = recorder.stop();
+            }
+        }
+    }
+
+    pub(super) fn clear_recorder(&mut self) {
+        self.detach_recorder();
+        self.on_data = None;
+        self.on_stop = None;
+        self.on_error = None;
+    }
+
     pub(super) fn status(&mut self, phase: RecordingPhase) {
         self.phase = phase;
         if !self.disposed {
@@ -73,6 +97,9 @@ impl State {
     }
 
     pub(super) fn fail(&mut self, message: &str) {
+        self.detach_recorder();
+        self.release_capture();
+        self.discard_audio();
         self.status(RecordingPhase::Error);
         let _ = self
             .error_callback
@@ -100,5 +127,12 @@ impl State {
     pub(super) fn discard_audio(&mut self) {
         drop(self.object_url.take());
         self.chunks = Array::new();
+    }
+}
+
+impl Drop for State {
+    fn drop(&mut self) {
+        self.clear_recorder();
+        self.release_capture();
     }
 }

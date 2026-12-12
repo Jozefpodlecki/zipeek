@@ -1,3 +1,5 @@
+use serde_json::Value;
+use tokio::net::TcpStream;
 use zipeek_ai_protocol::sentence_analysis::messages as sentence_analysis_messages;
 
 use std::path::Path;
@@ -131,13 +133,10 @@ fn decode_chunked(mut bytes: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 async fn completion(address: SocketAddr, body: &str, streaming: bool) -> Result<String, String> {
-    let mut stream = tokio::time::timeout(
-        Duration::from_secs(10),
-        tokio::net::TcpStream::connect(address),
-    )
-    .await
-    .map_err(|_| "connect timed out".to_owned())?
-    .map_err(|error| format!("connect failed: {error}"))?;
+    let mut stream = tokio::time::timeout(Duration::from_secs(10), TcpStream::connect(address))
+        .await
+        .map_err(|_| "connect timed out".to_owned())?
+        .map_err(|error| format!("connect failed: {error}"))?;
     let request = format!(
         "POST /v1/chat/completions HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
@@ -174,7 +173,7 @@ async fn completion(address: SocketAddr, body: &str, streaming: bool) -> Result<
         ));
     }
     if !streaming {
-        let envelope: serde_json::Value = serde_json::from_str(&body)
+        let envelope: Value = serde_json::from_str(&body)
             .map_err(|error| format!("invalid response envelope: {error}"))?;
         if envelope["object"] != "chat.completion" {
             return Err("unexpected completion envelope object".into());
@@ -195,7 +194,7 @@ async fn completion(address: SocketAddr, body: &str, streaming: bool) -> Result<
             done = true;
             continue;
         }
-        let event: serde_json::Value =
+        let event: Value =
             serde_json::from_str(event).map_err(|error| format!("invalid SSE event: {error}"))?;
         if let Some(error) = event.get("error") {
             return Err(format!("server error event: {error}"));
@@ -447,7 +446,7 @@ async fn spawn_real_server_with_context(context: u32) -> (ServerProcess, SocketA
                 child.diagnostics()
             );
         }
-        if tokio::net::TcpStream::connect(address).await.is_ok() {
+        if TcpStream::connect(address).await.is_ok() {
             return (child, address);
         }
         assert!(
@@ -515,7 +514,7 @@ async fn generated_translation_json(
     server: &mut ServerProcess,
     address: SocketAddr,
     label: &str,
-    messages: Vec<serde_json::Value>,
+    messages: Vec<Value>,
     evaluation: bool,
     streaming: bool,
 ) -> String {
@@ -621,9 +620,9 @@ async fn generated_exercise_json(
     server: &mut ServerProcess,
     address: SocketAddr,
     label: &str,
-    messages: Vec<serde_json::Value>,
+    messages: Vec<Value>,
     name: &str,
-    schema: serde_json::Value,
+    schema: Value,
     max_tokens: u32,
 ) -> String {
     let body = serde_json::json!({

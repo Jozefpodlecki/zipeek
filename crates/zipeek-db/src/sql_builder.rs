@@ -1,6 +1,5 @@
 use serde_json::Value;
 
-/// A trusted, statically declared table expression (optionally with an alias).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SqlTable(&'static str);
 
@@ -10,7 +9,6 @@ impl SqlTable {
     }
 }
 
-/// A trusted, statically declared column identifier, optionally qualified.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SqlColumn(&'static str);
 
@@ -142,8 +140,6 @@ impl SelectQuery {
         self.page = Some((limit, None));
     }
 
-    /// Count rows using the unsigned 32-bit projection shared by browser and native consumers.
-    /// DuckDB rejects counts outside this range instead of truncating them.
     pub fn count(&self) -> SqlStatement {
         self.render("CAST(count(*) AS UINTEGER) AS count", false)
     }

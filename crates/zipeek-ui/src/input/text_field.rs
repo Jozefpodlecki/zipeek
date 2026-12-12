@@ -56,6 +56,8 @@ pub struct TextFieldProps {
     #[prop_or_default]
     pub on_keydown: Option<Callback<KeyboardEvent>>,
     #[prop_or_default]
+    pub on_blur: Option<Callback<FocusEvent>>,
+    #[prop_or_default]
     pub data: DataAttributes,
 }
 
@@ -67,6 +69,8 @@ pub fn text_field(props: &TextFieldProps) -> Html {
             aria-describedby={props.described_by.clone()} aria-invalid={props.invalid.clone()}
             maxlength={props.maxlength.clone()} placeholder={props.placeholder.clone()}
             autocomplete={props.autocomplete.clone()} inputmode={props.inputmode.clone()}
-            disabled={props.disabled} ref={props.node_ref.clone()} onkeydown={props.on_keydown.clone()} />
+            disabled={props.disabled} ref={props.node_ref.clone()}
+            onkeydown={props.on_keydown.clone()} onblur={props.on_blur.clone()}
+        />
     })
 }

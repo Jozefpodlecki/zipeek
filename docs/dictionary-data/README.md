@@ -8,6 +8,7 @@ The packaged dictionary and private personal learning storage have distinct owne
 - [Editorial workflow](editorial-workflow.md)
 - [Database overview](schema/db.md)
 - [Database schema](schema/schema.md)
+- [Sense-level visual representation](schema/visual-representation.md)
 - [Regeneration](schema/regeneration.md)
 - [Runtime storage](schema/runtime.md)
 - [Source provenance](schema/sources.md)

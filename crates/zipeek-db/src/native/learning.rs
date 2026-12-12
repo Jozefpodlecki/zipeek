@@ -1,5 +1,8 @@
+use crate::contracts::HistoryRow;
+use crate::learning::simulation::SimulationBatch;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use std::fmt::Display;
 use thiserror::Error;
 use zipeek_pedagogy::learning::{LearningEvent, RecordingError, analysis::ANALYSIS_BATCH_ITEMS};
 
@@ -11,7 +14,8 @@ use crate::learning::{
     recording_plan, schema,
 };
 use crate::word_sets::{
-    READ_MEMBERS, READ_SETS, READ_STATE, MemberCheckError, ReplaceWordSets, UserWordSet, assemble, member_checks,
+    MemberCheckError, READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet, assemble,
+    member_checks,
 };
 
 use super::{
@@ -75,7 +79,12 @@ impl<'a> NativeLearningRepository<'a> {
         Self::read_rows(self.0.connection(), "personal.learning.read", sql, values)
     }
 
-    fn read_rows(connection: &Connection, operation: &'static str, sql: &str, values: &[Value]) -> Result<Vec<Value>, LearningStorageError> {
+    fn read_rows(
+        connection: &Connection,
+        operation: &'static str,
+        sql: &str,
+        values: &[Value],
+    ) -> Result<Vec<Value>, LearningStorageError> {
         let mut timer = QueryTimer::new(operation, sql);
         let owned = owned_parameters(values)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
@@ -148,12 +157,8 @@ impl<'a> NativeLearningRepository<'a> {
             })
     }
 
-    pub fn import_simulation_batch(
-        &self,
-        rows: &[crate::contracts::HistoryRow],
-    ) -> Result<(), LearningStorageError> {
-        let batch =
-            crate::learning::simulation::SimulationBatch::prepare(rows).map_err(invalid_data)?;
+    pub fn import_simulation_batch(&self, rows: &[HistoryRow]) -> Result<(), LearningStorageError> {
+        let batch = SimulationBatch::prepare(rows).map_err(invalid_data)?;
         self.transaction(|| {
             for insert in batch.inserts {
                 self.execute(&insert.sql, &insert.parameters)?;
@@ -238,12 +243,21 @@ impl<'a> NativeLearningRepository<'a> {
         .map_err(invalid_data)
     }
 
-    pub fn replace_word_sets(&self, dictionary: &Connection, change: ReplaceWordSets) -> Result<(), LearningStorageError> {
+    pub fn replace_word_sets(
+        &self,
+        dictionary: &Connection,
+        change: ReplaceWordSets,
+    ) -> Result<(), LearningStorageError> {
         change.validate().map_err(invalid_data)?;
         if let Some(sets) = &change.replacement {
             for check in member_checks(sets).map_err(invalid_data)? {
                 let statement = check.statement();
-                let rows = Self::read_rows(dictionary, "native.dictionary.word_sets.membership", statement.sql, &statement.parameters)?;
+                let rows = Self::read_rows(
+                    dictionary,
+                    "native.dictionary.word_sets.membership",
+                    statement.sql,
+                    &statement.parameters,
+                )?;
                 check.verify(decode(rows)?)?;
             }
         }
@@ -284,7 +298,7 @@ impl<'a> NativeLearningRepository<'a> {
     }
 }
 
-fn invalid_data(error: impl std::fmt::Display) -> LearningStorageError {
+fn invalid_data(error: impl Display) -> LearningStorageError {
     LearningStorageError::InvalidData(error.to_string())
 }
 

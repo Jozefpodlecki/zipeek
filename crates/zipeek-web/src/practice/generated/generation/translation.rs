@@ -38,7 +38,10 @@ pub async fn generate(
             512,
         )
         .await
-        .map_err(ai_failure_message)?
+        .map_err(|error| {
+            trace.request_failed(error.class);
+            ai_failure_message(error)
+        })?
     } else {
         ai.complete_sentence_exercise(
             url,
@@ -47,7 +50,10 @@ pub async fn generate(
             TranslationTask::SentencePair,
         )
         .await
-        .map_err(ai_failure_message)?
+        .map_err(|error| {
+            trace.request_failed(error.class);
+            ai_failure_message(error)
+        })?
     };
     trace.received(&raw);
     let (mut sentence, contextual_scene) = if request_context {

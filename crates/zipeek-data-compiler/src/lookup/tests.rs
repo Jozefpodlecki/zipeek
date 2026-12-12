@@ -1,3 +1,4 @@
+use super::records::ReferenceKind;
 use super::{
     SourceIndex,
     records::{cedict, numeric},
@@ -39,8 +40,7 @@ fn pinned_lookup_registry() {
     assert_eq!(result["items"][0]["snapshot_id"], 1);
     assert!(tools::invoke(&index, "lookup_source", json!({"limit":11})).is_err());
     assert!(tools::invoke(&index, "lookup_source", json!({})).is_err());
-    // A source filter without a search term is a model-correctable rejection,
-    // not an empty successful lookup or a fatal handler failure.
+
     for args in [json!({"snapshot_id":1,"limit":1}), json!({"query":"  "})] {
         assert!(matches!(
             tools::invoke_validated(&index, "lookup_source", args.clone()).unwrap(),
@@ -74,8 +74,6 @@ fn pinned_lookup_registry() {
 
 #[test]
 fn reference_aliases_preserve_direction_and_original_gloss() {
-    use super::records::ReferenceKind;
-
     for prefix in [
         "abbr. for ",
         "abbr. of ",

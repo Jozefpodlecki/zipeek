@@ -1,7 +1,7 @@
 use crate::practice::GeneratedInstance;
 use crate::practice::GenerationFailure;
 
-use super::{PracticeSession, PracticeStep, ExerciseReadiness, SessionStateError};
+use super::{ExerciseReadiness, PracticeSession, PracticeStep, SessionStateError};
 use crate::practice::ExerciseConfiguration;
 
 impl PracticeSession {

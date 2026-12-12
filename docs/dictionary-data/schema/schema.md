@@ -55,3 +55,7 @@ R818 material progress advances the physical dictionary schema to version 7. Gen
 
 
 Physical dictionary schema 8 adds the ordered `ambient_characters` projection (up to 256 distinct characters) and secondary indexes on `material_member_lookup.item_id` and `material_vocabulary_members.set_id`. Ambient selection retains the previous HSK/frequency/occurrence ordering and is computed during dictionary generation, copied and compared in artifact snapshots. Regenerate and install; schema 7 is incompatible. No authored material or identity changes.
+
+## Planned sense-level visual representation
+
+The approved [visual representation design](visual-representation.md) specifies normalized sense metadata, versioned methodology, confusability families and a query-time join to the existing ZDF visual metric. Its proposed DDL is not active. Physical schema version 8 remains unchanged until the full interchange, compiler, generator and runtime integration is ready.

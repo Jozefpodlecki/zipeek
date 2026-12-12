@@ -1,4 +1,6 @@
 use crate::shutdown;
+use tauri::Wry;
+use tauri::ipc::Invoke;
 
 mod ai;
 mod database;
@@ -13,8 +15,7 @@ mod refinement;
 mod services;
 mod speech;
 
-pub fn generate_handlers() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static
-{
+pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     macro_rules! handlers {
         ($($module:ident::$command:ident),* $(,)?) => {
     tauri::generate_handler![

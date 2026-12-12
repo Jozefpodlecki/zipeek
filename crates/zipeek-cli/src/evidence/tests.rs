@@ -1,5 +1,8 @@
+use super::pack;
 use chrono::Utc;
 use std::fs::read_to_string;
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
 
 use super::{EvidenceScope, PackOptions, clean, collect::eligible};
 use std::env::temp_dir;
@@ -69,7 +72,6 @@ fn cleaning_removes_previous_runs_but_preserves_non_e2e_target_files() {
 #[cfg(unix)]
 #[test]
 fn cleaning_preflight_refuses_symlink_entries_without_deleting_other_runs() {
-    use std::os::unix::fs::symlink;
     let root = temp_dir().join(format!("zipeek-e2e-entry-link-{}", id()));
     let evidence = root.join("target/e2e");
     create_dir_all(&evidence).unwrap();
@@ -83,7 +85,6 @@ fn cleaning_preflight_refuses_symlink_entries_without_deleting_other_runs() {
 #[cfg(unix)]
 #[test]
 fn cleaning_refuses_symlinked_evidence_directory() {
-    use std::os::unix::fs::symlink;
     let root = temp_dir().join(format!("zipeek-e2e-link-{}", id()));
     let outside = root.join("outside");
     create_dir_all(root.join("target")).unwrap();
@@ -97,7 +98,6 @@ fn cleaning_refuses_symlinked_evidence_directory() {
 
 #[tokio::test]
 async fn all_suite_archive_keeps_evidence_from_separate_runs_in_distinct_paths() {
-    use super::pack;
     let root = temp_dir().join(format!("zipeek-e2e-all-{}-{:?}", id(), current().id()));
     let evidence = root.join("target/e2e");
     for (suite, status) in [("root-one", "passed"), ("root-two", "failed")] {
@@ -139,7 +139,6 @@ async fn all_suite_archive_keeps_evidence_from_separate_runs_in_distinct_paths()
 
 #[tokio::test]
 async fn default_evidence_archive_has_utc_timestamp_and_contains_recordings() {
-    use super::pack;
     let root = temp_dir().join(format!(
         "zipeek-e2e-timestamp-{}-{:?}",
         id(),
@@ -190,7 +189,6 @@ async fn default_evidence_archive_has_utc_timestamp_and_contains_recordings() {
 
 #[tokio::test]
 async fn all_suite_archive_does_not_package_unrelated_target_directories() {
-    use super::pack;
     let root = temp_dir().join(format!("zipeek-e2e-scope-{}", id()));
     let evidence = root.join("target/e2e");
     let case = evidence.join("root-one/scenario");
@@ -223,7 +221,6 @@ async fn all_suite_archive_does_not_package_unrelated_target_directories() {
 
 #[tokio::test]
 async fn pack_skips_dist_and_recordings_by_default_but_preserves_failure_evidence() {
-    use super::pack;
     let root = temp_dir().join(format!("zipeek-e2e-small-{}-{:?}", id(), current().id()));
     let suite = root.join("target/e2e/root-evidence");
     let case = suite.join("broken");

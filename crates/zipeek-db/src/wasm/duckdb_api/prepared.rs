@@ -5,8 +5,8 @@ use thiserror::Error;
 use wasm_bindgen::JsValue;
 
 use super::DbConnection;
-use zipeek_browser::js_interop::JsInteropError;
 use crate::wasm::{is_memory_trap, rows::table_rows};
+use zipeek_browser::js_interop::JsInteropError;
 
 #[derive(Debug, Error)]
 pub enum PreparedError {

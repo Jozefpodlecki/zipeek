@@ -25,6 +25,7 @@ pub async fn generate(
     queries: &MaterialRepository,
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
+    trace.describe_preparation(&format!("Vocabulary: {}", vocabulary.join(", ")));
     let catalogue = queries
         .grammar_catalogue()
         .await
@@ -46,6 +47,9 @@ pub async fn generate(
                 .to_owned(),
         );
     }
+    trace.describe_preparation(&format!(
+        "Grammar: {}\nVocabulary: {}", entry.label, vocabulary.join(", "),
+    ));
     let mut messages = transformation_messages(&entry.label, vocabulary, vocabulary_metadata, seed);
     if let Some(message) = messages.last_mut() {
         let mut payload: serde_json::Value =
@@ -54,6 +58,7 @@ pub async fn generate(
         payload["grammar_explanation"] = serde_json::json!(entry.explanation);
         message["content"] = serde_json::json!(payload.to_string());
     }
+    log::debug!("Practice request schema=sentence_transformation output_budget=2048 prompt_bytes={}", messages.iter().filter_map(|message| message["content"].as_str()).map(str::len).sum::<usize>());
     trace.requesting();
     let raw = ai
         .complete_exercise_json(
@@ -65,7 +70,10 @@ pub async fn generate(
             2048,
         )
         .await
-        .map_err(ai_failure_message)?;
+        .map_err(|error| {
+            trace.request_failed(error.class);
+            ai_failure_message(error)
+        })?;
     trace.received(&raw);
     if raw.len() > 262_144 {
         return Err("AI transformation exceeds the allowed response size".to_owned());

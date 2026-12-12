@@ -1,3 +1,4 @@
+use async_zip::error::ZipError;
 use std::{
     error::Error,
     fmt, io,
@@ -8,7 +9,7 @@ use std::{
 #[derive(Debug)]
 pub enum ArchiveError {
     Io(io::Error),
-    Zip(async_zip::error::ZipError),
+    Zip(ZipError),
     Path(StripPrefixError),
     Clock(SystemTimeError),
     Invalid(String),
@@ -157,8 +158,8 @@ impl From<io::Error> for ArchiveError {
         Self::Io(error)
     }
 }
-impl From<async_zip::error::ZipError> for ArchiveError {
-    fn from(error: async_zip::error::ZipError) -> Self {
+impl From<ZipError> for ArchiveError {
+    fn from(error: ZipError) -> Self {
         Self::Zip(error)
     }
 }

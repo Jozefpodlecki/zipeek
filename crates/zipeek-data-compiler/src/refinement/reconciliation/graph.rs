@@ -91,9 +91,7 @@ fn resolve_node(
     if relationships.is_empty() {
         return Node::Definition;
     }
-    // These directional assertions do not establish shared lexical identity.
-    // A definition-bearing record remains independently schedulable, even if
-    // the optional relation target is unresolved. Never import target senses.
+
     if record.meaning_glosses().next().is_some()
         && relationships.iter().all(|reference| {
             matches!(
@@ -122,9 +120,6 @@ fn resolve_node(
         Resolution::Unresolved { issue } => return Node::Unresolved(issue.clone()),
     };
     if abbreviation {
-        // An abbreviation is a directed attachment candidate, not an
-        // orthographic equivalence. Terminal sense scope is checked after
-        // resolving the entire chain, before any inference job is created.
         let Some(definition) = records.get(&target) else {
             return Node::Unresolved(ReconciliationIssue::InvalidTarget);
         };
@@ -282,8 +277,6 @@ fn block_unsafe_abbreviations(
             })
             .collect();
         if roots.len() > 1 || ids.iter().any(|id| !abbreviations.contains(id)) {
-            // Remove uncertain alias edges before ordinary spelling-conflict
-            // propagation, so an alias cannot poison an unrelated full form.
             for &id in ids.iter().filter(|id| abbreviations.contains(*id)) {
                 blocked
                     .entry(id)

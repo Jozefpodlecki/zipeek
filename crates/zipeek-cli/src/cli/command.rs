@@ -8,6 +8,7 @@ use crate::{
     web::command::WebCommand,
 };
 use clap::{Parser, Subcommand};
+use desktop::frontend::FrontendMode;
 use std::path::PathBuf;
 
 #[derive(Debug, Parser)]
@@ -153,11 +154,8 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
             serve,
             release,
             prepare_only,
-        } => desktop::frontend::run(
-            root,
-            desktop::frontend::FrontendMode::from_flags(serve, release, prepare_only),
-        )
-        .map_err(|error| CliError::command("desktop-frontend", error)),
+        } => desktop::frontend::run(root, FrontendMode::from_flags(serve, release, prepare_only))
+            .map_err(|error| CliError::command("desktop-frontend", error)),
         Command::DesktopSidecars {
             release,
             resources_only,
@@ -229,10 +227,8 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
         Command::DbInstallApproved {
             run_id,
             manifest_sha256,
-        } => {
-            database::install_approved(root, &run_id, &manifest_sha256)
-                .map_err(|error| CliError::command("db-install-approved", error))
-        }
+        } => database::install_approved(root, &run_id, &manifest_sha256)
+            .map_err(|error| CliError::command("db-install-approved", error)),
         Command::Geo { command } => geo::run(command).await,
         Command::Web { command } => web::command::run(root, command),
     }

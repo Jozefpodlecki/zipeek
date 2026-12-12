@@ -1,3 +1,4 @@
+use tokio::runtime::Runtime;
 mod checkpoint;
 mod config;
 mod evidence;
@@ -22,7 +23,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use zipeek_ai_client::{AiFailureClass, ToolMessage};
+use zipeek_ai_client::ToolMessage;
 
 use serde_json::Value;
 use zipeek_data_protocol::ModelProvenance;
@@ -89,7 +90,7 @@ pub struct Runner {
     reconciliation: Rc<Reconciliation>,
     reconciliation_sha256: String,
     inference: Inference,
-    runtime: tokio::runtime::Runtime,
+    runtime: Runtime,
     model: ModelProvenance,
     endpoint_sha256: String,
     consecutive_model_rejections: Cell<usize>,
@@ -389,7 +390,7 @@ async fn run(
                 if matches!(&source, CompilerError::StructuredDeadline { .. })
                     || matches!(&source, CompilerError::StructuredInference { source, .. }
                         | CompilerError::SupplementaryResearch { source }
-                        if matches!(source.class(), AiFailureClass::Transient | AiFailureClass::Deadline))
+                        if source.failure().retryable())
                 {
                     tracing::warn!(
                         record_id = ordinal,

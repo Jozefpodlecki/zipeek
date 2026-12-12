@@ -35,10 +35,7 @@ fn host_triple(output: &str) -> io::Result<&str> {
 fn stage_paths(root: &Path, release: bool, triple: &str) -> [(PathBuf, PathBuf); 3] {
     let profile = if release { "release" } else { "debug" };
     let exe = EXE_SUFFIX;
-    let source_dir = root
-        .join("target")
-        .join(triple)
-        .join(profile);
+    let source_dir = root.join("target").join(triple).join(profile);
     let destination_dir = root.join("crates/zipeek-app/binaries");
     SERVERS.map(|server| {
         (

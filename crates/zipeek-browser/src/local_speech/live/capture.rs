@@ -6,13 +6,11 @@ use web_sys::{
     MediaStreamAudioSourceNode, MessagePort,
 };
 
-use crate::object_url::ObjectUrl;
 use crate::microphone::stop_tracks;
+use crate::object_url::ObjectUrl;
 
 const WORKLET: &str = include_str!("../live_capture_processor.js");
 
-// Acquired resources are installed immediately into an owner. If an await is
-// cancelled or a later setup step fails, Drop closes the graph and microphone.
 pub(super) struct CaptureAudioGraph {
     pub(super) stream: MediaStream,
     pub(super) context: AudioContext,
@@ -25,7 +23,6 @@ pub(super) struct CaptureAudioGraph {
 
 impl CaptureAudioGraph {
     pub(super) async fn new(stream: MediaStream) -> Result<Self, JsValue> {
-        // Context creation failure must not leave the microphone running.
         let context = match AudioContext::new() {
             Ok(context) => context,
             Err(error) => {
@@ -48,8 +45,6 @@ impl CaptureAudioGraph {
         options.set_type("text/javascript");
         let blob = Blob::new_with_str_sequence_and_options(&parts, &options)?;
         let module_url = ObjectUrl::from_blob(&blob)?;
-        // Store the URL before awaiting module registration. Cancelling the
-        // future after this point still revokes the URL in Drop.
         graph.module_url = Some(module_url);
         let url = graph.module_url.as_ref().expect("worklet URL assigned");
         JsFuture::from(graph.context.audio_worklet()?.add_module(url.as_str())?).await?;
@@ -98,6 +93,5 @@ impl Drop for CaptureAudioGraph {
             let _ = sink.disconnect();
         }
         self.stop_capture();
-        // ObjectUrl revokes its own URL when dropped.
     }
 }

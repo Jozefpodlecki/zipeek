@@ -1,5 +1,8 @@
-use std::{fmt, str::FromStr};
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
 use serde::{Deserialize, Serialize};
+use std::{fmt, str::FromStr};
 use uuid::Uuid;
 
 use super::SessionStateError;
@@ -55,8 +58,8 @@ impl From<PracticeSessionId> for String {
     }
 }
 
-impl fmt::Display for PracticeSessionId {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for PracticeSessionId {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter.write_str(&self.0)
     }
 }
@@ -68,13 +71,23 @@ pub struct PracticeRoundId {
 }
 
 impl PracticeRoundId {
-    pub fn from_step(session: &PracticeSessionId, step_id: &str) -> Result<Self, SessionStateError> {
-        let (session_id, ordinal) = step_id.rsplit_once(':').ok_or(SessionStateError::InvalidResult)?;
-        let value = ordinal.parse::<u64>().map_err(|_| SessionStateError::InvalidResult)?;
+    pub fn from_step(
+        session: &PracticeSessionId,
+        step_id: &str,
+    ) -> Result<Self, SessionStateError> {
+        let (session_id, ordinal) = step_id
+            .rsplit_once(':')
+            .ok_or(SessionStateError::InvalidResult)?;
+        let value = ordinal
+            .parse::<u64>()
+            .map_err(|_| SessionStateError::InvalidResult)?;
         if session_id != session.as_str() || value.to_string() != ordinal {
             return Err(SessionStateError::InvalidResult);
         }
-        Ok(Self { session: session.clone(), ordinal: value })
+        Ok(Self {
+            session: session.clone(),
+            ordinal: value,
+        })
     }
 
     pub fn event_id(&self) -> String {

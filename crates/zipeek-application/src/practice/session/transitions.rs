@@ -6,13 +6,11 @@ use chrono::Utc;
 
 use zipeek_exercises::definition::supports_resumable_session_host;
 
-use super::{PracticeSession, PracticeStep, ExerciseReadiness, SessionStateError};
+use super::{ExerciseReadiness, PracticeSession, PracticeStep, SessionStateError};
 use crate::practice::{ExerciseConfiguration, resumable_scores_supported};
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 
 impl PracticeSession {
-    /// Prepare the next window before committing progress. A scheduling error
-    /// must never leave a completed step in a still-current slot.
     pub fn skip_current(&mut self) -> Result<(), SessionStateError> {
         let step = self
             .steps
@@ -133,9 +131,6 @@ impl PracticeSession {
         }
     }
 
-    /// Build the future exercise window without modifying the active session.
-    /// This also lets completion preflight its scheduler before committing the
-    /// current answer, avoiding half-applied progress on generation errors.
     fn plan_endless_steps(
         &self,
         next_current: usize,

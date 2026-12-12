@@ -1,4 +1,6 @@
+use mpsc::Sender;
 use std::sync::Arc;
+use zipeek_ai_core::ToolChoice;
 
 use tokio::sync::{OwnedSemaphorePermit, mpsc};
 use zipeek_ai_core::{
@@ -70,14 +72,14 @@ fn generation_request(model: String, input: RealtimeGenerationRequest) -> Genera
         options,
         format,
         tools: vec![],
-        tool_choice: zipeek_ai_core::ToolChoice::Auto,
+        tool_choice: ToolChoice::Auto,
     }
 }
 
 pub(super) fn spawn_generation(
     backend: Arc<dyn GenerationBackend>,
     model: String,
-    sender: mpsc::Sender<WorkerEvent>,
+    sender: Sender<WorkerEvent>,
     request_id: String,
     input: RealtimeGenerationRequest,
     cancellation: GenerationCancellation,

@@ -1,3 +1,4 @@
+use crate::wire::Dictionary as WireDictionary;
 use prost::Message;
 
 use crate::*;
@@ -225,7 +226,7 @@ fn sentence_identity_ledger_prevents_reuse_gaps_and_unknown_wire_values() {
         Err(ValidationError::DuplicateId("sentence", 1))
     ));
     let bytes = encode_dictionary(shared_sentence_fixture()).unwrap();
-    let mut wire = crate::wire::Dictionary::decode(bytes.as_slice()).unwrap();
+    let mut wire = WireDictionary::decode(bytes.as_slice()).unwrap();
     wire.example_sentences[0].source_kind = 99;
     assert!(matches!(
         decode_dictionary(&wire.encode_to_vec()),
@@ -474,7 +475,7 @@ fn canonical_wire_round_trip_preserves_optional_and_repeated_fields() {
 #[test]
 fn missing_required_grammar_id_and_unknown_enum_are_rejected() {
     let bytes = encode_dictionary(fixture()).unwrap();
-    let mut wire = crate::wire::Dictionary::decode(bytes.as_slice()).unwrap();
+    let mut wire = WireDictionary::decode(bytes.as_slice()).unwrap();
     wire.entries[0].senses[0].grammar[0].pattern_id = None;
     assert!(matches!(
         decode_dictionary(&wire.encode_to_vec()),

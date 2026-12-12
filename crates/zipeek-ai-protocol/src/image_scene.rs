@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
@@ -78,7 +79,7 @@ impl Display for SceneValidationError {
 
 impl StdError for SceneValidationError {}
 
-pub fn json_schema() -> serde_json::Value {
+pub fn json_schema() -> Value {
     JsonShape::object([(
         "scene_lines",
         JsonShape::bounded_array(JsonShape::string(), 1, MAX_SCENE_LINES),

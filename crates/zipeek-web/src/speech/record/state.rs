@@ -1,5 +1,6 @@
 use std::rc::Rc;
 use yew::Reducible;
+use zipeek_browser::local_speech::SpeechPlayback;
 use zipeek_core::{Hsk3Level, HskLevel, Word, WordId};
 
 use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
@@ -25,8 +26,33 @@ pub enum TargetMode {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Playback {
     None,
-    Reference,
-    Recording,
+    Reference(Option<SpeechPlayback>),
+    Recording(Option<SpeechPlayback>),
+}
+
+impl Playback {
+    pub fn is_reference(self) -> bool {
+        matches!(self, Self::Reference(_))
+    }
+
+    pub fn is_recording(self) -> bool {
+        matches!(self, Self::Recording(_))
+    }
+
+    pub fn handle(self) -> Option<SpeechPlayback> {
+        match self {
+            Self::Reference(handle) | Self::Recording(handle) => handle,
+            Self::None => None,
+        }
+    }
+
+    fn started(self, handle: SpeechPlayback) -> Self {
+        match self {
+            Self::Reference(None) => Self::Reference(Some(handle)),
+            Self::Recording(None) => Self::Recording(Some(handle)),
+            _ => self,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -106,6 +132,7 @@ pub enum RecordAction {
     VocabularyLoaded(u64, Result<Option<Word>, DbError>),
     NextWord,
     BeginPlayback(Playback),
+    PlaybackStarted(SpeechPlayback),
     EndPlayback(Option<String>),
     BeginRecording,
     Recognizing,
@@ -172,6 +199,9 @@ impl Reducible for RecordState {
                     next.playback = kind;
                     next.error = None;
                 }
+            }
+            RecordAction::PlaybackStarted(handle) => {
+                next.playback = next.playback.started(handle);
             }
             RecordAction::EndPlayback(error) => {
                 next.playback = Playback::None;

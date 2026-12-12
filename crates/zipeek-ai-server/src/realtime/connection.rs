@@ -1,4 +1,11 @@
+use axum::Error as AxumError;
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
+use postcard::Error as PostcardError;
+use std::error::Error as ErrorError;
 use std::{fmt, time::Duration};
+use zipeek_ai_protocol::realtime::RealtimeProtocolError;
 
 use axum::extract::ws::{CloseFrame, Message, WebSocket, close_code};
 use futures_util::{SinkExt, StreamExt};
@@ -8,15 +15,15 @@ const SEND_TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug)]
 pub(super) enum ConnectionError {
-    Transport(axum::Error),
+    Transport(AxumError),
     SendTimeout,
-    Encoding(postcard::Error),
-    InvalidFrame(zipeek_ai_protocol::realtime::RealtimeProtocolError),
+    Encoding(PostcardError),
+    InvalidFrame(RealtimeProtocolError),
     TextFrame,
 }
 
-impl fmt::Display for ConnectionError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for ConnectionError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::Transport(error) => write!(formatter, "WebSocket transport error: {error}"),
             Self::SendTimeout => formatter.write_str("WebSocket send timed out"),
@@ -33,7 +40,7 @@ fn parse_binary(data: &[u8]) -> Result<ClientFrame, ConnectionError> {
     ClientFrame::parse(data).map_err(ConnectionError::InvalidFrame)
 }
 
-impl std::error::Error for ConnectionError {}
+impl ErrorError for ConnectionError {}
 
 pub(super) struct RealtimeConnection(WebSocket);
 

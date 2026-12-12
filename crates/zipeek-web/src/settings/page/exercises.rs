@@ -118,7 +118,6 @@ pub fn exercise_settings() -> Html {
     html! {
         <section class="space-y-5 rounded-2xl border border-line bg-surface p-6" data-settings-exercises="">
             <h2 class={Typography::Subheading.class()}>{"Exercises"}</h2>
-            <p class={Typography::BodyMuted.class()}>{"Choose Hanzi size and character spacing for exercise text. Dictionary text and pinyin visibility are unaffected."}</p>
             <fieldset class="space-y-3"><legend class="font-semibold">{"Hanzi text size"}</legend>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {for ExerciseHanziSize::ALL.into_iter().map(|(value, label)| {

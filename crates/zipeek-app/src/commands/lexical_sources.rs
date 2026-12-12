@@ -1,6 +1,6 @@
-use zipeek_native::lexical_sources::NativeLexicalSources;
 use tauri::{State, command};
 use zipeek_lexical_sources::{BaiduMode, Evidence, IndexManifest, LookupRequest, SourceStatus};
+use zipeek_native::lexical_sources::NativeLexicalSources;
 
 #[command]
 pub async fn lexical_sources_status(

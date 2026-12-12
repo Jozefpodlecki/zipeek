@@ -1,13 +1,18 @@
 use crate::failure::{AiFailure, AiFailureClass};
 use crate::realtime::{MAX_REALTIME_FRAME_BYTES, ServerFrame};
-use std::{error::Error, fmt::{Display, Formatter, Result as FmtResult}};
+use postcard::Error as PostcardError;
+use std::mem;
+use std::{
+    error::Error,
+    fmt::{Display, Formatter, Result as FmtResult},
+};
 
 const MAX_TRANSLATION_BYTES: usize = 64 * 1024;
 
 #[derive(Debug)]
 pub enum RealtimeResponseError {
     FrameTooLarge,
-    Decode(postcard::Error),
+    Decode(PostcardError),
     RequestIdMismatch,
     InvalidSequence,
     AlreadyFinished,
@@ -136,7 +141,7 @@ impl RealtimeResponse {
             ServerFrame::Completed { .. }
                 if self.state == ResponseState::Streaming && !self.text.trim().is_empty() =>
             {
-                Ok(Some(std::mem::take(&mut self.text)))
+                Ok(Some(mem::take(&mut self.text)))
             }
             ServerFrame::Failed { failure, .. } => {
                 Err(RealtimeResponseError::GenerationFailed { failure })

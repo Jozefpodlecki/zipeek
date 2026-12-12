@@ -1,20 +1,32 @@
-use zipeek_pedagogy::learning::{EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind, RecordingSource};
 use super::{PracticeRoundId, PracticeSession, SessionStateError};
+use zipeek_pedagogy::learning::{
+    EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind, RecordingSource,
+};
 
 pub fn encode_evidence(session: &PracticeSession) -> Result<String, SessionStateError> {
     session.validate()?;
     if !session.is_completed() || session.submits_incrementally() {
         return Err(SessionStateError::NotReady);
     }
-    let (completed_at, times) = session.fixed_evidence_times().ok_or(SessionStateError::NotReady)?;
-    let attempts = session.steps.iter().zip(times).map(|(step, time)| {
-        Ok(LearningAttempt {
-            id: EventId(step.id.clone()),
-            exercise_id: step.exercise_id.clone(),
-            occurred_at: time.clone(),
-            outcome: step.outcome.clone().ok_or(SessionStateError::InvalidResult)?,
+    let (completed_at, times) = session
+        .fixed_evidence_times()
+        .ok_or(SessionStateError::NotReady)?;
+    let attempts = session
+        .steps
+        .iter()
+        .zip(times)
+        .map(|(step, time)| {
+            Ok(LearningAttempt {
+                id: EventId(step.id.clone()),
+                exercise_id: step.exercise_id.clone(),
+                occurred_at: time.clone(),
+                outcome: step
+                    .outcome
+                    .clone()
+                    .ok_or(SessionStateError::InvalidResult)?,
+            })
         })
-    }).collect::<Result<Vec<_>, SessionStateError>>()?;
+        .collect::<Result<Vec<_>, SessionStateError>>()?;
     LearningEvent {
         version: EVIDENCE_VERSION,
         id: EventId(session.id.to_string()),
@@ -29,8 +41,14 @@ pub fn encode_evidence(session: &PracticeSession) -> Result<String, SessionState
     .encode()
     .map_err(|_| SessionStateError::InvalidResult)
 }
-pub fn round_event_id(session: &PracticeSession, index: usize) -> Result<String, SessionStateError> {
-    let step = session.steps.get(index).ok_or(SessionStateError::InvalidResult)?;
+pub fn round_event_id(
+    session: &PracticeSession,
+    index: usize,
+) -> Result<String, SessionStateError> {
+    let step = session
+        .steps
+        .get(index)
+        .ok_or(SessionStateError::InvalidResult)?;
     Ok(PracticeRoundId::from_step(&session.id, &step.id)?.event_id())
 }
 
@@ -68,4 +86,3 @@ pub fn encode_round(session: &PracticeSession, index: usize) -> Result<String, S
     .encode()
     .map_err(|error| SessionStateError::EvidenceEncoding(error.to_string()))
 }
-

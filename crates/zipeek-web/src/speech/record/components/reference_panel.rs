@@ -10,7 +10,6 @@ use crate::speech::record::state::Playback;
 use crate::speech::record::state::RecordState;
 use crate::speech::record::state::RecordingStage;
 use crate::speech::record::state::{TargetMode, VocabularyTarget};
-use zipeek_browser::local_speech;
 
 #[derive(Properties, PartialEq)]
 pub struct ReferencePanelProps {
@@ -25,15 +24,20 @@ pub struct ReferencePanelProps {
 #[function_component(ReferencePanel)]
 pub fn reference_panel(props: &ReferencePanelProps) -> Html {
     let state = &props.state;
-    let active = state.playback == Playback::Reference;
-    let progress = use_playback_progress(active && props.status == ReferenceStatus::Ready);
-    let on_seek = Callback::from(|fraction: f64| {
-        local_speech::seek_playback(fraction);
-    });
+    let active = state.playback.is_reference();
+    let playback = if active && props.status == ReferenceStatus::Ready {
+        state.playback.handle()
+    } else {
+        None
+    };
+    let progress = use_playback_progress(playback);
+    let on_seek = playback.map(|handle| Callback::from(move |fraction: f64| {
+        handle.seek(fraction);
+    }));
     let render_text = |text: &str, class: &'static str| {
         let characters: Vec<char> = text.chars().collect();
         let highlighted = if active {
-            (characters.len() as f64 * *progress).ceil() as usize
+            (characters.len() as f64 * progress).ceil() as usize
         } else {
             0
         };
@@ -100,7 +104,7 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
                         <IconButton on_click={props.on_retry.clone()} disabled={active || state.stage != RecordingStage::Idle || state.playback != Playback::None} label="Retry reference waveform" title="Retry reference waveform" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface disabled:opacity-40" icon={IconData::LUCIDE_REFRESH_CW} width="16px" height="16px" />
                     </div>
                 } else {
-                    <Waveform peaks={props.waveform.clone()} label="reference audio" progress={*progress} on_seek={if active {Some(on_seek)} else {None}} on_activate={if props.status == ReferenceStatus::Ready && !active && state.target().is_some() && state.stage == RecordingStage::Idle && state.playback == Playback::None {Some(props.on_play.clone())} else {None}} />
+                    <Waveform peaks={props.waveform.clone()} label="reference audio" progress={progress} {on_seek} on_activate={if props.status == ReferenceStatus::Ready && !active && state.target().is_some() && state.stage == RecordingStage::Idle && state.playback == Playback::None {Some(props.on_play.clone())} else {None}} />
                 }
             </div>
             }

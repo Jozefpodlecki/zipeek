@@ -22,7 +22,10 @@ pub trait RecordingPort {
 
     fn ensure_current(&self) -> Result<(), Self::Error>;
     fn measure_preparation<T>(&self, work: impl FnOnce() -> T) -> T;
-    fn import_study_sets(&self, rows: &[HistoryRow]) -> impl Future<Output = Result<(), Self::Error>>;
+    fn import_study_sets(
+        &self,
+        rows: &[HistoryRow],
+    ) -> impl Future<Output = Result<(), Self::Error>>;
     fn import_learning_events(
         &self,
         rows: Vec<HistoryRow>,
@@ -57,9 +60,8 @@ pub async fn record_scenario<P: RecordingPort>(
     for event in scenario.events() {
         cancellation.ensure_not_cancelled()?;
         completed = event.sequence.index() + 1;
-        let (event_rows, outcome) = port.measure_preparation(|| {
-            prepare_event(seed, event, catalogue)
-        })?;
+        let (event_rows, outcome) =
+            port.measure_preparation(|| prepare_event(seed, event, catalogue))?;
         rows.extend(event_rows);
         pending_summary.observe(outcome);
         if rows.len() >= IMPORT_BATCH_EVENTS || completed == total_events {
@@ -67,7 +69,8 @@ pub async fn record_scenario<P: RecordingPort>(
             port.import_learning_events(
                 replace(&mut rows, Vec::with_capacity(IMPORT_BATCH_EVENTS)),
                 completed,
-            ).await?;
+            )
+            .await?;
             summary = pending_summary;
             port.recorded(summary);
             port.progressed(completed, total_events);

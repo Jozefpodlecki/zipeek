@@ -1,5 +1,6 @@
 use crate::structured_schema::conversation_draft;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use zipeek_exercises::ai_narrative::{
     ConversationPractice, DialogueTurn, MAX_DIALOGUE_TURNS, MIN_DIALOGUE_TURNS,
 };
@@ -44,7 +45,7 @@ impl ConversationPlan {
         })
     }
 
-    pub fn messages(&self, grammar_focus: &str) -> Vec<serde_json::Value> {
+    pub fn messages(&self, grammar_focus: &str) -> Vec<Value> {
         vec![
             serde_json::json!({
                 "role":"system",

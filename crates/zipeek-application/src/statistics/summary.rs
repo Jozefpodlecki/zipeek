@@ -15,4 +15,3 @@ impl LearningSummary {
             && self.recognition.hanzi.total == 0
     }
 }
-

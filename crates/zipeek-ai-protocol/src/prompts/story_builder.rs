@@ -1,5 +1,7 @@
 use crate::structured_schema::story_sentences;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::BTreeSet;
 use zipeek_exercises::ai_narrative::{
     MAX_GENERATED_PASSAGE_SENTENCES, MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES, StoryBuilder,
     StoryGap, is_story_hanzi,
@@ -83,7 +85,7 @@ impl StoryPlan {
         )
     }
 
-    pub fn messages(&self, grammar_focus: &str) -> Vec<serde_json::Value> {
+    pub fn messages(&self, grammar_focus: &str) -> Vec<Value> {
         vec![
             serde_json::json!({
                 "role": "system",
@@ -113,7 +115,7 @@ impl StoryPlan {
         }
         let sentence_pinyin = vec![String::new(); generated.sentences.len()];
         let mut sentences = generated.sentences;
-        let mut used = std::collections::BTreeSet::new();
+        let mut used = BTreeSet::new();
         let mut gaps = Vec::with_capacity(self.gap_count);
         for (preferred, answer) in self.word_bank.iter().take(self.gap_count).enumerate() {
             let usable = |index: usize, sentence: &str| {

@@ -1,3 +1,4 @@
+use queries::AuditEntity;
 pub mod analysis;
 pub mod arrow;
 mod history_query;
@@ -36,7 +37,6 @@ pub fn normalized_rows_decoded(
     evidence: &str,
     event: &LearningEvent,
 ) -> Result<Vec<(queries::AuditEntity, Value)>, RecordingError> {
-    use queries::AuditEntity;
     recording_plan_decoded(id, evidence, event)?
         .into_iter()
         .map(|statement| {

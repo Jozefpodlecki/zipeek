@@ -1,4 +1,9 @@
+use crate::saved_sentence_exercises::prepare_translation;
+use crate::saved_sentence_exercises::{
+    TransformationError, TransformationPreparation, TransformationRequest, parse_transformation,
+};
 use serde_json::{Value, json};
+use zipeek_exercises::translation::TranslationDirection;
 
 use super::*;
 
@@ -109,9 +114,6 @@ fn rejects_missing_fields_and_old_context() {
 
 #[test]
 fn saved_translation_reuses_the_existing_tile_validation() {
-    use crate::saved_sentence_exercises::prepare_translation;
-    use zipeek_exercises::translation::TranslationDirection;
-
     let SentenceAssessment::Accepted(sentence) = parse(&accepted().to_string(), &draft()).unwrap()
     else {
         panic!("expected accepted sentence");
@@ -130,10 +132,6 @@ fn saved_translation_reuses_the_existing_tile_validation() {
 
 #[test]
 fn incompatible_transformation_is_distinct_from_invalid_ai_output() {
-    use crate::saved_sentence_exercises::{
-        TransformationError, TransformationPreparation, TransformationRequest, parse_transformation,
-    };
-
     let SentenceAssessment::Accepted(sentence) = parse(&accepted().to_string(), &draft()).unwrap()
     else {
         panic!("expected accepted sentence");
@@ -158,9 +156,6 @@ fn incompatible_transformation_is_distinct_from_invalid_ai_output() {
 
 #[test]
 fn saved_transformation_copies_the_validated_source_reading() {
-    use crate::saved_sentence_exercises::{
-        TransformationPreparation, TransformationRequest, parse_transformation,
-    };
     let SentenceAssessment::Accepted(sentence) = parse(&accepted().to_string(), &draft()).unwrap()
     else {
         panic!("expected accepted sentence");

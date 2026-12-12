@@ -1,3 +1,6 @@
+use crate::inputs::InputError;
+use io::Error as IoError;
+use serde_json::Error as SerdeJsonError;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -21,7 +24,7 @@ pub enum StrokeSourceError {
     #[error("Invalid Hanzi Writer data: {0}")]
     Invalid(String),
     #[error("Could not read Hanzi Writer notice {path}: {source}")]
-    NoticeRead { path: PathBuf, source: io::Error },
+    NoticeRead { path: PathBuf, source: IoError },
     #[error("Hanzi Writer checksum mismatch: {path}")]
     Checksum { path: String },
     #[error(transparent)]
@@ -32,9 +35,9 @@ pub enum StrokeSourceError {
         source: GitObjectError,
     },
     #[error(transparent)]
-    Input(#[from] crate::inputs::InputError),
+    Input(#[from] InputError),
     #[error(transparent)]
-    Json(#[from] serde_json::Error),
+    Json(#[from] SerdeJsonError),
 }
 
 pub fn prepare_source(manifest: &Path) -> Result<usize, StrokeSourceError> {

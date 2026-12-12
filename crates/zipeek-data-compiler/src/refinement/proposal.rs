@@ -1,3 +1,4 @@
+use serde::de::DeserializeOwned;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -100,7 +101,7 @@ fn next(value: &mut u32) -> Result<u32> {
     Ok(*value)
 }
 
-fn decode<T: serde::de::DeserializeOwned>(value: Value) -> Result<T> {
+fn decode<T: DeserializeOwned>(value: Value) -> Result<T> {
     serde_json::from_value(value).map_err(CompilerError::ProposalDecode)
 }
 
@@ -135,8 +136,7 @@ pub(super) fn materialize_entry(
         }
         sense.insert("id".into(), json!(next(sense_id)?));
     }
-    // This first increment handles new entries only; merge and sense-local form links
-    // require a separate explicit operation rather than trusting model-selected IDs.
+
     if object
         .get("forms")
         .and_then(Value::as_array)

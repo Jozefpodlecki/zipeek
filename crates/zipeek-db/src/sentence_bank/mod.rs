@@ -1,4 +1,3 @@
-//! Personal Sentence Bank persistence contracts, shared by both database runtimes.
 mod model;
 mod plan;
 mod query;

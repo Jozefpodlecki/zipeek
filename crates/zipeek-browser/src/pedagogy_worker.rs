@@ -1,4 +1,10 @@
 use crate::object_url::ObjectUrl;
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
+use oneshot::Sender;
+use std::error::Error as ErrorError;
+use std::mem;
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -35,8 +41,8 @@ pub enum WorkerClientError {
     Remote(WorkerFailure),
 }
 
-impl fmt::Display for WorkerClientError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for WorkerClientError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::Unavailable(message) => write!(formatter, "Worker unavailable: {message}"),
             Self::Closed => formatter.write_str("Worker connection closed"),
@@ -44,19 +50,19 @@ impl fmt::Display for WorkerClientError {
             Self::WorkerFailed => formatter.write_str("Worker execution failed"),
             Self::InvalidResponse => formatter.write_str("Invalid worker response"),
             Self::SendFailed(message) => write!(formatter, "Worker request failed: {message}"),
-            Self::Remote(error) => fmt::Display::fmt(error, formatter),
+            Self::Remote(error) => Display::fmt(error, formatter),
         }
     }
 }
 
-impl std::error::Error for WorkerClientError {}
+impl ErrorError for WorkerClientError {}
 
 type RequestResult = Result<WorkerOutput, WorkerClientError>;
 type ReadyResult = Result<(), WorkerClientError>;
 type Readiness = Shared<LocalBoxFuture<'static, ReadyResult>>;
 
 struct Startup {
-    ready: oneshot::Sender<ReadyResult>,
+    ready: Sender<ReadyResult>,
     _url: ObjectUrl,
 }
 
@@ -69,7 +75,7 @@ enum Lifecycle {
 struct ClientState {
     lifecycle: RefCell<Lifecycle>,
     next_id: Cell<u32>,
-    pending: RefCell<HashMap<RequestId, oneshot::Sender<RequestResult>>>,
+    pending: RefCell<HashMap<RequestId, Sender<RequestResult>>>,
 }
 
 impl ClientState {
@@ -86,7 +92,7 @@ impl ClientState {
             if !matches!(&*lifecycle, Lifecycle::Starting(_)) {
                 return;
             }
-            std::mem::replace(&mut *lifecycle, Lifecycle::Ready)
+            mem::replace(&mut *lifecycle, Lifecycle::Ready)
         };
         if let Lifecycle::Starting(startup) = startup {
             let _ = startup.ready.send(Ok(()));
@@ -99,13 +105,13 @@ impl ClientState {
             if matches!(&*lifecycle, Lifecycle::Closed(_)) {
                 return;
             }
-            std::mem::replace(&mut *lifecycle, Lifecycle::Closed(error.clone()))
+            mem::replace(&mut *lifecycle, Lifecycle::Closed(error.clone()))
         };
         worker.terminate();
         if let Lifecycle::Starting(startup) = previous {
             let _ = startup.ready.send(Err(error.clone()));
         }
-        let pending = std::mem::take(&mut *self.pending.borrow_mut());
+        let pending = mem::take(&mut *self.pending.borrow_mut());
         for sender in pending.into_values() {
             let _ = sender.send(Err(error.clone()));
         }

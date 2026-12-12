@@ -281,11 +281,7 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
     let image = driver.query_single("[data-image-server-url]").await?;
     image.clear().await?;
     image.send_keys(&ctx.image_url).await?;
-    driver
-        .query_single("[data-settings-image-server] [data-action='save']")
-        .await?
-        .click()
-        .await?;
+    driver.execute("document.activeElement.blur();", vec![]).await?;
     let status = driver
         .query_single("[data-settings-image-server] [role='status']")
         .await?
@@ -301,13 +297,15 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
         .await?
         .click()
         .await?;
+    driver.execute("document.querySelector('[data-ai-provider=lmstudio]')?.click();", vec![]).await?;
     let endpoint = driver.query_single("[data-ai-base-url]").await?;
     endpoint.clear().await?;
     endpoint.send_keys(&ctx.ai_url).await?;
+    driver.execute("document.activeElement.blur();", vec![]).await?;
     let model = driver.query_single("[data-ai-model-setting]").await?;
     model.clear().await?;
     model.send_keys("fixture-model").await?;
-    driver.query_single("[data-ai-save]").await?.click().await?;
+    driver.execute("document.activeElement.blur();", vec![]).await?;
     capture_journey_step(ctx, "settings-ai-saved", seed, "standard").await?;
 
     ctx.open_route("/settings").await?;

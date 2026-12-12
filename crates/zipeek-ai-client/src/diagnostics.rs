@@ -1,6 +1,6 @@
-//! Transport diagnostics. Only bounded operational metadata is logged.
+use crate::StreamUpdate;
 use serde::Deserialize;
-use serde_json::Value;
+use std::time::Instant;
 
 #[derive(Debug, Deserialize, Default)]
 pub(super) struct Usage {
@@ -34,42 +34,12 @@ pub(super) fn finish_reason(reason: Option<&str>) -> &'static str {
     }
 }
 
-// Do not log the provider's raw streaming error: it may contain source or prompt text.
-pub(super) fn stream_error_category(error: &Value) -> &'static str {
-    let message = error
-        .as_str()
-        .or_else(|| error["message"].as_str())
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    let code = error["code"]
-        .as_str()
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    if message.contains("empty response") || message.contains("no text") {
-        "empty_response"
-    } else if message.contains("context") || code.contains("context") {
-        "context_limit"
-    } else if message.contains("token limit") || message.contains("output token") {
-        "output_limit"
-    } else if message.contains("required tool") {
-        "required_tool_missing"
-    } else if message.contains("schema") {
-        "schema"
-    } else if message.contains("reasoning") || message.contains("thinking") {
-        "reasoning"
-    } else if message.contains("cancel") {
-        "cancelled"
-    } else {
-        "provider_error"
-    }
-}
-
 pub(super) struct StreamActivity {
     content_bytes: usize,
     reasoning_chars: usize,
     last_reported: usize,
     #[cfg(not(target_arch = "wasm32"))]
-    started: std::time::Instant,
+    started: Instant,
 }
 
 impl Default for StreamActivity {
@@ -79,18 +49,18 @@ impl Default for StreamActivity {
             reasoning_chars: 0,
             last_reported: 0,
             #[cfg(not(target_arch = "wasm32"))]
-            started: std::time::Instant::now(),
+            started: Instant::now(),
         }
     }
 }
 
 impl StreamActivity {
-    pub fn observe(&mut self, update: &crate::StreamUpdate) {
+    pub fn observe(&mut self, update: &StreamUpdate) {
         match update {
-            crate::StreamUpdate::Content(text) => {
+            StreamUpdate::Content(text) => {
                 self.content_bytes = self.content_bytes.saturating_add(text.len());
             }
-            crate::StreamUpdate::Reasoning { received_chars } => {
+            StreamUpdate::Reasoning { received_chars } => {
                 self.reasoning_chars = self.reasoning_chars.max(*received_chars);
             }
         }

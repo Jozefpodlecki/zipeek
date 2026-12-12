@@ -2,8 +2,6 @@ use web_sys::Storage;
 
 use crate::js_interop::JsInteropError;
 
-/// Enumeration is not a transactional snapshot. Callers may compare successive
-/// key inventories or verify values, and must retain their own write lock.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeyInventory {
     keys: Vec<String>,
@@ -16,10 +14,15 @@ impl KeyInventory {
         count_operation: &'static str,
         key_operation: &'static str,
     ) -> Result<Self, JsInteropError> {
-        let count = storage.length().map_err(|error| JsInteropError::new(count_operation, error))?;
+        let count = storage
+            .length()
+            .map_err(|error| JsInteropError::new(count_operation, error))?;
         let mut keys = Vec::with_capacity(count as usize);
         for index in 0..count {
-            if let Some(key) = storage.key(index).map_err(|error| JsInteropError::new(key_operation, error))? {
+            if let Some(key) = storage
+                .key(index)
+                .map_err(|error| JsInteropError::new(key_operation, error))?
+            {
                 keys.push(key);
             }
         }
@@ -45,14 +48,22 @@ pub enum KeyMutationError {
     PartialRollback { operation: String, rollback: String },
 }
 
-/// Apply local key changes with best-effort rollback. This is not an atomic
-/// transaction; the caller owns cross-tab exclusion and higher-level rollback.
-pub fn commit_key_changes(storage: &Storage, changes: &[(&str, Option<String>)]) -> Result<(), KeyMutationError> {
-    let previous = changes.iter().map(|(key, _)| {
-        storage.get_item(key).map(|value| (*key, value)).map_err(|error| KeyMutationError::Read {
-            key: (*key).to_owned(), error: format!("{error:?}"),
+pub fn commit_key_changes(
+    storage: &Storage,
+    changes: &[(&str, Option<String>)],
+) -> Result<(), KeyMutationError> {
+    let previous = changes
+        .iter()
+        .map(|(key, _)| {
+            storage
+                .get_item(key)
+                .map(|value| (*key, value))
+                .map_err(|error| KeyMutationError::Read {
+                    key: (*key).to_owned(),
+                    error: format!("{error:?}"),
+                })
         })
-    }).collect::<Result<Vec<_>, _>>()?;
+        .collect::<Result<Vec<_>, _>>()?;
     for (index, (key, value)) in changes.iter().enumerate() {
         let result = match value {
             Some(value) => storage.set_item(key, value),
@@ -71,7 +82,11 @@ pub fn commit_key_changes(storage: &Storage, changes: &[(&str, Option<String>)])
             }
             return Err(KeyMutationError::PartialRollback {
                 operation: format!("{key}: {error:?}"),
-                rollback: if failures.is_empty() { "succeeded".into() } else { format!("failed for {}", failures.join(", ")) },
+                rollback: if failures.is_empty() {
+                    "succeeded".into()
+                } else {
+                    format!("failed for {}", failures.join(", "))
+                },
             });
         }
     }

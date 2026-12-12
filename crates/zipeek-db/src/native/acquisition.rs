@@ -32,7 +32,10 @@ impl<'a> NativeMaterialAcquisitions<'a> {
         if !operation.requested_sets().is_empty() {
             let mut transaction = DatabaseSession::new(self.0).transaction()?;
             for id in operation.requested_sets() {
-                self.0.execute(operation.mutation_sql(), Parameters::Positional(&[&id.as_str()]))?;
+                self.0.execute(
+                    operation.mutation_sql(),
+                    Parameters::Positional(&[&id.as_str()]),
+                )?;
             }
             if !operation.satisfied_by(&self.read()?) {
                 return Err(AcquisitionStorageError::NotRetained);
@@ -66,14 +69,18 @@ impl<'a> NativeMaterialAcquisitions<'a> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::GeneratorDatabase;
+    use super::super::learning::NativeLearningRepository;
+    use std::error::Error as ErrorError;
+    use std::time::SystemTime;
+
     use super::*;
 
     #[test]
     fn acquisition_is_idempotent_and_does_not_write_learning_evidence()
-    -> Result<(), Box<dyn std::error::Error>> {
-        let database = super::super::GeneratorDatabase::open()?;
-        super::super::learning::NativeLearningRepository::new(database.connection())
-            .initialize()?;
+    -> Result<(), Box<dyn ErrorError>> {
+        let database = GeneratorDatabase::open()?;
+        NativeLearningRepository::new(database.connection()).initialize()?;
         let store = NativeMaterialAcquisitions::new(database.connection());
         assert!(store.execute(AcquisitionOperation::List)?.is_empty());
         let set_id = "shared-material".parse()?;
@@ -101,39 +108,59 @@ mod tests {
     }
 
     #[test]
-    fn merge_acquisitions_is_additive_and_idempotent() -> Result<(), Box<dyn std::error::Error>> {
-        let database = super::super::GeneratorDatabase::open()?;
+    fn merge_acquisitions_is_additive_and_idempotent() -> Result<(), Box<dyn ErrorError>> {
+        let database = GeneratorDatabase::open()?;
         let store = NativeMaterialAcquisitions::new(database.connection());
-        store.execute(AcquisitionOperation::Acquire { set_id: "original".parse()? })?;
-        let operation = AcquisitionOperation::Merge { set_ids: vec!["grammar".parse()?, "pinyin".parse()?] };
+        store.execute(AcquisitionOperation::Acquire {
+            set_id: "original".parse()?,
+        })?;
+        let operation = AcquisitionOperation::Merge {
+            set_ids: vec!["grammar".parse()?, "pinyin".parse()?],
+        };
         let merged = store.execute(operation.clone())?;
         assert_eq!(merged.len(), 3);
         assert_eq!(store.execute(operation)?, merged);
-        assert!(store.execute(AcquisitionOperation::Merge { set_ids: vec!["duplicate".parse()?, "duplicate".parse()?] }).is_err());
+        assert!(
+            store
+                .execute(AcquisitionOperation::Merge {
+                    set_ids: vec!["duplicate".parse()?, "duplicate".parse()?]
+                })
+                .is_err()
+        );
         assert_eq!(store.execute(AcquisitionOperation::List)?, merged);
         Ok(())
     }
 
     #[test]
-    fn removal_only_releases_the_requested_ownership() -> Result<(), Box<dyn std::error::Error>> {
-        let database = super::super::GeneratorDatabase::open()?;
+    fn removal_only_releases_the_requested_ownership() -> Result<(), Box<dyn ErrorError>> {
+        let database = GeneratorDatabase::open()?;
         let store = NativeMaterialAcquisitions::new(database.connection());
-        store.execute(AcquisitionOperation::Merge { set_ids: vec!["keep".parse()?, "remove".parse()?] })?;
-        let remove = AcquisitionOperation::Remove { set_id: "remove".parse()? };
+        store.execute(AcquisitionOperation::Merge {
+            set_ids: vec!["keep".parse()?, "remove".parse()?],
+        })?;
+        let remove = AcquisitionOperation::Remove {
+            set_id: "remove".parse()?,
+        };
         let rows = store.execute(remove.clone())?;
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].set_id.as_str(), "keep");
         assert_eq!(store.execute(remove)?, rows);
         assert_eq!(store.execute(AcquisitionOperation::List)?, rows);
-        assert_eq!(store.execute(AcquisitionOperation::Acquire { set_id: "remove".parse()? })?.len(), 2);
+        assert_eq!(
+            store
+                .execute(AcquisitionOperation::Acquire {
+                    set_id: "remove".parse()?
+                })?
+                .len(),
+            2
+        );
         Ok(())
     }
 
     #[test]
-    fn acquisition_survives_checkpoint_detach_and_reopen() -> Result<(), Box<dyn std::error::Error>>
-    {
-        let database = super::super::GeneratorDatabase::open()?;
-        let nonce = std::time::SystemTime::now()
+    fn acquisition_survives_checkpoint_detach_and_reopen() -> Result<(), Box<dyn ErrorError>> {
+        let database = GeneratorDatabase::open()?;
+        let nonce = SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)?
             .as_nanos();
         let path = std::env::temp_dir().join(format!(

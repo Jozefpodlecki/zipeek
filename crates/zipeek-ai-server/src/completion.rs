@@ -1,3 +1,5 @@
+use mpsc::Sender;
+use mpsc::error::TrySendError;
 use std::{
     convert::Infallible,
     sync::atomic::{AtomicU64, Ordering},
@@ -18,11 +20,15 @@ use axum::{
 use futures_util::stream;
 use serde_json::json;
 use tokio::sync::mpsc;
-use zipeek_ai_core::{GenerationCancellation, GenerationError, GenerationEvent};
+use zipeek_ai_core::{
+    GenerationCancellation, GenerationError, GenerationEvent, GenerationFormat, ToolSupport,
+};
+use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
 use crate::{
     AiServer,
-    request::{CompletionRequest, rejection, validate_request},
+    failure::generation_failure,
+    request::{CompletionRequest, failure_response, rejection, validate_request},
     tool_output::ToolOutput,
 };
 
@@ -44,7 +50,9 @@ fn backend_status(error: &GenerationError) -> StatusCode {
         GenerationError::ModelUnavailable(_) => StatusCode::NOT_FOUND,
         GenerationError::Cancelled => StatusCode::SERVICE_UNAVAILABLE,
         GenerationError::UnsupportedCapability(_) => StatusCode::NOT_IMPLEMENTED,
-        GenerationError::Backend(_) => StatusCode::BAD_GATEWAY,
+        GenerationError::Backend(_)
+        | GenerationError::InvalidResponse(_)
+        | GenerationError::OutputLimit(_) => StatusCode::BAD_GATEWAY,
     }
 }
 
@@ -66,7 +74,7 @@ impl StreamLimit {
 }
 
 struct StreamWriter {
-    sender: mpsc::Sender<Event>,
+    sender: Sender<Event>,
     cancellation: GenerationCancellation,
     bytes: usize,
     completed: bool,
@@ -79,7 +87,7 @@ struct StreamWriter {
 }
 
 impl StreamWriter {
-    fn new(sender: mpsc::Sender<Event>, cancellation: GenerationCancellation) -> Self {
+    fn new(sender: Sender<Event>, cancellation: GenerationCancellation) -> Self {
         Self {
             sender,
             cancellation,
@@ -130,11 +138,11 @@ impl StreamWriter {
                             }
                             match self.sender.try_send(Event::default().data(payload)) {
                                 Ok(()) => {}
-                                Err(mpsc::error::TrySendError::Full(_)) => {
+                                Err(TrySendError::Full(_)) => {
                                     self.stop(StreamLimit::Backpressure);
                                     return;
                                 }
-                                Err(mpsc::error::TrySendError::Closed(_)) => {
+                                Err(TrySendError::Closed(_)) => {
                                     self.cancellation.cancel();
                                     return;
                                 }
@@ -190,8 +198,8 @@ impl StreamWriter {
             .try_send(Event::default().data(payload.to_string()))
         {
             Ok(()) => {}
-            Err(mpsc::error::TrySendError::Full(_)) => self.stop(StreamLimit::Backpressure),
-            Err(mpsc::error::TrySendError::Closed(_)) => self.cancellation.cancel(),
+            Err(TrySendError::Full(_)) => self.stop(StreamLimit::Backpressure),
+            Err(TrySendError::Closed(_)) => self.cancellation.cancel(),
         }
     }
 
@@ -204,23 +212,33 @@ impl StreamWriter {
         if self.sender.is_closed() {
             return;
         }
-        let error = if let Some(message) = self.invalid_sequence {
-            Some(message.to_owned())
+        let failure = if let Some(message) = self.invalid_sequence {
+            Some(AiFailure::new(AiFailureClass::InvalidResponse, message))
         } else if let Some(limit) = self.limit {
-            Some(limit.message().to_owned())
+            let class = match limit {
+                StreamLimit::OutputBytes | StreamLimit::ChunkBytes => AiFailureClass::OutputLimit,
+                StreamLimit::Backpressure => AiFailureClass::InvalidResponse,
+            };
+            Some(AiFailure::new(class, limit.message()))
         } else if let Err(error) = result {
-            Some(error.to_string())
+            Some(generation_failure(&error))
         } else if !self.completed {
-            Some("model finished without a completion marker".to_owned())
+            Some(AiFailure::new(
+                AiFailureClass::InvalidResponse,
+                "model finished without a completion marker",
+            ))
         } else if let Some(error) = self.tools.finish_error() {
-            Some(error.to_owned())
+            Some(AiFailure::new(AiFailureClass::InvalidResponse, error))
         } else if !self.has_content && self.tools.calls.is_empty() {
-            Some("model returned an empty response".to_owned())
+            Some(AiFailure::new(
+                AiFailureClass::EmptyCompletion,
+                "model returned an empty response",
+            ))
         } else {
             None
         };
-        let payload = if let Some(message) = error {
-            json!({"error":{"message":message}})
+        let payload = if let Some(failure) = failure {
+            json!({"error":{"message":failure.detail,"code":failure.class}})
         } else {
             json!({"choices":[{"index":0,"delta":{},"finish_reason":self.tools.finish_reason()}]})
         };
@@ -240,7 +258,7 @@ struct BufferedCompletion {
     reasoning_chars: usize,
     tools: ToolOutput,
     complete: bool,
-    failure: Option<&'static str>,
+    failure: Option<AiFailure>,
     cancellation: GenerationCancellation,
 }
 
@@ -263,61 +281,91 @@ impl BufferedCompletion {
         match event {
             GenerationEvent::ToolCalls(calls) => {
                 if self.complete {
-                    self.fail("model emitted calls after completion");
+                    self.fail(
+                        AiFailureClass::InvalidResponse,
+                        "model emitted calls after completion",
+                    );
                 } else if let Err(error) = self.tools.accept(calls) {
-                    self.fail(error);
+                    self.fail(AiFailureClass::InvalidResponse, error);
                 } else if self.output.len() + self.tools.bytes > MAX_OUTPUT_BYTES {
-                    self.fail("model output exceeded the response limit");
+                    self.fail(
+                        AiFailureClass::OutputLimit,
+                        "model output exceeded the response limit",
+                    );
                 }
             }
             GenerationEvent::Reasoning(_) if self.complete => {
-                self.fail("model emitted reasoning after completion");
+                self.fail(
+                    AiFailureClass::InvalidResponse,
+                    "model emitted reasoning after completion",
+                );
             }
             GenerationEvent::Reasoning(text) => {
                 self.reasoning_chars = self.reasoning_chars.saturating_add(text.chars().count());
             }
             GenerationEvent::Content(_) if self.complete => {
-                self.fail("model emitted content after completion");
+                self.fail(
+                    AiFailureClass::InvalidResponse,
+                    "model emitted content after completion",
+                );
             }
             GenerationEvent::Content(chunk) => {
                 if chunk.len()
                     > MAX_OUTPUT_BYTES.saturating_sub(self.output.len() + self.tools.bytes)
                 {
-                    self.fail("model output exceeded the response limit");
+                    self.fail(
+                        AiFailureClass::OutputLimit,
+                        "model output exceeded the response limit",
+                    );
                 } else {
                     self.output.push_str(&chunk);
                 }
             }
             GenerationEvent::Complete if self.complete => {
-                self.fail("model emitted multiple completion markers");
+                self.fail(
+                    AiFailureClass::InvalidResponse,
+                    "model emitted multiple completion markers",
+                );
             }
             GenerationEvent::Complete => self.complete = true,
         }
     }
 
-    fn fail(&mut self, message: &'static str) {
-        self.failure = Some(message);
+    fn fail(&mut self, class: AiFailureClass, message: &'static str) {
+        self.failure = Some(AiFailure::new(class, message));
         self.cancellation.cancel();
     }
 
     fn into_response(self, result: Result<(), GenerationError>) -> Response {
-        if let Some(message) = self.failure {
-            return rejection(StatusCode::BAD_GATEWAY, message);
+        if let Some(failure) = self.failure {
+            return failure_response(StatusCode::BAD_GATEWAY, failure);
         }
         if let Err(error) = result {
-            return rejection(backend_status(&error), error.to_string());
+            return failure_response(backend_status(&error), generation_failure(&error));
         }
         if !self.complete {
-            return rejection(
+            return failure_response(
                 StatusCode::BAD_GATEWAY,
-                "model finished without a completion marker",
+                AiFailure::new(
+                    AiFailureClass::InvalidResponse,
+                    "model finished without a completion marker",
+                ),
             );
         }
         if let Some(error) = self.tools.finish_error() {
-            return rejection(StatusCode::BAD_GATEWAY, error);
+            return failure_response(
+                StatusCode::BAD_GATEWAY,
+                AiFailure::new(AiFailureClass::InvalidResponse, error),
+            );
         }
         if self.output.trim().is_empty() && self.tools.calls.is_empty() {
-            return rejection(StatusCode::BAD_GATEWAY, "model returned an empty response");
+            return failure_response(
+                StatusCode::BAD_GATEWAY,
+                AiFailure::new(
+                    AiFailureClass::EmptyCompletion,
+                    "model returned an empty response",
+                ),
+            );
         }
         let mut message = json!({"role":"assistant", "content": if self.output.is_empty() {None} else {Some(&self.output)}});
         if !self.tools.calls.is_empty() {
@@ -342,24 +390,12 @@ pub(super) async fn completions(
     let (request, streaming) = match validate_request(raw, &state.model) {
         Ok(request) => request,
         Err(error) => {
-            let category = if error.contains("response_format") {
-                "schema_validation"
-            } else if error.contains("unsupported structured output") {
-                "unsupported_schema"
-            } else if error.contains("model unavailable") {
-                "model_mismatch"
-            } else if error.contains("context budget") {
-                "context_limit"
-            } else {
-                "invalid_request"
-            };
-            tracing::warn!(event = "rejected", category, "Completion request rejected");
-            let status = if error.starts_with("unsupported capability:") {
-                StatusCode::NOT_IMPLEMENTED
-            } else {
-                StatusCode::BAD_REQUEST
-            };
-            return rejection(status, error);
+            tracing::warn!(
+                event = "rejected",
+                category = error.category(),
+                "Completion request rejected"
+            );
+            return rejection(error.status(), error.detail());
         }
     };
     let has_tool_history = request
@@ -367,7 +403,7 @@ pub(super) async fn completions(
         .iter()
         .any(|message| !message.tool_calls.is_empty() || message.tool_call_id.is_some());
     if (!request.tools.is_empty() || has_tool_history)
-        && state.backend.tool_support() == zipeek_ai_core::ToolSupport::Unsupported
+        && state.backend.tool_support() == ToolSupport::Unsupported
     {
         return rejection(
             StatusCode::NOT_IMPLEMENTED,
@@ -377,13 +413,18 @@ pub(super) async fn completions(
     let request_id = COMPLETION_SEQUENCE.fetch_add(1, Ordering::Relaxed);
     let started = Instant::now();
     let format = match &request.format {
-        zipeek_ai_core::GenerationFormat::JsonSchema { name, .. } => format!("json_schema:{name}"),
+        GenerationFormat::JsonSchema { name, .. } => format!("json_schema:{name}"),
         format => format!("{format:?}"),
     };
     let budget = request.options.max_output_tokens;
+    let prompt_bytes = request
+        .messages
+        .iter()
+        .map(|message| message.content.len())
+        .sum::<usize>();
     let mode = if streaming { "sse" } else { "buffered" };
     tracing::info!(request_id, event = "start", mode, format = %format, output_budget = budget,
-        messages = request.messages.len(), tools = request.tools.len(),
+        messages = request.messages.len(), prompt_bytes, tools = request.tools.len(),
         reasoning = ?request.options.reasoning, "Completion started");
     let permit = match state.slots.clone().try_acquire_owned() {
         Ok(permit) => permit,
@@ -402,9 +443,15 @@ pub(super) async fn completions(
         let _cancel_on_drop = CancelOnDrop(cancellation.clone());
         let mut completion = BufferedCompletion::new(cancellation.clone());
         completion.tools = ToolOutput::new(&request);
+        let mut first_output_ms = None;
         let result = state
             .backend
-            .generate(request, cancellation, &mut |event| completion.push(event))
+            .generate(request, cancellation, &mut |event| {
+                if first_output_ms.is_none() && !matches!(&event, GenerationEvent::Complete) {
+                    first_output_ms = Some(started.elapsed().as_millis() as u64);
+                }
+                completion.push(event);
+            })
             .await;
         let status = if result.is_err() {
             "backend_error"
@@ -420,6 +467,7 @@ pub(super) async fn completions(
         tracing::info!(request_id, event = "finish", status,
             finish_reason = %completion.tools.finish_reason(), content_bytes = completion.output.len(),
             reasoning_chars = completion.reasoning_chars, tool_calls = completion.tools.calls.len(),
+            first_output_ms = ?first_output_ms, failure_class = ?result.as_ref().err().map(|error| generation_failure(error).class),
             duration_ms = started.elapsed().as_millis() as u64, "Completion finished");
         drop(permit);
         return completion.into_response(result);
@@ -432,9 +480,13 @@ pub(super) async fn completions(
         let _permit = permit;
         let mut writer = StreamWriter::new(sender, worker_cancellation.clone());
         writer.tools = ToolOutput::new(&request);
+        let mut first_output_ms = None;
         let result = state
             .backend
             .generate(request, worker_cancellation, &mut |event| {
+                if first_output_ms.is_none() && !matches!(&event, GenerationEvent::Complete) {
+                    first_output_ms = Some(started.elapsed().as_millis() as u64);
+                }
                 writer.push(event)
             })
             .await;
@@ -454,7 +506,9 @@ pub(super) async fn completions(
         tracing::info!(request_id, event = "finish", status,
             finish_reason = %writer.tools.finish_reason(), content_bytes = writer.content_bytes,
             reasoning_chars = writer.reasoning_chars, tool_calls = writer.tools.calls.len(),
-            wire_bytes = writer.bytes, duration_ms = started.elapsed().as_millis() as u64,
+            wire_bytes = writer.bytes, first_output_ms = ?first_output_ms,
+            failure_class = ?result.as_ref().err().map(|error| generation_failure(error).class),
+            duration_ms = started.elapsed().as_millis() as u64,
             "Completion finished");
         writer.finish(result).await;
     });
@@ -494,6 +548,7 @@ mod tests {
                 output.contains("model returned an empty response"),
                 "{output}"
             );
+            assert!(output.contains("empty_completion"), "{output}");
         }
     }
 

@@ -1,3 +1,4 @@
+use mpsc::Receiver;
 use std::{
     sync::{
         Mutex,
@@ -7,6 +8,8 @@ use std::{
     thread,
     time::Duration,
 };
+use zipeek_native::downloads::NativeDownloads;
+use zipeek_native::refinement::NativeRefinement;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
@@ -18,7 +21,7 @@ const SHUTDOWN_EVENT: &str = "zipeek-shutdown";
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
 
 fn wait_for_cleanup(
-    receiver: mpsc::Receiver<Result<(), ServiceError>>,
+    receiver: Receiver<Result<(), ServiceError>>,
     timeout: Duration,
 ) -> Result<(), String> {
     receiver
@@ -99,12 +102,10 @@ fn request(app: &AppHandle) {
         return;
     }
     let services = app.state::<NativeServices>().inner().clone();
-    app.state::<zipeek_native::downloads::NativeDownloads>()
-        .cancel_all();
+    app.state::<NativeDownloads>().cancel_all();
     let multiplayer = app.state::<NativeMultiplayer>().inner().clone();
     #[cfg(debug_assertions)]
-    app.state::<zipeek_native::refinement::NativeRefinement>()
-        .begin_shutdown();
+    app.state::<NativeRefinement>().begin_shutdown();
     services.begin_shutdown();
     if let Err(error) = app.emit(SHUTDOWN_EVENT, ShutdownPhase::Closing) {
         eprintln!("Unable to show shutdown screen: {error}");
@@ -113,10 +114,7 @@ fn request(app: &AppHandle) {
     thread::spawn(move || {
         let (sender, receiver) = mpsc::sync_channel(1);
         #[cfg(debug_assertions)]
-        let refinement = app
-            .state::<zipeek_native::refinement::NativeRefinement>()
-            .inner()
-            .clone();
+        let refinement = app.state::<NativeRefinement>().inner().clone();
         thread::spawn(move || {
             if let Err(error) = tauri::async_runtime::block_on(multiplayer.close_room()) {
                 eprintln!("Multiplayer shutdown failed: {error}");

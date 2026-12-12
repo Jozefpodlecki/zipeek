@@ -10,8 +10,6 @@ use crate::sentence_bank::{
     Statement,
 };
 
-/// User-owned content is not governed by the history-recording preference. The shared
-/// personal-storage lock still serializes writes, snapshot export and maintenance.
 #[derive(Clone)]
 pub struct PersonalSentenceBank {
     database: PersonalDatabase,

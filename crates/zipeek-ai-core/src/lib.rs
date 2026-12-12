@@ -2,6 +2,9 @@
 #![allow(unused)]
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
 
 mod tools;
 pub use tools::*;
@@ -122,17 +125,21 @@ pub enum GenerationError {
     ModelUnavailable(String),
     Cancelled,
     Backend(String),
+    InvalidResponse(String),
+    OutputLimit(String),
     UnsupportedCapability(String),
 }
 
-impl fmt::Display for GenerationError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for GenerationError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::InvalidRequest(reason) => write!(f, "invalid generation request: {reason}"),
             Self::ModelUnavailable(model) => write!(f, "model unavailable: {model}"),
             Self::Cancelled => f.write_str("generation cancelled"),
             Self::UnsupportedCapability(reason) => write!(f, "unsupported capability: {reason}"),
             Self::Backend(reason) => write!(f, "generation backend failed: {reason}"),
+            Self::InvalidResponse(reason) => write!(f, "invalid model response: {reason}"),
+            Self::OutputLimit(reason) => write!(f, "model output limit: {reason}"),
         }
     }
 }
@@ -170,6 +177,8 @@ pub trait GenerationBackend: Send + Sync {
 
 #[cfg(test)]
 mod tests {
+    use std::task::{Context, Poll, Waker};
+
     use super::*;
 
     fn request() -> GenerationRequest {
@@ -273,7 +282,7 @@ mod tests {
         {
             let mut callback = |event| events.push(event);
             let mut future = FakeBackend.generate(request(), cancellation, &mut callback);
-            use std::task::{Context, Poll, Waker};
+
             let mut cx = Context::from_waker(Waker::noop());
             assert_eq!(
                 future.as_mut().poll(&mut cx),
@@ -290,7 +299,7 @@ mod tests {
             let mut callback = |event| events.push(event);
             let mut future =
                 FakeBackend.generate(request(), GenerationCancellation::default(), &mut callback);
-            use std::task::{Context, Poll, Waker};
+
             let mut cx = Context::from_waker(Waker::noop());
             assert_eq!(future.as_mut().poll(&mut cx), Poll::Ready(Ok(())));
         }

@@ -1,6 +1,7 @@
+use crate::error::Result as ErrorResult;
 use std::{fs, path::Path};
 
-pub fn web_frontend(root: &Path) -> crate::error::Result<()> {
+pub fn web_frontend(root: &Path) -> ErrorResult<()> {
     let web = root.join(crate::cli::WEB_ROOT);
     let source = fs::read_to_string(web.join("index.html"))?;
     let asset = crate::database::installed_web_asset(root)?;

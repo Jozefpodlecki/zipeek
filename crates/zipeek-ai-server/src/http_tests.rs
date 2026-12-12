@@ -1,6 +1,12 @@
+use serde_json::Value;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
+use tokio::net::TcpStream;
+use zipeek_ai_core::ToolCall;
+use zipeek_ai_core::ToolSupport;
 use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::realtime::ServerFrame;
+use zipeek_ai_protocol::realtime::{ClientFrame, RealtimeGenerationRequest};
 
 use super::RunningAiServer;
 use std::time::Duration;
@@ -87,6 +93,54 @@ impl GenerationBackend for EmptyCompletionBackend {
     }
 }
 
+struct InvalidResponseBackend;
+
+impl GenerationBackend for InvalidResponseBackend {
+    fn generate<'a>(
+        &'a self,
+        _request: GenerationRequest,
+        _cancellation: GenerationCancellation,
+        _on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
+    ) -> GenerationFuture<'a> {
+        Box::pin(async move {
+            Err(GenerationError::InvalidResponse(
+                "schema story_sentences: $.sentences[0]".into(),
+            ))
+        })
+    }
+}
+
+#[tokio::test]
+async fn invalid_response_retains_class_in_buffered_and_streaming_transport() {
+    for streaming in [false, true] {
+        let body = serde_json::json!({
+            "model": "fixture", "messages": [{"role":"user", "content":"你好"}],
+            "stream": streaming
+        })
+        .to_string();
+        let response = send_with_backend(
+            "POST",
+            "/v1/chat/completions",
+            &body,
+            None,
+            Arc::new(InvalidResponseBackend),
+        )
+        .await;
+        let status = if streaming {
+            "HTTP/1.1 200"
+        } else {
+            "HTTP/1.1 502"
+        };
+        assert!(response.starts_with(status), "{response}");
+        assert!(
+            response.contains("\"code\":\"invalid_response\""),
+            "{response}"
+        );
+        assert!(response.contains("schema story_sentences"), "{response}");
+        assert!(!response.contains("\"finish_reason\""), "{response}");
+    }
+}
+
 struct MissingCompletionBackend;
 
 impl GenerationBackend for MissingCompletionBackend {
@@ -145,7 +199,7 @@ async fn send_with_backend(
     let task = tokio::spawn(async move {
         axum::serve(listener, server.router()).await.unwrap();
     });
-    let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
+    let mut stream = TcpStream::connect(address).await.unwrap();
     let origin_header = origin
         .map(|value| format!("Origin: {value}\r\n"))
         .unwrap_or_default();
@@ -298,13 +352,13 @@ async fn scene_json_completion_preserves_a_valid_model_json_object() {
     .await;
     assert!(response.starts_with("HTTP/1.1 200"), "{response}");
     let (_, body) = response.split_once("\r\n\r\n").unwrap();
-    let envelope: serde_json::Value = serde_json::from_str(body).unwrap();
+    let envelope: Value = serde_json::from_str(body).unwrap();
     assert_eq!(envelope["object"], "chat.completion");
     assert_eq!(envelope["choices"][0]["finish_reason"], "stop");
     let content = envelope["choices"][0]["message"]["content"]
         .as_str()
         .unwrap();
-    let scene: serde_json::Value = serde_json::from_str(content).unwrap();
+    let scene: Value = serde_json::from_str(content).unwrap();
     assert_eq!(scene["sentence"], "A cat watches a dog by a tree.");
     assert_eq!(scene.as_object().unwrap().len(), 1);
 }
@@ -337,7 +391,7 @@ async fn scene_sse_stream_assembles_fragmented_json_without_changing_content() {
             done = true;
             continue;
         }
-        let event: serde_json::Value = serde_json::from_str(data).unwrap();
+        let event: Value = serde_json::from_str(data).unwrap();
         if let Some(delta) = event["choices"][0]["delta"]["content"].as_str() {
             assembled.push_str(delta);
         }
@@ -347,7 +401,7 @@ async fn scene_sse_stream_assembles_fragmented_json_without_changing_content() {
     }
     assert!(done && finished, "missing final SSE markers: {response}");
     assert_eq!(assembled, chunks.concat());
-    let scene: serde_json::Value = serde_json::from_str(&assembled).unwrap();
+    let scene: Value = serde_json::from_str(&assembled).unwrap();
     assert_eq!(scene["sentence"], "A cat watches a dog by a tree.");
 }
 
@@ -364,7 +418,7 @@ async fn malformed_scene_is_transported_as_text_not_silently_made_valid() {
     .await;
     assert!(response.starts_with("HTTP/1.1 200"), "{response}");
     let (_, body) = response.split_once("\r\n\r\n").unwrap();
-    let envelope: serde_json::Value = serde_json::from_str(body).unwrap();
+    let envelope: Value = serde_json::from_str(body).unwrap();
     let content = envelope["choices"][0]["message"]["content"]
         .as_str()
         .unwrap();
@@ -372,22 +426,20 @@ async fn malformed_scene_is_transported_as_text_not_silently_made_valid() {
     assert!(serde_json::from_str::<serde_json::Value>(content).is_err());
 }
 
-async fn websocket_client(origin: &str) -> (tokio::net::TcpStream, String, RunningAiServer) {
+async fn websocket_client(origin: &str) -> (TcpStream, String, RunningAiServer) {
     websocket_client_with_backend(origin, Arc::new(FixtureBackend)).await
 }
 
 async fn websocket_client_with_backend(
     origin: &str,
     backend: Arc<dyn GenerationBackend>,
-) -> (tokio::net::TcpStream, String, RunningAiServer) {
+) -> (TcpStream, String, RunningAiServer) {
     let server = AiServer::new(backend, "fixture", 1)
         .unwrap()
         .run("127.0.0.1:0".parse().unwrap())
         .await
         .unwrap();
-    let mut connection = tokio::net::TcpStream::connect(server.address())
-        .await
-        .unwrap();
+    let mut connection = TcpStream::connect(server.address()).await.unwrap();
     let request = format!(
         "GET /v1/realtime HTTP/1.1\r\nHost: localhost\r\nOrigin: {origin}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
     );
@@ -409,9 +461,8 @@ async fn websocket_client_with_backend(
     (connection, status, server)
 }
 
-async fn send_ws_fixture(connection: &mut tokio::net::TcpStream, text: &str) {
-    use zipeek_ai_protocol::realtime::{ClientFrame, RealtimeGenerationRequest};
-    let json: serde_json::Value = serde_json::from_str(text).unwrap();
+async fn send_ws_fixture(connection: &mut TcpStream, text: &str) {
+    let json: Value = serde_json::from_str(text).unwrap();
     let request_id = json["request_id"].as_str().unwrap().to_owned();
     let input = match json["type"].as_str().unwrap() {
         "start" => ClientFrame::Start {
@@ -441,7 +492,7 @@ async fn send_ws_fixture(connection: &mut tokio::net::TcpStream, text: &str) {
     connection.write_all(&frame).await.unwrap();
 }
 
-async fn recv_ws_binary(connection: &mut tokio::net::TcpStream) -> Vec<u8> {
+async fn recv_ws_binary(connection: &mut TcpStream) -> Vec<u8> {
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let mut header = [0u8; 2];
@@ -470,7 +521,6 @@ async fn recv_ws_binary(connection: &mut tokio::net::TcpStream) -> Vec<u8> {
 
 #[tokio::test]
 async fn websocket_upgrades_and_delivers_typed_completion() {
-    use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) = websocket_client("http://localhost:1420").await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
     send_ws_fixture(&mut stream, r#"{"type":"ping","request_id":"check"}"#).await;
@@ -531,7 +581,6 @@ impl GenerationBackend for ReasoningBackend {
 
 #[tokio::test]
 async fn websocket_separates_reasoning_from_answer() {
-    use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) =
         websocket_client_with_backend("http://localhost:1420", Arc::new(ReasoningBackend)).await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
@@ -574,7 +623,7 @@ async fn http_completion_excludes_reasoning() {
     .await;
     assert!(response.starts_with("HTTP/1.1 200"), "{response}");
     let (_, body) = response.split_once("\r\n\r\n").unwrap();
-    let response: serde_json::Value = serde_json::from_str(body).unwrap();
+    let response: Value = serde_json::from_str(body).unwrap();
     assert_eq!(response["choices"][0]["message"]["content"], "你好");
 }
 
@@ -607,7 +656,6 @@ impl GenerationBackend for WaitForCancellationBackend {
 
 #[tokio::test]
 async fn websocket_cancellation_terminates_active_generation() {
-    use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) = websocket_client_with_backend(
         "http://localhost:1420",
         Arc::new(WaitForCancellationBackend),
@@ -651,8 +699,6 @@ async fn websocket_cancellation_terminates_active_generation() {
 
 #[tokio::test]
 async fn websocket_rejects_empty_successful_generation() {
-    use zipeek_ai_protocol::realtime::ServerFrame;
-
     let (mut stream, status, _server) =
         websocket_client_with_backend("http://localhost:1420", Arc::new(EmptyCompletionBackend))
             .await;
@@ -712,7 +758,6 @@ impl GenerationBackend for DeltaThenWaitBackend {
 
 #[tokio::test]
 async fn websocket_cancellation_discards_pending_deltas_and_terminates() {
-    use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) =
         websocket_client_with_backend("http://localhost:1420", Arc::new(DeltaThenWaitBackend))
             .await;
@@ -769,7 +814,6 @@ async fn sse_empty_generation_emits_error_instead_of_stop() {
 
 #[tokio::test]
 async fn websocket_can_start_another_request_after_cancellation() {
-    use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) = websocket_client_with_backend(
         "http://localhost:1420",
         Arc::new(WaitForCancellationBackend),
@@ -834,7 +878,6 @@ impl GenerationBackend for OverflowBackend {
 
 #[tokio::test]
 async fn websocket_backpressure_is_failure_not_user_cancellation() {
-    use zipeek_ai_protocol::realtime::ServerFrame;
     let (mut stream, status, _server) =
         websocket_client_with_backend("http://localhost:1420", Arc::new(OverflowBackend)).await;
     assert!(status.starts_with("HTTP/1.1 101"), "{status}");
@@ -896,8 +939,6 @@ impl GenerationBackend for CancellationObservedBackend {
 
 #[tokio::test]
 async fn websocket_disconnect_cancels_generation_worker() {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use zipeek_ai_protocol::realtime::ServerFrame;
     let cancelled = Arc::new(AtomicBool::new(false));
     let (mut stream, status, _server) = websocket_client_with_backend(
         "http://localhost:1420",
@@ -927,12 +968,12 @@ async fn websocket_disconnect_cancels_generation_worker() {
 }
 
 struct ToolBackend {
-    calls: Vec<zipeek_ai_core::ToolCall>,
+    calls: Vec<ToolCall>,
 }
 
 impl GenerationBackend for ToolBackend {
-    fn tool_support(&self) -> zipeek_ai_core::ToolSupport {
-        zipeek_ai_core::ToolSupport::Supported
+    fn tool_support(&self) -> ToolSupport {
+        ToolSupport::Supported
     }
 
     fn generate<'a>(
@@ -967,15 +1008,15 @@ impl GenerationBackend for ToolBackend {
     }
 }
 
-fn lookup_call() -> zipeek_ai_core::ToolCall {
-    zipeek_ai_core::ToolCall {
+fn lookup_call() -> ToolCall {
+    ToolCall {
         id: "call_fixture".into(),
         name: "lookup".into(),
         arguments: r#"{"text":"你好"}"#.into(),
     }
 }
 
-fn tool_request(stream: bool) -> serde_json::Value {
+fn tool_request(stream: bool) -> Value {
     serde_json::json!({"model":"fixture","stream":stream,"messages":[{"role":"user","content":"Read an entry"}],"tools":[{"type":"function","function":{"name":"lookup","description":"Read an entry","parameters":{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}}}],"tool_choice":"required"})
 }
 
@@ -1142,7 +1183,7 @@ async fn tool_sse_preserves_multibyte_argument_fragments() {
         if line == "[DONE]" {
             continue;
         }
-        let event: serde_json::Value = serde_json::from_str(line).unwrap();
+        let event: Value = serde_json::from_str(line).unwrap();
         assert!(event.get("error").is_none(), "{event}");
         if let Some(calls) = event["choices"][0]["delta"]["tool_calls"].as_array() {
             for call in calls {

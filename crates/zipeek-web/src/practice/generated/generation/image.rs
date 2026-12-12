@@ -37,13 +37,23 @@ pub async fn generate(
         )
         .into(),
     );
+    let preparation = format!(
+        "Sampled words: {}; visual candidates: {}; required choices: {}; depicted subjects: {}",
+        words.len(), candidates.len(), options.choice_count(), options.correct_count,
+    );
+    trace.describe_preparation(&preparation);
     let mut generated = None;
     let mut last_error = None;
     for attempt in 0..u64::from(policy.max_attempts()) {
         let attempt_seed = seed.wrapping_add(attempt.wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let question =
             prepare_image_question(&candidates, ImageQuestionMode::Grid(options), attempt_seed)
-                .map_err(|error| error.to_string())?;
+                .map_err(|error| format!("{error} ({} visual candidates from {} sampled words; {} choices required)", candidates.len(), words.len(), options.choice_count()))?;
+        let vocabulary = question.options.iter().map(|word| {
+            let role = if question.correct_ids.contains(&word.id) { "subject" } else { "distractor" };
+            format!("{} ({}, {role})", word.hanzi, word.english)
+        }).collect::<Vec<_>>().join(", ");
+        trace.describe_preparation(&format!("{preparation}\nVocabulary: {vocabulary}"));
         let messages = image_scene_messages(&question);
         trace.requesting();
         let scene_raw = ai

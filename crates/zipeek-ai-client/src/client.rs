@@ -1,5 +1,13 @@
+use crate::diagnostics::StreamActivity;
+use reqwest::Client;
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(target_arch = "wasm32"))]
+use reqwest::redirect::Policy;
+use serde_json::Value;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
+#[cfg(not(target_arch = "wasm32"))]
+use zipeek_ai_protocol::failure::HTTP_COMPLETION_DEADLINE;
 
 use futures_util::StreamExt;
 
@@ -20,7 +28,6 @@ use crate::{
     ToolTurnOutcome, ToolTurnRequest,
 };
 
-/// Optional provider-specific reasoning control is omitted unless explicitly requested.
 #[derive(Clone, Copy, Debug)]
 pub struct CompletionOptions {
     pub streaming: bool,
@@ -45,7 +52,7 @@ pub struct AiClient(ClientConfig);
 struct ClientConfig {
     endpoint: String,
     model: String,
-    http: reqwest::Client,
+    http: Client,
 }
 
 impl AiClient {
@@ -86,12 +93,12 @@ impl AiClient {
         chat_url(endpoint, "")?;
 
         #[cfg(not(target_arch = "wasm32"))]
-        let builder = reqwest::Client::builder()
-            .timeout(Duration::from_secs(300))
-            .redirect(reqwest::redirect::Policy::none());
+        let builder = Client::builder()
+            .timeout(HTTP_COMPLETION_DEADLINE)
+            .redirect(Policy::none());
 
         #[cfg(target_arch = "wasm32")]
-        let builder = reqwest::Client::builder();
+        let builder = Client::builder();
 
         let http = builder.build().map_err(|_| {
             AiClientError::Message("Could not initialize AI HTTP client".to_owned())
@@ -196,7 +203,7 @@ impl AiClient {
         F: FnMut(StreamUpdate),
         M: Serialize,
     {
-        let mut activity = crate::diagnostics::StreamActivity::default();
+        let mut activity = StreamActivity::default();
         let mut on_update = |update| {
             activity.observe(&update);
             on_update(update);
@@ -410,11 +417,11 @@ pub async fn discover_models(endpoint: &str, api_key: &str) -> Result<Vec<String
         .to_owned();
     url.set_path(&format!("{prefix}models"));
     #[cfg(not(target_arch = "wasm32"))]
-    let builder = reqwest::Client::builder()
+    let builder = Client::builder()
         .timeout(Duration::from_secs(15))
-        .redirect(reqwest::redirect::Policy::none());
+        .redirect(Policy::none());
     #[cfg(target_arch = "wasm32")]
-    let builder = reqwest::Client::builder();
+    let builder = Client::builder();
     let client = builder.build().map_err(request_error)?;
     let mut request = client.get(url.clone());
     if !api_key.is_empty() {
@@ -438,20 +445,20 @@ pub async fn discover_models(endpoint: &str, api_key: &str) -> Result<Vec<String
             "Model inventory is too large".into(),
         ));
     }
-    let payload: serde_json::Value = serde_json::from_slice(&bytes)
+    let payload: Value = serde_json::from_slice(&bytes)
         .map_err(|_| AiClientError::Message("Invalid model inventory JSON".into()))?;
     models_from_payload(&payload)
 }
 
-fn models_from_payload(payload: &serde_json::Value) -> Result<Vec<String>, AiClientError> {
+fn models_from_payload(payload: &Value) -> Result<Vec<String>, AiClientError> {
     let list = payload
         .get("data")
-        .and_then(serde_json::Value::as_array)
+        .and_then(Value::as_array)
         .ok_or_else(|| AiClientError::Message("Model inventory lacks a data array".into()))?;
     let models: Vec<String> = list
         .iter()
         .take(100)
-        .filter_map(|item| item.get("id").and_then(serde_json::Value::as_str))
+        .filter_map(|item| item.get("id").and_then(Value::as_str))
         .filter(|id| !id.trim().is_empty() && id.len() <= 256)
         .map(str::to_owned)
         .collect();

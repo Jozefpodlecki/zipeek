@@ -1,3 +1,4 @@
+use fmt::Result as FmtResult;
 use serde::{Deserialize, Serialize};
 use std::{
     error::Error,
@@ -87,7 +88,7 @@ impl From<SttProvider> for SpeechProvider {
 }
 
 impl Display for NoSpeechProvider {
-    fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         let operation = match self.0 {
             SpeechOperation::Playback => "pronunciation playback",
             SpeechOperation::Waveform => "audio waveform generation",

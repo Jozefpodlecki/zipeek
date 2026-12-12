@@ -1,3 +1,6 @@
+use std::fmt::Debug;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 use std::{cell::RefCell, future::Future, rc::Rc};
 
 use futures::channel::oneshot;
@@ -7,8 +10,8 @@ use wasm_bindgen::{JsCast, JsValue, prelude::*};
 use wasm_bindgen_futures::{JsFuture, future_to_promise, spawn_local};
 use web_sys::{EventTarget, Navigator};
 
-use crate::js_interop::JsInteropError;
 use super::opfs::PrivateStorageError;
+use crate::js_interop::JsInteropError;
 
 #[wasm_bindgen]
 extern "C" {
@@ -109,8 +112,8 @@ pub enum BrowserLockError {
 #[derive(Clone)]
 pub struct BrowserLockService(Rc<LockManager>);
 
-impl std::fmt::Debug for BrowserLockService {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Debug for BrowserLockService {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter
             .debug_struct("BrowserLockService")
             .finish_non_exhaustive()

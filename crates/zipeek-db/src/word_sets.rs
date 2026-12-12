@@ -1,4 +1,6 @@
 use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::collections::HashMap;
 use std::{collections::BTreeSet, fmt, str::FromStr};
 use thiserror::Error;
 use zipeek_core::WordId;
@@ -116,13 +118,21 @@ impl MemberCheck {
     pub fn statement(&self) -> RecordingStatement {
         RecordingStatement {
             sql: "SELECT id FROM lexical_entries WHERE id IN (SELECT CAST(unnest(string_split(CAST(? AS VARCHAR), ',')) AS INTEGER))",
-            parameters: vec![serde_json::json!(self.ids.iter().map(WordId::to_string).collect::<Vec<_>>().join(","))],
+            parameters: vec![serde_json::json!(
+                self.ids
+                    .iter()
+                    .map(WordId::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )],
         }
     }
 
     pub fn verify(&self, rows: Vec<DictionaryMemberRow>) -> Result<(), MemberCheckError> {
         let count = rows.len();
-        let found = rows.into_iter().map(|row| WordId::try_from(i64::from(row.id)))
+        let found = rows
+            .into_iter()
+            .map(|row| WordId::try_from(i64::from(row.id)))
             .collect::<Result<BTreeSet<_>, _>>()
             .map_err(|_| MemberCheckError::UnexpectedResponse)?;
         if let Some(id) = self.ids.iter().find(|id| !found.contains(id)) {
@@ -142,11 +152,18 @@ pub struct DictionaryMemberRow {
 
 pub fn member_checks(sets: &[UserWordSet]) -> Result<Vec<MemberCheck>, String> {
     validate(sets)?;
-    let ids = sets.iter().flat_map(|set| set.word_ids.iter().copied())
+    let ids = sets
+        .iter()
+        .flat_map(|set| set.word_ids.iter().copied())
         .map(|id| WordId::try_from(i64::from(id)))
-        .collect::<Result<BTreeSet<_>, _>>().map_err(|error| error.to_string())?
-        .into_iter().collect::<Vec<_>>();
-    Ok(ids.chunks(MEMBER_CHECK_BATCH).map(|ids| MemberCheck { ids: ids.to_vec() }).collect())
+        .collect::<Result<BTreeSet<_>, _>>()
+        .map_err(|error| error.to_string())?
+        .into_iter()
+        .collect::<Vec<_>>();
+    Ok(ids
+        .chunks(MEMBER_CHECK_BATCH)
+        .map(|ids| MemberCheck { ids: ids.to_vec() })
+        .collect())
 }
 
 pub const READ_STATE: &str = "SELECT active FROM word_set_repository";
@@ -191,7 +208,7 @@ pub fn assemble(
     {
         return Err("Invalid Word Set database repository".into());
     }
-    let mut by_id = std::collections::HashMap::new();
+    let mut by_id = HashMap::new();
     let mut sets = Vec::with_capacity(rows.len());
     for (index, row) in rows.into_iter().enumerate() {
         if row.position as usize != index || by_id.insert(row.id.clone(), index).is_some() {
@@ -238,8 +255,6 @@ impl ReplaceWordSets {
     }
 
     pub fn statements(&self) -> Result<Vec<RecordingStatement>, String> {
-        use crate::learning::RecordingStatement;
-        use serde_json::json;
         self.validate()?;
         let mut plan = [
             "DELETE FROM word_set_members",
@@ -291,10 +306,34 @@ mod repository_tests {
         let mut checks = member_checks(&[sample()]).unwrap();
         let check = checks.pop().unwrap();
         assert!(checks.is_empty());
-        assert!(check.verify(vec![DictionaryMemberRow { id: 12 }, DictionaryMemberRow { id: 1 }]).is_ok());
-        assert!(matches!(check.verify(vec![DictionaryMemberRow { id: 1 }]), Err(MemberCheckError::UnknownWord(_))));
-        assert!(matches!(check.verify(vec![DictionaryMemberRow { id: 1 }, DictionaryMemberRow { id: 12 }, DictionaryMemberRow { id: 12 }]), Err(MemberCheckError::UnexpectedResponse)));
-        assert!(matches!(check.verify(vec![DictionaryMemberRow { id: 1 }, DictionaryMemberRow { id: 12 }, DictionaryMemberRow { id: 13 }]), Err(MemberCheckError::UnexpectedResponse)));
+        assert!(
+            check
+                .verify(vec![
+                    DictionaryMemberRow { id: 12 },
+                    DictionaryMemberRow { id: 1 }
+                ])
+                .is_ok()
+        );
+        assert!(matches!(
+            check.verify(vec![DictionaryMemberRow { id: 1 }]),
+            Err(MemberCheckError::UnknownWord(_))
+        ));
+        assert!(matches!(
+            check.verify(vec![
+                DictionaryMemberRow { id: 1 },
+                DictionaryMemberRow { id: 12 },
+                DictionaryMemberRow { id: 12 }
+            ]),
+            Err(MemberCheckError::UnexpectedResponse)
+        ));
+        assert!(matches!(
+            check.verify(vec![
+                DictionaryMemberRow { id: 1 },
+                DictionaryMemberRow { id: 12 },
+                DictionaryMemberRow { id: 13 }
+            ]),
+            Err(MemberCheckError::UnexpectedResponse)
+        ));
     }
 
     #[test]

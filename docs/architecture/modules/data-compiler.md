@@ -69,3 +69,7 @@ A supplied native run of the version-3 planner confirmed 114,506 planned entitie
 ### Interrupted-window example reservations
 
 Resume and independent enrichment reserve example sentences from durable stage envelopes, including incomplete windows. Reservations are keyed by source owner, so an owner may recover its own retained examples without allowing another owner to reuse them. The immutable original window prefix and base proposals remain the checkpoint fingerprint inputs; current duplicate detection is separate. The independent enrichment command still revises completed windows only. Resume the active window with `cargo make db-refine`. Existing version-1 envelopes lack a payload checksum; reservation alone does not confer editorial acceptance.
+
+## Planned visual representation enrichment
+
+The approved [sense-level representation contract](../../dictionary-data/schema/visual-representation.md) defines a separate visual enrichment stage, pinned methodology and family registry, validated sense identities, input-bound provenance and deterministic publication. Reuse existing structured inference and independent stage recovery. Visual enrichment does not replace difficulty assessment or block lexical acceptance. The stage and interchange changes are not implemented yet.

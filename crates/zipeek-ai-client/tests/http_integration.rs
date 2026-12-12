@@ -1,9 +1,12 @@
+use mpsc::Receiver;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
+use thread::JoinHandle;
 use zipeek_ai_client::ChatMessage;
+use zipeek_ai_client::ResponseFormat;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -39,9 +42,7 @@ fn completion(content: &str) -> Reply {
     }
 }
 
-fn fixture_server(
-    responses: Vec<Reply>,
-) -> (String, mpsc::Receiver<String>, thread::JoinHandle<()>) {
+fn fixture_server(responses: Vec<Reply>) -> (String, Receiver<String>, JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let (sender, receiver) = mpsc::channel();
@@ -392,7 +393,6 @@ async fn reasoning_stream_reports_activity_without_exposing_thought_text() {
 
 #[tokio::test]
 async fn optional_strict_json_schema_is_serialized_in_streaming_request() {
-    use zipeek_ai_client::ResponseFormat;
     let (url, requests, handle) = fixture_server(vec![completion("{\"ok\":true}")]);
     let client = AiClient::new(&url, "fixture-model").unwrap();
     let schema = ResponseFormat::strict_schema(

@@ -1,5 +1,9 @@
+use super::material_progress as progress;
+use super::material_progress::ProgressMember;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
+use zipeek_pedagogy::learning::LearningItem;
 
 pub const PAGE_SIZE: usize = 100;
 pub const PRACTICE_ROUND_BATCH_SIZE: usize = 64;
@@ -63,10 +67,10 @@ pub enum LearningQuery {
         offset: u32,
     },
     MaterialProgressCounts {
-        members: Vec<super::material_progress::ProgressMember>,
+        members: Vec<ProgressMember>,
     },
     Membership {
-        items: Vec<zipeek_pedagogy::learning::LearningItem>,
+        items: Vec<LearningItem>,
     },
     Audit {
         entity: AuditEntity,
@@ -148,7 +152,6 @@ pub struct QueryPlan {
 
 impl LearningQuery {
     pub fn plan(&self) -> Result<QueryPlan, String> {
-        use super::material_progress as progress;
         match self {
             Self::PracticeRoundEvents { session_id, event_ids } => {
                 let prefix = format!("{session_id}/round/");
@@ -251,7 +254,7 @@ WITH reporting_period AS (
             Self::Membership {items} => {
                 if items.len()>20_000 || items.iter().any(|item|!item.valid()){return Err("Invalid course membership".into());}
                 if items.is_empty(){"SELECT 0::INTEGER AS total,0::INTEGER AS encountered,0::INTEGER AS practised,0::INTEGER AS recognized".into()}else{
-                    let distinct=items.iter().collect::<std::collections::BTreeSet<_>>();
+                    let distinct=items.iter().collect::<BTreeSet<_>>();
                     let members=distinct.iter().map(|item|{parameters.extend([json!(item.domain()),json!(item.key())]);"(?,?)"}).collect::<Vec<_>>().join(",");
                     format!("SELECT count(*)::INTEGER AS total, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM learning_observations o WHERE o.domain=m.domain AND o.item_id=m.item_id))::INTEGER AS encountered, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM learning_observations o WHERE o.domain=m.domain AND o.item_id=m.item_id))::INTEGER AS practised, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM learning_recognition r WHERE r.domain=m.domain AND r.item_id=m.item_id AND r.acquired))::INTEGER AS recognized FROM (VALUES {members}) m(domain,item_id)")
                 }

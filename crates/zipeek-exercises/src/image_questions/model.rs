@@ -98,9 +98,9 @@ impl Display for ImageQuestionError {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         let text = match self {
             Self::NotEnoughVisualWords => {
-                "Not enough distinct, visually depictable words in this Word Set"
+                "Not enough distinct, visually depictable words in the selected vocabulary"
             }
-            Self::DuplicateWordId => "The Word Set contains duplicate word identifiers",
+            Self::DuplicateWordId => "The selected vocabulary contains duplicate word identifiers",
             Self::InvalidSelection => "Select valid picture answers before checking",
             Self::InvalidQuestion => "Generated image question is not internally consistent",
         };

@@ -6,7 +6,9 @@ use web_sys::{
     MediaStreamConstraints,
 };
 
-use super::{MAX_DURATION_MS, MicrophoneRecorder, RecordingPhase, State, schedule_frame, stop_tracks};
+use super::{
+    MAX_DURATION_MS, MicrophoneRecorder, RecordingPhase, State, schedule_frame, stop_tracks,
+};
 use crate::object_url::ObjectUrl;
 
 pub(super) async fn start_capture(
@@ -35,7 +37,7 @@ pub(super) async fn start_capture(
         stop_tracks(&stream);
         return Ok(());
     };
-    if inner.borrow().disposed || inner.borrow().generation != generation {
+    if !inner.borrow().is_current(generation) {
         stop_tracks(&stream);
         return Ok(());
     }
@@ -48,8 +50,7 @@ pub(super) async fn start_capture(
     source.connect_with_audio_node(&analyser)?;
     inner.borrow_mut().analyser = Some(analyser.clone());
     JsFuture::from(context.resume()?).await?;
-    if inner.borrow().disposed || inner.borrow().generation != generation {
-        inner.borrow_mut().release_capture();
+    if !inner.borrow().is_current(generation) {
         return Ok(());
     }
     let recorder = MediaRecorder::new_with_media_stream(&stream)?;
@@ -57,7 +58,7 @@ pub(super) async fn start_capture(
     let on_data = Closure::<dyn FnMut(BlobEvent)>::new(move |event: BlobEvent| {
         if let Some(inner) = data_weak.upgrade() {
             let state = inner.borrow();
-            if !state.disposed && state.generation == generation {
+            if state.is_current(generation) {
                 if let Some(blob) = event.data().filter(|blob| blob.size() > 0.0) {
                     state.chunks.push(blob.as_ref());
                 }
@@ -69,7 +70,7 @@ pub(super) async fn start_capture(
     let on_stop = Closure::<dyn FnMut()>::new(move || {
         if let Some(inner) = stop_weak.upgrade() {
             let mut state = inner.borrow_mut();
-            if state.disposed || state.generation != generation {
+            if !state.is_current(generation) {
                 return;
             }
             let mime = state
@@ -83,13 +84,12 @@ pub(super) async fn start_capture(
             match Blob::new_with_blob_sequence_and_options(&state.chunks, &options) {
                 Ok(blob) if blob.size() > 0.0 => match ObjectUrl::from_blob(&blob) {
                     Ok(url) => {
+                        state.detach_recorder();
                         state.release_capture();
                         let playback_url = JsValue::from_str(url.as_str());
                         state.object_url = Some(url);
                         state.status(RecordingPhase::Ready);
-                        let _ = state
-                            .finished_callback
-                            .call1(&JsValue::NULL, &playback_url);
+                        let _ = state.finished_callback.call1(&JsValue::NULL, &playback_url);
                     }
                     Err(_) => state.fail("Could not prepare the recording for playback."),
                 },
@@ -102,20 +102,19 @@ pub(super) async fn start_capture(
     let on_error = Closure::<dyn FnMut()>::new(move || {
         if let Some(inner) = error_weak.upgrade() {
             let mut state = inner.borrow_mut();
-            if !state.disposed && state.generation == generation {
-                state.release_capture();
+            if state.is_current(generation) {
                 state.fail("Recording failed. Please try again.");
             }
         }
     });
     recorder.set_onerror(Some(on_error.as_ref().unchecked_ref()));
-    recorder.start_with_time_slice(250)?;
     {
         let mut state = inner.borrow_mut();
-        state.recorder = Some(recorder);
+        state.recorder = Some(recorder.clone());
         state.on_data = Some(on_data);
         state.on_stop = Some(on_stop);
         state.on_error = Some(on_error);
+        recorder.start_with_time_slice(250)?;
         state.status(RecordingPhase::Recording);
         state.last_sample = 0.0;
     }
@@ -123,7 +122,9 @@ pub(super) async fn start_capture(
     let timeout_weak = weak.clone();
     let timeout = Closure::<dyn FnMut()>::new(move || {
         if let Some(state) = timeout_weak.upgrade() {
-            MicrophoneRecorder::from_shared(state).stop();
+            if state.borrow().is_current(generation) {
+                MicrophoneRecorder::from_shared(state).stop();
+            }
         }
     });
     let deadline = window.set_timeout_with_callback_and_timeout_and_arguments_0(
@@ -135,4 +136,3 @@ pub(super) async fn start_capture(
     state.on_deadline = Some(timeout);
     Ok(())
 }
-

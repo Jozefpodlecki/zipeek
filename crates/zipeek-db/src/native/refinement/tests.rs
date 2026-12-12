@@ -1,5 +1,6 @@
 use super::*;
 use crate::native::GeneratorDatabase;
+use crate::refinement::JobOutcome;
 use crate::refinement::{Attribution, HistoryRequest, HistoryView, LexicalChangeSet, RawKey};
 
 fn fixture() -> GeneratorDatabase {
@@ -215,7 +216,7 @@ fn cooperative_stop_returns_claim_to_queue_and_preserves_attempt_history() {
         connection,
         RefinementRequest::Finish {
             claim: first.clone(),
-            state: crate::refinement::JobOutcome::Interrupted,
+            state: JobOutcome::Interrupted,
             error: Some("stop".into()),
             retry_after_ms: 0,
             latency_ms: 20,
@@ -234,11 +235,15 @@ fn history_accepts_headword_and_decodes_typed_change_contract() {
     let database = fixture();
     let connection = database.connection();
     let first: Claim = serde_json::from_value(claim(connection, 3).unwrap()).unwrap();
-    handle(connection, RefinementRequest::Event {
-        claim: first.clone(),
-        stage: "reasoning".into(),
-        payload: "fixture".into(),
-    }).unwrap();
+    handle(
+        connection,
+        RefinementRequest::Event {
+            claim: first.clone(),
+            stage: "reasoning".into(),
+            payload: "fixture".into(),
+        },
+    )
+    .unwrap();
     mutation::commit(connection, &first, changes(connection), attribution(), 20).unwrap();
     let history: RefinementHistory = serde_json::from_value(
         handle(
@@ -283,7 +288,12 @@ fn history_accepts_headword_and_decodes_typed_change_contract() {
     assert_eq!(details.attempts.len(), 1);
     assert_eq!(details.changes.len(), 1);
     assert_eq!(details.changes[0].changes.entry_id, 1);
-    assert!(details.events.iter().any(|event| event.stage == "reasoning"));
+    assert!(
+        details
+            .events
+            .iter()
+            .any(|event| event.stage == "reasoning")
+    );
     let next: RefinementHistory = serde_json::from_value(
         handle(
             connection,

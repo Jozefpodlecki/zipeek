@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::str;
 
 use crate::inputs::{SourceFile, VerifiedInputs};
 
@@ -110,8 +111,8 @@ impl DecompositionSourceIndex {
 }
 
 fn validate_notices(license: &[u8], readme: &[u8]) -> Result<(), DecompositionSourceError> {
-    let license = std::str::from_utf8(license)?;
-    let readme = std::str::from_utf8(readme)?;
+    let license = str::from_utf8(license)?;
+    let readme = str::from_utf8(readme)?;
     if !license.contains("Apache License")
         || !license.contains("Version 2.0")
         || !readme.contains("Gavin Grover")

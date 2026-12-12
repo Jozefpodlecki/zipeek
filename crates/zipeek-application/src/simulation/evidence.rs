@@ -1,8 +1,7 @@
-use zipeek_simulator::SimulatorCatalogue;
-use chrono::{DateTime, Utc};
-use zipeek_db::contracts::HistoryRow;
 use super::EventPersistence;
+use chrono::{DateTime, Utc};
 use thiserror::Error;
+use zipeek_db::contracts::HistoryRow;
 use zipeek_pedagogy::learning::assessment::{
     AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseOutcome, ExerciseVerdict,
 };
@@ -10,6 +9,7 @@ use zipeek_pedagogy::learning::{
     EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind, LearningTime,
     RecordingSource,
 };
+use zipeek_simulator::SimulatorCatalogue;
 use zipeek_simulator::{
     Exercise, LearningSubject, SimulatedAttempt, SimulationEvent, SimulationEventKind,
 };
@@ -160,7 +160,9 @@ pub struct EventEncodingError {
 }
 
 pub fn prepare_event(
-    seed: u64, event: SimulationEvent<'_>, catalogue: &SimulatorCatalogue,
+    seed: u64,
+    event: SimulationEvent<'_>,
+    catalogue: &SimulatorCatalogue,
 ) -> Result<(Vec<HistoryRow>, EventPersistence), EventEncodingError> {
     let sequence = event.sequence.index();
     let rows = encode_practice_event(seed, event, catalogue)

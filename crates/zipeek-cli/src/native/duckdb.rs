@@ -1,7 +1,11 @@
 use std::{
     collections::BTreeMap,
-    env::{consts::{ARCH, OS}, var_os},
-    fs, io::{self, Read},
+    env::{
+        consts::{ARCH, OS},
+        var_os,
+    },
+    fs,
+    io::{self, Read},
     path::{Path, PathBuf},
     process,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -33,7 +37,6 @@ pub fn directory(root: &Path) -> PathBuf {
         return root.join(directory);
     }
 
-    // Resolve the native platform even when invoked outside cargo-make.
     let triple = match (OS, ARCH) {
         ("windows", "x86_64") if cfg!(target_env = "msvc") => "x86_64-pc-windows-msvc".to_owned(),
         ("windows", "aarch64") if cfg!(target_env = "msvc") => "aarch64-pc-windows-msvc".to_owned(),
@@ -57,12 +60,8 @@ impl NativePlatform {
         let (release, extension) = match (OS, ARCH) {
             ("windows", "x86_64") => ("windows-amd64", "windows_amd64"),
             ("windows", "aarch64") => ("windows-arm64", "windows_arm64"),
-            ("linux", "x86_64") if cfg!(target_env = "gnu") => {
-                ("linux-amd64", "linux_amd64")
-            }
-            ("linux", "aarch64") if cfg!(target_env = "gnu") => {
-                ("linux-arm64", "linux_arm64")
-            }
+            ("linux", "x86_64") if cfg!(target_env = "gnu") => ("linux-amd64", "linux_amd64"),
+            ("linux", "aarch64") if cfg!(target_env = "gnu") => ("linux-arm64", "linux_arm64"),
             _ => return None,
         };
         let (files, runtime_library): (&[&str], &str) = if OS == "windows" {
@@ -91,10 +90,17 @@ pub fn runtime_library() -> Option<&'static str> {
 #[cfg(any(windows, target_os = "linux"))]
 pub fn configure_runtime(command: &mut Command, root: &Path) -> io::Result<()> {
     let platform = NativePlatform::current().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::Unsupported, "Unsupported native DuckDB platform")
+        io::Error::new(
+            io::ErrorKind::Unsupported,
+            "Unsupported native DuckDB platform",
+        )
     })?;
     let directory = absolute(directory(root))?;
-    if !platform.files.iter().all(|name| directory.join(name).is_file()) {
+    if !platform
+        .files
+        .iter()
+        .all(|name| directory.join(name).is_file())
+    {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
             format!(
@@ -149,9 +155,7 @@ pub async fn prepare(root: &Path) -> Result<()> {
         .parent()
         .ok_or("Native DuckDB directory has no parent")?;
     fs::create_dir_all(parent)?;
-    let nonce = SystemTime::now()
-        .duration_since(UNIX_EPOCH)?
-        .as_nanos();
+    let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let stage = parent.join(format!(".duckdb-stage-{}-{nonce}", process::id()));
     fs::create_dir(&stage)?;
     let result: Result<()> = async {
@@ -254,8 +258,7 @@ async fn prepare_fts(directory: &Path, source: String) -> Result<()> {
     if let Ok(bytes) = fs::read(&marker)
         && let Ok(record) = serde_json::from_slice::<PreparedExtension>(&bytes)
         && record.source == source
-        && hash_file(&path)
-            .is_ok_and(|(size, hash)| size > 0 && hash == record.sha256)
+        && hash_file(&path).is_ok_and(|(size, hash)| size > 0 && hash == record.sha256)
     {
         return Ok(());
     }
@@ -318,7 +321,10 @@ pub fn stage_prepared_fts(root: &Path) -> Result<()> {
                     .is_ok_and(|(size, hash)| size > 0 && hash == record.sha256)
         });
     if !valid {
-        return Err("Prepared FTS resource is missing or mismatched; run cargo make prepare-native-duckdb".into());
+        return Err(
+            "Prepared FTS resource is missing or mismatched; run cargo make prepare-native-duckdb"
+                .into(),
+        );
     }
     stage_fts(root, &directory)
 }

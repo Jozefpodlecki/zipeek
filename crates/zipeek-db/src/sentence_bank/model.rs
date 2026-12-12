@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::fmt::Debug;
 use thiserror::Error;
 use zipeek_core::material::{
     Acceptability, Revision, SentenceAnalysis, SentenceDraft, SentenceId, SentenceMaterial,
@@ -17,8 +18,6 @@ pub enum SentenceBankError {
     Json(#[from] serde_json::Error),
 }
 
-/// Wire representation. IDs and revisions are strings to preserve the complete u64
-/// revision across JavaScript. Conversion always revalidates the domain content.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SentenceRecord {
@@ -144,12 +143,10 @@ pub(super) fn revision(value: &str) -> Result<Revision, SentenceBankError> {
         .ok_or_else(|| SentenceBankError::Invalid("Invalid revision".into()))
 }
 
-pub(super) fn invalid_debug(error: impl std::fmt::Debug) -> SentenceBankError {
+pub(super) fn invalid_debug(error: impl Debug) -> SentenceBankError {
     SentenceBankError::Invalid(format!("{error:?}"))
 }
 
-/// Conservative duplicate key: preserve internal punctuation and meaningful spaces.
-/// Collapse runs of whitespace and normalise equivalent terminal punctuation only.
 pub(super) fn sentence_key(hanzi: &str) -> String {
     let mut key = hanzi.split_whitespace().collect::<Vec<_>>().join(" ");
     let replacement = match key.chars().last() {

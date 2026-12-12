@@ -1,7 +1,12 @@
-use serde_json::Value;
-use std::{error::Error, fmt};
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
+use std::{error::Error, fmt, time::Duration};
+
+pub const HTTP_COMPLETION_DEADLINE: Duration = Duration::from_secs(300);
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -49,7 +54,7 @@ impl AiFailure {
             401 | 403 => AiFailureClass::AuthenticationRequired,
             408 | 504 => AiFailureClass::Deadline,
             429 => AiFailureClass::Busy,
-            400 | 422 => AiFailureClass::RequestRejected,
+            400 | 422 | 501 => AiFailureClass::RequestRejected,
             502 | 503 => AiFailureClass::Unavailable,
             500..=599 => AiFailureClass::Transient,
             _ => AiFailureClass::Permanent,
@@ -60,6 +65,11 @@ impl AiFailure {
             status: Some(status),
             detail: detail.into(),
         }
+    }
+
+    pub fn stream_response(error: &Value) -> Self {
+        let class = provider_class(error).unwrap_or(AiFailureClass::Permanent);
+        Self::new(class, format!("AI provider stream error ({class:?})"))
     }
 
     pub fn retryable(&self) -> bool {
@@ -75,39 +85,10 @@ impl AiFailure {
     pub fn structured_request_rejected(&self) -> bool {
         matches!(self.status, Some(400 | 422))
     }
-
-    pub fn user_message(&self) -> &'static str {
-        match self.class {
-            AiFailureClass::Cancelled => "AI request cancelled.",
-            AiFailureClass::Deadline => "The AI response timed out. Try again.",
-            AiFailureClass::Busy => "The AI service is busy. Try again shortly.",
-            AiFailureClass::Unavailable | AiFailureClass::Transient => {
-                "The AI service is unavailable. Check the service in Settings and try again."
-            }
-            AiFailureClass::AuthenticationRequired => {
-                "AI access was denied. Check your credentials in Settings."
-            }
-            AiFailureClass::RequestRejected => {
-                "The AI provider rejected this request. Check the selected model and its capabilities in Settings."
-            }
-            AiFailureClass::OutputLimit => {
-                "The AI response reached its output limit. Try a smaller request."
-            }
-            AiFailureClass::ContextBudget => {
-                "This request exceeds the AI model's context capacity. Try a smaller request."
-            }
-            AiFailureClass::EmptyCompletion | AiFailureClass::InvalidResponse => {
-                "The AI returned an unusable response. Try again or choose another model."
-            }
-            AiFailureClass::Permanent => {
-                "The AI request could not be completed. Check the AI configuration in Settings."
-            }
-        }
-    }
 }
 
-impl fmt::Display for AiFailure {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for AiFailure {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter.write_str(&self.detail)
     }
 }
@@ -143,6 +124,39 @@ mod tests {
     }
 
     #[test]
+    fn provider_codes_preserve_failure_without_message_classification() {
+        let failure = AiFailure::stream_response(&serde_json::json!({
+            "code": "empty_completion", "message": "private payload"
+        }));
+        assert_eq!(failure.class, AiFailureClass::EmptyCompletion);
+        assert!(!failure.detail.contains("private payload"));
+        let unknown = AiFailure::stream_response(&serde_json::json!({
+            "message": "empty response; HTTP 429"
+        }));
+        assert_eq!(unknown.class, AiFailureClass::Permanent);
+        assert!(!unknown.retryable());
+        let buffered = AiFailure::http_response(
+            502,
+            r#"{"error":{"code":"empty_completion","message":"empty"}}"#,
+            "",
+        );
+        assert_eq!(buffered.class, AiFailureClass::EmptyCompletion);
+        assert_eq!(buffered.status, Some(502));
+        let invalid = AiFailure::http_response(
+            502,
+            r#"{"error":{"code":"invalid_response","message":"schema story_sentences"}}"#,
+            "",
+        );
+        assert_eq!(invalid.class, AiFailureClass::InvalidResponse);
+        assert_eq!(invalid.status, Some(502));
+        assert!(!invalid.retryable());
+        assert!(invalid.detail.starts_with("Invalid AI response"));
+        assert!(!invalid.detail.contains("unavailable"));
+        let denied = AiFailure::http_response(401, r#"{"error":{"code":"busy"}}"#, "");
+        assert_eq!(denied.class, AiFailureClass::AuthenticationRequired);
+    }
+
+    #[test]
     fn diagnostics_cannot_trigger_request_fallback_or_retry() {
         let failure = AiFailure::new(
             AiFailureClass::Permanent,
@@ -156,13 +170,26 @@ mod tests {
     }
 }
 
+fn provider_class(error: &Value) -> Option<AiFailureClass> {
+    let code = error.get("code")?.as_str()?;
+    match code {
+        "context_length_exceeded" => Some(AiFailureClass::ContextBudget),
+        "rate_limit_exceeded" => Some(AiFailureClass::Busy),
+        "invalid_api_key" => Some(AiFailureClass::AuthenticationRequired),
+        "empty_response" => Some(AiFailureClass::EmptyCompletion),
+        "server_error" => Some(AiFailureClass::Transient),
+        _ => serde_json::from_value(Value::String(code.to_owned())).ok(),
+    }
+}
+
 fn status_explanation(status: u16) -> &'static str {
     match status {
         401 | 403 => "AI authentication or access denied",
         404 => "AI endpoint not found; check the /v1/ base URL",
         400 | 422 => "AI request rejected; check the model and provider API compatibility",
         429 => "AI rate limit exceeded",
-        500..=599 => "AI server unavailable",
+        502 | 503 => "AI server unavailable",
+        500..=599 => "AI server failed",
         _ => "AI request failed",
     }
 }
@@ -170,9 +197,36 @@ fn status_explanation(status: u16) -> &'static str {
 impl AiFailure {
     pub fn http_response(status: u16, body: &str, key: &str) -> Self {
         let mut message = format!("{} (HTTP {})", status_explanation(status), status);
+        let mut failure = Self::http(status, "");
         let excerpt: String = body.chars().take(8192).collect();
         if let Ok(payload) = serde_json::from_str::<Value>(&excerpt) {
             let error = &payload["error"];
+            if let Some(class) = provider_class(error) {
+                match (status, class) {
+                    (400 | 422, AiFailureClass::ContextBudget)
+                    | (404, AiFailureClass::Unavailable)
+                    | (
+                        502,
+                        AiFailureClass::EmptyCompletion
+                        | AiFailureClass::InvalidResponse
+                        | AiFailureClass::OutputLimit
+                        | AiFailureClass::Transient,
+                    )
+                    | (503, AiFailureClass::Cancelled) => failure.class = class,
+                    _ => {}
+                }
+            }
+            let explanation = match failure.class {
+                AiFailureClass::InvalidResponse => Some("Invalid AI response"),
+                AiFailureClass::OutputLimit => Some("AI output limit reached"),
+                AiFailureClass::EmptyCompletion => Some("AI returned empty content"),
+                AiFailureClass::Transient => Some("AI generation failed"),
+                AiFailureClass::Cancelled => Some("AI request cancelled"),
+                _ => None,
+            };
+            if let Some(explanation) = explanation {
+                message = format!("{explanation} (HTTP {status})");
+            }
             let provider_message = error.as_str().or_else(|| error["message"].as_str());
             if let Some(provider_message) = provider_message {
                 let safe = provider_message
@@ -205,7 +259,8 @@ impl AiFailure {
                 }
             }
         }
-        Self::http(status, message)
+        failure.detail = message;
+        failure
     }
 }
 

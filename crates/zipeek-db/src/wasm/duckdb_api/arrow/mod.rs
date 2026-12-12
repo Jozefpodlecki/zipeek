@@ -7,8 +7,6 @@ use crate::wasm::{DbError, error::js_error, is_memory_trap};
 use zipeek_browser::js_interop::JsInteropError;
 
 impl DbConnection {
-    /// Caller owns the transaction. Never fall back in the same transaction after
-    /// worker mutation; the repository verifies durable markers before retrying.
     pub async fn insert_learning_arrow(
         &self,
         layout: Layout,

@@ -202,8 +202,12 @@ async fn native_speech_response(
     headers.set("Content-Type", &content_type)?;
     let options = ResponseInit::new();
     options.set_status(if operation == "tts-cache" {
-        property(&reply, "status")?.as_f64().ok_or_else(|| JsValue::from(SpeechError::TransportFailed))? as u16
-    } else { 200 });
+        property(&reply, "status")?
+            .as_f64()
+            .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))? as u16
+    } else {
+        200
+    });
     options.set_headers(headers.as_ref());
     Response::new_with_opt_u8_array_and_init(Some(&mut body), &options)
 }

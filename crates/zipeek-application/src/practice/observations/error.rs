@@ -1,3 +1,7 @@
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
+use serde_json::Error as SerdeJsonError;
 use std::{error::Error, fmt};
 
 #[derive(Debug)]
@@ -6,11 +10,11 @@ pub enum PracticeObservationError {
     MissingTimestamp,
     InvalidIdentityOrTimestamp,
     InvalidAssessment,
-    Json(serde_json::Error),
+    Json(SerdeJsonError),
 }
 
-impl fmt::Display for PracticeObservationError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for PracticeObservationError {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::MissingOutcome => write!(f, "Missing completed exercise outcome"),
             Self::MissingTimestamp => write!(f, "Missing completed exercise timestamp"),
@@ -31,4 +35,3 @@ impl Error for PracticeObservationError {
         }
     }
 }
-

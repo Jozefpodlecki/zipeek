@@ -35,7 +35,10 @@ impl TextBroadcast {
                 on_message(&text, &sender);
             }
         });
-        Ok(Self { channel, message: Some(message) })
+        Ok(Self {
+            channel,
+            message: Some(message),
+        })
     }
 
     pub fn disconnect_listener(&mut self) {

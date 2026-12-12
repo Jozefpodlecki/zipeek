@@ -1,145 +1,48 @@
 mod acoustic;
-mod cache;
-pub use cache::{CacheAction, CacheFailure, CacheStatus, maintain_tts_cache};
 mod browser_api;
-pub use acoustic::{analyze_recording, analyze_reference_clip};
-pub use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, PitchFrame};
-pub use zipeek_tts_stt_client::SpeechCapabilities as LocalSpeechCapabilities;
+mod cache;
+mod capture;
 mod error;
 mod lifecycle;
 pub mod live;
 mod media;
 mod operation;
+mod playback;
+mod prepared;
+mod synthesis;
 mod vad;
 
-use std::{
-    cell::{Cell, RefCell},
-    rc::Rc,
-};
-
-use js_sys::{Array, ArrayBuffer, Date, Function, Promise, Uint8Array, global};
-use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use wasm_bindgen_futures::JsFuture;
-
-use crate::audio::PlaybackListeners;
-use crate::audio::{AudioDecoder, WaveformPeaks};
-use crate::microphone::stop_tracks;
-use crate::object_url::ObjectUrl;
-use browser_api::{assign, decode_audio, invoke, property};
-use error::SpeechError;
-use lifecycle::{OperationGuard, RecorderListeners};
-use media::wav_blob;
-use operation::{
-    LOCAL, OperationKind, SpeechGeneration, active, begin, rejected, release_audio_meter,
-    require_available, revoke, speech_environment,
+pub use acoustic::{analyze_recording, analyze_reference_clip};
+pub use cache::{CacheAction, CacheFailure, CacheStatus, maintain_tts_cache};
+pub use capture::{
+    AutoStopMode, microphone_auto_stop_tick, microphone_level, microphone_processing,
+    microphone_recording, microphone_waveform,
 };
 pub use operation::{allowed, cancel, configure_origin, finish_microphone_recording};
-use vad::{SpeechStopDetector, VadConfig};
-use web_sys::{
-    AbortController, AudioContext, Blob, BlobEvent, BlobPropertyBag, HtmlAudioElement,
-    MediaRecorder, MediaStream, MediaStreamConstraints, Url,
+pub use playback::{
+    SpeechPlayback, SpeechPlaybackStatus, play_matching_audio, play_prepared_reference,
+    play_recorded_wav,
 };
+pub use prepared::{PreparedSpeechAudio, prepare_matching_audio, prepare_record_reference_audio};
+pub use synthesis::synthesize_pronunciation;
+pub use zipeek_tts_stt_client::SpeechCapabilities as LocalSpeechCapabilities;
+pub use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, PitchFrame};
 
-pub fn playback_progress() -> Option<f64> {
-    let audio = LOCAL.with(|cell| cell.borrow().playback.audio.clone())?;
-    let duration = audio.duration();
-    let current = audio.current_time();
-    if !duration.is_finite() || duration <= 0.0 || !current.is_finite() {
-        return None;
-    }
-    Some((current / duration).clamp(0.0, 1.0))
-}
+use js_sys::{ArrayBuffer, Uint8Array, global};
+use wasm_bindgen::{JsCast, JsValue, closure::Closure};
+use wasm_bindgen_futures::JsFuture;
+use web_sys::{AbortController, Url};
 
-pub fn seek_playback(fraction: f64) -> bool {
-    if !fraction.is_finite() {
-        return false;
-    }
-    let Some(audio) = LOCAL.with(|cell| cell.borrow().playback.audio.clone()) else {
-        return false;
-    };
-    let duration = audio.duration();
-    if !duration.is_finite() || duration <= 0.0 {
-        return false;
-    }
-    audio.set_current_time(fraction.clamp(0.0, 1.0) * duration);
-    true
-}
-
-pub fn microphone_auto_stop_tick() -> bool {
-    let analyser = LOCAL.with(|cell| {
-        let state = cell.borrow();
-        if state.operation_kind() != OperationKind::Recording
-            || state.capture.recording_stop.is_none()
-            || state.capture.finishing
-            || state.capture.vad.is_none()
-        {
-            return None;
-        }
-        state.capture.analyser.clone()
-    });
-    let Some(analyser) = analyser else {
-        return false;
-    };
-    let mut samples = vec![0.0_f32; 512];
-    analyser.get_float_time_domain_data(&mut samples);
-    let now_ms = property(&global(), "performance")
-        .ok()
-        .and_then(|clock| invoke(&clock, "now", &[]).ok())
-        .and_then(|time| time.as_f64())
-        .unwrap_or_else(Date::now);
-    let should_stop = LOCAL.with(|cell| {
-        let mut state = cell.borrow_mut();
-        state
-            .capture
-            .vad
-            .as_mut()
-            .is_some_and(|vad| vad.observe(&samples, now_ms))
-    });
-    should_stop && finish_microphone_recording()
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum AutoStopMode {
-    HskWord,
-    CustomSentence,
-}
-
-impl AutoStopMode {
-    fn settings(self) -> (i32, VadConfig) {
-        match self {
-            Self::HskWord => (9_000, VadConfig { silence_ms: 900.0 }),
-            Self::CustomSentence => (
-                28_000,
-                VadConfig {
-                    silence_ms: 1_500.0,
-                },
-            ),
-        }
-    }
-}
-
-pub fn microphone_recording() -> bool {
-    LOCAL.with(|cell| cell.borrow().capture.recording_stop.is_some())
-}
-
-pub fn microphone_processing() -> bool {
-    LOCAL.with(|cell| cell.borrow().capture.finishing)
-}
-
-pub fn microphone_level() -> Option<f32> {
-    let analyser = LOCAL.with(|cell| cell.borrow().capture.analyser.clone())?;
-    let mut samples = vec![0.0_f32; 256];
-    analyser.get_float_time_domain_data(&mut samples);
-    let rms = (samples.iter().map(|v| v * v).sum::<f32>() / samples.len() as f32).sqrt();
-    Some((rms * 5.0).clamp(0.0, 1.0))
-}
-
-pub fn microphone_waveform() -> Option<Vec<f32>> {
-    let analyser = LOCAL.with(|cell| cell.borrow().capture.analyser.clone())?;
-    let mut samples = vec![0.0_f32; 512];
-    analyser.get_float_time_domain_data(&mut samples);
-    Some(microphone_rms_peaks(&samples, 32))
-}
+use crate::audio::WaveformPeaks;
+use browser_api::{assign, decode_audio, invoke, property};
+use capture::capture;
+use error::SpeechError;
+use lifecycle::OperationGuard;
+use media::wav_blob;
+use operation::{
+    OperationKind, SpeechGeneration, active, begin, rejected, require_available, revoke,
+    speech_environment,
+};
 
 pub fn recorded_wav_waveform(wav: &[u8]) -> Vec<f32> {
     if wav.len() < 44 || &wav[..4] != b"RIFF" || &wav[8..12] != b"WAVE" {
@@ -194,116 +97,6 @@ pub async fn capabilities() -> Result<String, JsValue> {
     ))
 }
 
-async fn playback_blob(
-    blob: Blob,
-    generation: SpeechGeneration,
-    abort: &AbortController,
-    on_started: impl FnOnce(),
-) -> Result<(), JsValue> {
-    let url = ObjectUrl::from_blob(&blob)?;
-    let audio = match HtmlAudioElement::new_with_src(url.as_str()) {
-        Ok(audio) => audio,
-        Err(error) => {
-            return Err(error);
-        }
-    };
-    let owned = LOCAL.with(|cell| {
-        let mut state = cell.borrow_mut();
-        if state.generation != generation {
-            return false;
-        }
-        state.playback.audio = Some(audio.clone());
-        state.playback.audio_url = Some(url);
-        true
-    });
-    if !owned {
-        return Err(SpeechError::Cancelled.into());
-    }
-    let resolver = Rc::new(RefCell::new(None::<Function>));
-    let finished = Promise::new(&mut {
-        let resolver = resolver.clone();
-        move |resolve, _reject| {
-            *resolver.borrow_mut() = Some(resolve);
-        }
-    });
-    let failed = Rc::new(Cell::new(false));
-    let on_end = {
-        let resolver = resolver.clone();
-        Closure::<dyn FnMut()>::new(move || {
-            if let Some(resolve) = resolver.borrow().as_ref() {
-                let _ = resolve.call0(&JsValue::NULL);
-            }
-        })
-    };
-    let on_error = {
-        let resolver = resolver.clone();
-        let failed = failed.clone();
-        Closure::<dyn FnMut()>::new(move || {
-            failed.set(true);
-            if let Some(resolve) = resolver.borrow().as_ref() {
-                let _ = resolve.call0(&JsValue::NULL);
-            }
-        })
-    };
-    let on_abort = {
-        let resolver = resolver.clone();
-        Closure::<dyn FnMut()>::new(move || {
-            if let Some(resolve) = resolver.borrow().as_ref() {
-                let _ = resolve.call0(&JsValue::NULL);
-            }
-        })
-    };
-    let _listeners = PlaybackListeners::new(&audio, abort.signal(), on_end, on_error, on_abort)?;
-    JsFuture::from(audio.play()?).await?;
-    if !active(generation) {
-        return Err(SpeechError::Cancelled.into());
-    }
-    on_started();
-    JsFuture::from(finished).await?;
-    if !active(generation) {
-        return Err(SpeechError::Cancelled.into());
-    }
-    if failed.get() {
-        return Err(SpeechError::PlaybackFailed.into());
-    }
-    Ok(())
-}
-
-struct SynthesisRequest(AbortController);
-
-impl Drop for SynthesisRequest {
-    fn drop(&mut self) {
-        self.0.abort();
-    }
-}
-
-async fn synthesize(text: &str, limit: usize) -> Result<Blob, JsValue> {
-    require_available()?;
-    if text.trim().is_empty() || text.len() > limit || text.chars().any(char::is_control) {
-        return Err(rejected("Invalid pronunciation text"));
-    }
-    let request = SynthesisRequest(AbortController::new()?);
-    let response = speech_environment()?
-        .http
-        .fetch(
-            "/v1/tts",
-            "POST",
-            Some("text/plain; charset=utf-8"),
-            Some(&JsValue::from_str(text)),
-            Some(&request.0),
-        )
-        .await?;
-    let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
-    if !(44.0..=8_000_000.0).contains(&blob.size()) {
-        return Err(rejected("Invalid WAV response size"));
-    }
-    Ok(blob)
-}
-
-pub async fn synthesize_pronunciation(text: &str) -> Result<Blob, JsValue> {
-    synthesize(text, 4096).await
-}
-
 pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
     if !allowed()
         || wav.len() < 44
@@ -347,21 +140,6 @@ pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
         revoke(&url);
     }
     result
-}
-
-pub async fn play_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
-    require_available()?;
-    if wav.len() < 44 || wav.len() > 8_000_000 {
-        return Err(rejected("Invalid recorded WAV size"));
-    }
-    cancel();
-    let (generation, abort) = begin(OperationKind::Playback)?;
-    let _operation = OperationGuard::new(generation);
-    async {
-        let blob = wav_blob(wav)?;
-        playback_blob(blob, generation, &abort, || {}).await
-    }
-    .await
 }
 
 pub struct RecordedTranscription {
@@ -430,10 +208,14 @@ async fn send_audio(
 
 async fn recording_pcm(url: &str) -> Result<Vec<u8>, JsValue> {
     if !url.starts_with("blob:") {
-        return Err(rejected("Only an in-memory browser recording may be processed"));
+        return Err(rejected(
+            "Only an in-memory browser recording may be processed",
+        ));
     }
     let response = speech_environment()?.http.object_url_response(url).await?;
-    let data = JsFuture::from(response.array_buffer()?).await?.dyn_into::<ArrayBuffer>()?;
+    let data = JsFuture::from(response.array_buffer()?)
+        .await?
+        .dyn_into::<ArrayBuffer>()?;
     if data.byte_length() == 0 || data.byte_length() > 8_000_000 {
         return Err(rejected("Recording exceeds local speech size limit"));
     }
@@ -449,374 +231,4 @@ pub async fn transcribe_recording(url: &str) -> Result<String, JsValue> {
 
 pub async fn transcribe_microphone() -> Result<String, JsValue> {
     transcribe_microphone_with_audio().await?.transcript
-}
-
-async fn capture(
-    generation: SpeechGeneration,
-    maximum_ms: i32,
-    vad_config: Option<VadConfig>,
-) -> Result<Vec<u8>, JsValue> {
-    let environment = speech_environment()?;
-    let navigator = environment.navigator;
-    let devices = navigator.media_devices()?;
-    let constraints = MediaStreamConstraints::new();
-    constraints.set_audio_bool(true);
-    constraints.set_video_bool(false);
-    let stream = JsFuture::from(
-        devices
-            .get_user_media_with_constraints(&constraints)
-            .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?,
-    )
-    .await
-    .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?
-    .dyn_into::<MediaStream>()?;
-    LOCAL.with(|cell| {
-        let mut state = cell.borrow_mut();
-        if state.generation == generation {
-            state.capture.microphone = Some(stream.clone());
-        }
-    });
-    if !active(generation) {
-        stop_tracks(&stream);
-        return Err(SpeechError::Cancelled.into());
-    }
-    if let Ok(context) = AudioContext::new() {
-        if let (Ok(source), Ok(analyser)) = (
-            context.create_media_stream_source(&stream),
-            context.create_analyser(),
-        ) {
-            analyser.set_fft_size(512);
-            if source.connect_with_audio_node(&analyser).is_ok() {
-                LOCAL.with(|cell| {
-                    let mut state = cell.borrow_mut();
-                    if state.generation == generation {
-                        state.capture.audio_context = Some(context.clone());
-                        state.capture.audio_source = Some(source);
-                        state.capture.analyser = Some(analyser);
-                        state.capture.vad = vad_config.map(SpeechStopDetector::new);
-                    }
-                });
-            }
-        }
-        if !LOCAL.with(|cell| cell.borrow().capture.audio_context.is_some()) {
-            let _ = context.close();
-        }
-    }
-    let recorder = MediaRecorder::new_with_media_stream(&stream)
-        .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?;
-    let chunks = Rc::new(RefCell::new(Vec::<Blob>::new()));
-    let on_data = {
-        let chunks = chunks.clone();
-        Closure::<dyn FnMut(BlobEvent)>::new(move |event: BlobEvent| {
-            if let Some(blob) = event.data() {
-                if blob.size() > 0.0 {
-                    chunks.borrow_mut().push(blob);
-                }
-            }
-        })
-    };
-    let mut listeners = RecorderListeners::new(&recorder, on_data);
-    recorder.start()?;
-    let window = environment.window;
-    let mut deadline = None;
-    let timer = Promise::new(&mut |resolve, reject| {
-        LOCAL.with(|cell| {
-            let mut state = cell.borrow_mut();
-            if state.generation == generation {
-                state.capture.recording_stop = Some(resolve.clone());
-            }
-        });
-        match media::RecordingDeadline::new(&window, &resolve, maximum_ms) {
-            Ok(timer) => deadline = Some(timer),
-            Err(error) => {
-                let _ = reject.call1(&JsValue::UNDEFINED, &error);
-            }
-        }
-    });
-    let deadline_result = JsFuture::from(timer).await;
-    drop(deadline);
-    deadline_result?;
-    let no_speech = LOCAL.with(|cell| {
-        let state = cell.borrow();
-        state.generation == generation
-            && state
-                .capture
-                .vad
-                .as_ref()
-                .is_some_and(|vad| !vad.heard_speech())
-    });
-    release_audio_meter(generation);
-    if !active(generation) {
-        return Err(SpeechError::Cancelled.into());
-    }
-    let resolver = Rc::new(RefCell::new(None::<Function>));
-    let stopped = Promise::new(&mut {
-        let resolver = resolver.clone();
-        move |resolve, _reject| {
-            *resolver.borrow_mut() = Some(resolve);
-        }
-    });
-    let on_stop = Closure::<dyn FnMut()>::new(move || {
-        if let Some(resolve) = resolver.borrow().as_ref() {
-            let _ = resolve.call0(&JsValue::NULL);
-        }
-    });
-    listeners.on_stop(on_stop);
-    recorder.stop()?;
-    JsFuture::from(stopped).await?;
-    drop(listeners);
-    stop_tracks(&stream);
-    LOCAL.with(|cell| {
-        let mut state = cell.borrow_mut();
-        if state.generation == generation {
-            state.capture.microphone = None;
-        }
-    });
-    if !active(generation) {
-        return Err(SpeechError::Cancelled.into());
-    }
-    if no_speech {
-        return Err(rejected("No speech detected"));
-    }
-    let parts = Array::new();
-    for chunk in chunks.borrow().iter() {
-        parts.push(chunk.as_ref());
-    }
-    let blob = Blob::new_with_blob_sequence(&parts)?;
-    let data = JsFuture::from(blob.array_buffer())
-        .await?
-        .dyn_into::<ArrayBuffer>()?;
-    if data.byte_length() == 0 || data.byte_length() > 8_000_000 {
-        return Err(SpeechError::InvalidAudio.into());
-    }
-    decode_audio(data).await
-}
-
-#[cfg(test)]
-mod tests {
-    use web_sys::BlobPropertyBag;
-
-    use super::*;
-
-    #[test]
-    fn generation_is_an_opaque_monotonic_token() {
-        assert_eq!(SpeechGeneration(0).next(), SpeechGeneration(1));
-        assert_eq!(SpeechGeneration(u64::MAX).next(), SpeechGeneration(0));
-        assert_ne!(SpeechGeneration(1), SpeechGeneration(2));
-    }
-
-    #[test]
-    fn operation_modes_are_distinct() {
-        assert_ne!(OperationKind::Recording, OperationKind::Playback);
-        assert_eq!(OperationKind::default(), OperationKind::Idle);
-    }
-
-    #[test]
-    fn origin_must_match_an_explicit_development_origin() {
-        assert!(valid_origin("http://localhost:1420"));
-        assert!(valid_origin("http://localhost.:1420"));
-        assert!(valid_origin("http://127.0.0.1:1420"));
-        assert!(!valid_origin("http://localhost:1421"));
-        assert!(!valid_origin("http://localhost.:1421"));
-        assert!(!valid_origin("http://localhost..:1420"));
-        assert!(!valid_origin("http://localhost.:1420.evil.test"));
-        assert!(!valid_origin("http://localhost.:1420@evil.test"));
-        assert!(valid_origin("https://localhost:1420"));
-        assert!(!valid_origin("http://localhost:1420.evil.test"));
-    }
-}
-
-#[derive(Clone, PartialEq)]
-pub struct MatchingAudio {
-    pub url: String,
-    pub peaks: Vec<f32>,
-    pub duration_seconds: f64,
-}
-
-fn microphone_rms_peaks(samples: &[f32], columns: usize) -> Vec<f32> {
-    if samples.is_empty() || columns == 0 {
-        return Vec::new();
-    }
-    (0..columns)
-        .map(|column| {
-            let start = column * samples.len() / columns;
-            let end = ((column + 1) * samples.len() / columns)
-                .max(start + 1)
-                .min(samples.len());
-            let window = &samples[start..end];
-            let power = window
-                .iter()
-                .copied()
-                .filter(|sample| sample.is_finite())
-                .map(|sample| sample * sample)
-                .sum::<f32>()
-                / window.len() as f32;
-            ((power.sqrt() - 0.012).max(0.0) * 6.0).clamp(0.0, 1.0)
-        })
-        .collect()
-}
-
-pub async fn prepare_matching_audio(text: &str) -> Result<MatchingAudio, JsValue> {
-    prepare_audio_with_limit(text, 256, 30.0).await
-}
-
-pub async fn prepare_record_reference_audio(text: &str) -> Result<MatchingAudio, JsValue> {
-    if text.chars().count() > 200 {
-        return Err(rejected("Reference text exceeds 200 characters"));
-    }
-    prepare_audio_with_limit(text, 4096, 90.0).await
-}
-
-async fn prepare_audio_with_limit(
-    text: &str,
-    limit: usize,
-    max_duration: f64,
-) -> Result<MatchingAudio, JsValue> {
-    let blob = synthesize(text, limit).await?;
-    let raw: ArrayBuffer = JsFuture::from(blob.array_buffer()).await?.dyn_into()?;
-    let mut decoder = AudioDecoder::new()?;
-    let decoded = async {
-        let copy = raw.slice(0);
-        let audio = decoder.decode(&copy).await?;
-        let duration = audio.duration();
-        let channels = f64::from(audio.number_of_channels());
-        let samples = audio.length() as usize;
-        if !(0.05..=max_duration).contains(&duration)
-            || !(1.0..=2.0).contains(&channels)
-            || samples == 0
-        {
-            return Err(rejected("Invalid decoded matching audio"));
-        }
-        let pcm = audio.get_channel_data(0)?;
-        let peaks = WaveformPeaks::from_samples(&pcm, 32).as_slice().to_vec();
-        let parts = Array::new();
-        parts.push(&raw);
-        let options = BlobPropertyBag::new();
-        options.set_type("audio/wav");
-        let blob = Blob::new_with_u8_array_sequence_and_options(&parts, &options)?;
-        let url = ObjectUrl::from_blob(&blob)?;
-        Ok(MatchingAudio {
-            url: url.into_string(),
-            peaks,
-            duration_seconds: duration,
-        })
-    }
-    .await;
-    decoder.close().await;
-    decoded
-}
-
-pub async fn play_prepared_reference(audio: &MatchingAudio) -> Result<(), JsValue> {
-    require_available()?;
-    cancel();
-    let (generation, abort) = begin(OperationKind::Playback)?;
-    let _operation = OperationGuard::new(generation);
-    async {
-        let response = speech_environment()?
-            .http
-            .object_url_response(&audio.url)
-            .await?;
-        let blob: Blob = JsFuture::from(response.blob()?).await?.dyn_into()?;
-        playback_blob(blob, generation, &abort, || {}).await
-    }
-    .await
-}
-
-pub fn dispose_matching_audio(audio: &MatchingAudio) {
-    revoke(&audio.url);
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MatchingPlayback(SpeechGeneration);
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum MatchingPlaybackStatus {
-    Waiting,
-    Playing(f64),
-    Finished,
-    Interrupted,
-}
-
-impl MatchingPlayback {
-    pub fn status(self) -> MatchingPlaybackStatus {
-        if !active(self.0) {
-            return MatchingPlaybackStatus::Interrupted;
-        }
-        let Some(audio) = LOCAL.with(|cell| cell.borrow().playback.audio.clone()) else {
-            return MatchingPlaybackStatus::Interrupted;
-        };
-        if audio.ended() {
-            return MatchingPlaybackStatus::Finished;
-        }
-        if audio.paused() {
-            return MatchingPlaybackStatus::Interrupted;
-        }
-        match playback_progress() {
-            Some(fraction) => MatchingPlaybackStatus::Playing(fraction),
-            None => MatchingPlaybackStatus::Waiting,
-        }
-    }
-
-    pub fn stop(self) {
-        if active(self.0) {
-            cancel();
-        }
-    }
-}
-
-pub async fn play_matching_audio(audio: &MatchingAudio) -> Result<MatchingPlayback, JsValue> {
-    require_available()?;
-    cancel();
-    let (generation, _) = begin(OperationKind::Playback)?;
-    let operation = OperationGuard::new(generation);
-    let element = HtmlAudioElement::new_with_src(&audio.url)?;
-    LOCAL.with(|cell| cell.borrow_mut().playback.audio = Some(element.clone()));
-    JsFuture::from(element.play()?).await?;
-    if !active(generation) {
-        return Err(SpeechError::Cancelled.into());
-    }
-    operation.retain_playback();
-    Ok(MatchingPlayback(generation))
-}
-
-#[cfg(test)]
-mod matching_waveform_tests {
-    use super::microphone_rms_peaks;
-    use crate::audio::WaveformPeaks;
-
-    #[test]
-    fn peaks_are_normalized_and_bounded() {
-        assert!(WaveformPeaks::from_samples(&[], 32).as_slice().is_empty());
-        assert!(
-            microphone_rms_peaks(&[0.0; 512], 32)
-                .iter()
-                .all(|value| *value == 0.0)
-        );
-        assert!(
-            microphone_rms_peaks(&[0.005; 512], 32)
-                .iter()
-                .all(|value| *value == 0.0)
-        );
-        assert!(
-            microphone_rms_peaks(&[0.3; 512], 32)
-                .iter()
-                .all(|value| *value > 0.0)
-        );
-        assert!(
-            WaveformPeaks::from_samples(&[0.0; 64], 4)
-                .as_slice()
-                .iter()
-                .all(|value| *value == 0.0)
-        );
-        assert_eq!(
-            WaveformPeaks::from_samples(&[0.0, 0.5, 1.0, -0.25], 2).as_slice(),
-            &[0.5, 1.0]
-        );
-        assert!(
-            WaveformPeaks::from_samples(&[f32::NAN, 0.3], 4)
-                .as_slice()
-                .iter()
-                .all(|value| value.is_finite())
-        );
-    }
 }

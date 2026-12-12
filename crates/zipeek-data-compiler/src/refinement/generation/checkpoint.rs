@@ -1,3 +1,5 @@
+use serde::de::DeserializeOwned;
+use std::io::ErrorKind;
 use std::{
     collections::BTreeMap,
     fs::{self, File, OpenOptions},
@@ -155,11 +157,7 @@ impl RecordStages<'_> {
         Ok(false)
     }
 
-    pub fn read<T: serde::de::DeserializeOwned>(
-        &self,
-        stage: Stage,
-        fingerprint: &str,
-    ) -> Result<Option<T>> {
+    pub fn read<T: DeserializeOwned>(&self, stage: Stage, fingerprint: &str) -> Result<Option<T>> {
         let path = self.path(stage);
         let Some(record) = read_stage_record(&path, self.record_id, stage, Some(fingerprint))?
         else {
@@ -243,7 +241,7 @@ fn read_stage_record(
         Ok(_) => Err(CompilerError::CheckpointCorrupt {
             path: path.to_path_buf(),
         }),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(io_error(path, error)),
     }
 }
@@ -301,7 +299,7 @@ fn read_outcome(path: &Path, ordinal: u32) -> Result<Option<Outcome>> {
         Ok(_) => Err(CompilerError::CheckpointCorrupt {
             path: path.to_path_buf(),
         }),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(io_error(path, error)),
     }
 }
@@ -398,7 +396,7 @@ impl Checkpoints {
                     ));
                 }
             }
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Err(error) if error.kind() == ErrorKind::NotFound => {
                 fs::create_dir(output).map_err(|error| io_error(output, error))?;
                 publish_new(&output.join("run.json"), &encode_json(manifest)?)?;
             }
@@ -462,9 +460,7 @@ impl Checkpoints {
                 }
             }
             Ok(_) => return Err(invalid("invalid existing batch.json")),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                publish_new(&path, bytes)?
-            }
+            Err(error) if error.kind() == ErrorKind::NotFound => publish_new(&path, bytes)?,
             Err(error) => return Err(io_error(&path, error)),
         }
         Ok(path)

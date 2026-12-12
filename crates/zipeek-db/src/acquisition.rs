@@ -57,7 +57,10 @@ impl AcquisitionOperation {
     }
 
     pub fn mutation_sql(&self) -> &'static str {
-        match self { Self::Remove { .. } => REMOVE, _ => ACQUIRE }
+        match self {
+            Self::Remove { .. } => REMOVE,
+            _ => ACQUIRE,
+        }
     }
 
     pub fn validate(&self) -> Result<(), AcquisitionBatchError> {
@@ -67,7 +70,10 @@ impl AcquisitionOperation {
     pub fn satisfied_by(&self, rows: &[MaterialAcquisition]) -> bool {
         match self {
             Self::Remove { set_id } => !rows.iter().any(|row| &row.set_id == set_id),
-            _ => self.requested_sets().iter().all(|id| rows.iter().any(|row| &row.set_id == id)),
+            _ => self
+                .requested_sets()
+                .iter()
+                .all(|id| rows.iter().any(|row| &row.set_id == id)),
         }
     }
 }
@@ -98,7 +104,10 @@ impl AcquisitionBackup {
 }
 
 pub fn encode_backup(rows: &[MaterialAcquisition]) -> Result<String, AcquisitionBackupError> {
-    let set_ids = rows.iter().map(|row| row.set_id.clone()).collect::<Vec<_>>();
+    let set_ids = rows
+        .iter()
+        .map(|row| row.set_id.clone())
+        .collect::<Vec<_>>();
     validate_set_ids(&set_ids)?;
     Ok(serde_json::to_string_pretty(&AcquisitionBackup {
         format: AcquisitionBackup::FORMAT.into(),
@@ -121,16 +130,31 @@ pub fn decode_backup(text: &str) -> Result<Vec<MaterialSetId>, AcquisitionBackup
 
 #[cfg(test)]
 mod tests {
+    use std::error::Error as ErrorError;
+
     use super::{AcquisitionOperation, MaterialAcquisition, decode_backup, encode_backup};
 
     #[test]
-    fn backup_round_trip_and_duplicate_rejection() -> Result<(), Box<dyn std::error::Error>> {
-        let row = MaterialAcquisition { set_id: "grammar-direction".parse()? };
+    fn backup_round_trip_and_duplicate_rejection() -> Result<(), Box<dyn ErrorError>> {
+        let row = MaterialAcquisition {
+            set_id: "grammar-direction".parse()?,
+        };
         let backup = encode_backup(&[row.clone()])?;
         assert_eq!(decode_backup(&backup)?, vec![row.set_id.clone()]);
         assert!(encode_backup(&[row.clone(), row.clone()]).is_err());
-        assert!(AcquisitionOperation::Merge { set_ids: vec![row.set_id.clone(), row.set_id] }.validate().is_err());
-        assert!(decode_backup(r#"{"format":"zipeek-material-acquisitions","version":1,"set_ids":["INVALID"]}"#).is_err());
+        assert!(
+            AcquisitionOperation::Merge {
+                set_ids: vec![row.set_id.clone(), row.set_id]
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            decode_backup(
+                r#"{"format":"zipeek-material-acquisitions","version":1,"set_ids":["INVALID"]}"#
+            )
+            .is_err()
+        );
         Ok(())
     }
 }

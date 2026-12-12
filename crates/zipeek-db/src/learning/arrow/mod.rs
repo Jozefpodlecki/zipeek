@@ -1,4 +1,3 @@
-//! Fixed learning INSERT layouts for the browser Arrow transport.
 #[cfg(feature = "wasm")]
 mod ipc;
 #[cfg(feature = "wasm")]
@@ -33,7 +32,6 @@ impl Layout {
     }
 
     pub const fn types(self) -> &'static [&'static str] {
-        // DATE columns are staged as ISO text, then cast by the target INSERT.
         match self {
             Self::Event => &[
                 "VARCHAR", "VARCHAR", "BIGINT", "BIGINT", "VARCHAR", "VARCHAR", "VARCHAR",
@@ -87,7 +85,6 @@ impl Layout {
         None
     }
 
-    /// Keep small ordinary writes on the inexpensive prepared path.
     pub fn should_transfer(self, inserts: &[BatchInsert]) -> bool {
         let rows = inserts
             .iter()
@@ -167,8 +164,6 @@ fn estimated_bytes(insert: &BatchInsert) -> usize {
         .sum()
 }
 
-/// Consecutive compatible original INSERTs form one transfer. The encoded IPC size
-/// is checked separately before any SQL mutation; the estimate is not a hard limit.
 pub fn group_end(inserts: &[BatchInsert], layout: Layout) -> usize {
     let mut end = 0;
     let mut bytes = 0usize;

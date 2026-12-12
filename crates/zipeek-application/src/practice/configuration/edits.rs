@@ -236,12 +236,8 @@ impl PracticeExerciseOptions {
                     self.matching_pairs = count;
                 }
             }
-            ExerciseOptionEdit::SetWritingMode(mode) => {
-                self.write_hanzi.mode = mode
-            }
-            ExerciseOptionEdit::SetWritingPrefill(amount) => {
-                self.write_hanzi.prefill = amount
-            }
+            ExerciseOptionEdit::SetWritingMode(mode) => self.write_hanzi.mode = mode,
+            ExerciseOptionEdit::SetWritingPrefill(amount) => self.write_hanzi.prefill = amount,
             ExerciseOptionEdit::SetWritingCharacterPolicy(policy) => {
                 self.write_hanzi.character_policy = policy;
             }
@@ -315,12 +311,10 @@ impl PracticeExerciseOptions {
                 self.character_builder.automatic_check = value;
             }
             ExerciseOptionEdit::SetTypeAnswerKind(kind) => {
-                self.type_exercise =
-                    self.type_exercise.with_answer_kind(kind);
+                self.type_exercise = self.type_exercise.with_answer_kind(kind);
             }
             ExerciseOptionEdit::SetTypePromptKind(kind) => {
-                self.type_exercise =
-                    self.type_exercise.with_prompt_kind(kind);
+                self.type_exercise = self.type_exercise.with_prompt_kind(kind);
             }
             ExerciseOptionEdit::SetTypeExerciseHint(value) => {
                 self.type_exercise.show_hint = value;
@@ -344,14 +338,26 @@ mod tests {
     #[test]
     fn field_edits_preserve_other_settings() {
         let mut options = PracticeExerciseOptions::default();
-        options.apply_edit(ExerciseOptionEdit::SetBuildHanzi(BuildHanziEdit::Distractors(3)));
-        options.apply_edit(ExerciseOptionEdit::SetBuildHanzi(BuildHanziEdit::Pinyin(false)));
+        options.apply_edit(ExerciseOptionEdit::SetBuildHanzi(
+            BuildHanziEdit::Distractors(3),
+        ));
+        options.apply_edit(ExerciseOptionEdit::SetBuildHanzi(BuildHanziEdit::Pinyin(
+            false,
+        )));
         options.apply_edit(ExerciseOptionEdit::SetMosaic(MosaicEdit::Pairs(2)));
         options.apply_edit(ExerciseOptionEdit::SetMosaic(MosaicEdit::Pinyin(true)));
-        options.apply_edit(ExerciseOptionEdit::SetAuthored(AuthoredEdit::ClozeGrammar(2)));
-        options.apply_edit(ExerciseOptionEdit::SetAuthored(AuthoredEdit::SpeakingMeaning(false)));
-        options.apply_edit(ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Distractors(8)));
-        options.apply_edit(ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Hint(false)));
+        options.apply_edit(ExerciseOptionEdit::SetAuthored(AuthoredEdit::ClozeGrammar(
+            2,
+        )));
+        options.apply_edit(ExerciseOptionEdit::SetAuthored(
+            AuthoredEdit::SpeakingMeaning(false),
+        ));
+        options.apply_edit(ExerciseOptionEdit::SetPhraseOptions(
+            PhraseEdit::Distractors(8),
+        ));
+        options.apply_edit(ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Hint(
+            false,
+        )));
         assert_eq!(options.build_hanzi.distractors, 3);
         assert!(!options.build_hanzi.show_pinyin);
         assert_eq!(options.mosaic.pairs, 2);
@@ -366,10 +372,16 @@ mod tests {
     fn invalid_field_edits_leave_configuration_unchanged() {
         let original = PracticeExerciseOptions::default();
         let mut options = original;
-        options.apply_edit(ExerciseOptionEdit::SetBuildHanzi(BuildHanziEdit::Complexity(4)));
+        options.apply_edit(ExerciseOptionEdit::SetBuildHanzi(
+            BuildHanziEdit::Complexity(4),
+        ));
         options.apply_edit(ExerciseOptionEdit::SetMosaic(MosaicEdit::Pairs(1)));
-        options.apply_edit(ExerciseOptionEdit::SetAuthored(AuthoredEdit::DictationReplays(4)));
-        options.apply_edit(ExerciseOptionEdit::SetPhraseOptions(PhraseEdit::Distractors(3)));
+        options.apply_edit(ExerciseOptionEdit::SetAuthored(
+            AuthoredEdit::DictationReplays(4),
+        ));
+        options.apply_edit(ExerciseOptionEdit::SetPhraseOptions(
+            PhraseEdit::Distractors(3),
+        ));
         assert_eq!(options, original);
     }
 }

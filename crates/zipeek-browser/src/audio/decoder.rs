@@ -10,7 +10,6 @@ pub struct DecodedAudioMetadata {
     pub channels: u32,
 }
 
-
 pub struct AudioDecoder {
     context: AudioContext,
     closed: bool,
@@ -32,11 +31,14 @@ impl AudioDecoder {
     pub async fn inspect(blob: &Blob) -> Result<DecodedAudioMetadata, JsValue> {
         let bytes: ArrayBuffer = JsFuture::from(blob.array_buffer()).await?.dyn_into()?;
         let mut decoder = Self::new()?;
-        let result = decoder.decode(&bytes).await.map(|buffer| DecodedAudioMetadata {
-            duration_seconds: buffer.duration(),
-            sample_rate: buffer.sample_rate(),
-            channels: buffer.number_of_channels(),
-        });
+        let result = decoder
+            .decode(&bytes)
+            .await
+            .map(|buffer| DecodedAudioMetadata {
+                duration_seconds: buffer.duration(),
+                sample_rate: buffer.sample_rate(),
+                channels: buffer.number_of_channels(),
+            });
         decoder.close().await;
         result
     }

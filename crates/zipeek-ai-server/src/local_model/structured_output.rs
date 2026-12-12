@@ -1,12 +1,15 @@
 use serde_json::Value;
 use zipeek_ai_core::{GenerationError, GenerationFormat};
 
-use crate::contract_schema::{matches_schema, schema_for};
+use zipeek_ai_protocol::json_schema::validate_value;
+
+use crate::contract_schema::{schema_for, schema_name, schema_violation};
 
 pub(super) struct StructuredOutput {
     text: String,
     schema: Option<Value>,
     generic: bool,
+    name: String,
 }
 
 impl StructuredOutput {
@@ -14,6 +17,7 @@ impl StructuredOutput {
         Self {
             text: String::new(),
             schema: schema_for(&format),
+            name: schema_name(&format).to_owned(),
             generic: matches!(format, GenerationFormat::JsonSchema { .. }),
         }
     }
@@ -34,19 +38,28 @@ impl StructuredOutput {
                 Ok(())
             };
         };
-        if serde_json::from_str::<Value>(&self.text).is_ok_and(|value| {
-            if self.generic {
-                zipeek_ai_protocol::json_schema::validate_value(schema, &value).is_ok()
-            } else {
-                matches_schema(&value, schema)
-            }
-        }) {
-            Ok(())
-        } else {
-            Err(GenerationError::Backend(
-                "Model response does not match the required JSON schema".into(),
+        let invalid = |reason: String| {
+            tracing::warn!(schema = %self.name, content_bytes = self.text.len(), reason = %reason, "Structured output rejected");
+            GenerationError::InvalidResponse(format!(
+                "schema {} ({} content bytes): {reason}",
+                self.name,
+                self.text.len(),
             ))
+        };
+        let value = serde_json::from_str::<Value>(&self.text).map_err(|error| {
+            invalid(format!(
+                "invalid JSON at line {}, column {} ({:?})",
+                error.line(),
+                error.column(),
+                error.classify(),
+            ))
+        })?;
+        if self.generic {
+            validate_value(schema, &value).map_err(|error| invalid(error.to_string()))?;
+        } else if let Some(reason) = schema_violation(&value, schema, "$") {
+            return Err(invalid(reason));
         }
+        Ok(())
     }
 }
 
@@ -74,6 +87,18 @@ mod tests {
             output.append(text);
             assert_eq!(output.validate().is_ok(), valid);
         }
+    }
+
+    #[test]
+    fn invalid_response_reports_schema_and_path_without_content() {
+        let mut output = StructuredOutput::new(GenerationFormat::StorySentences);
+        output.append(r#"{"sentences":["private",2]}"#);
+        let Err(GenerationError::InvalidResponse(detail)) = output.validate() else {
+            panic!("expected typed response failure");
+        };
+        assert!(detail.contains("story_sentences"));
+        assert!(detail.contains("$.sentences[1]"));
+        assert!(!detail.contains("private"));
     }
 
     #[test]

@@ -1,4 +1,8 @@
-use crate::{Word, normalize_for_comparison, practice::{ExerciseVariant, QuizModality}};
+use crate::{
+    Word, normalize_for_comparison,
+    practice::{ExerciseVariant, QuizModality},
+};
+use std::collections::BTreeSet;
 
 pub(crate) fn labels(word: &Word, variant: ExerciseVariant) -> (&str, &str) {
     let english = word
@@ -31,12 +35,15 @@ pub(crate) fn answer_key(word: &Word, variant: ExerciseVariant) -> String {
         QuizModality::Pinyin => normalize_for_comparison(right),
         QuizModality::Audio => normalize_for_comparison(&word.pinyin),
         QuizModality::Hanzi | QuizModality::Image => right.to_owned(),
-        QuizModality::Meaning => right.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase(),
+        QuizModality::Meaning => right
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase(),
     }
 }
 
 pub fn distinct_playable_answers(words: &[Word], variant: ExerciseVariant) -> usize {
-    use std::collections::BTreeSet;
     words
         .iter()
         .filter(|word| eligible(word, variant))

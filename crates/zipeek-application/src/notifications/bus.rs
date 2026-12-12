@@ -1,3 +1,6 @@
+use fmt::Debug;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
 use std::{
     cell::RefCell,
     fmt,
@@ -44,8 +47,8 @@ impl PartialEq for Notifications {
     }
 }
 
-impl fmt::Debug for Notifications {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Debug for Notifications {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter
             .debug_struct("Notifications")
             .finish_non_exhaustive()
@@ -97,8 +100,8 @@ impl PartialEq for SpeechNotifications {
     }
 }
 
-impl fmt::Debug for SpeechNotifications {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Debug for SpeechNotifications {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter
             .debug_struct("SpeechNotifications")
             .finish_non_exhaustive()

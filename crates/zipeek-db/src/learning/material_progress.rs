@@ -1,4 +1,5 @@
-//! Rebuildable personal collection progress; recognition is the source of truth.
+use zipeek_core::material::PinyinItemId;
+
 use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
@@ -102,7 +103,7 @@ impl ProgressDomain {
             Self::Radical => id
                 .parse::<u16>()
                 .is_ok_and(|n| (1..=214).contains(&n) && n.to_string() == id),
-            Self::Pinyin => id.parse::<zipeek_core::material::PinyinItemId>().is_ok(),
+            Self::Pinyin => id.parse::<PinyinItemId>().is_ok(),
         }
     }
 }
@@ -129,8 +130,6 @@ pub struct ProgressCount {
     pub learned_items: u32,
 }
 
-/// Dirty marking must share the transaction that saves recognition, including
-/// Simulator replay. A stale asynchronous projector can never clear newer work.
 pub fn dirty_plan(items: &[LearningItem]) -> Vec<QueryPlan> {
     if items.is_empty() {
         return Vec::new();
@@ -151,8 +150,6 @@ pub fn dirty_plan(items: &[LearningItem]) -> Vec<QueryPlan> {
     plans
 }
 
-/// Count canonical memberships against personal recognition in bounded batches.
-/// The revision guard on publication covers changes between these reads.
 pub fn count_plan(members: &[ProgressMember]) -> Result<QueryPlan, String> {
     if members.is_empty()
         || members.len() > MEMBER_BATCH_SIZE as usize
@@ -163,8 +160,7 @@ pub fn count_plan(members: &[ProgressMember]) -> Result<QueryPlan, String> {
     {
         return Err("Invalid material progress member batch".into());
     }
-    // IDs have been validated and cannot contain the transport delimiters.
-    // One scalar parameter avoids thousands of WASM prepared-statement slots.
+
     let packed = members
         .iter()
         .map(|row| format!("{}|{}|{}", row.set_id, row.domain.as_str(), row.item_id))
@@ -188,8 +184,6 @@ GROUP BY m.set_id ORDER BY m.set_id
     })
 }
 
-/// Transport for bounded reverse membership lookups. Valid identities cannot
-/// contain a comma or pipe, so the scalar is not an SQL expression.
 pub fn pack_identities(items: &[ProgressIdentity]) -> Result<String, String> {
     if items.is_empty()
         || items.len() > MEMBER_BATCH_SIZE as usize
@@ -207,8 +201,6 @@ pub fn pack_identities(items: &[ProgressIdentity]) -> Result<String, String> {
         .join(","))
 }
 
-/// All changed aggregates and the dirty queue are published atomically.
-/// `revision` is the recognition revision captured before any counts were read.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MaterialProgressRefresh {
@@ -263,7 +255,7 @@ ON CONFLICT (set_id) DO UPDATE SET
                 parameters: batch.iter().flat_map(|row| [json!(row.set_id), json!(row.total_items), json!(row.learned_items), json!(row.membership_fingerprint), json!(row.projection_version), json!(self.projected_at_ms)]).collect(),
             });
         }
-        // Bounded set identities are validated lowercase slugs (no commas).
+
         statements.push(QueryPlan {
             sql: "DELETE FROM learning_material_progress WHERE set_id NOT IN (SELECT unnest(string_split(?, ',')))".into(),
             parameters: vec![json!(self.current_sets.iter().map(|id| id.as_str()).collect::<Vec<_>>().join(","))],

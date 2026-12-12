@@ -1,3 +1,6 @@
+use fmt::Display;
+use fmt::Formatter;
+use fmt::Result as FmtResult;
 #[cfg(test)]
 mod tests;
 mod validation;
@@ -14,8 +17,8 @@ pub const MAX_TOOL_CONTEXT_BYTES: usize = 256 * 1024;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ToolContractError(pub &'static str);
 
-impl fmt::Display for ToolContractError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Display for ToolContractError {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         formatter.write_str(self.0)
     }
 }

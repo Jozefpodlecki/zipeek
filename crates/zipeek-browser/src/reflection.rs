@@ -10,4 +10,3 @@ pub fn method(object: &JsValue, name: &str) -> Result<Function, JsValue> {
         .dyn_into::<Function>()
         .map_err(|_| JsValue::from_str(&format!("Browser method unavailable: {name}")))
 }
-

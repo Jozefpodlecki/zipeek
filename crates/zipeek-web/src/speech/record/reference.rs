@@ -158,13 +158,13 @@ pub fn use_record_reference(
                                     local_speech::prepare_record_reference_audio(&text).await;
                                 match result {
                                     Ok(prepared) if pending.get() => {
-                                        let peaks = prepared.peaks.clone();
+                                        let peaks = prepared.peaks().to_vec();
                                         audio.borrow_mut().store_reference(prepared);
                                         view.dispatch(ReferenceAction::Audio(
                                             ReferenceAudio::Ready(peaks),
                                         ));
                                     }
-                                    Ok(prepared) => local_speech::dispose_matching_audio(&prepared),
+                                    Ok(_) => {}
                                     Err(error) if pending.get() => {
                                         error_1(&error);
                                         view.dispatch(ReferenceAction::Audio(

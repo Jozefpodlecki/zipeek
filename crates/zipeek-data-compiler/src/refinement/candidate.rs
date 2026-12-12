@@ -14,9 +14,6 @@ use crate::{
 
 use super::proposal::{Prepared, invalid, prepare};
 
-/// Append-only candidate export. It deliberately does not replace the active editorial
-/// directory: explicit integration and review remain the editor's responsibility.
-/// Existing JSONL bytes are preserved even when the final batch receives new records.
 pub fn accept(
     path: &Path,
     index: &SourceIndex,
@@ -74,7 +71,7 @@ pub(super) fn accept_prepared(
             "candidate output must be outside the active editorial directory",
         ));
     }
-    // create_dir rejects existing destinations; an error cannot overwrite user files.
+
     fs::create_dir(output).map_err(|error| io_error(output, error))?;
     let result = write_candidate(directory, output, index, prepared).and_then(|()| {
         index.ensure_current(directory, source_root)?;
@@ -87,7 +84,6 @@ pub(super) fn accept_prepared(
         Ok(())
     });
     if let Err(error) = result {
-        // Only this newly created directory is owned by this operation.
         let _ = fs::remove_dir_all(output);
         return Err(error);
     }
@@ -137,7 +133,7 @@ fn write_candidate(
     let new_sentences = metadata
         .example_sentences
         .split_off(index.dictionary.example_sentences.len());
-    // Links are sorted by entry ID; every proposal is a newly allocated entry.
+
     let new_links = metadata
         .entry_example_sentences
         .split_off(index.dictionary.entry_example_sentences.len());
@@ -211,7 +207,7 @@ fn write_candidate(
         existing(&original)?,
         &prepared.assessments,
     )?;
-    // Check the live canonical digest again before declaring the detached candidate ready.
+
     write_json(
         &output.join("candidate-review.json"),
         &json!({"status":"pending_editorial_review","proposal_sha256":prepared.proposal_sha256,"baseline":index.baseline,"summary":prepared.summary,"active_installation_authorized":false}),

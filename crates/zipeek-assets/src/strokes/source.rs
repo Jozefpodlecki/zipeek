@@ -1,3 +1,4 @@
+use std::iter;
 use std::{collections::BTreeMap, fs, path::Path};
 
 use super::{
@@ -132,7 +133,7 @@ impl StrokeSource {
         Self::verify_blob(&mut reader, &self.identity.license, &inventory.license)?;
         let mut reader = Some(reader);
         let mut entries = inventory.characters.into_iter();
-        Ok(std::iter::from_fn(move || {
+        Ok(iter::from_fn(move || {
             if let Some((character, (file, id))) = entries.next() {
                 let result = reader
                     .as_mut()
@@ -152,6 +153,9 @@ impl StrokeSource {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+    use std::error::Error as ErrorError;
+
     use std::{
         io::Write,
         process::{Command, Stdio},
@@ -163,15 +167,14 @@ mod tests {
     static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
     #[test]
-    fn records_acquire_cold_cache_and_reuse_it_without_origin()
-    -> Result<(), Box<dyn std::error::Error>> {
-        let root = std::env::temp_dir().join(format!(
+    fn records_acquire_cold_cache_and_reuse_it_without_origin() -> Result<(), Box<dyn ErrorError>> {
+        let root = env::temp_dir().join(format!(
             "zipeek-stroke-source-{}-{}",
             std::process::id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&root)?;
-        let result = (|| -> Result<(), Box<dyn std::error::Error>> {
+        let result = (|| -> Result<(), Box<dyn ErrorError>> {
             let origin = root.join("origin.git");
             assert!(
                 Command::new("git")

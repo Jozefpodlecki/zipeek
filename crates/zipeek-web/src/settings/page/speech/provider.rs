@@ -1,6 +1,7 @@
 use zipeek_ui::typography::Typography;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::Segment;
+use zipeek_ui::layout::DisclosurePanel;
 use crate::settings::use_preferences_service;
 use zipeek_application::speech::{SttProvider, TtsProvider};
 use yew::prelude::*;
@@ -31,7 +32,7 @@ fn provider_card(
         "focus-visible:outline-2",
         "focus-visible:outline-accent",
         if selected {
-            "border-brand-action bg-accent-soft"
+            "border-accent bg-accent-soft"
         } else {
             "border-line bg-surface"
         }
@@ -40,6 +41,9 @@ fn provider_card(
         <Segment selected={selected} on_select={onclick} class={style} data={DataAttributes::default().with("data-speech-preference", kind).with("data-speech-provider", key)}>
             <Icon data={icon} width="18px" height="18px" />
             {label}
+            if selected {
+                <Icon data={IconData::LUCIDE_CHECK} width="14px" height="14px" class="text-accent" />
+            }
         </Segment>
     }
 }
@@ -107,7 +111,12 @@ pub fn speech_provider() -> Html {
                     })}
                 </div>
             </fieldset>
-            <p class={Typography::BodyMuted.class()}>{"Your choices are saved independently. Automatic prefers available local synthesis, then recorded audio, then browser playback. Explicit preferences retain their priority. Browser recognition may use a cloud service. Recorded and local pronunciation can supply waveforms; Matching reference audio, recording references and recorded-audio transcription still require local speech."}</p>
+            if snapshot.stt_provider == SttProvider::Browser {
+                <p class={Typography::Caption.class()}>{"Browser recognition may use a cloud service."}</p>
+            }
+            <DisclosurePanel class="text-xs" summary_class="cursor-theme-pointer text-muted hover:text-ink" summary={html! {{"Provider capabilities"}}}>
+                <p class={Typography::BodyMuted.class()}>{"Automatic prefers available local synthesis, then recorded audio, then browser playback. Explicit preferences retain their priority. Recorded and local pronunciation can supply waveforms; Matching reference audio, recording references and recorded-audio transcription still require local speech."}</p>
+            </DisclosurePanel>
             if let Some(error) = &*failure { <p role="alert" class="text-sm">{error}</p> }
         </div>
     }

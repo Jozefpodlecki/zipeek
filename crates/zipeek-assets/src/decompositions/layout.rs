@@ -1,3 +1,4 @@
+use std::iter;
 use zipeek_core::hanzi_composition::{ComponentSlot, Decomposition, SlotBounds};
 
 use super::corpus::{Corpus, Record, Token};
@@ -133,7 +134,7 @@ impl Layout {
                     return None;
                 };
                 split(
-                    std::iter::repeat_n(component, count),
+                    iter::repeat_n(component, count),
                     count,
                     bounds,
                     matches!(self, Self::RepeatHorizontal(_)),

@@ -1,5 +1,7 @@
 use crate::document::{AssetPath, BrowserDocument, BrowserDocumentError, InvalidAssetPath};
-use crate::http::{BrowserHttpClient, CachePolicy, HttpError, HttpUrl, RequestCancellation, ResponseLimit};
+use crate::http::{
+    BrowserHttpClient, CachePolicy, HttpError, HttpUrl, RequestCancellation, ResponseLimit,
+};
 use std::{error::Error, fmt};
 
 #[derive(Clone, Debug, PartialEq, Eq)]

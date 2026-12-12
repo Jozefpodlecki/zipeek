@@ -159,8 +159,15 @@ pub(super) fn history(
     };
     let mut jobs = rows(
         connection,
-        &format!("SELECT j.target, j.entry_id, j.state, j.attempts, j.priority, e.simplified, e.traditional, {error_column} AS error FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ({scope}) AND ($1 = '' OR contains(j.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY {order} LIMIT $3 OFFSET $4"),
-        &[&request.query, &request.state, &(limit + 1), &request.offset],
+        &format!(
+            "SELECT j.target, j.entry_id, j.state, j.attempts, j.priority, e.simplified, e.traditional, {error_column} AS error FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ({scope}) AND ($1 = '' OR contains(j.target,$1) OR contains(e.simplified,$1) OR contains(e.traditional,$1)) AND ($2 IS NULL OR j.state = $2) ORDER BY {order} LIMIT $3 OFFSET $4"
+        ),
+        &[
+            &request.query,
+            &request.state,
+            &(limit + 1),
+            &request.offset,
+        ],
     )?;
     let has_more = jobs.len() > limit as usize;
     jobs.truncate(limit as usize);

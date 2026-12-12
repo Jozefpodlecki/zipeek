@@ -20,6 +20,7 @@ pub enum ImageTask {
 #[derive(Clone, PartialEq)]
 pub struct ImageServerState {
     pub(super) url: String,
+    pub(super) saved_url: String,
     pub(super) task: ImageTask,
     pub(super) feedback: Option<Feedback>,
     pub(super) preview: Option<String>,
@@ -28,6 +29,7 @@ pub struct ImageServerState {
 impl ImageServerState {
     pub(super) fn new(url: String) -> Self {
         Self {
+            saved_url: url.clone(),
             url,
             task: ImageTask::Idle,
             feedback: None,
@@ -42,7 +44,7 @@ pub enum ImageServerAction {
     Started(ImageTask),
     Healthy(Result<String, String>),
     Generated(Result<String, String>),
-    Saved,
+    Saved(String),
     Reset(String),
     Failed(String),
 }
@@ -85,8 +87,14 @@ impl Reducible for ImageServerState {
                     Err(error) => next.feedback = Some(Feedback::Failure(error)),
                 }
             }
-            ImageServerAction::Saved => next.feedback = Some(Feedback::Saved),
+            ImageServerAction::Saved(url) => {
+                next.saved_url = url.clone();
+                next.url = url;
+                next.task = ImageTask::Idle;
+                next.feedback = Some(Feedback::Saved);
+            }
             ImageServerAction::Reset(url) => {
+                next.saved_url = url.clone();
                 next.url = url;
                 next.feedback = Some(Feedback::Reset);
             }

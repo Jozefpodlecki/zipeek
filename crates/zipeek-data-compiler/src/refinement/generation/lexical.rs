@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     hash::Hash,
@@ -139,8 +140,6 @@ fn terms(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-// Retrieval hints only: these never assign a category or override the editorial
-// inclusion/exclusion contract. Ambiguous terms may suggest several candidates.
 const CATEGORY_ALIASES: &[(&str, &str)] = &[
     (
         "animals",
@@ -371,11 +370,7 @@ fn category_candidates<'a>(
         })
         .collect::<Vec<_>>();
     ranked.sort_unstable_by_key(|(priority, score, category)| {
-        (
-            std::cmp::Reverse(*priority),
-            std::cmp::Reverse(*score),
-            category.id,
-        )
+        (Reverse(*priority), Reverse(*score), category.id)
     });
     ranked
         .into_iter()

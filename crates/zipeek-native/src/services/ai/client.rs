@@ -1,7 +1,7 @@
 use std::{net::SocketAddr, time::Duration};
 
 use serde_json::Value;
-use zipeek_ai_protocol::failure::AiFailure;
+use zipeek_ai_protocol::failure::{AiFailure, HTTP_COMPLETION_DEADLINE};
 
 use crate::services::native_http;
 
@@ -152,7 +152,7 @@ pub async fn complete(
             &bytes,
             &headers,
             MAX_AI_BODY,
-            Duration::from_secs(180),
+            HTTP_COMPLETION_DEADLINE,
         )
         .map_err(AiError::from)?;
         if status != 200 {

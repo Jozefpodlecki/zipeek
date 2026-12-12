@@ -1,5 +1,6 @@
 use crate::structured_schema::reading_draft;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use zipeek_exercises::ai_narrative::{
     MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES, ReadingComprehension, ReadingQuestionType,
 };
@@ -40,7 +41,7 @@ impl ReadingPlan {
         })
     }
 
-    pub fn messages(&self, grammar_focus: &str) -> Vec<serde_json::Value> {
+    pub fn messages(&self, grammar_focus: &str) -> Vec<Value> {
         vec![
             serde_json::json!({
                 "role": "system",

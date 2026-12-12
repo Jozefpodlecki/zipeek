@@ -93,8 +93,8 @@ pub fn parse(raw: &str) -> Result<Backup, BackupError> {
             "Backup exceeds the 2 MB limit".into(),
         ));
     }
-    let backup: Backup = serde_json::from_str(raw)
-        .map_err(|error| BackupError::InvalidBackup(error.to_string()))?;
+    let backup: Backup =
+        serde_json::from_str(raw).map_err(|error| BackupError::InvalidBackup(error.to_string()))?;
     if backup.format != FORMAT || backup.version != VERSION {
         return Err(BackupError::InvalidBackup(
             "Unsupported backup format or version".into(),

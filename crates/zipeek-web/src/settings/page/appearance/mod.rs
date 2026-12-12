@@ -20,9 +20,6 @@ pub fn appearance_settings() -> Html {
                 <h2 class={Typography::Subheading.class()}>
                     {"Appearance"}
                 </h2>
-                <p class={Typography::BodyMuted.class()}>
-                    {"Color palette and light/dark display mode are independent settings."}
-                </p>
             </div>
             <ThemePresets />
             <DisplayMode />
