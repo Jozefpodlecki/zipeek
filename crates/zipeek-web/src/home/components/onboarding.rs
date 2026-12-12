@@ -1,11 +1,15 @@
+use crate::appearance::{Preset, use_appearance};
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::{use_database_status, use_dictionary};
 use crate::settings::use_preferences_service;
-use crate::shared::request_lifecycle;
+use crate::shared::request_lifecycle::use_request_scope;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{Element, HtmlInputElement};
-use yew::prelude::*;
+use web_sys::{Element, Event, HtmlInputElement, MouseEvent};
+use yew::prelude::{
+    Callback, Html, Properties, TargetCast, UseStateHandle, classes, function_component, hook, html,
+    use_state, use_state_eq,
+};
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
@@ -13,7 +17,6 @@ use zipeek_ui::input::Checkbox;
 use zipeek_ui::typography::Typography;
 
 use super::welcome_panel::WelcomePanel;
-use crate::appearance::{Preset, use_appearance};
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -52,7 +55,7 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
     let initially_enabled = matches!(&existing_consent, Ok(true));
     let recording_enabled = use_state(move || initially_enabled);
     let submission = use_state_eq(|| Submission::Idle);
-    let requests = request_lifecycle::use_request_scope();
+    let requests = use_request_scope();
     let on_recording_change = {
         let recording_enabled = recording_enabled.clone();
         let submission = submission.clone();

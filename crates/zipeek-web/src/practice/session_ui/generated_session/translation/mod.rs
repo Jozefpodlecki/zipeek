@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::layout::{ActivityVisual, VisualAsset, VisualPlacement};
 use super::order::shuffled_indices;
+use zipeek_ui::layout::{ActivityVisual, VisualAsset, VisualPlacement};
+use zipeek_ui::typography::Typography;
 mod actions;
 mod answer_actions;
 mod prompt;
@@ -14,8 +14,8 @@ use state::{TranslationAction, TranslationState};
 
 use super::super::{
     feedback::{ExerciseReview, FeedbackVerdict},
-    review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase},
     instruction::InstructionIcon,
+    review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase},
     surface::ExerciseSurface,
 };
 use crate::translation::{
@@ -43,18 +43,38 @@ pub struct TranslationPracticeProps {
 #[function_component(TranslationPractice)]
 pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
     let state = use_reducer(TranslationState::default);
-    // Initial layout is frozen for this keyed exercise. Late art is a backdrop
-    // only, so a completed network request cannot reflow the answer controls.
+
     let initial_image = use_state(|| props.contextual_image.clone());
     let placement = use_state(|| {
         if props.contextual_image.is_some() {
-            let source = if props.sentence.direction == "zh-to-en" { &props.sentence.chinese } else { &props.sentence.english };
-            VisualPlacement::weighted(props.seed, source.chars().count() <= if props.sentence.direction == "zh-to-en" { 28 } else { 110 })
-        } else { VisualPlacement::Backdrop }
+            let source = if props.sentence.direction == "zh-to-en" {
+                &props.sentence.chinese
+            } else {
+                &props.sentence.english
+            };
+            VisualPlacement::weighted(
+                props.seed,
+                source.chars().count()
+                    <= if props.sentence.direction == "zh-to-en" {
+                        28
+                    } else {
+                        110
+                    },
+            )
+        } else {
+            VisualPlacement::Backdrop
+        }
     });
     let visual = props.contextual_scene.then(|| ActivityVisual {
         placement: *placement,
-        asset: props.contextual_image.clone().or_else(|| (*initial_image).clone()).map(|url| VisualAsset { url: url.into(), alt: "Contextual illustration".into() }),
+        asset: props
+            .contextual_image
+            .clone()
+            .or_else(|| (*initial_image).clone())
+            .map(|url| VisualAsset {
+                url: url.into(),
+                alt: "Contextual illustration".into(),
+            }),
     });
     let cap_speech = use_speech_service();
     let audio_error = use_state(|| None::<String>);
@@ -89,7 +109,12 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
         &sentence.chinese
     };
     let complete = is_complete(selected, sentence.word_bank.len());
-    let submitted = assembled_answer_with_separator(&sentence.word_bank, selected, if source_is_chinese { " " } else { "" }).unwrap_or_default();
+    let submitted = assembled_answer_with_separator(
+        &sentence.word_bank,
+        selected,
+        if source_is_chinese { " " } else { "" },
+    )
+    .unwrap_or_default();
     let positions = canonical_tile_positions(&sentence.word_bank, &sentence.solution);
     let boundary_hints = if props.highlight_boundary_words {
         BoundaryWordHints {
@@ -174,5 +199,7 @@ pub fn translation_practice(props: &TranslationPracticeProps) -> Html {
 fn distinct_suggestion(suggestion: &str, reference: &str, submitted: &str) -> bool {
     let normalize = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
     let suggestion = normalize(suggestion);
-    !suggestion.is_empty() && suggestion != normalize(reference) && suggestion != normalize(submitted)
+    !suggestion.is_empty()
+        && suggestion != normalize(reference)
+        && suggestion != normalize(submitted)
 }

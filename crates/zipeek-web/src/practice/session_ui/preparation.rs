@@ -1,5 +1,5 @@
-use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 use std::rc::Rc;
+use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 
 use super::listening_session::{ListeningRequest, PreparedListening};
 use crate::speech::{SpeechError, SpeechService};
@@ -7,18 +7,16 @@ use thiserror::Error;
 use zipeek_exercises::listening_choice::ListeningError;
 use zipeek_exercises::local_quiz::{QuizError, QuizRound};
 
-use zipeek_services::dictionary::DbError;
+use crate::practice::PracticeRepository;
 use crate::practice::generated::GeneratedInstanceError;
+use zipeek_application::practice::ExerciseConfiguration;
+use zipeek_application::practice::session::ExerciseReadiness;
+use zipeek_application::practice::session::PracticeSession;
 use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
-use zipeek_application::practice::session::{ExerciseReadiness};
-use zipeek_application::practice::{ExerciseConfiguration};
-use crate::practice::{PracticeRepository};
-use zipeek_application::practice::session::{PracticeSession};
+use zipeek_services::dictionary::DbError;
 
 use super::local_quiz_session::QuizRequest;
-use super::vocabulary_exercises::{
-    VocabularyRequest, VocabularySelectionError,
-};
+use super::vocabulary_exercises::{VocabularyRequest, VocabularySelectionError};
 
 #[derive(Clone, PartialEq)]
 pub enum PreparedExercise {

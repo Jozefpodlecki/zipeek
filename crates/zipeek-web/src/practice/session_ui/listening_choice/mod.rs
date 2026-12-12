@@ -3,10 +3,10 @@ use zipeek_ui::typography::Typography;
 mod question;
 mod state;
 
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::speech::use_speech_service;
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
 
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlSelectElement;

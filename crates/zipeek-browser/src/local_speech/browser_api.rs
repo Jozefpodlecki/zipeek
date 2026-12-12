@@ -1,4 +1,5 @@
 use crate::speech_wav::encode_mono_pcm16;
+use zipeek_local_tls::SPEECH_URL;
 use zipeek_tts_stt_client::acoustic_protocol::ANALYSIS_PATH;
 use zipeek_tts_stt_client::cache_protocol::CACHE_PATH;
 
@@ -82,7 +83,7 @@ impl SpeechHttp {
         }
         let window = &self.window;
         let response = JsFuture::from(
-            window.fetch_with_str_and_init(&format!("http://127.0.0.1:8799{path}"), &options),
+            window.fetch_with_str_and_init(&format!("{SPEECH_URL}{path}"), &options),
         )
         .await
         .map_err(|error| JsValue::from(SpeechError::from_browser_error(&error)))?

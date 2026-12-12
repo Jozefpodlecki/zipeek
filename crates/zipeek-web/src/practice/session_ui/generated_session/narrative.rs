@@ -1,8 +1,8 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::practice::session_ui::feedback::ExercisePrimaryAction;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
 use crate::practice::session_ui::instruction::InstructionIcon;
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::practice::session_ui::surface::ExerciseSurface;
 use crate::settings::ExerciseTypography;
 use crate::settings::use_preferences_service;

@@ -1,11 +1,9 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::button::{Button, ButtonKind, IconButton};
-use zipeek_ui::input::SearchField;
-use zipeek_ui::navigation::PageStepper;
-use super::{member_row::MemberRow, resource::{CollectionResource, use_collection_resource}, review::CollectionReview};
+use super::{
+    member_row::MemberRow,
+    resource::{CollectionResource, use_collection_resource},
+    review::CollectionReview,
+};
 use crate::courses::{MATERIAL_ACTION_CLASSES, use_material_repository};
-use zipeek_services::dictionary::DbError;
 use crate::shared::notifications::Revision;
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use std::rc::Rc;
@@ -13,6 +11,12 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::material::{AcquisitionKind, MaterialSet};
+use zipeek_services::dictionary::DbError;
+use zipeek_ui::button::{Button, ButtonKind, IconButton};
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::input::SearchField;
+use zipeek_ui::navigation::PageStepper;
+use zipeek_ui::typography::Typography;
 
 const PAGE_SIZE: u32 = 24;
 
@@ -61,7 +65,9 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
     let reviewing = use_state_eq(|| false);
     let on_search = {
         let search = search.clone();
-        Callback::from(move |event: InputEvent| search.set(event.target_unchecked_into::<HtmlInputElement>().value()))
+        Callback::from(move |event: InputEvent| {
+            search.set(event.target_unchecked_into::<HtmlInputElement>().value())
+        })
     };
     let submit_search = {
         let query = query.clone();
@@ -74,11 +80,17 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
     let resource = use_collection_resource(
         (repository, props.set.clone(), (*query).clone()),
         |(repository, set, query)| async move {
-            let offset = query.page.checked_mul(PAGE_SIZE)
+            let offset = query
+                .page
+                .checked_mul(PAGE_SIZE)
                 .ok_or_else(|| DbError::InvalidRequest("Material page out of bounds".into()))?;
-            let mut rows = repository.search_material_previews(&set.id, &query.search, offset, PAGE_SIZE + 1).await?;
+            let mut rows = repository
+                .search_material_previews(&set.id, &query.search, offset, PAGE_SIZE + 1)
+                .await?;
             if rows.iter().any(|row| row.membership.kind != set.kind) {
-                return Err(DbError::Decode("Unexpected material kind in collection".into()));
+                return Err(DbError::Decode(
+                    "Unexpected material kind in collection".into(),
+                ));
             }
             let has_next = rows.len() > PAGE_SIZE as usize;
             rows.truncate(PAGE_SIZE as usize);
@@ -91,17 +103,24 @@ pub fn member_browser(props: &MemberBrowserProps) -> Html {
     };
     let previous = {
         let query = query.clone();
-        Callback::from(move |_: MouseEvent| query.dispatch(QueryAction::Page(query.page.saturating_sub(1))))
+        Callback::from(move |_: MouseEvent| {
+            query.dispatch(QueryAction::Page(query.page.saturating_sub(1)))
+        })
     };
     let next = {
         let query = query.clone();
-        Callback::from(move |_: MouseEvent| query.dispatch(QueryAction::Page(query.page.saturating_add(1))))
+        Callback::from(move |_: MouseEvent| {
+            query.dispatch(QueryAction::Page(query.page.saturating_add(1)))
+        })
     };
     let toggle_review = {
         let reviewing = reviewing.clone();
         Callback::from(move |_: MouseEvent| reviewing.set(!*reviewing))
     };
-    let can_review = matches!(props.set.kind, AcquisitionKind::Character | AcquisitionKind::Radical);
+    let can_review = matches!(
+        props.set.kind,
+        AcquisitionKind::Character | AcquisitionKind::Radical
+    );
     let has_next = matches!(&resource, CollectionResource::Ready(rows) if rows.1);
     let pending = matches!(&resource, CollectionResource::Loading);
     html! {

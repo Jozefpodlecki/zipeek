@@ -1,16 +1,16 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::TextArea;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use web_sys::HtmlTextAreaElement;
 use yew::{Reducible, TargetCast};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::TextArea;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 use super::feedback::{ExerciseReview, FeedbackVerdict};
-use super::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use super::instruction::InstructionIcon;
+use super::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use super::sentence_presentation::{SentenceActionKind, SentenceActions, SentencePrompt};
 use super::surface::ExerciseSurface;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;

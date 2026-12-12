@@ -1,7 +1,5 @@
 mod generation_retry;
-pub use generation_retry::{
-    DEFAULT_GENERATION_RETRIES, GenerationRetryPolicy, MAX_GENERATION_RETRIES,
-};
+pub use generation_retry::GenerationRetryPolicy;
 mod configuration;
 mod contextual_visual;
 mod generated;

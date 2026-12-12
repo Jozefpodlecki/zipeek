@@ -3,9 +3,9 @@ use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
 
 use super::super::answer_review::VocabularyMeanings;
-use zipeek_exercises::word_mosaics::MosaicTile;
 use crate::dictionary::PartOfSpeechBadges;
 use crate::speech::ListenButton;
+use zipeek_exercises::word_mosaics::MosaicTile;
 
 #[derive(Properties, PartialEq)]
 pub struct MosaicInspectorProps {

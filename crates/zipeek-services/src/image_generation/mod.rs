@@ -9,10 +9,14 @@ pub use vocabulary_cache::{
     VocabularyImageAdmission, VocabularyImageRequest, forget_vocabulary_image, resolve_vocabulary,
 };
 
-pub const DEFAULT_URL: &str = "http://127.0.0.1:1431";
+pub use zipeek_local_tls::IMAGE_URL as DEFAULT_URL;
+use zipeek_local_tls::is_previous_managed_image_url;
 
 pub fn validate_api_url(url: &str) -> Result<&str, &'static str> {
     let url = url.trim().trim_end_matches('/');
+    if is_previous_managed_image_url(url) || url == "http://localhost:1431" {
+        return Err("Zipeek managed image services require HTTPS; restore the default endpoint");
+    }
     if !(url.starts_with("http://") || url.starts_with("https://"))
         || url.contains(char::is_whitespace)
         || url.contains('?')

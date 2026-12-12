@@ -118,6 +118,7 @@ pub fn visual_media(props: &VisualMediaProps) -> Html {
                 <LoadingState label="Loading illustration" size={SpinnerSize::Compact} class="absolute inset-0 grid place-items-center" />
             }
             <img
+                crossorigin="anonymous"
                 src={props.asset.url.clone()}
                 alt={props.asset.alt.clone()}
                 {onload}

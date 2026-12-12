@@ -1,10 +1,10 @@
 use zipeek_core::Word;
 use zipeek_exercises::listening_choice::{ListeningQuestion, ListeningWord, prepare};
 
-use zipeek_exercises::listening_choice::ListeningChoiceOptions;
-use crate::practice::{PracticeRepository};
-use zipeek_application::practice::session::{PracticeSession};
+use crate::practice::PracticeRepository;
 use crate::speech::{PreparedPronunciation, SpeechService};
+use zipeek_application::practice::session::PracticeSession;
+use zipeek_exercises::listening_choice::ListeningChoiceOptions;
 
 use crate::practice::session_ui::{
     preparation::PreparationError, vocabulary_exercises::VocabularySelection,

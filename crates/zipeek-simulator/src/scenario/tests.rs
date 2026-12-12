@@ -225,7 +225,7 @@ fn projection_rejects_invalid_game_result() {
 #[test]
 fn generated_game_ids_are_registered() {
     for game in catalog::GAMES {
-        assert!(super::super::catalog::Game::from_slug(game.slug()).is_some());
+        assert!(catalog::Game::from_slug(game.slug()).is_some());
     }
 }
 
@@ -325,8 +325,7 @@ fn nonqualifying_observations_match_their_subject_policy() {
                 if attempt.qualifying_recognition {
                     continue;
                 }
-                let exercise =
-                    super::super::catalog::Exercise::from_slug(attempt.exercise_id).unwrap();
+                let exercise = Exercise::from_slug(attempt.exercise_id).unwrap();
                 match attempt.subject {
                     LearningSubject::Grammar => {
                         assert!(GrammarPolicy::supports(exercise));

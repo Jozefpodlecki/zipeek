@@ -1,7 +1,7 @@
-use zipeek_application::preferences::HskPreferences;
 use crate::settings::HskPreferencesSelector;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
+use zipeek_application::preferences::HskPreferences;
 
 #[function_component(HskSettings)]
 pub fn hsk_settings() -> Html {

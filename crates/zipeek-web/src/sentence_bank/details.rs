@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use zipeek_core::material::SentenceAnalysis;
+use zipeek_ui::typography::Typography;
 
 use crate::speech::ListenButton;
 

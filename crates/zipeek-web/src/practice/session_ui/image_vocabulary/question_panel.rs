@@ -1,9 +1,9 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_exercises::image_questions::ImageQuestionMode;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 use super::answer_choices::AnswerChoices;
 use super::state::ImageVocabularyState;

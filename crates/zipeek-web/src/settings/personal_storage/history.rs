@@ -1,6 +1,3 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::{use_app_storage_session, use_local_storage};
@@ -11,12 +8,15 @@ use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 use crate::platform::storage::personal_data::download_learning_database;
 use crate::simulator::SimulatorTaskContext;
 use crate::simulator::TaskPhase;
-use zipeek_services::learning::{LearningHistoryRepository};
-use crate::statistics::{wipe_progress};
+use crate::statistics::wipe_progress;
+use zipeek_services::learning::LearningHistoryRepository;
 
 const ACTION_CLASS: &str = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40";
 

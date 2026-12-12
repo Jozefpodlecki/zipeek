@@ -4,8 +4,8 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::app::{Route, use_required_navigator};
-use zipeek_application::practice::session::PracticeSession;
 use crate::practice::session_controller::{SessionLaunchError, use_session_replayer};
+use zipeek_application::practice::session::PracticeSession;
 use zipeek_application::practice::session::PracticeSessionId;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -47,9 +47,7 @@ impl Reducible for ReplayLifecycle {
             ReplayAction::Start(ticket) if matches!(&*self, Self::Ready | Self::Failed) => {
                 Self::Launching(ticket)
             }
-            ReplayAction::Finished(ticket, result)
-                if matches!(&*self, Self::Launching(current) if *current == ticket) =>
-            {
+            ReplayAction::Finished(ticket, result) if matches!(&*self, Self::Launching(current) if *current == ticket) => {
                 if result.is_ok() {
                     Self::Succeeded
                 } else {

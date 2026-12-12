@@ -1,0 +1,23 @@
+[package]
+name = "zipeek-local-tls"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[features]
+default = []
+fixtures = ["native"]
+native = ["dep:axum", "dep:tokio", "dep:rustls", "dep:tokio-rustls", "dep:rcgen", "dep:x509-parser", "dep:time", "dep:fs2"]
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+axum = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+rustls = { version = "=0.23.48", default-features = false, features = ["std", "ring", "tls12"], optional = true }
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["ring", "tls12"], optional = true }
+rcgen = { version = "=0.14.10", features = ["x509-parser"], optional = true }
+x509-parser = { version = "=0.18.1", features = ["verify"], optional = true }
+time = { version = "=0.3.55", optional = true }
+fs2 = { version = "=0.4.3", optional = true }

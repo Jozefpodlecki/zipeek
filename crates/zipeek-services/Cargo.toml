@@ -23,6 +23,7 @@ image-generation = ["dep:gloo", "dep:futures", "dep:zipeek-application", "zipeek
 learning = ["dep:zipeek-pedagogy"]
 
 [dependencies]
+zipeek-local-tls = { path = "../zipeek-local-tls" }
 zipeek-simulator = { path = "../zipeek-simulator", default-features = false, optional = true }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing", optional = true }

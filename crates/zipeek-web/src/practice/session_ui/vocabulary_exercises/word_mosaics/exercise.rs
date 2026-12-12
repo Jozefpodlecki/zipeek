@@ -8,8 +8,8 @@ use zipeek_core::Word;
 
 use super::super::super::{instruction::InstructionIcon, surface::ExerciseSurface};
 
-use zipeek_exercises::word_mosaics::{MosaicAction, mosaic_complete, mosaic_tiles};
 use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
+use zipeek_exercises::word_mosaics::{MosaicAction, mosaic_complete, mosaic_tiles};
 
 use super::state::MosaicState;
 

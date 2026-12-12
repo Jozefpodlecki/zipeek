@@ -1,3 +1,4 @@
+use super::removal;
 use super::{
     member_browser::MemberBrowser,
     resource::{CollectionResource, use_collection_resource},
@@ -24,7 +25,6 @@ use zipeek_ui::{
 
 #[derive(Clone, PartialEq, Eq)]
 enum Selection {
-    // The existing personal provider owns the selected custom ID.
     Custom,
     Acquired(MaterialSetId),
 }
@@ -60,7 +60,7 @@ pub fn word_sets_page() -> Html {
     let search = use_state_eq(String::new);
     let creating = use_state_eq(|| false);
     let name = use_state_eq(String::new);
-    let removal = super::removal::use_acquisition_removal();
+    let removal = removal::use_acquisition_removal();
     {
         let dispatcher = revision.dispatcher();
         use_effect_with(bus.materials.clone(), move |materials| {
@@ -77,8 +77,7 @@ pub fn word_sets_page() -> Html {
         CollectionResource::Ready(rows) => rows.as_slice(),
         _ => &[],
     };
-    // Prefer the existing custom selection. If no custom collection exists, display
-    // the first acquired collection without changing the dictionary's custom target.
+
     let active = match &*selection {
         Selection::Acquired(id) if owned.iter().any(|set| &set.id == id) => {
             Some(Selection::Acquired(id.clone()))

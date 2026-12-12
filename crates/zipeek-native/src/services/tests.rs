@@ -1,12 +1,13 @@
 use super::registry::{ServiceFailureKind, ServicePhase};
 use super::{
     NativeServices, ServiceError,
-    health::{HEALTH_TIMEOUT, health_ready_at},
+    health::{HEALTH_TIMEOUT, health_ready_with_tls},
     managed_child::ContainedChild,
     output::OutputTail,
     registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
 use std::collections::HashMap;
+use zipeek_local_tls::TlsFixture;
 use std::path::PathBuf;
 use std::{
     io::{Read, Write},
@@ -105,36 +106,52 @@ fn occupied_external_port_is_not_owned_or_stopped() {
 fn non_health_http_response_is_not_readiness() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("loopback listener");
     let address = listener.local_addr().expect("listener address");
+    let fixture = TlsFixture::new().expect("isolated TLS");
+    let tls = fixture.server.clone();
     let worker = thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("accept connection");
+        let (socket, _) = listener.accept().expect("accept connection");
+        socket.set_read_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        socket.set_write_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        let mut stream = tls.wrap(socket).unwrap();
         let mut request = [0; 256];
         let _ = stream.read(&mut request);
         stream
-            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 17\r\n\r\n{\"status\":\"bad\"}")
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 16\r\n\r\n{\"status\":\"bad\"}")
             .expect("write response");
+        stream.flush().unwrap();
+        stream.conn.send_close_notify();
+        stream.flush().unwrap();
     });
-    assert!(!health_ready_at(
+    assert!(!health_ready_with_tls(
         ServiceKey::parse("image").unwrap(),
-        address
+        address, fixture.client.clone()
     ));
     worker.join().expect("join worker");
 }
 
 #[test]
-fn speech_plaintext_health_is_accepted() {
+fn speech_tls_health_body_is_accepted() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("loopback listener");
     let address = listener.local_addr().expect("listener address");
+    let fixture = TlsFixture::new().expect("isolated TLS");
+    let tls = fixture.server.clone();
     let worker = thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("accept connection");
+        let (socket, _) = listener.accept().expect("accept connection");
+        socket.set_read_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        socket.set_write_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        let mut stream = tls.wrap(socket).unwrap();
         let mut request = [0; 256];
         let _ = stream.read(&mut request);
         stream
             .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
             .expect("respond");
+        stream.flush().unwrap();
+        stream.conn.send_close_notify();
+        stream.flush().unwrap();
     });
-    assert!(health_ready_at(
+    assert!(health_ready_with_tls(
         ServiceKey::parse("speech").unwrap(),
-        address
+        address, fixture.client.clone()
     ));
     worker.join().expect("join worker");
 }
@@ -181,7 +198,7 @@ fn shutdown_rejects_new_service_starts() {
         Err(ServiceError::StateTransition(_))
     ));
     assert!(matches!(
-        services.launch(ServiceKey::parse("image").unwrap()),
+        services.launch(ServiceKey::parse("image").unwrap(), 0),
         Err(ServiceError::StateTransition(_))
     ));
     services.shutdown().expect("empty shutdown");
@@ -192,17 +209,25 @@ fn shutdown_rejects_new_service_starts() {
 fn valid_health_response_is_readiness() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("loopback listener");
     let address = listener.local_addr().expect("listener address");
+    let fixture = TlsFixture::new().expect("isolated TLS");
+    let tls = fixture.server.clone();
     let worker = thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("accept connection");
+        let (socket, _) = listener.accept().expect("accept connection");
+        socket.set_read_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        socket.set_write_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        let mut stream = tls.wrap(socket).unwrap();
         let mut request = [0; 256];
         let _ = stream.read(&mut request);
         stream
             .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 15\r\n\r\n{\"status\":\"ok\"}")
             .expect("write response");
+        stream.flush().unwrap();
+        stream.conn.send_close_notify();
+        stream.flush().unwrap();
     });
-    assert!(health_ready_at(
+    assert!(health_ready_with_tls(
         ServiceKey::parse("image").unwrap(),
-        address
+        address, fixture.client.clone()
     ));
     worker.join().expect("join worker");
 }
@@ -213,13 +238,22 @@ fn healthy_external_service_is_reused_without_claiming_ownership() {
     let Ok(listener) = TcpListener::bind(address) else {
         return;
     };
+    let fixture = TlsFixture::new().expect("isolated TLS");
+    let tls = fixture.server.clone();
     let worker = thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("health probe");
+        let (socket, _) = listener.accept().expect("health probe");
+        socket.set_read_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        socket.set_write_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+        let mut stream = tls.wrap(socket).unwrap();
         let mut request = [0; 256];
         let _ = stream.read(&mut request);
         stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 15\r\nConnection: close\r\n\r\n{\"status\":\"ok\"}").expect("response");
+        stream.flush().unwrap();
+        stream.conn.send_close_notify();
+        stream.flush().unwrap();
     });
     let services = NativeServices::default();
+    *services.0.test_tls.lock().unwrap() = Some(fixture.client.clone());
     let status = services
         .start_blocking("image")
         .expect("healthy external is reusable");

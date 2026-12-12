@@ -1,7 +1,3 @@
-use zipeek_ui::input::{Checkbox, FieldStyle, TextArea};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::platform::browser::use_browser_document;
 use crate::platform::storage::personal_data::PersonalDataService;
 use crate::platform::storage::use_local_storage;
@@ -11,6 +7,10 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::{Checkbox, FieldStyle, TextArea};
+use zipeek_ui::typography::Typography;
 
 use super::personal_storage_categories::CATEGORIES;
 

@@ -1,5 +1,5 @@
-use zipeek_ui::typography::Typography;
 use yew::prelude::*;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct GenerationStatusProps {

@@ -8,10 +8,11 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
 };
+use zipeek_local_tls::{ClientTls, TlsFixture};
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
 
-async fn request(address: SocketAddr, path: &str) -> io::Result<String> {
-    let mut connection = TcpStream::connect(address).await?;
+async fn request(tls: &ClientTls, address: SocketAddr, path: &str) -> io::Result<String> {
+    let mut connection = tls.connect(address).await?;
     connection
         .write_all(
             format!(
@@ -29,19 +30,20 @@ async fn request(address: SocketAddr, path: &str) -> io::Result<String> {
 #[tokio::test]
 async fn e2e_owns_speech_server_lifecycle() -> io::Result<()> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
-    let server = SpeechServer::start(listener, Speech::new()?).await?;
+    let fixture = TlsFixture::new()?;
+    let server = SpeechServer::start_with_tls(listener, Speech::new()?, fixture.server.clone()).await?;
     let address = server.address();
     assert!(address.ip().is_loopback());
     assert_ne!(address.port(), 0);
-    assert_eq!(server.url(), format!("http://{address}"));
+    assert_eq!(server.url(), format!("https://localhost:{}", address.port()));
 
-    let health = tokio::time::timeout(Duration::from_secs(5), request(address, "/health"))
+    let health = tokio::time::timeout(Duration::from_secs(5), request(&fixture.client, address, "/health"))
         .await
         .map_err(io::Error::other)??;
     assert!(health.starts_with("HTTP/1.1 200"), "{health}");
     assert!(health.ends_with("ok"), "{health}");
 
-    let capabilities = request(address, "/v1/capabilities").await?;
+    let capabilities = request(&fixture.client, address, "/v1/capabilities").await?;
     assert!(capabilities.starts_with("HTTP/1.1 200"), "{capabilities}");
     assert!(capabilities.contains("provider=local"));
     assert!(capabilities.contains("language=zh-CN"));
@@ -56,7 +58,8 @@ async fn e2e_owns_speech_server_lifecycle() -> io::Result<()> {
 #[tokio::test]
 async fn dropping_speech_server_releases_listener() -> io::Result<()> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?;
-    let server = SpeechServer::start(listener, Speech::new()?).await?;
+    let fixture = TlsFixture::new()?;
+    let server = SpeechServer::start_with_tls(listener, Speech::new()?, fixture.server.clone()).await?;
     let address = server.address();
     drop(server);
     tokio::time::timeout(Duration::from_secs(5), async {

@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
-use zipeek_browser::animation::FrameQueue;
 use wasm_bindgen::JsValue;
 use web_sys::Element;
+use zipeek_browser::animation::FrameQueue;
 
 use super::config::AmbientMode;
 use super::layout::Layout;
@@ -85,7 +85,6 @@ impl Controller {
     }
 
     pub fn finish(&mut self, target: &Element) -> Result<(), JsValue> {
-        // Child reveal animations bubble, but only the outer cycle owns respawn.
         if target.parent_element().as_ref() != Some(&self.field) {
             return Ok(());
         }

@@ -2,6 +2,7 @@ use std::time::Duration;
 use std::{io, net::SocketAddr};
 
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
+use zipeek_local_tls::ServerTls;
 
 use crate::{speech::Speech, web};
 
@@ -14,6 +15,11 @@ pub struct SpeechServer {
 
 impl SpeechServer {
     pub async fn start(listener: TcpListener, speech: Speech) -> io::Result<Self> {
+        Self::validate_listener(&listener)?;
+        Self::start_with_tls(listener, speech, ServerTls::local()?).await
+    }
+
+    fn validate_listener(listener: &TcpListener) -> io::Result<SocketAddr> {
         let address = listener.local_addr()?;
         if !address.ip().is_loopback() {
             return Err(io::Error::new(
@@ -21,6 +27,12 @@ impl SpeechServer {
                 "speech server listener must bind to loopback",
             ));
         }
+        Ok(address)
+    }
+
+    pub async fn start_with_tls(listener: TcpListener, speech: Speech, tls: ServerTls) -> io::Result<Self> {
+        let address = Self::validate_listener(&listener)?;
+        let listener = tls.listener(listener)?;
         speech
             .initialize_neural_engines()
             .await
@@ -47,7 +59,7 @@ impl SpeechServer {
     }
 
     pub fn url(&self) -> String {
-        format!("http://{}", self.address)
+        format!("https://localhost:{}", self.address.port())
     }
 
     pub async fn shutdown(mut self) -> io::Result<()> {
@@ -96,6 +108,7 @@ impl Drop for SpeechServer {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+    use zipeek_local_tls::TlsFixture;
 
     #[tokio::test]
     async fn starts_without_optional_models_and_reports_no_loaded_engines() {
@@ -105,7 +118,8 @@ mod tests {
             PathBuf::from("zipeek-warmup-test-missing-asr/model.safetensors"),
         );
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let server = SpeechServer::start(listener, speech.clone()).await.unwrap();
+        let fixture = TlsFixture::new().unwrap();
+        let server = SpeechServer::start_with_tls(listener, speech.clone(), fixture.server.clone()).await.unwrap();
         assert!(!speech.neural_tts_engine_loaded());
         assert!(!speech.neural_stt_engine_loaded());
         server.shutdown().await.unwrap();
@@ -121,7 +135,8 @@ mod tests {
             PathBuf::from("zipeek-warmup-test-missing-asr/model.safetensors"),
         );
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let server = SpeechServer::start(listener, speech).await.unwrap();
+        let fixture = TlsFixture::new().unwrap();
+        let server = SpeechServer::start_with_tls(listener, speech, fixture.server.clone()).await.unwrap();
         assert!(server.address().ip().is_loopback());
         server.shutdown().await.unwrap();
     }

@@ -165,7 +165,10 @@ pub fn practice_setup() -> Html {
     };
     let selected_variants = draft.active_formats();
     let (image_readiness, on_retry_image) = use_image_readiness(
-        draft.has_exercise("image-vocabulary") || selected_variants.iter().any(|variant| variant.needs_image()),
+        draft.has_exercise("image-vocabulary")
+            || selected_variants
+                .iter()
+                .any(|variant| variant.needs_image()),
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );

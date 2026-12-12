@@ -105,7 +105,7 @@ fn recording_is_atomic_idempotent_and_queries_normalized_evidence() {
             filter: Default::default(),
             before: None,
             at_or_before: None,
-            page_size: crate::learning::queries::HistoryPageSize::Hundred,
+            page_size: HistoryPageSize::Hundred,
         })
         .unwrap();
     assert!(history[0].get("evidence").is_none());
@@ -253,7 +253,7 @@ fn history_cursor_orders_equal_timestamps_by_stable_identity() {
             filter: Default::default(),
             before: None,
             at_or_before: None,
-            page_size: crate::learning::queries::HistoryPageSize::Hundred,
+            page_size: HistoryPageSize::Hundred,
         })
         .unwrap();
     assert_eq!(page.len(), 101);
@@ -265,7 +265,7 @@ fn history_cursor_orders_equal_timestamps_by_stable_identity() {
             filter: Default::default(),
             before: Some((time(0, 8).utc_ms, "fixture-005".into())),
             at_or_before: None,
-            page_size: crate::learning::queries::HistoryPageSize::Hundred,
+            page_size: HistoryPageSize::Hundred,
         })
         .unwrap();
     assert_eq!(second.len(), 5);
@@ -503,7 +503,7 @@ fn history_filters_and_calendar_preserve_cursor_and_provenance() {
             filter: filter.clone(),
             before: None,
             at_or_before: None,
-            page_size: crate::learning::queries::HistoryPageSize::Hundred,
+            page_size: HistoryPageSize::Hundred,
         })
         .unwrap();
     assert_eq!(page.len(), 1);

@@ -31,6 +31,7 @@ use execution::{
     EVIDENCE_TIMEOUT, PREPARATION_TIMEOUT, SCENARIO_TIMEOUT, SHUTDOWN_TIMEOUT, bounded_execution,
     preserve_failure,
 };
+use server::OfficialPagesBrowser;
 use std::path::PathBuf;
 use zipeek_image_server::ImageServer;
 use zipeek_static_server::StaticServer;
@@ -58,6 +59,7 @@ pub struct Harness {
     pub image_url: String,
     image_server: Option<ImageServer>,
     static_server: Option<StaticServer>,
+    official_pages: Option<OfficialPagesBrowser>,
     pub artifacts: PathBuf,
     servers: Vec<server::OwnedServer>,
     failures: Vec<String>,
@@ -66,6 +68,9 @@ pub struct Harness {
 impl Harness {
     pub async fn start(kind: SuiteKind) -> HarnessResult<Self> {
         let browser = BrowserKind::from_environment()?;
+        if matches!(kind, SuiteKind::OfficialPages) && browser != BrowserKind::Chrome {
+            return Err("Official Pages fixture requires Chrome".into());
+        }
         let artifacts = artifacts::run_directory(kind.name())?;
         fs::write(artifacts.join("browser.txt"), browser.as_str())?;
         println!("e2e artifacts: {}", artifacts.display());
@@ -107,7 +112,7 @@ impl Harness {
         options
             .allowed_origins
             .push(origin_of(&base_url)?.to_owned());
-        let image_server = ImageServer::run(options)
+        let image_server = ImageServer::run_fixture(options)
             .await
             .map_err(|error| format!("Cannot start owned image fixture: {error}"))?;
         let image_url = image_server.url();
@@ -119,6 +124,7 @@ impl Harness {
             image_url,
             image_server: Some(image_server),
             static_server,
+            official_pages: built.official_pages,
             artifacts,
             servers: built.servers,
             failures: Vec::new(),
@@ -165,7 +171,7 @@ impl Harness {
         let directory = self.artifacts.join(name);
         fs::create_dir_all(&directory)?;
         fs::write(directory.join("browser.txt"), self.browser.as_str())?;
-        let driver = match browser::start(self.browser).await {
+        let driver = match browser::start(self.browser, self.official_pages.as_ref()).await {
             Ok(driver) => driver,
             Err(error) => {
                 artifacts::setup_failure(&directory, "browser-failure.txt", &error);
@@ -412,7 +418,7 @@ impl Harness {
                 "expected_failure",
                 None,
             )?;
-            let driver = browser::start(self.browser).await?;
+            let driver = browser::start(self.browser, self.official_pages.as_ref()).await?;
             let context = self.context(&format!("{name}-recovery"), driver.clone());
             fs::create_dir_all(&context.artifacts)?;
             let clean = context.prepare().await;

@@ -13,13 +13,13 @@ mod vocabulary;
 mod word_mosaics;
 
 use character_builder::CharacterBuilder;
-use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 use type_exercise::TypeExercise;
 use word_mosaics::WordMosaics;
+use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 
 pub use round::VocabularyRequest;
-use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 pub use vocabulary::{VocabularySelection, VocabularySelectionError, load_words};
+use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularyExercisePageProps {

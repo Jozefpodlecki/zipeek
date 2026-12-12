@@ -9,6 +9,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"] }
 axum = { workspace = true, features = ["json"] }
 tokio = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
@@ -25,6 +26,7 @@ flate2 = { workspace = true }
 crc32fast = "1.5.5"
 
 [features]
+fixtures = []
 default = ["local-inference"]
 local-inference = ["dep:candle-core", "dep:candle-nn", "dep:candle-transformers", "dep:candle-kernels", "dep:tokenizers"]
 

@@ -1,7 +1,7 @@
 use super::PreferencesError;
+use web_sys::Storage;
 use zipeek_application::preferences::{KEY, Preferences};
 use zipeek_browser::storage::StorageGeneration;
-use web_sys::Storage;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreferencesStore {
@@ -72,11 +72,9 @@ impl PreferencesStore {
 
     fn write(&self, settings: &Preferences) -> Result<(), PreferencesError> {
         self.ensure_current()?;
-        let json = serde_json::to_string(settings)
-            .map_err(PreferencesError::Serialize)?;
+        let json = serde_json::to_string(settings).map_err(PreferencesError::Serialize)?;
         self.storage
             .set_item(KEY, &json)
             .map_err(PreferencesError::Write)
     }
 }
-

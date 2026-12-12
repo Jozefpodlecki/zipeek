@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use yew::prelude::*;
 
+use crate::practice::session_ui::preparation::{DirectExercise, PreparedExercise};
 use zipeek_application::practice::session::{PracticeSession, PracticeStep};
 use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseOutcome};
-use crate::practice::session_ui::preparation::{DirectExercise, PreparedExercise};
 
 pub struct ExerciseRenderContext<'a> {
     pub saved: &'a PracticeSession,

@@ -1,7 +1,12 @@
+use super::super::{
+    bindings::{Command, click},
+    controller::PAGE_SIZE,
+    details::SentenceDetails,
+    state::Action,
+};
+use super::BankViewProps;
 use yew::prelude::*;
 use zipeek_ui::{attributes::DataAttributes, button::Button, typography::Typography};
-use super::BankViewProps;
-use super::super::{bindings::{Command, click}, controller::PAGE_SIZE, details::SentenceDetails, state::Action};
 
 #[function_component(SavedSentences)]
 pub fn saved_sentences(props: &BankViewProps) -> Html {

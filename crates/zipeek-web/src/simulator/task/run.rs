@@ -1,11 +1,11 @@
+use std::rc::Rc;
 use zipeek_application::simulation::{RecordingSummary, encode_study_sets, record_scenario};
 use zipeek_browser::storage::StorageGeneration;
+use zipeek_games::icon_pairs::all_words;
 use zipeek_simulator::{
     CancellationToken, GenerationObserver, GenerationOperation, IconPairIdentity, Scenario,
     ScenarioConfiguration, generate_scenario,
 };
-use zipeek_games::icon_pairs::all_words;
-use std::rc::Rc;
 
 use chrono::{DateTime, Utc};
 use zipeek_browser::time::yield_to_browser;
@@ -16,8 +16,8 @@ use crate::simulator::SimulatorRepository;
 use zipeek_services::learning::LearningHistoryRepository;
 
 use super::{
-    ResponsivenessOperation, RunMode, SimulatorStage, SimulatorTaskController,
-    StoragePhase, error::SimulatorTaskError,
+    ResponsivenessOperation, RunMode, SimulatorStage, SimulatorTaskController, StoragePhase,
+    error::SimulatorTaskError,
 };
 
 use super::recording::{GENERATION_PROGRESS, RecordingAdapter, ensure_generation};
@@ -42,10 +42,17 @@ pub async fn execute(
     );
     yield_to_browser().await;
     cancellation.ensure_not_cancelled()?;
-    let icon_words = all_words().into_iter().map(|word| IconPairIdentity {
-        icon_key: word.icon_key, hanzi: word.hanzi, pinyin: word.pinyin,
-    }).collect();
-    let catalogue = queries.load_catalogue(courses, &configuration, icon_words).await?;
+    let icon_words = all_words()
+        .into_iter()
+        .map(|word| IconPairIdentity {
+            icon_key: word.icon_key,
+            hanzi: word.hanzi,
+            pinyin: word.pinyin,
+        })
+        .collect();
+    let catalogue = queries
+        .load_catalogue(courses, &configuration, icon_words)
+        .await?;
     cancellation.ensure_not_cancelled()?;
     let generation_progress = if mode == RunMode::Preview {
         99
@@ -92,7 +99,11 @@ pub async fn execute(
         SimulatorStage::Recording,
         "Writing simulated events".to_owned(),
     );
-    let port = RecordingAdapter { controller, database, generation };
+    let port = RecordingAdapter {
+        controller,
+        database,
+        generation,
+    };
     let summary = record_scenario(
         &scenario,
         &catalogue,
@@ -119,9 +130,17 @@ async fn generate(
         SimulatorStage::Generating,
         "Generating scenario".to_owned(),
     );
-    Ok(Rc::new(generate_scenario(
-        configuration, end_at, generation_progress, cancellation, controller, yield_to_browser,
-    ).await?))
+    Ok(Rc::new(
+        generate_scenario(
+            configuration,
+            end_at,
+            generation_progress,
+            cancellation,
+            controller,
+            yield_to_browser,
+        )
+        .await?,
+    ))
 }
 
 impl GenerationObserver for SimulatorTaskController {

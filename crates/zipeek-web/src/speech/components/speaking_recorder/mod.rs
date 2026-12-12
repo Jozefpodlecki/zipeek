@@ -1,15 +1,15 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_window;
-use zipeek_application::speech::{PronunciationRequest};
 use crate::speech::{PreparedPronunciation, use_speech_service};
+use zipeek_application::speech::PronunciationRequest;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 mod acoustic_view;
 mod bindings;
 mod checks;
-mod state;
 mod results;
+mod state;
 
 use wasm_bindgen::{JsValue, closure::Closure};
 
@@ -242,7 +242,14 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
         let checks = checks.clone();
         let target = props.target.clone();
         let reference = props.reference.clone();
-        Callback::from(move |_: MouseEvent| checks.analyze(speech.clone(), url.clone(), target.clone(), reference.clone()))
+        Callback::from(move |_: MouseEvent| {
+            checks.analyze(
+                speech.clone(),
+                url.clone(),
+                target.clone(),
+                reference.clone(),
+            )
+        })
     };
     let busy = checks.busy();
     let recording = recorder.phase == RecordingPhase::Recording;
@@ -301,4 +308,3 @@ pub fn speaking_recorder(props: &SpeakingRecorderProps) -> Html {
         </section>
     }
 }
-

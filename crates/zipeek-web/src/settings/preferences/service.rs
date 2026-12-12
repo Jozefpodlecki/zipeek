@@ -1,8 +1,9 @@
+use zipeek_local_tls::is_previous_managed_image_url;
 use super::{ExerciseTypography, PreferencesStore};
-use zipeek_application::preferences::{EvidenceSubmission, HanziAnimationSpeed, Preferences};
 use crate::appearance::{AppearanceSettings, CharacterSize, Density, HanziFont, Preset};
-use zipeek_services::image_generation::{DEFAULT_URL, validate_api_url};
+use zipeek_application::preferences::{EvidenceSubmission, HanziAnimationSpeed, Preferences};
 use zipeek_pedagogy::RecognitionPolicy;
+use zipeek_services::image_generation::{DEFAULT_URL, validate_api_url};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PreferencesService(PreferencesStore);
@@ -29,7 +30,9 @@ impl PreferencesService {
     }
 
     pub fn ensure_initialized(&self) -> Result<(), String> {
-        self.0.ensure_initialized().map_err(|error| error.to_string())
+        self.0
+            .ensure_initialized()
+            .map_err(|error| error.to_string())
     }
 
     pub fn update(&self, change: impl FnOnce(&mut Preferences)) -> Result<(), String> {
@@ -87,6 +90,7 @@ impl PreferencesService {
     pub fn image_server_url(&self) -> String {
         self.read()
             .image_server_url
+            .filter(|url| !is_previous_managed_image_url(url))
             .unwrap_or_else(|| DEFAULT_URL.to_owned())
     }
 

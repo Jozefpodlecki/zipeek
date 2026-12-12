@@ -73,7 +73,9 @@ impl Reducible for SimulatorDraft {
             DraftAction::Radicals(value) => configuration.radical_items = value,
             DraftAction::Grammar(value) => configuration.grammar_items = value,
             DraftAction::SessionSpacing(value) => configuration.session_spacing_hours = value as u8,
-            DraftAction::PracticeDuration(value) => configuration.practice_duration_minutes = value as u8,
+            DraftAction::PracticeDuration(value) => {
+                configuration.practice_duration_minutes = value as u8
+            }
             DraftAction::RevisitMin(value) => {
                 configuration.revisit_min_days = value as u8;
                 configuration.revisit_max_days = configuration.revisit_max_days.max(value as u8);
@@ -96,10 +98,12 @@ impl Reducible for SimulatorDraft {
                 if index >= configuration.stage_weights.len() || value > 100 {
                     return self;
                 }
-                configuration.stage_weights = rebalance(configuration.stage_weights, index, value as u8);
+                configuration.stage_weights =
+                    rebalance(configuration.stage_weights, index, value as u8);
             }
             DraftAction::ExerciseWeight(index, value) => {
-                let Some(weight) = configuration.activity_distribution.exercises.get_mut(index) else {
+                let Some(weight) = configuration.activity_distribution.exercises.get_mut(index)
+                else {
                     return self;
                 };
                 *weight = value.min(100) as u16;

@@ -1,6 +1,6 @@
-use zipeek_application::notifications::{Notification, NotificationKind, SpeechNotification};
 use crate::shared::notifications::use_notification_bus;
 use yew::prelude::*;
+use zipeek_application::notifications::{Notification, NotificationKind, SpeechNotification};
 
 #[hook]
 pub fn use_speech_events(publish: Callback<Notification>) {

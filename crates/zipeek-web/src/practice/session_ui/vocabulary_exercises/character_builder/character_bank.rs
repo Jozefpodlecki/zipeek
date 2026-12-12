@@ -3,8 +3,8 @@ use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use zipeek_exercises::character_builder::reading_for_character;
 use super::character_bank_tile::CharacterBankTile;
+use zipeek_exercises::character_builder::reading_for_character;
 
 #[derive(Properties, PartialEq)]
 pub struct CharacterBankProps {

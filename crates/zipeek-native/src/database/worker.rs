@@ -18,6 +18,7 @@ use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::native::Parameters;
 use zipeek_db::native::acquisition::NativeMaterialAcquisitions;
 use zipeek_db::native::learning::NativeLearningRepository;
+#[cfg(debug_assertions)]
 use zipeek_db::native::refinement;
 use zipeek_db::native::sentence_bank::NativeSentenceBank;
 use zipeek_db::query_export::QueryFileRequest;

@@ -1,13 +1,13 @@
-use zipeek_ui::layout::PanelStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::platform::performance_clock::use_performance_clock;
 use crate::simulator::task::{SimulatorStage, SimulatorTaskState, TaskPhase};
 use gloo::timers::callback::Interval;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::learning::simulation::ArrowFallbackReason;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
 
 use super::ReportTaskProps;
 

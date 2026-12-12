@@ -4,6 +4,7 @@ use tauri::path::BaseDirectory;
 use tauri::{App, Manager};
 use zipeek_native::downloads::NativeDownloads;
 use zipeek_native::downloads::error::DownloadError;
+#[cfg(debug_assertions)]
 use zipeek_native::{lexical_sources::NativeLexicalSources, refinement::NativeRefinement};
 
 use std::path::PathBuf;

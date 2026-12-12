@@ -1,3 +1,6 @@
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::thread::sleep;
 
@@ -22,6 +25,7 @@ use super::{Harness, HarnessResult};
 pub enum SuiteKind {
     Root,
     Pages,
+    OfficialPages,
 }
 
 impl SuiteKind {
@@ -29,6 +33,7 @@ impl SuiteKind {
         match self {
             Self::Root => "root",
             Self::Pages => "pages",
+            Self::OfficialPages => "official-pages",
         }
     }
 }
@@ -43,11 +48,17 @@ pub(super) enum OwnedServer {
     Ai(AiFixtureServer),
 }
 
+pub(super) struct OfficialPagesBrowser {
+    pub port: u16,
+    pub certificate_pin: String,
+}
+
 pub(super) struct BuiltWeb {
     pub servers: Vec<OwnedServer>,
     pub dist: Option<PathBuf>,
     pub adapter_url: String,
     pub ai_url: String,
+    pub official_pages: Option<OfficialPagesBrowser>,
 }
 
 impl OwnedServer {
@@ -66,7 +77,6 @@ fn hidden(command: &mut Command) {
     }
     #[cfg(unix)]
     {
-        use std::os::unix::process::CommandExt;
         command.process_group(0);
     }
 }
@@ -226,8 +236,7 @@ fn available_port() -> HarnessResult<u16> {
         .port())
 }
 
-fn fixture(dist: &Path, prefix: &str, output: &Path) -> HarnessResult<(OwnedProcess, String)> {
-    let port = available_port()?;
+fn fixture_command(dist: &Path, prefix: &str, port: u16) -> Command {
     let root = Harness::workspace();
     let mut command = Command::new("node");
     command
@@ -236,9 +245,64 @@ fn fixture(dist: &Path, prefix: &str, output: &Path) -> HarnessResult<(OwnedProc
         .arg(port.to_string())
         .arg(prefix)
         .arg(&root);
+    command
+}
+
+fn fixture(dist: &Path, prefix: &str, output: &Path) -> HarnessResult<(OwnedProcess, String)> {
+    let port = available_port()?;
+    let mut command = fixture_command(dist, prefix, port);
     let mut process = OwnedProcess::spawn(&mut command, &output.join("fixture-server.log"))?;
     process.ready(port, Duration::from_secs(30))?;
     Ok((process, format!("http://127.0.0.1:{port}{prefix}")))
+}
+
+fn official_pages_fixture(
+    dist: &Path,
+    output: &Path,
+) -> HarnessResult<(OwnedProcess, OfficialPagesBrowser)> {
+    let key = output.join("official-pages-key.pem");
+    let certificate = output.join("official-pages-cert.pem");
+    let pin = output.join("official-pages-pin.txt");
+    let mut command = Command::new("openssl");
+    command
+        .args([
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-days",
+            "1",
+            "-subj",
+            "/CN=jozefpodlecki.dev",
+            "-addext",
+            "subjectAltName=DNS:jozefpodlecki.dev",
+            "-keyout",
+        ])
+        .arg(&key)
+        .arg("-out")
+        .arg(&certificate);
+    let mut generator = OwnedProcess::spawn(&mut command, &output.join("official-pages-cert.log"))?;
+    generator.complete(Duration::from_secs(30))?;
+
+    let port = available_port()?;
+    let mut command = fixture_command(dist, "/zipeek", port);
+    command.arg(&key).arg(&certificate).arg(&pin);
+    let mut process = OwnedProcess::spawn(&mut command, &output.join("official-pages-server.log"))?;
+    process.ready(port, Duration::from_secs(30))?;
+    let certificate_pin = fs::read_to_string(&pin)?.trim().to_owned();
+    if certificate_pin.len() != 44 {
+        return Err("Invalid official Pages fixture certificate pin".into());
+    }
+    fs::remove_file(key)?;
+    fs::remove_file(certificate)?;
+    Ok((
+        process,
+        OfficialPagesBrowser {
+            port,
+            certificate_pin,
+        },
+    ))
 }
 
 fn dictionary_asset(root: &Path) -> HarnessResult<(String, u64)> {
@@ -376,14 +440,14 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
             "--dist",
         ])
         .arg(&dist);
-    if matches!(kind, SuiteKind::Pages) {
+    if matches!(kind, SuiteKind::Pages | SuiteKind::OfficialPages) {
         command.args(["--public-url", "/zipeek/"]);
     }
     command.env("ZIPEEK_E2E_SPEECH", "1");
     let mut build = OwnedProcess::spawn(&mut command, &output.join("build.log"))?;
     build.complete(Duration::from_secs(300))?;
     verify_dictionary_file(&dist, &dictionary_name, dictionary_size)?;
-    let prefix = if matches!(kind, SuiteKind::Pages) {
+    let prefix = if matches!(kind, SuiteKind::Pages | SuiteKind::OfficialPages) {
         "/zipeek"
     } else {
         ""
@@ -392,11 +456,20 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
     let ai = AiFixtureServer::start()?;
     let ai_url = ai.url();
 
+    let mut servers = vec![OwnedServer::Process(fixture), OwnedServer::Ai(ai)];
+    let official_pages = if matches!(kind, SuiteKind::OfficialPages) {
+        let (server, browser) = official_pages_fixture(&dist, output)?;
+        servers.push(OwnedServer::Process(server));
+        Some(browser)
+    } else {
+        None
+    };
     Ok(BuiltWeb {
-        servers: vec![OwnedServer::Process(fixture), OwnedServer::Ai(ai)],
+        servers,
         dist: matches!(kind, SuiteKind::Root).then_some(dist),
         adapter_url,
         ai_url,
+        official_pages,
     })
 }
 

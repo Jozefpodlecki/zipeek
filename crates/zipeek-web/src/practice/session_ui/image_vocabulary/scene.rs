@@ -22,6 +22,7 @@ pub fn image_scene(props: &ImageSceneProps) -> Html {
     html! {
         <div class="space-y-4">
             <img
+                crossorigin="anonymous"
                 key={url.clone()}
                 src={url.clone()}
                 alt="AI-generated visual vocabulary scene"

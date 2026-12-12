@@ -127,4 +127,3 @@ fn focus_profile_tab(event: &KeyboardEvent, movement: TabFocusMovement) {
         let _ = button.focus();
     }
 }
-

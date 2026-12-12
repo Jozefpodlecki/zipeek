@@ -15,7 +15,7 @@ serde = { workspace = true }
 base64 = "=0.23.1"
 futures-util = { workspace = true }
 
-zipeek-image-server = { path = "../zipeek-image-server", default-features = false }
+zipeek-image-server = { path = "../zipeek-image-server", default-features = false, features = ["fixtures"] }
 zipeek-static-server = { path = "../zipeek-static-server" }
 zipeek-ai-server = { path = "../zipeek-ai-server", default-features = false }
 zipeek-ai-core = { path = "../zipeek-ai-core" }
@@ -30,3 +30,6 @@ native-service-contracts = ["dep:zipeek-tts-stt"]
 name = "speech_server_lifecycle"
 path = "tests/speech_server_lifecycle.rs"
 required-features = ["native-service-contracts"]
+
+[dev-dependencies]
+zipeek-local-tls = { path = "../zipeek-local-tls", features = ["fixtures"] }

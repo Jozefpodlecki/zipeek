@@ -32,7 +32,6 @@ fn vocabulary_pool(words: impl IntoIterator<Item = String>) -> Vec<String> {
         if (1..=6).contains(&length) && word.chars().all(is_hanzi) {
             pool.insert(word);
         } else {
-            // Keep the source vocabulary even for long or mixed-script entries.
             pool.extend(
                 word.chars()
                     .filter(|&character| is_hanzi(character))

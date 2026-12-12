@@ -1,8 +1,7 @@
 use super::{GenerationAttemptSummary, GenerationError, GenerationFailure, GenerationStage};
 use std::future::Future;
 
-pub const DEFAULT_GENERATION_RETRIES: u8 = 2;
-pub const MAX_GENERATION_RETRIES: u8 = 5;
+use crate::preferences::MAX_GENERATION_RETRIES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GenerationRetryPolicy(u8);

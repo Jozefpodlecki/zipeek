@@ -5,6 +5,7 @@ use crate::shared::notifications::use_notification_bus;
 
 mod monitor;
 use zipeek_services::monitoring as probe;
+use zipeek_local_tls::{AI_URL, SPEECH_URL, is_previous_managed_ai_url};
 mod state;
 
 use monitor::use_service_handle;
@@ -96,9 +97,12 @@ pub fn use_monitored_service(name: &'static str, active: bool) -> ServiceHandle 
         });
     }
     let endpoint = match name {
-        "ai" => preferences.read().ai_url,
+        "ai" => {
+            let url = preferences.read().ai_url;
+            if is_previous_managed_ai_url(&url) { AI_URL.to_owned() } else { url }
+        },
         "image" => preferences.image_server_url(),
-        "speech" => "http://127.0.0.1:8799".to_owned(),
+        "speech" => SPEECH_URL.to_owned(),
         _ => String::new(),
     };
     use_service_handle(name, active, managed, endpoint, config_epoch.0, process)

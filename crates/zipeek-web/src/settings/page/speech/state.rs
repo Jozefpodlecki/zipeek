@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
-use zipeek_application::speech::{SpeechProvider};
 use crate::speech::{MicrophoneStatus, PronunciationSource, SpeechError};
 use yew::prelude::*;
+use zipeek_application::speech::SpeechProvider;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum SpeechTestPhase {

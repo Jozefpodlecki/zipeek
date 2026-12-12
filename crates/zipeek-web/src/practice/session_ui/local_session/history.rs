@@ -40,10 +40,13 @@ pub fn use_history_finalization(
                     let active_for_result = active.clone();
                     spawn_local(async move {
                         let outcome = if completed {
-                            store.finalize_history(&saved, database, &notifications)
-                                .await.map_err(|error| error.to_string())
+                            store
+                                .finalize_history(&saved, database, &notifications)
+                                .await
+                                .map_err(|error| error.to_string())
                         } else {
-                            store.flush_history(saved.id.as_str(), database, &notifications)
+                            store
+                                .flush_history(saved.id.as_str(), database, &notifications)
                                 .await
                                 .map_err(|error| error.to_string())
                         };

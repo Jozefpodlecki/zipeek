@@ -1,15 +1,12 @@
-use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase};
-use zipeek_exercises::character_builder::{assembled_answer, reading_for_character};
 use super::{
-    character_slot::CharacterSlot,
-    drag::PointerDrag,
-    state::BuilderState,
-    timing::ClickSuppression,
+    character_slot::CharacterSlot, drag::PointerDrag, state::BuilderState, timing::ClickSuppression,
 };
 use crate::platform::performance_clock::use_performance_clock;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase};
+use zipeek_exercises::character_builder::{assembled_answer, reading_for_character};
 
 #[derive(Properties, PartialEq)]
 pub struct SelectedCharactersProps {

@@ -3,8 +3,8 @@ use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::local_quiz::QuizRound;
 
-use zipeek_application::practice::{ExerciseConfiguration, MatchingConfiguration};
 use crate::practice::session_ui::local_quiz_session::{LocalQuizMode, LocalQuizSession};
+use zipeek_application::practice::{ExerciseConfiguration, MatchingConfiguration};
 
 use super::ExerciseRenderContext;
 

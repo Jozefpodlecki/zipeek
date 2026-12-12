@@ -18,7 +18,7 @@ use crate::settings::PreferencesService;
 use crate::shared::notifications::NotificationProvider;
 use crate::speech::SpeechService;
 use web_sys::{Document, Navigator, Storage, Window};
-use yew::*;
+use yew::prelude::*;
 use yew_router::{HashRouter, Switch, prelude::use_route};
 use zipeek_application::notifications::AppNotifications;
 use zipeek_application::preferences::KEY as PREFERENCES_KEY;

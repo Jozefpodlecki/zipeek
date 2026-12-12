@@ -39,6 +39,7 @@ storage-generation = ["storage", "dep:uuid"]
 learning-clock = ["dep:chrono", "dep:thiserror", "dep:zipeek-pedagogy"]
 
 [dependencies]
+zipeek-local-tls = { path = "../zipeek-local-tls" }
 chrono = { version = "0.4.44", features = ["serde"], optional = true }
 uuid = { workspace = true, features = ["v7", "js"], optional = true }
 gloo = { workspace = true, optional = true }

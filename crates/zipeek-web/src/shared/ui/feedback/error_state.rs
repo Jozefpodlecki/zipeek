@@ -27,9 +27,11 @@ pub fn error_state(props: &ErrorStateProps) -> Html {
     let diagnostics = diagnostics.then(|| html! {
         <a href="#/debug" class="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-ink hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">{"Diagnostics"}</a>
     });
-    let details = error.details.as_ref().map(|details| html! {
-        <TechnicalDetails code={error.code} details={details.clone()} />
+    let details = error.details.as_ref().map(|details| {
+        html! {
+            <TechnicalDetails code={error.code} details={details.clone()} />
+        }
     });
     html! { <ErrorStateView title={error.title.clone()} message={error.message.clone()} code={error.code}
-        on_retry={retry} retry_icon_only={props.retry_icon_only} {diagnostics} {details} /> }
+    on_retry={retry} retry_icon_only={props.retry_icon_only} {diagnostics} {details} /> }
 }

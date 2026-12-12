@@ -1,6 +1,6 @@
-use zipeek_services::monitoring::with_timeout;
 use wasm_bindgen::JsValue;
 use zipeek_browser::{audio::AudioClips, local_speech};
+use zipeek_services::monitoring::with_timeout;
 
 #[derive(Clone, Default)]
 pub struct LocalSpeechService;

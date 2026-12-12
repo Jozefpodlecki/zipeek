@@ -63,9 +63,17 @@ pub struct SimulatorToolbarProps {
 pub fn simulator_toolbar(props: &SimulatorToolbarProps) -> Html {
     let running = matches!(props.phase, TaskPhase::Running | TaskPhase::Stopping);
     let action_class = classes!(
-        "grid", "size-9", "shrink-0", "place-items-center", "rounded-lg",
-        "border", "border-line", "hover:bg-raised", "disabled:opacity-40",
-        "focus-visible:outline-2", "focus-visible:outline-accent",
+        "grid",
+        "size-9",
+        "shrink-0",
+        "place-items-center",
+        "rounded-lg",
+        "border",
+        "border-line",
+        "hover:bg-raised",
+        "disabled:opacity-40",
+        "focus-visible:outline-2",
+        "focus-visible:outline-accent",
     );
     let progress_title = match props.phase {
         TaskPhase::Stopping => format!("Stopping · {}%", props.progress),
@@ -79,7 +87,11 @@ pub fn simulator_toolbar(props: &SimulatorToolbarProps) -> Html {
     };
     let report_class = classes!(
         action_class.clone(),
-        if props.phase == TaskPhase::Failed { "text-danger" } else { "text-ink" },
+        if props.phase == TaskPhase::Failed {
+            "text-danger"
+        } else {
+            "text-ink"
+        },
     );
     let report_icon = if props.phase == TaskPhase::Failed {
         IconData::LUCIDE_ALERT_TRIANGLE

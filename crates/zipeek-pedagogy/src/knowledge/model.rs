@@ -24,12 +24,24 @@ pub enum KnowledgeDimension {
 
 impl KnowledgeCategory {
     pub fn dimensions(self) -> &'static [KnowledgeDimension] {
-        use KnowledgeDimension::*;
         match self {
-            Self::Pinyin => &[Reading, Listening, Speaking],
-            Self::Hanzi => &[Recognition, Pronunciation, Handwriting],
-            Self::Vocabulary => &[Recognition, Listening, Speaking, Writing],
-            Self::Grammar => &[GrammarPattern],
+            Self::Pinyin => &[
+                KnowledgeDimension::Reading,
+                KnowledgeDimension::Listening,
+                KnowledgeDimension::Speaking,
+            ],
+            Self::Hanzi => &[
+                KnowledgeDimension::Recognition,
+                KnowledgeDimension::Pronunciation,
+                KnowledgeDimension::Handwriting,
+            ],
+            Self::Vocabulary => &[
+                KnowledgeDimension::Recognition,
+                KnowledgeDimension::Listening,
+                KnowledgeDimension::Speaking,
+                KnowledgeDimension::Writing,
+            ],
+            Self::Grammar => &[KnowledgeDimension::GrammarPattern],
         }
     }
 }

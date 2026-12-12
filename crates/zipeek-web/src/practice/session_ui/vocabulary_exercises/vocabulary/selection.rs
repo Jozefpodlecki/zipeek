@@ -4,10 +4,10 @@ use thiserror::Error;
 use zipeek_core::{Word, WordId};
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
-use zipeek_services::dictionary::DbError;
-use crate::practice::{PracticeRepository};
-use zipeek_application::practice::session::{PracticeSession};
+use crate::practice::PracticeRepository;
+use zipeek_application::practice::session::PracticeSession;
 use zipeek_application::practice::{SessionVocabulary, SessionVocabularyError};
+use zipeek_services::dictionary::DbError;
 
 use zipeek_exercises::vocabulary_round::distinct_eligible_words;
 

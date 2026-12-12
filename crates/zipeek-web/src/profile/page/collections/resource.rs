@@ -9,10 +9,7 @@ pub enum CollectionResource<T, E> {
 }
 
 #[hook]
-pub fn use_collection_resource<D, T, E, F, Fut>(
-    dependency: D,
-    load: F,
-) -> CollectionResource<T, E>
+pub fn use_collection_resource<D, T, E, F, Fut>(dependency: D, load: F) -> CollectionResource<T, E>
 where
     D: Clone + PartialEq + 'static,
     T: 'static,

@@ -1,8 +1,8 @@
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 
 use crate::speech::{
     AudioWaveform, PlaybackTicket, PreparedPronunciation, SpeechError, WaveformActivity,
@@ -45,7 +45,9 @@ pub fn prepared_audio_player(props: &PreparedAudioPlayerProps) -> Html {
         let pronunciation = props.pronunciation.clone();
         let suspended = props.suspended;
         Callback::from(move |()| {
-            if suspended { return; }
+            if suspended {
+                return;
+            }
             if let Some(ticket) = active.borrow_mut().take() {
                 speech.cancel_pronunciation(ticket);
                 state.set(PlaybackState::Idle);

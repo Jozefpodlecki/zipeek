@@ -1,10 +1,10 @@
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
-use zipeek_ui::typography::Typography;
-use zipeek_application::speech::{SpeechOperation};
 use crate::speech::{AudioWaveform, WaveformActivity, use_speech_service};
 use std::{cell::Cell, rc::Rc};
 use web_sys::console::error_1;
+use zipeek_application::speech::SpeechOperation;
 use zipeek_browser::audio::WaveformPeaks;
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
+use zipeek_ui::typography::Typography;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

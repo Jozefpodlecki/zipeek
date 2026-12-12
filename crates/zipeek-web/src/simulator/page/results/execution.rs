@@ -1,13 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::display::{DataTable, TableStyle};
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
-use zipeek_ui::button::{Button, IconButton};
 use super::history::HistoryReport;
 use crate::app::Route;
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::performance_clock::use_performance_clock;
 use crate::shared::notifications::use_notification_service;
-use zipeek_simulator::ScenarioConfiguration;
 use crate::simulator::task::{
     RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase,
 };
@@ -17,6 +12,11 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 use zipeek_browser::clipboard::copy_hanzi;
+use zipeek_simulator::ScenarioConfiguration;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::typography::Typography;
 
 use super::super::run_log::RunLog;
 use super::{ReportTaskProps, outcomes::ActivityBreakdown, performance::Performance};

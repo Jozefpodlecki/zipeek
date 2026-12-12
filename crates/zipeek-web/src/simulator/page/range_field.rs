@@ -1,6 +1,6 @@
-use zipeek_ui::input::ConfigRangeField;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::input::ConfigRangeField;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RangeFieldIcon {

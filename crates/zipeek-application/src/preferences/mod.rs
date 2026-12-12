@@ -15,3 +15,5 @@ pub use model::Preferences;
 pub use navigation::DrawerDestination;
 
 pub const KEY: &str = "zipeek.preferences.v1";
+pub const DEFAULT_GENERATION_RETRIES: u8 = 2;
+pub const MAX_GENERATION_RETRIES: u8 = 5;

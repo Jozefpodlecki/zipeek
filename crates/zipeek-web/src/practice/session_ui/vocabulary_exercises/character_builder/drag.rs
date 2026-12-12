@@ -1,16 +1,13 @@
-use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase};
 use zipeek_exercises::character_builder::place_tile;
+use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase};
 
-use super::{
-    state::BuilderState,
-    timing::ClickSuppression,
-};
-use zipeek_browser::time::PerformanceClock;
+use super::{state::BuilderState, timing::ClickSuppression};
 use gloo::events::EventListener;
 use std::{cell::RefCell, rc::Rc};
 use wasm_bindgen::JsCast;
 use web_sys::{Document, PointerEvent};
 use yew::prelude::*;
+use zipeek_browser::time::PerformanceClock;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PointerDrag {

@@ -138,10 +138,10 @@ pub fn debug_page() -> Html {
                 {"Development diagnostics"}
             </h2>
             <nav aria-label="Debug sections" role="tablist" data-debug-tabs="" class="flex shrink-0 flex-wrap gap-2 border-b border-line">
-                {for DEBUG_TABS.iter().copied().filter(|choice| {
+                {for DEBUG_TABS.iter().copied().filter(|choice| match choice {
                     #[cfg(debug_assertions)]
-                    if *choice == DebugTab::Refinement { return desktop; }
-                    true
+                    DebugTab::Refinement => desktop,
+                    _ => true,
                 }).map(|choice| {
                     let label = choice.label();
                     let active = *tab == choice;

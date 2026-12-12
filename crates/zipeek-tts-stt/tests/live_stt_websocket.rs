@@ -1,9 +1,10 @@
 use std::path::PathBuf;
 
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::{TcpListener, TcpStream},
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
+    net::TcpListener,
 };
+use zipeek_local_tls::TlsFixture;
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
 use zipeek_tts_stt_client::live_protocol::{LiveClientFrame, LiveServerFrame};
 
@@ -15,7 +16,7 @@ fn speech_without_models() -> Speech {
     )
 }
 
-async fn handshake(stream: &mut TcpStream, host: &str, origin: &str) -> String {
+async fn handshake(stream: &mut (impl AsyncRead + AsyncWrite + Unpin), host: &str, origin: &str) -> String {
     let request = format!(
         "GET /v1/stt/live HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nOrigin: {origin}\r\n\r\n"
     );
@@ -33,7 +34,7 @@ async fn handshake(stream: &mut TcpStream, host: &str, origin: &str) -> String {
     String::from_utf8(bytes).unwrap()
 }
 
-async fn message(stream: &mut TcpStream) -> Vec<u8> {
+async fn message(stream: &mut (impl AsyncRead + AsyncWrite + Unpin)) -> Vec<u8> {
     let mut header = [0; 2];
     stream.read_exact(&mut header).await.unwrap();
     assert_eq!(header[0] & 0x0f, 2);
@@ -51,7 +52,7 @@ async fn message(stream: &mut TcpStream) -> Vec<u8> {
     data
 }
 
-async fn send_binary(stream: &mut TcpStream, payload: &[u8]) {
+async fn send_binary(stream: &mut (impl AsyncRead + AsyncWrite + Unpin), payload: &[u8]) {
     let length = payload.len();
     assert!(length <= 65535);
     let mut bytes = vec![0x82];
@@ -72,10 +73,11 @@ async fn send_binary(stream: &mut TcpStream, payload: &[u8]) {
 #[tokio::test]
 async fn websocket_connects_and_rejects_no_speech_without_model() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let server = SpeechServer::start(listener, speech_without_models())
+    let fixture = TlsFixture::new().unwrap();
+    let server = SpeechServer::start_with_tls(listener, speech_without_models(), fixture.server.clone())
         .await
         .unwrap();
-    let mut stream = TcpStream::connect(server.address()).await.unwrap();
+    let mut stream = fixture.client.connect(server.address()).await.unwrap();
     let host = format!("127.0.0.1:{}", server.address().port());
     let result = handshake(&mut stream, &host, "http://localhost:1420").await;
     assert!(result.starts_with("HTTP/1.1 101"), "{result}");
@@ -115,10 +117,11 @@ async fn websocket_connects_and_rejects_no_speech_without_model() {
 #[tokio::test]
 async fn websocket_rejects_external_browser_origin() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let server = SpeechServer::start(listener, speech_without_models())
+    let fixture = TlsFixture::new().unwrap();
+    let server = SpeechServer::start_with_tls(listener, speech_without_models(), fixture.server.clone())
         .await
         .unwrap();
-    let mut stream = TcpStream::connect(server.address()).await.unwrap();
+    let mut stream = fixture.client.connect(server.address()).await.unwrap();
     let host = format!("127.0.0.1:{}", server.address().port());
     let response = handshake(&mut stream, &host, "https://evil.example").await;
     assert!(!response.starts_with("HTTP/1.1 101"));
@@ -129,10 +132,11 @@ async fn websocket_rejects_external_browser_origin() {
 #[tokio::test]
 async fn websocket_rejects_audio_before_start() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let server = SpeechServer::start(listener, speech_without_models())
+    let fixture = TlsFixture::new().unwrap();
+    let server = SpeechServer::start_with_tls(listener, speech_without_models(), fixture.server.clone())
         .await
         .unwrap();
-    let mut stream = TcpStream::connect(server.address()).await.unwrap();
+    let mut stream = fixture.client.connect(server.address()).await.unwrap();
     let host = format!("127.0.0.1:{}", server.address().port());
     assert!(
         handshake(&mut stream, &host, "http://localhost:1420")
@@ -159,10 +163,11 @@ async fn websocket_rejects_audio_before_start() {
 #[tokio::test]
 async fn websocket_rejects_invalid_sample_rate() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let server = SpeechServer::start(listener, speech_without_models())
+    let fixture = TlsFixture::new().unwrap();
+    let server = SpeechServer::start_with_tls(listener, speech_without_models(), fixture.server.clone())
         .await
         .unwrap();
-    let mut stream = TcpStream::connect(server.address()).await.unwrap();
+    let mut stream = fixture.client.connect(server.address()).await.unwrap();
     let host = format!("127.0.0.1:{}", server.address().port());
     assert!(
         handshake(&mut stream, &host, "http://localhost:1420")

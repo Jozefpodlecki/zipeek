@@ -1,13 +1,13 @@
-use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::app::request_app_reset;
 use crate::platform::browser::use_browser_window;
 use crate::shared::ui::ConfirmationDialog;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use zipeek_ui::feedback::{StatusKind, StatusNotice};
+use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
+use zipeek_ui::typography::Typography;
 
 #[function_component(ResetSettings)]
 pub fn reset_settings() -> Html {

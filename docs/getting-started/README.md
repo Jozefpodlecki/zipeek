@@ -4,6 +4,8 @@ Zipeek provides a searchable Chinese dictionary, vocabulary collections, grammar
 
 ## Using the application
 
+On the official hosted app (`https://jozefpodlecki.dev/zipeek/`), the landing page offers **Download Zipeek**, which opens the project's GitHub Releases page. Select the appropriate published release and installer for your computer. Local and desktop installations omit this action. This source checkpoint has not yet been verified in a running browser.
+
 - Open Browse to search simplified or traditional Chinese, pinyin or English. Filter by available HSK levels, parts of speech and categories. Select an entry to inspect its meanings.
 - Save useful vocabulary in Word Sets. Select a set when preparing a Practice session.
 - Open Practice to select the exercises and vocabulary you want to work on. Available exercises depend on the selected vocabulary and required services.

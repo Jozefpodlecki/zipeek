@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_exercises::word_mosaics::MosaicTile;
 use std::collections::BTreeSet;
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_exercises::word_mosaics::MosaicTile;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct MosaicBoardProps {

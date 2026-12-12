@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
 use crate::speech::SpeechError;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::feedback::{StatusKind, StatusNotice};
+use zipeek_ui::typography::Typography;
 
 fn microphone_percentage(level: f32) -> u32 {
     (level.clamp(0.0, 1.0) * 100.0).round() as u32

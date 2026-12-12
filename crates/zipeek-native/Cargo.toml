@@ -11,14 +11,15 @@ license.workspace = true
 default = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "database", "refinement"]
 database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
 refinement = ["database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
-sidecars = ["downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap"]
-ai = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-ai-protocol"]
-speech = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio"]
-image = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-image-server"]
+sidecars = ["dep:zipeek-local-tls", "downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap"]
+ai = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-ai-protocol"]
+speech = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio"]
+image = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-image-server"]
 multiplayer = ["dep:serde", "dep:serde_json", "dep:tokio", "dep:iroh", "dep:mdns-sd", "dep:rand"]
 downloads = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:reqwest", "dep:sha2", "dep:fs2", "dep:tokio", "dep:zipeek-ai-server"]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"], optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 thiserror = { workspace = true, optional = true }
@@ -50,3 +51,6 @@ features = [
     "process-group",
     "propagate-thread-death",
 ]
+
+[dev-dependencies]
+zipeek-local-tls = { path = "../zipeek-local-tls", features = ["fixtures"] }

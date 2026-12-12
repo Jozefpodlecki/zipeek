@@ -5,15 +5,15 @@ mod preparation;
 
 pub use preparation::{ListeningRequest, PreparedListening};
 
+use std::rc::Rc;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use std::rc::Rc;
 
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use crate::settings::use_preferences_service;
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 
 use super::{
     feedback::{AnswerState, ContinueExerciseKind, ExerciseReview, FeedbackVerdict},

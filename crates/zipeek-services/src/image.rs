@@ -1,6 +1,7 @@
 #[cfg(feature = "image-generation")]
 use crate::image_generation::CacheKey;
 use web_sys::Url;
+use zipeek_local_tls::IMAGE_URL;
 #[cfg(feature = "image-generation")]
 use zipeek_application::operations::RequestTicket;
 
@@ -67,7 +68,7 @@ fn stored_image_url(id: &str) -> Result<String, ServiceError> {
     {
         return Err(ServiceError::InvalidImageId);
     }
-    Ok(format!("http://127.0.0.1:1431/v1/images/{id}"))
+    Ok(format!("{IMAGE_URL}/v1/images/{id}"))
 }
 
 pub fn release_blob_url(url: &str) {
@@ -84,7 +85,7 @@ mod tests {
     fn accepts_only_persistent_uuid_image_urls() {
         assert_eq!(
             stored_image_url("01234567-89ab-cdef-0123-456789abcdef").unwrap(),
-            "http://127.0.0.1:1431/v1/images/01234567-89ab-cdef-0123-456789abcdef"
+            "https://localhost:1431/v1/images/01234567-89ab-cdef-0123-456789abcdef"
         );
         assert!(stored_image_url("../../../secret").is_err());
     }

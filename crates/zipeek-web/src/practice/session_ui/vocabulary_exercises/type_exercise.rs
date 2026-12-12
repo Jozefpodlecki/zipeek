@@ -1,9 +1,9 @@
-use zipeek_exercises::typed_vocabulary::{AnswerAction, AnswerPhase};
-use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
-use zipeek_exercises::typed_vocabulary::TypePromptKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_exercises::typed_vocabulary::TypePromptKind;
+use zipeek_exercises::typed_vocabulary::{AnswerAction, AnswerPhase};
+use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 use zipeek_pedagogy::learning::LearningItem;
 
 use super::super::{
@@ -11,16 +11,13 @@ use super::super::{
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use zipeek_exercises::answer_policy::AnswerPolicy;
-use zipeek_exercises::typed_vocabulary::{self as type_assessment, TypeExerciseOptions};
-use zipeek_exercises::typed_vocabulary::TypedAnswerKind;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::{ChineseTextInput, PinyinInput};
+use zipeek_exercises::answer_policy::AnswerPolicy;
+use zipeek_exercises::typed_vocabulary::TypedAnswerKind;
+use zipeek_exercises::typed_vocabulary::{self as type_assessment, TypeExerciseOptions};
 
-use super::{
-    answer::AnswerState,
-    answer_review::VocabularyAnswerReview,
-};
+use super::{answer::AnswerState, answer_review::VocabularyAnswerReview};
 
 #[derive(Properties, PartialEq)]
 pub struct TypeExerciseProps {
@@ -89,12 +86,9 @@ pub fn type_exercise(props: &TypeExerciseProps) -> Html {
         let learning_item = LearningItem::Vocabulary(props.word.id.as_i32());
         let hint_visible = props.options.show_hint;
         Callback::from(move |_| {
-            if let Some(result) = answer.round_result(
-                learning_item.clone(),
-                target.clone(),
-                kind,
-                hint_visible,
-            ) {
+            if let Some(result) =
+                answer.round_result(learning_item.clone(), target.clone(), kind, hint_visible)
+            {
                 on_completed.emit(result);
             }
         })

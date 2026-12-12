@@ -13,7 +13,7 @@ use web_sys::{Storage, Url};
 
 const SETTINGS_KEY: &str = "zipeek.preferences.v1";
 const DEFAULT_URL: &str = "http://127.0.0.1:1234/v1/";
-const LOCAL_URL: &str = "http://127.0.0.1:1430/v1/";
+use zipeek_local_tls::{AI_PORT, AI_URL as LOCAL_URL, is_managed_ai_url, is_previous_managed_ai_url};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExternalAiEndpoint(String);
@@ -59,7 +59,7 @@ impl ExternalAiEndpoint {
         if address.port() == 0 || (!address.ip().is_loopback() && address.port() != 1234) {
             return Err(EndpointError::InvalidPort);
         }
-        if address.ip().is_loopback() && address.port() == 1430 {
+        if address.ip().is_loopback() && address.port() == AI_PORT {
             return Err(EndpointError::ManagedEndpoint);
         }
         Ok(Self(format!("http://{address}/v1/")))
@@ -129,6 +129,8 @@ impl AiConfigurationStore {
                 (
                     if url.is_empty() {
                         DEFAULT_URL.to_owned()
+                    } else if is_managed_ai_url(&url) || is_previous_managed_ai_url(&url) {
+                        LOCAL_URL.to_owned()
                     } else {
                         url
                     },
@@ -259,7 +261,7 @@ impl AiConfigurationStore {
             return Err("Do not place credentials in the endpoint URL".to_owned());
         }
         let url = parsed.href();
-        if url.trim_end_matches('/') == LOCAL_URL.trim_end_matches('/') {
+        if is_managed_ai_url(&url) {
             Ok(LOCAL_URL.to_owned())
         } else {
             Ok(url)

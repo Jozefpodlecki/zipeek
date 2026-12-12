@@ -4,7 +4,7 @@ use yew::prelude::*;
 
 use crate::platform::ai;
 
-pub(super) const LOCAL_URL: &str = "http://127.0.0.1:1430/v1/";
+pub(super) use zipeek_local_tls::AI_URL as LOCAL_URL;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum AiProvider {

@@ -12963,6 +12963,7 @@ dependencies = [
  "tokio",
  "tracing",
  "zipeek-ai-protocol",
+ "zipeek-local-tls",
 ]
 
 [[package]]
@@ -12995,6 +12996,7 @@ dependencies = [
  "zipeek-ai-core",
  "zipeek-ai-protocol",
  "zipeek-exercises",
+ "zipeek-local-tls",
  "zipeek-logging",
 ]
 
@@ -13074,6 +13076,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zipeek-local-tls",
  "zipeek-pedagogy",
  "zipeek-tts-stt-client",
 ]
@@ -13086,22 +13089,20 @@ dependencies = [
  "chrono",
  "clap",
  "flate2",
- "rcgen",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
  "sha2 0.11.3",
  "tar",
- "time",
  "tokio",
  "tokio-util",
  "tracing",
  "windows-sys 0.101.0",
- "x509-parser",
  "zipeek-assets",
  "zipeek-core",
  "zipeek-docs",
  "zipeek-geo-assets",
+ "zipeek-local-tls",
  "zipeek-logging",
 ]
 
@@ -13209,6 +13210,7 @@ dependencies = [
  "zipeek-ai-core",
  "zipeek-ai-server",
  "zipeek-image-server",
+ "zipeek-local-tls",
  "zipeek-pedagogy",
  "zipeek-static-server",
  "zipeek-tts-stt",
@@ -13273,6 +13275,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid 1.29.3",
+ "zipeek-local-tls",
 ]
 
 [[package]]
@@ -13290,6 +13293,20 @@ dependencies = [
  "zipeek-ai-client",
  "zipeek-ai-protocol",
  "zipeek-ai-tools",
+]
+
+[[package]]
+name = "zipeek-local-tls"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "fs2",
+ "rcgen",
+ "rustls",
+ "time",
+ "tokio",
+ "tokio-rustls",
+ "x509-parser",
 ]
 
 [[package]]
@@ -13323,6 +13340,7 @@ dependencies = [
  "zipeek-db",
  "zipeek-image-server",
  "zipeek-lexical-sources",
+ "zipeek-local-tls",
 ]
 
 [[package]]
@@ -13371,6 +13389,7 @@ dependencies = [
  "zipeek-docs",
  "zipeek-exercises",
  "zipeek-hanzi-writing",
+ "zipeek-local-tls",
  "zipeek-pedagogy",
  "zipeek-simulator",
 ]
@@ -13418,6 +13437,7 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "zipeek-local-tls",
  "zipeek-tts-stt-client",
 ]
 
@@ -13427,6 +13447,7 @@ version = "0.1.0"
 dependencies = [
  "postcard",
  "serde",
+ "zipeek-local-tls",
 ]
 
 [[package]]
@@ -13473,6 +13494,7 @@ dependencies = [
  "zipeek-exercises",
  "zipeek-games",
  "zipeek-hanzi-writing",
+ "zipeek-local-tls",
  "zipeek-pedagogy",
  "zipeek-services",
  "zipeek-simulator",

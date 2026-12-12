@@ -1,15 +1,15 @@
-use zipeek_ui::layout::{ActionToolbar, PanelStyle};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::input::TextArea;
 use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::{use_notification_bus, use_notification_service};
-use zipeek_ui::feedback::Spinner;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::feedback::Spinner;
+use zipeek_ui::input::TextArea;
+use zipeek_ui::layout::{ActionToolbar, PanelStyle};
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, PartialEq)]
 enum Request {
@@ -36,15 +36,23 @@ impl Reducible for BackupState {
     fn reduce(self: Rc<Self>, action: Action) -> Rc<Self> {
         match action {
             Action::Complete(text) if self.pending.is_some() => Rc::new(Self {
-                text: text.unwrap_or_else(|| self.text.clone()), pending: None,
+                text: text.unwrap_or_else(|| self.text.clone()),
+                pending: None,
             }),
-            Action::Edit(text) if self.pending.is_none() => Rc::new(Self { text, pending: None }),
+            Action::Edit(text) if self.pending.is_none() => Rc::new(Self {
+                text,
+                pending: None,
+            }),
             Action::Export if self.pending.is_none() => Rc::new(Self {
-                text: self.text.clone(), pending: Some(Request::Export),
+                text: self.text.clone(),
+                pending: Some(Request::Export),
             }),
-            Action::Merge if self.pending.is_none() && !self.text.trim().is_empty() => Rc::new(Self {
-                text: self.text.clone(), pending: Some(Request::Merge(self.text.clone())),
-            }),
+            Action::Merge if self.pending.is_none() && !self.text.trim().is_empty() => {
+                Rc::new(Self {
+                    text: self.text.clone(),
+                    pending: Some(Request::Merge(self.text.clone())),
+                })
+            }
             _ => self,
         }
     }
@@ -59,44 +67,56 @@ pub fn acquisition_backup_panel() -> Html {
     let state = use_reducer_eq(BackupState::default);
     {
         let dispatcher = state.dispatcher();
-        use_effect_with((repository, personal, state.pending.clone()), move |(repository, personal, request)| {
-            let active = Rc::new(Cell::new(true));
-            if let Some(request) = request.clone() {
-                let repository = repository.clone();
-                let personal = personal.clone();
-                let active = active.clone();
-                spawn_local(async move {
-                    let result = match request {
-                        Request::Export => repository.export_acquisitions(&personal).await.map(Some),
-                        Request::Merge(text) => repository.restore_acquisitions(&personal, &text).await.map(|()| None),
-                    };
-                    let text = match result {
-                        Ok(Some(text)) => {
-                            notifications.success("Acquired collection backup prepared");
-                            Some(text)
+        use_effect_with(
+            (repository, personal, state.pending.clone()),
+            move |(repository, personal, request)| {
+                let active = Rc::new(Cell::new(true));
+                if let Some(request) = request.clone() {
+                    let repository = repository.clone();
+                    let personal = personal.clone();
+                    let active = active.clone();
+                    spawn_local(async move {
+                        let result = match request {
+                            Request::Export => {
+                                repository.export_acquisitions(&personal).await.map(Some)
+                            }
+                            Request::Merge(text) => repository
+                                .restore_acquisitions(&personal, &text)
+                                .await
+                                .map(|()| None),
+                        };
+                        let text = match result {
+                            Ok(Some(text)) => {
+                                notifications.success("Acquired collection backup prepared");
+                                Some(text)
+                            }
+                            Ok(None) => {
+                                bus.materials.publish();
+                                notifications.success("Acquired collections restored");
+                                None
+                            }
+                            Err(error) => {
+                                log::error!("Acquisition backup operation failed: {error}");
+                                notifications.error(format!("Collection backup: {error}"));
+                                None
+                            }
+                        };
+                        if active.get() {
+                            dispatcher.dispatch(Action::Complete(text));
                         }
-                        Ok(None) => {
-                            bus.materials.publish();
-                            notifications.success("Acquired collections restored");
-                            None
-                        }
-                        Err(error) => {
-                            log::error!("Acquisition backup operation failed: {error}");
-                            notifications.error(format!("Collection backup: {error}"));
-                            None
-                        }
-                    };
-                    if active.get() {
-                        dispatcher.dispatch(Action::Complete(text));
-                    }
-                });
-            }
-            move || active.set(false)
-        });
+                    });
+                }
+                move || active.set(false)
+            },
+        );
     }
     let oninput = {
         let dispatcher = state.dispatcher();
-        Callback::from(move |event: InputEvent| dispatcher.dispatch(Action::Edit(event.target_unchecked_into::<HtmlTextAreaElement>().value())))
+        Callback::from(move |event: InputEvent| {
+            dispatcher.dispatch(Action::Edit(
+                event.target_unchecked_into::<HtmlTextAreaElement>().value(),
+            ))
+        })
     };
     let export = {
         let dispatcher = state.dispatcher();

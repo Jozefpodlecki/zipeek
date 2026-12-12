@@ -85,7 +85,9 @@ impl Scene {
             .between(self.config.duration.0, self.config.duration.1);
         let count = character.chars().count();
         let max_size = self.config.size_limit(count);
-        let size = self.random.between(self.config.size.0.min(max_size), max_size);
+        let size = self
+            .random
+            .between(self.config.size.0.min(max_size), max_size);
         let animation = if count > 1 && self.random.index(2) == Some(1) {
             AnimationVariant::Sequential {
                 interval: self.random.between(0.2, 0.6),

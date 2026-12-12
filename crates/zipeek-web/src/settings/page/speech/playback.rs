@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use super::controller::VOICE_SAMPLE;
 use super::feedback::{speech_activity, speech_error};
 use crate::speech::{PronunciationSource, SpeechError};
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct SpeechPlaybackProps {

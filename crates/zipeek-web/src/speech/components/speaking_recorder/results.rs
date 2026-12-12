@@ -1,10 +1,14 @@
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_application::speech::{PronunciationRequest, TargetVerification};
-use zipeek_ui::{attributes::DataAttributes, button::{ButtonVariant, IconButton}, typography::Typography};
+use zipeek_ui::{
+    attributes::DataAttributes,
+    button::{ButtonVariant, IconButton},
+    typography::Typography,
+};
 
-use crate::speech::AcousticComparison;
 use super::{acoustic_view::AcousticView, checks::CheckState};
+use crate::speech::AcousticComparison;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct RecordingResultsProps {
@@ -96,9 +100,15 @@ fn target_verification_view(props: &TargetVerificationProps) -> Html {
     let verdict = props.target.verify_transcript(&props.transcript);
     let message = match verdict {
         TargetVerification::Match => "Recognised text matches the target.",
-        TargetVerification::DifferentTranscript => "Recognised text differs from the target. Listen and try again.",
-        TargetVerification::NoRecognizedText => "No spoken text was recognised. Try recording again.",
-        TargetVerification::UnsupportedTarget => "Text verification is unavailable for this target.",
+        TargetVerification::DifferentTranscript => {
+            "Recognised text differs from the target. Listen and try again."
+        }
+        TargetVerification::NoRecognizedText => {
+            "No spoken text was recognised. Try recording again."
+        }
+        TargetVerification::UnsupportedTarget => {
+            "Text verification is unavailable for this target."
+        }
     };
     html! {
         <div class="space-y-1" role="status" data-component="target-verification">

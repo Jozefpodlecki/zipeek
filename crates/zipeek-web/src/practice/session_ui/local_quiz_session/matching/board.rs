@@ -1,7 +1,5 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
+use super::super::playback::QuizPlaybackState;
 use super::MatchingProps;
-use zipeek_ui::display::PlaybackWaveform;
 use crate::dictionary::SenseBadges;
 use crate::practice::session_ui::feedback::{ContinueExercise, ContinueExerciseKind};
 use crate::practice::session_ui::local_quiz_session::tile::{
@@ -11,8 +9,10 @@ use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
 use yew::prelude::*;
 use zipeek_browser::local_speech::PreparedSpeechAudio;
-use super::super::playback::QuizPlaybackState;
 use zipeek_core::seeded_random::SeededRandom;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::display::PlaybackWaveform;
 
 #[derive(Properties, PartialEq)]
 pub struct MatchingBoardProps {

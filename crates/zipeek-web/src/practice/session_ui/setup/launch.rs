@@ -43,9 +43,7 @@ impl Reducible for LaunchState {
                     Err(error) => Self::Failed(error),
                 }
             }
-            LaunchAction::Finished(ticket, result)
-                if matches!(&*self, Self::Launching(current) if *current == ticket) =>
-            {
+            LaunchAction::Finished(ticket, result) if matches!(&*self, Self::Launching(current) if *current == ticket) => {
                 match result {
                     Ok(_) => Self::Succeeded,
                     Err(error) => Self::Failed(error),

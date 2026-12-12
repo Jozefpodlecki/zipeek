@@ -1,6 +1,6 @@
 use std::{
     fs::{self, DirBuilder, OpenOptions},
-    io::Write,
+    io::{ErrorKind, Write},
     net::Ipv6Addr,
     path::Path,
 };
@@ -15,11 +15,11 @@ use rcgen::{
 use time::{Duration, OffsetDateTime};
 
 use super::{CertificateDirectory, validation};
-use crate::error::Result;
+use super::Result;
 
 pub const CA_NAME: &str = "Zipeek Local Development CA";
 
-pub fn prepare(directory: &CertificateDirectory) -> Result<()> {
+pub(super) fn prepare(directory: &CertificateDirectory) -> Result<()> {
     create_private_directory(&directory.authority.0)?;
     create_private_directory(&directory.server)?;
     let ca_exists = directory.ca().try_exists()?;
@@ -45,6 +45,14 @@ pub fn prepare(directory: &CertificateDirectory) -> Result<()> {
             "Local CA expires within 14 days. Run cargo make remove-certificate-trust, then remove {} and prepare a new CA explicitly.",
             directory.authority.0.display(),
         ).into());
+    }
+    for path in [directory.server(), directory.server_key()] {
+        let staging = path.with_extension("pem.staging");
+        match fs::remove_file(staging) {
+            Ok(()) => {}
+            Err(error) if error.kind() == ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+        }
     }
     if validation::server_usable(directory, &ca)? {
         return Ok(());

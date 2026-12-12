@@ -15,7 +15,7 @@ async fn main() -> Result<(), Box<dyn StdError>> {
     let listener = TcpListener::bind(web::bind_address()?).await?;
     let speech = Speech::new()?;
     let server = SpeechServer::start(listener, speech).await?;
-    tracing::info!(address = %server.address(), "local Mandarin speech service listening");
+    tracing::info!(endpoint = %server.url(), "local Mandarin speech HTTPS service listening");
     tokio::signal::ctrl_c().await?;
     server.shutdown().await?;
     Ok(())

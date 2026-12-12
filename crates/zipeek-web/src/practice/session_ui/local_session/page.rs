@@ -1,5 +1,6 @@
-use zipeek_application::practice::session::SessionStateError;
+use super::contextual_images;
 use std::{cell::Cell, rc::Rc};
+use zipeek_application::practice::session::SessionStateError;
 
 use wasm_bindgen_futures::spawn_local;
 
@@ -86,7 +87,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     );
     let generation_epoch =
         generation_hook::use_exercise_generation(session.clone(), props.id.clone());
-    let contextual_images = super::contextual_images::use_contextual_images(&session);
+    let contextual_images = contextual_images::use_contextual_images(&session);
     let retry_restore = {
         let restore_retry = restore_retry.clone();
         let session = session.clone();
@@ -169,12 +170,12 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             let mounted = mounted.clone();
             let session = session.clone();
             let identity = session.operation(&current);
-                let database = database.clone();
+            let database = database.clone();
             let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
-                let result =
-                    store.discard_with_history(&current, database, &learning_notifications)
-                        .await;
+                let result = store
+                    .discard_with_history(&current, database, &learning_notifications)
+                    .await;
                 if !*mounted.borrow() {
                     return;
                 }
@@ -183,7 +184,9 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
                     Err(PracticeSessionError::State(SessionStateError::OutOfDate)) => {
                         let result = store.load(current.id.as_str());
                         session.dispatch(SessionAction::Applied { identity, result });
-                        exit_error.set(Some(PracticeSessionError::State(SessionStateError::OutOfDate)));
+                        exit_error.set(Some(PracticeSessionError::State(
+                            SessionStateError::OutOfDate,
+                        )));
                     }
                     Err(error) => exit_error.set(Some(error)),
                 }
@@ -230,7 +233,10 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             on_ready_change,
         };
         let key = view.key();
-        let contextual_image = view.saved.current_step().and_then(|step| contextual_images.ready_for(step));
+        let contextual_image = view
+            .saved
+            .current_step()
+            .and_then(|step| contextual_images.ready_for(step));
         html! {
             <SessionContent
                 {key}

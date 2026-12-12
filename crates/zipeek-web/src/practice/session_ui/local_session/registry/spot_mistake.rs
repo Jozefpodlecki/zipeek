@@ -1,7 +1,7 @@
 use super::ExerciseRenderContext;
-use zipeek_application::practice::ExerciseConfiguration;
 use crate::practice::session_ui::spot_mistake::SpotMistake;
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseConfiguration;
 
 pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
     let step = context.step;

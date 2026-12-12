@@ -109,13 +109,17 @@ impl PracticeSetupFlow {
         match source.as_deref().and_then(PracticeRouteSource::parse) {
             Some(PracticeRouteSource::Acquired(id)) => {
                 draft.vocabulary = VocabularySource::AcquiredSet(id);
-                draft.exercise_ids.insert(ExerciseId::Matching.as_str().to_owned());
+                draft
+                    .exercise_ids
+                    .insert(ExerciseId::Matching.as_str().to_owned());
                 exercise_options.matching_show_pinyin = false;
                 exercise_options.matching_play_hanzi_audio = false;
             }
             Some(PracticeRouteSource::RecallReview) => {
                 draft.vocabulary = VocabularySource::RecallReview;
-                draft.exercise_ids.insert(ExerciseId::MultipleChoice.as_str().to_owned());
+                draft
+                    .exercise_ids
+                    .insert(ExerciseId::MultipleChoice.as_str().to_owned());
             }
             Some(PracticeRouteSource::Personal(reference)) => {
                 draft.vocabulary = VocabularySource::PersonalSet { reference };
@@ -166,13 +170,19 @@ impl Reducible for PracticeSetupFlow {
                 }
             }
             PracticeSetupAction::SelectExerciseStage(stage) => {
-                if !next.navigation.select_exercise_stage(stage, !next.draft.exercise_ids.is_empty()) {
+                if !next
+                    .navigation
+                    .select_exercise_stage(stage, !next.draft.exercise_ids.is_empty())
+                {
                     return self;
                 }
             }
             PracticeSetupAction::Back => next.navigation.back(),
             PracticeSetupAction::Continue => {
-                if !next.navigation.continue_to_next_step(!next.draft.exercise_ids.is_empty()) {
+                if !next
+                    .navigation
+                    .continue_to_next_step(!next.draft.exercise_ids.is_empty())
+                {
                     return self;
                 }
             }
@@ -193,7 +203,11 @@ impl Reducible for PracticeSetupFlow {
                 next.normalize_session_length();
                 if next.draft.has_exercise(id) {
                     next.navigation.active_tab = configuration_tab(id);
-                } else if !next.draft.configuration_tabs().contains(&next.navigation.active_tab) {
+                } else if !next
+                    .draft
+                    .configuration_tabs()
+                    .contains(&next.navigation.active_tab)
+                {
                     next.navigation.active_tab = next.preferred_configuration_tab();
                 }
             }
@@ -212,7 +226,11 @@ impl Reducible for PracticeSetupFlow {
                     }
                 }
                 next.normalize_session_length();
-                if !next.draft.configuration_tabs().contains(&next.navigation.active_tab) {
+                if !next
+                    .draft
+                    .configuration_tabs()
+                    .contains(&next.navigation.active_tab)
+                {
                     next.navigation.active_tab = next.preferred_configuration_tab();
                 }
                 if next.draft.exercise_ids.is_empty() {

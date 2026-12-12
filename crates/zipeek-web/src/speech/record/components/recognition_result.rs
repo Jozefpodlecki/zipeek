@@ -1,9 +1,9 @@
-use zipeek_ui::typography::Typography;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::typography::Typography;
 
 use crate::dictionary::use_word_query_service;
 use crate::dictionary::{ReadingGlyph, resolve_text_readings};
@@ -69,7 +69,9 @@ pub fn recognition_result(props: &RecognitionResultProps) -> Html {
     });
     let status_text = match verdict {
         TargetVerification::Match => "Recognized text matches the reference",
-        TargetVerification::DifferentTranscript => "Recognized text differs from the reference. Check the recording and retry if needed.",
+        TargetVerification::DifferentTranscript => {
+            "Recognized text differs from the reference. Check the recording and retry if needed."
+        }
         TargetVerification::NoRecognizedText => "No spoken text was recognized.",
         TargetVerification::UnsupportedTarget => "No reference text is available for comparison.",
     };

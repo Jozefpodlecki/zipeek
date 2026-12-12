@@ -9,6 +9,7 @@ use std::{
     time::Duration,
 };
 use zipeek_native::downloads::NativeDownloads;
+#[cfg(debug_assertions)]
 use zipeek_native::refinement::NativeRefinement;
 
 use serde::Serialize;

@@ -37,7 +37,9 @@ impl BrowserSpeechService {
         state: &Rc<SpeechState>,
     ) -> Result<(), SpeechError> {
         if !self.available(language) {
-            return Err(SpeechError::NoProvider(NoSpeechProvider(SpeechOperation::Playback)));
+            return Err(SpeechError::NoProvider(NoSpeechProvider(
+                SpeechOperation::Playback,
+            )));
         }
         let completion = self.0.speak(text, language).map_err(|error| match error {
             SynthesisError::Unavailable => SpeechError::BrowserUnavailable,
@@ -48,7 +50,6 @@ impl BrowserSpeechService {
         let notify_failure = language.starts_with("zh");
         spawn_local(async move {
             let Ok(outcome) = completion.await else {
-                // Explicit cancellation is settled by the application's playback ticket.
                 return;
             };
             let Some(state) = state.upgrade().filter(|state| state.is_current(request_id)) else {

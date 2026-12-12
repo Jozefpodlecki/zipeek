@@ -2,9 +2,15 @@ use std::iter::once;
 use yew::prelude::*;
 use zipeek_application::speech::{AcousticDescription, RecordingNotice, RelativePitch};
 use zipeek_browser::local_speech::AcousticMeasurements;
-use zipeek_ui::{display::{PitchContour, PitchScale}, input::Checkbox, typography::Typography};
+use zipeek_ui::{
+    display::{PitchContour, PitchScale},
+    input::Checkbox,
+    typography::Typography,
+};
 
-use crate::speech::{AcousticComparison, ReferenceMeasurement, PreparedAudioLayout, PreparedAudioPlayer};
+use crate::speech::{
+    AcousticComparison, PreparedAudioLayout, PreparedAudioPlayer, ReferenceMeasurement,
+};
 
 #[derive(Properties, PartialEq)]
 pub(super) struct AcousticViewProps {
@@ -19,21 +25,30 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
     let reference = props.comparison.reference.as_ref();
     let learner_plot = RecordingPlot::new(learner);
     let reference_plot = match reference {
-        Some(ReferenceMeasurement::Ready { measurement, .. }) => Some(RecordingPlot::new(measurement)),
+        Some(ReferenceMeasurement::Ready { measurement, .. }) => {
+            Some(RecordingPlot::new(measurement))
+        }
         _ => None,
     };
     let relative_available = learner_plot.description.relative_pitch.is_some()
-        && reference_plot.as_ref().is_none_or(|plot| plot.description.relative_pitch.is_some());
+        && reference_plot
+            .as_ref()
+            .is_none_or(|plot| plot.description.relative_pitch.is_some());
     let relative = *prefer_relative && relative_available;
     let scale = if relative {
-        let profiles = once(&learner_plot).chain(reference_plot.iter())
+        let profiles = once(&learner_plot)
+            .chain(reference_plot.iter())
             .filter_map(|plot| plot.description.relative_pitch.as_ref());
-        PitchScale::RelativeSemitones { half_range: RelativePitch::shared_half_range(profiles) }
+        PitchScale::RelativeSemitones {
+            half_range: RelativePitch::shared_half_range(profiles),
+        }
     } else {
         PitchScale::Hertz
     };
     let extent = match reference {
-        Some(ReferenceMeasurement::Ready { measurement, .. }) => learner.duration_ms.max(measurement.duration_ms),
+        Some(ReferenceMeasurement::Ready { measurement, .. }) => {
+            learner.duration_ms.max(measurement.duration_ms)
+        }
         _ => learner.duration_ms,
     };
     let change_scale = {
@@ -77,9 +92,20 @@ struct RecordingPlot {
 
 impl RecordingPlot {
     fn new(measurement: &AcousticMeasurements) -> Self {
-        let raw_points: Vec<_> = measurement.pitch.iter().map(|frame| (frame.center_ms, frame.frequency_hz)).collect();
-        let description = AcousticDescription::describe(measurement.rms, measurement.near_full_scale_fraction, &raw_points);
-        Self { raw_points, description }
+        let raw_points: Vec<_> = measurement
+            .pitch
+            .iter()
+            .map(|frame| (frame.center_ms, frame.frequency_hz))
+            .collect();
+        let description = AcousticDescription::describe(
+            measurement.rms,
+            measurement.near_full_scale_fraction,
+            &raw_points,
+        );
+        Self {
+            raw_points,
+            description,
+        }
     }
 
     fn points(&self, relative: bool) -> Vec<(u32, Option<f32>)> {

@@ -1,3 +1,4 @@
+use zipeek_local_tls::IMAGE_PORT;
 use zipeek_image_server::protocol::JobStatus;
 
 use serde::de::DeserializeOwned;
@@ -8,9 +9,9 @@ use std::{
 use zipeek_image_server::protocol::{GenerateRequest, ImageHealth, ImageJob};
 
 use super::error::ImageError;
-use crate::services::native_http;
+use crate::services::native_http::{HttpRequest, HttpResponse, Method, Transport, request};
 
-const ADDRESS: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 1431));
+const ADDRESS: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, IMAGE_PORT));
 const MAX_BODY: usize = 128 * 1024;
 const CONTROL_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -18,7 +19,7 @@ pub(super) struct ImageClient;
 
 impl ImageClient {
     pub fn health(&self) -> Result<ImageHealth, ImageError> {
-        let health: ImageHealth = self.request("GET", "/health", &[], 200)?;
+        let health: ImageHealth = self.request(Method::Get, "/health", &[], 200)?;
         if health.status != "ok" {
             return Err(ImageError::NotReady);
         }
@@ -28,7 +29,7 @@ impl ImageClient {
     pub fn submit(&self, request: &GenerateRequest) -> Result<ImageJob, ImageError> {
         let payload = serde_json::to_vec(request)
             .map_err(|_| ImageError::InvalidResponse("request encoding".into()))?;
-        let job: ImageJob = self.request("POST", "/v1/images", &payload, 202)?;
+        let job: ImageJob = self.request(Method::Post, "/v1/images", &payload, 202)?;
         if !matches!(
             job.status,
             JobStatus::Queued | JobStatus::Running | JobStatus::Completed
@@ -40,7 +41,7 @@ impl ImageClient {
 
     pub fn job(&self, submitted: &ImageJob) -> Result<ImageJob, ImageError> {
         let path = format!("/v1/jobs/{}", submitted.id);
-        let job: ImageJob = self.request("GET", &path, &[], 200)?;
+        let job: ImageJob = self.request(Method::Get, &path, &[], 200)?;
         if job.id != submitted.id {
             return Err(ImageError::InvalidResponse(
                 "job identifier mismatch".into(),
@@ -51,27 +52,30 @@ impl ImageClient {
 
     fn request<T: DeserializeOwned>(
         &self,
-        method: &str,
+        method: Method,
         path: &str,
         payload: &[u8],
         expected: u16,
     ) -> Result<T, ImageError> {
-        if !matches!((method, path), ("GET", "/health") | ("POST", "/v1/images"))
-            && !(method == "GET" && valid_job_path(path))
+        if !matches!((method, path), (Method::Get, "/health") | (Method::Post, "/v1/images"))
+            && !(method == Method::Get && valid_job_path(path))
         {
             return Err(ImageError::InvalidResponse(
                 "unsupported image request path".into(),
             ));
         }
-        let (status, bytes) = native_http::request(
+        let HttpResponse { status, body: bytes } = request(
+            Transport::ManagedTls,
             ADDRESS,
-            path,
-            method,
-            "application/json",
-            payload,
-            &[],
-            MAX_BODY,
-            CONTROL_TIMEOUT,
+            HttpRequest {
+                method,
+                path,
+                content_type: "application/json",
+                payload,
+                extra_headers: &[],
+                max_body: MAX_BODY,
+                timeout: CONTROL_TIMEOUT,
+            },
         )
         .map_err(|error| ImageError::Transport(error.to_string()))?;
         if status != expected {
@@ -98,7 +102,7 @@ fn valid_job_path(path: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::valid_job_path;
 
     #[test]
     fn native_client_rejects_untrusted_paths() {

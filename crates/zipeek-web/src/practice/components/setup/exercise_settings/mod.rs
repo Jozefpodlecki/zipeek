@@ -20,9 +20,9 @@ use yew::prelude::*;
 
 use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
 
-use self::widgets::{
-    ConfigNumericInput, ConfigPanel, ConfigSwitch, NumberFieldMarker, PanelMarker,
-};
+#[cfg(debug_assertions)]
+use self::widgets::{ConfigNumericInput, NumberFieldMarker};
+use self::widgets::{ConfigPanel, ConfigSwitch, PanelMarker};
 
 use self::{
     additional::{AuthoredSettings, BuildSettings, MosaicSettings},

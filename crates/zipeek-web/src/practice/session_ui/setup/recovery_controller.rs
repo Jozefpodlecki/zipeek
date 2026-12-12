@@ -1,10 +1,10 @@
 use crate::platform::service_hooks::use_database_service;
-use zipeek_application::practice::session::PracticeSessionInventory;
 use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
 use crate::shared::notifications::use_notification_bus;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
+use zipeek_application::practice::session::PracticeSessionInventory;
 
 use super::session_recovery::PracticeSessionRecovery;
 
@@ -73,10 +73,9 @@ pub fn recovery_controller(props: &RecoveryControllerProps) -> Html {
             let database = database.clone();
             let learning_notifications = learning_notifications.clone();
             spawn_local(async move {
-                match store.discard_with_history(
-                    &expected, database, &learning_notifications,
-                )
-                .await
+                match store
+                    .discard_with_history(&expected, database, &learning_notifications)
+                    .await
                 {
                     Ok(()) => {
                         blocked_feedback.set(None);

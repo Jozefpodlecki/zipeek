@@ -1,13 +1,13 @@
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use crate::shared::ui::TechnicalDetails;
-use zipeek_ui::attributes::DataAttributes;
 use super::service_actions::{ServiceCapability, ServiceOwnership};
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_management::ServiceHandle;
 use crate::platform::service_management::ServiceOperation;
+use crate::shared::ui::TechnicalDetails;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::process::ServiceFailureKind;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 
 #[derive(Clone, PartialEq, Properties)]
 pub struct NativeServicePanelProps {
@@ -52,7 +52,12 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     let failure = if service.busy || matches!(phase, Some("starting" | "stopping")) {
         None
     } else {
-        service.error.as_ref().or_else(|| service.status.as_ref().and_then(|status| status.failure.as_ref()))
+        service.error.as_ref().or_else(|| {
+            service
+                .status
+                .as_ref()
+                .and_then(|status| status.failure.as_ref())
+        })
     };
     let failure_label = failure.map(|failure| match failure.kind {
         ServiceFailureKind::Start => "Failed to start",
@@ -69,18 +74,34 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         ("Stopping", "text-accent", IconData::LUCIDE_REFRESH_CW)
     } else if running {
         (
-            if phase == Some("reconnected") { "Reconnected" } else { "Running" },
+            if phase == Some("reconnected") {
+                "Reconnected"
+            } else {
+                "Running"
+            },
             "text-accent",
             IconData::LUCIDE_CHECK,
         )
     } else if external {
         ("External", "text-accent", IconData::LUCIDE_ALERT_TRIANGLE)
     } else if phase == Some("unreachable") {
-        ("Unreachable", "text-danger", IconData::LUCIDE_ALERT_TRIANGLE)
+        (
+            "Unreachable",
+            "text-danger",
+            IconData::LUCIDE_ALERT_TRIANGLE,
+        )
     } else if failure.is_some() || phase == Some("failed") {
-        (failure_label.unwrap_or("Failed"), "text-danger", IconData::LUCIDE_ALERT_TRIANGLE)
+        (
+            failure_label.unwrap_or("Failed"),
+            "text-danger",
+            IconData::LUCIDE_ALERT_TRIANGLE,
+        )
     } else if probe_error.is_some() {
-        ("Check failed", "text-danger", IconData::LUCIDE_ALERT_TRIANGLE)
+        (
+            "Check failed",
+            "text-danger",
+            IconData::LUCIDE_ALERT_TRIANGLE,
+        )
     } else if phase == Some("stopped") {
         ("Stopped", "text-muted", IconData::LUCIDE_SQUARE)
     } else {
@@ -91,7 +112,9 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         };
         (service.availability.label(), "text-muted", icon)
     };
-    let details = failure.map(|failure| failure.details.as_str()).or(probe_error);
+    let details = failure
+        .map(|failure| failure.details.as_str())
+        .or(probe_error);
     let summary = details.map(|message| {
         let first = message.lines().next().unwrap_or(message);
         first.split(". Searched:").next().unwrap_or(first)
@@ -102,7 +125,11 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     } else {
         "rounded-xl border border-line bg-surface p-3 sm:p-4"
     };
-    let start_label = if failure.is_some() || phase == Some("failed") { "Retry start" } else { "Start service" };
+    let start_label = if failure.is_some() || phase == Some("failed") {
+        "Retry start"
+    } else {
+        "Start service"
+    };
     html! {
         <section class={container} aria-label={label} data-native-service={service.name} aria-busy={service.busy.to_string()}>
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

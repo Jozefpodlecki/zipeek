@@ -1,4 +1,5 @@
 use super::GeneratedInstanceError;
+use crate::preferences::MAX_GENERATION_RETRIES;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::Error as SerdeJsonError;
@@ -118,7 +119,7 @@ impl GenerationFailure {
                 .as_ref()
                 .is_none_or(|context| context.len() <= 4096)
             && (!self.response_truncated || self.response.is_some())
-            && self.previous_attempts.len() <= usize::from(super::MAX_GENERATION_RETRIES)
+            && self.previous_attempts.len() <= usize::from(MAX_GENERATION_RETRIES)
             && self
                 .previous_attempts
                 .iter()
@@ -198,7 +199,7 @@ impl GenerationTrace {
     }
 
     pub fn record_retry(&mut self, message: &str) {
-        if self.previous_attempts.len() < usize::from(super::MAX_GENERATION_RETRIES) {
+        if self.previous_attempts.len() < usize::from(MAX_GENERATION_RETRIES) {
             self.previous_attempts.push(GenerationAttemptSummary {
                 message: bounded(&self.redact(message), 512),
                 stage: self.stage,

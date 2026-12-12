@@ -1,7 +1,5 @@
-use zipeek_ui::typography::Typography;
 use crate::appearance::{use_appearance, use_theme};
 use crate::platform::browser::use_browser_window;
-use zipeek_simulator::{Scenario, SimulatedActivity};
 use serde::Serialize;
 use serde_wasm_bindgen::Serializer;
 use std::cell::{Cell, RefCell};
@@ -12,6 +10,8 @@ use web_sys::HtmlCanvasElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::charts::ChartInstance;
+use zipeek_simulator::{Scenario, SimulatedActivity};
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct StageChartProps {

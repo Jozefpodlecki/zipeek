@@ -2,8 +2,13 @@ use crate::diagnostics::StreamActivity;
 use crate::tools;
 use reqwest::Client;
 #[cfg(not(target_arch = "wasm32"))]
+use reqwest::{Certificate, ClientBuilder, Url, redirect::Policy};
 #[cfg(not(target_arch = "wasm32"))]
-use reqwest::redirect::Policy;
+use std::net::SocketAddr;
+#[cfg(not(target_arch = "wasm32"))]
+use zipeek_local_tls::{AI_PORT, CertificateDirectory};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::config::managed_endpoint;
 use serde_json::Value;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
@@ -28,6 +33,21 @@ use crate::{
     AiClientError, RealtimeReasoningMode, ResponseFormat, TextCompletionOutcome, ToolTurn,
     ToolTurnOutcome, ToolTurnRequest,
 };
+
+#[cfg(not(target_arch = "wasm32"))]
+fn managed_tls(builder: ClientBuilder, url: &Url) -> Result<ClientBuilder, AiClientError> {
+    if !managed_endpoint(url) {
+        return Ok(builder);
+    }
+    let ca = CertificateDirectory::services()
+        .and_then(|directory| directory.client_ca())
+        .map_err(|error| AiClientError::Message(format!("Local AI TLS trust: {error}")))?;
+    let root = Certificate::from_der(&ca).map_err(request_error)?;
+    Ok(builder.tls_certs_only([root])
+        .resolve("localhost", SocketAddr::from(([127, 0, 0, 1], AI_PORT)))
+        .no_proxy()
+        .https_only(true))
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct CompletionOptions {
@@ -91,15 +111,18 @@ impl AiClient {
                 "Configure your AI model in Settings first".to_owned(),
             ));
         }
-        chat_url(endpoint, "")?;
+        let url = chat_url(endpoint, "")?;
 
         #[cfg(not(target_arch = "wasm32"))]
-        let builder = Client::builder()
+        let builder = managed_tls(Client::builder()
             .timeout(HTTP_COMPLETION_DEADLINE)
-            .redirect(Policy::none());
+            .redirect(Policy::none()), &url)?;
 
         #[cfg(target_arch = "wasm32")]
-        let builder = Client::builder();
+        let builder = {
+            let _ = url;
+            Client::builder()
+        };
 
         let http = builder.build().map_err(|_| {
             AiClientError::Message("Could not initialize AI HTTP client".to_owned())
@@ -418,9 +441,9 @@ pub async fn discover_models(endpoint: &str, api_key: &str) -> Result<Vec<String
         .to_owned();
     url.set_path(&format!("{prefix}models"));
     #[cfg(not(target_arch = "wasm32"))]
-    let builder = Client::builder()
+    let builder = managed_tls(Client::builder()
         .timeout(Duration::from_secs(15))
-        .redirect(Policy::none());
+        .redirect(Policy::none()), &url)?;
     #[cfg(target_arch = "wasm32")]
     let builder = Client::builder();
     let client = builder.build().map_err(request_error)?;

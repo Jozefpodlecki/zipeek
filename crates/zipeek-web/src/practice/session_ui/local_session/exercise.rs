@@ -1,8 +1,8 @@
 use yew::prelude::*;
 
-use zipeek_application::practice::session::{ExerciseReadiness, PracticeSession, PracticeStep};
-use zipeek_application::practice::{ExerciseConfiguration};
 use crate::practice::session_ui::preparation::PreparedExercise;
+use zipeek_application::practice::ExerciseConfiguration;
+use zipeek_application::practice::session::{ExerciseReadiness, PracticeSession, PracticeStep};
 
 use super::content::ExerciseActions;
 use super::generation_error::GenerationErrorView;

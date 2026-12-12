@@ -3,9 +3,9 @@ use zipeek_ui::layout::PanelStyle;
 mod layout;
 mod state;
 
+use std::collections::BTreeSet;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use std::collections::BTreeSet;
 
 use yew::prelude::*;
 use zipeek_exercises::image_questions::{ImageQuestionMode, ImageVocabularyOptions, VisualWord};
@@ -138,7 +138,7 @@ struct ImagePanelProps {
 fn image_panel(props: &ImagePanelProps) -> Html {
     html! {
         <div class="w-full max-w-[480px] space-y-3">
-            <img src={props.url.clone()} alt="Generated vocabulary illustration"
+            <img crossorigin="anonymous" src={props.url.clone()} alt="Generated vocabulary illustration"
                 class={classes!("mx-auto", "aspect-square", "w-full", "max-w-[420px]", "rounded-2xl", "border", "border-line", "object-contain", if props.load == ImageLoad::Failed { "hidden" } else { "" })}
                 onload={props.on_load.clone()} onerror={props.on_error.clone()} />
             {match props.load {

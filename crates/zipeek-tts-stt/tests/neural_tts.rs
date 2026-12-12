@@ -1,3 +1,4 @@
+use zipeek_local_tls::TlsFixture;
 use tokio::net::TcpListener;
 use zipeek_tts_stt::candle_tts::qwen::synthesize_mandarin;
 use zipeek_tts_stt::candle_tts::qwen::{
@@ -233,7 +234,8 @@ async fn speech_server_warms_tts_before_accepting_requests() {
     let listener = TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind loopback speech test listener");
-    let server = SpeechServer::start(listener, speech.clone())
+    let fixture = TlsFixture::new().unwrap();
+    let server = SpeechServer::start_with_tls(listener, speech.clone(), fixture.server.clone())
         .await
         .expect("load and warm up the neural engine before serving");
     assert!(speech.neural_tts_engine_loaded());

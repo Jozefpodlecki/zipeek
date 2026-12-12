@@ -4,6 +4,7 @@ use io::Result as IoResult;
 use std::env::args;
 use std::error::Error as StdError;
 use tokio::net::TcpListener;
+use zipeek_local_tls::ServerTls;
 
 use std::{io, net::SocketAddr, sync::Arc};
 
@@ -46,12 +47,13 @@ async fn main() -> Result<(), Box<dyn StdError>> {
 
 async fn run() -> Result<(), Box<dyn StdError>> {
     let address = bind_address(args().skip(1))?;
+    let tls = ServerTls::local()?;
     let config = LocalModelConfig::from_environment()
         .map_err(|error| IoError::new(ErrorKind::InvalidInput, error))?;
     let backend = LocalModel::load(config).await.map_err(IoError::other)?;
     let server = AiServer::new(Arc::new(backend), "local-gguf", 1)?;
-    let listener = TcpListener::bind(address).await?;
-    tracing::info!(%address, "AI server listening");
+    let listener = tls.listener(TcpListener::bind(address).await?)?;
+    tracing::info!(%address, "AI HTTPS server listening");
     axum::serve(listener, server.router()).await?;
     Ok(())
 }

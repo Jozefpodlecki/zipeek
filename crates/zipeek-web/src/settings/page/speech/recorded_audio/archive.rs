@@ -1,12 +1,12 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use crate::shared::request_lifecycle::use_request_scope;
 use crate::speech::{RecordedAudioStatus, use_speech_service};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, PartialEq, Eq)]
 enum AssetCheck {
@@ -31,7 +31,9 @@ pub fn recorded_assets() -> Html {
     let check = {
         let status = status.clone();
         Callback::from(move |_: MouseEvent| {
-            let Some(ticket) = requests.try_begin() else { return; };
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             status.set(AssetCheck::Checking);
             let speech = speech.clone();
             let status = status.clone();
@@ -68,4 +70,3 @@ pub fn recorded_assets() -> Html {
         </div>
     }
 }
-

@@ -1,4 +1,3 @@
-use zipeek_ui::feedback::LoadingState;
 use super::resource::{CollectionResource, use_collection_resource};
 use crate::character_sets::use_character_set_repository;
 use crate::hanzi::CharacterReview;
@@ -6,6 +5,7 @@ use crate::shared::notifications::Revision;
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use yew::prelude::*;
 use zipeek_core::material::MaterialSet;
+use zipeek_ui::feedback::LoadingState;
 
 #[derive(Properties, PartialEq)]
 pub struct CollectionReviewProps {

@@ -1,6 +1,6 @@
 # Experimental Live STT binary protocol
 
-R687 replaces the R686 JSON/text WebSocket messages with a single compact binary protocol. This is a development-phase break, not a backward-compatible negotiation. The endpoint remains `ws://127.0.0.1:8799/v1/stt/live`, restricted by the existing loopback and Origin checks.
+R687 replaces the R686 JSON/text WebSocket messages with a single compact binary protocol. This is a development-phase break, not a backward-compatible negotiation. The managed endpoint is `wss://localhost:8799/v1/stt/live` from R818 WIP, restricted by the existing loopback and Origin checks.
 
 Each WebSocket **binary message** is one complete application frame. The first byte is its kind. Integer fields are little-endian. The client sends 16 kHz, mono, signed PCM16 without a WAV header. No JSON, Base64 or serializer crate is involved. UTF-8 is used only for transcript content.
 

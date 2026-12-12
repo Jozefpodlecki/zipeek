@@ -1,7 +1,7 @@
 use crate::courses::CoursesPage;
 use crate::dictionary::BrowseDetail;
 
-use yew::*;
+use yew::prelude::*;
 use yew_router::{Routable, prelude::Redirect};
 
 use crate::app::not_found::NotFound;

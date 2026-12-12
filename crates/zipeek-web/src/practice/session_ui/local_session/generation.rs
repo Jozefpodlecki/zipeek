@@ -1,7 +1,7 @@
-use zipeek_application::practice::session::SessionStateError;
-use zipeek_application::practice::GenerationError;
 use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
-use zipeek_application::practice::session::{PracticeSession};
+use zipeek_application::practice::GenerationError;
+use zipeek_application::practice::session::PracticeSession;
+use zipeek_application::practice::session::SessionStateError;
 
 pub async fn reconcile_generation(
     store: &PracticeSessionStore,

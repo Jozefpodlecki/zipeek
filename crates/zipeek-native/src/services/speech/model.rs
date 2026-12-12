@@ -1,4 +1,5 @@
 use super::error::SpeechError;
+use crate::services::native_http::Method;
 
 pub(super) enum SpeechOperation {
     Capabilities,
@@ -20,10 +21,10 @@ impl SpeechOperation {
         }
     }
 
-    pub fn method(&self) -> &'static str {
+    pub fn method(&self) -> Method {
         match self {
-            Self::Capabilities => "GET",
-            Self::Tts | Self::Stt | Self::Analyze | Self::TtsCache => "POST",
+            Self::Capabilities => Method::Get,
+            Self::Tts | Self::Stt | Self::Analyze | Self::TtsCache => Method::Post,
         }
     }
 
@@ -78,7 +79,7 @@ impl SpeechOperation {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{Method, SpeechOperation};
 
     #[test]
     fn speech_operations_have_bounded_and_distinct_contracts() {
@@ -101,7 +102,7 @@ mod tests {
         assert!(!analyze.audio_response());
         let cache = SpeechOperation::parse("tts-cache").unwrap();
         assert_eq!(cache.path(), "/v1/tts-cache");
-        assert_eq!(cache.method(), "POST");
+        assert_eq!(cache.method(), Method::Post);
         assert_eq!(cache.request_content_type(), "application/octet-stream");
         assert_eq!(cache.max_input_bytes(), 32);
         assert_eq!(cache.max_response_bytes(), 16_384);

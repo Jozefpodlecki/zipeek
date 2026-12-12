@@ -1,19 +1,23 @@
-use zipeek_browser::storage::StorageGenerationError;
 use std::fmt::{Display, Formatter, Result as FmtResult};
 use std::rc::Rc;
 use thiserror::Error;
+use zipeek_browser::storage::StorageGenerationError;
 use zipeek_simulator::ScenarioBuildError;
 
 use zipeek_application::simulation::{EventEncodingError, RecordingInvariantError};
-use zipeek_services::simulation::CatalogueLoadError;
 use zipeek_services::learning::LearningHistoryError;
+use zipeek_services::simulation::CatalogueLoadError;
 
 #[derive(Debug, Error)]
 pub enum EventPersistenceError {
     #[error(transparent)]
     Encoding(#[from] EventEncodingError),
     #[error("Cannot save simulation batch ending at event {sequence}: {source}")]
-    Storage { sequence: usize, #[source] source: LearningHistoryError },
+    Storage {
+        sequence: usize,
+        #[source]
+        source: LearningHistoryError,
+    },
 }
 
 #[derive(Debug, Error)]

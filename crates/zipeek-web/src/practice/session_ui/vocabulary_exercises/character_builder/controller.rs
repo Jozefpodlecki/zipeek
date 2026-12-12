@@ -2,18 +2,15 @@ use super::drag::use_pointer_drag;
 use crate::platform::browser::use_browser_document;
 use zipeek_pedagogy::learning::LearningItem;
 
-use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase, builder_bank};
 use super::{
-    CharacterBuilderProps,
-    drag::PointerDrag,
-    state::BuilderState,
-    timing::ClickSuppression,
+    CharacterBuilderProps, drag::PointerDrag, state::BuilderState, timing::ClickSuppression,
 };
 use crate::platform::performance_clock::use_performance_clock;
-use zipeek_exercises::answer_policy::AnswerPolicy;
 use gloo::timers::callback::Timeout;
 use std::{cell::RefCell, rc::Rc};
 use yew::prelude::*;
+use zipeek_exercises::answer_policy::AnswerPolicy;
+use zipeek_exercises::character_builder::{BuilderAction, BuilderPhase, builder_bank};
 
 pub struct BuilderController {
     pub state: UseReducerHandle<BuilderState>,

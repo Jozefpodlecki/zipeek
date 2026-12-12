@@ -1,12 +1,12 @@
 use zipeek_ui::typography::Typography;
 mod totals;
 
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use totals::SummaryTotals;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use crate::app::Route;
 use zipeek_application::practice::session::CompletionDisposition;

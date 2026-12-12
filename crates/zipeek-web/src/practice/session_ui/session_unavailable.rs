@@ -1,9 +1,9 @@
-use zipeek_application::practice::session::SessionStateError;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_application::practice::session::SessionStateError;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
 
 use crate::app::Route;
 use crate::practice::session_store::PracticeSessionError;
@@ -21,7 +21,8 @@ fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str
             "The saved format may have changed or the session data may be damaged. Your Word Sets are stored separately.",
             false,
         ),
-        PracticeSessionError::NotFound | PracticeSessionError::State(SessionStateError::InvalidId) => (
+        PracticeSessionError::NotFound
+        | PracticeSessionError::State(SessionStateError::InvalidId) => (
             "Session not found",
             "The link may be outdated or its browser data may have been cleared.",
             false,
@@ -40,7 +41,8 @@ fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str
             "Check that browser storage is available, then retry.",
             true,
         ),
-        PracticeSessionError::State(SessionStateError::OutOfDate) | PracticeSessionError::State(SessionStateError::WrongSession) => (
+        PracticeSessionError::State(SessionStateError::OutOfDate)
+        | PracticeSessionError::State(SessionStateError::WrongSession) => (
             "Session has changed",
             "Another tab or a newer revision may have replaced this session.",
             true,

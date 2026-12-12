@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
 use crate::speech::ListenButton;
 use yew::prelude::*;
 use zipeek_core::material::AcquisitionKind;
 use zipeek_db::world::MaterialPreview;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct MemberRowProps {
@@ -12,7 +12,10 @@ pub struct MemberRowProps {
 #[function_component(MemberRow)]
 pub fn member_row(props: &MemberRowProps) -> Html {
     let row = &props.row;
-    let speakable = matches!(row.membership.kind, AcquisitionKind::Vocabulary | AcquisitionKind::Character);
+    let speakable = matches!(
+        row.membership.kind,
+        AcquisitionKind::Vocabulary | AcquisitionKind::Character
+    );
     html! {
         <li class="flex items-start gap-3 py-3" data-material-member={row.membership.material_id.clone()}>
             <div class="min-w-0 flex-1 space-y-1">

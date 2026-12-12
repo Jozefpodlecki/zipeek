@@ -168,36 +168,52 @@ pub fn validate_evidence(
 }
 
 fn modality_supports_target(target: &EvidenceTarget, modality: EvidenceModality) -> bool {
-    use EvidenceModality::*;
-    use KnowledgeDimension::*;
     matches!(
         (target.entity.category, target.dimension, modality),
-        (KnowledgeCategory::Pinyin, Reading, WrittenChinese)
-            | (KnowledgeCategory::Pinyin, Listening, AudioChinese)
-            | (KnowledgeCategory::Pinyin, Speaking, SpokenChinese)
-            | (KnowledgeCategory::Hanzi, Recognition, WrittenChinese)
-            | (KnowledgeCategory::Hanzi, Pronunciation, SpokenChinese)
-            | (KnowledgeCategory::Hanzi, Handwriting, HandDrawn)
-            | (
-                KnowledgeCategory::Vocabulary,
-                Recognition,
-                WrittenChinese | WordBank
-            )
-            | (
-                KnowledgeCategory::Vocabulary,
-                Listening,
-                AudioChinese | WordBank
-            )
-            | (KnowledgeCategory::Vocabulary, Speaking, SpokenChinese)
-            | (
-                KnowledgeCategory::Vocabulary,
-                Writing,
-                FreeTextChinese | HandDrawn
-            )
-            | (
-                KnowledgeCategory::Grammar,
-                GrammarPattern,
-                GrammarConstruction
-            )
+        (
+            KnowledgeCategory::Pinyin,
+            KnowledgeDimension::Reading,
+            EvidenceModality::WrittenChinese
+        ) | (
+            KnowledgeCategory::Pinyin,
+            KnowledgeDimension::Listening,
+            EvidenceModality::AudioChinese
+        ) | (
+            KnowledgeCategory::Pinyin,
+            KnowledgeDimension::Speaking,
+            EvidenceModality::SpokenChinese
+        ) | (
+            KnowledgeCategory::Hanzi,
+            KnowledgeDimension::Recognition,
+            EvidenceModality::WrittenChinese
+        ) | (
+            KnowledgeCategory::Hanzi,
+            KnowledgeDimension::Pronunciation,
+            EvidenceModality::SpokenChinese
+        ) | (
+            KnowledgeCategory::Hanzi,
+            KnowledgeDimension::Handwriting,
+            EvidenceModality::HandDrawn
+        ) | (
+            KnowledgeCategory::Vocabulary,
+            KnowledgeDimension::Recognition,
+            EvidenceModality::WrittenChinese | EvidenceModality::WordBank
+        ) | (
+            KnowledgeCategory::Vocabulary,
+            KnowledgeDimension::Listening,
+            EvidenceModality::AudioChinese | EvidenceModality::WordBank
+        ) | (
+            KnowledgeCategory::Vocabulary,
+            KnowledgeDimension::Speaking,
+            EvidenceModality::SpokenChinese
+        ) | (
+            KnowledgeCategory::Vocabulary,
+            KnowledgeDimension::Writing,
+            EvidenceModality::FreeTextChinese | EvidenceModality::HandDrawn
+        ) | (
+            KnowledgeCategory::Grammar,
+            KnowledgeDimension::GrammarPattern,
+            EvidenceModality::GrammarConstruction
+        )
     )
 }

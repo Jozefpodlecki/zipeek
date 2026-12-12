@@ -133,7 +133,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-application` — Portable application use cases
 
-**Owns:** Portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
+**Owns:** Portable onboarding desktop-download eligibility and official release destination; portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
 
 **Does not own:** Yew, Tauri, browser globals, CSS class selection, router mappings, concrete network/storage resources or committed database transactions.
 
@@ -203,7 +203,7 @@ No explicit feature table (dependency defaults and target declarations still app
 - `time`: `web-sys/Performance`, `dep:gloo`
 - `animation-frame`: `dep:gloo`
 - `element-resize`: `events`, `web-sys/ResizeObserver`
-- `graphics`: `document`, `web-sys/HtmlImageElement`, `web-sys/HtmlCanvasElement`, `web-sys/CanvasRenderingContext2d`, `web-sys/DomRect`, `web-sys/PointerEvent`, `web-sys/MouseEvent`, `web-sys/File`, `web-sys/FileList`, `web-sys/DragEvent`, `web-sys/DataTransfer`, `web-sys/MutationObserver`, `web-sys/MutationObserverInit`, `web-sys/Blob`
+- `graphics`: `document`, `web-sys/HtmlImageElement`, `web-sys/HtmlCanvasElement`, `web-sys/CanvasRenderingContext2d`, `web-sys/DomRect`, `web-sys/PointerEvent`, `web-sys/MouseEvent`, `web-sys/File`, `web-sys/FileList`, `web-sys/DragEvent`, `web-sys/DataTransfer`, `web-sys/MutationObserver`, `web-sys/MutationObserverInit`, `web-sys/Blob`, `web-sys/ClipboardEvent`, `web-sys/MediaQueryList`
 - `ai-configuration`: `web-sys/Storage`
 - `websocket`: `web-sys/WebSocket`, `web-sys/BinaryType`, `web-sys/MessageEvent`
 - `clipboard`: `web-sys/Clipboard`, `web-sys/ClipboardEvent`
@@ -663,3 +663,7 @@ Core owns directional modality taxonomy and stable format tokens; Exercises owns
 ### Discovery media
 
 Application owns persisted discovery mode preferences, seeded policy and exploratory contextual `DiscoveryScene` prompts, distinct from assessed stimuli. Services owns reviewed lexical gloss retrieval and bounded shared vocabulary image URL reuse. Exercises owns the existing strict assessed visual-gloss eligibility/prompt policy. Web dictionary owns spotlight history, media admission/publication and reveal state; Web speech owns prepared playback and optional recording. UI owns generic visual decoding/presentation. No duplicate Discover inference backend or assessment lifecycle is introduced.
+
+## `zipeek-local-tls` — Managed local transport
+
+Owns portable canonical managed endpoint constants and native-only certificate preparation, constrained CA validation, verified client transport and loopback Axum TLS listener. The CLI consumes the shared certificate preparation but owns explicit OS trust operations. Services, Native and native AI/Speech clients consume TLS transport; browser consumers use the canonical endpoints without pulling native TLS dependencies into WASM. Isolated certificate fixtures are feature-gated. See [local service TLS](local-service-tls.md).

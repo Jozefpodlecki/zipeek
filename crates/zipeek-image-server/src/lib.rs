@@ -24,6 +24,7 @@ use inference::{ImageBackend, PlaceholderBackend};
 use jobs::JobCoordinator;
 use storage::ImageStore;
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
+use zipeek_local_tls::ServerTls;
 
 pub struct ImageServerOptions {
     pub address: SocketAddr,
@@ -83,20 +84,45 @@ fn is_loopback_origin(origin: &str) -> bool {
 }
 
 pub(crate) fn is_default_dev_origin(origin: &str) -> bool {
-    is_loopback_origin(origin)
-        && origin
-            .rsplit_once(':')
-            .is_some_and(|(_, port)| port == "1420")
+    matches!(origin, "http://tauri.localhost" | "https://tauri.localhost" | "tauri://localhost")
+        || (is_loopback_origin(origin)
+            && origin.rsplit_once(':').is_some_and(|(authority, port)| {
+                port == "1420" || (port == "1421" && !authority.ends_with("localhost."))
+            }))
+}
+
+enum ImageTransport {
+    LocalTls,
+    ConfiguredTls(ServerTls),
+    #[cfg(feature = "fixtures")]
+    Fixture,
 }
 
 pub struct ImageServer {
     address: SocketAddr,
+    secure: bool,
     shutdown: Option<oneshot::Sender<()>>,
     task: Option<JoinHandle<IoResult<()>>>,
 }
 
 impl ImageServer {
     pub async fn run(options: ImageServerOptions) -> Result<Self, Box<dyn StdError>> {
+        Self::run_inner(options, ImageTransport::LocalTls).await
+    }
+
+    pub async fn run_with_tls(options: ImageServerOptions, tls: ServerTls) -> Result<Self, Box<dyn StdError>> {
+        Self::run_inner(options, ImageTransport::ConfiguredTls(tls)).await
+    }
+
+    #[cfg(feature = "fixtures")]
+    pub async fn run_fixture(options: ImageServerOptions) -> Result<Self, Box<dyn StdError>> {
+        if options.address.port() != 0 || !matches!(&options.backend, ImageBackendOptions::Placeholder) {
+            return Err("Plaintext image fixtures require the placeholder backend and an ephemeral port".into());
+        }
+        Self::run_inner(options, ImageTransport::Fixture).await
+    }
+
+    async fn run_inner(options: ImageServerOptions, transport: ImageTransport) -> Result<Self, Box<dyn StdError>> {
         if !options.address.ip().is_loopback() {
             return Err("Image server requires a loopback address".into());
         }
@@ -110,6 +136,12 @@ impl ImageServer {
                 );
             }
         }
+        let tls = match transport {
+            ImageTransport::LocalTls => Some(ServerTls::local()?),
+            ImageTransport::ConfiguredTls(tls) => Some(tls),
+            #[cfg(feature = "fixtures")]
+            ImageTransport::Fixture => None,
+        };
         let origins = options.allowed_origins;
         let (backend, backend_name): (Arc<dyn ImageBackend>, &'static str) = match options.backend {
             ImageBackendOptions::Placeholder => (Arc::new(PlaceholderBackend), "placeholder"),
@@ -135,15 +167,25 @@ impl ImageServer {
         let listener = TcpListener::bind(options.address).await?;
         let address = listener.local_addr()?;
         let (shutdown, receiver) = oneshot::channel();
-        let task = tokio::spawn(async move {
-            axum::serve(listener, api::router(coordinator, origins))
-                .with_graceful_shutdown(async {
-                    let _ = receiver.await;
-                })
-                .await
-        });
+        let router = api::router(coordinator, origins);
+        let secure = tls.is_some();
+        let task = if let Some(tls) = tls {
+            let listener = tls.listener(listener)?;
+            tokio::spawn(async move {
+                axum::serve(listener, router)
+                    .with_graceful_shutdown(async { let _ = receiver.await; })
+                    .await
+            })
+        } else {
+            tokio::spawn(async move {
+                axum::serve(listener, router)
+                    .with_graceful_shutdown(async { let _ = receiver.await; })
+                    .await
+            })
+        };
         Ok(Self {
             address,
+            secure,
             shutdown: Some(shutdown),
             task: Some(task),
         })
@@ -154,7 +196,11 @@ impl ImageServer {
     }
 
     pub fn url(&self) -> String {
-        format!("http://{}", self.address)
+        if self.secure {
+            format!("https://localhost:{}", self.address.port())
+        } else {
+            format!("http://{}", self.address)
+        }
     }
 
     pub async fn stop(mut self) -> Result<(), Box<dyn StdError>> {

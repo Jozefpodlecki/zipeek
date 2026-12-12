@@ -8,6 +8,7 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
+zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"] }
 tracing.workspace = true
 zipeek-logging = { path = "../zipeek-logging" }
 postcard = { workspace = true }

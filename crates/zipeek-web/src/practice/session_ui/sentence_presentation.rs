@@ -1,8 +1,8 @@
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
 
 #[derive(Properties, PartialEq)]
 pub struct SentencePromptProps {

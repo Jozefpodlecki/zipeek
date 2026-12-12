@@ -1,3 +1,4 @@
+use zipeek_local_tls::IMAGE_PORT;
 use std::env::{var, var_os};
 use std::error::Error as StdError;
 use std::{net::SocketAddr, path::PathBuf};
@@ -20,7 +21,7 @@ pub struct Config {
 impl Config {
     pub fn from_env() -> Result<Self, Box<dyn StdError>> {
         let bind = var("ZIPEEK_IMAGE_BIND")
-            .unwrap_or_else(|_| "127.0.0.1:1431".into())
+            .unwrap_or_else(|_| format!("127.0.0.1:{IMAGE_PORT}"))
             .parse::<SocketAddr>()?;
         if !bind.ip().is_loopback() {
             return Err("ZIPEEK_IMAGE_BIND must use a loopback address (no public authentication configured)".into());

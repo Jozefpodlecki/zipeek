@@ -62,12 +62,11 @@ impl PersonalRecognitionHistory {
 
 mod queries;
 mod validation;
-use queries::*;
 use validation::{single_hanzi, valid_attempt_id, validate_batch};
 
 async fn recognition_rows(connection: &DbConnection) -> Result<Vec<RecognitionRecord>, DbError> {
     let metadata = connection
-        .query(TABLE_EXISTS)
+        .query(queries::TABLE_EXISTS)
         .await
         .map_err(|error| js_error("Checking recognition evidence table", error))?;
     let tables: Vec<TableName> = serde_wasm_bindgen::from_value(
@@ -75,11 +74,14 @@ async fn recognition_rows(connection: &DbConnection) -> Result<Vec<RecognitionRe
             .map_err(|error| js_error("Reading recognition table metadata", error))?,
     )
     .map_err(|error| DbError::Decode(error.to_string()))?;
-    if !tables.iter().any(|table| table.table_name == TABLE_NAME) {
+    if !tables
+        .iter()
+        .any(|table| table.table_name == queries::TABLE_NAME)
+    {
         return Ok(Vec::new());
     }
     let data = connection
-        .query(READ_ROWS)
+        .query(queries::READ_ROWS)
         .await
         .map_err(|error| js_error("Reading recognition evidence rows", error))?;
     let rows: Vec<RecognitionRecord> = serde_wasm_bindgen::from_value(
@@ -108,7 +110,7 @@ async fn append_locked(
     let written = async {
         session
             .connection()
-            .query(CREATE_TABLE)
+            .query(queries::CREATE_TABLE)
             .await
             .map_err(|error| js_error("Creating recognition evidence table", error))?;
         let mut transaction = session.begin_transaction().await?;
@@ -119,7 +121,11 @@ async fn append_locked(
                 params.push(&JsValue::from_str(&entry.evidence_json));
                 transaction
                     .connection()
-                    .execute_prepared(INSERT_EVIDENCE, &params, "Inserting recognition evidence")
+                    .execute_prepared(
+                        queries::INSERT_EVIDENCE,
+                        &params,
+                        "Inserting recognition evidence",
+                    )
                     .await?;
             }
             Ok::<(), DbError>(())
@@ -144,7 +150,11 @@ async fn append_locked(
             params.push(&JsValue::from_str(&entry.attempt_id));
             let result = reopened
                 .connection()
-                .execute_prepared(VERIFY_EVIDENCE, &params, "Verifying recognition evidence")
+                .execute_prepared(
+                    queries::VERIFY_EVIDENCE,
+                    &params,
+                    "Verifying recognition evidence",
+                )
                 .await?;
             let rows: Vec<RecognitionRecord> = serde_wasm_bindgen::from_value(result)
                 .map_err(|error| DbError::Decode(error.to_string()))?;

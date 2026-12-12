@@ -1,6 +1,6 @@
-use zipeek_browser::storage::StorageGenerationError;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
+use zipeek_browser::storage::StorageGenerationError;
 
 #[derive(Debug, Error)]
 pub enum PreferencesError {

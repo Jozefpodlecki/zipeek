@@ -2,12 +2,12 @@ use crate::settings::preferences::ExerciseTypography;
 use crate::settings::use_preferences_service;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
+use yew_icons::IconData;
+use zipeek_application::preferences::MAX_GENERATION_RETRIES;
 use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
 use zipeek_ui::button::Button;
-use zipeek_ui::input::{Checkbox, ConfigRangeField};
-use yew_icons::IconData;
 use zipeek_ui::config::NumberPicker;
-use zipeek_application::practice::MAX_GENERATION_RETRIES;
+use zipeek_ui::input::{Checkbox, ConfigRangeField};
 use zipeek_ui::typography::Typography;
 
 #[function_component(ExerciseSettings)]
@@ -71,13 +71,22 @@ pub fn exercise_settings() -> Html {
         let retries = retries.clone();
         let error = error.clone();
         Callback::from(move |value: u8| {
-            match preferences.update(|settings| settings.ai_generation_retries = value.min(MAX_GENERATION_RETRIES)) {
-                Ok(()) => { retries.set(value); error.set(None); }
+            match preferences.update(|settings| {
+                settings.ai_generation_retries = value.min(MAX_GENERATION_RETRIES)
+            }) {
+                Ok(()) => {
+                    retries.set(value);
+                    error.set(None);
+                }
                 Err(message) => error.set(Some(message)),
             }
         })
     };
-    enum IllustrationChange { Enabled(bool), Frequency(u8), Prefetch(bool) }
+    enum IllustrationChange {
+        Enabled(bool),
+        Frequency(u8),
+        Prefetch(bool),
+    }
     let update_illustrations = {
         let preferences = cap_preferences.clone();
         let illustrations = illustrations.clone();
@@ -88,7 +97,10 @@ pub fn exercise_settings() -> Html {
                 IllustrationChange::Frequency(value) => settings.illustrations.frequency = value,
                 IllustrationChange::Prefetch(value) => settings.illustrations.prefetch = value,
             }) {
-                Ok(()) => { illustrations.set(preferences.read().illustrations); error.set(None); }
+                Ok(()) => {
+                    illustrations.set(preferences.read().illustrations);
+                    error.set(None);
+                }
                 Err(message) => error.set(Some(message)),
             }
         })
@@ -102,7 +114,9 @@ pub fn exercise_settings() -> Html {
     };
     let frequency = {
         let update = update_illustrations.clone();
-        Callback::from(move |value: usize| update.emit(IllustrationChange::Frequency(value.min(100) as u8)))
+        Callback::from(move |value: usize| {
+            update.emit(IllustrationChange::Frequency(value.min(100) as u8))
+        })
     };
     let prefetch = {
         let update = update_illustrations.clone();

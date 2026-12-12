@@ -1,5 +1,5 @@
-use zipeek_application::practice::ExerciseConfiguration;
 use crate::translation::SpeakingPractice;
+use zipeek_application::practice::ExerciseConfiguration;
 
 use super::ExerciseRenderContext;
 use yew::prelude::*;

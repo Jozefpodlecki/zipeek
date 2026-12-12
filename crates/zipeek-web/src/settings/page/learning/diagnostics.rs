@@ -1,8 +1,8 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
 #[function_component(LearningDiagnostics)]

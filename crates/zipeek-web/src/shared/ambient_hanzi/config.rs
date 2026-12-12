@@ -59,15 +59,12 @@ impl AmbientMode {
 }
 
 impl Config {
-    // Reserve the complete swept height, not just the initial text bounds.
     pub const MAX_DRIFT: f64 = 24.0;
 
     pub fn size_limit(self, characters: usize) -> f64 {
         let count = characters.max(1) as f64;
         let limit = if self.margins_only {
-            (self.spacing_y - Self::MAX_DRIFT)
-                .min(2.0 * self.edge_y - Self::MAX_DRIFT)
-                / count
+            (self.spacing_y - Self::MAX_DRIFT).min(2.0 * self.edge_y - Self::MAX_DRIFT) / count
         } else {
             self.spacing_x.min(2.0 * self.edge_x) / count
         };

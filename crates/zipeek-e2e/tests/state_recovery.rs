@@ -169,7 +169,7 @@ async fn image_reset_persists_default(ctx: ScenarioContext) -> HarnessResult<()>
             .prop("value")
             .await?
             .as_deref(),
-        Some("http://127.0.0.1:1431")
+        Some("https://localhost:1431")
     );
     ctx.driver.refresh().await?;
     settings::select_section(&ctx.driver, Section::Images).await?;
@@ -180,7 +180,7 @@ async fn image_reset_persists_default(ctx: ScenarioContext) -> HarnessResult<()>
             .prop("value")
             .await?
             .as_deref(),
-        Some("http://127.0.0.1:1431")
+        Some("https://localhost:1431")
     );
     ctx.checkpoint("image-reset-default-survives-reload").await
 }

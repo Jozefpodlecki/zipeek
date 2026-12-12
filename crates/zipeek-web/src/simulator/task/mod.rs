@@ -1,21 +1,21 @@
-use zipeek_application::simulation::RecordingSummary;
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
-use zipeek_ui::button::IconButton;
 use super::page::{ExecutionReport, report_state_icon, report_stop_action};
 use crate::shared::ui::Drawer;
 use web_sys::Document;
+use zipeek_application::simulation::RecordingSummary;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
 mod error;
-mod run;
 mod recording;
+mod run;
 
 use crate::platform::browser::use_browser_document;
 use crate::platform::performance_clock::use_performance_clock;
-use zipeek_browser::time::PerformanceClock;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_storage_generation;
 use crate::shared::notifications::use_notification_bus;
 use gloo::{events::EventListener, timers::callback::Interval};
 use std::{cell::Cell, rc::Rc};
+use zipeek_browser::time::PerformanceClock;
 use zipeek_db::learning::simulation::SimulationWorkerEvent;
 
 use error::{SimulatorFailure, SimulatorTaskError};
@@ -25,13 +25,11 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
 use crate::courses::use_material_repository;
-use zipeek_simulator::{
-    CancellationToken, Scenario, ScenarioConfiguration,
-};
 use crate::simulator::use_simulator_repository;
+use zipeek_simulator::{CancellationToken, Scenario, ScenarioConfiguration};
 
-use zipeek_simulator::ScenarioReport;
 use zipeek_exercises::definition::exercise_title;
+use zipeek_simulator::ScenarioReport;
 mod state;
 use chrono::{DateTime, Utc};
 use state::{RecordingBatchKind, ResponsivenessOperation, TaskAction};

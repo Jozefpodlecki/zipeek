@@ -1,12 +1,12 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::display::{DataTable, TableStyle};
-use zipeek_ui::button::IconButton;
-use zipeek_simulator::{Scenario, SimulatedActivity};
 use chrono::{DateTime, Utc};
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_simulator::LearningSubject;
+use zipeek_simulator::{Scenario, SimulatedActivity};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::typography::Typography;
 
 use super::charts::{ActivityTimeline, DailyActivityChart, StageChart};
 

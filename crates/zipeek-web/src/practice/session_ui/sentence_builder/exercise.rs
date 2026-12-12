@@ -1,7 +1,5 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
 use crate::practice::session_ui::sentence_presentation::SentenceActions;
 use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedSentencePrompt;
@@ -11,9 +9,9 @@ use yew_icons::IconData;
 use zipeek_exercises::sentence_builder::{
     self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
 };
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
-use zipeek_exercises::sentence_builder::SentenceBuilderOptions;
-use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 use crate::practice::session_ui::feedback::ExerciseFeedback;
 use crate::practice::session_ui::feedback::ExerciseReview;
 use crate::practice::session_ui::feedback::FeedbackVerdict;
@@ -22,6 +20,8 @@ use crate::practice::session_ui::surface::ExerciseSurface;
 use crate::translation::SentenceWordBank;
 use crate::translation::WordBankPresentation;
 use zipeek_core::sentence_tiles::TileMove;
+use zipeek_exercises::sentence_builder::SentenceBuilderOptions;
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {

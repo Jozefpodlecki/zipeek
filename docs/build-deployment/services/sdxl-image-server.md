@@ -81,17 +81,17 @@ Send a request from another terminal:
 
 ```powershell
 $job = Invoke-RestMethod -Method Post `
-  -Uri http://127.0.0.1:1431/v1/images `
+  -Uri https://localhost:1431/v1/images `
   -ContentType application/json `
   -Body '{"prompt":"A red apple on a plain wooden table, product photograph, no text","width":512,"height":512}'
 $job
 do {
   Start-Sleep -Seconds 3
-  $status = Invoke-RestMethod "http://127.0.0.1:1431/v1/jobs/$($job.id)"
+  $status = Invoke-RestMethod "https://localhost:1431/v1/jobs/$($job.id)"
   $status
 } while ($status.status -in @("queued", "running"))
 if ($status.status -eq "completed") {
-  Invoke-WebRequest "http://127.0.0.1:1431$($status.image_url)" -OutFile "$PWD\sdxl-test.png"
+  Invoke-WebRequest "https://localhost:1431$($status.image_url)" -OutFile "$PWD\sdxl-test.png"
 }
 ```
 

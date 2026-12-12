@@ -1,11 +1,11 @@
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlDialogElement, HtmlElement};
 use yew::create_portal;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
 
 use crate::platform::browser::use_browser_document;
 use crate::shared::notifications::use_notification_service;

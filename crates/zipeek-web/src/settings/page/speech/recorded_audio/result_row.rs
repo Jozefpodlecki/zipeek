@@ -1,13 +1,13 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::feedback::{LoadingState, SpinnerSize};
-use zipeek_ui::input::SelectField;
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use super::recording_controller::{MetadataState, RecordingController, use_recording_controller};
 use crate::speech::RecordingAsset;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::feedback::{LoadingState, SpinnerSize};
+use zipeek_ui::input::SelectField;
+use zipeek_ui::layout::FlowStyle;
 
 #[derive(Properties, PartialEq)]
 pub struct RecordingRowProps {
@@ -19,7 +19,12 @@ pub struct RecordingRowProps {
 #[function_component(RecordingRow)]
 pub fn recording_row(props: &RecordingRowProps) -> Html {
     let controller = use_recording_controller(&props.asset);
-    let select_reading = { let controller = controller.clone(); Callback::from(move |event: Event| controller.select_reading(event.target_unchecked_into::<HtmlSelectElement>().value())) };
+    let select_reading = {
+        let controller = controller.clone();
+        Callback::from(move |event: Event| {
+            controller.select_reading(event.target_unchecked_into::<HtmlSelectElement>().value())
+        })
+    };
     let busy = controller.busy();
     let asset = &props.asset;
     html! {
@@ -61,11 +66,26 @@ fn recording_heading(asset: &RecordingAsset, gloss: Option<&str>) -> Html {
 }
 
 fn recording_actions(asset: &RecordingAsset, controller: &RecordingController) -> Html {
-    let raw = { let controller = (*controller).clone(); Callback::from(move |_| controller.play_exact()) };
-    let normal = { let controller = (*controller).clone(); Callback::from(move |_| controller.play_normal()) };
-    let stop = { let controller = (*controller).clone(); Callback::from(move |_| controller.stop()) };
-    let download = { let controller = (*controller).clone(); Callback::from(move |_| controller.export()) };
-    let toggle_details = { let controller = (*controller).clone(); Callback::from(move |_| controller.toggle_details()) };
+    let raw = {
+        let controller = (*controller).clone();
+        Callback::from(move |_| controller.play_exact())
+    };
+    let normal = {
+        let controller = (*controller).clone();
+        Callback::from(move |_| controller.play_normal())
+    };
+    let stop = {
+        let controller = (*controller).clone();
+        Callback::from(move |_| controller.stop())
+    };
+    let download = {
+        let controller = (*controller).clone();
+        Callback::from(move |_| controller.export())
+    };
+    let toggle_details = {
+        let controller = (*controller).clone();
+        Callback::from(move |_| controller.toggle_details())
+    };
     let busy = controller.busy();
     html! { <>
                 if controller.playing() {
@@ -85,7 +105,10 @@ fn recording_actions(asset: &RecordingAsset, controller: &RecordingController) -
 }
 
 fn recording_details(asset: &RecordingAsset, controller: &RecordingController) -> Html {
-    let decode = { let controller = (*controller).clone(); Callback::from(move |_| controller.decode()) };
+    let decode = {
+        let controller = (*controller).clone();
+        Callback::from(move |_| controller.decode())
+    };
     let busy = controller.busy();
     html! { <>
             if controller.expanded() {

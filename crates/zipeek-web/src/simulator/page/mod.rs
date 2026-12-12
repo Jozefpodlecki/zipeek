@@ -8,18 +8,18 @@ use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 
 mod draft;
-mod toolbar;
 mod range_field;
-mod setup;
 mod recognition_distribution;
 mod results;
 mod run_log;
+mod setup;
+mod toolbar;
 
 use draft::{DraftAction, SimulatorDraft};
-use toolbar::{SimulatorTab, SimulatorToolbar};
 use range_field::{RangeField, RangeFieldIcon};
 use recognition_distribution::RecognitionDistribution;
 pub use results::{ExecutionReport, report_state_icon, report_stop_action};
+use toolbar::{SimulatorTab, SimulatorToolbar};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
@@ -133,8 +133,10 @@ pub fn learning_simulator() -> Html {
         })
     };
     let on_preset = on_edit.reform(DraftAction::RecognitionPreset);
-    let on_recognition_weight = on_edit.reform(|(index, value)| DraftAction::RecognitionWeight(index, value));
-    let on_exercise_weight = on_edit.reform(|(index, value)| DraftAction::ExerciseWeight(index, value));
+    let on_recognition_weight =
+        on_edit.reform(|(index, value)| DraftAction::RecognitionWeight(index, value));
+    let on_exercise_weight =
+        on_edit.reform(|(index, value)| DraftAction::ExerciseWeight(index, value));
     let on_game_weight = on_edit.reform(|(index, value)| DraftAction::GameWeight(index, value));
     let on_generate = {
         let specification = specification.clone();

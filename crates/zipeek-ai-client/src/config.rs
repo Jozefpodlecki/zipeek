@@ -1,6 +1,12 @@
 use reqwest::Url;
+use zipeek_local_tls::{AI_PORT, is_managed_ai_url};
 
 use crate::AiClientError;
+
+pub(super) fn managed_endpoint(url: &Url) -> bool {
+    url.port() == Some(AI_PORT)
+        && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]" | "::1"))
+}
 
 pub(super) fn chat_url(endpoint: &str, api_key: &str) -> Result<Url, AiClientError> {
     let mut url = Url::parse(endpoint.trim()).map_err(|_| {
@@ -10,6 +16,9 @@ pub(super) fn chat_url(endpoint: &str, api_key: &str) -> Result<Url, AiClientErr
         return Err(AiClientError::Message(
             "AI endpoint must use HTTP or HTTPS".to_owned(),
         ));
+    }
+    if managed_endpoint(&url) && !is_managed_ai_url(url.as_str()) {
+        return Err(AiClientError::Message("Zipeek Local AI requires https://localhost:1430/v1/".into()));
     }
     if !url.username().is_empty() || url.password().is_some() {
         return Err(AiClientError::Message(

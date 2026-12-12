@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
 use crate::platform::service_hooks::use_is_desktop;
 use yew::prelude::*;
+use zipeek_ui::typography::Typography;
 
 use crate::platform::service_hooks::use_ai_service;
 use crate::platform::service_hooks::use_image_service;

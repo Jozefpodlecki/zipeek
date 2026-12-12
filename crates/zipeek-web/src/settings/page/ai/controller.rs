@@ -47,10 +47,13 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
         let notifications = notifications.clone();
         Callback::from(move |edit: ConfigurationEdit| {
             let current = ai_client.configuration();
-            let changed_key = matches!(&edit, ConfigurationEdit::Key { value, .. } if !value.trim().is_empty());
+            let changed_key =
+                matches!(&edit, ConfigurationEdit::Key { value, .. } if !value.trim().is_empty());
             let result = match edit {
                 ConfigurationEdit::Local if current.url == LOCAL_URL => return,
-                ConfigurationEdit::Local => ai_client.save_provider_configuration(LOCAL_URL, "local-gguf", ""),
+                ConfigurationEdit::Local => {
+                    ai_client.save_provider_configuration(LOCAL_URL, "local-gguf", "")
+                }
                 ConfigurationEdit::External if current.url != LOCAL_URL => return,
                 ConfigurationEdit::External => {
                     let external = ai_client.external_configuration();
@@ -66,7 +69,9 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
                         ai_client.save_provider_configuration(&current.url, &value, "")
                     }
                 }
-                ConfigurationEdit::Key { endpoint, value } if current.url != LOCAL_URL && !value.trim().is_empty() => {
+                ConfigurationEdit::Key { endpoint, value }
+                    if current.url != LOCAL_URL && !value.trim().is_empty() =>
+                {
                     if endpoint != current.url {
                         Err("Correct the server URL before changing credentials.".to_owned())
                     } else {
@@ -79,7 +84,8 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
             match result {
                 Ok(()) => {
                     let saved = ai_client.configuration();
-                    let changed = saved.url != current.url || saved.model != current.model || changed_key;
+                    let changed =
+                        saved.url != current.url || saved.model != current.model || changed_key;
                     state.dispatch(AiSettingsAction::Saved(saved));
                     if changed {
                         notifications.publish();
@@ -163,15 +169,14 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
                     return;
                 }
                 match result {
-                    Ok(models) => {
-                        state.dispatch(AiSettingsAction::ModelsDiscovered { ticket: request_id, models })
-                    }
-                    Err(error) => {
-                        state.dispatch(AiSettingsAction::ModelDiscoveryFailed {
-                            ticket: request_id,
-                            message: ai_failure_message(error),
-                        })
-                    }
+                    Ok(models) => state.dispatch(AiSettingsAction::ModelsDiscovered {
+                        ticket: request_id,
+                        models,
+                    }),
+                    Err(error) => state.dispatch(AiSettingsAction::ModelDiscoveryFailed {
+                        ticket: request_id,
+                        message: ai_failure_message(error),
+                    }),
                 }
             });
         })
@@ -228,13 +233,14 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
                     return;
                 }
                 match response {
-                    Ok(trace) => state.dispatch(AiSettingsAction::TestSucceeded { ticket: request_id, trace }),
-                    Err(error) => {
-                        state.dispatch(AiSettingsAction::TestFailed {
-                            ticket: request_id,
-                            message: ai_failure_message(error),
-                        })
-                    }
+                    Ok(trace) => state.dispatch(AiSettingsAction::TestSucceeded {
+                        ticket: request_id,
+                        trace,
+                    }),
+                    Err(error) => state.dispatch(AiSettingsAction::TestFailed {
+                        ticket: request_id,
+                        message: ai_failure_message(error),
+                    }),
                 }
             });
         })

@@ -12,7 +12,7 @@ use cache_protocol::{
 };
 
 use std::error::Error as StdError;
-use std::io::Error as IoError;
+use std::io::{Error as IoError, ErrorKind};
 use std::str::from_utf8;
 
 use std::{
@@ -23,7 +23,10 @@ use std::{
     time::Duration,
 };
 
-pub const DEFAULT_PORT: u16 = 8799;
+pub use zipeek_local_tls::SPEECH_PORT as DEFAULT_PORT;
+#[cfg(not(target_arch = "wasm32"))]
+use zipeek_local_tls::ClientTls;
+use std::time::Instant;
 pub const MAX_TEXT_BYTES: usize = 4096;
 pub const MAX_AUDIO_BYTES: usize = 960_044;
 const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
@@ -57,6 +60,7 @@ impl From<IoError> for SpeechClientError {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpeechClient {
     port: u16,
@@ -71,6 +75,7 @@ pub struct SpeechCapabilities {
     pub acoustic_analysis: bool,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl SpeechClient {
     pub fn new(port: u16) -> Result<Self, SpeechClientError> {
         if port == 0 {
@@ -196,12 +201,39 @@ impl SpeechClient {
         max_body: usize,
         expected_type: &str,
     ) -> Result<Vec<u8>, SpeechClientError> {
+        self.request_with_tls(None, method, path, content_type, body, max_body, expected_type)
+    }
+
+    fn request_with_tls(
+        &self,
+        tls: Option<&ClientTls>,
+        method: &str,
+        path: &str,
+        content_type: Option<&str>,
+        body: &[u8],
+        max_body: usize,
+        expected_type: &str,
+    ) -> Result<Vec<u8>, SpeechClientError> {
         let addr = SocketAddrV4::new(Ipv4Addr::LOCALHOST, self.port);
-        let mut stream = TcpStream::connect_timeout(&addr.into(), self.timeout)?;
-        stream.set_read_timeout(Some(self.timeout))?;
-        stream.set_write_timeout(Some(self.timeout))?;
+        let deadline = Instant::now().checked_add(self.timeout)
+            .ok_or_else(|| IoError::new(ErrorKind::TimedOut, "Invalid speech request deadline"))?;
+        let owned_tls;
+        let tls = match tls {
+            Some(tls) => tls,
+            None => {
+                owned_tls = ClientTls::local_until(deadline)?;
+                &owned_tls
+            }
+        };
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(IoError::new(ErrorKind::TimedOut, "Local speech request timed out").into());
+        }
+        let handshake_timeout = remaining.min(Duration::from_secs(5));
+        let socket = TcpStream::connect_timeout(&addr.into(), handshake_timeout)?;
+        let mut stream = tls.wrap_until(socket, deadline)?;
         let mut headers = format!(
-            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\nContent-Length: {}\r\n",
+            "{method} {path} HTTP/1.1\r\nHost: localhost:{}\r\nConnection: close\r\nContent-Length: {}\r\n",
             self.port,
             body.len()
         );
@@ -211,24 +243,46 @@ impl SpeechClient {
         headers.push_str("\r\n");
         stream.write_all(headers.as_bytes())?;
         stream.write_all(body)?;
+        stream.flush()?;
         let mut response = Vec::new();
         let mut chunk = [0_u8; 8192];
         loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return Err(IoError::new(ErrorKind::TimedOut, "Local speech response timed out").into());
+            }
             let count = stream.read(&mut chunk)?;
             if count == 0 {
                 break;
             }
-            if response.len().saturating_add(count) > max_body + MAX_HEADER_BYTES + 65536 {
+            if response.len().saturating_add(count) > max_body.saturating_add(MAX_HEADER_BYTES + 65536) {
                 return Err(SpeechClientError::Protocol(
                     "speech response exceeds allowed size",
                 ));
             }
             response.extend_from_slice(&chunk[..count]);
+            if let Some(split) = response.windows(4).position(|part| part == b"\r\n\r\n") {
+                if let Ok(headers) = from_utf8(&response[..split]) {
+                    let payload = &response[split + 4..];
+                    let framed = headers.lines().any(|line| line.split_once(':').is_some_and(|(name, value)| {
+                        (name.eq_ignore_ascii_case("content-length") && value.trim().parse::<usize>().ok() == Some(payload.len()))
+                        || (name.eq_ignore_ascii_case("transfer-encoding") && value.trim().eq_ignore_ascii_case("chunked") && payload.ends_with(b"0\r\n\r\n"))
+                    }));
+                    if framed {
+                        match parse_http_response(&response, max_body, expected_type) {
+                            Ok(body) => return Ok(body),
+                            Err(error @ SpeechClientError::Service { .. }) => return Err(error),
+                            Err(_) => {}
+                        }
+                    }
+                }
+            }
         }
         parse_http_response(&response, max_body, expected_type)
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Default for SpeechClient {
     fn default() -> Self {
         Self {
@@ -507,6 +561,7 @@ fn validate_pcm16_wav(wav: &[u8], required_rate: Option<u32>) -> Result<(), Spee
 #[cfg(test)]
 mod tests {
     use std::{net::TcpListener, thread};
+    use zipeek_local_tls::TlsFixture;
 
     use super::*;
     use std::str::from_utf8;
@@ -544,19 +599,25 @@ mod tests {
     }
 
     #[test]
-    fn talks_to_a_loopback_http_service() {
+    fn talks_to_a_loopback_tls_service() {
+        let fixture = TlsFixture::new().unwrap();
+        let tls = fixture.server.clone();
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = listener.local_addr().unwrap().port();
         let server = thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
+            let (socket, _) = listener.accept().unwrap();
+            let mut stream = tls.wrap(socket).unwrap();
             let mut bytes = [0_u8; 1024];
             let size = stream.read(&mut bytes).unwrap();
             let request = from_utf8(&bytes[..size]).unwrap();
             assert!(request.starts_with("GET /health HTTP/1.1\r\n"));
-            assert!(request.contains(&format!("Host: 127.0.0.1:{port}")));
+            assert!(request.contains(&format!("Host: localhost:{port}")));
             stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nok").unwrap();
+            stream.flush().unwrap();
+            stream.conn.send_close_notify();
+            stream.flush().unwrap();
         });
-        SpeechClient::new(port).unwrap().health().unwrap();
+        assert_eq!(SpeechClient::new(port).unwrap().request_with_tls(Some(&fixture.client), "GET", "/health", None, &[], 64, "text/plain").unwrap(), b"ok");
         server.join().unwrap();
     }
 

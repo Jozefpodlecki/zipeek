@@ -1,9 +1,9 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::practice::session_store::{PracticeSessionStore};
-use zipeek_application::practice::session::{ExerciseReadiness};
-use zipeek_pedagogy::learning::assessment::{ExerciseOutcome};
+use crate::practice::session_store::PracticeSessionStore;
+use zipeek_application::practice::session::ExerciseReadiness;
+use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 
 use super::{
     persistence,

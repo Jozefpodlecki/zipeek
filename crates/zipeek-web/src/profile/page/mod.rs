@@ -8,8 +8,8 @@ mod hsk;
 mod navigation;
 
 use self::{
-    acquisition_backup::AcquisitionBackupPanel, collections::AcquiredCollections, drawer::DrawerPreferences, excluded_words::ExcludedWords,
-    hsk::HskSettings,
+    acquisition_backup::AcquisitionBackupPanel, collections::AcquiredCollections,
+    drawer::DrawerPreferences, excluded_words::ExcludedWords, hsk::HskSettings,
 };
 use crate::dictionary::WordSetsBackupPage;
 use crate::sentence_bank::SentenceSetsPage;
@@ -17,8 +17,8 @@ use collections::WordSetsPage;
 use yew::prelude::*;
 use zipeek_core::material::AcquisitionKind;
 
-use yew_icons::IconData;
 use navigation::{NavigationItem, NavigationRow};
+use yew_icons::IconData;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ProfileSection {
@@ -55,8 +55,14 @@ impl ProfileSection {
     }
     fn tabs(self) -> &'static [ProfileTab] {
         match self {
-            Self::Sets => &[ProfileTab::WordSets, ProfileTab::CharacterSets, ProfileTab::RadicalSets,
-                ProfileTab::GrammarSets, ProfileTab::PinyinSets, ProfileTab::SentenceSets],
+            Self::Sets => &[
+                ProfileTab::WordSets,
+                ProfileTab::CharacterSets,
+                ProfileTab::RadicalSets,
+                ProfileTab::GrammarSets,
+                ProfileTab::PinyinSets,
+                ProfileTab::SentenceSets,
+            ],
             Self::Learning => &[ProfileTab::Hsk, ProfileTab::ExcludedWords],
             _ => &[],
         }
@@ -71,7 +77,11 @@ impl ProfileTab {
             Self::RadicalSets => ("radical-sets", "Radicals", IconData::LUCIDE_PUZZLE),
             Self::GrammarSets => ("grammar-sets", "Grammar", IconData::LUCIDE_LIST_ORDERED),
             Self::PinyinSets => ("pinyin-sets", "Pinyin", IconData::LUCIDE_VOLUME_2),
-            Self::SentenceSets => ("sentence-sets", "Sentences", IconData::LUCIDE_MESSAGE_CIRCLE),
+            Self::SentenceSets => (
+                "sentence-sets",
+                "Sentences",
+                IconData::LUCIDE_MESSAGE_CIRCLE,
+            ),
             Self::Hsk => ("hsk", "HSK", IconData::LUCIDE_GRADUATION_CAP),
             Self::ExcludedWords => ("excluded-words", "Excluded Words", IconData::LUCIDE_X),
             Self::Drawer => ("drawer", "Drawer Menu", IconData::LUCIDE_MENU),
@@ -148,7 +158,10 @@ pub fn profile_page() -> Html {
     let on_section = {
         let navigation = navigation.clone();
         Callback::from(move |key: &'static str| {
-            if let Some(section) = ProfileSection::ALL.into_iter().find(|section| section.item().key == key) {
+            if let Some(section) = ProfileSection::ALL
+                .into_iter()
+                .find(|section| section.item().key == key)
+            {
                 navigation.dispatch(NavigationAction::Section(section));
             }
         })
@@ -175,17 +188,33 @@ pub fn profile_page() -> Html {
                 <WordSetsBackupPage />
             </div>
         },
-        ProfileTab::CharacterSets => html! { <AcquiredCollections key="character" kind={AcquisitionKind::Character} /> },
-        ProfileTab::RadicalSets => html! { <AcquiredCollections key="radical" kind={AcquisitionKind::Radical} /> },
-        ProfileTab::GrammarSets => html! { <AcquiredCollections key="grammar" kind={AcquisitionKind::Grammar} /> },
-        ProfileTab::PinyinSets => html! { <AcquiredCollections key="pinyin" kind={AcquisitionKind::Pinyin} /> },
+        ProfileTab::CharacterSets => {
+            html! { <AcquiredCollections key="character" kind={AcquisitionKind::Character} /> }
+        }
+        ProfileTab::RadicalSets => {
+            html! { <AcquiredCollections key="radical" kind={AcquisitionKind::Radical} /> }
+        }
+        ProfileTab::GrammarSets => {
+            html! { <AcquiredCollections key="grammar" kind={AcquisitionKind::Grammar} /> }
+        }
+        ProfileTab::PinyinSets => {
+            html! { <AcquiredCollections key="pinyin" kind={AcquisitionKind::Pinyin} /> }
+        }
         ProfileTab::SentenceSets => html! { <SentenceSetsPage /> },
         ProfileTab::ExcludedWords => html! { <ExcludedWords /> },
         ProfileTab::Hsk => html! { <HskSettings /> },
         ProfileTab::Drawer => html! { <DrawerPreferences /> },
     };
-    let primary_items = ProfileSection::ALL.into_iter().map(ProfileSection::item).collect::<Vec<_>>();
-    let secondary_items = section.tabs().iter().copied().map(ProfileTab::item).collect::<Vec<_>>();
+    let primary_items = ProfileSection::ALL
+        .into_iter()
+        .map(ProfileSection::item)
+        .collect::<Vec<_>>();
+    let secondary_items = section
+        .tabs()
+        .iter()
+        .copied()
+        .map(ProfileTab::item)
+        .collect::<Vec<_>>();
     html! {
         <section data-component="profile-page" class="mx-auto flex w-full max-w-7xl flex-col gap-4 py-4">
             <header>

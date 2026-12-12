@@ -1,15 +1,22 @@
-use zipeek_ui::{button::IconButton, input::TextField, layout::{CollectionWorkspace, CollectionListRow}, attributes::DataAttributes};
 use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::{
+    attributes::DataAttributes,
+    button::IconButton,
+    input::TextField,
+    layout::{CollectionListRow, CollectionWorkspace},
+};
 mod member_browser;
 mod vocabulary;
 pub use vocabulary::WordSetsPage;
 mod member_row;
-mod resource;
 mod removal;
+mod resource;
 mod review;
 
 use crate::app::Route;
-use crate::courses::{MaterialPresentation, MaterialPracticeAction, MATERIAL_ACTION_CLASSES, use_material_repository};
+use crate::courses::{
+    MATERIAL_ACTION_CLASSES, MaterialPracticeAction, MaterialPresentation, use_material_repository,
+};
 use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::{Revision, use_notification_bus};
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
@@ -70,7 +77,9 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
         let searching = searching.clone();
         let search = search.clone();
         Callback::from(move |_: MouseEvent| {
-            if *searching { search.set(String::new()); }
+            if *searching {
+                search.set(String::new());
+            }
             searching.set(!*searching);
         })
     };
@@ -85,13 +94,25 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
             }} on_retry={retry} retry_icon_only={true} />
         },
         CollectionResource::Ready(sets) => {
-            let sets = sets.iter().filter(|set| set.kind == props.kind).collect::<Vec<_>>();
-            let active = sets.iter().find(|set| selected.as_ref() == Some(&set.id)).copied().or_else(|| sets.first().copied());
+            let sets = sets
+                .iter()
+                .filter(|set| set.kind == props.kind)
+                .collect::<Vec<_>>();
+            let active = sets
+                .iter()
+                .find(|set| selected.as_ref() == Some(&set.id))
+                .copied()
+                .or_else(|| sets.first().copied());
             let needle = search.trim().to_lowercase();
-            let filtered = sets.iter().copied().filter(|set| {
-                needle.is_empty() || set.title.to_lowercase().contains(&needle)
-                    || set.description.to_lowercase().contains(&needle)
-            }).collect::<Vec<_>>();
+            let filtered = sets
+                .iter()
+                .copied()
+                .filter(|set| {
+                    needle.is_empty()
+                        || set.title.to_lowercase().contains(&needle)
+                        || set.description.to_lowercase().contains(&needle)
+                })
+                .collect::<Vec<_>>();
             let sidebar = html! {
                 <div class="space-y-3">
                     <div class="flex items-center gap-1">
@@ -126,7 +147,10 @@ pub fn acquired_collections(props: &AcquiredCollectionsProps) -> Html {
                 </div>
             };
             let content = if let Some(set) = active {
-                let on_remove = removal.request.reform({ let set = set.clone(); move |_: MouseEvent| set.clone() });
+                let on_remove = removal.request.reform({
+                    let set = set.clone();
+                    move |_: MouseEvent| set.clone()
+                });
                 let actions = html! {
                     <div class="flex shrink-0 items-center gap-1">
                         <Icon data={IconData::LUCIDE_LOCK} width="16px" height="16px" />

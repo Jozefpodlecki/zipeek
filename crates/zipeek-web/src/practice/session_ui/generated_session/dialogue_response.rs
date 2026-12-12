@@ -1,6 +1,4 @@
 use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
 use crate::practice::session_ui::{
     feedback::{AnswerState, ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
@@ -11,6 +9,8 @@ use crate::speech::use_speech_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::ai_narrative::DialogueResponse;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct DialogueResponseProps {

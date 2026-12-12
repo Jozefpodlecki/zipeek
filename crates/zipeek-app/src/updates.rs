@@ -7,6 +7,7 @@ use tauri_plugin_updater::Error;
 use tokio::sync::Notify;
 use zipeek_native::database::NativeDatabase;
 use zipeek_native::downloads::{catalog::https_url, storage};
+#[cfg(debug_assertions)]
 use zipeek_native::refinement::NativeRefinement;
 
 use serde::Serialize;
@@ -337,51 +338,49 @@ impl NativeUpdates {
 }
 
 fn classify_plugin_error(error: &tauri_plugin_updater::Error) -> (UpdateFailureKind, Option<u16>) {
-    use UpdateFailureKind as Kind;
-
     match error {
         Error::EmptyEndpoints | Error::UrlParse(_) | Error::InsecureTransportProtocol => {
-            (Kind::Configuration, None)
+            (UpdateFailureKind::Configuration, None)
         }
         Error::Reqwest(error) => {
             if error.is_timeout() {
-                return (Kind::Timeout, None);
+                return (UpdateFailureKind::Timeout, None);
             }
             if error.is_connect() {
-                return (Kind::Connection, None);
+                return (UpdateFailureKind::Connection, None);
             }
             if let Some(status) = error.status() {
                 let code = status.as_u16();
                 return (
                     if matches!(code, 401 | 403) {
-                        Kind::Authentication
+                        UpdateFailureKind::Authentication
                     } else {
-                        Kind::HttpResponse
+                        UpdateFailureKind::HttpResponse
                     },
                     Some(code),
                 );
             }
             if error.is_decode() {
-                return (Kind::InvalidMetadata, None);
+                return (UpdateFailureKind::InvalidMetadata, None);
             }
-            (Kind::Transport, None)
+            (UpdateFailureKind::Transport, None)
         }
-        Error::ReleaseNotFound => (Kind::ManifestUnavailable, None),
+        Error::ReleaseNotFound => (UpdateFailureKind::ManifestUnavailable, None),
         Error::Serialization(_) | Error::Semver(_) | Error::InvalidUpdaterFormat => {
-            (Kind::InvalidMetadata, None)
+            (UpdateFailureKind::InvalidMetadata, None)
         }
         Error::UnsupportedArch
         | Error::UnsupportedOs
         | Error::TargetNotFound(_)
-        | Error::TargetsNotFound(_) => (Kind::UnsupportedPlatform, None),
-        Error::AuthenticationFailed => (Kind::Authentication, None),
+        | Error::TargetsNotFound(_) => (UpdateFailureKind::UnsupportedPlatform, None),
+        Error::AuthenticationFailed => (UpdateFailureKind::Authentication, None),
         Error::Minisign(_)
         | Error::Base64(_)
         | Error::SignatureUtf8(_)
         | Error::SignedVersionMismatch { .. }
-        | Error::MissingSignedVersion => (Kind::Signature, None),
-        Error::Network(_) => (Kind::Transport, None),
-        _ => (Kind::Other, None),
+        | Error::MissingSignedVersion => (UpdateFailureKind::Signature, None),
+        Error::Network(_) => (UpdateFailureKind::Transport, None),
+        _ => (UpdateFailureKind::Other, None),
     }
 }
 

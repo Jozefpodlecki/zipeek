@@ -24,7 +24,11 @@ pub(super) fn external_fields(controller: &AiSettingsController) -> Html {
             data={DataAttributes::default().with("data-ai-model-setting", "")}
         />
     };
-    let authentication_label = if state.has_key { "Authentication · Key set" } else { "Authentication (optional)" };
+    let authentication_label = if state.has_key {
+        "Authentication · Key set"
+    } else {
+        "Authentication (optional)"
+    };
     html! {
         <div class="space-y-3">
             <label class="flex flex-col gap-1 text-sm font-medium">

@@ -1,8 +1,3 @@
-use zipeek_ui::input::{FieldStyle, TextArea};
-use zipeek_ui::layout::{PanelStyle, FlowStyle};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_document;
 use crate::platform::storage::personal_data;
 use crate::platform::storage::personal_data::PersonalDataService;
@@ -12,6 +7,11 @@ use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::input::{FieldStyle, TextArea};
+use zipeek_ui::layout::{FlowStyle, PanelStyle};
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct BackupPanelProps {

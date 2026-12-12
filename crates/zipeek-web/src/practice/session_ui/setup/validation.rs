@@ -51,9 +51,13 @@ pub fn evaluate(
     let material = MaterialPlan::from_draft(draft);
     let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
         && material.as_ref().is_ok_and(|plan| plan.requires_text_ai());
-    let needs_image = draft.active_formats().iter().any(|variant| variant.needs_image()) || material
-        .as_ref()
-        .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
+    let needs_image = draft
+        .active_formats()
+        .iter()
+        .any(|variant| variant.needs_image())
+        || material
+            .as_ref()
+            .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
     let missing_image = needs_image && *image_readiness != ServiceAvailability::Available;
     let supported = draft.supports_local_vocabulary_session();
     let review_exercises_valid = !draft.requires_vocabulary()

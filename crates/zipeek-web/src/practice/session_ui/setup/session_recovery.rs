@@ -1,15 +1,15 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::layout::ActionToolbar;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::layout::ActionToolbar;
+use zipeek_ui::typography::Typography;
 
 use crate::app::Route;
-use zipeek_application::practice::session::PracticeSession;
 use crate::practice::session_ui::session_overview::session_overview;
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
+use zipeek_application::practice::session::PracticeSession;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeSessionRecoveryProps {

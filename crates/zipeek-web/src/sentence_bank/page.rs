@@ -1,8 +1,8 @@
 use yew::prelude::*;
 use zipeek_core::material::SentenceOrigin;
 use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::typography::Typography;
 use zipeek_ui::layout::CollectionWorkspace;
+use zipeek_ui::typography::Typography;
 
 use super::bindings::{Command, click, use_bank_commands};
 use super::state::{BankState, Operation};

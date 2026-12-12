@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::layout::DisclosurePanel;
 use crate::settings::use_preferences_service;
-use zipeek_application::speech::{SttProvider, TtsProvider};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_application::speech::{SttProvider, TtsProvider};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::navigation::Segment;
+use zipeek_ui::typography::Typography;
 
 fn provider_card(
     kind: &'static str,

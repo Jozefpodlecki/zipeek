@@ -1,17 +1,21 @@
 use std::{net::SocketAddr, time::Duration};
+use zipeek_local_tls::{AI_PORT, is_managed_ai_url};
 
 use serde_json::Value;
 use zipeek_ai_protocol::failure::{AiFailure, HTTP_COMPLETION_DEADLINE};
 
-use crate::services::native_http;
+use crate::services::native_http::{HttpRequest, HttpResponse, Method, Transport, request};
 
 use super::{error::AiError, model::ChatRequest};
 
 const MAX_AI_BODY: usize = 4 * 1024 * 1024;
 
 pub fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
+    if is_managed_ai_url(endpoint) {
+        return Ok(SocketAddr::from(([127, 0, 0, 1], AI_PORT)));
+    }
     let authority = endpoint.trim().strip_prefix("http://").ok_or_else(|| {
-        AiError::InvalidEndpoint("Native AI supports HTTP private-network endpoints only".into())
+        AiError::InvalidEndpoint("Use the managed HTTPS endpoint or an HTTP private-network LM Studio endpoint".into())
     })?;
     let (host, path) = authority
         .split_once('/')
@@ -24,6 +28,9 @@ pub fn validated_endpoint(endpoint: &str) -> Result<SocketAddr, AiError> {
     let address: SocketAddr = host.parse().map_err(|_| {
         AiError::InvalidEndpoint("Native AI requires an IPv4 address and port".into())
     })?;
+    if address.ip().is_loopback() && address.port() == AI_PORT {
+        return Err(AiError::InvalidEndpoint("Zipeek Local AI requires HTTPS".into()));
+    }
     match address {
         SocketAddr::V4(value)
             if (value.ip().is_loopback() && value.port() != 0)
@@ -57,6 +64,11 @@ pub fn validate_credentials(endpoint: &str, key: &str) -> Result<SocketAddr, AiE
 
 pub async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiError> {
     let address = validate_credentials(&endpoint, &key)?;
+    let transport = if is_managed_ai_url(&endpoint) {
+        Transport::ManagedTls
+    } else {
+        Transport::ExternalHttp
+    };
     let bytes = tokio::task::spawn_blocking(move || {
         let authorization = if key.is_empty() {
             None
@@ -66,15 +78,18 @@ pub async fn models(endpoint: String, key: String) -> Result<Vec<String>, AiErro
         let headers = authorization
             .as_ref()
             .map_or_else(Vec::new, |value| vec![("Authorization", value.as_str())]);
-        let (status, bytes) = native_http::request(
+        let HttpResponse { status, body: bytes } = request(
+            transport,
             address,
-            "/v1/models",
-            "GET",
-            "application/json",
-            &[],
-            &headers,
-            MAX_AI_BODY,
-            Duration::from_secs(20),
+            HttpRequest {
+                method: Method::Get,
+                path: "/v1/models",
+                content_type: "application/json",
+                payload: &[],
+                extra_headers: &headers,
+                max_body: MAX_AI_BODY,
+                timeout: Duration::from_secs(20),
+            },
         )
         .map_err(AiError::from)?;
         if status != 200 {
@@ -121,6 +136,11 @@ pub async fn complete(
     max_tokens: Option<u32>,
 ) -> Result<String, AiError> {
     let address = validate_credentials(&endpoint, &key)?;
+    let transport = if is_managed_ai_url(&endpoint) {
+        Transport::ManagedTls
+    } else {
+        Transport::ExternalHttp
+    };
     if model.trim().is_empty()
         || model.len() > 256
         || messages.is_empty()
@@ -144,15 +164,18 @@ pub async fn complete(
         let headers = authorization
             .as_ref()
             .map_or_else(Vec::new, |value| vec![("Authorization", value.as_str())]);
-        let (status, response) = native_http::request(
+        let HttpResponse { status, body: response } = request(
+            transport,
             address,
-            "/v1/chat/completions",
-            "POST",
-            "application/json",
-            &bytes,
-            &headers,
-            MAX_AI_BODY,
-            HTTP_COMPLETION_DEADLINE,
+            HttpRequest {
+                method: Method::Post,
+                path: "/v1/chat/completions",
+                content_type: "application/json",
+                payload: &bytes,
+                extra_headers: &headers,
+                max_body: MAX_AI_BODY,
+                timeout: HTTP_COMPLETION_DEADLINE,
+            },
         )
         .map_err(AiError::from)?;
         if status != 200 {
@@ -188,7 +211,8 @@ mod tests {
 
     #[test]
     fn blocks_untrusted_destination_and_credentials() {
-        assert!(validated_endpoint("http://127.0.0.1:1430/v1").is_ok());
+        assert!(validated_endpoint("https://localhost:1430/v1").is_ok());
+        assert!(validated_endpoint("http://127.0.0.1:1430/v1").is_err());
         assert!(validated_endpoint("http://127.0.0.1:1235/v1").is_ok());
         assert!(validated_endpoint("http://127.0.0.1:0/v1").is_err());
         assert!(validated_endpoint("http://192.168.1.148:1234/v1/").is_ok());

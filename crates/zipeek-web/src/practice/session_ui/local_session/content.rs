@@ -4,12 +4,12 @@ use yew::prelude::*;
 use yew_router::prelude::Link;
 
 use crate::app::Route;
-use zipeek_application::practice::session::PracticeSession;
-use zipeek_application::practice::session::CompletionDisposition;
-use zipeek_application::practice::session::{ExerciseReadiness};
-use zipeek_pedagogy::learning::assessment::{ExerciseOutcome};
 use crate::practice::session_ui::preparation::{PreparationFailure, PreparedExercise};
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
+use zipeek_application::practice::session::CompletionDisposition;
+use zipeek_application::practice::session::ExerciseReadiness;
+use zipeek_application::practice::session::PracticeSession;
+use zipeek_pedagogy::learning::assessment::ExerciseOutcome;
 
 use super::exercise_surface::{ExerciseSurface, ExerciseSurfaceState};
 use super::frame::{ExerciseFrame, ExercisePosition};
@@ -90,7 +90,13 @@ pub fn session_content(props: &SessionContentProps) -> Html {
     let Some(step) = saved.current_step() else {
         return html! { <p role="alert">{"This session has no active exercise."}</p> };
     };
-    let exercise = exercise::render_exercise(saved, &props.prepared, step, &props.actions, props.contextual_image.as_deref());
+    let exercise = exercise::render_exercise(
+        saved,
+        &props.prepared,
+        step,
+        &props.actions,
+        props.contextual_image.as_deref(),
+    );
     let state = match step.readiness {
         ExerciseReadiness::NeedsGeneration
         | ExerciseReadiness::Queued

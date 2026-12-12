@@ -1,28 +1,37 @@
-use zipeek_ui::typography::Typography;
+use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::feedback::LoadingState;
 use zipeek_ui::input::{SearchFrame, TextField};
-use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::typography::Typography;
 mod archive;
-mod result_row;
 mod recording_controller;
+mod result_row;
 mod search_controller;
 
-use zipeek_ui::navigation::PageStepper;
-use zipeek_ui::button::{ButtonVariant, IconButton};
+use crate::shared::ui::SearchActions;
+use crate::speech::RECORDING_PAGE_SIZE;
 use archive::RecordedAssets;
 use result_row::RecordingRow;
 use search_controller::{RecordingSearch, use_recording_search};
-use crate::shared::ui::SearchActions;
-use crate::speech::RECORDING_PAGE_SIZE;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::navigation::PageStepper;
 
 #[function_component(RecordedAudio)]
 pub fn recorded_audio() -> Html {
-    let RecordingSearch { text, page: page_index, result, change, previous, next, retry } = use_recording_search();
+    let RecordingSearch {
+        text,
+        page: page_index,
+        result,
+        change,
+        previous,
+        next,
+        retry,
+    } = use_recording_search();
     let input = use_node_ref();
-    let oninput = change.reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
+    let oninput = change
+        .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     let style = ButtonVariant::CompactIconOutline.class();
     html! {
         <div class="space-y-4" data-recorded-audio-inspector="">

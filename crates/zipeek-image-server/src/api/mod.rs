@@ -99,17 +99,19 @@ async fn local_browser_cors(
     next: Next,
     allowed_origins: &[String],
 ) -> Response {
-    let origin = request
-        .headers()
-        .get(header::ORIGIN)
-        .and_then(|header| header.to_str().ok())
-        .filter(|value| {
-            is_default_dev_origin(value)
-                || allowed_origins
-                    .iter()
-                    .any(|allowed| allowed.as_str() == *value)
-        })
-        .map(str::to_owned);
+    let mut values = request.headers().get_all(header::ORIGIN).iter();
+    let origin = match values.next() {
+        None => None,
+        Some(value) => {
+            let approved = values.next().is_none() && value.to_str().is_ok_and(|origin| {
+                is_default_dev_origin(origin) || allowed_origins.iter().any(|allowed| allowed == origin)
+            });
+            if !approved {
+                return StatusCode::FORBIDDEN.into_response();
+            }
+            Some(value.clone())
+        }
+    };
     if request.method() == Method::OPTIONS && origin.is_some() {
         let mut response = StatusCode::NO_CONTENT.into_response();
         response.headers_mut().insert(
@@ -123,7 +125,7 @@ async fn local_browser_cors(
         response
             .headers_mut()
             .insert(header::VARY, HeaderValue::from_static("Origin"));
-        if let Some(value) = origin.and_then(|value| HeaderValue::from_str(&value).ok()) {
+        if let Some(value) = origin {
             response
                 .headers_mut()
                 .insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, value);
@@ -131,13 +133,11 @@ async fn local_browser_cors(
         return response;
     }
     let mut response = next.run(request).await;
-    if let Some(value) = origin.and_then(|value| HeaderValue::from_str(&value).ok()) {
+    response.headers_mut().insert(header::VARY, HeaderValue::from_static("Origin"));
+    if let Some(value) = origin {
         response
             .headers_mut()
             .insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, value);
-        response
-            .headers_mut()
-            .insert(header::VARY, HeaderValue::from_static("Origin"));
     }
     response
 }

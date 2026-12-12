@@ -1,3 +1,4 @@
+use zipeek_local_tls::SPEECH_PORT;
 use std::{
     net::{Ipv4Addr, SocketAddr, SocketAddrV4},
     time::Duration,
@@ -5,11 +6,11 @@ use std::{
 
 use serde::Serialize;
 
-use crate::services::native_http;
+use crate::services::native_http::{HttpRequest, HttpResponse, Transport, request as http_request};
 
 use super::{error::SpeechError, model::SpeechOperation};
 
-const SPEECH: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 8799));
+const SPEECH: SocketAddr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, SPEECH_PORT));
 
 #[derive(Serialize)]
 pub struct SpeechReply {
@@ -24,17 +25,18 @@ pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, S
         return Err(SpeechError::PayloadTooLarge);
     }
     tokio::task::spawn_blocking(move || {
-        let (status, response) = native_http::request(
+        let HttpResponse { status, body: response } = http_request(
+            Transport::ManagedTls,
             SPEECH,
-            operation.path(),
-            operation.method(),
-            operation.request_content_type(),
-            &bytes,
-            &[],
-            operation
-                .max_input_bytes()
-                .max(operation.max_response_bytes()),
-            Duration::from_secs(120),
+            HttpRequest {
+                method: operation.method(),
+                path: operation.path(),
+                content_type: operation.request_content_type(),
+                payload: &bytes,
+                extra_headers: &[],
+                max_body: operation.max_input_bytes().max(operation.max_response_bytes()),
+                timeout: Duration::from_secs(120),
+            },
         )
         .map_err(|error| SpeechError::Transport(error.to_string()))?;
         if status != 200 && !matches!(operation, SpeechOperation::TtsCache) {

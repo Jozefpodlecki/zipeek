@@ -1,7 +1,7 @@
-use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::Word;
+use zipeek_ui::typography::Typography;
 
 use crate::dictionary::PartOfSpeechBadges;
 use crate::speech::ListenButton;

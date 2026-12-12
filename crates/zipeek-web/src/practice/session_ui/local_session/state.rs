@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use yew::prelude::*;
 
-use crate::practice::session_store::{PracticeSessionError};
+use crate::practice::session_store::PracticeSessionError;
 use zipeek_application::practice::session::{PracticeSession, PracticeSessionId};
 
 #[derive(Clone, PartialEq, Eq, Default)]

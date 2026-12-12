@@ -21,3 +21,9 @@ This page describes the checked-in Rust/Yew implementation. Approved changes tha
 ## Deployment and verification
 
 The hash router runs at local root and the hosted `/zipeek/` prefix. Static source checks establish file wiring, not successful boot, database loading, browser storage persistence or layout. Verify relevant startup and navigation journeys at both base paths with an actual build and browser test.
+
+## Landing desktop download
+
+The first-visit landing page offers a secondary **Download Zipeek** link only on the official browser deployment at `https://jozefpodlecki.dev/zipeek/`. It opens `https://github.com/Jozefpodlecki/zipeek/releases` in a new tab with `noopener noreferrer`, allowing the learner to select a release and installer. It is independent of the Get started action and preferences. The entire section is omitted elsewhere, including desktop, local root and local Pages builds, during onboarding and after entry.
+
+`zipeek-application::onboarding` owns the portable eligibility predicate and release destination. `zipeek-web/src/platform/browser/deployment.rs` obtains the actual location and existing desktop runtime flag. HTTPS, the exact hostname, the default HTTPS port and the `/zipeek` path boundary are required; query and hash routing are irrelevant. Unreadable location fields fail closed. No production test switch, network lookup or release-build inference is used. [Shell coverage](../../testing-quality/e2e/shell.md) describes the authored, not yet executed, tests.

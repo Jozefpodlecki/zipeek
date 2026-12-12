@@ -1,9 +1,9 @@
-use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::platform::browser::use_browser_navigator;
 use std::{cell::RefCell, rc::Rc};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
+use zipeek_ui::typography::Typography;
 
 use wasm_bindgen_futures::spawn_local;
 use web_sys::Clipboard;
@@ -78,7 +78,10 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
         ("Exercise", props.exercise_id.clone()),
         ("Session step", props.position.clone()),
         ("Session attempt", props.attempt.to_string()),
-        ("Generation attempts", (failure.previous_attempts.len() + 1).to_string()),
+        (
+            "Generation attempts",
+            (failure.previous_attempts.len() + 1).to_string(),
+        ),
         ("Failure stage", failure.stage.label().to_owned()),
         ("Session ID", props.session_id.clone()),
     ];
@@ -125,7 +128,12 @@ pub fn generation_error_view(props: &GenerationErrorProps) -> Html {
         diagnostics.push_str(&format!("{label}: {value}\n"));
     }
     for (index, attempt) in failure.previous_attempts.iter().enumerate() {
-        diagnostics.push_str(&format!("Attempt {} ({}): {}\n", index + 1, attempt.stage.label(), attempt.message));
+        diagnostics.push_str(&format!(
+            "Attempt {} ({}): {}\n",
+            index + 1,
+            attempt.stage.label(),
+            attempt.message
+        ));
     }
     let on_copy_diagnostics = copy_action(
         clipboard.clone(),

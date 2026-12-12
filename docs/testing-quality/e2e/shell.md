@@ -6,6 +6,22 @@ Theme, sidebar, footer, and shell behaviour coverage. Part of the
 [D25](../../project-management/decisions/web-and-ui.md#d25-compact-collapsible-shell), and
 [D26](../../project-management/decisions/web-and-ui.md#d26-persistent-landscape-and-loading-presentation).
 
+## Landing desktop download coverage
+
+The portable predicate in `zipeek-application/src/onboarding.rs` has table-driven cases for the official HTTPS location, path boundaries, default/non-default ports, unrelated hosts, local deployments, empty location fields and desktop exclusion. The Web adapter additionally hides the section if a location read fails. The browser adapter reads location fields separately, so query strings and fragments do not participate in eligibility. There are no frontend unit tests in `zipeek-web`.
+
+`crates/zipeek-e2e/tests/onboarding_download.rs` uses the existing managed harness and real first-visit landing page. Local root and local Pages scenarios assert DOM absence. The focused positive scenario uses `SuiteKind::OfficialPages`, a second loopback HTTPS fixture serving the same local Pages build, an ephemeral OpenSSL certificate, a Chrome-only hostname/port mapping and a certificate public-key pin scoped to that browser. No system DNS or certificate trust settings are changed. The test first checks a fixture-only endpoint and secure context before navigating to the application. Its assertions cover the actual HTTPS origin, visible semantic anchor, release destination, external-link attributes, keyboard navigation, absence upon entering onboarding, normal onboarding completion and absence outside landing. It does not follow the release link. Normal root and Pages harness startup remain HTTP.
+
+The official-origin scenario is opt-in because it requires Chrome and OpenSSL with `req -addext` support (1.1.1 or later) in addition to the ordinary E2E prerequisites. The following are **future execution commands**, not completed checks:
+
+```powershell
+cargo test --locked -p zipeek-application onboarding::tests::desktop_download_requires_official_pages_location -- --exact
+cargo test --release --locked -p zipeek-e2e --test onboarding_download onboarding_download_hidden_on_local_deployments -- --exact --nocapture
+cargo test --release --locked -p zipeek-e2e --test onboarding_download -- --ignored --exact onboarding_download_link_visible_on_official_pages --nocapture
+```
+
+Run compile-only checks first: `cargo check --locked -p zipeek-application --all-targets`, `cargo check --locked --target wasm32-unknown-unknown -p zipeek-web` and `cargo check --locked -p zipeek-e2e --test onboarding_download`. The source checkpoint is WIP: no Rust compilation, fixture startup, browser execution or test results are claimed.
+
 ## Theme, sidebar, and footer coverage
 
 - With no saved selection, verify dark is the default even if the OS prefers light.

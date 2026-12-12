@@ -1,6 +1,3 @@
-use zipeek_ui::layout::{DisclosurePanel, PanelStyle};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::{TextField, TextFieldKind};
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_ai;
 use crate::shared::notifications::use_notification_bus;
@@ -11,6 +8,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::ai_configuration::ExternalAiEndpoint;
 use zipeek_services::ai::AiHealthReport;
+use zipeek_ui::input::{TextField, TextFieldKind};
+use zipeek_ui::layout::{DisclosurePanel, PanelStyle};
+use zipeek_ui::typography::Typography;
 
 use super::service_actions::{ServiceAction, ServiceCapability, ServiceOwnership};
 
@@ -92,7 +92,9 @@ pub fn external_ai_service_panel() -> Html {
         let request_scope = request_scope.clone();
         Callback::from(move |event: FocusEvent| {
             let value = event.target_unchecked_into::<HtmlInputElement>().value();
-            let Ok(endpoint) = ExternalAiEndpoint::parse(&value) else { return; };
+            let Ok(endpoint) = ExternalAiEndpoint::parse(&value) else {
+                return;
+            };
             if endpoint.as_str() == saved.as_str() && value == saved.as_str() {
                 return;
             }
@@ -124,7 +126,9 @@ pub fn external_ai_service_panel() -> Html {
                     return;
                 }
             };
-            let Some(ticket) = request_scope.try_begin() else { return; };
+            let Some(ticket) = request_scope.try_begin() else {
+                return;
+            };
             let key = ai.key_for_endpoint(endpoint.as_str());
             let service = native_ai.clone();
             let state = state.clone();

@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_ui::typography::Typography;
 
 use crate::practice::WriteHanziOptions;
 use crate::speech::ListenButton;

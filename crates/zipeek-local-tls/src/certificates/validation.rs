@@ -8,7 +8,7 @@ use x509_parser::{
 };
 
 use super::{CertificateDirectory, generate::CA_NAME};
-use crate::error::Result;
+use super::Result;
 
 pub fn certificate_der(pem: &str) -> Result<Vec<u8>> {
     let (remaining, parsed) = parse_x509_pem(pem.as_bytes())

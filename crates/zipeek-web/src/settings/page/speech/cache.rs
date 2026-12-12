@@ -1,11 +1,26 @@
-use crate::platform::{browser::use_browser_navigator, service_management::{use_monitored_service, ServiceAvailability, ServiceOperation}};
-use crate::shared::{notifications::use_notification_service, request_lifecycle::use_request_scope, ui::ConfirmationDialog};
+use crate::platform::{
+    browser::use_browser_navigator,
+    service_management::{ServiceAvailability, ServiceOperation, use_monitored_service},
+};
+use crate::shared::{
+    notifications::use_notification_service, request_lifecycle::use_request_scope,
+    ui::ConfirmationDialog,
+};
 use crate::speech::use_speech_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_browser::{clipboard::copy_hanzi, local_speech::{self, CacheAction, CacheFailure, CacheStatus}};
-use zipeek_ui::{attributes::DataAttributes, button::{ButtonVariant, IconButton}, feedback::LoadingState, progress::{LinearProgress, ScaledProgressFill}, typography::Typography};
+use zipeek_browser::{
+    clipboard::copy_hanzi,
+    local_speech::{self, CacheAction, CacheFailure, CacheStatus},
+};
+use zipeek_ui::{
+    attributes::DataAttributes,
+    button::{ButtonVariant, IconButton},
+    feedback::LoadingState,
+    progress::{LinearProgress, ScaledProgressFill},
+    typography::Typography,
+};
 
 #[derive(Clone, PartialEq, Eq)]
 enum CacheView {
@@ -15,12 +30,16 @@ enum CacheView {
     Failed(CacheFailure),
 }
 
-fn mib(bytes: u64) -> String { format!("{:.2} MiB", bytes as f64 / 1_048_576.0) }
+fn mib(bytes: u64) -> String {
+    format!("{:.2} MiB", bytes as f64 / 1_048_576.0)
+}
 
 fn failure_message(failure: CacheFailure) -> &'static str {
     match failure {
         CacheFailure::Disabled => "Local speech is unavailable in this environment.",
-        CacheFailure::Unavailable => "Speech service is unavailable. Check the service and refresh.",
+        CacheFailure::Unavailable => {
+            "Speech service is unavailable. Check the service and refresh."
+        }
         CacheFailure::Busy => "Speech generation or cache maintenance is in progress.",
         CacheFailure::Unsupported => "Speech service update required.",
         CacheFailure::Failed => "Cache operation failed. Refresh to check the current cache.",
@@ -42,7 +61,9 @@ pub fn speech_cache() -> Html {
         let view = view.clone();
         let notifications = notifications.clone();
         Callback::from(move |action: CacheAction| {
-            let Some(ticket) = requests.try_begin() else { return; };
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             view.set(CacheView::Working(action));
             let speech = speech.clone();
             let view = view.clone();
@@ -53,12 +74,16 @@ pub fn speech_cache() -> Html {
                     view.set(match result {
                         Ok(status) => {
                             match action {
-                                CacheAction::Status => {},
-                                CacheAction::ClearMemory => notifications.success("Memory cache cleared"),
-                                CacheAction::ClearAll => notifications.success("Generated audio cleared"),
+                                CacheAction::Status => {}
+                                CacheAction::ClearMemory => {
+                                    notifications.success("Memory cache cleared")
+                                }
+                                CacheAction::ClearAll => {
+                                    notifications.success("Generated audio cleared")
+                                }
                             };
                             CacheView::Ready(status)
-                        },
+                        }
                         Err(error) => CacheView::Failed(error),
                     });
                 }
@@ -80,17 +105,41 @@ pub fn speech_cache() -> Html {
         });
     }
     let busy = matches!(&*view, CacheView::Working(_));
-    let checking = matches!(service.availability, ServiceAvailability::NotChecked | ServiceAvailability::Checking);
-    let available = allowed && service.availability == ServiceAvailability::Available && !service.busy;
+    let checking = matches!(
+        service.availability,
+        ServiceAvailability::NotChecked | ServiceAvailability::Checking
+    );
+    let available =
+        allowed && service.availability == ServiceAvailability::Available && !service.busy;
     let refresh = {
         let refresh = service.refresh.clone();
         let view = view.clone();
-        Callback::from(move |_| { view.set(CacheView::Unchecked); refresh.emit(()); })
+        Callback::from(move |_| {
+            view.set(CacheView::Unchecked);
+            refresh.emit(());
+        })
     };
-    let clear_memory = { let run = run.clone(); Callback::from(move |_| run.emit(CacheAction::ClearMemory)) };
-    let open = { let confirm = confirm.clone(); Callback::from(move |_| confirm.set(true)) };
-    let cancel = { let confirm = confirm.clone(); Callback::from(move |()| confirm.set(false)) };
-    let clear_all = { let confirm = confirm.clone(); Callback::from(move |()| { confirm.set(false); if available { run.emit(CacheAction::ClearAll); } }) };
+    let clear_memory = {
+        let run = run.clone();
+        Callback::from(move |_| run.emit(CacheAction::ClearMemory))
+    };
+    let open = {
+        let confirm = confirm.clone();
+        Callback::from(move |_| confirm.set(true))
+    };
+    let cancel = {
+        let confirm = confirm.clone();
+        Callback::from(move |()| confirm.set(false))
+    };
+    let clear_all = {
+        let confirm = confirm.clone();
+        Callback::from(move |()| {
+            confirm.set(false);
+            if available {
+                run.emit(CacheAction::ClearAll);
+            }
+        })
+    };
     html! {
         <div class="space-y-3" data-speech-cache="">
             <div class="flex items-center justify-between gap-2">

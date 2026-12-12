@@ -6,8 +6,8 @@ use zipeek_browser::time::yield_to_browser;
 use zipeek_db::contracts::HistoryRow;
 use zipeek_services::database::DatabaseService;
 
-use super::{RecordingBatchKind, ResponsivenessOperation, SimulatorStage, SimulatorTaskController};
 use super::error::{EventPersistenceError, SimulatorTaskError};
+use super::{RecordingBatchKind, ResponsivenessOperation, SimulatorStage, SimulatorTaskController};
 
 pub(super) const GENERATION_PROGRESS: usize = 35;
 const RECORDING_PROGRESS: usize = 64;
@@ -26,19 +26,23 @@ impl RecordingPort for RecordingAdapter<'_> {
     }
 
     fn measure_preparation<T>(&self, work: impl FnOnce() -> T) -> T {
-        self.controller.measure(ResponsivenessOperation::EventPreparation, work)
+        self.controller
+            .measure(ResponsivenessOperation::EventPreparation, work)
     }
 
     async fn import_study_sets(&self, batch: &[HistoryRow]) -> Result<(), Self::Error> {
         self.controller.batch_started(RecordingBatchKind::StudySets);
-        self.database.import_simulation_batch(
-            batch.to_vec(),
-            self.controller.batch_progress(),
-            self.controller.worker_diagnostics(),
-        ).await.map_err(|source| SimulatorTaskError::SaveStudySet {
-            id: batch[0].session_id.clone(),
-            source: source.into(),
-        })
+        self.database
+            .import_simulation_batch(
+                batch.to_vec(),
+                self.controller.batch_progress(),
+                self.controller.worker_diagnostics(),
+            )
+            .await
+            .map_err(|source| SimulatorTaskError::SaveStudySet {
+                id: batch[0].session_id.clone(),
+                source: source.into(),
+            })
     }
 
     async fn import_learning_events(
@@ -46,15 +50,19 @@ impl RecordingPort for RecordingAdapter<'_> {
         rows: Vec<HistoryRow>,
         completed: usize,
     ) -> Result<(), Self::Error> {
-        self.controller.batch_started(RecordingBatchKind::LearningEvents);
-        self.database.import_simulation_batch(
-            rows,
-            self.controller.batch_progress(),
-            self.controller.worker_diagnostics(),
-        ).await.map_err(|source| EventPersistenceError::Storage {
-            sequence: completed,
-            source: source.into(),
-        })?;
+        self.controller
+            .batch_started(RecordingBatchKind::LearningEvents);
+        self.database
+            .import_simulation_batch(
+                rows,
+                self.controller.batch_progress(),
+                self.controller.worker_diagnostics(),
+            )
+            .await
+            .map_err(|source| EventPersistenceError::Storage {
+                sequence: completed,
+                source: source.into(),
+            })?;
         Ok(())
     }
 
@@ -76,7 +84,9 @@ impl RecordingPort for RecordingAdapter<'_> {
     }
 }
 
-pub(super) fn ensure_generation(generation: Option<&StorageGeneration>) -> Result<(), SimulatorTaskError> {
+pub(super) fn ensure_generation(
+    generation: Option<&StorageGeneration>,
+) -> Result<(), SimulatorTaskError> {
     if let Some(generation) = generation {
         generation.ensure_current()?;
     }

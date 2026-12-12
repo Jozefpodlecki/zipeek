@@ -415,7 +415,8 @@ pub fn use_record_controller() -> RecordController {
                     } else {
                         playback.stop();
                     }
-                }).await;
+                })
+                .await;
                 if ticket.complete() {
                     state.dispatch(RecordAction::EndPlayback(result.err().map(public_error)));
                 }

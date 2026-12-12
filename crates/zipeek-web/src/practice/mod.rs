@@ -26,11 +26,12 @@ pub use observations::erase as erase_observations;
 pub use profiles::PracticeProfilesStore;
 pub use session_hooks::{use_practice_session_inventory, use_practice_session_store};
 pub use session_store::{PracticeSessionError, PracticeSessionStore};
-pub use session_ui::feedback::{
-    ContinueExercise, ContinueExerciseKind, ExerciseReview, FeedbackVerdict,
-};
+pub use session_ui::feedback::{ContinueExercise, ContinueExerciseKind};
+#[cfg(debug_assertions)]
+pub use session_ui::feedback::{ExerciseReview, FeedbackVerdict};
 pub use session_ui::instruction::InstructionIcon;
 pub use session_ui::local_session::LocalPracticeSession;
+#[cfg(debug_assertions)]
 pub use session_ui::review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase};
 pub use session_ui::setup::PracticeSetup;
 pub use session_ui::surface::ExerciseSurface;

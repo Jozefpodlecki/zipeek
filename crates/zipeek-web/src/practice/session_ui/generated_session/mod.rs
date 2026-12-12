@@ -1,7 +1,7 @@
-use zipeek_ui::button::IconButton;
-use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::ai_narrative::{GenerationWarning, NarrativeSettings};
+use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
+use zipeek_ui::button::IconButton;
 mod dialogue_response;
 mod image;
 mod narrative;
@@ -80,7 +80,10 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
         Ok(GeneratedInstance::PhraseBuilder { content }) => html! {
             <phrase::PhrasePractice key={format!("{}:{}", props.seed, props.raw)} content={content} seed={props.seed} on_assessed={props.on_assessed.clone()} />
         },
-        Ok(GeneratedInstance::SentenceTranslation { sentence, contextual_scene }) => html! {
+        Ok(GeneratedInstance::SentenceTranslation {
+            sentence,
+            contextual_scene,
+        }) => html! {
             <translation::TranslationPractice
                 key={format!("{}:{}", props.seed, props.raw)}
                 sentence={sentence}

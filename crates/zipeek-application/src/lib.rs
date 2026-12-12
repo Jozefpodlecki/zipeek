@@ -1,3 +1,4 @@
+pub mod onboarding;
 #[cfg(feature = "notifications")]
 pub mod notifications;
 #[cfg(feature = "personal-data")]

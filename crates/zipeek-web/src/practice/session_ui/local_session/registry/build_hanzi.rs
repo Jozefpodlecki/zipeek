@@ -1,7 +1,7 @@
 use super::ExerciseRenderContext;
-use zipeek_application::practice::ExerciseConfiguration;
 use crate::practice::session_ui::build_hanzi::BuildHanziExercise;
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseConfiguration;
 
 pub fn render(context: &ExerciseRenderContext<'_>) -> Html {
     let Some(ExerciseConfiguration::BuildHanzi(options)) = context

@@ -1,14 +1,12 @@
-use zipeek_application::simulation::RecordingSummary;
-use zipeek_simulator::ScenarioReport;
-use super::{
-    error::{SimulatorFailure, SimulatorTaskError},
-};
+use super::error::{SimulatorFailure, SimulatorTaskError};
 use chrono::{DateTime, Utc};
 use std::rc::Rc;
 use yew::Reducible;
+use zipeek_application::simulation::RecordingSummary;
 use zipeek_db::learning::simulation::{
     SimulationHostOperation, SimulationWorkerEvent, SimulationWorkerMetrics,
 };
+use zipeek_simulator::ScenarioReport;
 use zipeek_simulator::{Scenario, ScenarioConfiguration};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -357,7 +355,7 @@ impl Reducible for SimulatorTaskState {
         } else if run_id != self.run_id || !self.running() {
             return self;
         }
-        // Reject stale stage updates and duplicate payloads before copying the run.
+
         match &action {
             TaskAction::Progress { stage, .. } if stage.rank() < self.stage.rank() => return self,
             TaskAction::Generated { .. } if self.scenario.is_some() => return self,

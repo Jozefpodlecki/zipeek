@@ -1,4 +1,5 @@
 use zipeek_ai_protocol::failure::AiFailure;
+use zipeek_local_tls::is_managed_ai_url;
 use zipeek_browser::ai_configuration::{AiConfigurationStore, ExternalAiEndpoint};
 
 use web_sys::Storage;
@@ -63,7 +64,7 @@ impl AiRuntime {
     }
 
     fn configuration_endpoint(&self, url: &str) -> Result<String, String> {
-        if self.capability.enabled() && url.trim_end_matches('/') != "http://127.0.0.1:1430/v1" {
+        if self.capability.enabled() && !is_managed_ai_url(url) {
             let endpoint = ExternalAiEndpoint::parse(url).map_err(|error| error.to_string())?;
             Ok(endpoint.as_str().to_owned())
         } else {

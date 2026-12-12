@@ -1,11 +1,11 @@
-use zipeek_ui::input::{Checkbox, TextArea};
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::dictionary::{LexicalCriteria, LexicalFilterPicker, PronunciationEligibility};
 use web_sys::{HtmlInputElement, InputEvent};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::input::{Checkbox, TextArea};
+use zipeek_ui::navigation::Segment;
 
 use crate::speech::record::state::{Playback, RecordState, RecordingStage, TargetMode};
 

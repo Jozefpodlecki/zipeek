@@ -1,5 +1,5 @@
-use zipeek_ui::feedback::{Spinner, SpinnerSize};
 use yew::prelude::*;
+use zipeek_ui::feedback::{Spinner, SpinnerSize};
 
 #[derive(Debug, Clone, PartialEq, Properties)]
 pub struct Props {}

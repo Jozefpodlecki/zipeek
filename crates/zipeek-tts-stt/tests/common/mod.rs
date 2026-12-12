@@ -1,6 +1,10 @@
 #![allow(dead_code)]
 
 use std::f64::consts::PI;
+use std::{env, fs, path::PathBuf, sync::atomic::{AtomicU64, Ordering}};
+use zipeek_local_tls::{CertificateDirectory, ClientTls};
+
+static SEQUENCE: AtomicU64 = AtomicU64::new(0);
 use std::io::Error as IoError;
 use std::io::Result as IoResult;
 use std::str::from_utf8;
@@ -17,6 +21,8 @@ use std::{
 pub struct Server {
     child: Child,
     address: SocketAddr,
+    tls: ClientTls,
+    root: PathBuf,
 }
 
 pub struct Reply {
@@ -51,7 +57,14 @@ impl Server {
         let listener = TcpListener::bind("127.0.0.1:0").expect("bind ephemeral loopback port");
         let address = listener.local_addr().expect("ephemeral port address");
         drop(listener);
+        let root = env::temp_dir().join(format!("zipeek-speech-binary-{}-{}", std::process::id(), SEQUENCE.fetch_add(1, Ordering::Relaxed)));
+        fs::create_dir(&root).expect("create isolated service data");
+        let user_data = if cfg!(target_os = "macos") { root.join("Library/Application Support") } else { root.clone() };
+        let directory = CertificateDirectory::in_user_data(&user_data.join("zipeek"));
+        directory.prepare().expect("prepare isolated service TLS");
+        let tls = ClientTls::from_directory(&directory).expect("isolated service trust");
         let mut command = Command::new(env!("CARGO_BIN_EXE_zipeek-tts-stt"));
+        command.env("LOCALAPPDATA", &root).env("XDG_DATA_HOME", &root).env("HOME", &root);
         command
             .env("ZIPEEK_SPEECH_PORT", address.port().to_string())
             .stdin(Stdio::null())
@@ -65,7 +78,7 @@ impl Server {
             );
         }
         let child = command.spawn().expect("spawn actual speech server binary");
-        let mut server = Self { child, address };
+        let mut server = Self { child, address, tls, root };
         let start = Instant::now();
         while start.elapsed() < Duration::from_secs(15) {
             if let Some(status) = server.child.try_wait().expect("poll speech server") {
@@ -102,12 +115,12 @@ impl Server {
         body: &[u8],
         timeout: Duration,
     ) -> IoResult<Reply> {
-        let mut stream = TcpStream::connect_timeout(&self.address, timeout)?;
-        stream.set_read_timeout(Some(timeout))?;
-        stream.set_write_timeout(Some(timeout))?;
+        let deadline = Instant::now() + timeout;
+        let socket = TcpStream::connect_timeout(&self.address, timeout)?;
+        let mut stream = self.tls.wrap_until(socket, deadline)?;
         write!(
             stream,
-            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\nContent-Length: {}\r\n",
+            "{method} {path} HTTP/1.1\r\nHost: localhost:{}\r\nConnection: close\r\nContent-Length: {}\r\n",
             self.address.port(),
             body.len()
         )?;
@@ -127,6 +140,7 @@ impl Drop for Server {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        let _ = fs::remove_dir_all(&self.root);
     }
 }
 

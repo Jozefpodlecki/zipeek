@@ -1,14 +1,11 @@
-use yew_icons::IconData;
-use zipeek_application::notifications::{Action, Entry, NotificationKind, Phase};
 use wasm_bindgen::JsCast;
 use web_sys::Node;
 use yew::prelude::*;
+use yew_icons::IconData;
+use zipeek_application::notifications::{Action, Entry, NotificationKind, Phase};
 use zipeek_ui::feedback::ToastSurface;
 
-use super::{
-    receipt::ReceiptActions,
-    timer::use_notification_timer,
-};
+use super::{receipt::ReceiptActions, timer::use_notification_timer};
 
 #[derive(Properties, PartialEq)]
 pub struct CardProps {

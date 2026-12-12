@@ -1,6 +1,6 @@
-use zipeek_browser::motion::motion_preference;
-use zipeek_browser::events::ElementResizeObserver;
 use std::{cell::RefCell, rc::Rc};
+use zipeek_browser::events::ElementResizeObserver;
+use zipeek_browser::motion::motion_preference;
 
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;

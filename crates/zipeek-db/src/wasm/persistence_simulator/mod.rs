@@ -11,7 +11,6 @@ use super::personal_storage::PersonalDatabase;
 use super::personal_storage::PersonalDatabaseSession;
 
 mod queries;
-use queries::*;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SimulationCheckpoint {
@@ -86,7 +85,11 @@ async fn read_checkpoint(
     params.push(&JsValue::from_str(run_id));
     let value = session
         .connection()
-        .execute_prepared(READ_CHECKPOINT, &params, "Reading simulator checkpoint")
+        .execute_prepared(
+            queries::READ_CHECKPOINT,
+            &params,
+            "Reading simulator checkpoint",
+        )
         .await?;
     let rows: Vec<StoredCheckpoint> = serde_wasm_bindgen::from_value(value)
         .map_err(|error| DbError::Decode(error.to_string()))?;
@@ -121,7 +124,7 @@ async fn save_locked(
     let written = async {
         session
             .connection()
-            .query(CREATE_TABLE)
+            .query(queries::CREATE_TABLE)
             .await
             .map_err(|error| js_error("Creating simulator table", error))?;
         let mut transaction = session.begin_transaction().await?;
@@ -132,7 +135,11 @@ async fn save_locked(
             params.push(&JsValue::from_str(&payload(run_id, revision)));
             transaction
                 .connection()
-                .execute_prepared(UPSERT_CHECKPOINT, &params, "Writing simulator revision")
+                .execute_prepared(
+                    queries::UPSERT_CHECKPOINT,
+                    &params,
+                    "Writing simulator revision",
+                )
                 .await?;
             Ok::<(), DbError>(())
         }
@@ -165,7 +172,7 @@ async fn verify_latest_locked(
     let checked = async {
         let result = session
             .connection()
-            .query(TABLE_EXISTS)
+            .query(queries::TABLE_EXISTS)
             .await
             .map_err(|error| js_error("Checking simulator table", error))?;
         let found = Array::from(
@@ -179,7 +186,7 @@ async fn verify_latest_locked(
         }
         let result = session
             .connection()
-            .query(READ_LATEST)
+            .query(queries::READ_LATEST)
             .await
             .map_err(|error| js_error("Reading latest persisted simulator session", error))?;
         let rows: Vec<StoredCheckpoint> = serde_wasm_bindgen::from_value(

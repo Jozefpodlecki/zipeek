@@ -2,6 +2,8 @@ use std::env::temp_dir;
 use std::process::id;
 
 use std::fs;
+use std::str::from_utf8;
+use serde_json::Value;
 use std::{net::SocketAddr, sync::Arc};
 
 use tokio::{
@@ -11,6 +13,9 @@ use tokio::{
 use zipeek_ai_server::AiServer;
 use zipeek_e2e::fixture_backend::FixtureBackend;
 use zipeek_image_server::{ImageServer, ImageServerOptions};
+use zipeek_local_tls::{ClientTls, TlsFixture};
+use std::time::Duration;
+use tokio::time::{sleep, timeout};
 use zipeek_static_server::{ServerConfig, StaticServer};
 
 async fn request_with_origin(
@@ -57,7 +62,7 @@ async fn static_server_has_owned_lifecycle() {
 async fn placeholder_image_server_has_owned_lifecycle() {
     let dir = temp_dir().join(format!("zipeek-e2e-image-{}", id()));
     let options = ImageServerOptions::placeholder("127.0.0.1:0".parse().unwrap(), dir.clone());
-    let server = ImageServer::run(options).await.unwrap();
+    let server = ImageServer::run_fixture(options).await.unwrap();
     let health = request(server.address(), "GET", "/health", "").await;
     assert!(health.starts_with("HTTP/1.1 200"), "{health}");
     assert!(health.contains("placeholder"), "{health}");
@@ -76,7 +81,7 @@ async fn placeholder_image_server_has_owned_lifecycle() {
 #[tokio::test]
 async fn image_server_accepts_a_complete_scene_prompt_and_rejects_oversized_prompts() {
     let dir = temp_dir().join(format!("zipeek-e2e-image-prompt-{}", id()));
-    let server = ImageServer::run(ImageServerOptions::placeholder(
+    let server = ImageServer::run_fixture(ImageServerOptions::placeholder(
         "127.0.0.1:0".parse().unwrap(),
         dir.clone(),
     ))
@@ -125,7 +130,7 @@ async fn image_fixture_allows_only_the_configured_browser_origin() {
     let dir = temp_dir().join(format!("zipeek-e2e-image-cors-{}", id()));
     let mut options = ImageServerOptions::placeholder("127.0.0.1:0".parse().unwrap(), dir.clone());
     options.allowed_origins = vec!["http://127.0.0.1:31415".to_owned()];
-    let server = ImageServer::run(options).await.unwrap();
+    let server = ImageServer::run_fixture(options).await.unwrap();
     let approved = request_with_origin(
         server.address(),
         "OPTIONS",
@@ -236,4 +241,55 @@ async fn ai_fixture_server_has_owned_lifecycle_and_http_contract() {
 
     server.stop().await.unwrap();
     assert!(tokio::net::TcpStream::connect(address).await.is_err());
+}
+
+async fn tls_image_request(tls: &ClientTls, address: SocketAddr, method: &str, path: &str, body: &str, origin: &str) -> Vec<u8> {
+    let mut stream = tls.connect(address).await.unwrap();
+    stream.write_all(format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nOrigin: {origin}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes()).await.unwrap();
+    let mut response = Vec::new();
+    timeout(Duration::from_secs(10), stream.read_to_end(&mut response)).await.unwrap().unwrap();
+    response
+}
+
+fn split_reply(response: &[u8]) -> (&str, &[u8]) {
+    let split = response.windows(4).position(|part| part == b"\r\n\r\n").unwrap();
+    (from_utf8(&response[..split]).unwrap(), &response[split + 4..])
+}
+
+#[tokio::test]
+async fn image_tls_delivers_png_to_approved_secure_origin() {
+    let fixture = TlsFixture::new().unwrap();
+    let unrelated = TlsFixture::new().unwrap();
+    let dir = temp_dir().join(format!("zipeek-e2e-image-tls-{}", id()));
+    let server = ImageServer::run_with_tls(ImageServerOptions::placeholder("127.0.0.1:0".parse().unwrap(), dir.clone()), fixture.server.clone()).await.unwrap();
+    let address = server.address();
+    assert!(unrelated.client.connect(address).await.is_err());
+    let origin = "https://localhost:1421";
+    let denied = tls_image_request(&fixture.client, address, "GET", "/health", "", "https://jozefpodlecki.dev").await;
+    assert!(denied.starts_with(b"HTTP/1.1 403"));
+    let created = tls_image_request(&fixture.client, address, "POST", "/v1/images", r#"{"prompt":"A cat beside a table","width":256,"height":256}"#, origin).await;
+    let (headers, body) = split_reply(&created);
+    assert!(headers.starts_with("HTTP/1.1 202"));
+    let job: Value = serde_json::from_slice(body).unwrap();
+    let path = format!("/v1/jobs/{}", job["id"].as_str().unwrap());
+    let image_path = timeout(Duration::from_secs(10), async {
+        loop {
+            let response = tls_image_request(&fixture.client, address, "GET", &path, "", origin).await;
+            let (headers, body) = split_reply(&response);
+            assert!(headers.starts_with("HTTP/1.1 200"));
+            let job: Value = serde_json::from_slice(body).unwrap();
+            if let Some(image) = job["image_url"].as_str() { break image.to_owned(); }
+            sleep(Duration::from_millis(25)).await;
+        }
+    }).await.unwrap();
+    let response = tls_image_request(&fixture.client, address, "GET", &image_path, "", origin).await;
+    let (headers, bytes) = split_reply(&response);
+    let headers = headers.to_ascii_lowercase();
+    assert!(headers.starts_with("http/1.1 200"));
+    assert!(headers.contains("access-control-allow-origin: https://localhost:1421"));
+    assert!(headers.contains("vary: origin"));
+    assert!(headers.contains("content-type: image/png"));
+    assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+    server.stop().await.unwrap();
+    fs::remove_dir_all(dir).unwrap();
 }

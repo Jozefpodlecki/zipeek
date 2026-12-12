@@ -25,24 +25,54 @@ pub fn use_acquisition_removal() -> AcquisitionRemoval {
         let removing = removing.clone();
         let admitted = admitted.clone();
         Callback::from(move |set: MaterialSet| {
-            if !*admitted.borrow() { removing.set(Some(set)); }
+            if !*admitted.borrow() {
+                removing.set(Some(set));
+            }
         })
     };
-    let cancel_remove = { let removing = removing.clone(); Callback::from(move |()| removing.set(None)) };
+    let cancel_remove = {
+        let removing = removing.clone();
+        Callback::from(move |()| removing.set(None))
+    };
     let confirm_remove = {
-        let removing = removing.clone(); let pending = pending.clone(); let admitted = admitted.clone();
-        let repository = repository.clone(); let personal = personal.clone(); let bus = bus.clone(); let notifications = notifications.clone();
+        let removing = removing.clone();
+        let pending = pending.clone();
+        let admitted = admitted.clone();
+        let repository = repository.clone();
+        let personal = personal.clone();
+        let bus = bus.clone();
+        let notifications = notifications.clone();
         Callback::from(move |()| {
-            if *admitted.borrow() { return; }
-            let Some(set) = removing.as_ref().cloned() else { return; };
-            *admitted.borrow_mut() = true; pending.set(true); removing.set(None);
-            let (repository, personal, bus, notifications, pending, admitted) = (repository.clone(), personal.clone(), bus.clone(), notifications.clone(), pending.clone(), admitted.clone());
+            if *admitted.borrow() {
+                return;
+            }
+            let Some(set) = removing.as_ref().cloned() else {
+                return;
+            };
+            *admitted.borrow_mut() = true;
+            pending.set(true);
+            removing.set(None);
+            let (repository, personal, bus, notifications, pending, admitted) = (
+                repository.clone(),
+                personal.clone(),
+                bus.clone(),
+                notifications.clone(),
+                pending.clone(),
+                admitted.clone(),
+            );
             spawn_local(async move {
                 match repository.remove_acquisition(&personal, &set.id).await {
-                    Ok(()) => { bus.materials.publish(); notifications.success("Collection removed"); }
-                    Err(error) => { log::warn!("Could not remove collection {}: {error}", set.id); notifications.error("Could not remove collection"); }
+                    Ok(()) => {
+                        bus.materials.publish();
+                        notifications.success("Collection removed");
+                    }
+                    Err(error) => {
+                        log::warn!("Could not remove collection {}: {error}", set.id);
+                        notifications.error("Could not remove collection");
+                    }
                 }
-                *admitted.borrow_mut() = false; pending.set(false);
+                *admitted.borrow_mut() = false;
+                pending.set(false);
             });
         })
     };
@@ -51,5 +81,9 @@ pub fn use_acquisition_removal() -> AcquisitionRemoval {
             description={format!("Remove '{}' from your collections? Its contents and learning history will be preserved.", set.title)}
             confirm_label="Remove collection" on_cancel={cancel_remove} on_confirm={confirm_remove} />
     }).unwrap_or_default();
-    AcquisitionRemoval { request, pending: *pending, dialog }
+    AcquisitionRemoval {
+        request,
+        pending: *pending,
+        dialog,
+    }
 }

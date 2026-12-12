@@ -1,10 +1,10 @@
-use zipeek_ui::button::Button;
 use gloo::timers::callback::Interval;
 use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::local_speech::{SpeechPlayback, SpeechPlaybackStatus};
+use zipeek_ui::button::Button;
 
 #[derive(Properties, PartialEq)]
 pub struct WaveformProps {
@@ -45,8 +45,11 @@ pub fn use_playback_progress(playback: Option<SpeechPlayback>) -> f64 {
             move || drop(interval)
         });
     }
-    progress.as_ref().filter(|(handle, _)| Some(*handle) == playback)
-        .map(|(_, value)| *value).unwrap_or_default()
+    progress
+        .as_ref()
+        .filter(|(handle, _)| Some(*handle) == playback)
+        .map(|(_, value)| *value)
+        .unwrap_or_default()
 }
 
 #[function_component(Waveform)]

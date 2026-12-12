@@ -1,7 +1,7 @@
 use yew::prelude::*;
 
-use zipeek_application::practice::session::{PracticeSession};
-use zipeek_application::practice::{SessionMode};
+use zipeek_application::practice::SessionMode;
+use zipeek_application::practice::session::PracticeSession;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ExercisePosition {

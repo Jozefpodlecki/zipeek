@@ -1,6 +1,6 @@
+use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::layout::DisclosurePanel;
-use yew::prelude::*;
 
 mod backup;
 mod deletion;

@@ -1,6 +1,6 @@
-use zipeek_ui::button::IconButton;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::button::IconButton;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ServiceOwnership {

@@ -4,10 +4,16 @@ use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_application::{operations::RequestScope, speech::{PronunciationRequest, SpeechOperation}};
+use zipeek_application::{
+    operations::RequestScope,
+    speech::{PronunciationRequest, SpeechOperation},
+};
 use zipeek_browser::local_speech;
 
-use crate::{shared::request_lifecycle::use_request_scope, speech::{AcousticComparison, PreparedPronunciation, SpeechService}};
+use crate::{
+    shared::request_lifecycle::use_request_scope,
+    speech::{AcousticComparison, PreparedPronunciation, SpeechService},
+};
 
 #[derive(Clone, PartialEq)]
 pub(super) enum CheckState<T> {
@@ -39,14 +45,21 @@ pub(super) fn use_recording_checks() -> RecordingChecks {
     {
         let scope = scope.clone();
         let active = active.clone();
-        use_effect_with((), move |_| move || {
-            scope.invalidate();
-            if let Some(abort) = active.borrow_mut().take() {
-                abort.abort();
+        use_effect_with((), move |_| {
+            move || {
+                scope.invalidate();
+                if let Some(abort) = active.borrow_mut().take() {
+                    abort.abort();
+                }
             }
         });
     }
-    RecordingChecks { scope, active, transcript, acoustic }
+    RecordingChecks {
+        scope,
+        active,
+        transcript,
+        acoustic,
+    }
 }
 
 impl RecordingChecks {
@@ -68,18 +81,31 @@ impl RecordingChecks {
             return;
         }
         self.run(self.transcript.clone(), async move {
-            speech.stt_provider(SpeechOperation::RecordedAudio).await.map_err(|error| error.to_string())?;
-            local_speech::transcribe_recording(&url).await.map_err(js_error)
+            speech
+                .stt_provider(SpeechOperation::RecordedAudio)
+                .await
+                .map_err(|error| error.to_string())?;
+            local_speech::transcribe_recording(&url)
+                .await
+                .map_err(js_error)
         });
     }
 
-    pub(super) fn analyze(&self, speech: SpeechService, url: String, target: Option<PronunciationRequest>, reference: Option<PreparedPronunciation>) {
+    pub(super) fn analyze(
+        &self,
+        speech: SpeechService,
+        url: String,
+        target: Option<PronunciationRequest>,
+        reference: Option<PreparedPronunciation>,
+    ) {
         if url.is_empty() {
             return;
         }
         self.run(self.acoustic.clone(), async move {
-            speech.compare_recording_pitch(&url, target.as_ref(), reference)
-                .await.map_err(|error| error.to_string())
+            speech
+                .compare_recording_pitch(&url, target.as_ref(), reference)
+                .await
+                .map_err(|error| error.to_string())
         });
     }
 

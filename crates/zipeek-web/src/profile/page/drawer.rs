@@ -1,6 +1,3 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::Checkbox;
-use zipeek_ui::button::Button;
 use crate::app::{drawer_item_is_required, ordered_drawer_items};
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
@@ -8,6 +5,9 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::Routable;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::Checkbox;
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Copy)]
 enum Movement {

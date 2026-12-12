@@ -30,9 +30,7 @@ zipeek-docs = { path = "../zipeek-docs" }
 reqwest.workspace = true
 tar = "0.4.46"
 
-rcgen = { version = "=0.14.10", features = ["x509-parser"] }
-x509-parser = { version = "=0.18.1", features = ["verify"] }
-time = "0.3.55"
+zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"] }
 
 [target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.101.0"

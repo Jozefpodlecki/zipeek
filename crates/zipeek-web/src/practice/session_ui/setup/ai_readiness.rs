@@ -13,7 +13,7 @@ use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_management::ServiceHandle;
 use crate::platform::service_management::with_timeout;
 
-const MANAGED_AI_URL: &str = "http://127.0.0.1:1430/v1/";
+use zipeek_local_tls::AI_URL as MANAGED_AI_URL;
 const DEFAULT_EXTERNAL_URL: &str = "http://127.0.0.1:1234/v1/";
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -41,7 +41,19 @@ fn provider_tile(
     on_select: Callback<MouseEvent>,
 ) -> Html {
     let class = classes!(
-        "flex min-h-16 items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        "flex",
+        "min-h-16",
+        "items-center",
+        "gap-3",
+        "rounded-lg",
+        "border",
+        "px-3",
+        "py-2",
+        "text-left",
+        "transition-colors",
+        "focus-visible:outline-2",
+        "focus-visible:outline-offset-2",
+        "focus-visible:outline-accent",
         if selected {
             "border-accent bg-accent-soft text-ink"
         } else {
@@ -76,17 +88,26 @@ pub fn ai_translation_settings() -> Html {
     let state = &controller.state;
     let local = state.provider() == AiProvider::Local && is_desktop;
     let busy = state.busy();
-    let show_local_service = is_desktop && (*tab == AiSettingsTab::Models || (*tab == AiSettingsTab::Provider && local));
+    let show_local_service =
+        is_desktop && (*tab == AiSettingsTab::Models || (*tab == AiSettingsTab::Provider && local));
     let tabs = [
         (AiSettingsTab::Provider, "Provider", IconData::LUCIDE_SERVER),
         (AiSettingsTab::Models, "Models", IconData::LUCIDE_FILE_BOX),
-        (AiSettingsTab::Diagnostics, "Diagnostics", IconData::LUCIDE_INFO),
+        (
+            AiSettingsTab::Diagnostics,
+            "Diagnostics",
+            IconData::LUCIDE_INFO,
+        ),
     ];
     let on_models = {
         let tab = tab.clone();
         Callback::from(move |_: MouseEvent| tab.set(AiSettingsTab::Models))
     };
-    let test_icon = if state.test_busy() { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_PLUG };
+    let test_icon = if state.test_busy() {
+        IconData::LUCIDE_REFRESH_CW
+    } else {
+        IconData::LUCIDE_PLUG
+    };
     html! {
         <section data-settings-ai="" class="space-y-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <h2 class={Typography::Subheading.class()}>{"Language AI"}</h2>
@@ -96,7 +117,7 @@ pub fn ai_translation_settings() -> Html {
                     let active = *tab == value;
                     let onclick = Callback::from(move |_| tab.set(value));
                     let class = classes!(
-                        "inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm",
+                        "inline-flex", "items-center", "gap-2", "rounded-lg", "px-3", "py-2", "text-sm",
                         if active { "bg-accent-soft text-accent" } else { "text-muted hover:bg-raised" }
                     );
                     html! {

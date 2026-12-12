@@ -1,3 +1,4 @@
+use crate::dictionary::WordQueryService;
 mod acoustic;
 pub use acoustic::{AcousticComparison, ReferenceMeasurement};
 mod browser;
@@ -6,8 +7,6 @@ mod pronunciation;
 mod state;
 
 use crate::settings::PreferencesService;
-use zipeek_browser::speech::{self as browser_stt, BrowserRecognition, RecognitionError};
-use zipeek_application::speech::{NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider};
 use futures::channel::oneshot;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -18,19 +17,23 @@ use std::{
 };
 use wasm_bindgen::JsValue;
 use web_sys::{Blob, Window};
+use zipeek_application::speech::{
+    NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider,
+};
+use zipeek_browser::speech::{self as browser_stt, BrowserRecognition, RecognitionError};
 use zipeek_browser::{audio::AudioPlayer, local_speech};
 
-use zipeek_browser::time::PerformanceClock;
-use zipeek_application::notifications::SpeechNotifications;
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
 pub use pronunciation::PreparedPronunciation;
-pub use zipeek_application::speech::PronunciationSource;
-pub use zipeek_services::recorded_audio::RecordedAudioStatus;
-pub use zipeek_application::speech::{RecordingAsset, RecordingSearchPage, RECORDING_PAGE_SIZE};
-use zipeek_services::recorded_audio::RecordedSpeechService;
 pub use state::PlaybackTicket;
 use state::SpeechState;
+use zipeek_application::notifications::SpeechNotifications;
+pub use zipeek_application::speech::PronunciationSource;
+pub use zipeek_application::speech::{RECORDING_PAGE_SIZE, RecordingAsset, RecordingSearchPage};
+use zipeek_browser::time::PerformanceClock;
+pub use zipeek_services::recorded_audio::RecordedAudioStatus;
+use zipeek_services::recorded_audio::RecordedSpeechService;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum SpeechError {
@@ -147,7 +150,10 @@ impl fmt::Debug for SpeechService {
 }
 
 impl SpeechService {
-    pub async fn maintain_tts_cache(&self, action: local_speech::CacheAction) -> Result<local_speech::CacheStatus, local_speech::CacheFailure> {
+    pub async fn maintain_tts_cache(
+        &self,
+        action: local_speech::CacheAction,
+    ) -> Result<local_speech::CacheStatus, local_speech::CacheFailure> {
         local_speech::maintain_tts_cache(action).await
     }
 
@@ -191,15 +197,35 @@ impl SpeechService {
         }
     }
 
-    pub async fn search_recordings(&self, dictionary: &crate::dictionary::WordQueryService, query: &str, page: usize) -> Result<RecordingSearchPage, String> {
-        // Unmarked Latin text is ambiguous: include both Pinyin and English matches.
+    pub async fn search_recordings(
+        &self,
+        dictionary: &WordQueryService,
+        query: &str,
+        page: usize,
+    ) -> Result<RecordingSearchPage, String> {
         let english_matches = if query.chars().any(|c| c.is_ascii_alphabetic())
-            && query.chars().all(|c| c.is_ascii_alphabetic() || c.is_ascii_punctuation() || c.is_whitespace()) {
-            dictionary.english_recording_spellings(query).await.map_err(|error| error.to_string())?
-        } else { Default::default() };
+            && query
+                .chars()
+                .all(|c| c.is_ascii_alphabetic() || c.is_ascii_punctuation() || c.is_whitespace())
+        {
+            dictionary
+                .english_recording_spellings(query)
+                .await
+                .map_err(|error| error.to_string())?
+        } else {
+            Default::default()
+        };
         let page = self.recorded.search(query, &english_matches, page).await?;
-        let keys = page.assets.iter().filter(|asset| !asset.is_syllable()).map(RecordingAsset::key).collect::<Vec<_>>();
-        let words = dictionary.by_simplified(&keys).await.map_err(|error| error.to_string())?;
+        let keys = page
+            .assets
+            .iter()
+            .filter(|asset| !asset.is_syllable())
+            .map(RecordingAsset::key)
+            .collect::<Vec<_>>();
+        let words = dictionary
+            .by_simplified(&keys)
+            .await
+            .map_err(|error| error.to_string())?;
         Ok(RecordingSearchPage::with_glosses(page, &words))
     }
 
@@ -259,8 +285,8 @@ impl SpeechService {
 
     async fn browser_recognition(&self, request: u64) -> Result<String, SpeechError> {
         let (sender, receiver) = oneshot::channel();
-        let recognition =
-            BrowserRecognition::start(&self.window, "zh-CN", sender).map_err(SpeechError::Recognition)?;
+        let recognition = BrowserRecognition::start(&self.window, "zh-CN", sender)
+            .map_err(SpeechError::Recognition)?;
         *self.recognition.borrow_mut() = Some(recognition);
         let result = receiver.await.unwrap_or(Err(RecognitionError::Cancelled));
         if self.recognition_generation.get() != request {

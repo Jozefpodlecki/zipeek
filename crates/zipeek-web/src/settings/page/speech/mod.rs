@@ -1,17 +1,17 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::app::StageEntrance;
 use crate::platform::desktop::maintenance::ModelDownloads;
 use crate::platform::service_hooks::use_is_desktop;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::ModelSlot;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 use controller::{SpeechSettingsController, use_speech_settings_controller};
 
-mod controller;
 mod cache;
+mod controller;
 mod diagnostics;
 mod feedback;
 mod playback;
@@ -19,8 +19,8 @@ mod provider;
 mod recorded_audio;
 mod state;
 
-use diagnostics::SpeechDiagnostics;
 use cache::SpeechCache;
+use diagnostics::SpeechDiagnostics;
 use playback::SpeechPlayback;
 use provider::SpeechProvider;
 use recorded_audio::RecordedAudio;

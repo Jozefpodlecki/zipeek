@@ -53,6 +53,9 @@ impl ExerciseTypography {
 
 impl From<&Preferences> for ExerciseTypography {
     fn from(settings: &Preferences) -> Self {
-        Self { size: settings.exercise_hanzi_size, spacing: settings.exercise_hanzi_spacing }
+        Self {
+            size: settings.exercise_hanzi_size,
+            spacing: settings.exercise_hanzi_spacing,
+        }
     }
 }

@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::typography::Typography;
 
 use super::waveform::{Waveform, use_playback_progress};
 use crate::speech::record::state::Playback;
@@ -26,11 +26,17 @@ pub struct RecordingPanelProps {
 pub fn recording_panel(props: &RecordingPanelProps) -> Html {
     let state = &props.state;
     let active = state.playback.is_recording();
-    let playback = if active { state.playback.handle() } else { None };
+    let playback = if active {
+        state.playback.handle()
+    } else {
+        None
+    };
     let progress = use_playback_progress(playback);
-    let on_seek = playback.map(|handle| Callback::from(move |fraction: f64| {
-        handle.seek(fraction);
-    }));
+    let on_seek = playback.map(|handle| {
+        Callback::from(move |fraction: f64| {
+            handle.seek(fraction);
+        })
+    });
     html! {
         <section class="flex min-w-0 flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5" aria-label="Microphone recording">
             <div class="w-full">

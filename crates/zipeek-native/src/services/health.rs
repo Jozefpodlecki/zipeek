@@ -3,7 +3,9 @@ use std::{net::SocketAddr, time::Duration};
 
 use serde::Deserialize;
 
-use super::{native_http, registry::ServiceKey};
+use super::{native_http::{HttpRequest, HttpResponse, Method, Transport, request}, registry::ServiceKey};
+#[cfg(test)]
+use zipeek_local_tls::ClientTls;
 
 pub const HEALTH_TIMEOUT: Duration = Duration::from_millis(500);
 const MAX_HEALTH_BODY: usize = 16 * 1024;
@@ -18,15 +20,27 @@ pub fn health_ready(kind: ServiceKey) -> bool {
 }
 
 pub fn health_ready_at(kind: ServiceKey, address: SocketAddr) -> bool {
-    let Ok((200, body)) = native_http::request(
+    health_ready_using(kind, address, Transport::ManagedTls)
+}
+
+#[cfg(test)]
+pub(super) fn health_ready_with_tls(kind: ServiceKey, address: SocketAddr, tls: ClientTls) -> bool {
+    health_ready_using(kind, address, Transport::ConfiguredTls(tls))
+}
+
+fn health_ready_using(kind: ServiceKey, address: SocketAddr, transport: Transport) -> bool {
+    let Ok(HttpResponse { status: 200, body }) = request(
+        transport,
         address,
-        "/health",
-        "GET",
-        "application/json",
-        &[],
-        &[],
-        MAX_HEALTH_BODY,
-        HEALTH_TIMEOUT,
+        HttpRequest {
+            method: Method::Get,
+            path: "/health",
+            content_type: "application/json",
+            payload: &[],
+            extra_headers: &[],
+            max_body: MAX_HEALTH_BODY,
+            timeout: HEALTH_TIMEOUT,
+        },
     ) else {
         return false;
     };

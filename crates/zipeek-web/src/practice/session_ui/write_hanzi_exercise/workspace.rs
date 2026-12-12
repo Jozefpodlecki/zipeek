@@ -1,6 +1,6 @@
+use std::{collections::HashMap, rc::Rc};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use std::{collections::HashMap, rc::Rc};
 
 use yew::prelude::*;
 

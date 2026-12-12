@@ -1,3 +1,4 @@
+use zipeek_local_tls::SPEECH_PORT;
 use crate::audio_codec::wav_to_mp3;
 use crate::audio_codec::wav_to_ogg_opus;
 use crate::live_stt::upgrade;
@@ -44,7 +45,7 @@ pub fn router(speech: Speech) -> Router {
 
 pub fn bind_address() -> Result<SocketAddr, String> {
     let port = var("ZIPEEK_SPEECH_PORT")
-        .unwrap_or_else(|_| "8799".into())
+        .unwrap_or_else(|_| SPEECH_PORT.to_string())
         .parse::<u16>()
         .map_err(|_| "ZIPEEK_SPEECH_PORT must be a valid TCP port".to_owned())?;
     if port == 0 {
@@ -134,7 +135,7 @@ fn error_response(error: SpeechError) -> Response {
         .into_response()
 }
 
-const TRUSTED_BROWSER_ORIGINS: [&str; 11] = [
+const TRUSTED_BROWSER_ORIGINS: [&str; 12] = [
     "http://localhost:1420",
     "http://localhost.:1420",
     "http://127.0.0.1:1420",
@@ -145,6 +146,7 @@ const TRUSTED_BROWSER_ORIGINS: [&str; 11] = [
     "https://localhost:1421",
     "https://127.0.0.1:1421",
     "http://tauri.localhost",
+    "https://tauri.localhost",
     "tauri://localhost",
 ];
 

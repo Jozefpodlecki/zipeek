@@ -1,7 +1,7 @@
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
 
 use super::waveform::{Waveform, use_playback_progress};
 use crate::dictionary::ReadingGlyph;
@@ -31,9 +31,11 @@ pub fn reference_panel(props: &ReferencePanelProps) -> Html {
         None
     };
     let progress = use_playback_progress(playback);
-    let on_seek = playback.map(|handle| Callback::from(move |fraction: f64| {
-        handle.seek(fraction);
-    }));
+    let on_seek = playback.map(|handle| {
+        Callback::from(move |fraction: f64| {
+            handle.seek(fraction);
+        })
+    });
     let render_text = |text: &str, class: &'static str| {
         let characters: Vec<char> = text.chars().collect();
         let highlighted = if active {

@@ -4,8 +4,8 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use zipeek_ui::input::SearchActionControls;
 use zipeek_browser::clipboard::read_text;
+use zipeek_ui::input::SearchActionControls;
 
 #[derive(Properties, PartialEq)]
 pub struct SearchActionsProps {
@@ -23,7 +23,9 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
     let generation = use_mut_ref(|| Rc::new(Cell::new(0_u64))).borrow().clone();
     {
         let generation = generation.clone();
-        use_effect_with(props.value.clone(), move |_| move || generation.set(generation.get().wrapping_add(1)));
+        use_effect_with(props.value.clone(), move |_| {
+            move || generation.set(generation.get().wrapping_add(1))
+        });
     }
     let clear = {
         let change = props.on_change.clone();
@@ -32,7 +34,9 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
         Callback::from(move |_| {
             generation.set(generation.get().wrapping_add(1));
             change.emit(String::new());
-            if let Some(input) = input.cast::<HtmlInputElement>() { let _ = input.focus(); }
+            if let Some(input) = input.cast::<HtmlInputElement>() {
+                let _ = input.focus();
+            }
         })
     };
     let paste = {
@@ -49,11 +53,15 @@ pub fn search_actions(props: &SearchActionsProps) -> Html {
             let notifications = notifications.clone();
             spawn_local(async move {
                 let result = read_text(&clipboard).await;
-                if generation.get() != request { return; }
+                if generation.get() != request {
+                    return;
+                }
                 match result {
                     Ok(text) if !text.trim().is_empty() => {
                         change.emit(text.trim().chars().take(max_length).collect());
-                        if let Some(input) = input.cast::<HtmlInputElement>() { let _ = input.focus(); }
+                        if let Some(input) = input.cast::<HtmlInputElement>() {
+                            let _ = input.focus();
+                        }
                     }
                     Ok(_) => notifications.error("Clipboard contains no text"),
                     Err(_) => notifications.error("Could not read clipboard"),

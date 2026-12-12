@@ -1,12 +1,13 @@
 use super::{
     NativeServices, ServiceError,
-    health::{HEALTH_TIMEOUT, health_ready},
+    health::HEALTH_TIMEOUT,
     managed_child::ContainedChild,
     output::OutputTail,
     ownership,
-    registry::{ManagedChild, ManagedProcess, ServiceKey},
+    registry::{ManagedChild, ManagedProcess, ServiceKey, Transition},
 };
 use crate::downloads::catalog::ModelSlot;
+use zipeek_local_tls::CertificateDirectory;
 use std::collections::HashMap;
 use std::{
     env,
@@ -80,7 +81,7 @@ impl NativeServices {
         )))
     }
 
-    pub fn launch(&self, kind: ServiceKey) -> Result<(), ServiceError> {
+    pub(super) fn launch(&self, kind: ServiceKey, epoch: u64) -> Result<(), ServiceError> {
         if self.0.closing.load(Ordering::Acquire) {
             return Err(ServiceError::StateTransition("Zipeek is closing".into()));
         }
@@ -98,6 +99,10 @@ impl NativeServices {
                 kind.override_variable()
             )));
         }
+        let certificates = CertificateDirectory::services()
+            .map_err(|error| ServiceError::ProcessFailure(format!("Cannot locate service TLS certificates: {error}")))?;
+        certificates.prepare()
+            .map_err(|error| ServiceError::ProcessFailure(format!("Cannot prepare service TLS certificates: {error}")))?;
         let mut command = Command::new(&path);
         let models = self
             .0
@@ -116,18 +121,18 @@ impl NativeServices {
         drop(models);
         match kind {
             ServiceKey::Ai => {
-                command.args(["--bind", "127.0.0.1:1430"]);
+                command.arg("--bind").arg(kind.address().to_string());
             }
             ServiceKey::Image => {
-                command.env("ZIPEEK_IMAGE_BIND", "127.0.0.1:1431");
+                command.env("ZIPEEK_IMAGE_BIND", kind.address().to_string());
             }
             ServiceKey::Speech => {
-                command.env("ZIPEEK_SPEECH_PORT", "8799");
+                command.env("ZIPEEK_SPEECH_PORT", kind.address().port().to_string());
             }
         }
         let mut registry = self.lock()?;
-        if self.0.closing.load(Ordering::Acquire) {
-            return Err(ServiceError::StateTransition("Zipeek is closing".into()));
+        if self.0.closing.load(Ordering::Acquire) || registry.epoch(kind) != epoch || registry.transition(kind) != Some(Transition::Starting) {
+            return Err(ServiceError::StateTransition("Service startup was superseded".into()));
         }
         command.stdin(Stdio::null());
         let output = OutputTail::attach(&mut command).map_err(|error| {
@@ -167,6 +172,9 @@ impl NativeServices {
         loop {
             {
                 let mut registry = self.lock()?;
+                if self.0.closing.load(Ordering::Acquire) || registry.epoch(kind) != epoch {
+                    return Err(ServiceError::StateTransition("Service startup was superseded".into()));
+                }
                 let Some(process) = registry.processes.get_mut(&kind) else {
                     return Err(ServiceError::ProcessFailure(
                         "Managed process disappeared during startup".into(),
@@ -190,19 +198,23 @@ impl NativeServices {
                             ""
                         },
                         path.display(),
-                        kind.address()
+                        kind.endpoint()
                     ))));
                 }
             }
-            if health_ready(kind) {
+            if self.health_ready(kind) {
+                let registry = self.lock()?;
+                if self.0.closing.load(Ordering::Acquire) || registry.epoch(kind) != epoch {
+                    return Err(ServiceError::StateTransition("Service startup was superseded".into()));
+                }
                 return Ok(());
             }
             if start.elapsed() >= kind.startup_timeout() {
-                self.terminate(kind)?;
+                self.terminate(kind, epoch)?;
                 return Err(ServiceError::StartupTimeout(output.describe_exit(format!(
-                    "{} did not become healthy at http://{}/health within {} seconds\nExecutable: {}",
+                    "{} did not become healthy at https://localhost:{}/health within {} seconds\nExecutable: {}",
                     kind.binary(),
-                    kind.address(),
+                    kind.address().port(),
                     kind.startup_timeout().as_secs(),
                     path.display()
                 ))));
@@ -211,8 +223,11 @@ impl NativeServices {
         }
     }
 
-    pub fn terminate(&self, kind: ServiceKey) -> Result<(), ServiceError> {
+    pub(super) fn terminate(&self, kind: ServiceKey, epoch: u64) -> Result<(), ServiceError> {
         let mut registry = self.lock()?;
+        if registry.epoch(kind) != epoch {
+            return Err(ServiceError::StateTransition("Service termination was superseded".into()));
+        }
         if let Some(process) = registry.processes.get_mut(&kind) {
             if process
                 .child
@@ -266,6 +281,7 @@ impl NativeServices {
     pub fn shutdown(&self) -> Result<(), ServiceError> {
         self.begin_shutdown();
         let mut registry = self.lock()?;
+        registry.cancel_transitions();
         let mut failures = Vec::new();
         for process in registry.processes.values_mut() {
             match process.child.try_wait() {
@@ -290,8 +306,6 @@ impl NativeServices {
             }
             !finished
         });
-        registry.launching.clear();
-        registry.stopping.clear();
         if failures.is_empty() {
             Ok(())
         } else {
