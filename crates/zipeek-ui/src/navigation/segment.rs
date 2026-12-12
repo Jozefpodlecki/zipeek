@@ -1,6 +1,6 @@
-use yew::prelude::*;
 use crate::attributes::DataAttributes;
 use crate::button::Button;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SegmentProps {

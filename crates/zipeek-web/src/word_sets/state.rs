@@ -79,7 +79,9 @@ impl Reducible for WordSetsState {
             }
             WordSetsAction::Busy(busy) => {
                 next.busy = busy;
-                if busy { next.feedback = None; }
+                if busy {
+                    next.feedback = None;
+                }
             }
             WordSetsAction::Feedback(feedback) => {
                 next.feedback = Some(feedback);

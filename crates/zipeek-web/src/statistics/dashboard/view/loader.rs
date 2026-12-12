@@ -1,11 +1,11 @@
 use super::super::source::RecordedStatisticsSource;
-use zipeek_application::statistics::{HistoryDayRow, SectionPayload};
 use super::request_queue::LatestRequestQueue;
 use super::state::{DashboardState, DashboardTab};
 use crate::platform::service_hooks::use_database_service;
 use crate::simulator::TaskPhase;
 use std::{cell::Cell, rc::Rc};
 use yew::prelude::*;
+use zipeek_application::statistics::{HistoryDayRow, SectionPayload};
 use zipeek_db::learning::queries::{HistoryFilter, HistoryWeek};
 
 #[derive(Clone, PartialEq)]

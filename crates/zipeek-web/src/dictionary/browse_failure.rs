@@ -1,7 +1,7 @@
-use zipeek_services::dictionary::DbError;
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery};
 use zipeek_db::dictionary::DictionarySchemaError;
 use zipeek_db::wasm::DbError as BrowserDbError;
+use zipeek_services::dictionary::DbError;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BrowseFailure {

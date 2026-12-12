@@ -1,11 +1,15 @@
 #![allow(unused)]
 #![allow(unused_imports)]
-pub mod live_protocol;
 pub mod acoustic_protocol;
 pub mod cache_protocol;
+pub mod live_protocol;
 
-use acoustic_protocol::{AcousticMeasurements, ANALYSIS_PATH, ANALYSIS_CONTENT_TYPE, MAX_ANALYSIS_BYTES};
-use cache_protocol::{CacheAction, CacheStatus, CACHE_PATH, CACHE_CONTENT_TYPE, MAX_CACHE_STATUS_BYTES};
+use acoustic_protocol::{
+    ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH, AcousticMeasurements, MAX_ANALYSIS_BYTES,
+};
+use cache_protocol::{
+    CACHE_CONTENT_TYPE, CACHE_PATH, CacheAction, CacheStatus, MAX_CACHE_STATUS_BYTES,
+};
 
 use std::error::Error as StdError;
 use std::io::Error as IoError;
@@ -152,17 +156,34 @@ impl SpeechClient {
 
     pub fn analyze(&self, wav: &[u8]) -> Result<AcousticMeasurements, SpeechClientError> {
         if wav.len() > MAX_AUDIO_BYTES || validate_pcm16_wav(wav, Some(16_000)).is_err() {
-            return Err(SpeechClientError::InvalidInput("audio must be mono 16 kHz PCM16 WAV, at most 30 seconds"));
+            return Err(SpeechClientError::InvalidInput(
+                "audio must be mono 16 kHz PCM16 WAV, at most 30 seconds",
+            ));
         }
-        let body = self.request("POST", ANALYSIS_PATH, Some("audio/wav"), wav,
-            MAX_ANALYSIS_BYTES, ANALYSIS_CONTENT_TYPE)?;
+        let body = self.request(
+            "POST",
+            ANALYSIS_PATH,
+            Some("audio/wav"),
+            wav,
+            MAX_ANALYSIS_BYTES,
+            ANALYSIS_CONTENT_TYPE,
+        )?;
         AcousticMeasurements::decode(&body)
             .ok_or(SpeechClientError::Protocol("invalid acoustic measurements"))
     }
 
-    pub fn maintain_tts_cache(&self, action: CacheAction) -> Result<CacheStatus, SpeechClientError> {
-        let body = self.request("POST", CACHE_PATH, Some(CACHE_CONTENT_TYPE), action.bytes(),
-            MAX_CACHE_STATUS_BYTES, CACHE_CONTENT_TYPE)?;
+    pub fn maintain_tts_cache(
+        &self,
+        action: CacheAction,
+    ) -> Result<CacheStatus, SpeechClientError> {
+        let body = self.request(
+            "POST",
+            CACHE_PATH,
+            Some(CACHE_CONTENT_TYPE),
+            action.bytes(),
+            MAX_CACHE_STATUS_BYTES,
+            CACHE_CONTENT_TYPE,
+        )?;
         CacheStatus::decode(&body).ok_or(SpeechClientError::Protocol("invalid TTS cache status"))
     }
 
@@ -226,11 +247,23 @@ impl SpeechCapabilities {
 fn parse_capabilities(body: &str) -> Result<SpeechCapabilities, SpeechClientError> {
     let mut fields = BTreeMap::new();
     for line in body.lines() {
-        let (key, value) = line.split_once('=')
+        let (key, value) = line
+            .split_once('=')
             .ok_or(SpeechClientError::Protocol("malformed capability line"))?;
-        if !matches!(key, "provider" | "language" | "synthesis" | "recognition" | "acoustic_analysis"
-            | "neural_tts_loaded" | "neural_stt_loaded" | "neural_tts_status" | "neural_stt_status"
-            | "neural_tts_failure" | "neural_stt_failure") {
+        if !matches!(
+            key,
+            "provider"
+                | "language"
+                | "synthesis"
+                | "recognition"
+                | "acoustic_analysis"
+                | "neural_tts_loaded"
+                | "neural_stt_loaded"
+                | "neural_tts_status"
+                | "neural_stt_status"
+                | "neural_tts_failure"
+                | "neural_stt_failure"
+        ) {
             return Err(SpeechClientError::Protocol("unknown capability field"));
         }
         if fields.insert(key, value).is_some() {
@@ -238,7 +271,9 @@ fn parse_capabilities(body: &str) -> Result<SpeechCapabilities, SpeechClientErro
         }
     }
     if fields.get("provider") != Some(&"local") || fields.get("language") != Some(&"zh-CN") {
-        return Err(SpeechClientError::Protocol("unexpected speech provider or language"));
+        return Err(SpeechClientError::Protocol(
+            "unexpected speech provider or language",
+        ));
     }
     let boolean = |key| match fields.get(key).copied() {
         Some("true") => Ok(true),
@@ -471,6 +506,8 @@ fn validate_pcm16_wav(wav: &[u8], required_rate: Option<u32>) -> Result<(), Spee
 
 #[cfg(test)]
 mod tests {
+    use std::{net::TcpListener, thread};
+
     use super::*;
     use std::str::from_utf8;
 
@@ -508,7 +545,6 @@ mod tests {
 
     #[test]
     fn talks_to_a_loopback_http_service() {
-        use std::{net::TcpListener, thread};
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let port = listener.local_addr().unwrap().port();
         let server = thread::spawn(move || {

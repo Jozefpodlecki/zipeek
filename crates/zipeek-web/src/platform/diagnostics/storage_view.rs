@@ -24,14 +24,17 @@ pub fn storage_path(props: &StoragePathProps) -> Html {
 }
 
 pub fn format_size(bytes: Option<u64>) -> String {
-    bytes.map(|bytes| format!("{bytes} bytes ({:.2} MiB)", bytes as f64 / 1_048_576.0))
+    bytes
+        .map(|bytes| format!("{bytes} bytes ({:.2} MiB)", bytes as f64 / 1_048_576.0))
         .unwrap_or_else(|| "Not available".into())
 }
 
 pub fn format_modified(seconds: u64) -> String {
     let date = js_sys::Date::new(&JsValue::from_f64(seconds as f64 * 1000.0));
     if date.get_time().is_finite() {
-        date.to_iso_string().as_string().unwrap_or_else(|| "Not available".into())
+        date.to_iso_string()
+            .as_string()
+            .unwrap_or_else(|| "Not available".into())
     } else {
         "Not available".into()
     }

@@ -1,9 +1,9 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::layout::DisclosurePanel;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::{reload_at, reset};
 use crate::platform::storage::AppStorageError;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::typography::Typography;
 
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

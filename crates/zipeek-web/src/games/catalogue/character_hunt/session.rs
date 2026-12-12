@@ -1,15 +1,12 @@
-use zipeek_ui::typography::Typography;
 use chrono::Utc;
 use gloo::timers::callback::Timeout;
+use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::{Candidate, Difficulty, HuntAction, HuntPhase};
 
 use super::{
-    board::HuntBoard,
-    context::HuntSessionContext,
-    controls::HuntControls,
-    progress::HuntProgress,
+    board::HuntBoard, context::HuntSessionContext, controls::HuntControls, progress::HuntProgress,
     state::HuntState,
 };
 

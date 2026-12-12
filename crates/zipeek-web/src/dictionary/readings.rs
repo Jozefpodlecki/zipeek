@@ -142,7 +142,6 @@ pub fn resolve_segment_readings(
         .collect()
 }
 
-/// Resolve complete display Pinyin; an unknown or ambiguous Hanzi suppresses the hint.
 pub fn complete_pinyin(text: &str, candidates: &TextReadingCandidates) -> Option<String> {
     let mut result = Vec::new();
     for glyph in resolve(text, candidates) {

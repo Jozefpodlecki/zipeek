@@ -1,5 +1,5 @@
-use zipeek_ui::typography::Typography;
 use crate::app::use_query_params;
+use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

@@ -1,5 +1,3 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::games::recording::use_game_recording;
 use crate::speech::use_speech_service;
 use std::rc::Rc;
@@ -8,6 +6,8 @@ use zipeek_exercises::mini_games::{
     Direction, NAVIGATION_ROUTE, NavigatorAction, NavigatorState, navigator_rounds,
 };
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use super::{
     navigator::NavigatorRound,

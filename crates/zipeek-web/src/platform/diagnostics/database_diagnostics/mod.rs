@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use crate::shared::ui::InlineError;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_is_desktop;
+use crate::shared::ui::InlineError;
 use wasm_bindgen_futures::spawn_local;
+use zipeek_ui::typography::Typography;
 
 #[cfg(debug_assertions)]
 mod fts;
@@ -149,7 +149,9 @@ pub fn database_diagnostics() -> Html {
     let fts_diagnostics = match &status {
         DatabaseStatus::Ready(info) if cap_is_desktop => match &info.native_fts {
             Some(extension) => html! { <fts::FtsDiagnostics extension={extension.clone()} /> },
-            None => html! { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={"Native FTS metadata missing from database initialization".to_owned()} /> },
+            None => {
+                html! { <InlineError message="Search diagnostics unavailable" code="FTS_DIAGNOSTICS" details={"Native FTS metadata missing from database initialization".to_owned()} /> }
+            }
         },
         _ => Html::default(),
     };

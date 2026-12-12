@@ -1,7 +1,7 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::TabButton;
 use crate::practice::components::descriptor::{EXERCISES, ExerciseCategory};
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::TabButton;
 mod exercise_selector;
 use self::exercise_selector::ExerciseSelector;
 pub(super) use self::exercise_selector::eligible_exercise_ids;
@@ -50,7 +50,7 @@ pub fn builder(props: &PracticeBuilderProps) -> Html {
                         </div>
                     })}
                     if cfg!(debug_assertions) && props.draft.has_exercise("test-exercise") {
-                        <TabButton selected={(props.active_tab == "test-exercise")} class={CONFIG_NAV_ITEM_CLASS} on_select={props.on_tab.reform(|_: MouseEvent| "test-exercise")} data={DataAttributes::default().with("data-practice-config-tab", "test-exercise")}><Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />{"Test Exercise"}</TabButton>
+                        <TabButton selected={props.active_tab == "test-exercise"} class={CONFIG_NAV_ITEM_CLASS} on_select={props.on_tab.reform(|_: MouseEvent| "test-exercise")} data={DataAttributes::default().with("data-practice-config-tab", "test-exercise")}><Icon data={IconData::LUCIDE_SETTINGS} width="16px" height="16px" />{"Test Exercise"}</TabButton>
                     }
                 </div>
             </nav>

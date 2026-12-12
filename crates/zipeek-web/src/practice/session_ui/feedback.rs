@@ -1,7 +1,7 @@
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum AnswerState {
@@ -212,9 +212,6 @@ pub fn continue_exercise(props: &ContinueExerciseProps) -> Html {
     }
 }
 
-/// A single reviewed exercise lifecycle boundary: verdict, explanation, and the
-/// primary Continue action remain together. Evaluation belongs to each exercise;
-/// this component does not infer correctness or attempt evidence.
 #[derive(Properties, PartialEq)]
 pub struct ExerciseReviewProps {
     pub verdict: FeedbackVerdict,

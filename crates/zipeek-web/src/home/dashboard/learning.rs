@@ -1,16 +1,16 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::display::MetricCard;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use super::controller::{HomeLearningState, use_home_learning};
 use crate::app::{Route, use_required_navigator};
-use zipeek_application::statistics::LearningSummary;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::MIN_PRACTICE_WORDS;
 use std::collections::HashMap;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_application::statistics::LearningSummary;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::display::MetricCard;
+use zipeek_ui::typography::Typography;
 
 const CARD: &str = "rounded-xl border border-line bg-surface p-4 sm:p-5";
 const ACTION: &str = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-action px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";

@@ -142,17 +142,18 @@ async fn generate_plan<P: NarrativePlan>(
     trace: &mut GenerationTrace,
 ) -> Result<GeneratedInstance, String> {
     let messages = plan.messages(grammar);
-    log::debug!("Practice request schema={} output_budget=4096 prompt_bytes={}", P::schema_name(), messages.iter().filter_map(|message| message["content"].as_str()).map(str::len).sum::<usize>());
+    log::debug!(
+        "Practice request schema={} output_budget=4096 prompt_bytes={}",
+        P::schema_name(),
+        messages
+            .iter()
+            .filter_map(|message| message["content"].as_str())
+            .map(str::len)
+            .sum::<usize>()
+    );
     trace.requesting();
     let raw = ai
-        .complete_exercise_json(
-            url,
-            model,
-            messages,
-            P::schema_name(),
-            P::schema(),
-            4096,
-        )
+        .complete_exercise_json(url, model, messages, P::schema_name(), P::schema(), 4096)
         .await
         .map_err(|error| {
             trace.request_failed(error.class);

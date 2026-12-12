@@ -1,7 +1,3 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::NumberField;
-use zipeek_ui::button::Button;
 use super::{BUTTON, FIELD, errors::DiagnosticIssue, field_change, history::JobList};
 use crate::platform::service_hooks::use_refinement_service;
 use std::rc::Rc;
@@ -9,6 +5,10 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{HistoryView, RefinementStatus};
+use zipeek_ui::button::Button;
+use zipeek_ui::input::NumberField;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties)]
 pub struct Props {
@@ -55,11 +55,19 @@ pub fn queue_panel(props: &Props) -> Html {
                 return;
             }
             let Ok(id) = entry_id.trim().parse::<u32>() else {
-                on_error.emit(DiagnosticIssue::new("REFINEMENT_ENQUEUE", "Invalid entry ID", "Enter a positive lexical entry ID".into()));
+                on_error.emit(DiagnosticIssue::new(
+                    "REFINEMENT_ENQUEUE",
+                    "Invalid entry ID",
+                    "Enter a positive lexical entry ID".into(),
+                ));
                 return;
             };
             if id == 0 {
-                on_error.emit(DiagnosticIssue::new("REFINEMENT_ENQUEUE", "Invalid entry ID", "Enter a positive lexical entry ID".into()));
+                on_error.emit(DiagnosticIssue::new(
+                    "REFINEMENT_ENQUEUE",
+                    "Invalid entry ID",
+                    "Enter a positive lexical entry ID".into(),
+                ));
                 return;
             }
             let service = service.clone();
@@ -75,7 +83,11 @@ pub fn queue_panel(props: &Props) -> Html {
                         message.set(Some(format!("Prioritised {}", result.target)));
                         revision.set(revision.wrapping_add(1));
                     }
-                    Err(error) => on_error.emit(DiagnosticIssue::new("REFINEMENT_ENQUEUE", "Could not prioritise entry", error.to_string())),
+                    Err(error) => on_error.emit(DiagnosticIssue::new(
+                        "REFINEMENT_ENQUEUE",
+                        "Could not prioritise entry",
+                        error.to_string(),
+                    )),
                 }
                 busy.set(false);
             });

@@ -1,3 +1,4 @@
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::button::{Button, ButtonVariant};
@@ -8,7 +9,6 @@ use zipeek_ui::layout::{ActionToolbar, GridStyle, Panel, PanelStyle, ResponsiveG
 use zipeek_ui::navigation::{Segment, TabButton};
 use zipeek_ui::progress::{StrokeProgress, StrokeSegment, StrokeState};
 use zipeek_ui::typography::Typography;
-use web_sys::HtmlInputElement;
 
 #[function_component(FoundationExamples)]
 pub fn foundation_examples() -> Html {

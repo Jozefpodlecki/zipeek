@@ -10,11 +10,10 @@ mod providers;
 mod queue;
 mod tabs;
 
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::platform::{ai::use_ai_runtime, service_hooks::use_refinement_service};
 use crate::shared::notifications::use_notification_service;
 use controller::{PendingCommand, WorkerCommand, use_worker_controller};
+use errors::{ActionIssues, DiagnosticIssue};
 use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -23,7 +22,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{HistoryView, RefinementStatus, WorkerConfig, WorkerPhase};
 use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
-use errors::{ActionIssues, DiagnosticIssue};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 const BUTTON: &str = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent";
 const FIELD: &str = "min-h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent";
@@ -130,13 +130,16 @@ pub fn refinement_diagnostics() -> Html {
         Callback::from(move |_: MouseEvent| {
             let Ok(context_tokens) = tokens.parse::<u32>() else {
                 report_error.emit(DiagnosticIssue::new(
-                    "REFINEMENT_ACTION", "Invalid context window", "Enter a valid context window".into(),
+                    "REFINEMENT_ACTION",
+                    "Invalid context window",
+                    "Enter a valid context window".into(),
                 ));
                 return;
             };
             if !(4096..=131072).contains(&context_tokens) {
                 report_error.emit(DiagnosticIssue::new(
-                    "REFINEMENT_ACTION", "Invalid context window",
+                    "REFINEMENT_ACTION",
+                    "Invalid context window",
                     "Context window must be between 4096 and 131072 tokens".into(),
                 ));
                 return;
@@ -242,12 +245,34 @@ pub fn refinement_diagnostics() -> Html {
     });
     let mut issues = Vec::new();
     for (code, title, detail) in [
-        ("REFINEMENT_WORKER", "Refinement worker failed", displayed_worker.and_then(|value| value.error.as_ref())),
+        (
+            "REFINEMENT_WORKER",
+            "Refinement worker failed",
+            displayed_worker.and_then(|value| value.error.as_ref()),
+        ),
         ("REFINEMENT_STATUS", "Worker status unavailable", poll_error),
-        ("REFINEMENT_COMMAND", "Worker command failed", controller.view.command_error.as_ref()),
-        ("REFINEMENT_QUEUE", "Queue status unavailable", (*queue_poll_error).as_ref().or_else(|| status.and_then(|value| value.queue_error.as_ref()))),
-        ("REFINEMENT_SOURCES", "Provider status unavailable", (*source_error).as_ref()),
-        ("REFINEMENT_KAIKKI", "Kaikki index unavailable", kaikki_error),
+        (
+            "REFINEMENT_COMMAND",
+            "Worker command failed",
+            controller.view.command_error.as_ref(),
+        ),
+        (
+            "REFINEMENT_QUEUE",
+            "Queue status unavailable",
+            (*queue_poll_error)
+                .as_ref()
+                .or_else(|| status.and_then(|value| value.queue_error.as_ref())),
+        ),
+        (
+            "REFINEMENT_SOURCES",
+            "Provider status unavailable",
+            (*source_error).as_ref(),
+        ),
+        (
+            "REFINEMENT_KAIKKI",
+            "Kaikki index unavailable",
+            kaikki_error,
+        ),
     ] {
         if let Some(detail) = detail {
             issues.push(DiagnosticIssue::new(code, title, detail.clone()));

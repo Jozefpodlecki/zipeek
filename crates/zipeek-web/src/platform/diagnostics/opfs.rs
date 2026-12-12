@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::display::{DataTable, TableStyle};
-use zipeek_ui::button::IconButton;
 use crate::platform::storage::use_opfs_store;
-use wasm_bindgen_futures::spawn_local;
 use crate::shared::request_lifecycle::use_request_scope;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::typography::Typography;
 
 use crate::platform::storage::personal_data::{OpfsEntry, OpfsEntryKind};
 

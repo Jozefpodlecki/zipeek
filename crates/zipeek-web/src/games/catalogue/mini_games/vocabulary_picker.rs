@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::layout::DisclosurePanel;
 use crate::word_sets::UserWordSet;
 use yew::prelude::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularyPickerProps {

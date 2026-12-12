@@ -1,9 +1,9 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::SelectField;
-use zipeek_ui::button::IconButton;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::input::SelectField;
 
 use crate::platform::diagnostics::TablePageSize;
 

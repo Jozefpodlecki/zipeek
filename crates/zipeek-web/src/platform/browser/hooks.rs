@@ -25,5 +25,6 @@ pub fn use_browser_navigator() -> Navigator {
 
 #[hook]
 pub fn use_static_assets() -> StaticAssetClient {
-    use_context::<StaticAssetClient>().expect("Application static asset client provider is required")
+    use_context::<StaticAssetClient>()
+        .expect("Application static asset client provider is required")
 }

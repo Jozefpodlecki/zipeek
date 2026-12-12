@@ -1,9 +1,9 @@
 use zipeek_ui::typography::Typography;
 mod progress;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use zipeek_core::sentence_tiles::is_complete;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use crate::app::ThemedBackground;
 use crate::platform::ai_stream_progress::AiStreamProgress;

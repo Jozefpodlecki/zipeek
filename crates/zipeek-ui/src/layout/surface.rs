@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use super::{GridStyle, PanelStyle};
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct PanelProps {

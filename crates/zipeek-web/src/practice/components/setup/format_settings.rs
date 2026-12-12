@@ -1,4 +1,3 @@
-use zipeek_ui::typography::Typography;
 use super::exercise_settings::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigMultiSelect, ConfigNumberPicker,
     ConfigOptionGroup, ConfigPanel, MultiSelectChoice,
@@ -6,6 +5,7 @@ use super::exercise_settings::widgets::{
 use yew::prelude::*;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft};
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeFormatSettingsProps {

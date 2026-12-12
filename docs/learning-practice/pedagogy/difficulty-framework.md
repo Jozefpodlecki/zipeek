@@ -1,5 +1,9 @@
 # Zipeek Difficulty Framework (ZDF)
 
+## Canonical identity and metric invariants
+
+Difficulty identities belong to canonical linguistic catalogues rather than learners. Hanzi use the exact Unicode character, so simplified and traditional forms remain distinct; grammar pattern zero is a valid identity. Authored component assessments are separate from aggregate scores derived from the accompanying versioned methodology, never model output. Represent aggregate scores as integer hundredths and leave them absent when any weighted component is unknown. Frequency rank one is most frequent, with ties using their best shared rank; rank and eligible population come from the same pinned corpus and catalogue. Stroke bands use the exact canonical written form. Methodology files and the optional identity-linked sidecar contain no learner data.
+
 **Status:** Version 1 provisional methodology, canonical machine-readable definitions, Rust validation/scoring, Protobuf interchange, DuckDB projections and compiler enrichment infrastructure are present at source level. This checkpoint does not establish real canonical assessment coverage; runtime metric selection, calibration, build and E2E acceptance remain outstanding. Scores are estimated learning burden for an adult beginner learning standard Mandarin as an additional language without assumed Chinese script knowledge; not universal difficulty, an HSK mapping, or an individual's proficiency.
 
 ## Separate three axes

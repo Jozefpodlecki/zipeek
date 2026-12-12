@@ -1,5 +1,13 @@
 # Shared Practice exercise foundation
 
+## Session and stimulus invariants
+
+Session mutation holds the repository lock for the entire read, merge and persistence operation. Submission retains that lock through acknowledgement and any session removal. Persisted observations and evidence cursors take precedence over stale presentation snapshots; commit captured evidence before acknowledging it. Interrupted generation requires the separate generation lock and durable-prefix reconciliation before resumption. Prepare the future exercise window and scheduler before committing an answer or completion, so scheduling failures cannot leave half-applied progress or a completed step in the current slot.
+
+Optional scene metadata is validated separately from the linguistic sentence pair. Missing or malformed optional metadata cannot invalidate otherwise valid language content. Contextual inference is opt-in and requires independent resources alongside foreground language and speech work. Discover illustrations are mnemonic scenes, distinct from assessed recognition assets. Audio-only choices distinguish readings, preserving tone differences; different spellings of homophones are insufficient distractors. Audio-only prompts require the target clip; audio options and Matching require all relevant clips.
+
+The host owns optional media and passes only ready assets to exercise renderers. Art arrival does not change a durable session revision or score. Freeze the initial keyed exercise layout; late artwork may fill its backdrop without moving answer controls. A provider request may outlive its original step, so track it independently and admit no replacement until it returns. Invalidate stale work against the authoritative exercise window as well as the reducer snapshot. Review surfaces reserve consistent geometry while the actual evaluator owns correctness, cancellation and continuation.
+
 ## Purpose and scope
 
 All active Practice exercise types share a coherent Rust/Yew presentation and lifecycle foundation. The foundation supplies consistent accessibility, instructions, session status, feedback and navigation, while domain-specific components retain their own gameplay logic, input method and evaluation. This is an approved architectural target, not a claim that a shared implementation already exists.

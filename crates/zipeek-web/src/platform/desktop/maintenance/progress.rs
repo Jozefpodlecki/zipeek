@@ -1,8 +1,8 @@
-use zipeek_ui::progress::LinearProgress;
 use super::bytes;
 use gloo::timers::callback::Interval;
 use js_sys::Date;
 use yew::prelude::*;
+use zipeek_ui::progress::LinearProgress;
 
 #[derive(Properties, PartialEq)]
 pub struct TransferProgressProps {

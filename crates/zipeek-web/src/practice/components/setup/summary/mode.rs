@@ -1,10 +1,10 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, Clone, PartialEq)]
 pub struct ModeProps {

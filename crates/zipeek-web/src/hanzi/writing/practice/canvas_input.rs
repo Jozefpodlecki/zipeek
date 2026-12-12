@@ -1,9 +1,5 @@
-use zipeek_hanzi_writing::practice::WritingAction;
 use super::super::canvas::paint;
-use super::{
-    super::canvas::normalized_pointer,
-    controller::WritingState,
-};
+use super::{super::canvas::normalized_pointer, controller::WritingState};
 use crate::appearance::{Preset, Theme};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -11,6 +7,7 @@ use web_sys::window as browser_window;
 use web_sys::{HtmlCanvasElement, PointerEvent};
 use yew::prelude::*;
 use zipeek_hanzi_writing::InkCapture;
+use zipeek_hanzi_writing::practice::WritingAction;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct CanvasGeometry {

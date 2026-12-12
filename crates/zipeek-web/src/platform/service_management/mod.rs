@@ -8,8 +8,8 @@ use zipeek_services::monitoring as probe;
 mod state;
 
 use monitor::use_service_handle;
-pub use zipeek_services::monitoring::with_timeout;
 use yew::prelude::*;
+pub use zipeek_services::monitoring::with_timeout;
 use zipeek_services::process::{ServiceFailure, ServiceStatus};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,7 +31,6 @@ impl ServiceAvailability {
             Self::Failed(_) => "Check failed",
         }
     }
-
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,7 +63,8 @@ impl ServiceHandle {
             && !self.busy
             && self.status.as_ref().is_some_and(|status| {
                 matches!(status.phase.as_str(), "stopped" | "failed")
-                    && !status.owned && !status.healthy
+                    && !status.owned
+                    && !status.healthy
             })
     }
 
@@ -72,7 +72,11 @@ impl ServiceHandle {
         self.managed
             && !self.busy
             && self.status.as_ref().is_some_and(|status| {
-                status.owned && matches!(status.phase.as_str(), "running" | "reconnected" | "unreachable")
+                status.owned
+                    && matches!(
+                        status.phase.as_str(),
+                        "running" | "reconnected" | "unreachable"
+                    )
             })
     }
 }

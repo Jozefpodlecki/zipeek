@@ -66,11 +66,15 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
         let capacity = props.answer_slots;
         let disabled = props.disabled;
         Callback::from(move |drop: SortDrop| {
-            if disabled { return; }
+            if disabled {
+                return;
+            }
             match drop.zone {
                 SortZone::Pool if selected.contains(&drop.item) => remove.emit(drop.item),
-                SortZone::Ordered if selected.contains(&drop.item)
-                    || capacity.is_none_or(|limit| selected.len() < limit) => {
+                SortZone::Ordered
+                    if selected.contains(&drop.item)
+                        || capacity.is_none_or(|limit| selected.len() < limit) =>
+                {
                     match drop.before {
                         Some(target) => reorder.emit((drop.item, target)),
                         None => add_end.emit(drop.item),
@@ -80,7 +84,12 @@ pub fn sentence_word_bank(props: &SentenceWordBankProps) -> Html {
             }
         })
     };
-    let sort = use_pointer_sort(!props.disabled, props.words.clone(), props.selected.clone(), on_drop);
+    let sort = use_pointer_sort(
+        !props.disabled,
+        props.words.clone(),
+        props.selected.clone(),
+        on_drop,
+    );
     html! {
         <div
             data-component="sentence-word-bank"

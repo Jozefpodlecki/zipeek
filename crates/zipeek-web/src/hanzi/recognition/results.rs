@@ -1,9 +1,9 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::layout::DisclosurePanel;
-use zipeek_ui::button::IconButton;
 use js_sys::encode_uri_component;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::typography::Typography;
 
 use crate::speech::ListenButton;
 use crate::word_sets::use_word_sets;

@@ -1,6 +1,6 @@
+use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SetupChoiceProps {

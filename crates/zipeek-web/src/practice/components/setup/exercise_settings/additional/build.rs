@@ -26,9 +26,8 @@ pub fn build_settings(props: &BuildSettingsProps) -> Html {
     let on_meaning = action.reform(move |show_meaning| {
         ExerciseOptionEdit::SetBuildHanzi(BuildHanziEdit::Meaning(show_meaning))
     });
-    let on_audio = action.reform(move |audio| {
-        ExerciseOptionEdit::SetBuildHanzi(BuildHanziEdit::Audio(audio))
-    });
+    let on_audio =
+        action.reform(move |audio| ExerciseOptionEdit::SetBuildHanzi(BuildHanziEdit::Audio(audio)));
     html! { <ConfigPanel>
         <ConfigSection label="Assembly mode"><ConfigOptionGroup layout={ConfigLayout::Cards}>
             {for [(AssemblyMode::Guided,"guided","Guided","One missing component"),(AssemblyMode::Complete,"complete","Complete","Build every component"),(AssemblyMode::Mixed,"mixed","Mixed","Alternate both modes")].into_iter().map(|(mode,id,label,description)| {

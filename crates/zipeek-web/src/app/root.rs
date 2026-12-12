@@ -7,30 +7,31 @@ use crate::home::LandingPage;
 use crate::platform::ai::AiRuntime;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::{use_database_status, use_dictionary};
-use zipeek_browser::time::PerformanceClock;
 use crate::platform::storage::use_local_storage;
-use crate::platform::storage::{AppStorageSession, finish_reset_onboarding, personal_data::OpfsStore};
-use zipeek_browser::storage::StorageGeneration;
+use crate::platform::storage::{
+    AppStorageSession, finish_reset_onboarding, personal_data::OpfsStore,
+};
 use crate::practice::{
     PlannedSessionProvider, PracticeProfilesStore, PracticeSessionStore, QuizSessionProvider,
 };
 use crate::settings::PreferencesService;
-use zipeek_application::preferences::KEY as PREFERENCES_KEY;
-use zipeek_application::notifications::AppNotifications;
 use crate::shared::notifications::NotificationProvider;
 use crate::speech::SpeechService;
 use web_sys::{Document, Navigator, Storage, Window};
 use yew::*;
 use yew_router::{HashRouter, Switch, prelude::use_route};
+use zipeek_application::notifications::AppNotifications;
+use zipeek_application::preferences::KEY as PREFERENCES_KEY;
 use zipeek_browser::document::BrowserDocument;
 use zipeek_browser::static_assets::StaticAssetClient;
+use zipeek_browser::storage::StorageGeneration;
+use zipeek_browser::time::PerformanceClock;
 use zipeek_services::{AppServices, RuntimeKind};
 
 use crate::app::environment::{AppEnvironment, OperationalCapabilities};
 use crate::app::routing::{Route, switch};
 use crate::app::shell::app_shell::AppShell;
 use crate::appearance::ThemeProvider;
-use zipeek_browser::events::BrowserErrorMonitor;
 use crate::platform::browser::learning_events::LearningEvents;
 use crate::platform::browser::storage_events::BrowserStorageEvents;
 use crate::platform::database::boundary::DatabaseBoundary;
@@ -40,6 +41,7 @@ use crate::platform::desktop::maintenance::MaintenanceProvider;
 use crate::platform::desktop::window::WindowChromeProvider;
 use crate::simulator::SimulatorTaskProvider;
 use crate::statistics::{LearningTargetProvider, PedagogyAnalysisProvider};
+use zipeek_browser::events::BrowserErrorMonitor;
 
 #[function_component(App)]
 pub fn app(props: &AppEnvironment) -> Html {

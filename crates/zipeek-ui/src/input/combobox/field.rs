@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use crate::attributes::DataAttributes;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ComboboxProps {
@@ -59,4 +59,3 @@ pub fn combobox(props: &ComboboxProps) -> Html {
             onkeyup={props.on_keyup.clone()} onclick={props.on_click.clone()} onfocus={props.on_focus.clone()} onblur={props.on_blur.clone()} />
     })
 }
-

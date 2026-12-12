@@ -1,5 +1,9 @@
 # Courses world and material acquisition
 
+## Illumination projection invariants
+
+Missing portions of an aggregate projection cannot mark a location complete. For features linked to multiple sets, illumination uses membership-weighted totals, counting each linked set's contribution; a shared set illuminates every linked location. The single luminance mask retains a visible unlearned baseline and adds feature silhouettes linearly. Copy geometry from bundled DOM paths rather than authoring or persisting an independent geometry representation.
+
 Courses is a discovery and acquisition workspace at `/#/courses`, or `/zipeek/#/courses` on hosted deployment. The existing sidebar entry, graduation-cap icon, position, shell, header and window chrome retain their owners. There is no World destination, intermediate landing page, track tab, course lesson route, redirect or compatibility alias. Superseded Courses URLs receive ordinary not-found handling. Practice remains a separate application destination. The acquired vocabulary panel offers an icon-only Practice action opening the existing setup with that set and local Hanzi/meaning Matching preselected. Practice also exposes acquired vocabulary alongside Dictionary and personal Word Sets. Launch revalidates ownership, canonical vocabulary membership and dictionary eligibility, then snapshots the eligible IDs without creating mutable Word Sets. The current bounded snapshot supports up to 1,000 entries; this checkpoint limits acquired vocabulary to local Matching and Multiple Choice. The selected panel displays learned/total counts from the material projection; the map itself retains illumination without labels or counters.
 
 ## Checkpoint boundary

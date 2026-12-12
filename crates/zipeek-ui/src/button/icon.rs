@@ -1,7 +1,7 @@
+use super::{Button, ButtonVariant};
+use crate::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use crate::attributes::DataAttributes;
-use super::{Button, ButtonVariant};
 
 #[derive(Properties, PartialEq)]
 pub struct IconButtonProps {

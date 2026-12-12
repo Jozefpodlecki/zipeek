@@ -1,10 +1,10 @@
-use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
     PanelMarker, RadioMarker, SwitchMarker,
 };
-use zipeek_application::practice::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseOptionEdit;
+use zipeek_application::practice::{StrokeAssistance, WriteHanziOptions, WritingGuidance};
 use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
 
 #[derive(Properties, PartialEq)]
@@ -31,9 +31,7 @@ pub fn writing_settings(props: &WritingSettingsProps) -> Html {
     let on_animation = props
         .on_action
         .reform(ExerciseOptionEdit::SetWritingAnimation);
-    let on_pinyin = props
-        .on_action
-        .reform(ExerciseOptionEdit::SetWritingPinyin);
+    let on_pinyin = props.on_action.reform(ExerciseOptionEdit::SetWritingPinyin);
     let on_meaning = props
         .on_action
         .reform(ExerciseOptionEdit::SetWritingMeaning);

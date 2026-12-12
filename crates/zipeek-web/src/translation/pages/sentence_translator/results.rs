@@ -1,9 +1,9 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, IconButton};
 use crate::sentence_bank::SaveSentenceButton;
 use crate::settings::use_preferences_service;
 use crate::speech::ListenButton;
 use std::iter::once;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

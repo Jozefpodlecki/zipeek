@@ -1,6 +1,6 @@
-use zipeek_ui::button::Button;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
+use zipeek_ui::button::Button;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

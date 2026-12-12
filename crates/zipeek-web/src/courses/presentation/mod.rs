@@ -17,13 +17,40 @@ pub struct MaterialPresentation {
 impl MaterialPresentation {
     pub fn for_kind(kind: AcquisitionKind) -> Self {
         let (icon, singular, collection, units) = match kind {
-            AcquisitionKind::Vocabulary => (IconData::LUCIDE_BOOK_OPEN, "Word set", "word sets", "words"),
-            AcquisitionKind::Character => (IconData::LUCIDE_PENCIL, "Hanzi set", "Hanzi sets", "characters"),
-            AcquisitionKind::Grammar => (IconData::LUCIDE_FILE_TEXT, "Grammar set", "grammar sets", "patterns"),
-            AcquisitionKind::Radical => (IconData::LUCIDE_PUZZLE, "Radical set", "radical sets", "radicals"),
-            AcquisitionKind::Pinyin => (IconData::LUCIDE_VOLUME_2, "Pinyin set", "Pinyin sets", "items"),
+            AcquisitionKind::Vocabulary => {
+                (IconData::LUCIDE_BOOK_OPEN, "Word set", "word sets", "words")
+            }
+            AcquisitionKind::Character => (
+                IconData::LUCIDE_PENCIL,
+                "Hanzi set",
+                "Hanzi sets",
+                "characters",
+            ),
+            AcquisitionKind::Grammar => (
+                IconData::LUCIDE_FILE_TEXT,
+                "Grammar set",
+                "grammar sets",
+                "patterns",
+            ),
+            AcquisitionKind::Radical => (
+                IconData::LUCIDE_PUZZLE,
+                "Radical set",
+                "radical sets",
+                "radicals",
+            ),
+            AcquisitionKind::Pinyin => (
+                IconData::LUCIDE_VOLUME_2,
+                "Pinyin set",
+                "Pinyin sets",
+                "items",
+            ),
         };
-        Self { icon, singular, collection, units }
+        Self {
+            icon,
+            singular,
+            collection,
+            units,
+        }
     }
 }
 

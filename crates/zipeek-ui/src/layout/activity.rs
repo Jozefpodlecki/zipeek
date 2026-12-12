@@ -1,7 +1,7 @@
 use yew::prelude::*;
 
-use crate::attributes::DataAttributes;
 use super::{ActivityVisual, AdaptiveStimulus, VisualMedia, VisualPlacement};
+use crate::attributes::DataAttributes;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ActivityFrameSize {
@@ -23,7 +23,7 @@ impl ActivityFrameSize {
 pub struct ActivityFrameProps {
     #[prop_or_default]
     pub heading: Html,
-    /// Optional host-supplied prompt or media, rendered before the answer content.
+
     #[prop_or_default]
     pub stimulus: Html,
     #[prop_or_default]
@@ -42,9 +42,18 @@ pub struct ActivityFrameProps {
 
 #[function_component(ActivityFrame)]
 pub fn activity_frame(props: &ActivityFrameProps) -> Html {
-    let backdrop = props.visual.as_ref().filter(|visual| visual.placement == VisualPlacement::Backdrop);
-    let stimulus = match props.visual.as_ref().filter(|visual| visual.placement != VisualPlacement::Backdrop) {
-        Some(visual) => html! { <AdaptiveStimulus visual={visual.clone()}><>{props.stimulus.clone()}</></AdaptiveStimulus> },
+    let backdrop = props
+        .visual
+        .as_ref()
+        .filter(|visual| visual.placement == VisualPlacement::Backdrop);
+    let stimulus = match props
+        .visual
+        .as_ref()
+        .filter(|visual| visual.placement != VisualPlacement::Backdrop)
+    {
+        Some(visual) => {
+            html! { <AdaptiveStimulus visual={visual.clone()}><>{props.stimulus.clone()}</></AdaptiveStimulus> }
+        }
         None => props.stimulus.clone(),
     };
     props.data.apply(html! {

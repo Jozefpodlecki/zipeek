@@ -20,4 +20,3 @@ pub fn config_section(props: &ConfigSectionProps) -> Html {
         </fieldset>
     }
 }
-

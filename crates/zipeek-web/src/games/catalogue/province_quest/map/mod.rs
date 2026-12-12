@@ -1,5 +1,5 @@
-use zipeek_ui::button::IconButton;
 use std::{cell::RefCell, collections::HashMap, mem::take, rc::Rc};
+use zipeek_ui::button::IconButton;
 
 use gloo::events::{EventListener, EventListenerOptions};
 use zipeek_browser::animation::FrameQueue;

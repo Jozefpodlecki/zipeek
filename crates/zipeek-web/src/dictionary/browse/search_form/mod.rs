@@ -1,12 +1,12 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::{Combobox, OptionDirection, wrapped_option};
 use zipeek_ui::display::FilterChip;
+use zipeek_ui::input::{Combobox, OptionDirection, wrapped_option};
+use zipeek_ui::typography::Typography;
 mod suggestions;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use self::suggestions::BrowseFilterSuggestions;
 use crate::dictionary::filter_catalogue::FilterChoice;
 use crate::dictionary::hooks::{use_browse, use_filter_catalogue};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
 
 use crate::shared::ui::InlineError;
 use gloo::timers::callback::Timeout;
@@ -76,13 +76,27 @@ pub fn browse_search_form() -> Html {
             "ArrowDown" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted.set(wrapped_option(active_highlight, filter_options.len(), OptionDirection::Next).unwrap_or(0));
+                    highlighted.set(
+                        wrapped_option(
+                            active_highlight,
+                            filter_options.len(),
+                            OptionDirection::Next,
+                        )
+                        .unwrap_or(0),
+                    );
                 }
             }
             "ArrowUp" => {
                 event.prevent_default();
                 if !filter_options.is_empty() {
-                    highlighted.set(wrapped_option(active_highlight, filter_options.len(), OptionDirection::Previous).unwrap_or(0));
+                    highlighted.set(
+                        wrapped_option(
+                            active_highlight,
+                            filter_options.len(),
+                            OptionDirection::Previous,
+                        )
+                        .unwrap_or(0),
+                    );
                 }
             }
             "Enter" => {

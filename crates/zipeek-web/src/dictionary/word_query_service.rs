@@ -143,7 +143,10 @@ impl WordQueryService {
         self.repository().browse_search(query).await
     }
 
-    pub async fn english_recording_spellings(&self, text: &str) -> Result<BTreeSet<String>, DbError> {
+    pub async fn english_recording_spellings(
+        &self,
+        text: &str,
+    ) -> Result<BTreeSet<String>, DbError> {
         self.repository().english_recording_spellings(text).await
     }
 
@@ -166,9 +169,17 @@ impl WordQueryService {
         self.repository().entry_detail(id).await
     }
 
-    pub async fn lexical_glosses(&self, id: WordId, criteria: &LexicalCriteria) -> Result<Vec<LexicalGloss>, DbError> {
+    pub async fn lexical_glosses(
+        &self,
+        id: WordId,
+        criteria: &LexicalCriteria,
+    ) -> Result<Vec<LexicalGloss>, DbError> {
         self.repository()
-            .lexical_glosses(&BTreeSet::from([id.as_i32()]), &criteria.categories, &criteria.part_of_speech)
+            .lexical_glosses(
+                &BTreeSet::from([id.as_i32()]),
+                &criteria.categories,
+                &criteria.part_of_speech,
+            )
             .await
     }
 

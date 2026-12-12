@@ -4,5 +4,5 @@ mod hooks;
 pub mod personal_data;
 
 pub use app_session::*;
-pub use generation::{reset_onboarding_pending, finish_reset_onboarding, reload_for_onboarding};
+pub use generation::{finish_reset_onboarding, reload_for_onboarding, reset_onboarding_pending};
 pub use hooks::*;

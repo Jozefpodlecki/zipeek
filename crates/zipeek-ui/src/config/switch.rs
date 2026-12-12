@@ -1,7 +1,7 @@
-use crate::input::Checkbox;
-use yew::prelude::*;
-use web_sys::HtmlInputElement;
 use crate::attributes::DataAttributes;
+use crate::input::Checkbox;
+use web_sys::HtmlInputElement;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct SwitchProps {

@@ -1,12 +1,12 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
+use yew_icons::Icon;
 use yew_icons::IconData;
 use zipeek_services::maintenance::{DownloadPhase, MaintenanceAction, ModelView};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::feedback::{StatusKind, StatusNotice};
 use zipeek_ui::layout::DisclosurePanel;
-use yew_icons::Icon;
+use zipeek_ui::typography::Typography;
 
 use super::super::{bytes, progress::TransferProgress};
 
@@ -53,8 +53,15 @@ pub fn model_pack(props: &ModelPackProps) -> Html {
         DownloadPhase::Failed => "Failed",
     };
     let class = classes!(
-        "space-y-2 rounded-lg border p-3",
-        if pack.selected { "border-accent bg-accent-soft" } else { "border-line bg-raised/50" }
+        "space-y-2",
+        "rounded-lg",
+        "border",
+        "p-3",
+        if pack.selected {
+            "border-accent bg-accent-soft"
+        } else {
+            "border-line bg-raised/50"
+        }
     );
     html! {
         <article {class} data-model-pack={pack.id.clone()} data-model-selected={pack.selected.to_string()}>

@@ -1,10 +1,10 @@
-use zipeek_ui::typography::Typography;
 use crate::games::recording::use_game_recording;
 use crate::platform::browser::{use_browser_document, use_browser_window};
 use crate::speech::use_speech_service;
 use chrono::Utc;
 use wasm_bindgen_futures::spawn_local;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::typography::Typography;
 
 use zipeek_exercises::cloud_match::{CloudAction, CloudGame, CloudSide};
 

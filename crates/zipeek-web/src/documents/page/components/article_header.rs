@@ -1,8 +1,8 @@
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
 
 use super::super::model::{category, topic};
 use crate::app::Route;

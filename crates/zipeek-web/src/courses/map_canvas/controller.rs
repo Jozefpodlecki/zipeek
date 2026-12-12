@@ -1,9 +1,9 @@
 use super::gesture::{Gesture, set_panning};
 use crate::courses::camera::{Camera, Viewport};
-use zipeek_browser::animation::FrameQueue;
 use std::{cell::RefCell, rc::Rc};
 use web_sys::{PointerEvent, WheelEvent};
 use yew::prelude::*;
+use zipeek_browser::animation::FrameQueue;
 
 #[derive(Clone)]
 pub struct MapController {
@@ -17,7 +17,11 @@ pub fn use_map_controller(host: NodeRef) -> MapController {
     let camera = use_mut_ref(Camera::default);
     let pending = use_state(FrameQueue::default);
     let pending = (*pending).clone();
-    MapController { host, camera, pending }
+    MapController {
+        host,
+        camera,
+        pending,
+    }
 }
 
 impl MapController {

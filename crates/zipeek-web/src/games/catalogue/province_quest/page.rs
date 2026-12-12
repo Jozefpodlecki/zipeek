@@ -1,10 +1,10 @@
-use zipeek_ui::input::{FieldStyle, SelectField};
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::games::recording::use_game_recording;
 use std::rc::Rc;
 use web_sys::HtmlSelectElement;
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::input::{FieldStyle, SelectField};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -14,7 +14,8 @@ use yew_router::prelude::Link;
 use crate::app::{Route, use_required_navigator};
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog};
 use zipeek_exercises::province_quest::{
-    Action, AnswerMode, Difficulty, GameError, GamePhase, Phase, ProvinceQuestAction, Session, Termination,
+    Action, AnswerMode, Difficulty, GameError, GamePhase, Phase, ProvinceQuestAction, Session,
+    Termination,
 };
 
 use super::{

@@ -4,8 +4,8 @@ use zipeek_exercises::character_hunt::Candidate;
 
 use super::super::config::VocabularySource;
 use crate::dictionary::{WordLookupError, WordQueryService};
-use zipeek_services::dictionary::DbError;
 use crate::practice::decode_vocabulary_filter;
+use zipeek_services::dictionary::DbError;
 
 #[derive(Debug, thiserror::Error)]
 pub enum VocabularyError {

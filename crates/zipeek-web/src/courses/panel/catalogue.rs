@@ -1,6 +1,3 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::button::Button;
 use super::{pagination::SetPagination, set_card::SetPanel};
 use crate::courses::controller::CoursesWorld;
 use crate::courses::state::{CatalogueState, LoadState, SET_PAGE_SIZE};
@@ -8,6 +5,9 @@ use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use crate::statistics::use_material_progress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::Button;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct MaterialPanelProps {
@@ -49,7 +49,10 @@ pub fn material_panel(props: &MaterialPanelProps) -> Html {
         Callback::from(move |page| world.navigate(page))
     };
     let pages = props.set_count.div_ceil(SET_PAGE_SIZE);
-    let page = world.catalogue().selection().map_or(0, |request| request.page.index());
+    let page = world
+        .catalogue()
+        .selection()
+        .map_or(0, |request| request.page.index());
     let content = match world.catalogue() {
         CatalogueState::Closed => Html::default(),
         CatalogueState::Loading(_) => html! {

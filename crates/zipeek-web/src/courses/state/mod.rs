@@ -6,9 +6,9 @@ pub use acquisition::{AcquisitionRequest, SetAcquisition};
 pub use catalogue::{CatalogueRequest, CatalogueState, SET_PAGE_SIZE};
 pub use inventory::WorldInventory;
 
+use super::error::CoursesFailure;
 use acquisition::AcquisitionRequests;
 use catalogue::CataloguePage;
-use super::error::CoursesFailure;
 use std::{collections::BTreeSet, rc::Rc};
 use yew::Reducible;
 use zipeek_core::material::{MaterialSet, MaterialSetId, Revision, WorldFeatureId};
@@ -71,7 +71,10 @@ pub enum WorldAction {
     RetryCatalogue,
     Catalogue(CatalogueRequest, Result<Vec<MaterialSet>, CoursesFailure>),
     Acquire(MaterialSetId),
-    Acquired(AcquisitionRequest, Result<BTreeSet<MaterialSetId>, CoursesFailure>),
+    Acquired(
+        AcquisitionRequest,
+        Result<BTreeSet<MaterialSetId>, CoursesFailure>,
+    ),
 }
 
 impl WorldState {
@@ -106,14 +109,18 @@ impl WorldState {
         let Some(page) = CataloguePage::new(index, feature_data.set_count) else {
             return false;
         };
-        if self.catalogue.pending().is_some_and(|request| {
-            request.feature == feature && request.page == page
-        }) {
+        if self
+            .catalogue
+            .pending()
+            .is_some_and(|request| request.feature == feature && request.page == page)
+        {
             return false;
         }
         if let Some(revision) = self.next_revision() {
             self.catalogue = CatalogueState::Loading(CatalogueRequest {
-                revision, feature, page,
+                revision,
+                feature,
+                page,
             });
         }
         true
@@ -148,13 +155,17 @@ impl Reducible for WorldState {
                     next.ownership = LoadState::Loading(revision);
                 }
             }
-            WorldAction::Inventory(revision, result) if self.inventory.request() == Some(revision) => {
+            WorldAction::Inventory(revision, result)
+                if self.inventory.request() == Some(revision) =>
+            {
                 next.inventory = match result {
                     Ok(inventory) => LoadState::Ready(Rc::new(inventory)),
                     Err(error) => LoadState::Failed(error),
                 };
             }
-            WorldAction::Ownership(revision, result) if self.ownership.request() == Some(revision) => {
+            WorldAction::Ownership(revision, result)
+                if self.ownership.request() == Some(revision) =>
+            {
                 next.ownership = match result {
                     Ok(owned) => LoadState::Ready(owned),
                     Err(error) => LoadState::Failed(error),
@@ -184,7 +195,9 @@ impl Reducible for WorldState {
                     return self;
                 }
             }
-            WorldAction::Catalogue(request, result) if self.catalogue.pending() == Some(&request) => {
+            WorldAction::Catalogue(request, result)
+                if self.catalogue.pending() == Some(&request) =>
+            {
                 next.catalogue = match result {
                     Ok(sets) => CatalogueState::Ready(request, sets.into()),
                     Err(error) => CatalogueState::Failed(request, error),
@@ -198,11 +211,15 @@ impl Reducible for WorldState {
                     return self;
                 }
                 if let Some(revision) = next.next_revision() {
-                    next.acquisitions.begin(AcquisitionRequest { revision, set: id });
+                    next.acquisitions
+                        .begin(AcquisitionRequest { revision, set: id });
                 }
             }
             WorldAction::Acquired(request, result) => {
-                if !next.acquisitions.complete(request, result, &mut next.ownership) {
+                if !next
+                    .acquisitions
+                    .complete(request, result, &mut next.ownership)
+                {
                     return self;
                 }
             }

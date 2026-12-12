@@ -4,11 +4,11 @@ use crate::dictionary::DictionaryEntrySummary;
 use std::rc::Rc;
 use yew::Reducible;
 
-use zipeek_services::dictionary::BrowseFilter;
 use crate::dictionary::BrowsePage;
 use crate::dictionary::BrowseSearch;
 use crate::dictionary::browse_failure::BrowseFailure;
 use crate::dictionary::{BrowseField, LexicalCriteria};
+use zipeek_services::dictionary::BrowseFilter;
 
 pub const PAGE_SIZE: u32 = 5;
 

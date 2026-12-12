@@ -166,7 +166,9 @@ pub(super) fn set_membership(
     let id = id.as_i32();
     let set = find_mut(sets, set_id)?;
     match (set.word_ids.binary_search(&id), included) {
-        (Ok(position), false) => { set.word_ids.remove(position); }
+        (Ok(position), false) => {
+            set.word_ids.remove(position);
+        }
         (Err(position), true) if set.word_ids.len() < MAX_WORDS => {
             set.word_ids.insert(position, id);
         }

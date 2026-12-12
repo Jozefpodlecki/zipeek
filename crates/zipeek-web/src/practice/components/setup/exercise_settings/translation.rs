@@ -1,9 +1,9 @@
-use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSwitch,
     PanelMarker,
 };
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_exercises::practice_draft::TranslationDirection;
 
 use crate::practice::state::setup_flow::PracticeSetupAction;

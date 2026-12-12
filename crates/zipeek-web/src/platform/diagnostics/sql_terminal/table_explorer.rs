@@ -1,9 +1,9 @@
-use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
-use zipeek_ui::input::TextField;
-use zipeek_ui::button::IconButton;
 use web_sys::{HtmlElement, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::input::TextField;
+use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
 
 use crate::platform::diagnostics::CatalogTable;
 

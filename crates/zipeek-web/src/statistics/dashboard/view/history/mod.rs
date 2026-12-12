@@ -1,11 +1,9 @@
-use zipeek_ui::typography::Typography;
 use zipeek_ui::display::DataTable;
+use zipeek_ui::typography::Typography;
 mod calendar;
 mod detail_loader;
 mod details;
 
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_application::statistics::{HistoryEntry, SectionPayload};
 use super::loader::CalendarLoadState;
 use super::{CARD, CONTROL};
 use calendar::HistoryCalendar;
@@ -15,9 +13,11 @@ use details::HistoryDetails;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_application::statistics::{HistoryEntry, SectionPayload};
 use zipeek_db::learning::history_summary::{GameListDetails, HistoryActivitySummary};
 use zipeek_pedagogy::learning::RecordingSource;
 use zipeek_pedagogy::learning::games::Game;
+use zipeek_ui::button::{Button, IconButton};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum HistoryView {

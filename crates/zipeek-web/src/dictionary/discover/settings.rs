@@ -22,7 +22,10 @@ impl Setting {
             Self::Images => preferences.images = checked,
             Self::Audio => preferences.audio = checked,
             Self::Text => preferences.text = checked,
-            Self::Reveal => { preferences.reveal_meaning = checked; preferences.reveal_pinyin = checked; },
+            Self::Reveal => {
+                preferences.reveal_meaning = checked;
+                preferences.reveal_pinyin = checked;
+            }
             Self::Autoplay => preferences.autoplay = checked,
         }
     }
@@ -46,7 +49,8 @@ pub fn discovery_settings(props: &DiscoverySettingsProps) -> Html {
         let change = Callback::from(move |event: Event| {
             let input = event.target_unchecked_into::<HtmlInputElement>();
             let checked_now = input.checked();
-            match service.update(|preferences| setting.set(&mut preferences.discovery, checked_now)) {
+            match service.update(|preferences| setting.set(&mut preferences.discovery, checked_now))
+            {
                 Ok(()) => {
                     error.set(None);
                     on_change.emit(service.read().discovery);

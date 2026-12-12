@@ -8,9 +8,11 @@ mod translation;
 
 use super::GeneratedInstance;
 use crate::practice::session_ui::vocabulary_exercises::load_words;
-use zipeek_application::practice::{GenerationError, GenerationRetryPolicy, GenerationTrace};
 use request::GenerationKind;
-use zipeek_application::practice::{prepare_saved_translation, sentence_vocabulary, wants_contextual_scene};
+use zipeek_application::practice::{GenerationError, GenerationRetryPolicy, GenerationTrace};
+use zipeek_application::practice::{
+    prepare_saved_translation, sentence_vocabulary, wants_contextual_scene,
+};
 
 pub use request::{GenerationRequest, GenerationServices};
 
@@ -18,9 +20,17 @@ pub async fn prepare(
     request: GenerationRequest<'_>,
     services: GenerationServices<'_>,
 ) -> Result<String, GenerationError> {
-    let policy = GenerationRetryPolicy::new(services.preferences.read_checked().map_err(GenerationError::Workflow)?.generation_retries());
-    // Image scene candidates and saved transformation candidates already have their own loops.
-    if request.exercise_id == "image-vocabulary" || (request.exercise_id == "sentence-transformation" && request.saved_sentences.is_some()) {
+    let policy = GenerationRetryPolicy::new(
+        services
+            .preferences
+            .read_checked()
+            .map_err(GenerationError::Workflow)?
+            .generation_retries(),
+    );
+
+    if request.exercise_id == "image-vocabulary"
+        || (request.exercise_id == "sentence-transformation" && request.saved_sentences.is_some())
+    {
         return prepare_once(request, services, policy).await;
     }
     policy.run(|| prepare_once(request, services, policy)).await
@@ -165,8 +175,7 @@ async fn generate(
                 request.seed,
                 request.translation_direction,
                 request.translation_ordinal,
-                wants_contextual_scene(
-                    services.preferences.read().illustrations, request.seed),
+                wants_contextual_scene(services.preferences.read().illustrations, request.seed),
                 trace,
             )
             .await

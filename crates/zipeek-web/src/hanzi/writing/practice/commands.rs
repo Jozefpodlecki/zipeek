@@ -1,11 +1,8 @@
-use zipeek_hanzi_writing::practice::WritingAction;
 use web_sys::MouseEvent;
 use yew::prelude::*;
+use zipeek_hanzi_writing::practice::WritingAction;
 
-use super::{
-    controller::WritingState,
-    targets::TARGETS,
-};
+use super::{controller::WritingState, targets::TARGETS};
 
 pub struct WritingCommands {
     pub replay: Callback<MouseEvent>,

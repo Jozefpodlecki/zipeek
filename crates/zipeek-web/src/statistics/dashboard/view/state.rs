@@ -1,8 +1,8 @@
-use zipeek_browser::time::LearningClock;
 use chrono::{Datelike, Duration, NaiveDate, Utc};
 use std::rc::Rc;
 use yew::Reducible;
 use yew_icons::IconData;
+use zipeek_browser::time::LearningClock;
 use zipeek_db::learning::queries::{
     HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek, PAGE_SIZE,
 };

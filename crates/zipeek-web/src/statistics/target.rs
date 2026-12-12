@@ -1,6 +1,3 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::SelectField;
-use zipeek_services::learning::LearningHistoryRepository;
 use crate::dictionary::use_word_query_service;
 use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
@@ -14,6 +11,9 @@ use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_db::learning::queries::LearningQuery;
 use zipeek_pedagogy::learning::LearningItem;
+use zipeek_services::learning::LearningHistoryRepository;
+use zipeek_ui::input::SelectField;
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct TargetProgress {

@@ -1,6 +1,6 @@
+use crate::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use crate::attributes::DataAttributes;
 
 #[derive(Properties, PartialEq)]
 pub struct CollectionWorkspaceProps {

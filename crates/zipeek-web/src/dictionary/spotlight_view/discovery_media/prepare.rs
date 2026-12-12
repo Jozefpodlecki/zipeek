@@ -1,6 +1,8 @@
 use zipeek_application::preferences::{DiscoveryMode, DiscoveryScene};
 use zipeek_services::image::ImageService;
-use zipeek_services::image_generation::{VocabularyImageAdmission, VocabularyImageRequest, resolve_vocabulary};
+use zipeek_services::image_generation::{
+    VocabularyImageAdmission, VocabularyImageRequest, resolve_vocabulary,
+};
 
 use crate::dictionary::WordQueryService;
 use crate::speech::SpeechService;
@@ -56,7 +58,9 @@ pub(super) async fn prepare_media(
                     &request,
                     VocabularyImageAdmission::Optional,
                     false,
-                ).await {
+                )
+                .await
+                {
                     Ok(Some(url)) => {
                         return Some(DiscoveryMedia::Image {
                             request,
@@ -76,8 +80,15 @@ pub(super) async fn prepare_media(
                 }
             }
             DiscoveryMode::Audio => {
-                let reading = key.word.pinyin_numeric.as_deref().or(Some(key.word.pinyin.as_str()));
-                match speech.prepare_optional_mandarin(&key.word.simplified, reading).await {
+                let reading = key
+                    .word
+                    .pinyin_numeric
+                    .as_deref()
+                    .or(Some(key.word.pinyin.as_str()));
+                match speech
+                    .prepare_optional_mandarin(&key.word.simplified, reading)
+                    .await
+                {
                     Ok(Some(audio)) if audio.waveform().is_some() => {
                         return Some(DiscoveryMedia::Audio(audio));
                     }

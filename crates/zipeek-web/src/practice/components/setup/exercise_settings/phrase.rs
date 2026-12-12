@@ -1,5 +1,5 @@
-use zipeek_application::practice::{ExerciseOptionEdit, PhraseEdit};
 use yew::prelude::*;
+use zipeek_application::practice::{ExerciseOptionEdit, PhraseEdit};
 use zipeek_exercises::phrase_builder::{PhraseGranularity, PhraseLayout, PhraseOptions};
 
 use super::widgets::{ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSwitch};

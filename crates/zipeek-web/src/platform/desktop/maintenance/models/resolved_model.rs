@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{ButtonVariant, IconButton};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_services::maintenance::{AiModelResolution, ModelOrigin};
 use zipeek_services::process::ServiceStatus;
+use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::typography::Typography;
 
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_native_maintenance;
@@ -88,14 +88,18 @@ pub fn resolved_model(props: &ResolvedModelProps) -> Html {
             <p class="break-words text-xs text-muted" role="alert">{message}</p>
         },
     };
-    let active = props.status.as_ref().filter(|status| status.running || status.healthy);
+    let active = props
+        .status
+        .as_ref()
+        .filter(|status| status.running || status.healthy);
     let selected_path = match &props.resolution {
         AiModelResolution::Detected { path, .. } => Some(path.as_str()),
         _ => None,
     };
     let running_path = active.and_then(|status| status.model_path.as_deref());
     let different = running_path.is_some() && running_path != selected_path;
-    let restart_required = different && selected_path.is_some() && active.is_some_and(|status| status.owned);
+    let restart_required =
+        different && selected_path.is_some() && active.is_some_and(|status| status.owned);
     html! {
         <div class="space-y-2 rounded-lg border border-line bg-raised/50 p-3 text-sm" data-ai-resolved-model="">
             {selection}

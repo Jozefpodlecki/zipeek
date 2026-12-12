@@ -3,9 +3,9 @@ use std::rc::Rc;
 
 use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 
-use zipeek_application::personal_data::backup::{MAX_IMPORT_BYTES, parse};
 use super::error::PersonalDataError;
 use crate::word_sets::generate_id;
+use zipeek_application::personal_data::backup::{MAX_IMPORT_BYTES, parse};
 
 pub use zipeek_browser::storage::{PrivateEntry as OpfsEntry, PrivateEntryKind as OpfsEntryKind};
 

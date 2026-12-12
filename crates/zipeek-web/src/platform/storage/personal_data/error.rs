@@ -1,7 +1,7 @@
-use zipeek_application::personal_data::BackupError;
 use std::rc::Rc;
 use thiserror::Error;
 use wasm_bindgen::JsValue;
+use zipeek_application::personal_data::BackupError;
 use zipeek_browser::storage::PrivateStorageError;
 
 #[derive(Debug, Error)]

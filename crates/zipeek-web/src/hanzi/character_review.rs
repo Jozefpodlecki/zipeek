@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 use crate::character_sets::CharacterStudySet;
 

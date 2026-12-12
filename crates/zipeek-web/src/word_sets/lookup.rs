@@ -1,16 +1,16 @@
-use zipeek_ui::input::{FieldStyle, SearchFrame, TextField};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::navigation::PageStepper;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use std::{cell::Cell, rc::Rc};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::input::{FieldStyle, SearchFrame, TextField};
+use zipeek_ui::navigation::PageStepper;
+use zipeek_ui::typography::Typography;
 
 use gloo::timers::callback::Timeout;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_db::word_sets::MAX_WORDS;
 use zipeek_hanzi_writing::is_hanzi_character;
 
@@ -98,42 +98,53 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
                         } else {
                             BrowseField::All
                         };
-                        let page = words.browse_search(&BrowseSearch {
-                            text,
-                            field,
-                            offset: request.offset,
-                            limit: PAGE_SIZE,
-                            ..Default::default()
-                        }).await.map_err(|error| error.to_string());
+                        let page = words
+                            .browse_search(&BrowseSearch {
+                                text,
+                                field,
+                                offset: request.offset,
+                                limit: PAGE_SIZE,
+                                ..Default::default()
+                            })
+                            .await
+                            .map_err(|error| error.to_string());
                         if active.get() {
                             response.set(Some(LookupResponse { request, page }));
                         }
                     });
                 }))
             };
-            move || { active.set(false); drop(timeout); }
+            move || {
+                active.set(false);
+                drop(timeout);
+            }
         });
     }
     let on_change = {
         let request = request.clone();
         Callback::from(move |text: String| request.dispatch(LookupAction::Search(text)))
     };
-    let oninput = on_change.reform(|event: InputEvent| {
-        event.target_unchecked_into::<HtmlInputElement>().value()
-    });
+    let oninput = on_change
+        .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     let previous = {
         let request = request.clone();
-        Callback::from(move |_| request.dispatch(LookupAction::Page(request.offset.saturating_sub(PAGE_SIZE))))
+        Callback::from(move |_| {
+            request.dispatch(LookupAction::Page(request.offset.saturating_sub(PAGE_SIZE)))
+        })
     };
     let next = {
         let request = request.clone();
-        Callback::from(move |_| request.dispatch(LookupAction::Page(request.offset.saturating_add(PAGE_SIZE))))
+        Callback::from(move |_| {
+            request.dispatch(LookupAction::Page(request.offset.saturating_add(PAGE_SIZE)))
+        })
     };
     let retry = {
         let request = request.clone();
         Callback::from(move |_| request.dispatch(LookupAction::Retry))
     };
-    let current = response.as_ref().filter(|result| result.request == *request);
+    let current = response
+        .as_ref()
+        .filter(|result| result.request == *request);
     let action_class = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
     html! {
         <section class="mb-3 space-y-2" data-word-set-lookup="" aria-label="Find dictionary words to add">

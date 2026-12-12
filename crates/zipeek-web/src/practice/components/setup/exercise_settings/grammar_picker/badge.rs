@@ -1,8 +1,8 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::courses::{GrammarPatternRow, grammar_function_icon};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 #[derive(Properties, PartialEq)]
 pub struct GrammarBadgeProps {

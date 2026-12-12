@@ -2,7 +2,8 @@ use yew::prelude::*;
 
 use crate::attributes::DataAttributes;
 
-pub const BADGE_CLASS: &str = "rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium text-muted";
+pub const BADGE_CLASS: &str =
+    "rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium text-muted";
 
 #[derive(Properties, PartialEq)]
 pub struct BadgeProps {

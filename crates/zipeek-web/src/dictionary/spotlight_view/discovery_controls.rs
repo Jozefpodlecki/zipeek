@@ -21,8 +21,16 @@ pub(super) struct DiscoveryControlsProps {
 #[function_component(DiscoveryControls)]
 pub(super) fn discovery_controls(props: &DiscoveryControlsProps) -> Html {
     let browser = use_browser_window();
-    let reveal_icon = if props.revealed { IconData::LUCIDE_EYE_OFF } else { IconData::LUCIDE_EYE };
-    let reveal_label = if props.revealed { "Hide Pinyin and meaning" } else { "Reveal Pinyin and meaning" };
+    let reveal_icon = if props.revealed {
+        IconData::LUCIDE_EYE_OFF
+    } else {
+        IconData::LUCIDE_EYE
+    };
+    let reveal_label = if props.revealed {
+        "Hide Pinyin and meaning"
+    } else {
+        "Reveal Pinyin and meaning"
+    };
     html! {
         <>
             <IconButton

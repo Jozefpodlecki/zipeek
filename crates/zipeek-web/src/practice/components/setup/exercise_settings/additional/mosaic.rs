@@ -17,10 +17,10 @@ pub struct MosaicSettingsProps {
 pub fn mosaic_settings(props: &MosaicSettingsProps) -> Html {
     let options = props.options;
     let action = &props.on_action;
-    let on_pairs = action
-        .reform(move |pairs| ExerciseOptionEdit::SetMosaic(MosaicEdit::Pairs(pairs)));
-    let on_pinyin = action
-        .reform(move |pinyin| ExerciseOptionEdit::SetMosaic(MosaicEdit::Pinyin(pinyin)));
+    let on_pairs =
+        action.reform(move |pairs| ExerciseOptionEdit::SetMosaic(MosaicEdit::Pairs(pairs)));
+    let on_pinyin =
+        action.reform(move |pinyin| ExerciseOptionEdit::SetMosaic(MosaicEdit::Pinyin(pinyin)));
     html! { <ConfigPanel>
         <ConfigSection label="Word length"><ConfigOptionGroup layout={ConfigLayout::Segments}>
             {for [(0u8,"Mixed"),(1,"1 Hanzi"),(2,"2 Hanzi"),(3,"3 Hanzi"),(4,"4+ Hanzi")].into_iter().map(|(length,label)| {

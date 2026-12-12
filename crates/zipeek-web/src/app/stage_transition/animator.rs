@@ -1,12 +1,9 @@
+use std::{cell::Cell, rc::Rc};
 use zipeek_browser::motion::prefers_reduced_motion;
-use std::{
-    cell::Cell,
-    rc::Rc,
-};
 
-use zipeek_browser::animation::FrameQueue;
 use web_sys::{HtmlElement, Window};
 use yew::NodeRef;
+use zipeek_browser::animation::FrameQueue;
 
 use super::progress::{AnimationProgress, StageStyle};
 use zipeek_browser::time::PerformanceClock;
@@ -107,11 +104,7 @@ impl AnimationRun {
         Self::queue_frame(&self.frames, &self.active, progress);
     }
 
-    fn queue_frame(
-        frames: &FrameQueue,
-        active: &Rc<Cell<bool>>,
-        progress: &AnimationProgress,
-    ) {
+    fn queue_frame(frames: &FrameQueue, active: &Rc<Cell<bool>>, progress: &AnimationProgress) {
         let active = Rc::clone(active);
         let progress = progress.clone();
         frames.schedule(move |_, frames| {

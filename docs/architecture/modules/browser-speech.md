@@ -4,6 +4,13 @@
 The internal speech transport now returns a typed `web_sys::Response` for both the browser HTTP request and the Tauri IPC response adapter. Speech consumers use typed `Response::text`, `Response::blob`, and `Response::array_buffer` instead of reflective property/method dispatch. Fetching local object URLs uses typed `Window::fetch_with_str`. Dynamic JavaScript invocation remains where the Tauri bridge, high-resolution clock, and custom AudioWorklet boundary need it. The change addresses four user-reported compiler errors but requires a fresh wasm32 build and live speech-path verification before acceptance.
 
 # Browser speech integration
+
+## Resource and measurement invariants
+
+An in-progress live connection owns its socket even while microphone permission or worklet registration is pending; cancellation closes that socket until ownership transfers to `LiveConnection`. Browser utterance completion settles only the matching utterance. Detach handlers before cancelling the browser queue and close any pending receiver. A readiness probe does not authorize retrying a cache mutation after a service disappears.
+
+Acoustic measurements describe finite, normalized, mono 16 kHz PCM within the STT duration bound. Pitch estimation uses the same comparison window at each lag and the first qualifying YIN minimum; thresholds remain provisional. Relative pitch uses each recording's own median log-frequency, retaining timing and missing estimates, with a common symmetric display scale rounded to six-semitone intervals. Notices and pitch plots do not establish phoneme alignment, Mandarin tone correctness or proficiency. Orthographic agreement with an unconstrained ASR transcript is separate from pronunciation evidence. Retain learner measurements when optional reference preparation fails; only continuous audio-backed references qualify for comparison, excluding browser voice playback and separate syllable clips.
+
 The `zipeek-browser::local_speech` API is the browser speech boundary used by Yew. Local speech is limited to trusted origins and uses the existing local HTTP endpoint or Tauri IPC bridge. Independent typed TTS and STT preferences are persisted in the consolidated application preferences; neither is a runtime enable flag. TTS defaults to Automatic (local, recorded, browser); STT defaults to Browser. Automatic provider fallback never changes either saved preference. No personal recording data is sent to another origin by this refactor.
 
 ## Typed state and ownership

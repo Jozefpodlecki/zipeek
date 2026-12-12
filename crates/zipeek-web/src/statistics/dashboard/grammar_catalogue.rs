@@ -1,12 +1,12 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::{SearchField, SelectField};
-use zipeek_ui::button::{Button, IconButton};
 use crate::courses::use_grammar_catalogue;
 use std::collections::BTreeMap;
 use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::input::{SearchField, SelectField};
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 const PAGE_SIZE: usize = 20;
 const CONTROL: &str = "rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";

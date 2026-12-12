@@ -1,8 +1,8 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
-use zipeek_ui::button::{Button, IconButton};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::navigation::Segment;
 
 use crate::practice::state::setup_flow::ExerciseStage;
 

@@ -1,12 +1,12 @@
-use zipeek_ui::layout::PanelStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::SelectField;
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::sentence_bank::SentenceSetRecord;
 use zipeek_exercises::material::SentenceSource;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::SelectField;
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceSourceProps {

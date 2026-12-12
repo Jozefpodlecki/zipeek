@@ -1,9 +1,9 @@
 use super::super::super::source::RecordedStatisticsSource;
-use zipeek_application::statistics::HistoryEntry;
 use super::super::request_queue::LatestRequestQueue;
 use crate::platform::service_hooks::use_database_service;
 use std::{cell::Cell, rc::Rc};
 use yew::prelude::*;
+use zipeek_application::statistics::HistoryEntry;
 use zipeek_pedagogy::learning::LearningEvent;
 
 #[derive(Clone, PartialEq)]

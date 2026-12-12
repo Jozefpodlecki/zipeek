@@ -1,5 +1,5 @@
-use zipeek_application::operations::{RequestScope, RequestTicket};
 use yew::prelude::*;
+use zipeek_application::operations::{RequestScope, RequestTicket};
 
 use crate::shared::request_lifecycle::use_request_scope;
 

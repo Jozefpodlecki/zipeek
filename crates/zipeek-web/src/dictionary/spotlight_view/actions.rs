@@ -1,11 +1,11 @@
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use crate::app::Route;
 use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 use zipeek_core::WordId;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 
 #[derive(Clone, Properties, PartialEq)]
 pub struct ActionsProps {
@@ -40,7 +40,9 @@ fn spotlight_word_set_action(props: &WordSetActionProps) -> Html {
         let set_id = set.id.clone();
         let word = props.word_id;
         let busy = sets.busy();
-        let toggle = Callback::from(move |_: MouseEvent| sets.set_membership(set_id.clone(), word, !included));
+        let toggle = Callback::from(move |_: MouseEvent| {
+            sets.set_membership(set_id.clone(), word, !included)
+        });
         html! {
             <IconButton title={title.clone()} label={title} pressed={included.to_string()} disabled={busy} on_click={toggle} variant={ButtonVariant::CompactIconOutline} class="text-accent" data={DataAttributes::default().with("data-discover-bookmark", "")} icon={if included { IconData::LUCIDE_BOOKMARK_MINUS } else { IconData::LUCIDE_BOOKMARK_PLUS }} width="18px" height="18px" />
         }

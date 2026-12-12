@@ -1,6 +1,6 @@
-use zipeek_ui::button::Button;
 use crate::platform::service_hooks::use_native_lifecycle;
 use zipeek_services::ServiceError;
+use zipeek_ui::button::Button;
 
 use std::{
     cell::{Cell, RefCell},

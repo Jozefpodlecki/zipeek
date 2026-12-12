@@ -1,3 +1,4 @@
+use crate::shared::request_lifecycle;
 use std::cell::RefCell;
 
 use std::{cell::Cell, rc::Rc};
@@ -8,8 +9,8 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use zipeek_services::process::ProcessService;
 use crate::shared::notifications::use_notification_service;
+use zipeek_services::process::ProcessService;
 
 use super::{
     ServiceHandle, ServiceOperation, probe,
@@ -62,7 +63,7 @@ pub fn use_service_handle(
 ) -> ServiceHandle {
     let state = use_reducer(MonitorState::default);
     let notifications = use_notification_service();
-    let management_requests = crate::shared::request_lifecycle::use_request_scope();
+    let management_requests = request_lifecycle::use_request_scope();
     {
         let management_requests = management_requests.clone();
         let state = state.clone();
@@ -141,14 +142,18 @@ pub fn use_service_handle(
                                         .await;
                                         if active.get() {
                                             let succeeded = result.is_ok();
-                                            state.dispatch(MonitorAction::NativeStatus(epoch, result));
+                                            state.dispatch(MonitorAction::NativeStatus(
+                                                epoch, result,
+                                            ));
                                             schedule.complete(succeeded);
                                         }
                                     } else {
                                         let result = probe::check(name, &endpoint).await;
                                         if active.get() {
                                             let succeeded = result.is_ok();
-                                            state.dispatch(MonitorAction::BrowserStatus(epoch, result));
+                                            state.dispatch(MonitorAction::BrowserStatus(
+                                                epoch, result,
+                                            ));
                                             schedule.complete(succeeded);
                                         }
                                     }
@@ -187,9 +192,18 @@ pub fn use_service_handle(
             if !enabled || !managed || state.operation.is_some() {
                 return;
             }
-            let Some(ticket) = management_requests.try_begin() else { return; };
+            let Some(ticket) = management_requests.try_begin() else {
+                return;
+            };
             let id = ticket.id();
-            state.dispatch(MonitorAction::BeginManagement(ManagementOperation { id, kind: if start { ServiceOperation::Starting } else { ServiceOperation::Stopping } }));
+            state.dispatch(MonitorAction::BeginManagement(ManagementOperation {
+                id,
+                kind: if start {
+                    ServiceOperation::Starting
+                } else {
+                    ServiceOperation::Stopping
+                },
+            }));
             let state = state.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
@@ -207,7 +221,9 @@ pub fn use_service_handle(
                         _ => "Service",
                     };
                     let operation = if start { "start" } else { "stop" };
-                    notifications.error(format!("{label}: failed to {operation}. See service details."));
+                    notifications.error(format!(
+                        "{label}: failed to {operation}. See service details."
+                    ));
                 }
                 if ticket.complete() {
                     state.dispatch(MonitorAction::FinishManagement(id, result));

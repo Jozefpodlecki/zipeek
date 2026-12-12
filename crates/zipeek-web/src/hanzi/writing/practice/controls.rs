@@ -1,8 +1,8 @@
-use zipeek_hanzi_writing::practice::StrokeStudy;
-use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_hanzi_writing::practice::StrokeStudy;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 
 #[derive(Properties, PartialEq)]
 pub struct WritingControlsProps {

@@ -1,7 +1,7 @@
-use zipeek_ui::button::Button;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_browser::clipboard::copy_hanzi;
+use zipeek_ui::button::Button;
 
 use crate::platform::browser::use_browser_navigator;
 

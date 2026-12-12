@@ -1,7 +1,7 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, ButtonVariant};
 use uuid::Uuid;
 use wasm_bindgen_futures::spawn_local;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::typography::Typography;
 
 use std::{cell::Cell, rc::Rc};
 

@@ -1,19 +1,19 @@
-mod exercise_interaction;
 mod controls;
+mod exercise_interaction;
 mod foundations;
 mod interaction;
 mod overlays;
 mod presentation;
 mod surfaces;
 
-use yew::prelude::*;
-use zipeek_ui::typography::Typography;
 use controls::ControlExamples;
 use foundations::FoundationExamples;
 use interaction::InteractionExamples;
 use overlays::OverlayExamples;
 use presentation::PresentationExamples;
 use surfaces::SurfaceExamples;
+use yew::prelude::*;
+use zipeek_ui::typography::Typography;
 
 #[function_component(UiGallery)]
 pub fn ui_gallery() -> Html {

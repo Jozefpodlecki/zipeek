@@ -2,9 +2,9 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_games::icon_pairs::AudioCommand;
 
-use zipeek_application::notifications::SpeechNotification;
 use crate::shared::notifications::use_notification_bus;
 use crate::speech::{PlaybackTicket, SpeechError, SpeechService, use_speech_service};
+use zipeek_application::notifications::SpeechNotification;
 
 #[derive(Default)]
 struct AudioState {

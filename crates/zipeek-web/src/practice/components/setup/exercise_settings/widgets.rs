@@ -1,11 +1,11 @@
-use zipeek_ui::input::{Combobox, FormField, NumberField, SelectField};
-use zipeek_ui::button::IconButton;
 use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::config::{ChoiceCard, NumberPicker, RadioCard, Switch, CONFIG_INPUT_CLASS};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::config::{CONFIG_INPUT_CLASS, ChoiceCard, NumberPicker, RadioCard, Switch};
 pub use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection};
+use zipeek_ui::input::{Combobox, FormField, NumberField, SelectField};
 
 #[derive(Properties, PartialEq)]
 pub struct ConfigSwitchProps {
@@ -22,14 +22,29 @@ pub struct ConfigSwitchProps {
 pub fn config_switch(props: &ConfigSwitchProps) -> Html {
     let data = DataAttributes::default()
         .with("data-practice-option", props.marker.practice_id())
-        .with("data-practice-retry-incorrect", (props.marker == SwitchMarker::Retry).then_some(""))
-        .with("data-practice-show-audio", (props.marker == SwitchMarker::Audio).then_some(""))
-        .with("data-practice-pinyin-hint", (props.marker == SwitchMarker::Hint).then_some(""))
-        .with("data-practice-auto-check", (props.marker == SwitchMarker::AutoCheck).then_some(""))
-        .with("data-writing-animation-enabled", (props.marker == SwitchMarker::WritingAnimation).then_some(""))
+        .with(
+            "data-practice-retry-incorrect",
+            (props.marker == SwitchMarker::Retry).then_some(""),
+        )
+        .with(
+            "data-practice-show-audio",
+            (props.marker == SwitchMarker::Audio).then_some(""),
+        )
+        .with(
+            "data-practice-pinyin-hint",
+            (props.marker == SwitchMarker::Hint).then_some(""),
+        )
+        .with(
+            "data-practice-auto-check",
+            (props.marker == SwitchMarker::AutoCheck).then_some(""),
+        )
+        .with(
+            "data-writing-animation-enabled",
+            (props.marker == SwitchMarker::WritingAnimation).then_some(""),
+        )
         .with("data-writing-prompt-option", props.marker.writing_id());
     html! { <Switch label={props.label.clone()} description={props.description.clone()}
-        checked={props.checked} on_change={props.on_change.clone()} {data} /> }
+    checked={props.checked} on_change={props.on_change.clone()} {data} /> }
 }
 
 #[derive(Clone, PartialEq)]
@@ -208,15 +223,24 @@ pub fn config_radio(props: &ConfigRadioProps) -> Html {
     let marker = |kind| (props.marker == kind).then(|| props.id.clone());
     let data = DataAttributes::default()
         .with("data-listening-visibility", marker(RadioMarker::Listening))
-        .with("data-writing-guidance-option", marker(RadioMarker::WritingGuidance))
+        .with(
+            "data-writing-guidance-option",
+            marker(RadioMarker::WritingGuidance),
+        )
         .with("data-writing-mode", marker(RadioMarker::WritingMode))
         .with("data-writing-prefill", marker(RadioMarker::WritingPrefill))
-        .with("data-writing-character-policy", marker(RadioMarker::WritingCharacterPolicy))
-        .with("data-writing-assistance-option", marker(RadioMarker::WritingAssistance))
+        .with(
+            "data-writing-character-policy",
+            marker(RadioMarker::WritingCharacterPolicy),
+        )
+        .with(
+            "data-writing-assistance-option",
+            marker(RadioMarker::WritingAssistance),
+        )
         .with("data-practice-choice", marker(RadioMarker::TypedChoice));
     html! { <RadioCard name={props.name.clone()} id={props.id.clone()} label={props.label.clone()}
-        checked={props.checked} on_select={props.on_select.clone()} description={props.description.clone()}
-        compact={props.compact} {data} /> }
+    checked={props.checked} on_select={props.on_select.clone()} description={props.description.clone()}
+    compact={props.compact} {data} /> }
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]

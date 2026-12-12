@@ -1,9 +1,9 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::navigation::TabButton;
-use zipeek_ui::button::IconButton;
 use super::query_editor::SqlQueryEditor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::navigation::TabButton;
+use zipeek_ui::typography::Typography;
 
 use crate::platform::diagnostics::TablePageSize;
 
@@ -83,7 +83,7 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                     selected_mode.dispatch(InspectorAction::Mode(choice));
                                 });
                                 html! {
-                                    <TabButton key={label} selected={(inspector.mode == choice)} label={label} title={label} on_select={onclick} class={classes!(
+                                    <TabButton key={label} selected={inspector.mode == choice} label={label} title={label} on_select={onclick} class={classes!(
                                             "inline-flex", "min-h-9", "items-center", "gap-2",
                                             "rounded-lg", "border", "px-3", "text-xs", "font-medium",
                                             "focus-visible:outline-2", "focus-visible:outline-accent",

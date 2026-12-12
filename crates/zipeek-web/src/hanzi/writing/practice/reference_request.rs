@@ -1,5 +1,5 @@
-use zipeek_hanzi_writing::practice::WritingAction;
 use std::{cell::Cell, rc::Rc};
+use zipeek_hanzi_writing::practice::WritingAction;
 use zipeek_pedagogy::writing::{PrefillAmount, WritingMode};
 
 use wasm_bindgen_futures::spawn_local;

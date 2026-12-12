@@ -1,11 +1,11 @@
-use zipeek_ui::display::DataTable;
-use zipeek_ui::button::Button;
 use super::cell_interactions::{
     CellAction, CellInteractionState, CellOverlay, GridCell, use_cell_copy,
 };
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::Button;
+use zipeek_ui::display::DataTable;
 
 use super::pagination::Pagination;
 use crate::platform::diagnostics::TablePageSize;

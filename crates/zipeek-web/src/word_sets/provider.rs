@@ -12,9 +12,18 @@ use crate::word_sets::state::WordSetsState;
 #[derive(Clone)]
 pub enum WordSetsCommand {
     Create(String),
-    Rename { set: word_sets::WordSetId, name: String },
-    Delete { set: word_sets::WordSetId },
-    SetMembership { set: word_sets::WordSetId, word: WordId, included: bool },
+    Rename {
+        set: word_sets::WordSetId,
+        name: String,
+    },
+    Delete {
+        set: word_sets::WordSetId,
+    },
+    SetMembership {
+        set: word_sets::WordSetId,
+        word: WordId,
+        included: bool,
+    },
     Import(String),
 }
 
@@ -81,7 +90,11 @@ impl WordSetsContext {
     }
 
     pub fn set_membership(&self, set: word_sets::WordSetId, word: WordId, included: bool) {
-        self.emit(WordSetsCommand::SetMembership { set, word, included });
+        self.emit(WordSetsCommand::SetMembership {
+            set,
+            word,
+            included,
+        });
     }
 
     pub fn busy(&self) -> bool {

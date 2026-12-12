@@ -1,5 +1,5 @@
-use zipeek_browser::ai_configuration::{AiConfigurationStore, ExternalAiEndpoint};
 use zipeek_ai_protocol::failure::AiFailure;
+use zipeek_browser::ai_configuration::{AiConfigurationStore, ExternalAiEndpoint};
 
 use web_sys::Storage;
 use zipeek_services::ai::AiService;
@@ -76,9 +76,15 @@ impl AiRuntime {
         self.store.save_configuration(&endpoint, model, key)
     }
 
-    pub fn save_provider_configuration(&self, url: &str, model: &str, key: &str) -> Result<(), String> {
+    pub fn save_provider_configuration(
+        &self,
+        url: &str,
+        model: &str,
+        key: &str,
+    ) -> Result<(), String> {
         let endpoint = self.configuration_endpoint(url)?;
-        self.store.save_provider_configuration(&endpoint, model, key)
+        self.store
+            .save_provider_configuration(&endpoint, model, key)
     }
 
     pub fn save_provider_endpoint(&self, url: &str) -> Result<(), String> {

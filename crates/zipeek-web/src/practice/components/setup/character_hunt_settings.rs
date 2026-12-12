@@ -1,10 +1,10 @@
-use zipeek_ui::typography::Typography;
 use super::exercise_settings::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigSection,
     PanelMarker,
 };
 use yew::prelude::*;
 use zipeek_exercises::character_hunt::Difficulty;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct CharacterHuntSettingsProps {

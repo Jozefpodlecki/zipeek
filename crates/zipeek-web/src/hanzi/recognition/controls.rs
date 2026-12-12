@@ -1,8 +1,8 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::state::InputKind;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use super::state::{RecognitionEngine, RecognitionState};
 

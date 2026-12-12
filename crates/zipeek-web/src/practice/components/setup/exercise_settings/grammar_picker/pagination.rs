@@ -1,6 +1,6 @@
-use zipeek_ui::button::IconButton;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::button::IconButton;
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
 
 #[derive(Properties, PartialEq)]

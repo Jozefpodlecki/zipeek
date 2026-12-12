@@ -1,6 +1,3 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use super::results::BrowseWordRelations;
 use crate::app::Route;
 use crate::dictionary::browse_failure::BrowseFailure;
@@ -15,6 +12,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 use zipeek_core::{WordId, display_pinyin};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseDetailProps {

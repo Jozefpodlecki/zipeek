@@ -1,10 +1,10 @@
-use zipeek_hanzi_writing::practice::{AnimationCompletion, WritingAction, WritingAnimation};
 use super::animation::{ACCEPT_MS, DEMO_FADE_MS, DEMO_HOLD_MS};
 use super::controller::WritingState;
 use crate::practice::StrokeAssistance;
-use zipeek_application::preferences::HanziAnimationSpeed;
 use gloo::timers::callback::Timeout;
 use yew::prelude::*;
+use zipeek_application::preferences::HanziAnimationSpeed;
+use zipeek_hanzi_writing::practice::{AnimationCompletion, WritingAction, WritingAnimation};
 
 #[hook]
 pub fn use_writing_assistance(

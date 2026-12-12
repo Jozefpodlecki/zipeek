@@ -1,10 +1,10 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::courses::{GrammarPatternRow, grammar_function_icon};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_pedagogy::grammar::catalogue::pattern_by_id;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct GrammarCardProps {

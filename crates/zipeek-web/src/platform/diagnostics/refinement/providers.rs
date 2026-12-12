@@ -3,9 +3,7 @@ use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::refinement::{BaiduMode, EvidenceProvider, KaikkiStatus, SourceStatus};
-use zipeek_ui::{
-    button::Button, input::Checkbox, layout::PanelStyle, typography::Typography,
-};
+use zipeek_ui::{button::Button, input::Checkbox, layout::PanelStyle, typography::Typography};
 
 use super::{BUTTON, errors::DiagnosticIssue, lookup_test::LookupTest};
 use crate::platform::service_hooks::use_refinement_service;
@@ -38,7 +36,9 @@ pub fn provider_panel(props: &Props) -> Html {
             spawn_local(async move {
                 if let Err(error) = service.prepare_kaikki().await {
                     on_error.emit(DiagnosticIssue::new(
-                        "REFINEMENT_KAIKKI_INDEX", "Could not prepare Kaikki index", error.to_string(),
+                        "REFINEMENT_KAIKKI_INDEX",
+                        "Could not prepare Kaikki index",
+                        error.to_string(),
                     ));
                 }
                 *in_flight.borrow_mut() = false;
@@ -47,10 +47,13 @@ pub fn provider_panel(props: &Props) -> Html {
         })
     };
     let status = props.source.as_ref();
-    let kaikki = status.map(|source| kaikki_label(&source.kaikki))
+    let kaikki = status
+        .map(|source| kaikki_label(&source.kaikki))
         .unwrap_or_else(|| "Status unavailable".into());
-    let can_prepare = status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Unindexed { .. }));
-    let can_lookup = status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Ready { .. }));
+    let can_prepare =
+        status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Unindexed { .. }));
+    let can_lookup =
+        status.is_some_and(|value| matches!(&value.kaikki, KaikkiStatus::Ready { .. }));
     html! {
         <div class="space-y-3">
             <section class={PanelStyle::Standard.class()}>
@@ -112,7 +115,11 @@ fn baidu_controls(props: &BaiduProps) -> Html {
                 return;
             }
             let checked = event.target_unchecked_into::<HtmlInputElement>().checked();
-            let requested = if remote { mode.with_remote(checked) } else { mode.with_cache(checked) };
+            let requested = if remote {
+                mode.with_remote(checked)
+            } else {
+                mode.with_cache(checked)
+            };
             *in_flight.borrow_mut() = true;
             busy.set(true);
             let service = service.clone();
@@ -124,7 +131,9 @@ fn baidu_controls(props: &BaiduProps) -> Html {
                 match service.set_baidu_mode(requested).await {
                     Ok(saved) => acknowledged.set(Some(saved)),
                     Err(error) => on_error.emit(DiagnosticIssue::new(
-                        "REFINEMENT_BAIDU_SETTINGS", "Could not save Baidu settings", error.to_string(),
+                        "REFINEMENT_BAIDU_SETTINGS",
+                        "Could not save Baidu settings",
+                        error.to_string(),
                     )),
                 }
                 *in_flight.borrow_mut() = false;
@@ -167,9 +176,17 @@ fn kaikki_label(status: &KaikkiStatus) -> String {
     match status {
         KaikkiStatus::Unavailable => "Source unavailable".into(),
         KaikkiStatus::Failed { .. } => "Index error · see Errors".into(),
-        KaikkiStatus::Unindexed { source_bytes } => format!("Unindexed · {:.1} MiB", *source_bytes as f64 / 1048576.0),
-        KaikkiStatus::Indexing { bytes_indexed, source_bytes } => match source_bytes.filter(|bytes| *bytes > 0) {
-            Some(bytes) => format!("Indexing · {:.1}%", (100.0 * *bytes_indexed as f64 / bytes as f64).min(100.0)),
+        KaikkiStatus::Unindexed { source_bytes } => {
+            format!("Unindexed · {:.1} MiB", *source_bytes as f64 / 1048576.0)
+        }
+        KaikkiStatus::Indexing {
+            bytes_indexed,
+            source_bytes,
+        } => match source_bytes.filter(|bytes| *bytes > 0) {
+            Some(bytes) => format!(
+                "Indexing · {:.1}%",
+                (100.0 * *bytes_indexed as f64 / bytes as f64).min(100.0)
+            ),
             None => format!("Indexing · {bytes_indexed} bytes"),
         },
         KaikkiStatus::Ready { manifest } => format!("Ready · {} records", manifest.records),

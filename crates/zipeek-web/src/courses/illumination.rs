@@ -27,9 +27,6 @@ impl FeatureProgress {
     }
 }
 
-/// The authored inventory currently has exactly one set per feature. For a
-/// feature with multiple sets, use membership-weighted totals (each linked set
-/// contributes its own count); a shared set illuminates each of its locations.
 pub fn feature_progress(
     inventory: &WorldInventory,
     progress: &[MaterialProgress],
@@ -46,7 +43,7 @@ pub fn feature_progress(
             target.total += u64::from(row.total_items);
         }
     }
-    // A partially missing projection must not falsely mark a location complete.
+
     features.retain(|id, _| {
         inventory
             .links
@@ -57,10 +54,6 @@ pub fn feature_progress(
     features
 }
 
-/// A single alpha/luminance mask covers the original artwork. Its white
-/// baseline keeps unlearned scenery visible; white feature silhouettes add
-/// opacity linearly. Geometry is copied from the bundled paths in the DOM,
-/// never independently authored or persisted.
 pub fn prepare_mask(host: &Element, features: &[WorldFeature]) -> Result<(), JsValue> {
     let mask = host
         .query_selector("#world-progress-mask")?

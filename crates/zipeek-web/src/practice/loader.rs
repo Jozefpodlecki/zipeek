@@ -1,13 +1,11 @@
 use super::repository::PracticeRepository;
-use zipeek_application::practice::decode_vocabulary_filter as decode;
 use crate::dictionary::DictionaryRepository;
+use zipeek_application::practice::decode_vocabulary_filter as decode;
 
 use std::iter::once;
 
 use zipeek_core::round::CandidatePool;
 
-use zipeek_services::dictionary::Database;
-use zipeek_services::dictionary::DbError;
 use std::collections::BTreeMap;
 use thiserror::Error;
 use zipeek_core::{
@@ -18,6 +16,8 @@ use zipeek_core::{
     },
     round::{BuildError, ContextPool, Round, RoundCandidates, RoundContent, build_round},
 };
+use zipeek_services::dictionary::Database;
+use zipeek_services::dictionary::DbError;
 
 #[derive(Debug, Error)]
 pub enum PracticeLoadError {

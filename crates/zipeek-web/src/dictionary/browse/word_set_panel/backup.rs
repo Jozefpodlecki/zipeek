@@ -1,12 +1,12 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::TextArea;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::word_sets;
 use crate::word_sets::{WordSetsCommand, WordSetsFeedback, use_word_sets};
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::TextArea;
+use zipeek_ui::typography::Typography;
 
 #[function_component(WordSetsBackupPage)]
 pub fn word_sets_backup_page() -> Html {

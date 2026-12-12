@@ -14,10 +14,10 @@ pub use readings::{
 };
 mod word_query_service;
 
-pub use zipeek_services::dictionary::{LexicalCriteria, PronunciationEligibility};
 pub use hooks::*;
 pub use lexical_filter_picker::LexicalFilterPicker;
 pub use word_query_service::*;
+pub use zipeek_services::dictionary::{LexicalCriteria, PronunciationEligibility};
 mod state;
 
 pub use browse::{BrowseDetail, WordSetsBackupPage};

@@ -1,4 +1,3 @@
-use zipeek_ui::feedback::LoadingState;
 use super::{
     artwork::{ArtworkState, FeatureIdentities, use_world_artwork},
     illumination::FeatureProgress,
@@ -8,6 +7,7 @@ use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use std::{collections::BTreeMap, rc::Rc};
 use yew::prelude::*;
 use zipeek_core::material::{WorldFeature, WorldFeatureId};
+use zipeek_ui::feedback::LoadingState;
 
 #[derive(Clone, Properties, PartialEq)]
 pub struct WorldMapProps {

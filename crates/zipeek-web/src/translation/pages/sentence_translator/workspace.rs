@@ -1,4 +1,3 @@
-use zipeek_ui::typography::Typography;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::ai_stream_progress::AiStreamProgress;
 use crate::platform::browser::use_browser_navigator;
@@ -8,6 +7,7 @@ use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{HtmlTextAreaElement, KeyboardEvent};
 use yew::prelude::*;
 use zipeek_core::material::SentenceOrigin;
+use zipeek_ui::typography::Typography;
 
 use super::SentenceMode;
 use super::controls::TranslatorControls;
@@ -15,11 +15,11 @@ use super::generation::{
     GenerationAction, GenerationConfiguration, GenerationControls, GenerationTab, TargetWord,
 };
 use super::insights::TranslatorInsights;
-use super::requests::use_translator_requests;
-use super::submission::use_translation_submission;
 use super::navigation::SentenceToolNavigation;
+use super::requests::use_translator_requests;
 use super::results::TranslationResults;
 use super::state::{TranslationDirection, TranslatorAction, TranslatorState};
+use super::submission::use_translation_submission;
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceWorkspaceProps {

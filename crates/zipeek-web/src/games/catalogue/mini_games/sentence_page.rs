@@ -1,10 +1,10 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::{
     SENTENCE_QUESTIONS, SentenceAction, SentenceState, sentence_rounds,
 };
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use super::{
     sentence::SentenceRound,

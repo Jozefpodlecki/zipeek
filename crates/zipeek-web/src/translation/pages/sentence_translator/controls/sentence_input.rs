@@ -1,9 +1,9 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::TextArea;
-use zipeek_ui::button::IconButton;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::input::TextArea;
 
 use super::super::{SOURCE_LIMIT, state::TranslationDirection};
 

@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 use super::technical_details::TechnicalDetails;
 use crate::platform::database::{context::DatabaseStatus, hooks::use_database_commands};

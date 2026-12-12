@@ -7,9 +7,9 @@ mod hunt;
 mod image;
 mod listening;
 mod matching;
-mod selection;
 mod narrative;
 mod phrase;
+mod selection;
 mod transformation;
 mod translation;
 mod type_exercise;
@@ -20,15 +20,24 @@ use yew::prelude::*;
 
 use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
 
-use self::widgets::{ConfigNumericInput, ConfigPanel, ConfigSwitch, NumberFieldMarker, PanelMarker};
+use self::widgets::{
+    ConfigNumericInput, ConfigPanel, ConfigSwitch, NumberFieldMarker, PanelMarker,
+};
 
 use self::{
     additional::{AuthoredSettings, BuildSettings, MosaicSettings},
-    phrase::PhraseSettings, selection::SelectionSettings,
-    answer::AnswerSettings, hunt::HuntSettings, image::ImageSettings, listening::ListeningSettings,
-    matching::MatchingSettings, narrative::NarrativeSettingsPanel,
-    transformation::TransformationSettings, translation::TranslationSettings,
-    type_exercise::TypeSettings, writing::WritingSettings,
+    answer::AnswerSettings,
+    hunt::HuntSettings,
+    image::ImageSettings,
+    listening::ListeningSettings,
+    matching::MatchingSettings,
+    narrative::NarrativeSettingsPanel,
+    phrase::PhraseSettings,
+    selection::SelectionSettings,
+    transformation::TransformationSettings,
+    translation::TranslationSettings,
+    type_exercise::TypeSettings,
+    writing::WritingSettings,
 };
 
 #[derive(Properties, PartialEq)]

@@ -19,14 +19,14 @@ pub use repository::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::TabButton;
 mod native_storage;
-mod storage_view;
-mod web_dictionary_storage;
 mod opfs;
 mod runtime;
 mod runtime_identity;
 mod sql;
 mod sql_examples;
 mod sql_terminal;
+mod storage_view;
+mod web_dictionary_storage;
 
 use database_diagnostics::DatabaseDiagnostics;
 use yew::prelude::*;

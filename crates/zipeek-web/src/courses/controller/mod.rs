@@ -2,7 +2,9 @@ mod hooks;
 
 pub use hooks::use_courses_world;
 
-use super::state::{CatalogueState, LoadState, SetAcquisition, WorldAction, WorldInventory, WorldState};
+use super::state::{
+    CatalogueState, LoadState, SetAcquisition, WorldAction, WorldInventory, WorldState,
+};
 use std::{collections::BTreeSet, rc::Rc};
 use yew::UseReducerHandle;
 use zipeek_core::material::{MaterialSetId, WorldFeatureId};

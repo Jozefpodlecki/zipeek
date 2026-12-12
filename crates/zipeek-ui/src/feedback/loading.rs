@@ -17,7 +17,11 @@ pub struct LoadingStateProps {
 
 #[function_component(LoadingState)]
 pub fn loading_state(props: &LoadingStateProps) -> Html {
-    let size = props.size.unwrap_or(if props.inline { SpinnerSize::Compact } else { SpinnerSize::Standard });
+    let size = props.size.unwrap_or(if props.inline {
+        SpinnerSize::Compact
+    } else {
+        SpinnerSize::Standard
+    });
     if props.inline {
         html! {
             <span class={props.class.clone()} role="status" aria-label={props.label.clone()} aria-busy={props.busy.clone()}>

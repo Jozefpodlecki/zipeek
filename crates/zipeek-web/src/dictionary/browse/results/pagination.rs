@@ -1,9 +1,9 @@
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::dictionary::state::PAGE_SIZE;
 use yew::prelude::*;
-use zipeek_ui::navigation::PagePosition;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::navigation::PagePosition;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowsePaginationProps {
@@ -18,7 +18,10 @@ pub struct BrowsePaginationProps {
 
 #[function_component(BrowsePagination)]
 pub fn browse_pagination(props: &BrowsePaginationProps) -> Html {
-    let position = PagePosition { index: (props.offset / PAGE_SIZE) as usize, count: props.total.div_ceil(PAGE_SIZE) as usize };
+    let position = PagePosition {
+        index: (props.offset / PAGE_SIZE) as usize,
+        count: props.total.div_ceil(PAGE_SIZE) as usize,
+    };
     let start = props.disabled || position.at_start();
     let end = props.disabled || position.at_end();
     let style = "grid size-8 place-items-center rounded-lg border border-line bg-surface disabled:opacity-40 hover:border-accent";

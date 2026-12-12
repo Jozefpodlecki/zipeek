@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::{Combobox, ListOption, OptionDirection, OptionList, wrapped_option};
 use crate::word_sets::{UserWordSet, WordSetId};
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
+use zipeek_ui::input::{Combobox, ListOption, OptionDirection, OptionList, wrapped_option};
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct WordSetPickerProps {
@@ -56,12 +56,17 @@ pub fn word_set_picker(props: &WordSetPickerProps) -> Html {
         Callback::from(move |event: KeyboardEvent| match event.key().as_str() {
             "ArrowDown" if !options.is_empty() => {
                 event.prevent_default();
-                highlighted.set(wrapped_option(*highlighted, options.len(), OptionDirection::Next).unwrap_or(0));
+                highlighted.set(
+                    wrapped_option(*highlighted, options.len(), OptionDirection::Next).unwrap_or(0),
+                );
                 open.set(true);
             }
             "ArrowUp" if !options.is_empty() => {
                 event.prevent_default();
-                highlighted.set(wrapped_option(*highlighted, options.len(), OptionDirection::Previous).unwrap_or(0));
+                highlighted.set(
+                    wrapped_option(*highlighted, options.len(), OptionDirection::Previous)
+                        .unwrap_or(0),
+                );
                 open.set(true);
             }
             "Enter" if *open => {

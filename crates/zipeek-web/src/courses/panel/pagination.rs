@@ -1,7 +1,7 @@
 use super::ACTION_CLASSES;
 use yew::prelude::*;
-use zipeek_ui::navigation::{PagePosition, Pagination};
 use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::{PagePosition, Pagination};
 
 #[derive(Properties, PartialEq)]
 pub struct SetPaginationProps {
@@ -13,7 +13,10 @@ pub struct SetPaginationProps {
 
 #[function_component(SetPagination)]
 pub fn set_pagination(props: &SetPaginationProps) -> Html {
-    let position = PagePosition { index: props.page as usize, count: props.pages as usize };
+    let position = PagePosition {
+        index: props.page as usize,
+        count: props.pages as usize,
+    };
     let on_change = props.on_page.reform(|page: usize| page as u32);
     let data = DataAttributes::default().with("data-component", "world-set-pagination");
     html! {

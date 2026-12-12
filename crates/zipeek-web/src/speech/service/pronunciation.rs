@@ -9,7 +9,10 @@ use zipeek_browser::audio::{AudioClips, WaveformPeaks};
 use zipeek_browser::local_speech::{self, AcousticMeasurements};
 
 use zipeek_application::notifications::SpeechNotification;
-use zipeek_application::speech::{NoSpeechProvider, PronunciationPlan, PronunciationRequest, PronunciationRequirement, PronunciationSource, SpeechOperation};
+use zipeek_application::speech::{
+    NoSpeechProvider, PronunciationPlan, PronunciationRequest, PronunciationRequirement,
+    PronunciationSource, SpeechOperation,
+};
 
 use super::{PlaybackTicket, SpeechError, SpeechEvent, SpeechMode, SpeechService};
 use zipeek_application::speech::{Clip, RecordingAsset};
@@ -79,9 +82,9 @@ impl PreparedPronunciation {
         matches!(&self.payload, PronunciationPayload::Audio(audio) if audio.clips.iter().count() == 1)
     }
 
-    /// Analyze only a real, continuous audio-backed reference. Browser voice
-    /// playback and separate syllable clips do not supply such a reference.
-    pub(super) async fn acoustic_measurements(&self) -> Result<Option<AcousticMeasurements>, SpeechError> {
+    pub(super) async fn acoustic_measurements(
+        &self,
+    ) -> Result<Option<AcousticMeasurements>, SpeechError> {
         let PronunciationPayload::Audio(audio) = &self.payload else {
             return Ok(None);
         };
@@ -92,7 +95,10 @@ impl PreparedPronunciation {
         if clips.next().is_some() {
             return Ok(None);
         }
-        local_speech::analyze_reference_clip(clip).await.map(Some).map_err(SpeechError::Local)
+        local_speech::analyze_reference_clip(clip)
+            .await
+            .map(Some)
+            .map_err(SpeechError::Local)
     }
 
     pub fn waveform(&self) -> Option<&WaveformPeaks> {
@@ -161,7 +167,8 @@ impl SpeechService {
         while let Some(source) = plan.take_first() {
             let result = match source {
                 PronunciationSource::Browser => {
-                    if presentation.accepts_browser() && self.browser.available(request.language()) {
+                    if presentation.accepts_browser() && self.browser.available(request.language())
+                    {
                         return Ok(ResolvedPronunciation {
                             prepared: PreparedPronunciation {
                                 request,
@@ -178,19 +185,26 @@ impl SpeechService {
                     .await
                     .map_err(SpeechError::RecordedPlayback),
                 PronunciationSource::Local => {
-                    if !self.local.synthesis_ready().await { continue; }
-                    self.local.prepare(request.text()).await
+                    if !self.local.synthesis_ready().await {
+                        continue;
+                    }
+                    self.local
+                        .prepare(request.text())
+                        .await
                         .map(|clips| Some((clips, Vec::new())))
                         .map_err(SpeechError::Local)
-                },
+                }
             };
             match result {
                 Ok(Some((clips, ranges))) => {
-                    if presentation == PronunciationRequirement::ContinuousReference && clips.iter().count() != 1 {
+                    if presentation == PronunciationRequirement::ContinuousReference
+                        && clips.iter().count() != 1
+                    {
                         continue;
                     }
                     let clip_count = clips.iter().count();
-                    let audio = PronunciationAudio::prepare(source, clips, presentation, ranges).await;
+                    let audio =
+                        PronunciationAudio::prepare(source, clips, presentation, ranges).await;
                     if !presentation.accepts_audio(clip_count, audio.waveform.is_some()) {
                         continue;
                     }
@@ -232,22 +246,38 @@ impl SpeechService {
             .map(|result| result.prepared)
     }
 
-    pub(super) async fn prepare_continuous_reference(&self, target: &PronunciationRequest) -> Result<PreparedPronunciation, SpeechError> {
+    pub(super) async fn prepare_continuous_reference(
+        &self,
+        target: &PronunciationRequest,
+    ) -> Result<PreparedPronunciation, SpeechError> {
         let plan = self.pronunciation_plan(target)?;
-        self.resolve_pronunciation(Rc::new(target.clone()), plan, PronunciationRequirement::ContinuousReference)
-            .await.map(|result| result.prepared)
+        self.resolve_pronunciation(
+            Rc::new(target.clone()),
+            plan,
+            PronunciationRequirement::ContinuousReference,
+        )
+        .await
+        .map(|result| result.prepared)
     }
 
     pub async fn prepare_waveform_mandarin(
-        &self, text: &str, reading: Option<&str>,
+        &self,
+        text: &str,
+        reading: Option<&str>,
     ) -> Result<PreparedPronunciation, SpeechError> {
-        let request = Rc::new(PronunciationRequest::new(text, "zh-CN", reading).ok_or(SpeechError::InvalidText)?);
+        let request = Rc::new(
+            PronunciationRequest::new(text, "zh-CN", reading).ok_or(SpeechError::InvalidText)?,
+        );
         if self.mode == SpeechMode::Silent {
-            return Ok(PreparedPronunciation { request, payload: PronunciationPayload::Silent });
+            return Ok(PreparedPronunciation {
+                request,
+                payload: PronunciationPayload::Silent,
+            });
         }
         let plan = self.pronunciation_plan(&request)?;
         self.resolve_pronunciation(request, plan, PronunciationRequirement::Waveform)
-            .await.map(|result| result.prepared)
+            .await
+            .map(|result| result.prepared)
     }
 
     pub async fn prepare_optional_mandarin(
@@ -258,7 +288,9 @@ impl SpeechService {
         let Some(_ticket) = self.state.optional_preparation.try_begin() else {
             return Ok(None);
         };
-        self.prepare_waveform_mandarin(text, reading).await.map(Some)
+        self.prepare_waveform_mandarin(text, reading)
+            .await
+            .map(Some)
     }
 
     pub fn speak_mandarin(&self, text: &str) -> Result<(), SpeechError> {
@@ -299,14 +331,25 @@ impl SpeechService {
         })
     }
 
-    pub fn inspect_pronunciation(&self, text: &str, reading: Option<&str>) -> Result<PronunciationPlayback, SpeechError> {
+    pub fn inspect_pronunciation(
+        &self,
+        text: &str,
+        reading: Option<&str>,
+    ) -> Result<PronunciationPlayback, SpeechError> {
         let (sender, completion) = oneshot::channel();
         self.start_pronunciation(text, "zh-CN", reading, Some(sender))?;
-        Ok(PronunciationPlayback { ticket: self.state.current_ticket(), completion })
+        Ok(PronunciationPlayback {
+            ticket: self.state.current_ticket(),
+            completion,
+        })
     }
 
     pub fn recording_ranges(&self, ticket: PlaybackTicket) -> Vec<Clip> {
-        if self.state.is_current(ticket) { self.state.recording_ranges.borrow().clone() } else { Vec::new() }
+        if self.state.is_current(ticket) {
+            self.state.recording_ranges.borrow().clone()
+        } else {
+            Vec::new()
+        }
     }
 
     pub fn play_exact_recording(&self, asset: RecordingAsset) -> PronunciationPlayback {
@@ -317,12 +360,21 @@ impl SpeechService {
         self.state.register_preparation(ticket, abort);
         spawn_local(async move {
             let loaded = Abortable::new(service.recorded.exact_blob(&asset), registration).await;
-            if !service.state.is_current(ticket) { return; }
+            if !service.state.is_current(ticket) {
+                return;
+            }
             let result = match loaded {
                 Ok(Ok(blob)) => {
-                    service.state.source.set(Some(PronunciationSource::Recorded));
+                    service
+                        .state
+                        .source
+                        .set(Some(PronunciationSource::Recorded));
                     *service.state.recording_ranges.borrow_mut() = vec![asset.clip()];
-                    service.audio_player.play(&blob, || {}).await.map_err(SpeechError::AudioPlayback)
+                    service
+                        .audio_player
+                        .play(&blob, || {})
+                        .await
+                        .map_err(SpeechError::AudioPlayback)
                 }
                 Ok(Err(error)) => Err(SpeechError::RecordedPlayback(error)),
                 Err(_) => Err(SpeechError::Cancelled),
@@ -504,11 +556,9 @@ impl SpeechService {
                     let request = request.clone();
                     let plan = remaining.clone();
                     Some(Rc::new(move || {
-                        if let Err(error) = service.start_candidates(
-                            request.clone(),
-                            plan.clone(),
-                            ticket,
-                        ) {
+                        if let Err(error) =
+                            service.start_candidates(request.clone(), plan.clone(), ticket)
+                        {
                             service.finish_pronunciation(ticket, error);
                         }
                     }) as Rc<dyn Fn()>)

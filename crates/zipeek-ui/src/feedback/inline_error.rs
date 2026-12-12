@@ -1,5 +1,5 @@
-use crate::typography::Typography;
 use crate::button::Button;
+use crate::typography::Typography;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 

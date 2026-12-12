@@ -1,9 +1,9 @@
-use zipeek_application::practice::ExerciseOptionEdit;
 use super::grammar_picker::GrammarPatternPicker;
 use super::widgets::{ConfigChoice, ConfigOptionCards, ConfigPanel, ConfigSwitch, PanelMarker};
-use zipeek_application::practice::SentenceTransformationOptions;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_application::practice::ExerciseOptionEdit;
+use zipeek_application::practice::SentenceTransformationOptions;
 use zipeek_exercises::sentence_transformation::AnswerMode;
 
 #[derive(Properties, PartialEq)]

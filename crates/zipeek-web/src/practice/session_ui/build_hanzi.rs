@@ -1,7 +1,4 @@
 use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use crate::settings::use_preferences_service;
 use std::{
     cell::Cell,
@@ -13,6 +10,9 @@ use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::hanzi_composition::SlotBounds;
 use zipeek_exercises::build_hanzi::{Assembly, BuildHanziOptions, Puzzle, generate_configured};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::typography::Typography;
 
 use super::{
     feedback::{ExerciseReview, FeedbackVerdict},

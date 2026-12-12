@@ -1,8 +1,8 @@
 mod settings;
 
 use yew::prelude::*;
-use zipeek_ui::typography::Typography;
 use zipeek_application::preferences::DiscoveryPreferences;
+use zipeek_ui::typography::Typography;
 
 use crate::settings::use_preferences_service;
 use crate::shared::randomness::random_seed;
@@ -15,10 +15,12 @@ pub fn discover() -> Html {
     let criteria = use_state_eq(LexicalCriteria::default);
     let service = use_preferences_service();
     let preferences = use_state_eq(|| service.read().discovery);
-    let seed = use_state(|| random_seed().unwrap_or_else(|error| {
-        log::warn!("Discover presentation randomness unavailable: {error}");
-        0
-    }));
+    let seed = use_state(|| {
+        random_seed().unwrap_or_else(|error| {
+            log::warn!("Discover presentation randomness unavailable: {error}");
+            0
+        })
+    });
     let on_change = {
         let criteria = criteria.clone();
         Callback::from(move |value: LexicalCriteria| criteria.set(value))

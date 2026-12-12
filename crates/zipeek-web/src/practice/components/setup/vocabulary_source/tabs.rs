@@ -1,7 +1,7 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::Segment;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::navigation::Segment;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VocabularyTab {

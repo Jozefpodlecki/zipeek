@@ -1,9 +1,9 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
-use zipeek_application::statistics::HistoryDayRow;
 use chrono::{Duration, NaiveDate};
 use std::rc::Rc;
 use yew::prelude::*;
+use zipeek_application::statistics::HistoryDayRow;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 #[derive(Properties, PartialEq)]
 pub struct HistoryCalendarProps {

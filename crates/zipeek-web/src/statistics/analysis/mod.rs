@@ -1,11 +1,11 @@
-use zipeek_core::WordId;
 use zipeek_browser::storage::BrowserLockError;
+use zipeek_core::WordId;
 mod coordinator;
 mod evidence;
 mod material_progress;
 
-pub use material_progress::use_material_progress;
 use material_progress::MaterialProgressProvider;
+pub use material_progress::use_material_progress;
 
 pub use evidence::current_analysis;
 
@@ -22,8 +22,8 @@ use crate::platform::{
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
-use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 use coordinator::{AnalysisCoordinator, AnalysisMode};
+use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 
 #[derive(Debug, Error)]
 pub enum AnalysisError {

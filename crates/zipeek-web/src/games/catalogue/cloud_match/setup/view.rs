@@ -1,4 +1,3 @@
-use zipeek_ui::typography::Typography;
 use super::{
     difficulty_selector::DifficultySelector, matching_options::MatchingOptions,
     session_options::SessionOptions, spawn_selector::SpawnSelector, start_controls::StartControls,
@@ -7,6 +6,7 @@ use super::{
 use crate::word_sets::UserWordSet;
 use yew::prelude::*;
 use zipeek_exercises::cloud_match::CloudPair;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct CloudSetupViewProps {

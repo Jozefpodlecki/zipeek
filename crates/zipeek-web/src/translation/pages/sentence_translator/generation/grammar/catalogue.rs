@@ -1,8 +1,3 @@
-use zipeek_ui::layout::GridStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::SearchField;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::card::GrammarCard;
 use super::state::{CatalogueAction, CatalogueState};
 use crate::courses::{GrammarPatternRow, grammar_function_icon};
@@ -11,6 +6,11 @@ use std::rc::Rc;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::SearchField;
+use zipeek_ui::layout::GridStyle;
+use zipeek_ui::typography::Typography;
 
 const PAGE_SIZE: usize = 12;
 

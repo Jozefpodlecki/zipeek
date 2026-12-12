@@ -1,8 +1,8 @@
-use zipeek_ui::button::{Button, ButtonVariant};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::SearchField;
 use std::rc::Rc;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::input::SearchField;
+use zipeek_ui::typography::Typography;
 
 use web_sys::HtmlInputElement;
 use yew::prelude::*;

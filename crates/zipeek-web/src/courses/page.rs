@@ -1,6 +1,3 @@
-use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::controller::use_courses_world;
 use super::illumination::feature_progress;
 use super::map::WorldMap;
@@ -10,12 +7,18 @@ use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use crate::statistics::use_material_progress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::feedback::LoadingState;
 
 #[function_component(CoursesPage)]
 pub fn courses_page() -> Html {
     let world = use_courses_world();
     let material_progress = use_material_progress();
-    let selection = world.catalogue().selection().map(|request| request.feature.clone());
+    let selection = world
+        .catalogue()
+        .selection()
+        .map(|request| request.feature.clone());
     let retry = {
         let world = world.clone();
         Callback::from(move |_: MouseEvent| world.retry_inventory())
@@ -40,7 +43,8 @@ pub fn courses_page() -> Html {
             }} on_retry={retry} retry_icon_only={true} />
         },
         LoadState::Ready(inventory) => {
-            let progress = feature_progress(inventory, material_progress.rows().unwrap_or_default());
+            let progress =
+                feature_progress(inventory, material_progress.rows().unwrap_or_default());
             html! {
                 <WorldMap features={inventory.features.clone()} feature_identities={inventory.feature_identities.clone()}
                     {progress} selected={selection.clone()} on_select={select} />

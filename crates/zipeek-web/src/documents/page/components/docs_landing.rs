@@ -1,7 +1,7 @@
+use std::rc::Rc;
+use zipeek_ui::button::Button;
 use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
 use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
-use std::rc::Rc;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

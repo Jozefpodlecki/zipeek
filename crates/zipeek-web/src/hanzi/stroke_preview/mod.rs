@@ -3,8 +3,6 @@ use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
 mod state;
 
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use super::replay::StrokeReplay;
 use super::{GlyphReference, use_hanzi_repository};
 use crate::platform::browser::use_browser_window;
@@ -16,6 +14,8 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_hanzi_writing::{is_hanzi_character, reference_medians};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 const CHARACTER_LIMIT: usize = 12;
 

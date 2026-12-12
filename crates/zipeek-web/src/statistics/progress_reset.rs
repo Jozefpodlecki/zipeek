@@ -4,11 +4,11 @@ use crate::platform::storage::AppStorageSession;
 use crate::practice::{PracticeSessionStore, erase_observations};
 use zipeek_application::notifications::Notifications;
 
-use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 use crate::platform::storage::AppStorageError;
 use crate::practice::PracticeSessionError;
-use zipeek_browser::storage::BrowserLockError;
 use thiserror::Error;
+use zipeek_browser::storage::BrowserLockError;
+use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 
 #[derive(Debug, Error)]
 pub enum ProgressResetError {
@@ -20,8 +20,13 @@ pub enum ProgressResetError {
     SavedSessions,
     #[error(transparent)]
     WindowCheck(#[from] AppStorageError),
-    #[error("Database progress was cleared, but local cleanup was incomplete. Retry the wipe. {observations} {courses}")]
-    LocalCleanup { observations: String, courses: String },
+    #[error(
+        "Database progress was cleared, but local cleanup was incomplete. Retry the wipe. {observations} {courses}"
+    )]
+    LocalCleanup {
+        observations: String,
+        courses: String,
+    },
 }
 
 impl From<BrowserLockError> for ProgressResetError {

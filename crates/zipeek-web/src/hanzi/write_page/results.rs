@@ -1,10 +1,10 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::OptionList;
 use crate::shared::ui::InlineError;
 use wasm_bindgen::JsCast;
 use web_sys::Element;
 use yew::prelude::*;
 use zipeek_core::Word;
+use zipeek_ui::input::OptionList;
+use zipeek_ui::typography::Typography;
 
 use super::{
     pagination::PaginationControls,

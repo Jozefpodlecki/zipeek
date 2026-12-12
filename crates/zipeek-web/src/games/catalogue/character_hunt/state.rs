@@ -1,7 +1,9 @@
 use std::{ops::Deref, rc::Rc};
 
 use yew::Reducible;
-use zipeek_exercises::character_hunt::{Candidate, Difficulty, HuntAction, HuntState as DomainState};
+use zipeek_exercises::character_hunt::{
+    Candidate, Difficulty, HuntAction, HuntState as DomainState,
+};
 
 #[derive(Clone, PartialEq)]
 pub struct HuntState(DomainState);

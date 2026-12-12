@@ -1,6 +1,6 @@
-use yew::prelude::*;
-use crate::attributes::DataAttributes;
 use super::{ButtonKind, ButtonVariant};
+use crate::attributes::DataAttributes;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ButtonProps {

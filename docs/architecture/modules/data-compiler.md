@@ -1,5 +1,13 @@
 # Data compiler acquisition and enrichment
 
+## Source and candidate invariants
+
+Retrieval hints never assign editorial categories or override inclusion/exclusion policy. Directional source assertions and abbreviations do not establish shared lexical identity: resolve their complete chain and terminal sense scope before scheduling inference. Remove uncertain alias edges before propagating ordinary spelling conflicts. Definition-bearing records remain independently schedulable when optional targets are unresolved; do not import target senses. Source-record dependencies use the pinned index even when their lexical owner lies in a later scheduling window. Referenced records supply editorial context rather than additional owned provenance.
+
+Keep original directional annotations and lookup results; recognized cross-references and standalone classifier annotations are separate from lexical glosses, and semantic scope still needs review. Classifier row equality tolerates CC-CEDICT line-ending normalization while retaining the raw source checksum for provenance. Validate domain constraints in both CLI and registered tools after wire-schema validation. Readiness preflight does not create indexes, outputs or canonical writes.
+
+Candidate export is append-only and preserves existing JSONL bytes, including a partial final batch. It creates a fresh destination and cleans up only the directory created by that operation. Proposals allocate new entry identities, sort links by entry ID and recheck the live canonical digest before declaring readiness. Integration, review, merging and sense-local form links remain separate explicit operations; model-selected IDs do not authorize them.
+
 The native `zipeek-data-compiler` owns pinned source ingestion, entity reconciliation, lexical validation, detached candidate publication and editorial export. Shared AI crates own HTTP and streaming transport, tool contracts, correlated execution and conservative context accounting. The inference server has no dictionary ownership. Canonical JSONL and browser-local personal learning data are never changed by refinement.
 
 ## Lexical acquisition

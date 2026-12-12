@@ -5,8 +5,8 @@ use yew::prelude::*;
 
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_store::PracticeSessionStore;
-use zipeek_application::practice::session::PracticeSessionInventory;
 use crate::shared::notifications::Revision;
+use zipeek_application::practice::session::PracticeSessionInventory;
 
 #[hook]
 pub fn use_practice_session_store() -> PracticeSessionStore {

@@ -1,8 +1,8 @@
 use super::MaterialAcquisitionError;
-use zipeek_services::dictionary::DbError;
 use std::{fmt, rc::Rc};
 use thiserror::Error;
 use zipeek_services::ServiceError;
+use zipeek_services::dictionary::DbError;
 
 #[derive(Debug, Error)]
 enum CoursesError {

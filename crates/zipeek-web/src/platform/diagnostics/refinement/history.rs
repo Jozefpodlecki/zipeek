@@ -76,7 +76,12 @@ pub fn job_list(props: &Props) -> Html {
         let failed = failed.clone();
         let on_error = props.on_error.clone();
         use_effect_with(
-            (props.active, props.view, (*search).clone(), props.refresh_revision),
+            (
+                props.active,
+                props.view,
+                (*search).clone(),
+                props.refresh_revision,
+            ),
             move |(visible, view, search, _)| {
                 let cancelled = Rc::new(Cell::new(false));
                 if *visible {
@@ -169,14 +174,21 @@ pub fn job_list(props: &Props) -> Html {
     };
     let states: &[(&str, &str)] = match props.view {
         HistoryView::Queue => &[
-            ("", "All states"), ("pending", "Pending"),
-            ("running", "Running"), ("retry_scheduled", "Retry scheduled"),
+            ("", "All states"),
+            ("pending", "Pending"),
+            ("running", "Running"),
+            ("retry_scheduled", "Retry scheduled"),
         ],
         _ => &[
-            ("", "All states"), ("completed", "Completed"),
-            ("failed", "Failed"), ("deferred", "Deferred"),
-            ("retry_scheduled", "Retry scheduled"), ("running", "Running"),
-            ("pending", "Pending"), ("cancelled", "Cancelled"), ("stale", "Stale"),
+            ("", "All states"),
+            ("completed", "Completed"),
+            ("failed", "Failed"),
+            ("deferred", "Deferred"),
+            ("retry_scheduled", "Retry scheduled"),
+            ("running", "Running"),
+            ("pending", "Pending"),
+            ("cancelled", "Cancelled"),
+            ("stale", "Stale"),
         ],
     };
     let label = match props.view {

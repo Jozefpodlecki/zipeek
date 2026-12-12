@@ -7,7 +7,11 @@ use yew::virtual_dom::VNode;
 pub struct DataAttributes(Vec<(&'static str, AttrValue)>);
 
 impl DataAttributes {
-    pub fn with(mut self, name: &'static str, value: impl IntoPropValue<Option<AttrValue>>) -> Self {
+    pub fn with(
+        mut self,
+        name: &'static str,
+        value: impl IntoPropValue<Option<AttrValue>>,
+    ) -> Self {
         assert!(name.starts_with("data-"));
         if let Some(value) = value.into_prop_value() {
             self.0.push((name, value));

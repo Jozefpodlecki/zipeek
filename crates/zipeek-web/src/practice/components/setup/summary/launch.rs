@@ -1,8 +1,8 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::definition::ExternalService;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 #[derive(Properties, Clone, PartialEq)]
 pub struct LaunchProps {

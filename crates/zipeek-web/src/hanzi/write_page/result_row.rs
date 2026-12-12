@@ -1,7 +1,7 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::ListOption;
 use yew::prelude::*;
 use zipeek_core::{HskLevel, Word};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::ListOption;
 
 #[derive(Properties, PartialEq)]
 pub struct ResultRowProps {

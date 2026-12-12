@@ -1,6 +1,6 @@
+use super::storage_view::{StoragePath, format_size};
 use crate::platform::browser::use_browser_document;
 use crate::platform::database::{context::DatabaseStatus, hooks::use_database_status};
-use super::storage_view::{StoragePath, format_size};
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::typography::Typography;
@@ -19,9 +19,15 @@ pub fn web_dictionary_storage() -> Html {
         let action_error = action_error.clone();
         Callback::from(move |_: MouseEvent| {
             if let Some(download) = &download {
-                action_error.set(zipeek_browser::files::download_url(
-                    &document, &download.url, &download.filename
-                ).err().map(|error| error.to_string()));
+                action_error.set(
+                    zipeek_browser::files::download_url(
+                        &document,
+                        &download.url,
+                        &download.filename,
+                    )
+                    .err()
+                    .map(|error| error.to_string()),
+                );
             }
         })
     };

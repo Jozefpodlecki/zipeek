@@ -4,8 +4,8 @@ mod hooks;
 mod model;
 mod navigation;
 
-use zipeek_ui::button::Button;
 use std::rc::Rc;
+use zipeek_ui::button::Button;
 
 use yew::prelude::*;
 use yew_router::prelude::*;

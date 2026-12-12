@@ -14,12 +14,18 @@ pub struct MaterialSetSummaryProps {
 pub fn material_set_summary(props: &MaterialSetSummaryProps) -> Html {
     let presentation = MaterialPresentation::for_kind(props.set.kind);
     let progress = props.progress.as_ref().filter(|row| {
-        row.set_id == props.set.id && row.total_items == props.set.member_count
+        row.set_id == props.set.id
+            && row.total_items == props.set.member_count
             && row.learned_items <= row.total_items
     });
     let count = progress.map_or_else(
         || format!("{} {}", props.set.member_count, presentation.units),
-        |row| format!("{} / {} {} learned", row.learned_items, row.total_items, presentation.units),
+        |row| {
+            format!(
+                "{} / {} {} learned",
+                row.learned_items, row.total_items, presentation.units
+            )
+        },
     );
     html! {
         <>

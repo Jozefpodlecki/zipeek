@@ -1,6 +1,6 @@
 use web_sys::Window;
 use zipeek_browser::js_interop::JsInteropError;
-use zipeek_browser::storage::{session_storage, StorageGenerationError};
+use zipeek_browser::storage::{StorageGenerationError, session_storage};
 
 const ONBOARDING_KEY: &str = "zipeek.external-reset.onboarding.v1";
 

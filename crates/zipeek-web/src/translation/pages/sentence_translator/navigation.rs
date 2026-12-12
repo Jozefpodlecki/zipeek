@@ -15,7 +15,11 @@ pub struct SentenceToolNavigationProps {
 #[function_component(SentenceToolNavigation)]
 pub fn sentence_tool_navigation(props: &SentenceToolNavigationProps) -> Html {
     let modes = [
-        (SentenceMode::Translate, "Translate", IconData::LUCIDE_LANGUAGES),
+        (
+            SentenceMode::Translate,
+            "Translate",
+            IconData::LUCIDE_LANGUAGES,
+        ),
         (SentenceMode::Generate, "Generate", IconData::LUCIDE_WAND_2),
         (SentenceMode::Analyse, "Analyse", IconData::LUCIDE_SEARCH),
     ];

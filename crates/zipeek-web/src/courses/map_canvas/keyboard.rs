@@ -41,11 +41,7 @@ pub fn directional_neighbor(
         .map(|(index, _)| index)
 }
 
-pub fn reveal_keyboard_feature(
-    host: &NodeRef,
-    controller: &MapController,
-    feature: &WorldFeature,
-) {
+pub fn reveal_keyboard_feature(host: &NodeRef, controller: &MapController, feature: &WorldFeature) {
     let Some(viewport) = controller.viewport() else {
         return;
     };
@@ -64,4 +60,3 @@ pub fn reveal_keyboard_feature(
         controller.pan(viewport, target.0 - anchor.0, target.1 - anchor.1);
     }
 }
-

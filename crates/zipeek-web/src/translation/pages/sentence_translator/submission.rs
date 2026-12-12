@@ -76,7 +76,9 @@ pub fn use_translation_submission(
                                 ));
                                 return;
                             }
-                            effective.get((ticket.id() as usize) % effective.len()).cloned()
+                            effective
+                                .get((ticket.id() as usize) % effective.len())
+                                .cloned()
                         }
                         Err(error) => {
                             if ticket.is_current() {
@@ -112,18 +114,14 @@ pub fn use_translation_submission(
                 input
             };
             let response = ai_client
-                .translate_and_analyze_with_progress(
-                    &input,
-                    &direction,
-                    |phase, received_chars| {
-                        if ticket.is_current() {
-                            state.dispatch(TranslatorAction::Progress {
-                                phase: phase.to_owned(),
-                                received_chars,
-                            });
-                        }
-                    },
-                )
+                .translate_and_analyze_with_progress(&input, &direction, |phase, received_chars| {
+                    if ticket.is_current() {
+                        state.dispatch(TranslatorAction::Progress {
+                            phase: phase.to_owned(),
+                            received_chars,
+                        });
+                    }
+                })
                 .await;
             if !ticket.is_current() {
                 return;

@@ -1,6 +1,6 @@
+use crate::button::{ButtonVariant, IconButton};
 use yew::prelude::*;
 use yew_icons::IconData;
-use crate::button::{ButtonVariant, IconButton};
 
 #[derive(Properties, PartialEq)]
 pub struct SearchActionControlsProps {

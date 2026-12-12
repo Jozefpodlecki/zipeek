@@ -1,6 +1,6 @@
-use zipeek_application::practice::ExerciseOptionEdit;
 use super::grammar_picker::GrammarPatternPicker;
 use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
+use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_application::practice::GrammarSelection;
 
 use yew::prelude::*;

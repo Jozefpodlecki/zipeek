@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::display::{DataTable, TableStyle};
 use super::cell_interactions::CellAction;
 use super::cell_interactions::{CellInteractionState, CellOverlay, GridCell, use_cell_copy};
 use serde_json::{Map, Value};
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::typography::Typography;
 
 use super::export::ExportButtons;
 use crate::platform::diagnostics::sql::MAX_ROWS;

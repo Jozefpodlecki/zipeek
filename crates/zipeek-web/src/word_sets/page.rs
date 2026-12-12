@@ -1,10 +1,10 @@
-use zipeek_ui::input::{FieldStyle, SearchFrame, TextField};
-use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::feedback::LoadingState;
+use zipeek_ui::input::{FieldStyle, SearchFrame, TextField};
 
 use crate::dictionary::use_word_query_service;
 use crate::word_sets::use_word_sets;
@@ -13,14 +13,14 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::{Word, WordId};
 
-use crate::app::{Route, use_required_navigator};
-use crate::shared::ui::{ConfirmationDialog, Drawer};
-use zipeek_ui::input::InlineTitle;
 use super::WordSetsCommand;
-use crate::courses::MATERIAL_ACTION_CLASSES;
-use crate::speech::ListenButton;
-use crate::shared::ui::SearchActions;
 use super::lookup::WordSetLookup;
+use crate::app::{Route, use_required_navigator};
+use crate::courses::MATERIAL_ACTION_CLASSES;
+use crate::shared::ui::SearchActions;
+use crate::shared::ui::{ConfirmationDialog, Drawer};
+use crate::speech::ListenButton;
+use zipeek_ui::input::InlineTitle;
 
 #[function_component(CustomSetContent)]
 pub fn custom_set_content() -> Html {
@@ -29,18 +29,55 @@ pub fn custom_set_content() -> Html {
     let adding = use_state_eq(|| false);
     let deleting = use_state_eq(|| false);
     let navigator = use_required_navigator();
-    let toggle_add = { let adding = adding.clone(); Callback::from(move |_| adding.set(true)) };
-    let close_add = { let adding = adding.clone(); Callback::from(move |()| adding.set(false)) };
-    let request_delete = { let deleting = deleting.clone(); Callback::from(move |_| deleting.set(true)) };
-    let cancel_delete = { let deleting = deleting.clone(); Callback::from(move |()| deleting.set(false)) };
-    let confirm_delete = { let sets = sets.clone(); let deleting = deleting.clone(); let target = sets.target().clone(); Callback::from(move |()| { deleting.set(false); if let Some(set) = target.clone() { sets.emit(WordSetsCommand::Delete { set }); } }) };
-    let rename = { let sets = sets.clone(); let target = sets.target().clone(); Callback::from(move |name: String| { if let Some(set) = target.clone() { sets.emit(WordSetsCommand::Rename { set, name }); } }) };
-    let practice = { let target = sets.target().clone(); Callback::from(move |_| {
-        if let Some(id) = &target {
-            let source = format!("saved:{id}");
-            if let Err(error) = navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())]) { log::error!("Could not open Word Set: {error}"); }
-        }
-    }) };
+    let toggle_add = {
+        let adding = adding.clone();
+        Callback::from(move |_| adding.set(true))
+    };
+    let close_add = {
+        let adding = adding.clone();
+        Callback::from(move |()| adding.set(false))
+    };
+    let request_delete = {
+        let deleting = deleting.clone();
+        Callback::from(move |_| deleting.set(true))
+    };
+    let cancel_delete = {
+        let deleting = deleting.clone();
+        Callback::from(move |()| deleting.set(false))
+    };
+    let confirm_delete = {
+        let sets = sets.clone();
+        let deleting = deleting.clone();
+        let target = sets.target().clone();
+        Callback::from(move |()| {
+            deleting.set(false);
+            if let Some(set) = target.clone() {
+                sets.emit(WordSetsCommand::Delete { set });
+            }
+        })
+    };
+    let rename = {
+        let sets = sets.clone();
+        let target = sets.target().clone();
+        Callback::from(move |name: String| {
+            if let Some(set) = target.clone() {
+                sets.emit(WordSetsCommand::Rename { set, name });
+            }
+        })
+    };
+    let practice = {
+        let target = sets.target().clone();
+        Callback::from(move |_| {
+            if let Some(id) = &target {
+                let source = format!("saved:{id}");
+                if let Err(error) =
+                    navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())])
+                {
+                    log::error!("Could not open Word Set: {error}");
+                }
+            }
+        })
+    };
     let selected = sets.selected_set().cloned();
     let ids = selected
         .as_ref()
@@ -53,7 +90,8 @@ pub fn custom_set_content() -> Html {
         let search = search.clone();
         Callback::from(move |text: String| search.set(text.chars().take(128).collect()))
     };
-    let on_search = on_change.reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
+    let on_search = on_change
+        .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     {
         let search = search.clone();
         use_effect_with(sets.target().clone(), move |_| {
@@ -98,7 +136,11 @@ pub fn custom_set_content() -> Html {
             html! {
             <p class="py-4 text-sm text-muted">{"This set is empty."}</p>}
         } else {
-            match result.as_ref().filter(|(loaded, _)| loaded == &ids).map(|(_, result)| result) {
+            match result
+                .as_ref()
+                .filter(|(loaded, _)| loaded == &ids)
+                .map(|(_, result)| result)
+            {
                 None => html! {
                 <LoadingState class="grid place-items-center py-4" label="Loading saved vocabulary" />},
                 Some(Err(error)) => html! {

@@ -1,15 +1,16 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::Checkbox;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::{use_database_status, use_dictionary};
 use crate::settings::use_preferences_service;
+use crate::shared::request_lifecycle;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::{Element, HtmlInputElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
+use zipeek_ui::input::Checkbox;
+use zipeek_ui::typography::Typography;
 
 use super::welcome_panel::WelcomePanel;
 use crate::appearance::{Preset, use_appearance};
@@ -51,7 +52,7 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
     let initially_enabled = matches!(&existing_consent, Ok(true));
     let recording_enabled = use_state(move || initially_enabled);
     let submission = use_state_eq(|| Submission::Idle);
-    let requests = crate::shared::request_lifecycle::use_request_scope();
+    let requests = request_lifecycle::use_request_scope();
     let on_recording_change = {
         let recording_enabled = recording_enabled.clone();
         let submission = submission.clone();
@@ -73,7 +74,9 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
             if !ready || dictionary.database().is_err() {
                 return;
             }
-            let Some(ticket) = requests.try_begin() else { return; };
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             submission.set(Submission::Saving);
             let chosen = *selected;
             let enabled = *recording_enabled;
@@ -82,14 +85,21 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
             let preview_preset = preview_preset.clone();
             let on_enter = on_enter.clone();
             let submission = submission.clone();
-                let dictionary = dictionary.clone();
+            let dictionary = dictionary.clone();
             spawn_local(async move {
                 let result = match repository.set_learning(enabled).await {
-                    Ok(()) => preferences.update(|settings| settings.preset = chosen.key().to_owned())
-                        .map_err(|message| format!("Learning preference saved, but theme could not be saved: {message}")),
+                    Ok(()) => preferences
+                        .update(|settings| settings.preset = chosen.key().to_owned())
+                        .map_err(|message| {
+                            format!(
+                                "Learning preference saved, but theme could not be saved: {message}"
+                            )
+                        }),
                     Err(message) => Err(message),
                 };
-                if !ticket.complete() { return; }
+                if !ticket.complete() {
+                    return;
+                }
                 submission.set(Submission::Idle);
                 match result {
                     Ok(()) => {
@@ -98,7 +108,8 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
                             on_enter.emit(event);
                         } else {
                             submission.set(Submission::Failed(
-                                "Dictionary is no longer ready. Retry after it is available.".into(),
+                                "Dictionary is no longer ready. Retry after it is available."
+                                    .into(),
                             ));
                         }
                     }
@@ -107,12 +118,30 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
             });
         })
     };
-    OnboardingController { ready, selected, recording_enabled, submission, existing_consent, on_recording_change, on_save, preview_preset: appearance.preview_preset.clone() }
+    OnboardingController {
+        ready,
+        selected,
+        recording_enabled,
+        submission,
+        existing_consent,
+        on_recording_change,
+        on_save,
+        preview_preset: appearance.preview_preset.clone(),
+    }
 }
 
 #[function_component(OnboardingForm)]
 pub fn onboarding_form(props: &Props) -> Html {
-    let OnboardingController { ready, selected, recording_enabled, submission, existing_consent, on_recording_change, on_save, preview_preset } = use_onboarding_controller(props.on_enter.clone());
+    let OnboardingController {
+        ready,
+        selected,
+        recording_enabled,
+        submission,
+        existing_consent,
+        on_recording_change,
+        on_save,
+        preview_preset,
+    } = use_onboarding_controller(props.on_enter.clone());
     let saving = *submission == Submission::Saving;
     html! {
         <main data-onboarding-form="" class="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6">

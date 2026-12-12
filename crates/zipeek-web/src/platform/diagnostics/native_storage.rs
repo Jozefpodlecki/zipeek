@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
+use super::storage_view::{StoragePath, format_size};
 use crate::platform::service_hooks::use_database_service;
-use wasm_bindgen_futures::spawn_local;
 use crate::shared::request_lifecycle::use_request_scope;
+use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
-use super::storage_view::{StoragePath, format_size};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 use zipeek_services::database::DatabaseStorageInfo;
 
@@ -37,7 +37,14 @@ pub struct NativeStorageProps {
 }
 
 #[hook]
-fn use_native_storage(kind: DatabaseKind) -> (UseStateHandle<NativeStorageState>, UseStateHandle<Option<String>>, Callback<MouseEvent>, Callback<MouseEvent>) {
+fn use_native_storage(
+    kind: DatabaseKind,
+) -> (
+    UseStateHandle<NativeStorageState>,
+    UseStateHandle<Option<String>>,
+    Callback<MouseEvent>,
+    Callback<MouseEvent>,
+) {
     let database = use_database_service();
     let state = use_state(|| NativeStorageState::Loading);
     let action_error = use_state(|| None::<String>);
@@ -49,27 +56,33 @@ fn use_native_storage(kind: DatabaseKind) -> (UseStateHandle<NativeStorageState>
         let requests = requests.clone();
         let reveals = reveals.clone();
         let action_error = action_error.clone();
-        use_effect_with((kind, database.clone(), *revision), move |(kind, database, _)| {
-            let ticket = requests.begin();
-            reveals.invalidate();
-            action_error.set(None);
-            state.set(NativeStorageState::Loading);
-            let kind = *kind;
-            let database = database.clone();
-            spawn_local(async move {
-                let result = match kind {
-                    DatabaseKind::Personal => database.personal_storage_info().await,
-                    DatabaseKind::Dictionary => database.dictionary_storage_info().await,
-                };
-                if ticket.complete() {
-                    state.set(match result {
-                        Ok(info) => NativeStorageState::Ready(info),
-                        Err(error) => NativeStorageState::Failed(error.to_string()),
-                    });
+        use_effect_with(
+            (kind, database.clone(), *revision),
+            move |(kind, database, _)| {
+                let ticket = requests.begin();
+                reveals.invalidate();
+                action_error.set(None);
+                state.set(NativeStorageState::Loading);
+                let kind = *kind;
+                let database = database.clone();
+                spawn_local(async move {
+                    let result = match kind {
+                        DatabaseKind::Personal => database.personal_storage_info().await,
+                        DatabaseKind::Dictionary => database.dictionary_storage_info().await,
+                    };
+                    if ticket.complete() {
+                        state.set(match result {
+                            Ok(info) => NativeStorageState::Ready(info),
+                            Err(error) => NativeStorageState::Failed(error.to_string()),
+                        });
+                    }
+                });
+                move || {
+                    requests.invalidate();
+                    reveals.invalidate();
                 }
-            });
-            move || { requests.invalidate(); reveals.invalidate(); }
-        });
+            },
+        );
     }
     let refresh = Callback::from(move |_: MouseEvent| revision.set((*revision).wrapping_add(1)));
     let reveal = {
@@ -85,7 +98,9 @@ fn use_native_storage(kind: DatabaseKind) -> (UseStateHandle<NativeStorageState>
                     DatabaseKind::Dictionary => database.dictionary_storage_reveal().await,
                 };
                 if ticket.complete() {
-                    if let Err(error) = result { action_error.set(Some(error.to_string())); }
+                    if let Err(error) = result {
+                        action_error.set(Some(error.to_string()));
+                    }
                 }
             });
         })

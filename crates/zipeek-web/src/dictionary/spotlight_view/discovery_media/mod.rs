@@ -66,11 +66,13 @@ pub(super) fn use_discovery_media(
                     spawn_local(async move {
                         let current = || {
                             ticket.is_current()
-                                && storage.as_ref().is_none_or(|generation| {
-                                    generation.ensure_current().is_ok()
-                                })
+                                && storage
+                                    .as_ref()
+                                    .is_none_or(|generation| generation.ensure_current().is_ok())
                         };
-                        let Some(media) = prepare_media(&key, &image, &speech, &queries, &current).await else {
+                        let Some(media) =
+                            prepare_media(&key, &image, &speech, &queries, &current).await
+                        else {
                             return;
                         };
                         if current() && ticket.complete() {
@@ -86,7 +88,10 @@ pub(super) fn use_discovery_media(
             },
         );
     }
-    let prepared = state.prepared.as_ref().filter(|prepared| prepared.request == key);
+    let prepared = state
+        .prepared
+        .as_ref()
+        .filter(|prepared| prepared.request == key);
     let media = if key.modes.first() == Some(&DiscoveryMode::Text) {
         DiscoveryMedia::Text(None)
     } else {
@@ -102,7 +107,16 @@ pub(super) fn use_discovery_media(
             if status != VisualLoad::Failed {
                 return;
             }
-            if let (Some(generation), DiscoveryMedia::Image { request, endpoint, url, .. }) = (generation, &media) {
+            if let (
+                Some(generation),
+                DiscoveryMedia::Image {
+                    request,
+                    endpoint,
+                    url,
+                    ..
+                },
+            ) = (generation, &media)
+            {
                 forget_vocabulary_image(&image, endpoint, request, url);
                 dispatch.dispatch(MediaAction::ImageFailed(generation));
             }
@@ -114,4 +128,3 @@ pub(super) fn use_discovery_media(
         on_image_status,
     }
 }
-

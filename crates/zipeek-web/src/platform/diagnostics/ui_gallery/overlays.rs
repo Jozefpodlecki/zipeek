@@ -1,8 +1,8 @@
-use zipeek_ui::layout::{ActionToolbar, Panel, PanelStyle};
-use zipeek_ui::typography::Typography;
 use crate::shared::ui::{ConfirmationDialog, Drawer};
 use yew::prelude::*;
 use zipeek_ui::button::{Button, ButtonVariant};
+use zipeek_ui::layout::{ActionToolbar, Panel, PanelStyle};
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Overlay {

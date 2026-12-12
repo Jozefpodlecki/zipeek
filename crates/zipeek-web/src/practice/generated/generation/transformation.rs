@@ -48,7 +48,9 @@ pub async fn generate(
         );
     }
     trace.describe_preparation(&format!(
-        "Grammar: {}\nVocabulary: {}", entry.label, vocabulary.join(", "),
+        "Grammar: {}\nVocabulary: {}",
+        entry.label,
+        vocabulary.join(", "),
     ));
     let mut messages = transformation_messages(&entry.label, vocabulary, vocabulary_metadata, seed);
     if let Some(message) = messages.last_mut() {
@@ -58,7 +60,14 @@ pub async fn generate(
         payload["grammar_explanation"] = serde_json::json!(entry.explanation);
         message["content"] = serde_json::json!(payload.to_string());
     }
-    log::debug!("Practice request schema=sentence_transformation output_budget=2048 prompt_bytes={}", messages.iter().filter_map(|message| message["content"].as_str()).map(str::len).sum::<usize>());
+    log::debug!(
+        "Practice request schema=sentence_transformation output_budget=2048 prompt_bytes={}",
+        messages
+            .iter()
+            .filter_map(|message| message["content"].as_str())
+            .map(str::len)
+            .sum::<usize>()
+    );
     trace.requesting();
     let raw = ai
         .complete_exercise_json(

@@ -1,9 +1,9 @@
-use zipeek_ui::input::{FieldStyle, SelectField};
-use zipeek_ui::attributes::DataAttributes;
 use crate::word_sets::{MIN_PRACTICE_WORDS, UserWordSet};
 use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use zipeek_exercises::practice_draft::VocabularySource;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::input::{FieldStyle, SelectField};
 
 #[derive(Properties, PartialEq)]
 pub struct PersonalWordSetSelectorProps {

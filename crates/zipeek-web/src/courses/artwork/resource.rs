@@ -23,14 +23,16 @@ impl ArtworkResource {
 
     pub fn retry(&self) {
         if matches!(self.state(), ArtworkState::Failed(_)) {
-            self.lifecycle.dispatch(ArtworkAction::Retry(self.lifecycle.revision()));
+            self.lifecycle
+                .dispatch(ArtworkAction::Retry(self.lifecycle.revision()));
         }
     }
 
     pub fn attachment_failed(&self, error: ArtworkError) {
         if matches!(self.state(), ArtworkState::Ready(_)) {
             self.lifecycle.dispatch(ArtworkAction::AttachmentFailed(
-                self.lifecycle.revision(), error,
+                self.lifecycle.revision(),
+                error,
             ));
         }
     }
@@ -64,7 +66,8 @@ pub fn use_world_artwork(identities: &FeatureIdentities) -> ArtworkResource {
                     Ok(cancellation) => cancellation,
                     Err(error) => {
                         lifecycle.dispatch(ArtworkAction::Loaded(
-                            revision, Err(ArtworkError::Transport(error)),
+                            revision,
+                            Err(ArtworkError::Transport(error)),
                         ));
                         return None;
                     }
@@ -93,5 +96,8 @@ pub fn use_world_artwork(identities: &FeatureIdentities) -> ArtworkResource {
             }
         });
     }
-    ArtworkResource { lifecycle, identities: identities.clone() }
+    ArtworkResource {
+        lifecycle,
+        identities: identities.clone(),
+    }
 }

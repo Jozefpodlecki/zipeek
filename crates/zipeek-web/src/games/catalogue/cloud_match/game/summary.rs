@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudGame;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 pub fn view(game: &CloudGame, replay: Callback<MouseEvent>, back: Callback<MouseEvent>) -> Html {
     let heading = if game.completed_all_pairs() {

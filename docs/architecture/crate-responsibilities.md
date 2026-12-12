@@ -479,7 +479,7 @@ No explicit feature table (dependency defaults and target declarations still app
 - `refinement`: `database`, `ai`, `dep:zipeek-ai-client`, `dep:zipeek-ai-tools`, `dep:zipeek-lexical-sources`
 - `sidecars`: `downloads`, `dep:serde`, `dep:serde_json`, `dep:tokio`, `dep:process-wrap`
 - `ai`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`, `dep:zipeek-ai-protocol`
-- `speech`: `dep:serde`, `dep:thiserror`, `dep:tokio`
+- `speech`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`
 - `image`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`, `dep:zipeek-image-server`
 - `multiplayer`: `dep:serde`, `dep:serde_json`, `dep:tokio`, `dep:iroh`, `dep:mdns-sd`, `dep:rand`
 - `downloads`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:reqwest`, `dep:sha2`, `dep:fs2`, `dep:tokio`, `dep:zipeek-ai-server`

@@ -1,14 +1,24 @@
-use yew::prelude::*;
 use crate::feedback::{LoadingState, SpinnerSize};
+use yew::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VisualPlacement { Left, Right, Top, Backdrop }
+pub enum VisualPlacement {
+    Left,
+    Right,
+    Top,
+    Backdrop,
+}
 
 impl VisualPlacement {
     pub const ALL: [Self; 4] = [Self::Left, Self::Right, Self::Top, Self::Backdrop];
 
     pub const fn name(self) -> &'static str {
-        match self { Self::Left => "left", Self::Right => "right", Self::Top => "top", Self::Backdrop => "backdrop" }
+        match self {
+            Self::Left => "left",
+            Self::Right => "right",
+            Self::Top => "top",
+            Self::Backdrop => "backdrop",
+        }
     }
 
     pub fn weighted(seed: u64, allow_side: bool) -> Self {
@@ -16,11 +26,20 @@ impl VisualPlacement {
         value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
         value ^= value >> 31;
-        let candidates: [(Self, u64); 4] = [(Self::Backdrop, 40), (Self::Left, 25), (Self::Right, 25), (Self::Top, 10)];
-        let eligible = candidates.into_iter().filter(|(placement, _)| allow_side || !matches!(placement, Self::Left | Self::Right));
+        let candidates: [(Self, u64); 4] = [
+            (Self::Backdrop, 40),
+            (Self::Left, 25),
+            (Self::Right, 25),
+            (Self::Top, 10),
+        ];
+        let eligible = candidates
+            .into_iter()
+            .filter(|(placement, _)| allow_side || !matches!(placement, Self::Left | Self::Right));
         let mut draw = value % eligible.clone().map(|(_, weight)| weight).sum::<u64>();
         for (placement, weight) in eligible {
-            if draw < weight { return placement; }
+            if draw < weight {
+                return placement;
+            }
             draw -= weight;
         }
         Self::Backdrop
@@ -138,8 +157,14 @@ mod tests {
     #[test]
     fn weighted_selection_is_stable_and_excludes_ineligible_sides() {
         for seed in 0..1000 {
-            assert_eq!(VisualPlacement::weighted(seed, true), VisualPlacement::weighted(seed, true));
-            assert!(matches!(VisualPlacement::weighted(seed, false), VisualPlacement::Top | VisualPlacement::Backdrop));
+            assert_eq!(
+                VisualPlacement::weighted(seed, true),
+                VisualPlacement::weighted(seed, true)
+            );
+            assert!(matches!(
+                VisualPlacement::weighted(seed, false),
+                VisualPlacement::Top | VisualPlacement::Backdrop
+            ));
         }
         for placement in VisualPlacement::ALL {
             assert!((0..1000).any(|seed| VisualPlacement::weighted(seed, true) == placement));

@@ -1,6 +1,6 @@
-use yew::prelude::*;
-use crate::attributes::DataAttributes;
 use super::{ChoiceCard, ConfigLayout, ConfigOptionGroup, ConfigSection};
+use crate::attributes::DataAttributes;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct NumberPickerProps {

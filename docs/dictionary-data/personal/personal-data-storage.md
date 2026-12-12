@@ -1,5 +1,11 @@
 # Personal learner data and storage
 
+## Coordination invariants
+
+Key enumeration is not a transactional snapshot. Callers retain their cross-tab write lock and may compare successive inventories or verify values. Local key mutation provides best-effort rollback only; the caller owns coordination across stores. Observation journals require a complete inventory and external locking.
+
+Recognition changes mark dependent material aggregates dirty in the same transaction. Publish aggregates and the dirty queue atomically, using the recognition revision captured before reading counts to reject obsolete publication. Reverse-membership transport uses validated bounded identities that cannot contain comma or pipe delimiters; the scalar parameter is data rather than an SQL expression. Payload operation plans execute inside the caller's existing transaction. Browser Arrow transfer groups consecutive compatible original INSERTs, stages dates as ISO text before target casts, checks encoded IPC bytes separately before mutation and leaves small writes on the prepared path; the estimate is not a hard size guarantee.
+
 The complete preference document and defaults now belong to `zipeek-application::preferences`; Yew-specific typography and route mapping stay in web. The versioned JSON backup format and category/size/content validation live in `zipeek-application::personal_data::backup`. Web owns cross-store coordination and consent; browser owns key mutation with best-effort reverse-order rollback, installation generation guarding and native session storage. These mechanisms do not make browser writes atomic or change the existing persisted keys and backup schema.
 
 ## Icon Pairs game evidence (R816 WIP)

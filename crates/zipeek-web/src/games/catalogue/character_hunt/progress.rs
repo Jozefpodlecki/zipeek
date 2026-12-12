@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::typography::Typography;
 
 use super::{context::use_hunt_session, summary::HuntSummary};
 use crate::speech::ListenButton;

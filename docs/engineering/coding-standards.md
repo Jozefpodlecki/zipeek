@@ -74,6 +74,7 @@ For dependencies with substantial feature lists, use a dedicated dependency tabl
 
 ### Imports and qualification
 
+- Preserve short owning-module APIs such as `serde_json::to_vec`, `thread::spawn` and `sql::WORD_BY_ID`; importing every function or SQL constant individually reduces useful context. Import the module when a longer standard-library prefix would otherwise be repeated. Established preludes, scoped test wildcard imports and intentional public re-exports remain permitted.
 - Import application, standard-library and dependency types, functions, traits and constants at module scope. Do not use fully qualified crate/module paths in implementation expressions or type declarations as a substitute for imports. Use import aliases to resolve collisions.
 - Keep imports at the module boundary, not inside callbacks, effects or render expressions. Use explicit imports rather than consumer wildcard imports, except established preludes and scoped test imports.
 - Use imported enum/type names for associated functions and variants (for example `BTreeSet::new()`, `RuntimeKind::Browser`). A short namespace-oriented API such as `serde_json::from_str` is not a deep fully qualified path; prefer the established local convention and explicit imports where practical. Only genuinely necessary language-level qualification, such as associated-type or trait disambiguation, may bypass normal imports.

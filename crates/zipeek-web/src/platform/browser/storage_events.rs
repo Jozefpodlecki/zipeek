@@ -1,10 +1,10 @@
 use web_sys::{Storage, Window};
 use zipeek_browser::events::StorageEvents;
 
+use crate::word_sets::REVISION_KEY;
+use zipeek_application::notifications::AppNotifications;
 use zipeek_application::practice::session::SESSION_KEY_PREFIX;
 use zipeek_application::preferences::KEY as PREFERENCES_KEY;
-use zipeek_application::notifications::AppNotifications;
-use crate::word_sets::REVISION_KEY;
 
 const WORD_SETS_KEY: &str = "zipeek.user_word_sets.v1";
 const ACTIVE_WORD_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
@@ -15,9 +15,11 @@ pub struct BrowserStorageEvents {
 
 impl BrowserStorageEvents {
     pub fn new(window: &Window, local_storage: &Storage, notifications: AppNotifications) -> Self {
-        Self { _subscription: StorageEvents::subscribe(window, local_storage, move |key| {
-            publish_storage_change(&notifications, key);
-        }) }
+        Self {
+            _subscription: StorageEvents::subscribe(window, local_storage, move |key| {
+                publish_storage_change(&notifications, key);
+            }),
+        }
     }
 }
 

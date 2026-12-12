@@ -1,5 +1,9 @@
 # AI tool execution
 
+## Evidence and rejection invariants
+
+Correctable request rejection is distinct from transport or handler failure. Strict sessions validate the whole round before dispatch and fail on rejection. Explicit read-only evidence collection may accept a clean stop with no invocation as a typed empty outcome, but transport failures and sessions containing only rejections remain errors. Count only successful invocations as evidence. Reserve the top-level `tool_error` property for rejected calls.
+
 The approved future [AI Tutor protocol](../../learning-practice/ai-tutor/agent-protocol.md) will use this executor through application-owned scoped tools. It does not activate personal-learning handlers or change current compiler/refinement registries.
 
 `zipeek-ai-tools` owns application-owned handler registration, supported argument-schema validation, dispatch and bounded multi-step execution. Its dependency direction is `ai-tools` to `ai-client` to `ai-protocol`; the client does not depend on the executor. Protocol owns serializable tool definitions, choices, calls, assistant/tool messages and sequence validation. Client owns HTTP/SSE transport and fragmented-call assembly. Server remains inference-only. Dictionary, grammar, compiler sources and personal evidence handlers belong to their application owners and are not registered automatically.

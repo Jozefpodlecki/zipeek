@@ -52,7 +52,12 @@ impl Gesture {
         );
     }
 
-    pub fn motion(&mut self, event: &PointerEvent, viewport: Viewport, camera: &mut Camera) -> bool {
+    pub fn motion(
+        &mut self,
+        event: &PointerEvent,
+        viewport: Viewport,
+        camera: &mut Camera,
+    ) -> bool {
         let id = event.pointer_id();
         let Some(old) = self.pointers.get(&id).copied() else {
             return false;
@@ -101,4 +106,3 @@ impl Gesture {
         }
     }
 }
-

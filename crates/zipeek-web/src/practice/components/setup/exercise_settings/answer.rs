@@ -1,5 +1,5 @@
-use zipeek_application::practice::ExerciseOptionEdit;
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseOptionEdit;
 
 use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
 

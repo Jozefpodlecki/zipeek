@@ -57,7 +57,8 @@ impl Reducible for MonitorState {
             MonitorAction::Checking => {
                 next.availability = ServiceAvailability::Checking;
             }
-            MonitorAction::NativeStatus(epoch, _) if next.operation.is_some() || epoch != next.refresh_epoch => {}
+            MonitorAction::NativeStatus(epoch, _)
+                if next.operation.is_some() || epoch != next.refresh_epoch => {}
             MonitorAction::NativeStatus(_, result) => match result {
                 Ok(status) => {
                     next.availability = if status.healthy {
@@ -74,7 +75,8 @@ impl Reducible for MonitorState {
                     next.availability = ServiceAvailability::Failed(message);
                 }
             },
-            MonitorAction::BrowserStatus(epoch, _) if epoch != next.refresh_epoch || next.operation.is_some() => {}
+            MonitorAction::BrowserStatus(epoch, _)
+                if epoch != next.refresh_epoch || next.operation.is_some() => {}
             MonitorAction::BrowserStatus(_, result) => {
                 next.status = None;
                 next.error = None;
@@ -85,13 +87,17 @@ impl Reducible for MonitorState {
                 };
             }
             MonitorAction::BeginManagement(operation) => {
-                if next.operation.is_some() { return self; }
+                if next.operation.is_some() {
+                    return self;
+                }
                 next.operation = Some(operation);
                 next.error = None;
                 next.refresh_epoch = next.refresh_epoch.wrapping_add(1);
             }
             MonitorAction::FinishManagement(id, result) => {
-                if next.operation.is_none_or(|operation| operation.id != id) { return self; }
+                if next.operation.is_none_or(|operation| operation.id != id) {
+                    return self;
+                }
                 let operation = next.operation.take().map(|operation| operation.kind);
                 match result {
                     Ok(status) => {

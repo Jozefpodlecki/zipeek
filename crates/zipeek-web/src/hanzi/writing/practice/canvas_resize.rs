@@ -1,5 +1,5 @@
-use zipeek_browser::events::ElementResizeObserver;
 use std::{cell::Cell, rc::Rc};
+use zipeek_browser::events::ElementResizeObserver;
 
 use gloo::events::EventListener;
 use web_sys::{HtmlCanvasElement, Window};

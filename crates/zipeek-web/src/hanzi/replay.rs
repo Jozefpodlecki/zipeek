@@ -1,5 +1,5 @@
-use zipeek_application::preferences::HanziAnimationSpeed;
 use yew::prelude::*;
+use zipeek_application::preferences::HanziAnimationSpeed;
 use zipeek_hanzi_writing::Stroke;
 
 pub fn replay_median_path(stroke: &Stroke) -> Option<String> {

@@ -1,8 +1,8 @@
-use zipeek_services::image::ImageService;
-use zipeek_services::image_generation::check_health;
 use crate::platform::ai::AiRuntime;
 use crate::speech::SpeechService;
 use zipeek_application::practice::session::SessionRequirements;
+use zipeek_services::image::ImageService;
+use zipeek_services::image_generation::check_health;
 
 use super::SessionLaunchError;
 

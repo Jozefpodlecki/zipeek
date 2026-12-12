@@ -1,5 +1,3 @@
-use zipeek_ui::layout::PanelStyle;
-use zipeek_ui::button::Button;
 use super::{SentenceMode, generation::TargetWord, workspace::SentenceWorkspace};
 use crate::dictionary::{SenseItemKind, use_word_query_service};
 use crate::practice::GrammarSelection;
@@ -7,6 +5,8 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_core::WordId;
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::PanelStyle;
 
 #[derive(Properties, PartialEq)]
 pub struct DictionarySentenceTargetProps {

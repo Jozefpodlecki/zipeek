@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
 use wasm_bindgen_futures::spawn_local;
+use zipeek_ui::button::Button;
+use zipeek_ui::typography::Typography;
 
 use std::{cell::Cell, rc::Rc};
 

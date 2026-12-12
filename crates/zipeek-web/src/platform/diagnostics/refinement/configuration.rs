@@ -1,7 +1,7 @@
-use zipeek_ui::input::NumberField;
 use super::FIELD;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::input::NumberField;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {

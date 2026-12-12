@@ -1,4 +1,3 @@
-use zipeek_ui::button::IconButton;
 use super::MATERIAL_ACTION_CLASSES;
 use crate::app::{Route, use_required_navigator};
 use crate::shared::notifications::use_notification_service;
@@ -6,6 +5,7 @@ use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::material::{AcquisitionKind, MaterialSet};
 use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
+use zipeek_ui::button::IconButton;
 
 #[derive(Properties, PartialEq)]
 pub struct MaterialPracticeActionProps {
@@ -23,13 +23,18 @@ pub fn material_practice_action(props: &MaterialPracticeActionProps) -> Html {
     let (available, label) = if count < MIN_PRACTICE_WORDS {
         (false, "Not enough words for Practice")
     } else if count > MAX_WORDS {
-        (false, "Collection exceeds the current Practice snapshot limit")
+        (
+            false,
+            "Collection exceeds the current Practice snapshot limit",
+        )
     } else {
         (true, "Practice acquired vocabulary")
     };
     let source = format!("acquired:{}", props.set.id);
     let onclick = Callback::from(move |_: MouseEvent| {
-        if let Err(error) = navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())]) {
+        if let Err(error) =
+            navigator.push_with_query(&Route::PracticeSetup, &[("source", source.as_str())])
+        {
             log::error!("Could not open acquired material: {error}");
             notifications.error("Could not open Practice");
         }

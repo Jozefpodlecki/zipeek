@@ -1,8 +1,8 @@
 use super::AppStorageSession;
-use zipeek_browser::storage::StorageGeneration;
 use crate::platform::storage::personal_data::OpfsStore;
 use web_sys::Storage;
 use yew::prelude::*;
+use zipeek_browser::storage::StorageGeneration;
 
 #[hook]
 pub fn use_local_storage() -> Storage {

@@ -1,7 +1,7 @@
-use yew::prelude::*;
-use yew_icons::IconData;
 use crate::attributes::DataAttributes;
 use crate::button::IconButton;
+use yew::prelude::*;
+use yew_icons::IconData;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct PagePosition {
@@ -11,7 +11,9 @@ pub struct PagePosition {
 
 impl PagePosition {
     pub fn previous(self) -> usize {
-        self.index.min(self.count.saturating_sub(1)).saturating_sub(1)
+        self.index
+            .min(self.count.saturating_sub(1))
+            .saturating_sub(1)
     }
 
     pub const fn next(self) -> usize {
@@ -122,8 +124,13 @@ pub fn pagination(props: &PaginationProps) -> Html {
             PageAction::Last => AttrValue::from("Last page"),
         };
         let title = props.titles.then(|| label.clone());
-        let on_click = props.on_change.reform(move |_: MouseEvent| action.target(position));
-        let data = DataAttributes::default().with("data-page-action", props.action_markers.then(|| action.marker()));
+        let on_click = props
+            .on_change
+            .reform(move |_: MouseEvent| action.target(position));
+        let data = DataAttributes::default().with(
+            "data-page-action",
+            props.action_markers.then(|| action.marker()),
+        );
         html! {
             <IconButton icon={action.icon()} {label} {title} {data} {on_click}
                 class={props.button_class.clone()} disabled={props.disabled || action.disabled(position)}

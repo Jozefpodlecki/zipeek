@@ -3,8 +3,6 @@ use zipeek_ui::typography::Typography;
 mod relations;
 pub use relations::BrowseWordRelations;
 
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::app::Route;
 use crate::dictionary::{DictionaryEntrySummary, PartOfSpeechBadges};
 use crate::speech::ListenButton;
@@ -12,6 +10,8 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
 use zipeek_core::WordId;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseWordCardProps {

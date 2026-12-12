@@ -1,8 +1,8 @@
-use zipeek_ui::button::Button;
 use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::cloud_match::CloudGame;
+use zipeek_ui::button::Button;
 
 #[derive(Properties, PartialEq)]
 pub struct CloudPauseOverlayProps {

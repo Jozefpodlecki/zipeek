@@ -28,7 +28,10 @@ pub(super) struct DiscoveryCardProps {
 #[function_component(DiscoveryCard)]
 pub(super) fn discovery_card(props: &DiscoveryCardProps) -> Html {
     let word = &props.word;
-    let sense_order = props.meanings.get(props.selected).map(|meaning| meaning.sense_order);
+    let sense_order = props
+        .meanings
+        .get(props.selected)
+        .map(|meaning| meaning.sense_order);
     let binding = use_discovery_media(
         word,
         sense_order,
@@ -37,9 +40,8 @@ pub(super) fn discovery_card(props: &DiscoveryCardProps) -> Html {
         props.seed,
     );
     let reveal_override = use_state_eq(|| None::<bool>);
-    let revealed = (*reveal_override).unwrap_or(
-        props.preferences.reveal_meaning || props.preferences.reveal_pinyin,
-    );
+    let revealed = (*reveal_override)
+        .unwrap_or(props.preferences.reveal_meaning || props.preferences.reveal_pinyin);
     let recording = use_state_eq(|| false);
     let on_reveal = {
         let reveal = reveal_override.clone();
@@ -55,7 +57,9 @@ pub(super) fn discovery_card(props: &DiscoveryCardProps) -> Html {
     let target = PronunciationRequest::new(
         &word.simplified,
         "zh-CN",
-        word.pinyin_numeric.as_deref().or(Some(word.pinyin.as_str())),
+        word.pinyin_numeric
+            .as_deref()
+            .or(Some(word.pinyin.as_str())),
     );
     let leading = html! {
         <DiscoveryControls

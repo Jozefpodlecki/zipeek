@@ -1,15 +1,19 @@
-use zipeek_application::statistics::{ActivityBucket, ActivityTimeline, HistoryDayRow, HistoryEntry, HistoryPageRow, ItemRow, Overview, PageMetadata, RecognitionBucket, RecognitionDistribution, RecognitionRow, SectionPayload};
 use super::view::state::{DashboardState, DashboardTab, EvidenceView};
-use zipeek_services::learning::LearningHistoryRepository;
 use chrono::{DateTime, Duration, Utc};
 use serde::de::DeserializeOwned;
 use std::rc::Rc;
+use zipeek_application::statistics::{
+    ActivityBucket, ActivityTimeline, HistoryDayRow, HistoryEntry, HistoryPageRow, ItemRow,
+    Overview, PageMetadata, RecognitionBucket, RecognitionDistribution, RecognitionRow,
+    SectionPayload,
+};
 use zipeek_db::contracts::HistoryRow;
 use zipeek_db::learning::queries::{
     HistoryFilter, HistoryWeek, LearningQuery, PAGE_SIZE, ReportingPeriod,
 };
 use zipeek_pedagogy::learning::LearningEvent;
 use zipeek_services::database::DatabaseService;
+use zipeek_services::learning::LearningHistoryRepository;
 
 #[derive(Clone)]
 pub struct RecordedStatisticsSource(LearningHistoryRepository);

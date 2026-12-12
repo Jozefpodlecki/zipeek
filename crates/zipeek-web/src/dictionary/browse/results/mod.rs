@@ -1,5 +1,5 @@
-use zipeek_ui::typography::Typography;
 pub use word_card::BrowseWordRelations;
+use zipeek_ui::typography::Typography;
 mod fade;
 mod pagination;
 mod status;

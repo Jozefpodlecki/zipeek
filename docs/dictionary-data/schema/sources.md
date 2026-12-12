@@ -1,5 +1,9 @@
 # Dictionary sources and attribution
 
+## Publication invariants
+
+Pinned source acquisition publishes complete verified bytes without overwriting a concurrently restored input; hard-link publication preserves that boundary. Optional current Kaikki acquisition does not replace an existing source. Keep HSK, Unicode and CC-CEDICT acquisition tied to their existing pins and notices. The lexical envelope does not contain the complete Hanzi catalogue; dictionary generation separately checks membership in the generated characters table.
+
 All raw lexical inputs remain under `crates/zipeek-db-gen/data/` for editorial reference. The compiler verifies their record counts and source inventory using `crates/zipeek-data-compiler/data/metadata.json`, and checks the parsed category definitions and grammar ID inventory. Recorded SHA-256 values are informational provenance, not compilation acceptance gates. Line-ending changes are permitted; preserve source record contents and ordering so ordinal references remain valid. Record counts alone cannot establish that contents or ordering are unchanged. DuckDB generation reads the compiled Protobuf rather than parsing these sources directly.
 
 | Snapshot | Source file | Records | Editorial licence status |

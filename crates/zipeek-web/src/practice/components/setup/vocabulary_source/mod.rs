@@ -418,7 +418,7 @@ pub fn vocabulary_source(props: &PracticeVocabularySourceProps) -> Html {
                 aria-label="Vocabulary source"
                 class="flex flex-wrap gap-2 rounded-xl border border-line bg-raised p-1"
             >
-                <TabButton selected={(!is_personal && !is_review && !is_acquired)} on_select={on_dictionary} class={element_classes_3} data={DataAttributes::default().with("data-vocabulary-dictionary", "").with("data-action", "select-dictionary-vocabulary")}>
+                <TabButton selected={!is_personal && !is_review && !is_acquired} on_select={on_dictionary} class={element_classes_3} data={DataAttributes::default().with("data-vocabulary-dictionary", "").with("data-action", "select-dictionary-vocabulary")}>
                     <Icon
                         data={IconData::LUCIDE_BOOK_OPEN}
                         width="17px"

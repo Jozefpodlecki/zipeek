@@ -1,11 +1,13 @@
-use zipeek_ui::input::{Checkbox, FieldStyle, FormField, SelectField, TextArea, TextField};
-use zipeek_ui::layout::{ActionToolbar, Panel, PanelStyle};
-use zipeek_ui::typography::Typography;
 use web_sys::{HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement};
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_ui::button::{Button, ButtonVariant, BusyButton, IconButton};
-use zipeek_ui::config::{ChoiceCard, ConfigLayout, ConfigOptionGroup, NumberPicker, RadioCard, Switch};
+use zipeek_ui::button::{BusyButton, Button, ButtonVariant, IconButton};
+use zipeek_ui::config::{
+    ChoiceCard, ConfigLayout, ConfigOptionGroup, NumberPicker, RadioCard, Switch,
+};
+use zipeek_ui::input::{Checkbox, FieldStyle, FormField, SelectField, TextArea, TextField};
+use zipeek_ui::layout::{ActionToolbar, Panel, PanelStyle};
+use zipeek_ui::typography::Typography;
 
 #[function_component(ControlExamples)]
 pub fn control_examples() -> Html {
@@ -16,22 +18,45 @@ pub fn control_examples() -> Html {
     let count = use_state(|| 0u32);
     let notes = use_state(String::new);
     let selected = use_state(|| "basic".to_owned());
-    let toggle_busy = { let busy = busy.clone(); Callback::from(move |_: MouseEvent| busy.set(!*busy)) };
-    let on_click = { let count = count.clone(); Callback::from(move |_: MouseEvent| count.set((*count).saturating_add(1))) };
-    let on_input = { let text = text.clone(); Callback::from(move |event: InputEvent| text.set(event.target_unchecked_into::<HtmlInputElement>().value())) };
-    let on_change = { let enabled = enabled.clone(); Callback::from(move |event: Event| enabled.set(event.target_unchecked_into::<HtmlInputElement>().checked())) };
-    let on_number = { let choice = choice.clone(); Callback::from(move |number: u8| choice.set(number)) };
+    let toggle_busy = {
+        let busy = busy.clone();
+        Callback::from(move |_: MouseEvent| busy.set(!*busy))
+    };
+    let on_click = {
+        let count = count.clone();
+        Callback::from(move |_: MouseEvent| count.set((*count).saturating_add(1)))
+    };
+    let on_input = {
+        let text = text.clone();
+        Callback::from(move |event: InputEvent| {
+            text.set(event.target_unchecked_into::<HtmlInputElement>().value())
+        })
+    };
+    let on_change = {
+        let enabled = enabled.clone();
+        Callback::from(move |event: Event| {
+            enabled.set(event.target_unchecked_into::<HtmlInputElement>().checked())
+        })
+    };
+    let on_number = {
+        let choice = choice.clone();
+        Callback::from(move |number: u8| choice.set(number))
+    };
     let on_switch = {
         let enabled = enabled.clone();
         Callback::from(move |checked: bool| enabled.set(checked))
     };
     let on_notes = {
         let notes = notes.clone();
-        Callback::from(move |event: InputEvent| notes.set(event.target_unchecked_into::<HtmlTextAreaElement>().value()))
+        Callback::from(move |event: InputEvent| {
+            notes.set(event.target_unchecked_into::<HtmlTextAreaElement>().value())
+        })
     };
     let on_select = {
         let selected = selected.clone();
-        Callback::from(move |event: Event| selected.set(event.target_unchecked_into::<HtmlSelectElement>().value()))
+        Callback::from(move |event: Event| {
+            selected.set(event.target_unchecked_into::<HtmlSelectElement>().value())
+        })
     };
     html! {
         <Panel style={PanelStyle::Standard}>

@@ -1,5 +1,3 @@
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::app::{StageAnimation, StageEntrance};
 use crate::dictionary::WordQueryService;
 use crate::platform::browser::use_document_root;
@@ -15,6 +13,8 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_browser::document::BrowserDocumentError;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
 
 #[derive(Properties, PartialEq)]
 pub struct DatabaseBoundaryProps {

@@ -1,6 +1,6 @@
+use crate::attributes::DataAttributes;
 use crate::typography::Typography;
 use yew::prelude::*;
-use crate::attributes::DataAttributes;
 
 #[derive(Properties, PartialEq)]
 pub struct MetricCardProps {

@@ -1,8 +1,8 @@
-use yew::prelude::*;
-use yew_icons::IconData;
+use super::{CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS, ChoiceContent};
 use crate::attributes::DataAttributes;
 use crate::button::Button;
-use super::{ChoiceContent, CONFIG_CHOICE_CLASS, CONFIG_COMPACT_CLASS};
+use yew::prelude::*;
+use yew_icons::IconData;
 
 #[derive(Properties, PartialEq)]
 pub struct ChoiceCardProps {
@@ -23,7 +23,14 @@ pub struct ChoiceCardProps {
 
 #[function_component(ChoiceCard)]
 pub fn choice_card(props: &ChoiceCardProps) -> Html {
-    let class = classes!(CONFIG_CHOICE_CLASS, if props.compact { CONFIG_COMPACT_CLASS } else { "text-left" });
+    let class = classes!(
+        CONFIG_CHOICE_CLASS,
+        if props.compact {
+            CONFIG_COMPACT_CLASS
+        } else {
+            "text-left"
+        }
+    );
     let on_click = props.on_select.reform(|_: MouseEvent| ());
     html! {
         <Button {class} pressed={props.selected.to_string()} data={props.data.clone()} {on_click}>

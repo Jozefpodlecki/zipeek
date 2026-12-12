@@ -31,13 +31,24 @@ impl Rect {
     pub fn style(self) -> String {
         format!(
             "left:{}px;top:{}px;width:{}px;height:{}px;",
-            self.left, self.top, self.width(), self.height()
+            self.left,
+            self.top,
+            self.width(),
+            self.height()
         )
     }
 
     fn marker(self, before: bool) -> Self {
-        let left = if before { self.left - 5.0 } else { self.right + 2.0 };
-        Self { left, right: left + 3.0, ..self }
+        let left = if before {
+            self.left - 5.0
+        } else {
+            self.right + 2.0
+        };
+        Self {
+            left,
+            right: left + 3.0,
+            ..self
+        }
     }
 }
 
@@ -50,8 +61,6 @@ pub(super) struct Insertion {
 pub(super) fn insertion(tiles: &[(usize, Rect)], x: f64, y: f64) -> Insertion {
     let mut remaining = tiles;
     while let Some((_, first)) = remaining.first().copied() {
-        // Items within a flex row may have different heights. Group by vertical
-        // overlap instead of assuming that all items share an identical top.
         let mut bottom = first.bottom;
         let mut row_len = 1;
         for (_, rect) in &remaining[1..] {
@@ -63,10 +72,14 @@ pub(super) fn insertion(tiles: &[(usize, Rect)], x: f64, y: f64) -> Insertion {
         }
         let (row, next) = remaining.split_at(row_len);
         if y <= bottom {
-            if let Some(&(id, rect)) = row.iter().find(|(_, rect)| {
-                x < (rect.left + rect.right) / 2.0
-            }) {
-                return Insertion { before: Some(id), marker: Some(rect.marker(true)) };
+            if let Some(&(id, rect)) = row
+                .iter()
+                .find(|(_, rect)| x < (rect.left + rect.right) / 2.0)
+            {
+                return Insertion {
+                    before: Some(id),
+                    marker: Some(rect.marker(true)),
+                };
             }
             return Insertion {
                 before: next.first().map(|(id, _)| *id),
@@ -75,7 +88,10 @@ pub(super) fn insertion(tiles: &[(usize, Rect)], x: f64, y: f64) -> Insertion {
         }
         remaining = next;
     }
-    Insertion { before: None, marker: tiles.last().map(|(_, rect)| rect.marker(false)) }
+    Insertion {
+        before: None,
+        marker: tiles.last().map(|(_, rect)| rect.marker(false)),
+    }
 }
 
 #[cfg(test)]
@@ -83,7 +99,15 @@ mod tests {
     use super::*;
 
     fn tile(id: usize, x: f64, y: f64) -> (usize, Rect) {
-        (id, Rect { left: x, right: x + 50.0, top: y, bottom: y + 40.0 })
+        (
+            id,
+            Rect {
+                left: x,
+                right: x + 50.0,
+                top: y,
+                bottom: y + 40.0,
+            },
+        )
     }
 
     #[test]
@@ -99,6 +123,12 @@ mod tests {
 
     #[test]
     fn empty_destination_appends_without_a_marker() {
-        assert_eq!(insertion(&[], 20.0, 20.0), Insertion { before: None, marker: None });
+        assert_eq!(
+            insertion(&[], 20.0, 20.0),
+            Insertion {
+                before: None,
+                marker: None
+            }
+        );
     }
 }

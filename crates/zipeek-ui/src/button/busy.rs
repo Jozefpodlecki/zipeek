@@ -1,7 +1,7 @@
-use yew::prelude::*;
+use super::{Button, ButtonVariant};
 use crate::attributes::DataAttributes;
 use crate::feedback::{Spinner, SpinnerSize};
-use super::{Button, ButtonVariant};
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct BusyButtonProps {

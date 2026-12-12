@@ -1,5 +1,3 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::games::recording::use_game_recording;
 use std::rc::Rc;
 use yew::prelude::*;
@@ -7,6 +5,8 @@ use zipeek_exercises::mini_games::{
     CLASSIFIER_QUESTIONS, ClassifierAction, ClassifierState, classifier_rounds,
 };
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use super::{
     classifier::ClassifierRound,

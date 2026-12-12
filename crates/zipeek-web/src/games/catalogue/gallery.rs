@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 use crate::app::GameId;
 use crate::app::Route;

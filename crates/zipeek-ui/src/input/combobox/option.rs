@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use crate::attributes::DataAttributes;
+use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct ListOptionProps {
@@ -23,7 +23,9 @@ pub struct ListOptionProps {
 
 #[function_component(ListOption)]
 pub fn list_option(props: &ListOptionProps) -> Html {
-    let onmousedown = props.preserve_focus.then(|| Callback::from(|event: MouseEvent| event.prevent_default()));
+    let onmousedown = props
+        .preserve_focus
+        .then(|| Callback::from(|event: MouseEvent| event.prevent_default()));
     props.data.apply(html! {
         <button type="button" role="option" id={props.id.clone()} aria-selected={props.selected.to_string()}
             aria-pressed={props.pressed.clone()} disabled={props.disabled} title={props.title.clone()} tabindex="-1"
@@ -32,4 +34,3 @@ pub fn list_option(props: &ListOptionProps) -> Html {
         </button>
     })
 }
-

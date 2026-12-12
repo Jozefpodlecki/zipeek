@@ -1,6 +1,6 @@
+use crate::button::IconButton;
 use yew::prelude::*;
 use yew_icons::IconData;
-use crate::button::IconButton;
 
 #[derive(Properties, PartialEq)]
 pub struct PageStepperProps {

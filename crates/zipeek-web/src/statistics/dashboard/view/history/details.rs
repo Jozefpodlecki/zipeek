@@ -1,19 +1,19 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
-use zipeek_application::statistics::HistoryEntry;
 use super::super::CONTROL;
 use super::detail_loader::DetailLoadState;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_application::statistics::HistoryEntry;
 use zipeek_exercises::definition::exercise_title;
 use zipeek_games::icon_pairs::all_words;
-use zipeek_ui::progress::{OutcomeProgress, SegmentState};
 use zipeek_pedagogy::learning::assessment::{AssessmentCapability, ExerciseOutcome};
 use zipeek_pedagogy::learning::games::{GameResult, RoundOutcome};
 use zipeek_pedagogy::learning::recorded_games::{
     IconPairObservation, IconPairOutcome, RecordedGameDetails,
 };
 use zipeek_pedagogy::learning::{LearningEventKind, RecordingSource};
+use zipeek_ui::button::Button;
+use zipeek_ui::progress::{OutcomeProgress, SegmentState};
+use zipeek_ui::typography::Typography;
 
 const ATTEMPTS_PER_PAGE: usize = 20;
 

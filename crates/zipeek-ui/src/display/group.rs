@@ -14,7 +14,14 @@ pub struct BadgeGroupProps {
 
 #[function_component(BadgeGroup)]
 pub fn badge_group(props: &BadgeGroupProps) -> Html {
-    let class = classes!("mt-1", "flex", "flex-wrap", "justify-center", "gap-1", props.class.clone());
+    let class = classes!(
+        "mt-1",
+        "flex",
+        "flex-wrap",
+        "justify-center",
+        "gap-1",
+        props.class.clone()
+    );
     props.data.apply(html! {
         <span {class} aria-label={props.label.clone()}>
             {for props.children.iter()}

@@ -1,5 +1,5 @@
-use yew::prelude::*;
 use crate::attributes::DataAttributes;
+use yew::prelude::*;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum OptionListKind {
@@ -39,4 +39,3 @@ pub fn option_list(props: &OptionListProps) -> Html {
         </@>
     })
 }
-

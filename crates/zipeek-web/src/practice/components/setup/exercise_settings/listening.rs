@@ -1,12 +1,12 @@
-use zipeek_application::practice::ExerciseOptionEdit;
-use zipeek_ui::typography::Typography;
 use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
     PanelMarker, RadioMarker,
 };
+use yew::prelude::*;
+use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_exercises::listening_choice::ListeningChoiceOptions;
 use zipeek_exercises::listening_choice::ListeningHintVisibility;
-use yew::prelude::*;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct ListeningSettingsProps {

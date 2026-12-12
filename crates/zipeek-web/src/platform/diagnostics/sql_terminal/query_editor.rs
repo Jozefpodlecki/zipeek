@@ -1,9 +1,9 @@
-use zipeek_ui::input::TextArea;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use super::query_selection::selected_statement;
 use std::cell::Cell;
 use std::rc::Rc;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::input::TextArea;
 
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;

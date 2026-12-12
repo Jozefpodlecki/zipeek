@@ -1,13 +1,13 @@
-use zipeek_browser::storage::{commit_key_changes, KeyMutationError};
 use std::collections::HashSet;
+use zipeek_browser::storage::{KeyMutationError, commit_key_changes};
 
 use serde_json::{Map, Value};
 use web_sys::Storage;
 
 use crate::word_sets::UserWordSet;
 
-use zipeek_application::personal_data::backup::{self, Backup, Category};
 use super::error::PersonalDataError;
+use zipeek_application::personal_data::backup::{self, Backup, Category};
 
 #[derive(Clone)]
 pub struct PersonalStorage(Storage);
@@ -89,8 +89,16 @@ impl PersonalStorage {
 
     fn commit(&self, changes: &[(&str, Option<String>)]) -> Result<(), PersonalDataError> {
         commit_key_changes(&self.0, changes).map_err(|error| match error {
-            KeyMutationError::Read { key, error } => PersonalDataError::Storage(format!("Cannot read {key} before mutation: {error}")),
-            KeyMutationError::PartialRollback { operation, rollback } => PersonalDataError::PartialRollback { operation, rollback },
+            KeyMutationError::Read { key, error } => {
+                PersonalDataError::Storage(format!("Cannot read {key} before mutation: {error}"))
+            }
+            KeyMutationError::PartialRollback {
+                operation,
+                rollback,
+            } => PersonalDataError::PartialRollback {
+                operation,
+                rollback,
+            },
         })
     }
 }

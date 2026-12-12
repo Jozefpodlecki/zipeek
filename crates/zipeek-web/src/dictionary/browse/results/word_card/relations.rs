@@ -1,8 +1,8 @@
-use zipeek_ui::typography::Typography;
 use crate::app::Route;
 use crate::dictionary::{DictionaryRelation, RelationDirection};
 use yew::prelude::*;
 use yew_router::prelude::Link;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseWordRelationsProps {

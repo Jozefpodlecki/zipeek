@@ -1,5 +1,5 @@
-use zipeek_ui::typography::Typography;
 use crate::settings::use_preferences_service;
+use zipeek_ui::typography::Typography;
 
 use super::{BoundaryWordHints, WordBankPresentation};
 use yew::prelude::*;

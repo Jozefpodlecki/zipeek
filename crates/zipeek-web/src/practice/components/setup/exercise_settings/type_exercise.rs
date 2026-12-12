@@ -1,9 +1,9 @@
-use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker,
     RadioMarker, SwitchMarker,
 };
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseOptionEdit;
 
 use zipeek_exercises::answer_policy::AnswerPolicy;
 use zipeek_exercises::typed_vocabulary::TypeExerciseOptions;

@@ -1,6 +1,3 @@
-use zipeek_ui::layout::PanelStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::display::MetricCard;
 use super::controller::PendingCommand;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
@@ -8,6 +5,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{WorkerPhase, WorkerStatus};
 use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
+use zipeek_ui::display::MetricCard;
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -79,9 +79,7 @@ pub fn live_session(props: &Props) -> Html {
         (_, _, None) => "Connecting…".into(),
         (_, _, Some(worker)) => match worker.phase {
             WorkerPhase::Stopped => "Stopped".into(),
-            WorkerPhase::Failed => {
-                "Failed · see Errors".into()
-            }
+            WorkerPhase::Failed => "Failed · see Errors".into(),
             WorkerPhase::Stopping => "Stopping".into(),
             _ => worker
                 .stage

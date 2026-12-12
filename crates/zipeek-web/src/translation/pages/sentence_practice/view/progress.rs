@@ -1,6 +1,6 @@
-use zipeek_ui::typography::Typography;
 use super::super::state::TranslationController;
 use yew::prelude::*;
+use zipeek_ui::typography::Typography;
 
 pub fn render(state: &TranslationController) -> Html {
     let round_limit_status = {

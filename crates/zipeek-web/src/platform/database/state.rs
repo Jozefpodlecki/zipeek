@@ -1,8 +1,8 @@
 use super::failure::DatabaseFailure;
 use crate::platform::database::context::DatabaseStatus;
-use zipeek_services::dictionary::DatabaseInfo;
 use std::rc::Rc;
 use yew::Reducible;
+use zipeek_services::dictionary::DatabaseInfo;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DatabaseState {

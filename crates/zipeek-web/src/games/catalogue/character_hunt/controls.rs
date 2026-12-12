@@ -1,7 +1,7 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::practice::ContinueExerciseKind;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::layout::FlowStyle;
 
 use crate::practice::ContinueExercise;
 use yew::prelude::*;

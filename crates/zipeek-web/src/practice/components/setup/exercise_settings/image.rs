@@ -1,9 +1,9 @@
-use zipeek_application::practice::ExerciseOptionEdit;
 use super::widgets::{
     ButtonMarker, ConfigButton, ConfigLayout, ConfigNumberPicker, ConfigOptionGroup, ConfigPanel,
     ConfigSection, PanelMarker,
 };
 use yew::prelude::*;
+use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_exercises::image_questions::ImageVocabularyOptions;
 
 #[derive(Properties, PartialEq)]

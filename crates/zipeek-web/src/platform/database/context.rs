@@ -1,9 +1,9 @@
 use super::failure::DatabaseFailure;
+use std::{cell::RefCell, rc::Rc};
+use yew::Callback;
 use zipeek_services::dictionary::Database;
 use zipeek_services::dictionary::DatabaseInfo;
 use zipeek_services::dictionary::DbError;
-use std::{cell::RefCell, rc::Rc};
-use yew::Callback;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DatabaseStatus {

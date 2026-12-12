@@ -1,5 +1,3 @@
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use super::canvas_input::{ActivePointer, canvas_pointer_handlers, use_writing_canvas};
 use super::canvas_resize::use_canvas_resize;
 use super::commands::use_writing_commands;
@@ -12,6 +10,8 @@ use crate::platform::browser::use_browser_window;
 use crate::settings::use_preferences_service;
 use zipeek_application::preferences::HanziAnimationSpeed;
 use zipeek_pedagogy::writing::WritingCharacterPolicy;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
 
 use crate::appearance::{use_appearance, use_theme};
 use crate::hanzi::stroke_reference::HanziStrokeReference;

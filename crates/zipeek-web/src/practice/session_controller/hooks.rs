@@ -1,4 +1,3 @@
-use zipeek_services::image_generation::DEFAULT_URL;
 use crate::courses::use_material_repository;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::{use_database_service, use_native_image};
@@ -8,12 +7,13 @@ use crate::practice::use_practice_repository;
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
 use yew::prelude::*;
+use zipeek_services::image_generation::DEFAULT_URL;
 
+use super::SessionLauncher;
 use super::finalization::SessionFinalizer;
 use super::material::MaterialResolver;
 use super::preflight::CapabilityPreflight;
 use super::replay::SessionReplayer;
-use super::SessionLauncher;
 
 #[hook]
 fn use_preflight() -> CapabilityPreflight {
@@ -44,7 +44,11 @@ pub fn use_session_launcher() -> SessionLauncher {
     let database = use_database_service();
     let materials = use_material_repository();
     let practice = use_practice_repository();
-    SessionLauncher::new(preflight, MaterialResolver::new(recall, database, materials, practice), finalizer)
+    SessionLauncher::new(
+        preflight,
+        MaterialResolver::new(recall, database, materials, practice),
+        finalizer,
+    )
 }
 
 #[hook]

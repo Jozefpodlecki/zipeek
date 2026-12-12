@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::IconButton;
 use crate::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::province_quest::{
     AnswerMode, LearningSupport, MapRegion, QuestionKind, reading,
 };
+use zipeek_ui::button::IconButton;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct ProvincePromptProps {

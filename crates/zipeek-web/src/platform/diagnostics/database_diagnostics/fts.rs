@@ -1,15 +1,15 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::layout::DisclosurePanel;
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
-use zipeek_db::contracts::NativeFtsExtension;
+use crate::shared::request_lifecycle::use_request_scope;
 use crate::{platform::service_hooks::use_database_service, shared::ui::InlineError};
 use serde::Deserialize;
 use std::rc::Rc;
-use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_db::contracts::NativeFtsExtension;
 use zipeek_services::database::DatabaseService;
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Deserialize, PartialEq)]
 struct Setting {
@@ -38,10 +38,7 @@ async fn snapshot(database: &DatabaseService) -> Result<Snapshot, String> {
         .await
         .map_err(|error| error.to_string())?;
     let dirty = rows.first().ok_or("Missing FTS freshness result")?.dirty;
-    Ok(Snapshot {
-        settings,
-        dirty,
-    })
+    Ok(Snapshot { settings, dirty })
 }
 
 #[derive(Properties, PartialEq)]
@@ -50,7 +47,12 @@ pub struct FtsDiagnosticsProps {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Operation { Idle, Checking, Confirming, Rebuilding }
+enum Operation {
+    Idle,
+    Checking,
+    Confirming,
+    Rebuilding,
+}
 
 #[derive(Clone, PartialEq)]
 struct FtsState {
@@ -63,7 +65,13 @@ struct FtsState {
 
 impl Default for FtsState {
     fn default() -> Self {
-        Self { operation: Operation::Idle, revision: 0, database: None, snapshot: None, rebuild_result: None }
+        Self {
+            operation: Operation::Idle,
+            revision: 0,
+            database: None,
+            snapshot: None,
+            rebuild_result: None,
+        }
     }
 }
 
@@ -86,21 +94,29 @@ impl Reducible for FtsState {
                 next.database = Some(database);
                 next.revision = self.revision.wrapping_add(1);
             }
-            Action::Refresh if matches!(next.operation, Operation::Idle | Operation::Confirming) => {
+            Action::Refresh
+                if matches!(next.operation, Operation::Idle | Operation::Confirming) =>
+            {
                 next.operation = Operation::Checking;
                 next.revision = next.revision.wrapping_add(1);
             }
-            Action::Rebuild if next.operation == Operation::Idle => next.operation = Operation::Confirming,
+            Action::Rebuild if next.operation == Operation::Idle => {
+                next.operation = Operation::Confirming
+            }
             Action::Rebuild if next.operation == Operation::Confirming => {
                 next.operation = Operation::Rebuilding;
                 next.rebuild_result = None;
                 next.revision = next.revision.wrapping_add(1);
             }
-            Action::Cancel if next.operation == Operation::Confirming => next.operation = Operation::Idle,
+            Action::Cancel if next.operation == Operation::Confirming => {
+                next.operation = Operation::Idle
+            }
             Action::Complete(revision, snapshot, rebuild_result) if revision == next.revision => {
                 next.operation = Operation::Idle;
                 next.snapshot = Some(snapshot);
-                if rebuild_result.is_some() { next.rebuild_result = rebuild_result; }
+                if rebuild_result.is_some() {
+                    next.rebuild_result = rebuild_result;
+                }
             }
             _ => return self,
         }
@@ -113,32 +129,54 @@ fn use_fts_controller(extension: &NativeFtsExtension) -> UseReducerHandle<FtsSta
     let database = use_database_service();
     let state = use_reducer_eq(FtsState::default);
     let requests = use_request_scope();
-    // Reset the snapshot when the underlying database or extension changes.
+
     {
         let state = state.clone();
         let requests = requests.clone();
-        use_effect_with((database.clone(), extension.clone()), move |(database, _)| {
-            state.dispatch(Action::Reset(database.clone()));
-            move || requests.invalidate()
-        });
+        use_effect_with(
+            (database.clone(), extension.clone()),
+            move |(database, _)| {
+                state.dispatch(Action::Reset(database.clone()));
+                move || requests.invalidate()
+            },
+        );
     }
     {
         let state = state.clone();
-        use_effect_with((state.database.clone(), state.revision, state.operation), move |(database, revision, operation)| {
-            let ticket = requests.begin();
-            if let Some(database) = database.as_ref().filter(|_| matches!(operation, Operation::Checking | Operation::Rebuilding)) {
-                let database = database.clone();
-                let revision = *revision;
-                let rebuild = *operation == Operation::Rebuilding;
-                spawn_local(async move {
-                    if !ticket.is_current() { return; }
-                    let rebuilt = if rebuild { Some(database.rebuild_fts().await.map_err(|error| error.to_string())) } else { None };
-                    let result = snapshot(&database).await;
-                    if ticket.complete() { state.dispatch(Action::Complete(revision, result, rebuilt)); }
-                });
-            }
-            move || requests.invalidate()
-        });
+        use_effect_with(
+            (state.database.clone(), state.revision, state.operation),
+            move |(database, revision, operation)| {
+                let ticket = requests.begin();
+                if let Some(database) = database
+                    .as_ref()
+                    .filter(|_| matches!(operation, Operation::Checking | Operation::Rebuilding))
+                {
+                    let database = database.clone();
+                    let revision = *revision;
+                    let rebuild = *operation == Operation::Rebuilding;
+                    spawn_local(async move {
+                        if !ticket.is_current() {
+                            return;
+                        }
+                        let rebuilt = if rebuild {
+                            Some(
+                                database
+                                    .rebuild_fts()
+                                    .await
+                                    .map_err(|error| error.to_string()),
+                            )
+                        } else {
+                            None
+                        };
+                        let result = snapshot(&database).await;
+                        if ticket.complete() {
+                            state.dispatch(Action::Complete(revision, result, rebuilt));
+                        }
+                    });
+                }
+                move || requests.invalidate()
+            },
+        );
     }
     state
 }
@@ -149,9 +187,18 @@ pub fn fts_diagnostics(props: &FtsDiagnosticsProps) -> Html {
     let busy = matches!(state.operation, Operation::Checking | Operation::Rebuilding);
     let rebuilding = state.operation == Operation::Rebuilding;
     let confirm = state.operation == Operation::Confirming;
-    let refresh = { let state = state.clone(); Callback::from(move |_| state.dispatch(Action::Refresh)) };
-    let rebuild = { let state = state.clone(); Callback::from(move |_| state.dispatch(Action::Rebuild)) };
-    let cancel = { let state = state.clone(); Callback::from(move |_| state.dispatch(Action::Cancel)) };
+    let refresh = {
+        let state = state.clone();
+        Callback::from(move |_| state.dispatch(Action::Refresh))
+    };
+    let rebuild = {
+        let state = state.clone();
+        Callback::from(move |_| state.dispatch(Action::Rebuild))
+    };
+    let cancel = {
+        let state = state.clone();
+        Callback::from(move |_| state.dispatch(Action::Cancel))
+    };
     html! {
         <section class="mt-5 min-w-0 space-y-3 border-t border-line pt-4" data-component="fts-diagnostics">
             <div class="flex flex-wrap items-center justify-between gap-2">

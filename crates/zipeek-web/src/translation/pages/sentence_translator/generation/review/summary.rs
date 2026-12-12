@@ -1,6 +1,3 @@
-use zipeek_ui::layout::{GridStyle, PanelStyle, ResponsiveGrid};
-use zipeek_ui::typography::Typography;
-use zipeek_ui::button::Button;
 use super::super::model::{TargetVocabulary, display_meaning};
 use super::super::state::GenerationTab;
 use crate::courses::{GrammarPatternRow, grammar_function_icon};
@@ -8,6 +5,9 @@ use crate::practice::GrammarSelection;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::Button;
+use zipeek_ui::layout::{GridStyle, PanelStyle, ResponsiveGrid};
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct GenerationSummaryProps {

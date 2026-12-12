@@ -1,9 +1,9 @@
 use crate::dictionary::browse_failure::BrowseFailure;
 use crate::shared::ui::ErrorState;
-use zipeek_ui::feedback::EmptyState;
 use gloo::timers::callback::Timeout;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::feedback::EmptyState;
 
 #[function_component(BrowseLoading)]
 pub fn browse_loading() -> Html {

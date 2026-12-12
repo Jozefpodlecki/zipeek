@@ -1,8 +1,4 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::layout::DisclosurePanel;
-use zipeek_ui::button::{Button, IconButton};
 use super::super::grammar_catalogue::GrammarCatalogueExplorer;
-use zipeek_application::statistics::SectionPayload;
 use super::CONTROL;
 use super::{
     CARD,
@@ -21,7 +17,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_application::statistics::SectionPayload;
 use zipeek_exercises::definition::exercise_title;
+use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::layout::DisclosurePanel;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct SectionProps {

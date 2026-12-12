@@ -1,9 +1,9 @@
-use zipeek_ui::typography::Typography;
 use crate::app::Route;
 use crate::practice::use_practice_session_inventory;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_ui::typography::Typography;
 
 #[function_component(ContinueLearning)]
 pub fn continue_learning() -> Html {

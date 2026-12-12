@@ -7,7 +7,10 @@ use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::navigation::{PageStepper, Segment};
 
 use super::{BUTTON, errors::DiagnosticIssue};
-use crate::{platform::service_hooks::use_refinement_service, shared::ui::{Drawer, TechnicalDetails}};
+use crate::{
+    platform::service_hooks::use_refinement_service,
+    shared::ui::{Drawer, TechnicalDetails},
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DetailTab {
@@ -78,14 +81,23 @@ pub fn job_details(props: &Props) -> Html {
             move || cancelled.set(true)
         });
     }
-    let title = history.as_ref().and_then(|data| data.jobs.first())
+    let title = history
+        .as_ref()
+        .and_then(|data| data.jobs.first())
         .and_then(|job| job.simplified.as_ref())
-        .map_or_else(|| props.target.clone(), |word| format!("{word} · {}", props.target));
+        .map_or_else(
+            || props.target.clone(),
+            |word| format!("{word} · {}", props.target),
+        );
     const DETAIL_PAGE_SIZE: usize = 10;
     let page = |next: bool| {
         let offset = offset.clone();
         Callback::from(move |_: MouseEvent| {
-            offset.set(if next { offset.saturating_add(DETAIL_PAGE_SIZE) } else { offset.saturating_sub(DETAIL_PAGE_SIZE) });
+            offset.set(if next {
+                offset.saturating_add(DETAIL_PAGE_SIZE)
+            } else {
+                offset.saturating_sub(DETAIL_PAGE_SIZE)
+            });
         })
     };
     html! {

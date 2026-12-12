@@ -87,14 +87,25 @@ impl WordSetsController {
                     .map(|_| ("Word Set created".to_owned(), false, None)),
                 WordSetsCommand::Rename { set, name } => word_sets::rename(&mut next, &set, &name)
                     .map(|_| ("Word Set renamed".to_owned(), false, None)),
-                WordSetsCommand::Delete { set } => word_sets::delete(&mut next, &set)
-                    .map(|_| ("Word Set deleted".to_owned(), state.target.as_ref() == Some(&set), None)),
-                WordSetsCommand::SetMembership { set, word, included } => {
-                    word_sets::set_membership(&mut next, &set, word, included).map(|()| {
-                        let message = if included { "Word added to set" } else { "Word removed from set" };
-                        (message.to_owned(), false, Some(set))
-                    })
-                }
+                WordSetsCommand::Delete { set } => word_sets::delete(&mut next, &set).map(|_| {
+                    (
+                        "Word Set deleted".to_owned(),
+                        state.target.as_ref() == Some(&set),
+                        None,
+                    )
+                }),
+                WordSetsCommand::SetMembership {
+                    set,
+                    word,
+                    included,
+                } => word_sets::set_membership(&mut next, &set, word, included).map(|()| {
+                    let message = if included {
+                        "Word added to set"
+                    } else {
+                        "Word removed from set"
+                    };
+                    (message.to_owned(), false, Some(set))
+                }),
                 WordSetsCommand::Import(raw) => {
                     word_sets::merge_import(&mut next, &raw).map(|added| {
                         (
@@ -111,12 +122,16 @@ impl WordSetsController {
             let (message, invalidate, changed_id) = match mutation {
                 Ok(result) => result,
                 Err(error) => {
-                    if membership { notifications.error(error.clone()); }
+                    if membership {
+                        notifications.error(error.clone());
+                    }
                     state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
                     return;
                 }
             };
-            if membership && next == expected { return; }
+            if membership && next == expected {
+                return;
+            }
             operations.borrow_mut().begin_mutation();
             state.dispatch(WordSetsAction::Busy(true));
             let state = state.clone();
@@ -132,7 +147,9 @@ impl WordSetsController {
                 }
                 match result.map(|()| (message, invalidate, changed_id)) {
                     Ok((message, invalidate, changed_id)) => {
-                        if membership || created { notifications.success(message.clone()); }
+                        if membership || created {
+                            notifications.success(message.clone());
+                        }
                         if invalidate {
                             let _ = storage.set_active_dictionary_set(None);
                             if let Some(browse) = &browse {
@@ -150,12 +167,16 @@ impl WordSetsController {
                                     );
                                 }
                             }
-                            let new_target = created.then(|| next.last().map(|set| set.id.clone())).flatten();
+                            let new_target = created
+                                .then(|| next.last().map(|set| set.id.clone()))
+                                .flatten();
                             state.dispatch(WordSetsAction::Committed(next, message.clone()));
                             if let Some(id) = new_target {
                                 match storage.set_active_dictionary_set(Some(&id)) {
                                     Ok(()) => state.dispatch(WordSetsAction::Select(Some(id))),
-                                    Err(error) => state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error))),
+                                    Err(error) => state.dispatch(WordSetsAction::Feedback(
+                                        WordSetsFeedback::Error(error),
+                                    )),
                                 }
                             }
                         }
@@ -167,7 +188,9 @@ impl WordSetsController {
                             return;
                         }
                         state.dispatch(WordSetsAction::Loaded(refreshed));
-                        if membership { notifications.error(error.clone()); }
+                        if membership {
+                            notifications.error(error.clone());
+                        }
                         state.dispatch(WordSetsAction::Feedback(WordSetsFeedback::Error(error)));
                     }
                 }

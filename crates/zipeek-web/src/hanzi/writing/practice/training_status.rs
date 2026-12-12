@@ -1,6 +1,6 @@
+use yew::prelude::*;
 use zipeek_hanzi_writing::practice::{AttemptFeedback, StrokeStudy};
 use zipeek_ui::typography::Typography;
-use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]
 pub struct HanziTrainingStatusProps {

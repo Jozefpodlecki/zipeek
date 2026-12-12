@@ -7,7 +7,9 @@ use crate::shared::request_lifecycle::use_request_scope;
 use super::state::{SpotlightAction, SpotlightState};
 
 #[hook]
-pub(super) fn use_spotlight_state(selection: &WordSpotlightSelection) -> UseReducerHandle<SpotlightState> {
+pub(super) fn use_spotlight_state(
+    selection: &WordSpotlightSelection,
+) -> UseReducerHandle<SpotlightState> {
     let queries = use_word_query_service();
     let scope = use_request_scope();
     let state = {

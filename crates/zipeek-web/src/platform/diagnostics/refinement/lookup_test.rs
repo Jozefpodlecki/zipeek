@@ -1,7 +1,3 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
-use zipeek_ui::input::TextField;
-use zipeek_ui::button::Button;
 use super::{BUTTON, FIELD, errors::DiagnosticIssue, field_change};
 use crate::platform::{
     performance_clock::use_performance_clock, service_hooks::use_refinement_service,
@@ -10,6 +6,10 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::refinement::{EvidenceLookup, EvidenceOrigin, EvidenceProvider};
+use zipeek_ui::button::Button;
+use zipeek_ui::input::TextField;
+use zipeek_ui::layout::FlowStyle;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -66,12 +66,20 @@ pub fn lookup_test(props: &Props) -> Html {
                     },
                     Err(error) => {
                         let (code, title) = match provider {
-                            EvidenceProvider::Kaikki => ("REFINEMENT_KAIKKI_LOOKUP", "Kaikki lookup failed"),
-                            EvidenceProvider::BaiduHanyu => ("REFINEMENT_BAIDU_LOOKUP", "Baidu lookup failed"),
+                            EvidenceProvider::Kaikki => {
+                                ("REFINEMENT_KAIKKI_LOOKUP", "Kaikki lookup failed")
+                            }
+                            EvidenceProvider::BaiduHanyu => {
+                                ("REFINEMENT_BAIDU_LOOKUP", "Baidu lookup failed")
+                            }
                         };
-                        on_error.emit(DiagnosticIssue::new(code, title, format!("{query}: {error}")));
+                        on_error.emit(DiagnosticIssue::new(
+                            code,
+                            title,
+                            format!("{query}: {error}"),
+                        ));
                         TestState::Failed
-                    },
+                    }
                 });
             });
         })

@@ -1,8 +1,8 @@
+use crate::attributes::DataAttributes;
 use crate::button::{Button, ButtonVariant};
 use crate::typography::Typography;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use crate::attributes::DataAttributes;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum ConfirmationActionPresentation {

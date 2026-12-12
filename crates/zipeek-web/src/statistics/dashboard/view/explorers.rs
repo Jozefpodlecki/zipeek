@@ -1,11 +1,11 @@
-use zipeek_ui::typography::Typography;
-use zipeek_ui::display::DataTable;
-use zipeek_ui::layout::SectionHeader;
-use zipeek_ui::input::SearchField;
-use zipeek_application::statistics::{ItemRow, RecognitionRow};
 use super::{CARD, CONTROL};
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
+use zipeek_application::statistics::{ItemRow, RecognitionRow};
+use zipeek_ui::display::DataTable;
+use zipeek_ui::input::SearchField;
+use zipeek_ui::layout::SectionHeader;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct EvidenceTableProps {

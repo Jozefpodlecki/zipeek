@@ -1,7 +1,7 @@
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::settings::use_preferences_service;
 use std::collections::BTreeSet;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 use yew::prelude::*;
 use zipeek_exercises::image_questions::VisualWord;

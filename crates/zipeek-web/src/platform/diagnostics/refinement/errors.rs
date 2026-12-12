@@ -18,7 +18,11 @@ pub struct DiagnosticIssue {
 
 impl DiagnosticIssue {
     pub fn new(code: &'static str, title: &'static str, details: String) -> Self {
-        Self { code, title, details }
+        Self {
+            code,
+            title,
+            details,
+        }
     }
 }
 

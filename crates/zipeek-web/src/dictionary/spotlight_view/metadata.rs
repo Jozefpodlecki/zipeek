@@ -1,7 +1,7 @@
-use zipeek_ui::typography::Typography;
 use crate::dictionary::DictionaryEntrySummary;
 use yew::prelude::*;
 use zipeek_core::HskLevel;
+use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
 pub struct MetadataProps {

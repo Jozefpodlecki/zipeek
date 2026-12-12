@@ -1,5 +1,7 @@
 # AI client boundary
 
+Provider-specific reasoning controls are omitted unless explicitly requested. Untrusted transformation responses exclude pronunciation fields; linguistic validation remains separate from optional contextual scene metadata. These are request and validation contracts rather than evidence of model compliance.
+
 ## Shared failure contract
 
 `zipeek-ai-protocol::failure::AiFailure` owns serializable failure class, service identity, optional HTTP status and diagnostic detail. The AI client retains typed provider failures; native AI, desktop IPC, the mandatory service bridge and realtime responses carry the same contract. Machine-readable provider codes and HTTP status determine classification, not diagnostic message text. Unknown message-only stream errors are conservatively permanent. Buffered and streaming native server failures use the same generation-error mapping. The Web presentation owns concise notifications and logs diagnostic details. Sentence Translator limits plain-output recovery to structured rejection and appropriate unusable-output failures; transport, authentication, cancellation and busy failures propagate instead of triggering another request. AI Settings diagnostic requests use RequestScope and invalidate pending results when configuration changes. The compiler uses the shared bounded retryability policy, including Busy and Unavailable. Request invalidation does not establish provider-side cancellation. These changes require native/WASM compilation and regression acceptance.

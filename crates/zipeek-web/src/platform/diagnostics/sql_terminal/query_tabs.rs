@@ -1,7 +1,7 @@
-use zipeek_ui::navigation::TabButton;
-use zipeek_ui::button::IconButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::button::IconButton;
+use zipeek_ui::navigation::TabButton;
 
 use super::state::{QueryResult, QueryTab};
 

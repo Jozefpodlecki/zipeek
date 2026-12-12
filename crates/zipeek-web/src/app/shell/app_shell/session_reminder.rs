@@ -1,10 +1,13 @@
-use zipeek_ui::progress::LinearProgress;
-use zipeek_ui::button::IconButton;
-use zipeek_ui::attributes::DataAttributes;
 use crate::platform::service_hooks::use_database_service;
-use crate::practice::{PracticeSessionError, PracticeSessionInventory, use_practice_session_inventory, use_practice_session_store};
-use zipeek_application::practice::session::{PracticeSession};
+use crate::practice::{
+    PracticeSessionError, PracticeSessionInventory, use_practice_session_inventory,
+    use_practice_session_store,
+};
 use crate::shared::notifications::use_notification_bus;
+use zipeek_application::practice::session::PracticeSession;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::IconButton;
+use zipeek_ui::progress::LinearProgress;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -164,7 +167,10 @@ pub fn session_reminder(props: &SessionReminderProps) -> Html {
             let database = database.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
-                match store.discard_with_history(&expected, database, &notifications).await {
+                match store
+                    .discard_with_history(&expected, database, &notifications)
+                    .await
+                {
                     Ok(()) => {
                         error.set(None);
                     }

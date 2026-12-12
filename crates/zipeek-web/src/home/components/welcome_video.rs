@@ -1,8 +1,8 @@
-use zipeek_browser::motion::reduced_motion_query;
 use gloo::events::EventListener;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Event, HtmlVideoElement};
 use yew::prelude::*;
+use zipeek_browser::motion::reduced_motion_query;
 
 use crate::platform::browser::use_browser_window;
 

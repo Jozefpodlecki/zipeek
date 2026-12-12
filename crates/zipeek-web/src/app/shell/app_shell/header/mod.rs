@@ -1,6 +1,4 @@
 mod progress;
-use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
 use crate::app::routing::Route;
 use crate::app::shell::theme_toggle::ThemeToggle;
 use crate::platform::desktop::window::{DesktopWindowControls, use_custom_window_header};
@@ -8,6 +6,8 @@ use progress::HeaderProgress;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::Button;
 
 #[derive(Properties, PartialEq)]
 pub struct ShellHeaderProps {

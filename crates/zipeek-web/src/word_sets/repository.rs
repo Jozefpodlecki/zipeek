@@ -1,17 +1,17 @@
 use std::{fmt, future::Future};
 use zipeek_services::message as service_message;
 
+use crate::platform::database::context::Dictionary;
 use thiserror::Error;
 use web_sys::Storage;
 use zipeek_db::word_sets::{ReplaceWordSets, validate};
-use zipeek_services::dictionary::Database;
-use crate::platform::database::context::Dictionary;
 use zipeek_services::database::DatabaseService;
+use zipeek_services::dictionary::Database;
 
 use crate::settings::PreferencesService;
-use zipeek_application::notifications::AppNotifications;
 use crate::word_sets::model as word_sets;
 use crate::word_sets::model::{UserWordSet, WordSetId};
+use zipeek_application::notifications::AppNotifications;
 use zipeek_browser::storage::{BrowserLockError, BrowserLockService};
 
 const TRANSFER_KEY: &str = "zipeek.word_sets_transfer_pending.v1";
@@ -49,7 +49,9 @@ pub struct WordSetRepository {
 
 impl fmt::Debug for WordSetRepository {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.debug_struct("WordSetRepository").finish_non_exhaustive()
+        formatter
+            .debug_struct("WordSetRepository")
+            .finish_non_exhaustive()
     }
 }
 
@@ -73,14 +75,19 @@ impl WordSetRepository {
     }
 
     fn dictionary(&self) -> Result<Database, String> {
-        self.dictionary.database().map_err(|error| error.to_string())
+        self.dictionary
+            .database()
+            .map_err(|error| error.to_string())
     }
 
     async fn validate_members(&self, sets: &[UserWordSet]) -> Result<(), String> {
         if sets.iter().all(|set| set.word_ids.is_empty()) {
             return validate(sets);
         }
-        self.dictionary()?.validate_word_set_members(sets).await.map_err(|error| error.to_string())
+        self.dictionary()?
+            .validate_word_set_members(sets)
+            .await
+            .map_err(|error| error.to_string())
     }
 
     pub async fn read(&self) -> Result<Vec<UserWordSet>, String> {

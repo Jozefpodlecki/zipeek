@@ -1,11 +1,13 @@
-use zipeek_ui::layout::CollectionWorkspace;
-use zipeek_ui::layout::CollectionListRow;
-use zipeek_ui::input::InlineTitle;
-use yew_icons::IconData;
 use yew::prelude::*;
-use zipeek_ui::display::{Badge, DataTable, MetricCard, TableStyle, PlaybackWaveform, PitchContour, PitchScale};
+use yew_icons::IconData;
+use zipeek_ui::display::{
+    Badge, DataTable, MetricCard, PitchContour, PitchScale, PlaybackWaveform, TableStyle,
+};
 use zipeek_ui::feedback::{EmptyState, LoadingState, SpinnerSize, StatusKind, StatusNotice};
-use zipeek_ui::layout::{ActivityFrame, ActivityVisual, VisualAsset, VisualPlacement, VisualMedia};
+use zipeek_ui::input::InlineTitle;
+use zipeek_ui::layout::CollectionListRow;
+use zipeek_ui::layout::CollectionWorkspace;
+use zipeek_ui::layout::{ActivityFrame, ActivityVisual, VisualAsset, VisualMedia, VisualPlacement};
 use zipeek_ui::layout::{DisclosurePanel, FlowStyle, Panel, PanelStyle};
 use zipeek_ui::progress::{LinearProgress, OutcomeProgress, SegmentState};
 use zipeek_ui::typography::Typography;

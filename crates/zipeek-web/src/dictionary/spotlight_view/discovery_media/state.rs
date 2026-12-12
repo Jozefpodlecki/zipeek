@@ -120,4 +120,3 @@ impl Reducible for MediaState {
         }
     }
 }
-

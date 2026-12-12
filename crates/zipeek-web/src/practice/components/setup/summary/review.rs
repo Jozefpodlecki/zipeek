@@ -1,11 +1,11 @@
-use zipeek_exercises::local_quiz::SelectionCounts;
-use zipeek_ui::button::Button;
 use crate::practice::components::descriptor::descriptor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::practice::{ExerciseVariant, QuizModality};
+use zipeek_exercises::local_quiz::SelectionCounts;
 use zipeek_exercises::material::SentenceSource;
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, VocabularySource};
+use zipeek_ui::button::Button;
 
 use super::{exercise_label, format_label, vocabulary_label};
 

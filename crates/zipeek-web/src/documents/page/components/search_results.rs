@@ -1,5 +1,5 @@
-use zipeek_ui::button::{Button, ButtonVariant};
 use std::rc::Rc;
+use zipeek_ui::button::{Button, ButtonVariant};
 
 use yew::prelude::*;
 use zipeek_docs::{DocumentEntry, SearchIndex};
