@@ -1,4 +1,8 @@
+use std::collections::HashSet;
 use thirtyfour::prelude::*;
+use zipeek_e2e::js_scripts::platform;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::crossword;
 use zipeek_e2e::page_objects::{WebDriverActions, selectors};
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
@@ -9,12 +13,12 @@ pub async fn crossword_click_to_place_and_reset(ctx: ScenarioContext) -> Harness
     driver
         .query_single("[data-component='hanzi-crosswords']")
         .await?;
-    zipeek_e2e::page_objects::crossword::open_setup(driver).await?;
-    zipeek_e2e::page_objects::crossword::start(driver).await?;
+    crossword::open_setup(driver).await?;
+    crossword::start(driver).await?;
 
     let rendered = driver
         .execute(
-            zipeek_e2e::js_scripts::platform::RECENT_ROUTES_CROSSWORD_CLICK_TO_PLACE_AND_RESET_01,
+            platform::RECENT_ROUTES_CROSSWORD_CLICK_TO_PLACE_AND_RESET_01,
             vec![],
         )
         .await?
@@ -24,20 +28,13 @@ pub async fn crossword_click_to_place_and_reset(ctx: ScenarioContext) -> Harness
         "Dictionary-based crossword must be visibly sized and playable"
     );
 
-    let tile = driver
-        .query_first(zipeek_e2e::page_objects::crossword::TILE)
-        .await?;
+    let tile = driver.query_first(crossword::TILE).await?;
     tile.click().await?;
-    driver
-        .query_first(zipeek_e2e::page_objects::crossword::SELECTED_TILE)
-        .await?;
+    driver.query_first(crossword::SELECTED_TILE).await?;
 
-    ctx.checkpoint_visible(
-        "crossword-selected-tile",
-        zipeek_e2e::page_objects::crossword::SELECTED_TILE,
-    )
-    .await?;
-    zipeek_e2e::page_objects::crossword::new_game(driver).await?;
+    ctx.checkpoint_visible("crossword-selected-tile", crossword::SELECTED_TILE)
+        .await?;
+    crossword::new_game(driver).await?;
     zipeek_e2e::e2e_ensure_eq!(
         zipeek_e2e::page_objects::crossword::score(driver).await?,
         "0",
@@ -51,11 +48,8 @@ pub async fn crossword_click_to_place_and_reset(ctx: ScenarioContext) -> Harness
             .contains("/#/games/crosswords"),
         "Resetting Crossword must not navigate away from the game"
     );
-    ctx.checkpoint_visible(
-        "crossword-after-placement",
-        zipeek_e2e::page_objects::crossword::TILE,
-    )
-    .await?;
+    ctx.checkpoint_visible("crossword-after-placement", crossword::TILE)
+        .await?;
     ctx.checkpoint("recent-routes-verified-result").await?;
     Ok(())
 }
@@ -63,8 +57,7 @@ pub async fn crossword_click_to_place_and_reset(ctx: ScenarioContext) -> Harness
 pub async fn settings_font_and_theme_are_independent(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/settings").await?;
-    zipeek_e2e::page_objects::browser::set_preference(driver, "dark", serde_json::json!(true))
-        .await?;
+    browser::set_preference(driver, "dark", serde_json::json!(true)).await?;
     driver.refresh().await?;
     driver
         .query_single("html.dark [data-settings-tab='appearance']")
@@ -178,7 +171,7 @@ pub async fn background_presets_persist_without_changing_display_mode(
     let driver = &ctx.driver;
     ctx.open_route("/settings").await?;
     driver.query_single("[data-settings-appearance]").await?;
-    let mut cursor_art = std::collections::HashSet::new();
+    let mut cursor_art = HashSet::new();
     for preset in ["jade", "sunset", "midnight", "ink", "maple", "lavender"] {
         driver
             .find_css(format!("[data-background-preset='{preset}']"))

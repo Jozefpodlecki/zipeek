@@ -1,3 +1,4 @@
+use super::model::RecognitionIdentity;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::evidence::{DAY_MS, DayRecord, eligible, validate};
@@ -6,7 +7,7 @@ use super::model::{
     RecognitionProjection, RecognitionState,
 };
 
-pub fn project_recognition<I: super::model::RecognitionIdentity>(
+pub fn project_recognition<I: RecognitionIdentity>(
     events: &[RecognitionEvent<I>],
     as_of_utc_ms: i64,
 ) -> Result<RecognitionProjection<I>, EvidenceError> {

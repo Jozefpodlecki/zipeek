@@ -1,4 +1,5 @@
 use crate::contracts::HistoryRow;
+use std::vec::IntoIter;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HistoryRows(Vec<HistoryRow>);
@@ -19,7 +20,7 @@ impl HistoryRows {
 
 impl IntoIterator for HistoryRows {
     type Item = HistoryRow;
-    type IntoIter = std::vec::IntoIter<HistoryRow>;
+    type IntoIter = IntoIter<HistoryRow>;
 
     fn into_iter(self) -> Self::IntoIter {
         self.0.into_iter()

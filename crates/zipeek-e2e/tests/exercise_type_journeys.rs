@@ -1,4 +1,5 @@
 use thirtyfour::prelude::*;
+use zipeek_e2e::page_objects::sentence_builder;
 use zipeek_e2e::page_objects::{WebDriverActions, practice_config, practice_setup::ExerciseId};
 use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind};
 
@@ -435,7 +436,7 @@ async fn sentence_builder_undo_clear_and_grade(ctx: ScenarioContext) -> HarnessR
             .is_enabled()
             .await?
     );
-    zipeek_e2e::page_objects::sentence_builder::choose_correct(&driver).await?;
+    sentence_builder::choose_correct(&driver).await?;
     driver
         .query_single("[data-sentence-builder-check]:not([disabled])")
         .await?

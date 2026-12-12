@@ -16,8 +16,6 @@ impl MaterialRepository {
     }
 }
 
-
-
 #[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
 pub struct MaterialRadical {
     pub radical_number: i32,

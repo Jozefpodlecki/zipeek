@@ -1,3 +1,4 @@
+use crate::markdown;
 use std::collections::{BTreeMap, BTreeSet};
 
 use pulldown_cmark::{Event, Parser, Tag, TagEnd};
@@ -24,7 +25,7 @@ impl SearchIndex {
         let mut heading = false;
         let mut body = String::new();
         let mut headings = String::new();
-        for event in Parser::new_ext(markdown, crate::markdown::options()) {
+        for event in Parser::new_ext(markdown, markdown::options()) {
             match event {
                 Event::Start(Tag::Heading { .. }) => heading = true,
                 Event::End(TagEnd::Heading(_)) => heading = false,

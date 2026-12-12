@@ -24,7 +24,6 @@ pub enum CloudAction {
 }
 
 impl CloudSession {
-    /// Apply a game-local action; `None` preserves the current state.
     pub fn transition(&self, action: CloudAction) -> Option<Self> {
         let mut next = self.clone();
         match action {

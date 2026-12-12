@@ -1,3 +1,7 @@
+use std::panic;
+use std::panic::AssertUnwindSafe;
+use std::sync::MutexGuard;
+use tokio::runtime::Builder;
 mod scheduler;
 mod session;
 mod state;
@@ -13,8 +17,8 @@ use zipeek_db::refinement::{
     WorkerConfig, WorkerPhase, WorkerStatus,
 };
 
-use crate::{database::NativeDatabase, lexical_sources::NativeLexicalSources};
 use crate::services::ai::{InferenceGate, NativeAi};
+use crate::{database::NativeDatabase, lexical_sources::NativeLexicalSources};
 use state::Control;
 
 #[derive(Clone)]
@@ -46,7 +50,7 @@ impl NativeRefinement {
         }))
     }
 
-    fn control(&self) -> std::sync::MutexGuard<'_, Control> {
+    fn control(&self) -> MutexGuard<'_, Control> {
         self.0
             .control
             .lock()
@@ -83,8 +87,8 @@ impl NativeRefinement {
         control.event("starting", "Worker accepted start request".into());
         let worker = self.clone();
         if let Err(error) = thread::Builder::new().name("zipeek-refinement".into()).spawn(move || {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|error| RefinementError::Database(error.to_string()))?;
+            let result = panic::catch_unwind(AssertUnwindSafe(|| {
+                let runtime = Builder::new_current_thread().enable_all().build().map_err(|error| RefinementError::Database(error.to_string()))?;
                 runtime.block_on(scheduler::run(&worker, config, receiver))
             })).unwrap_or_else(|_| Err(RefinementError::Database("Refinement worker panicked; interrupted claims will be recovered on restart".into())));
             let mut control = worker.control();

@@ -1,8 +1,5 @@
-//! Descriptive CPU analysis of the existing 16 kHz mono STT input.
-//! Pitch estimates are not phoneme alignment, Mandarin tone labels or scores.
-
 use crate::speech::MAX_AUDIO_SAMPLES;
-use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, PitchFrame, FRAME_MS};
+use zipeek_tts_stt_client::acoustic_protocol::{AcousticMeasurements, FRAME_MS, PitchFrame};
 
 const SAMPLE_RATE: usize = 16_000;
 const FRAME_SAMPLES: usize = SAMPLE_RATE * FRAME_MS as usize / 1000;
@@ -19,8 +16,6 @@ pub enum AnalysisError {
     InvalidSample,
 }
 
-/// Samples must be finite normalized mono PCM at 16 kHz, as returned by
-/// the existing STT decoder. Analysis is bounded by the STT duration limit.
 pub fn measure_stt_pcm(samples: &[f32]) -> Result<AcousticMeasurements, AnalysisError> {
     if samples.is_empty() || samples.len() > MAX_AUDIO_SAMPLES {
         return Err(AnalysisError::InvalidLength);
@@ -56,12 +51,12 @@ pub fn measure_stt_pcm(samples: &[f32]) -> Result<AcousticMeasurements, Analysis
     })
 }
 
-/// YIN-style cumulative mean normalized difference. Use a fixed comparison
-/// window at every lag and the first qualifying minimum to avoid choosing
-/// longer multiples of the fundamental period. Thresholds are provisional.
 fn estimate_pitch(frame: &[f32]) -> Option<f32> {
     let mean = frame.iter().map(|&x| f64::from(x)).sum::<f64>() / frame.len() as f64;
-    let variance = frame.iter().map(|&x| (f64::from(x) - mean).powi(2)).sum::<f64>()
+    let variance = frame
+        .iter()
+        .map(|&x| (f64::from(x) - mean).powi(2))
+        .sum::<f64>()
         / frame.len() as f64;
     if variance.sqrt() < MIN_RMS {
         return None;
@@ -87,13 +82,15 @@ fn estimate_pitch(frame: &[f32]) -> Option<f32> {
 
 #[cfg(test)]
 mod tests {
+    use std::f32::consts;
+
     use super::*;
 
     #[test]
     fn estimates_periodic_signal_without_assigning_tones() {
         for hz in [100.0_f32, 200.0, 400.0] {
             let samples: Vec<_> = (0..SAMPLE_RATE / 5)
-                .map(|i| 0.3 * (std::f32::consts::TAU * hz * i as f32 / SAMPLE_RATE as f32).sin())
+                .map(|i| 0.3 * (consts::TAU * hz * i as f32 / SAMPLE_RATE as f32).sin())
                 .collect();
             let analysis = measure_stt_pcm(&samples).unwrap();
             assert_eq!(analysis.duration_ms, 200);
@@ -115,7 +112,10 @@ mod tests {
     #[test]
     fn validates_input_and_reports_quality_measurements() {
         assert_eq!(measure_stt_pcm(&[]), Err(AnalysisError::InvalidLength));
-        assert_eq!(measure_stt_pcm(&[f32::NAN]), Err(AnalysisError::InvalidSample));
+        assert_eq!(
+            measure_stt_pcm(&[f32::NAN]),
+            Err(AnalysisError::InvalidSample)
+        );
         assert_eq!(measure_stt_pcm(&[1.1]), Err(AnalysisError::InvalidSample));
         let short = measure_stt_pcm(&[1.0, -1.0, 0.0, 0.0]).unwrap();
         assert_eq!(short.peak, 1.0);

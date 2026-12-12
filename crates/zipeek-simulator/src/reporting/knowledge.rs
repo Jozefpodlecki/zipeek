@@ -1,4 +1,3 @@
-//! In-memory scoring of explicitly synthetic rehearsal contexts only.
 use crate::{
     error::ScenarioBuildError,
     scenario::{LearningSubject, SimulatedActivity, SimulatedSession},
@@ -42,9 +41,7 @@ impl KnowledgePreviewRow {
     }
 }
 
-pub fn project(
-    sessions: &[SimulatedSession],
-) -> Result<KnowledgePreview, ScenarioBuildError> {
+pub fn project(sessions: &[SimulatedSession]) -> Result<KnowledgePreview, ScenarioBuildError> {
     let policy = ScoringPolicy::default();
     let engine = KnowledgeEngine::new(policy).map_err(ScenarioBuildError::KnowledgeProjection)?;
     let mut items = BTreeMap::<_, Vec<_>>::new();

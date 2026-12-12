@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use zipeek_core::practice::ExerciseVariant;
 
 use super::*;
@@ -87,11 +88,12 @@ fn oversized_vocabulary_cannot_become_an_unreadable_quiz_option() {
 
 #[test]
 fn every_quiz_format_presents_the_approved_prompt_and_option_fields() {
-    use zipeek_core::practice::ExerciseVariant;
     for format in ExerciseVariant::ALL {
         let mut candidates = words();
         if format.needs_image() {
-            for (word, meaning) in candidates.iter_mut().zip(["apple", "banana", "cat", "dog", "table", "chair", "boat", "train", "hat", "book"]) {
+            for (word, meaning) in candidates.iter_mut().zip([
+                "apple", "banana", "cat", "dog", "table", "chair", "boat", "train", "hat", "book",
+            ]) {
                 word.meaning = meaning.into();
                 word.sense_id = Some(1);
                 word.parts_of_speech = vec!["noun".into()];
@@ -136,7 +138,6 @@ fn every_quiz_format_presents_the_approved_prompt_and_option_fields() {
 
 #[test]
 fn ambiguous_pinyin_options_are_not_playable_in_pinyin_formats() {
-    use zipeek_core::practice::ExerciseVariant;
     let mut candidates = words()[..4].to_vec();
     candidates[0].pinyin = candidates[1].pinyin.clone();
     assert_eq!(
@@ -219,16 +220,24 @@ fn matching_and_multiple_choice_round_sizes_are_configurable() {
         );
     }
     for count in 2..=6 {
-        let round = prepare_for_format_with_count(&words(), 41, ExerciseVariant::MultipleChoiceHanziMeaning, count).unwrap();
+        let round = prepare_for_format_with_count(
+            &words(),
+            41,
+            ExerciseVariant::MultipleChoiceHanziMeaning,
+            count,
+        )
+        .unwrap();
         assert_eq!(round.words.len(), count);
         assert_eq!(round.grade(round.answer_id), Ok(true));
     }
-    assert_eq!(prepare_for_format_with_count(&words(), 41, ExerciseVariant::MultipleChoiceHanziMeaning, 7), Err(QuizError::InvalidSelection));
+    assert_eq!(
+        prepare_for_format_with_count(&words(), 41, ExerciseVariant::MultipleChoiceHanziMeaning, 7),
+        Err(QuizError::InvalidSelection)
+    );
 }
 
 #[test]
 fn audio_matching_preserves_pair_identity_across_both_answer_modes() {
-    use zipeek_core::practice::ExerciseVariant;
     for mode in [
         ExerciseVariant::MatchingAudioHanzi,
         ExerciseVariant::MatchingAudioMeaning,
@@ -260,7 +269,7 @@ fn gloss_selection_is_stable_and_varies_with_seed() {
     assert_eq!(first, gloss_index(42, 12, 3));
     let observed = (1..=64)
         .filter_map(|seed| gloss_index(seed, 12, 3))
-        .collect::<std::collections::BTreeSet<_>>();
+        .collect::<BTreeSet<_>>();
     assert_eq!(observed.len(), 3);
 }
 
@@ -306,7 +315,12 @@ fn audio_option_selection_does_not_commit_before_confirmation() {
     assert_eq!(pending.pending_choice(), Some(7));
     let confirmed = pending.transition(QuizInteractionAction::ConfirmChoice);
     assert_eq!(confirmed.selected(), Some(7));
-    assert_eq!(confirmed.transition(QuizInteractionAction::PreviewChoice(8)).selected(), Some(7));
+    assert_eq!(
+        confirmed
+            .transition(QuizInteractionAction::PreviewChoice(8))
+            .selected(),
+        Some(7)
+    );
 }
 
 #[test]
@@ -317,12 +331,19 @@ fn required_media_respects_direction_and_visual_senses() {
         word.sense_id = Some(1);
         word.parts_of_speech = vec!["noun".into()];
     }
-    let image_to_audio = prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceImageAudio, 3).unwrap();
+    let image_to_audio =
+        prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceImageAudio, 3)
+            .unwrap();
     assert_eq!(image_to_audio.image_words().len(), 1);
     assert_eq!(image_to_audio.audio_words().len(), 3);
-    let audio_to_image = prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceAudioImage, 2).unwrap();
+    let audio_to_image =
+        prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceAudioImage, 2)
+            .unwrap();
     assert_eq!(audio_to_image.image_words().len(), 2);
     assert_eq!(audio_to_image.audio_words().len(), 1);
     candidates[0].sense_id = None;
-    assert!(prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceHanziImage, 4).is_err());
+    assert!(
+        prepare_for_format_with_count(&candidates, 7, ExerciseVariant::MultipleChoiceHanziImage, 4)
+            .is_err()
+    );
 }

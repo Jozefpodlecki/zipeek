@@ -1,22 +1,14 @@
+use zipeek_e2e::js_scripts::learning;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
 
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 async fn prepare(ctx: &ScenarioContext, scenario: &str) -> HarnessResult<()> {
     ctx.configure_ai_fixture(scenario).await?;
     let base = &ctx.ai_url;
-    zipeek_e2e::page_objects::browser::set_local_storage(
-        &ctx.driver,
-        "zipeek.ai.base_url.v1",
-        base,
-    )
-    .await?;
-    zipeek_e2e::page_objects::browser::set_local_storage(
-        &ctx.driver,
-        "zipeek.ai.model.v1",
-        "fixture-model",
-    )
-    .await?;
+    browser::set_local_storage(&ctx.driver, "zipeek.ai.base_url.v1", base).await?;
+    browser::set_local_storage(&ctx.driver, "zipeek.ai.model.v1", "fixture-model").await?;
     ctx.open_route("/sentences").await?;
     ctx.driver
         .query_single("[data-component='translate-sentence-page']")
@@ -124,18 +116,8 @@ pub async fn structured_success_shows_analysis(ctx: ScenarioContext) -> HarnessR
 
 pub async fn streaming_progress_visible_before_result(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.configure_ai_fixture("translator-streaming").await?;
-    zipeek_e2e::page_objects::browser::set_local_storage(
-        &ctx.driver,
-        "zipeek.ai.base_url.v1",
-        &ctx.ai_url,
-    )
-    .await?;
-    zipeek_e2e::page_objects::browser::set_local_storage(
-        &ctx.driver,
-        "zipeek.ai.model.v1",
-        "fixture-model",
-    )
-    .await?;
+    browser::set_local_storage(&ctx.driver, "zipeek.ai.base_url.v1", &ctx.ai_url).await?;
+    browser::set_local_storage(&ctx.driver, "zipeek.ai.model.v1", "fixture-model").await?;
     ctx.open_route("/sentences").await?;
     ctx.driver
         .query_single("[data-translation-source]")
@@ -148,10 +130,14 @@ pub async fn streaming_progress_visible_before_result(ctx: ScenarioContext) -> H
         .click()
         .await?;
     let progress = ctx.driver.query_single("[data-ai-stream-progress]").await?;
-    let active = ctx.driver.execute_async(
-        zipeek_e2e::js_scripts::learning::TRANSLATOR_DIAGNOSTICS_STREAMING_PROGRESS_VISIBLE_BEFORE_RESULT_01,
-        vec![],
-    ).await?.convert::<bool>()?;
+    let active = ctx
+        .driver
+        .execute_async(
+            learning::TRANSLATOR_DIAGNOSTICS_STREAMING_PROGRESS_VISIBLE_BEFORE_RESULT_01,
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         active,
         "streamed reasoning must update progress while request is active"

@@ -1,6 +1,6 @@
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use super::{SentencePrompt, grade};
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TileId(usize);
@@ -103,12 +103,10 @@ impl BuilderState {
         }
     }
 
-    /// Number of actual submitted/auto-checked complete orders across retries.
     pub fn checks(&self) -> u16 {
         self.checks
     }
 
-    /// Number of checked orders the evaluator rejected.
     pub fn mistakes(&self) -> u16 {
         self.mistakes
     }

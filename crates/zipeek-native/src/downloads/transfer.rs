@@ -5,6 +5,7 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
+use tokio::runtime::Handle;
 
 use reqwest::{
     Client, Response, StatusCode,
@@ -131,7 +132,7 @@ fn download_from(
     cancel: &AtomicBool,
     progress: &mut impl FnMut(u64),
 ) -> Result<()> {
-    tokio::runtime::Handle::current().block_on(download_async(client, file, path, cancel, progress))
+    Handle::current().block_on(download_async(client, file, path, cancel, progress))
 }
 
 async fn download_async(

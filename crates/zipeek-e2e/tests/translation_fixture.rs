@@ -1,5 +1,6 @@
-use thirtyfour::By;
 use std::collections::BTreeSet;
+use thirtyfour::By;
+use zipeek_e2e::js_scripts::translation;
 use zipeek_e2e::learner::TranslationPage;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure, e2e_ensure_eq};
@@ -32,10 +33,16 @@ async fn translation_from_visible_tiles(context: ScenarioContext) -> HarnessResu
     {
         page.select_tile(tile).await?;
     }
-    let slot = context.driver.query_single("[data-exercise-review-slot]").await?;
+    let slot = context
+        .driver
+        .query_single("[data-exercise-review-slot]")
+        .await?;
     let height = slot.rect().await?.height;
     e2e_ensure_eq!(page.check().await?, "correct");
-    let reviewed = context.driver.query_single("[data-exercise-review-slot]").await?;
+    let reviewed = context
+        .driver
+        .query_single("[data-exercise-review-slot]")
+        .await?;
     e2e_ensure!((reviewed.rect().await?.height - height).abs() < 1.0);
     page.continue_after_feedback().await?;
     page.wait_for_practice_progress(2).await?;
@@ -60,7 +67,10 @@ async fn malformed_response_is_recoverable(context: ScenarioContext) -> HarnessR
         .query_single("[data-practice-generation-error]")
         .await?;
     e2e_ensure!(!alert.text().await?.is_empty());
-    let history = context.driver.query_single("[data-generation-retry-history]").await?;
+    let history = context
+        .driver
+        .query_single("[data-generation-retry-history]")
+        .await?;
     e2e_ensure!(history.find_all(By::Css("li")).await?.len() == 2);
     e2e_ensure!(
         context
@@ -104,7 +114,7 @@ async fn abandoned_evaluation_does_not_score(context: ScenarioContext) -> Harnes
     let request_observed = context
         .driver
         .execute_async(
-            zipeek_e2e::js_scripts::translation::WAIT_FOR_EVALUATION_REQUEST,
+            translation::WAIT_FOR_EVALUATION_REQUEST,
             vec![requests_url.clone().into()],
         )
         .await?
@@ -117,7 +127,7 @@ async fn abandoned_evaluation_does_not_score(context: ScenarioContext) -> Harnes
     context
         .driver
         .execute_async(
-            zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_ABANDONED_EVALUATION_DOES_NOT_SCORE_01,
+            translation::TRANSLATION_FIXTURE_ABANDONED_EVALUATION_DOES_NOT_SCORE_01,
             vec![],
         )
         .await?;
@@ -166,7 +176,7 @@ async fn practice_and_browse_responsive(ctx: ScenarioContext) -> HarnessResult<(
         let overflow = ctx
             .driver
             .execute(
-                zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_PRACTICE_AND_BROWSE_RESPONSIVE_01,
+                translation::TRANSLATION_FIXTURE_PRACTICE_AND_BROWSE_RESPONSIVE_01,
                 vec![],
             )
             .await?
@@ -182,7 +192,7 @@ async fn practice_and_browse_responsive(ctx: ScenarioContext) -> HarnessResult<(
         let overflow = ctx
             .driver
             .execute(
-                zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_PRACTICE_AND_BROWSE_RESPONSIVE_02,
+                translation::TRANSLATION_FIXTURE_PRACTICE_AND_BROWSE_RESPONSIVE_02,
                 vec![],
             )
             .await?
@@ -262,10 +272,14 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         .driver
         .query_single("[data-practice-step='vocabulary'][aria-current='step']")
         .await?;
-    let band_changed = context.driver.execute_async(
-        zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_01,
-        vec![],
-    ).await?.convert::<bool>()?;
+    let band_changed = context
+        .driver
+        .execute_async(
+            translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_01,
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     e2e_ensure!(
         band_changed,
         "Could not switch the HSK filter from level 1 to level 6"
@@ -296,10 +310,14 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         .driver
         .query_single("[data-practice-local-session]")
         .await?;
-    let saved = context.driver.execute(
-        zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_02,
-        vec![],
-    ).await?.convert::<serde_json::Value>()?;
+    let saved = context
+        .driver
+        .execute(
+            translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_02,
+            vec![],
+        )
+        .await?
+        .convert::<serde_json::Value>()?;
     e2e_ensure_eq!(
         saved["vocabulary"]["source"].as_str(),
         Some("filters:3.6||")
@@ -324,7 +342,7 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         let pool = context
             .driver
             .execute_async(
-                zipeek_e2e::js_scripts::translation::READ_LATEST_GENERATION_PROMPT,
+                translation::READ_LATEST_GENERATION_PROMPT,
                 vec![record_url.clone().into()],
             )
             .await?
@@ -339,10 +357,14 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         e2e_ensure_eq!(words.iter().collect::<BTreeSet<_>>().len(), 10);
 
         e2e_ensure_eq!(page.check().await?, "correct");
-        let result = context.driver.execute(
-            zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_03,
-            vec![],
-        ).await?.convert::<usize>()?;
+        let result = context
+            .driver
+            .execute(
+                translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_03,
+                vec![],
+            )
+            .await?
+            .convert::<usize>()?;
         e2e_ensure_eq!(result, question - 1);
     }
     page.continue_after_feedback().await?;
@@ -357,10 +379,14 @@ async fn five_hsk6_translations_from_setup(context: ScenarioContext) -> HarnessR
         .text()
         .await?;
     e2e_ensure_eq!(completed.as_str(), "5");
-    let remaining = context.driver.execute(
-        zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_04,
-        vec![],
-    ).await?.convert::<usize>()?;
+    let remaining = context
+        .driver
+        .execute(
+            translation::TRANSLATION_FIXTURE_FIVE_HSK6_TRANSLATIONS_FROM_SETUP_04,
+            vec![],
+        )
+        .await?
+        .convert::<usize>()?;
     e2e_ensure_eq!(remaining, 0);
     Ok(())
 }
@@ -385,10 +411,14 @@ async fn translation_restores_same_question_after_navigation(
     page.generate().await?;
     let restored = page.observe().await?;
     e2e_ensure_eq!(restored, first);
-    let state = context.driver.execute(
-        zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_TRANSLATION_RESTORES_SAME_QUESTION_AFTER_NAVIGATION_01,
-        vec![],
-    ).await?.convert::<serde_json::Value>()?;
+    let state = context
+        .driver
+        .execute(
+            translation::TRANSLATION_FIXTURE_TRANSLATION_RESTORES_SAME_QUESTION_AFTER_NAVIGATION_01,
+            vec![],
+        )
+        .await?
+        .convert::<serde_json::Value>()?;
     e2e_ensure!(
         state["current"] == 0
             && state["direction"] == "en-to-zh"
@@ -438,7 +468,7 @@ async fn endless_translation_can_finish_and_clears_temporary_state(
         "Endless illumination must remain visible after the pulse"
     );
     let state = context.driver.execute(
-        zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORARY_STATE_01,
+        translation::TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORARY_STATE_01,
         vec![],
     ).await?.convert::<serde_json::Value>()?;
     e2e_ensure!(
@@ -469,7 +499,7 @@ async fn endless_translation_can_finish_and_clears_temporary_state(
         .query_single("[data-practice-local-summary]")
         .await?;
     let remaining = context.driver.execute(
-        zipeek_e2e::js_scripts::translation::TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORARY_STATE_02,
+        translation::TRANSLATION_FIXTURE_ENDLESS_TRANSLATION_CAN_FINISH_AND_CLEARS_TEMPORARY_STATE_02,
         vec![],
     ).await?.convert::<usize>()?;
     e2e_ensure_eq!(remaining, 0);

@@ -1,10 +1,12 @@
-use js_sys::{JSON, Uint8Array};
-use crate::learning::arrow::{EncodeError, Layout, encode, group_end};
-use crate::learning::payload::{bounded_insert, MAX_PARAMETER_JSON_BYTES};
-use crate::learning::simulation::{ArrowFallbackReason, BatchInsert, SimulationHostOperation, SimulationWorkerEvent};
-use crate::wasm::{DbError, duckdb_api::DbConnection, error::js_error};
 use super::super::PersonalHistoryError;
 use super::connection::parameters;
+use crate::learning::arrow::{EncodeError, Layout, encode, group_end};
+use crate::learning::payload::{MAX_PARAMETER_JSON_BYTES, bounded_insert};
+use crate::learning::simulation::{
+    ArrowFallbackReason, BatchInsert, SimulationHostOperation, SimulationWorkerEvent,
+};
+use crate::wasm::{DbError, duckdb_api::DbConnection, error::js_error};
+use js_sys::{JSON, Uint8Array};
 
 pub(super) fn observe_host_work<T>(
     operation: SimulationHostOperation,
@@ -17,12 +19,10 @@ pub(super) fn observe_host_work<T>(
     if let Some((clock, start)) = clock.as_ref().zip(start) {
         let elapsed_ms = (clock.now() - start).max(0.0) as u64;
         if elapsed_ms >= 50 {
-            diagnostic(
-                SimulationWorkerEvent::HostWork {
-                    operation,
-                    elapsed_ms,
-                },
-            );
+            diagnostic(SimulationWorkerEvent::HostWork {
+                operation,
+                elapsed_ms,
+            });
         }
     }
     result

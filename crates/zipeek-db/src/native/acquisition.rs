@@ -69,16 +69,20 @@ impl<'a> NativeMaterialAcquisitions<'a> {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+    use std::fs;
+    use std::time;
+
     use super::super::GeneratorDatabase;
     use super::super::learning::NativeLearningRepository;
-    use std::error::Error as ErrorError;
+    use std::error::Error as StdError;
     use std::time::SystemTime;
 
     use super::*;
 
     #[test]
     fn acquisition_is_idempotent_and_does_not_write_learning_evidence()
-    -> Result<(), Box<dyn ErrorError>> {
+    -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         NativeLearningRepository::new(database.connection()).initialize()?;
         let store = NativeMaterialAcquisitions::new(database.connection());
@@ -108,7 +112,7 @@ mod tests {
     }
 
     #[test]
-    fn merge_acquisitions_is_additive_and_idempotent() -> Result<(), Box<dyn ErrorError>> {
+    fn merge_acquisitions_is_additive_and_idempotent() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let store = NativeMaterialAcquisitions::new(database.connection());
         store.execute(AcquisitionOperation::Acquire {
@@ -132,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn removal_only_releases_the_requested_ownership() -> Result<(), Box<dyn ErrorError>> {
+    fn removal_only_releases_the_requested_ownership() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let store = NativeMaterialAcquisitions::new(database.connection());
         store.execute(AcquisitionOperation::Merge {
@@ -158,12 +162,12 @@ mod tests {
     }
 
     #[test]
-    fn acquisition_survives_checkpoint_detach_and_reopen() -> Result<(), Box<dyn ErrorError>> {
+    fn acquisition_survives_checkpoint_detach_and_reopen() -> Result<(), Box<dyn StdError>> {
         let database = GeneratorDatabase::open()?;
         let nonce = SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)?
+            .duration_since(time::UNIX_EPOCH)?
             .as_nanos();
-        let path = std::env::temp_dir().join(format!(
+        let path = env::temp_dir().join(format!(
             "zipeek-acquisition-{}-{nonce}.duckdb",
             std::process::id()
         ));
@@ -189,7 +193,7 @@ mod tests {
         assert_eq!(store.execute(operation)?, saved);
         session.execute("USE memory")?;
         session.execute("DETACH owned")?;
-        std::fs::remove_file(path)?;
+        fs::remove_file(path)?;
         Ok(())
     }
 }

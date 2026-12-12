@@ -17,5 +17,3 @@ impl HanziRepository {
         Self(database.clone())
     }
 }
-
-

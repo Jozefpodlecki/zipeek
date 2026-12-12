@@ -1,3 +1,4 @@
+use std::io::Error as IoError;
 #[derive(Debug, thiserror::Error)]
 pub enum SourceError {
     #[error("Lexical query must contain 1–128 characters and no control characters")]
@@ -27,7 +28,7 @@ pub enum SourceError {
     #[error("Lexical source worker failed: {0}")]
     Worker(String),
     #[error(transparent)]
-    Io(#[from] std::io::Error),
+    Io(#[from] IoError),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error("Lexical provider request failed: {0}")]

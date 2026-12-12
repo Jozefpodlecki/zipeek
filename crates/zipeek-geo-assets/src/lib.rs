@@ -2,6 +2,7 @@
 #![allow(unused)]
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
+use std::result;
 
 pub mod areacity;
 mod build;
@@ -19,7 +20,7 @@ pub use build::{BuildOptions, build};
 pub use fetch::{FetchOptions, fetch};
 use model::Region;
 
-type Result<T> = std::result::Result<T, String>;
+type Result<T> = result::Result<T, String>;
 
 fn load_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
     let data = fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;

@@ -1,24 +1,24 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::ChromeDevTools;
+use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::mcq;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 async fn ready(driver: &WebDriver) -> WebDriverResult<WebElement> {
-    zipeek_e2e::page_objects::mcq::ready(driver).await
+    mcq::ready(driver).await
 }
 
 async fn answer(driver: &WebDriver, correct: bool) -> HarnessResult<()> {
-    zipeek_e2e::page_objects::mcq::answer(driver, correct).await
+    mcq::answer(driver, correct).await
 }
 
 async fn summary(driver: &WebDriver) -> HarnessResult<WebElement> {
     let page = driver.query_single("[data-practice-summary]").await?;
     driver.query_single("[data-summary-chart='ready']").await?;
     driver
-        .execute_async(
-            zipeek_e2e::js_scripts::practice::FIXED_MCQ_SUMMARY_01,
-            vec![],
-        )
+        .execute_async(practice::FIXED_MCQ_SUMMARY_01, vec![])
         .await?;
     Ok(page)
 }
@@ -42,7 +42,7 @@ pub async fn fixed_mcq_counts_stats_and_restart(ctx: ScenarioContext) -> Harness
     ] {
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::FIXED_MCQ_FIXED_MCQ_COUNTS_STATS_AND_RESTART_01,
+                practice::FIXED_MCQ_FIXED_MCQ_COUNTS_STATS_AND_RESTART_01,
                 vec![],
             )
             .await?;
@@ -77,7 +77,12 @@ pub async fn fixed_mcq_counts_stats_and_restart(ctx: ScenarioContext) -> Harness
                 "Fixed MCQ must retain a visible answer region until the final round"
             );
             if index == total - 1 {
-                driver.execute(zipeek_e2e::js_scripts::practice::FIXED_MCQ_FIXED_MCQ_COUNTS_STATS_AND_RESTART_02,vec![]).await?;
+                driver
+                    .execute(
+                        practice::FIXED_MCQ_FIXED_MCQ_COUNTS_STATS_AND_RESTART_02,
+                        vec![],
+                    )
+                    .await?;
             }
             answer(driver, index >= 2).await?;
         }
@@ -113,7 +118,7 @@ pub async fn fixed_mcq_counts_stats_and_restart(ctx: ScenarioContext) -> Harness
         );
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::FIXED_MCQ_FIXED_MCQ_COUNTS_STATS_AND_RESTART_03,
+                practice::FIXED_MCQ_FIXED_MCQ_COUNTS_STATS_AND_RESTART_03,
                 vec![],
             )
             .await?;
@@ -183,7 +188,7 @@ pub async fn fixed_mcq_counts_stats_and_restart(ctx: ScenarioContext) -> Harness
                 .as_deref(),
             Some("0")
         );
-        zipeek_e2e::page_objects::browser::navigate_hash(driver, "/practice").await?;
+        browser::navigate_hash(driver, "/practice").await?;
         driver
             .query_single("[data-practice-start]:not([disabled])")
             .await?;
@@ -205,7 +210,7 @@ pub async fn fixed_mcq_counts_stats_and_restart(ctx: ScenarioContext) -> Harness
             vec![],
         )
         .await?;
-    zipeek_e2e::page_objects::browser::navigate_hash(
+    browser::navigate_hash(
         driver,
         "/practice/mcq/hanzi-to-meaning?mode=fixed&rounds=5&offset=0",
     )
@@ -281,7 +286,7 @@ pub async fn fixed_summary_motion_layout_and_setup(ctx: ScenarioContext) -> Harn
     for dark in [true, false] {
         let current = driver
             .execute(
-                zipeek_e2e::js_scripts::practice::FIXED_MCQ_FIXED_SUMMARY_MOTION_LAYOUT_AND_SETUP_01,
+                practice::FIXED_MCQ_FIXED_SUMMARY_MOTION_LAYOUT_AND_SETUP_01,
                 vec![],
             )
             .await?
@@ -306,7 +311,7 @@ pub async fn fixed_summary_motion_layout_and_setup(ctx: ScenarioContext) -> Harn
     }
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::FIXED_MCQ_FIXED_SUMMARY_MOTION_LAYOUT_AND_SETUP_03,
+            practice::FIXED_MCQ_FIXED_SUMMARY_MOTION_LAYOUT_AND_SETUP_03,
             vec![],
         )
         .await?;
@@ -365,7 +370,7 @@ pub async fn fixed_summary_motion_layout_and_setup(ctx: ScenarioContext) -> Harn
     );
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::FIXED_MCQ_FIXED_SUMMARY_MOTION_LAYOUT_AND_SETUP_05,
+            practice::FIXED_MCQ_FIXED_SUMMARY_MOTION_LAYOUT_AND_SETUP_05,
             vec![],
         )
         .await?;
@@ -397,11 +402,7 @@ pub async fn fixed_summary_motion_layout_and_setup(ctx: ScenarioContext) -> Harn
             .convert::<bool>()?
     );
     ctx.block_urls(&["*vendor/summary/summary.mjs*"]).await?;
-    zipeek_e2e::page_objects::browser::navigate_hash(
-        driver,
-        "/practice/mcq/hanzi-to-meaning?mode=fixed&rounds=5",
-    )
-    .await?;
+    browser::navigate_hash(driver, "/practice/mcq/hanzi-to-meaning?mode=fixed&rounds=5").await?;
     driver.refresh().await?;
     for _ in 0..5 {
         answer(driver, true).await?;

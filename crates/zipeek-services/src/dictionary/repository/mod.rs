@@ -1,9 +1,9 @@
 use zipeek_db::dictionary::SENSE_TEXT;
 mod detail;
-mod meanings;
 mod glosses;
-pub use glosses::LexicalGloss;
+mod meanings;
 pub use detail::{DictionaryEntryDetail, DictionaryRelation, RelationDirection, SenseItemKind};
+pub use glosses::LexicalGloss;
 mod search;
 mod sentence_enrichment;
 use serde::Deserialize;

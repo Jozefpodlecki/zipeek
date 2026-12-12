@@ -1,12 +1,12 @@
-use zipeek_pedagogy::learning::LearningEvent;
-use crate::learning::{recording_plan, arrow::Layout, simulation::BatchInsert};
-use crate::wasm::{DbError, personal_storage::PersonalDatabase};
 use super::super::PersonalHistoryError;
 use super::PersonalLearningHistory;
-use super::connection::{initialize, checkpoint};
+use super::connection::{checkpoint, initialize};
 use super::inserts::execute_learning_inserts;
 use super::query::read_event;
 use super::recognition::update_recognition;
+use crate::learning::{arrow::Layout, recording_plan, simulation::BatchInsert};
+use crate::wasm::{DbError, personal_storage::PersonalDatabase};
+use zipeek_pedagogy::learning::LearningEvent;
 
 impl PersonalLearningHistory {
     pub async fn commit(&self, id: &str, evidence: &str) -> Result<(), DbError> {
@@ -29,7 +29,6 @@ impl PersonalLearningHistory {
                 let first = write_learning_event(&database, &id, &evidence, &plan, true).await;
                 match first {
                     Err(original) if original.is_arrow_import_failure() => {
-
                         write_learning_event(&database, &id, &evidence, &plan, false)
                             .await
                             .map_err(|recovery| PersonalHistoryError::LearningRecovery {

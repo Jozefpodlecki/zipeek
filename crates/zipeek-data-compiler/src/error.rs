@@ -1,3 +1,4 @@
+use std::result;
 use std::{io, path::PathBuf};
 
 use crate::classifiers::{ClassifierDraftError, ClassifierError};
@@ -77,7 +78,7 @@ pub enum ModelDraftError {
 impl TryFrom<CompilerError> for ModelDraftError {
     type Error = CompilerError;
 
-    fn try_from(error: CompilerError) -> std::result::Result<Self, Self::Error> {
+    fn try_from(error: CompilerError) -> result::Result<Self, Self::Error> {
         match error {
             CompilerError::StructuredJson(source) => Ok(Self::Json(source)),
             CompilerError::StructuredSchema(source) => Ok(Self::Schema(source)),
@@ -302,4 +303,4 @@ pub(crate) enum CompilerError {
     Codec(#[from] CodecError),
 }
 
-pub(crate) type Result<T> = std::result::Result<T, CompilerError>;
+pub(crate) type Result<T> = result::Result<T, CompilerError>;

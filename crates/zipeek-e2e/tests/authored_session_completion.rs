@@ -1,5 +1,6 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::sentence_builder;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 #[derive(Clone, Copy)]
@@ -105,17 +106,6 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
     Ok(count)
 }
 
-async fn add_tiles(driver: &WebDriver, root: &str, words: &[&str]) -> HarnessResult<()> {
-    for word in words {
-        driver
-            .click(&format!(
-                "{root} button[aria-label='Add {word}']:not([disabled])"
-            ))
-            .await?;
-    }
-    Ok(())
-}
-
 async fn grade_cloze(driver: &WebDriver) -> HarnessResult<()> {
     let prompt = driver
         .query_single("[data-practice-authored-exercise]")
@@ -195,7 +185,7 @@ async fn answer(driver: &WebDriver, exercise: Exercise) -> HarnessResult<()> {
                 .await?;
         }
         Exercise::SentenceBuilder => {
-            zipeek_e2e::page_objects::sentence_builder::choose_correct(driver).await?;
+            sentence_builder::choose_correct(driver).await?;
             driver
                 .click("[data-sentence-builder-check]:not([disabled])")
                 .await?;
@@ -472,7 +462,7 @@ async fn concurrent_cloze_continue(ctx: ScenarioContext) -> HarnessResult<()> {
     }
     driver.close_window().await?;
     driver.switch_to_window(original).await?;
-    // Simulate a missing journal write after durable exercise progress.
+
     let removed = driver
         .execute(
             include_str!("../fixtures/browser_probes/practice/remove_observation.js"),

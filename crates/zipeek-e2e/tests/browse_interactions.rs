@@ -89,18 +89,42 @@ async fn profile_word_set_lookup_round_trip(ctx: ScenarioContext) -> HarnessResu
     let driver = &ctx.driver;
     ctx.open_route("/profile").await?;
     page_objects::word_sets::create(driver, "Profile lookup E2E").await?;
-    driver.query_single("[data-word-set-add-words]").await?.click().await?;
+    driver
+        .query_single("[data-word-set-add-words]")
+        .await?
+        .click()
+        .await?;
     let input = driver.query_single("[data-word-set-lookup-input]").await?;
     input.send_keys(FIXTURE_WORD).await?;
-    let row = driver.query_first_named("[data-word-set-lookup-result]", "Profile dictionary lookup").await?;
-    let id = row.attr("data-word-set-lookup-result").await?.ok_or("Missing dictionary identity")?;
-    row.query_single("[data-word-set-lookup-add]").await?.click().await?;
-    driver.query_single("[data-context-drawer] button[aria-label='Close']").await?.click().await?;
-    driver.query_single(&format!("[data-word-set-word-id='{id}']")).await?;
+    let row = driver
+        .query_first_named("[data-word-set-lookup-result]", "Profile dictionary lookup")
+        .await?;
+    let id = row
+        .attr("data-word-set-lookup-result")
+        .await?
+        .ok_or("Missing dictionary identity")?;
+    row.query_single("[data-word-set-lookup-add]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-context-drawer] button[aria-label='Close']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single(&format!("[data-word-set-word-id='{id}']"))
+        .await?;
     driver.query_single("[data-word-set-count='1']").await?;
     driver.refresh().await?;
-    driver.query_single(&format!("[data-word-set-word-id='{id}']")).await?;
-    driver.query_single(&format!("[data-remove-word-id='{id}']")).await?.click().await?;
+    driver
+        .query_single(&format!("[data-word-set-word-id='{id}']"))
+        .await?;
+    driver
+        .query_single(&format!("[data-remove-word-id='{id}']"))
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-word-set-count='0']").await?;
     ctx.checkpoint("profile-word-set-lookup").await?;
     Ok(())
@@ -339,20 +363,59 @@ async fn browse_live_query_round_trip(ctx: ScenarioContext) -> HarnessResult<()>
 async fn word_discovery_meaning_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/discover").await?;
-    driver.query_single("[data-lexical-filter-toggle]").await?.click().await?;
-    for (name, enabled) in [("images", false), ("audio", false), ("text", true), ("reveal", false), ("autoplay", false)] {
-        let checkbox = driver.query_single(format!("[data-discover-preference='{name}']")).await?;
-        if checkbox.is_selected().await? != enabled { checkbox.click().await?; }
+    driver
+        .query_single("[data-lexical-filter-toggle]")
+        .await?
+        .click()
+        .await?;
+    for (name, enabled) in [
+        ("images", false),
+        ("audio", false),
+        ("text", true),
+        ("reveal", false),
+        ("autoplay", false),
+    ] {
+        let checkbox = driver
+            .query_single(format!("[data-discover-preference='{name}']"))
+            .await?;
+        if checkbox.is_selected().await? != enabled {
+            checkbox.click().await?;
+        }
     }
-    driver.query_single("[data-lexical-filter-toggle]").await?.click().await?;
+    driver
+        .query_single("[data-lexical-filter-toggle]")
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-discovery-mode='text']").await?;
-    driver.query_single("[data-discover-reveal]").await?.click().await?;
-    driver.query_single("[data-discover-reveal][aria-pressed=true]").await?;
-    driver.query_single("[data-discover-reveal]").await?.click().await?;
-    driver.query_single("[data-discover-reveal][aria-pressed=false]").await?;
-    driver.query_single("[data-discover-reveal]").await?.click().await?;
+    driver
+        .query_single("[data-discover-reveal]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-discover-reveal][aria-pressed=true]")
+        .await?;
+    driver
+        .query_single("[data-discover-reveal]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-discover-reveal][aria-pressed=false]")
+        .await?;
+    driver
+        .query_single("[data-discover-reveal]")
+        .await?
+        .click()
+        .await?;
     let current = driver.query_single("[data-meaning-index='1']").await?;
-    let count = current.attr("data-meaning-count").await?.ok_or("Missing meaning count")?.parse::<usize>().map_err(|error| format!("Invalid meaning count: {error}"))?;
+    let count = current
+        .attr("data-meaning-count")
+        .await?
+        .ok_or("Missing meaning count")?
+        .parse::<usize>()
+        .map_err(|error| format!("Invalid meaning count: {error}"))?;
     zipeek_e2e::e2e_ensure!(count > 0);
     if count > 1 {
         let previous = driver.query_single("[data-previous-meaning]").await?;
@@ -364,8 +427,16 @@ async fn word_discovery_meaning_navigation(ctx: ScenarioContext) -> HarnessResul
         previous.click().await?;
         driver.query_single("[data-meaning-index='1']").await?;
     }
-    driver.query_single("[data-next-random-word]").await?.click().await?;
-    driver.query_single("[data-discover-reveal]").await?.click().await?;
+    driver
+        .query_single("[data-next-random-word]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-discover-reveal]")
+        .await?
+        .click()
+        .await?;
     driver.query_single("[data-meaning-index='1']").await?;
     ctx.checkpoint("word-discovery-meaning-navigation").await?;
     Ok(())
@@ -413,7 +484,10 @@ async fn browse_interactions() -> HarnessResult<()> {
         )
         .await?;
     harness
-        .run("profile_word_set_lookup", profile_word_set_lookup_round_trip)
+        .run(
+            "profile_word_set_lookup",
+            profile_word_set_lookup_round_trip,
+        )
         .await?;
     harness
         .run("browse_listen_accessibility", browse_audio_is_accessible)

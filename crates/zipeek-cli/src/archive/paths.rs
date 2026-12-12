@@ -1,3 +1,4 @@
+use crate::database;
 use std::path::{Component, Path, PathBuf};
 
 use tokio::fs;
@@ -64,7 +65,7 @@ pub(super) fn protected_generated_asset(relative: &Path) -> bool {
         || ["audio.data", "audio-lookup.json", "notices/audio-cmn.txt"]
             .iter()
             .any(|name| asset == Path::new(name))
-        || crate::database::is_dictionary_bundle_path(asset)
+        || database::is_dictionary_bundle_path(asset)
         || asset
             .file_name()
             .and_then(|name| name.to_str())

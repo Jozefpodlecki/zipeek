@@ -4,6 +4,7 @@ use zipeek_assets::{
     strokes::{StrokeSource, StrokeSourceError},
 };
 use zipeek_db::native::Connection;
+use zipeek_db::native::Error as NativeError;
 
 mod queries;
 mod repository;
@@ -16,11 +17,11 @@ pub enum StrokeImportError {
     #[error(transparent)]
     Json(#[from] serde_json::Error),
     #[error(transparent)]
-    Database(#[from] zipeek_db::native::Error),
+    Database(#[from] NativeError),
     #[error("Hanzi Writer insertion failed ({original}); rollback also failed: {rollback}")]
     Rollback {
         original: Box<StrokeImportError>,
-        rollback: zipeek_db::native::Error,
+        rollback: NativeError,
     },
 }
 

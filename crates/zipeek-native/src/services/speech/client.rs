@@ -31,7 +31,6 @@ pub async fn request(operation: String, bytes: Vec<u8>) -> Result<SpeechReply, S
             operation.request_content_type(),
             &bytes,
             &[],
-            // native_http uses one limit for both request and response.
             operation
                 .max_input_bytes()
                 .max(operation.max_response_bytes()),

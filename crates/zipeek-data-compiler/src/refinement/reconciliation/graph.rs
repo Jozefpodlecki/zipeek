@@ -1,4 +1,6 @@
+use crate::digest;
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -496,7 +498,7 @@ impl Reconciliation {
 
     pub fn digest(&self) -> Result<String, ReconciliationError> {
         let bytes = serde_json::to_vec(self).map_err(ReconciliationError::Encode)?;
-        Ok(crate::digest::sha256_hex(&bytes))
+        Ok(digest::sha256_hex(&bytes))
     }
 
     pub fn group_count(&self) -> usize {
@@ -641,7 +643,7 @@ impl Reconciliation {
             .ok_or(ReconciliationError::OutcomeMismatch { record_id: owner })?;
         let mut seen = BTreeSet::new();
         let mut preferred_present = false;
-        for (position, form) in std::iter::once(entry)
+        for (position, form) in iter::once(entry)
             .chain(entry["forms"].as_array().into_iter().flatten())
             .enumerate()
         {

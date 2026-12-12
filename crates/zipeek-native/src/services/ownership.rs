@@ -23,7 +23,6 @@ mod windows {
     const SYNCHRONIZE: u32 = 0x0010_0000;
     const WAIT_OBJECT_0: u32 = 0;
     const WAIT_TIMEOUT: u32 = 258;
-    const INFINITE: u32 = 0xffff_ffff;
 
     #[repr(C)]
     #[derive(Clone, Copy)]

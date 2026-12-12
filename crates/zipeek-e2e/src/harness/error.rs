@@ -1,15 +1,18 @@
 use super::assertions::AssertionFailure;
 use std::io::Error as IoError;
 use std::time::SystemTimeError;
+use thirtyfour::cdp::CdpError;
+use thirtyfour::error::WebDriverError;
+use tokio::task::JoinError;
 
 use std::{error::Error, fmt};
 
 #[derive(Debug)]
 pub enum HarnessError {
     Io(IoError),
-    Browser(Box<thirtyfour::error::WebDriverError>),
-    DevTools(Box<thirtyfour::cdp::CdpError>),
-    Task(tokio::task::JoinError),
+    Browser(Box<WebDriverError>),
+    DevTools(Box<CdpError>),
+    Task(JoinError),
     Clock(SystemTimeError),
     Lifecycle(String),
     Assertion(AssertionFailure),
@@ -49,20 +52,20 @@ impl From<IoError> for HarnessError {
     }
 }
 
-impl From<thirtyfour::error::WebDriverError> for HarnessError {
-    fn from(error: thirtyfour::error::WebDriverError) -> Self {
+impl From<WebDriverError> for HarnessError {
+    fn from(error: WebDriverError) -> Self {
         Self::Browser(Box::new(error))
     }
 }
 
-impl From<thirtyfour::cdp::CdpError> for HarnessError {
-    fn from(error: thirtyfour::cdp::CdpError) -> Self {
+impl From<CdpError> for HarnessError {
+    fn from(error: CdpError) -> Self {
         Self::DevTools(Box::new(error))
     }
 }
 
-impl From<tokio::task::JoinError> for HarnessError {
-    fn from(error: tokio::task::JoinError) -> Self {
+impl From<JoinError> for HarnessError {
+    fn from(error: JoinError) -> Self {
         Self::Task(error)
     }
 }
@@ -93,6 +96,8 @@ impl From<AssertionFailure> for HarnessError {
 
 #[cfg(test)]
 mod tests {
+    use super::super::assertions::AssertionKind;
+
     use super::*;
 
     #[test]
@@ -105,7 +110,7 @@ mod tests {
     #[test]
     fn assertion_errors_preserve_expected_and_actual_values() {
         let failure = super::AssertionFailure {
-            kind: super::super::assertions::AssertionKind::Equal,
+            kind: AssertionKind::Equal,
             expression: "page == 2",
             actual: "1".to_owned(),
             expected: "2".to_owned(),

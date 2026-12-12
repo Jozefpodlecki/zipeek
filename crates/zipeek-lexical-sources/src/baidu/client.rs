@@ -1,3 +1,4 @@
+use reqwest::redirect::Policy;
 use std::{
     path::PathBuf,
     sync::{PoisonError, RwLock},
@@ -73,7 +74,7 @@ impl BaiduSource {
     pub fn new(cache_dir: PathBuf, mode: BaiduMode) -> Result<Self, SourceError> {
         let client = Client::builder()
             .user_agent(concat!("Zipeek/", env!("CARGO_PKG_VERSION")))
-            .redirect(reqwest::redirect::Policy::none())
+            .redirect(Policy::none())
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(20))
             .build()?;
@@ -89,7 +90,11 @@ impl BaiduSource {
         *self.mode.read().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub async fn set_mode(&self, mode: BaiduMode, settings_path: PathBuf) -> Result<(), SourceError> {
+    pub async fn set_mode(
+        &self,
+        mode: BaiduMode,
+        settings_path: PathBuf,
+    ) -> Result<(), SourceError> {
         let _gate = self.gate.lock().await;
         tokio::task::spawn_blocking(move || mode.save(&settings_path))
             .await

@@ -1,4 +1,5 @@
 use std::future::Future;
+use std::result;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -177,10 +178,10 @@ fn retryable(error: &AiClientError) -> bool {
 async fn retry_completion<T, F, Fut>(
     stage: Stage,
     mut request: F,
-) -> std::result::Result<T, AiClientError>
+) -> result::Result<T, AiClientError>
 where
     F: FnMut() -> Fut,
-    Fut: Future<Output = std::result::Result<T, AiClientError>>,
+    Fut: Future<Output = result::Result<T, AiClientError>>,
 {
     let mut attempt = 1;
     loop {
@@ -225,7 +226,7 @@ fn evaluate_draft<T: DeserializeOwned>(
     normalise: impl FnOnce(&mut T),
     validate: impl FnOnce(&T) -> Result<()>,
     recover: impl FnOnce(&T) -> Result<()>,
-) -> Result<std::result::Result<T, ModelDraftError>> {
+) -> Result<result::Result<T, ModelDraftError>> {
     let mut draft = match decode_structured::<T>(schema, output) {
         Ok(draft) => draft,
         Err(error) => return Ok(Err(ModelDraftError::try_from(error)?)),
@@ -243,6 +244,8 @@ fn evaluate_draft<T: DeserializeOwned>(
 
 #[cfg(test)]
 mod tests {
+    use std::future;
+
     use super::{evaluate_draft, retry_completion, retry_delay};
     use crate::error::{CompilerError, ExampleValidationError};
     use crate::refinement::workflow::Stage;
@@ -262,7 +265,7 @@ mod tests {
         let calls = Cell::new(0);
         let result = retry_completion(Stage::Lexical, || {
             calls.set(calls.get() + 1);
-            std::future::ready(if calls.get() == 1 {
+            future::ready(if calls.get() == 1 {
                 Err(AiClientError::Provider(AiFailure::http(503, "unavailable")))
             } else {
                 Ok(7)
@@ -278,7 +281,7 @@ mod tests {
         let calls = Cell::new(0);
         let result = retry_completion(Stage::Lexical, || {
             calls.set(calls.get() + 1);
-            std::future::ready(Err::<(), _>(AiClientError::Provider(AiFailure::http(
+            future::ready(Err::<(), _>(AiClientError::Provider(AiFailure::http(
                 401, "denied",
             ))))
         })
@@ -295,7 +298,7 @@ mod tests {
         let calls = Cell::new(0);
         let result = retry_completion(Stage::Lexical, || {
             calls.set(calls.get() + 1);
-            std::future::ready(Err::<(), _>(AiClientError::Provider(AiFailure::http(
+            future::ready(Err::<(), _>(AiClientError::Provider(AiFailure::http(
                 429,
                 "rate limit",
             ))))

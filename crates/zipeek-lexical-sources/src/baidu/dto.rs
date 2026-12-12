@@ -1,6 +1,7 @@
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use std::slice;
 
 use crate::{SourceError, hex};
 
@@ -77,7 +78,7 @@ pub enum TextList {
 impl TextList {
     pub fn as_slice(&self) -> &[String] {
         match self {
-            Self::Single(value) => std::slice::from_ref(value),
+            Self::Single(value) => slice::from_ref(value),
             Self::Multiple(values) => values,
             Self::Null => &[],
         }

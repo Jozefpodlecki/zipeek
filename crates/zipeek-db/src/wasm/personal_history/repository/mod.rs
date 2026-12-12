@@ -1,5 +1,5 @@
-use crate::wasm::personal_storage::PersonalDatabase;
 use super::HistoryLock;
+use crate::wasm::personal_storage::PersonalDatabase;
 
 mod checkpoints;
 mod commit;

@@ -1,5 +1,7 @@
 use std::time::Duration;
+use zipeek_e2e::js_scripts::games as zipeek_e2e_js_scripts_games;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::crossword;
 #[path = "cloud_match_scripts.rs"]
 mod cloud_match_scripts;
 use thirtyfour::prelude::*;
@@ -65,9 +67,7 @@ fn cloud_motion_bound_is_monotonic_in_elapsed_time_and_velocity() {
 async fn crossword_setup_requires_selection(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/games/crosswords").await?;
-    let setup = driver
-        .query_single(zipeek_e2e::page_objects::crossword::SETUP)
-        .await?;
+    let setup = driver.query_single(crossword::SETUP).await?;
     zipeek_e2e::e2e_ensure!(setup.is_displayed().await?);
     let bands = driver.find_all_css(games::CROSSWORD_BANDS).await?;
     zipeek_e2e::e2e_ensure_eq!(
@@ -111,8 +111,8 @@ async fn crossword_setup_requires_selection(ctx: ScenarioContext) -> HarnessResu
 async fn crossword_generation_exposes_playable_board(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/games/crosswords").await?;
-    zipeek_e2e::page_objects::crossword::open_setup(driver).await?;
-    zipeek_e2e::page_objects::crossword::start(driver).await?;
+    crossword::open_setup(driver).await?;
+    crossword::start(driver).await?;
     zipeek_e2e::e2e_ensure!(
         !zipeek_e2e::page_objects::crossword::score(driver)
             .await?
@@ -120,7 +120,7 @@ async fn crossword_generation_exposes_playable_board(ctx: ScenarioContext) -> Ha
     );
     let board_layout = driver
         .execute(
-            zipeek_e2e::js_scripts::games::CROSSWORD_TAILWIND_BOARD_LAYOUT,
+            zipeek_e2e_js_scripts_games::CROSSWORD_TAILWIND_BOARD_LAYOUT,
             vec![],
         )
         .await?
@@ -180,11 +180,11 @@ async fn cloud_match_configuration_and_navigation(ctx: ScenarioContext) -> Harne
         .await?;
     let back_link = driver.query_single(games::CLOUD_BACK).await?;
     driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_CONFIGURATION_AND_NAVIGATION_01,
+        zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_CONFIGURATION_AND_NAVIGATION_01,
         vec![],
     ).await?;
     let link_unobstructed = driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_CONFIGURATION_AND_NAVIGATION_02,
+        zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_CONFIGURATION_AND_NAVIGATION_02,
         vec![],
     ).await?.convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
@@ -250,7 +250,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     );
     for _ in 0..40 {
         let initialized = driver.execute(
-            zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_01,
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_01,
             vec![],
         ).await?.convert::<bool>()?;
         if initialized {
@@ -258,10 +258,13 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    let starts_offscreen = driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_02,
-        vec![],
-    ).await?.convert::<bool>()?;
+    let starts_offscreen = driver
+        .execute(
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_02,
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         starts_offscreen,
         "New clouds must enter from off-screen, not spawn in the middle"
@@ -269,7 +272,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     let mut visible_after_entry = 0;
     for _ in 0..80 {
         visible_after_entry = driver.execute(
-            zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_03,
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_03,
             vec![],
         ).await?.convert::<usize>()?;
         if visible_after_entry >= 4 {
@@ -289,10 +292,13 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         sky_ready,
         "Exactly one of the five Cloud Match scenic layers must be active"
     );
-    let velocities = driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_04,
-        vec![],
-    ).await?.convert::<Vec<f64>>()?;
+    let velocities = driver
+        .execute(
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_04,
+            vec![],
+        )
+        .await?
+        .convert::<Vec<f64>>()?;
     zipeek_e2e::e2e_ensure!(
         velocities.len() == 6 && velocities.iter().all(|v| *v >= 38.0 && *v <= 56.0),
         "Normal difficulty must assign each of the six clouds a speed in its approved band: {velocities:?}"
@@ -313,7 +319,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     for _ in 0..40 {
         let initialized = driver
             .execute(
-                zipeek_e2e::js_scripts::games::HAS_CLOUD_MOTION_PROGRESS,
+                zipeek_e2e_js_scripts_games::HAS_CLOUD_MOTION_PROGRESS,
                 vec![observed.clone().into()],
             )
             .await?
@@ -335,25 +341,25 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     );
     driver
         .execute(
-            zipeek_e2e::js_scripts::games::REMEMBER_STABLE_CLOUD,
+            zipeek_e2e_js_scripts_games::REMEMBER_STABLE_CLOUD,
             vec![observed.clone().into()],
         )
         .await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::games::CAPTURE_CLOUD_MOTION_BASELINE,
+            zipeek_e2e_js_scripts_games::CAPTURE_CLOUD_MOTION_BASELINE,
             vec![observed.clone().into()],
         )
         .await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
+            zipeek_e2e_js_scripts_games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
             vec!["left".into(), first_id.clone().into()],
         )
         .await?;
     let partner_glows = driver
         .execute(
-            zipeek_e2e::js_scripts::games::PARTNER_CLOUD_HINT_VISIBLE,
+            zipeek_e2e_js_scripts_games::PARTNER_CLOUD_HINT_VISIBLE,
             vec![first_id.clone().into()],
         )
         .await?
@@ -364,7 +370,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     );
     driver
         .execute(
-            zipeek_e2e::js_scripts::games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
+            zipeek_e2e_js_scripts_games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
             vec!["right".into(), first_id.clone().into()],
         )
         .await?;
@@ -379,7 +385,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     );
     let matched_is_inactive = driver
         .execute(
-            zipeek_e2e::js_scripts::games::MATCHED_CLOUDS_HIDDEN,
+            zipeek_e2e_js_scripts_games::MATCHED_CLOUDS_HIDDEN,
             vec![first_id.clone().into()],
         )
         .await?
@@ -390,22 +396,25 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     );
     let motion_sample = driver
         .execute(
-            zipeek_e2e::js_scripts::games::SAMPLE_CLOUD_MOTION,
+            zipeek_e2e_js_scripts_games::SAMPLE_CLOUD_MOTION,
             vec![observed.clone().into()],
         )
         .await?
         .convert::<Vec<f64>>()?;
-    let visible_after_match = driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_05,
-        vec![],
-    ).await?.convert::<usize>()?;
+    let visible_after_match = driver
+        .execute(
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_05,
+            vec![],
+        )
+        .await?
+        .convert::<usize>()?;
     zipeek_e2e::e2e_ensure!(
         visible_after_match >= 2,
         "Matching another pair must not leave an almost empty cloud field: {visible_after_match} visible",
     );
     let same_node = driver
         .execute(
-            zipeek_e2e::js_scripts::games::IS_STABLE_CLOUD_NODE,
+            zipeek_e2e_js_scripts_games::IS_STABLE_CLOUD_NODE,
             vec![observed.clone().into()],
         )
         .await?
@@ -439,7 +448,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     zipeek_e2e::e2e_ensure!(pause_dialog.is_displayed().await?);
     let paused_before = driver
         .execute(
-            zipeek_e2e::js_scripts::games::CLOUD_MOTION_PROGRESS,
+            zipeek_e2e_js_scripts_games::CLOUD_MOTION_PROGRESS,
             vec![observed.clone().into()],
         )
         .await?
@@ -447,7 +456,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     tokio::time::sleep(Duration::from_millis(300)).await;
     let paused_after = driver
         .execute(
-            zipeek_e2e::js_scripts::games::CLOUD_MOTION_PROGRESS,
+            zipeek_e2e_js_scripts_games::CLOUD_MOTION_PROGRESS,
             vec![observed.clone().into()],
         )
         .await?
@@ -458,7 +467,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     );
     let focused_resume = driver
         .execute(
-            zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_06,
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_06,
             vec![],
         )
         .await?
@@ -482,14 +491,19 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         .await?
         .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(label_fits, "Cloud labels must remain inside their clouds");
-    driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_07,
-        vec![],
-    ).await?;
-    let wave_before = driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_08,
-        vec![],
-    ).await?.convert::<String>()?;
+    driver
+        .execute(
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_07,
+            vec![],
+        )
+        .await?;
+    let wave_before = driver
+        .execute(
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_08,
+            vec![],
+        )
+        .await?
+        .convert::<String>()?;
     let remaining = driver
         .find_all_css("[data-cloud-side='left'][data-cloud-matched='false']")
         .await?;
@@ -497,14 +511,14 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         let id = cloud.attr("data-cloud-pair-id").await?.unwrap_or_default();
         driver
             .execute(
-                zipeek_e2e::js_scripts::games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
+                zipeek_e2e_js_scripts_games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
                 vec!["left".into(), id.clone().into()],
             )
             .await?;
         tokio::time::sleep(Duration::from_millis(80)).await;
         driver
             .execute(
-                zipeek_e2e::js_scripts::games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
+                zipeek_e2e_js_scripts_games::CLICK_CLOUD_BY_SIDE_AND_PAIR,
                 vec!["right".into(), id.clone().into()],
             )
             .await?;
@@ -514,7 +528,7 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
     for _ in 0..40 {
         new_wave_ready = driver
             .execute(
-                zipeek_e2e::js_scripts::games::NEW_CLOUD_WAVE_READY,
+                zipeek_e2e_js_scripts_games::NEW_CLOUD_WAVE_READY,
                 vec![wave_before.clone().into()],
             )
             .await?
@@ -528,17 +542,20 @@ async fn cloud_match_motion_remains_continuous(ctx: ScenarioContext) -> HarnessR
         new_wave_ready,
         "Next wave must be initialized and positioned after completing the current wave"
     );
-    let wave_enters_at_edges = driver.execute(
-        zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_09,
-        vec![],
-    ).await?.convert::<bool>()?;
+    let wave_enters_at_edges = driver
+        .execute(
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_09,
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
         wave_enters_at_edges,
         "Next wave clouds must appear at the edges, never in the center"
     );
     let no_center_flash = driver
         .execute(
-            zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_10,
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_MOTION_REMAINS_CONTINUOUS_10,
             vec![],
         )
         .await?
@@ -597,7 +614,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
     for _ in 0..40 {
         let ready = driver
             .execute(
-                zipeek_e2e::js_scripts::games::HAS_CLOUD_MOTION_PROGRESS,
+                zipeek_e2e_js_scripts_games::HAS_CLOUD_MOTION_PROGRESS,
                 vec![observed.clone().into()],
             )
             .await?
@@ -609,20 +626,20 @@ async fn cloud_match_replenishes_without_resetting_survivors(
     }
     driver
         .execute(
-            zipeek_e2e::js_scripts::games::REMEMBER_ROLLING_SURVIVOR,
+            zipeek_e2e_js_scripts_games::REMEMBER_ROLLING_SURVIVOR,
             vec![observed.clone().into()],
         )
         .await?;
     let before = driver
         .execute(
-            zipeek_e2e::js_scripts::games::CLOUD_MOTION_PROGRESS,
+            zipeek_e2e_js_scripts_games::CLOUD_MOTION_PROGRESS,
             vec![observed.clone().into()],
         )
         .await?
         .convert::<f64>()?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::games::CLICK_MATCHING_CLOUD_PAIR,
+            zipeek_e2e_js_scripts_games::CLICK_MATCHING_CLOUD_PAIR,
             vec![matched_id.clone().into()],
         )
         .await?;
@@ -630,7 +647,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
     for _ in 0..40 {
         replaced = driver
             .execute(
-                zipeek_e2e::js_scripts::games::HAS_NEW_REPLACEMENT_CLOUD,
+                zipeek_e2e_js_scripts_games::HAS_NEW_REPLACEMENT_CLOUD,
                 vec![serde_json::json!(initial_ids)],
             )
             .await?
@@ -646,7 +663,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
     );
     let stable = driver
         .execute(
-            zipeek_e2e::js_scripts::games::IS_ROLLING_SURVIVOR_STABLE,
+            zipeek_e2e_js_scripts_games::IS_ROLLING_SURVIVOR_STABLE,
             vec![observed.clone().into()],
         )
         .await?
@@ -657,7 +674,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
     );
     let after = driver
         .execute(
-            zipeek_e2e::js_scripts::games::CLOUD_MOTION_PROGRESS,
+            zipeek_e2e_js_scripts_games::CLOUD_MOTION_PROGRESS,
             vec![observed.clone().into()],
         )
         .await?
@@ -668,7 +685,7 @@ async fn cloud_match_replenishes_without_resetting_survivors(
     );
     let no_wave_reset = driver
         .execute(
-            zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_REPLENISHES_WITHOUT_RESETTING_SURVIVORS_01,
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_REPLENISHES_WITHOUT_RESETTING_SURVIVORS_01,
             vec![],
         )
         .await?
@@ -697,14 +714,14 @@ async fn tone_detective_scores_and_restarts(ctx: ScenarioContext) -> HarnessResu
         if round == 0 {
             driver
                 .execute(
-                    zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_TONE_DETECTIVE_SCORES_AND_RESTARTS_01,
+                    zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_TONE_DETECTIVE_SCORES_AND_RESTARTS_01,
                     vec![],
                 )
                 .await?;
             listen.click().await?;
             let spoke = driver
                 .execute(
-                    zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_TONE_DETECTIVE_SCORES_AND_RESTARTS_02,
+                    zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_TONE_DETECTIVE_SCORES_AND_RESTARTS_02,
                     vec![],
                 )
                 .await?
@@ -761,7 +778,7 @@ async fn cloud_match_wrong_pair_feedback_is_temporary(ctx: ScenarioContext) -> H
     start.click().await?;
     let chosen = driver
         .execute(
-            zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_WRONG_PAIR_FEEDBACK_IS_TEMPORARY_01,
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_WRONG_PAIR_FEEDBACK_IS_TEMPORARY_01,
             vec![],
         )
         .await?
@@ -771,7 +788,7 @@ async fn cloud_match_wrong_pair_feedback_is_temporary(ctx: ScenarioContext) -> H
     for _ in 0..15 {
         marked = driver
             .execute(
-                zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_WRONG_PAIR_FEEDBACK_IS_TEMPORARY_02,
+                zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_WRONG_PAIR_FEEDBACK_IS_TEMPORARY_02,
                 vec![],
             )
             .await?
@@ -789,7 +806,7 @@ async fn cloud_match_wrong_pair_feedback_is_temporary(ctx: ScenarioContext) -> H
     tokio::time::sleep(Duration::from_millis(1100)).await;
     let cleared = driver
         .execute(
-            zipeek_e2e::js_scripts::games::GAME_INTERACTIONS_CLOUD_MATCH_WRONG_PAIR_FEEDBACK_IS_TEMPORARY_03,
+            zipeek_e2e_js_scripts_games::GAME_INTERACTIONS_CLOUD_MATCH_WRONG_PAIR_FEEDBACK_IS_TEMPORARY_03,
             vec![],
         )
         .await?

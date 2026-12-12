@@ -1,3 +1,5 @@
+use crate::difficulty;
+use std::mem;
 use std::{collections::BTreeMap, fs, io::ErrorKind, path::Path};
 
 use zipeek_data_protocol::{
@@ -107,7 +109,7 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
         .try_exists()
         .map_err(|error| io_error(&difficulty, error))?
     {
-        dictionary.difficulty = Some(crate::difficulty::read_dataset(&difficulty)?);
+        dictionary.difficulty = Some(difficulty::read_dataset(&difficulty)?);
     }
     check_inventory(&dictionary)?;
     validate_dictionary(&dictionary)?;
@@ -271,10 +273,10 @@ pub(crate) fn export(dictionary: Dictionary, directory: &Path) -> Result<()> {
 
 pub fn write_export(mut dictionary: Dictionary, directory: &Path) -> Result<()> {
     dictionary.canonicalize();
-    let entries = std::mem::take(&mut dictionary.entries);
-    let omissions = std::mem::take(&mut dictionary.omissions);
-    let sentences = std::mem::take(&mut dictionary.example_sentences);
-    let associations = std::mem::take(&mut dictionary.entry_example_sentences);
+    let entries = mem::take(&mut dictionary.entries);
+    let omissions = mem::take(&mut dictionary.omissions);
+    let sentences = mem::take(&mut dictionary.example_sentences);
+    let associations = mem::take(&mut dictionary.entry_example_sentences);
     let difficulty = dictionary.difficulty.take();
     write_json(&directory.join("metadata.json"), &dictionary)?;
     for (index, batch) in entries.chunks(BATCH_SIZE).enumerate() {
@@ -294,7 +296,7 @@ pub fn write_export(mut dictionary: Dictionary, directory: &Path) -> Result<()> 
         )?;
     }
     if let Some(difficulty) = difficulty {
-        crate::difficulty::write_dataset(&directory.join("difficulty"), &difficulty)?;
+        difficulty::write_dataset(&directory.join("difficulty"), &difficulty)?;
     }
     println!(
         "Exported {} entries to {}",

@@ -1,3 +1,4 @@
+use crate::cli;
 use crate::error::Result;
 use serde_json::Value;
 use std::{
@@ -9,9 +10,7 @@ pub struct CandidateDirectory(PathBuf);
 
 impl CandidateDirectory {
     pub fn latest(root: &Path) -> Result<Self> {
-        let workflow = root
-            .join(crate::cli::DATABASE_WORKFLOW_ROOT)
-            .canonicalize()?;
+        let workflow = root.join(cli::DATABASE_WORKFLOW_ROOT).canonicalize()?;
         let pointer = workflow.join("latest.json");
         if fs::symlink_metadata(&pointer)?.file_type().is_symlink() {
             return Err("Dictionary latest pointer must not be a symlink".into());

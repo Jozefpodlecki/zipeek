@@ -1,3 +1,6 @@
+use std::time::Duration;
+use tokio::time::Instant;
+use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::{WebDriverActions, selectors};
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
@@ -7,7 +10,11 @@ pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
     ctx.checkpoint("word-sets-initial-state").await?;
-    driver.query_single("[data-open-create-word-set]").await?.click().await?;
+    driver
+        .query_single("[data-open-create-word-set]")
+        .await?
+        .click()
+        .await?;
     driver
         .query_single("[data-new-word-set]")
         .await?
@@ -23,7 +30,7 @@ pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_
         .await?;
     ctx.checkpoint_visible("word-set-created", "[data-target-word-set]")
         .await?;
-    let saved_sets = zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?;
+    let saved_sets = browser::saved_word_sets(driver).await?;
     zipeek_e2e::e2e_ensure!(saved_sets.iter().any(|set| {
         set["id"]
             .as_str()
@@ -55,7 +62,7 @@ pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_
 
     ctx.open_route("/word-sets").await?;
     driver.refresh().await?;
-    let reloaded = zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?;
+    let reloaded = browser::saved_word_sets(driver).await?;
     zipeek_e2e::e2e_ensure!(
         reloaded.iter().any(|set| set["id"] == stable_id),
         "Word Set identity changed on reload"
@@ -121,7 +128,11 @@ pub async fn dictionary_search_is_independent_of_saved_word_sets(
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
-    driver.query_single("[data-open-create-word-set]").await?.click().await?;
+    driver
+        .query_single("[data-open-create-word-set]")
+        .await?
+        .click()
+        .await?;
     driver
         .query_single("[data-new-word-set]")
         .await?
@@ -160,7 +171,11 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
-    driver.query_single("[data-open-create-word-set]").await?.click().await?;
+    driver
+        .query_single("[data-open-create-word-set]")
+        .await?
+        .click()
+        .await?;
     driver
         .query_single("[data-new-word-set]")
         .await?
@@ -183,7 +198,7 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
         .await?
         .click()
         .await?;
-    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
+    browser::wait_for_confirmation_closed(driver).await?;
     zipeek_e2e::e2e_ensure!(
         driver
             .find_all_css("[data-confirm-action=delete-word-set]")
@@ -197,16 +212,13 @@ pub async fn deleting_personal_set_persists_without_touching_dictionary(
         .await?
         .click()
         .await?;
-    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
-    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
-    while !zipeek_e2e::page_objects::browser::saved_word_sets(driver)
-        .await?
-        .is_empty()
-    {
-        if tokio::time::Instant::now() >= deadline {
+    browser::wait_for_confirmation_closed(driver).await?;
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !browser::saved_word_sets(driver).await?.is_empty() {
+        if Instant::now() >= deadline {
             return Err("Word Set deletion did not finish".into());
         }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     driver.refresh().await?;
     zipeek_e2e::e2e_ensure!(

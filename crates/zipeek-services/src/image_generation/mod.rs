@@ -1,10 +1,13 @@
+use crate::image;
 mod error;
 mod vocabulary_cache;
-pub use vocabulary_cache::{VocabularyImageAdmission, VocabularyImageRequest, forget_vocabulary_image, resolve_vocabulary};
-pub(crate) use vocabulary_cache::{CacheKey, VocabularyImageCache};
 use crate::image::ImageService;
 pub use error::ImageGenerationError;
 use gloo::net::http::Request;
+pub(crate) use vocabulary_cache::{CacheKey, VocabularyImageCache};
+pub use vocabulary_cache::{
+    VocabularyImageAdmission, VocabularyImageRequest, forget_vocabulary_image, resolve_vocabulary,
+};
 
 pub const DEFAULT_URL: &str = "http://127.0.0.1:1431";
 
@@ -38,15 +41,14 @@ pub fn validate_api_url(url: &str) -> Result<&str, &'static str> {
 mod client;
 pub use client::generate;
 
-/// Optional work never queues behind another optional job in this application
-/// instance. Keep the ticket until the provider returns, even when the owning
-/// exercise no longer needs the result. This is not provider cancellation.
 pub async fn generate_contextual(
     image: &ImageService,
     api_url: &str,
     prompt: &str,
 ) -> Result<Option<String>, ImageGenerationError> {
-    let Some(_ticket) = image.try_contextual_image() else { return Ok(None); };
+    let Some(_ticket) = image.try_contextual_image() else {
+        return Ok(None);
+    };
     generate(image, api_url, prompt).await.map(Some)
 }
 
@@ -99,5 +101,5 @@ pub async fn check_health(image: &ImageService, api_url: &str) -> Result<String,
 }
 
 pub fn release_preview(url: &str) {
-    crate::image::release_blob_url(url);
+    image::release_blob_url(url);
 }

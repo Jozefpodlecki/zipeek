@@ -1,5 +1,10 @@
+use super::supplementary;
+use super::supplementary::Allocation;
 use super::{CompiledDictionary, LexicalImportError};
 use serde::{Deserialize, Serialize};
+use std::io::ErrorKind;
+use std::io::Write;
+use std::str;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -156,7 +161,7 @@ pub(crate) fn ingest(
             "CC-CEDICT source fingerprint does not match canonical snapshot",
         ));
     }
-    let text = std::str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
+    let text = str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
     let mut raw = Vec::new();
     let mut parsed = Vec::new();
     let mut summary = IngestionSummary::default();
@@ -206,7 +211,7 @@ pub(crate) fn ingest(
         .map_err(|error| failure(format!("identity ledger is locked: {error}")))?;
     let mut ledger: Ledger = match fs::read(&ledger_path) {
         Ok(bytes) => serde_json::from_slice(&bytes)?,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ledger::default(),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ledger::default(),
         Err(source) => {
             return Err(LexicalImportError::Read {
                 path: ledger_path,
@@ -340,10 +345,10 @@ pub(crate) fn ingest(
         raw[index].status = "imported".into();
     }
     resolve_references(dictionary, &parsed, &mut raw, &mut summary)?;
-    super::supplementary::reconcile(
+    supplementary::reconcile(
         dictionary,
         root,
-        super::supplementary::Allocation {
+        Allocation {
             entries: &mut ledger.entries,
             senses: &mut ledger.senses,
             entry_high: &mut entry_high,
@@ -365,7 +370,7 @@ pub(crate) fn ingest(
                 path: temporary.clone(),
                 source,
             })?;
-        use std::io::Write;
+
         file.write_all(&bytes)
             .and_then(|()| file.sync_all())
             .map_err(|source| LexicalImportError::Read {

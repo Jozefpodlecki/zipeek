@@ -1,3 +1,10 @@
+use super::repository::StrokeRepository;
+use crate::artifact;
+use crate::bulk;
+use crate::{
+    artifact::read_snapshot, bulk::BULK_ROWS, database::GeneratorDatabase, schema::create_schema,
+};
+use std::iter;
 use std::path::Path;
 
 use super::*;
@@ -13,7 +20,7 @@ fn all_pinned_originals_import_without_expanding_the_dictionary_inventory() {
         import_strokes(prepared.database().connection(), prepared.inputs()).unwrap(),
         9574
     );
-    let snapshot = crate::artifact::read_snapshot(prepared.database().connection()).unwrap();
+    let snapshot = artifact::read_snapshot(prepared.database().connection()).unwrap();
     assert_eq!(snapshot.stroke_references.len(), 9574);
     assert!(snapshot.characters.is_empty());
     let human: serde_json::Value = snapshot
@@ -33,8 +40,6 @@ fn all_pinned_originals_import_without_expanding_the_dictionary_inventory() {
 
 #[test]
 fn repository_rolls_back_provenance_if_stroke_insertion_fails() {
-    use crate::{artifact::read_snapshot, database::GeneratorDatabase, schema::create_schema};
-
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();
@@ -45,7 +50,7 @@ fn repository_rolls_back_provenance_if_stroke_insertion_fails() {
             medians: vec![],
         },
     }];
-    let repository = super::repository::StrokeRepository::new(connection);
+    let repository = StrokeRepository::new(connection);
     let source_id = "hanzi-writer-test";
     let revision = "0123456789012345678901234567890123456789";
     let digest = "0".repeat(64);
@@ -72,12 +77,10 @@ fn repository_rolls_back_provenance_if_stroke_insertion_fails() {
 
 #[test]
 fn streaming_failure_rolls_back_previously_inserted_batches() {
-    use crate::{artifact::read_snapshot, database::GeneratorDatabase, schema::create_schema};
-
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();
-    let records = (0x4e00..0x4e00 + crate::bulk::BULK_ROWS as u32)
+    let records = (0x4e00..0x4e00 + bulk::BULK_ROWS as u32)
         .map(|scalar| {
             let name = format!("{}.json", char::from_u32(scalar).unwrap());
             StrokeRecord::parse(
@@ -85,7 +88,7 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
                 br#"{"strokes":["M 0 0 L 1 1"],"medians":[[[0,0],[1,1]]]}"#,
             )
         })
-        .chain(std::iter::once(Err(StrokeSourceError::Checksum {
+        .chain(iter::once(Err(StrokeSourceError::Checksum {
             path: "data/坏.json".into(),
         })));
     let result = StrokeRepository::new(connection).insert_stream(
@@ -108,11 +111,6 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
 
 #[test]
 fn streaming_import_commits_full_batch_and_remainder() {
-    use crate::{
-        artifact::read_snapshot, bulk::BULK_ROWS, database::GeneratorDatabase,
-        schema::create_schema,
-    };
-
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();

@@ -1,5 +1,5 @@
 use js_sys::Array;
-use std::error::Error as ErrorError;
+use std::error::Error as StdError;
 use std::fmt::Debug;
 use std::fmt::Display;
 use std::fmt::Formatter;
@@ -38,7 +38,7 @@ impl Display for EndpointError {
         })
     }
 }
-impl ErrorError for EndpointError {}
+impl StdError for EndpointError {}
 
 impl ExternalAiEndpoint {
     pub fn parse(value: &str) -> Result<Self, EndpointError> {

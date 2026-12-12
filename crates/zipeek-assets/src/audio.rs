@@ -2,7 +2,7 @@ use fs::File;
 use io::Error as IoError;
 use io::ErrorKind;
 use io::Result as IoResult;
-use std::error::Error as ErrorError;
+use std::error::Error as StdError;
 use std::result::Result as StdResult;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -19,7 +19,7 @@ const REPOSITORY: &str = "https://github.com/loqu8/audio-cmn.git";
 const PATHS: &[&str] = &["24k-abr/hsk", "24k-abr/syllabs", "README.md"];
 const MAX_ARCHIVE_BYTES: usize = 256 * 1024 * 1024;
 
-type Result<T> = StdResult<T, Box<dyn ErrorError + Send + Sync>>;
+type Result<T> = StdResult<T, Box<dyn StdError + Send + Sync>>;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Lookup {

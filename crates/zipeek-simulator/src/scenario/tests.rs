@@ -1,9 +1,13 @@
+use super::super::catalog;
+use super::super::catalog::{EXERCISES, Exercise};
 use super::*;
-use chrono::{DateTime, TimeZone, Utc};
-use crate::catalog::{ActivityPolicy, GrammarPolicy, RadicalPolicy, VocabularyPolicy};
 use crate::cancellation::CancellationToken;
+use crate::catalog::{ActivityPolicy, GrammarPolicy, RadicalPolicy, VocabularyPolicy};
 use crate::error::{ScenarioBuildError, ScenarioConfigError};
+use crate::games::GameResult;
 use crate::scheduling::rehearsal;
+use chrono::{DateTime, TimeZone, Utc};
+use std::collections::BTreeSet;
 
 fn end() -> DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 30, 23, 59, 0)
@@ -65,7 +69,7 @@ fn grammar_and_radical_observations_span_distinct_days() {
                     .any(|attempt| attempt.subject == subject && attempt.item_index == index)
                     .then_some(session.completed_at.date_naive())
             })
-            .collect::<std::collections::BTreeSet<_>>()
+            .collect::<BTreeSet<_>>()
     };
     assert!((0..25).any(|index| distinct_days(LearningSubject::Radical, index).len() > 1));
     assert!((0..25).any(|index| distinct_days(LearningSubject::Grammar, index).len() > 1));
@@ -204,9 +208,7 @@ fn projection_rejects_invalid_game_result() {
         .sessions
         .iter_mut()
         .find_map(|session| {
-            if let SimulatedActivity::Game(crate::games::GameResult::IconPairs(result)) =
-                &mut session.activity
-            {
+            if let SimulatedActivity::Game(GameResult::IconPairs(result)) = &mut session.activity {
                 Some(result)
             } else {
                 None
@@ -222,7 +224,7 @@ fn projection_rejects_invalid_game_result() {
 
 #[test]
 fn generated_game_ids_are_registered() {
-    for game in super::super::catalog::GAMES {
+    for game in catalog::GAMES {
         assert!(super::super::catalog::Game::from_slug(game.slug()).is_some());
     }
 }
@@ -348,8 +350,6 @@ fn nonqualifying_observations_match_their_subject_policy() {
 
 #[test]
 fn disabling_all_grammar_activities_rejects_grammar_target() {
-    use super::super::catalog::{EXERCISES, Exercise};
-
     let mut configuration = ScenarioConfiguration::default();
     for (exercise, weight) in EXERCISES
         .iter()

@@ -1,3 +1,4 @@
+use super::personal_parameters;
 use crate::contracts::HistoryRow;
 use crate::learning::simulation::SimulationBatch;
 use serde::de::DeserializeOwned;
@@ -311,6 +312,5 @@ fn decode<T: DeserializeOwned>(rows: Vec<Value>) -> Result<Vec<T>, LearningStora
 fn owned_parameters(
     values: &[Value],
 ) -> Result<Vec<Box<dyn QueryParameter>>, LearningStorageError> {
-    super::personal_parameters::owned_parameters(values)
-        .ok_or(LearningStorageError::InvalidParameter)
+    personal_parameters::owned_parameters(values).ok_or(LearningStorageError::InvalidParameter)
 }

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::iter;
 use zipeek_pedagogy::{learning::games::GAMES, local_day_number};
 
 use zipeek_pedagogy::learning::{EventId, MAX_TIMESTAMP_MS};
@@ -102,7 +103,7 @@ impl HistoryFilter {
             if matching_games.is_empty() {
                 predicates.push("contains(lower(e.evidence_json), lower(?))".into());
             } else {
-                let placeholders = std::iter::repeat_n("?", matching_games.len())
+                let placeholders = iter::repeat_n("?", matching_games.len())
                     .collect::<Vec<_>>()
                     .join(", ");
                 parameters.extend(matching_games.iter().map(|game| json!(game.slug())));

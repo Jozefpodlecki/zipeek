@@ -1,3 +1,4 @@
+use std::env;
 #[path = "build/csv.rs"]
 mod csv;
 
@@ -57,11 +58,11 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=build/csv.rs");
     println!("cargo:rerun-if-changed=src/grammar/functions.rs");
-    let root = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap())
+    let root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap())
         .join("../zipeek-db-gen/data/grammar");
-    let course_root = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap())
+    let course_root = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap())
         .join("../zipeek-db-gen/data/materials");
-    let output = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    let output = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let mut categories = BTreeMap::new();
     for row in csv::read(&root.join("categories.csv"), &["id", "name", "description"]) {
         let [id, name, description]: [String; 3] = row.try_into().unwrap();

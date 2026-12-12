@@ -1,5 +1,5 @@
-use std::collections::BTreeMap;
 use crate::scenario::{Scenario, SimulatedActivity};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActivityOutcome {

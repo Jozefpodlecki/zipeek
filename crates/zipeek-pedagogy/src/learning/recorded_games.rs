@@ -277,6 +277,10 @@ impl RecordedGameDetails {
 
 #[cfg(test)]
 mod tests {
+    use crate::learning::{
+        EVIDENCE_VERSION, EventId, LearningEvent, LearningEventKind, LearningTime, RecordingSource,
+    };
+
     use super::{IconPairObservation, IconPairOutcome, RecordedGameDetails, RecordedGameResult};
     use crate::learning::games::{Game, GameResult, GameSummary};
 
@@ -345,10 +349,6 @@ mod tests {
 
     #[test]
     fn synthetic_pairs_preserve_zero_mistake_assistance_and_require_simulator_source() {
-        use crate::learning::{
-            EVIDENCE_VERSION, EventId, LearningEvent, LearningEventKind, LearningTime,
-            RecordingSource,
-        };
         let mut pairs = observations();
         pairs[1].mistakes = 0;
         for (hanzi, pinyin, icon) in [("水", "shuǐ", "water"), ("火", "huǒ", "fire")] {

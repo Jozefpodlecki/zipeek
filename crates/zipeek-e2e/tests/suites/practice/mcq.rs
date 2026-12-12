@@ -1,14 +1,18 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::harness::browser_scripts;
+use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::mcq;
+use zipeek_e2e::page_objects::round;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 async fn ready(driver: &WebDriver) -> WebDriverResult<WebElement> {
-    zipeek_e2e::page_objects::mcq::ready(driver).await
+    mcq::ready(driver).await
 }
 
 async fn correct_index(driver: &WebDriver) -> HarnessResult<usize> {
-    Ok(zipeek_e2e::page_objects::round::mcq_correct_index(driver).await?)
+    Ok(round::mcq_correct_index(driver).await?)
 }
 
 async fn continue_to(driver: &WebDriver, offset: &str) -> HarnessResult<()> {
@@ -89,7 +93,7 @@ pub async fn endless_mcq_answers_lock_and_continue(ctx: ScenarioContext) -> Harn
         );
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::MCQ_ENDLESS_MCQ_ANSWERS_LOCK_AND_CONTINUE_01,
+                practice::MCQ_ENDLESS_MCQ_ANSWERS_LOCK_AND_CONTINUE_01,
                 vec![],
             )
             .await?;
@@ -102,7 +106,7 @@ pub async fn endless_mcq_answers_lock_and_continue(ctx: ScenarioContext) -> Harn
         );
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::MCQ_ENDLESS_MCQ_ANSWERS_LOCK_AND_CONTINUE_02,
+                practice::MCQ_ENDLESS_MCQ_ANSWERS_LOCK_AND_CONTINUE_02,
                 vec![],
             )
             .await?;
@@ -113,7 +117,7 @@ pub async fn endless_mcq_answers_lock_and_continue(ctx: ScenarioContext) -> Harn
             .perform()
             .await?;
         driver.query_single("[data-feedback='wrong']").await?;
-        zipeek_e2e::page_objects::mcq::assert_answer_locked(driver).await?;
+        mcq::assert_answer_locked(driver).await?;
         driver
             .action_chain()
             .send_keys((correct_index(driver).await? + 1).to_string())
@@ -241,8 +245,8 @@ pub async fn endless_mcq_seed_wrap_and_responsive_layout(
             .as_deref(),
         Some("1")
     );
-    let seed = zipeek_e2e::page_objects::round::first_word_id(driver).await?;
-    zipeek_e2e::page_objects::browser::navigate_hash(
+    let seed = round::first_word_id(driver).await?;
+    browser::navigate_hash(
         driver,
         &format!("/practice/mcq/hanzi-to-meaning?seed={seed}&offset=44"),
     )
@@ -266,11 +270,7 @@ pub async fn endless_mcq_seed_wrap_and_responsive_layout(
         Some("1")
     );
     for variant in ["hanzi-to-meaning", "meaning-to-hanzi", "meaning-to-pinyin"] {
-        zipeek_e2e::page_objects::browser::navigate_hash(
-            driver,
-            &format!("/practice/mcq/{variant}"),
-        )
-        .await?;
+        browser::navigate_hash(driver, &format!("/practice/mcq/{variant}")).await?;
         driver
             .query_single(format!(
                 "[data-practice-variant='{variant}'] [data-mcq-option='0']:not([disabled])"
@@ -279,7 +279,7 @@ pub async fn endless_mcq_seed_wrap_and_responsive_layout(
         for dark in [true, false] {
             let current = driver
                 .execute(
-                    zipeek_e2e::js_scripts::practice::MCQ_ENDLESS_MCQ_SEED_WRAP_AND_RESPONSIVE_LAYOUT_01,
+                    practice::MCQ_ENDLESS_MCQ_SEED_WRAP_AND_RESPONSIVE_LAYOUT_01,
                     vec![],
                 )
                 .await?
@@ -317,7 +317,7 @@ pub async fn endless_mcq_seed_wrap_and_responsive_layout(
             }
         }
     }
-    zipeek_e2e::page_objects::browser::navigate_hash(driver, "/practice").await?;
+    browser::navigate_hash(driver, "/practice").await?;
     driver
         .query_single("[data-practice-start]:not([disabled])")
         .await?

@@ -1,9 +1,9 @@
 use super::WordRowError;
+use crate::ServiceError;
 use thiserror::Error;
 use zipeek_db::dictionary::DictionarySchemaError;
-use zipeek_db::word_sets::MemberCheckError;
 use zipeek_db::wasm::{BaseBundleError, DbError as BrowserDbError};
-use crate::ServiceError;
+use zipeek_db::word_sets::MemberCheckError;
 
 #[derive(Debug, Error)]
 pub enum DbError {

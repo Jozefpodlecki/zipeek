@@ -1,13 +1,18 @@
-use serde::Deserialize;
-use serde_json::Value;
-use crate::{PracticeOutcomeSummary, learning::{queries::LearningQuery, schema}};
-use crate::wasm::{DbError, duckdb_api::DbConnection};
 use super::super::{HistoryRows, PersonalHistoryError};
 use super::PersonalLearningHistory;
-use super::connection::{initialize, parameters, decode_rows};
+use super::connection::{decode_rows, initialize, parameters};
+use crate::wasm::{DbError, duckdb_api::DbConnection};
+use crate::{
+    PracticeOutcomeSummary,
+    learning::{queries::LearningQuery, schema},
+};
+use serde::Deserialize;
+use serde_json::Value;
 
 #[derive(Deserialize)]
-struct StoredEvidence { evidence: String }
+struct StoredEvidence {
+    evidence: String,
+}
 
 impl PersonalLearningHistory {
     pub async fn query(&self, query: LearningQuery) -> Result<Vec<Value>, DbError> {
@@ -62,7 +67,10 @@ impl PersonalLearningHistory {
     }
 }
 
-pub(super) async fn read_event(connection: &DbConnection, id: &str) -> Result<Option<String>, DbError> {
+pub(super) async fn read_event(
+    connection: &DbConnection,
+    id: &str,
+) -> Result<Option<String>, DbError> {
     let params = parameters(&[Value::String(id.into())])?;
     let rows = connection
         .execute_prepared(schema::READ_EVENT, &params, "Reading learning event")

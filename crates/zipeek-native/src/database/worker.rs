@@ -4,15 +4,21 @@ use super::connections::{
     open_personal_connection, personal_connection, validate_dictionary_schema,
 };
 use super::query::{execute_json, export_query_file};
+use super::storage;
 use super::{DatabaseError, DatabasePaths, fts, reset};
 use serde::Deserialize;
 use serde_json::Value;
 use std::fs::File;
 use tokio::sync::{mpsc, oneshot};
+use zipeek_db::acquisition::AcquisitionOperation;
+use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::native::Parameters;
+use zipeek_db::native::acquisition::NativeMaterialAcquisitions;
 use zipeek_db::native::learning::NativeLearningRepository;
+use zipeek_db::native::refinement;
 use zipeek_db::native::sentence_bank::NativeSentenceBank;
 use zipeek_db::query_export::QueryFileRequest;
 #[cfg(debug_assertions)]
@@ -54,7 +60,7 @@ pub enum Request {
     ReadHistory(oneshot::Sender<Result<Vec<HistoryRow>, String>>),
     LearningQuery(LearningQuery, oneshot::Sender<Result<Vec<Value>, String>>),
     RefreshMaterialProgress(
-        zipeek_db::learning::material_progress::MaterialProgressRefresh,
+        MaterialProgressRefresh,
         oneshot::Sender<Result<bool, String>>,
     ),
     SaveAnalysisCheckpoints(Vec<AnalysisCheckpoint>, oneshot::Sender<Result<(), String>>),
@@ -64,8 +70,8 @@ pub enum Request {
     ReadWordSets(oneshot::Sender<Result<Option<Vec<UserWordSet>>, String>>),
     ReplaceWordSets(ReplaceWordSets, oneshot::Sender<Result<(), String>>),
     MaterialAcquisitions(
-        zipeek_db::acquisition::AcquisitionOperation,
-        oneshot::Sender<Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, String>>,
+        AcquisitionOperation,
+        oneshot::Sender<Result<Vec<MaterialAcquisition>, String>>,
     ),
     SentenceBankQuery(
         SentenceBankQuery,
@@ -75,10 +81,7 @@ pub enum Request {
     ResetPersonal(oneshot::Sender<Result<(), String>>),
 }
 
-pub fn worker(
-    mut rx: mpsc::Receiver<Request>,
-    paths: DatabasePaths,
-) {
+pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
     let DatabasePaths {
         dictionary_resource: resource,
         personal,
@@ -95,7 +98,7 @@ pub fn worker(
                 let path = active_dictionary_path.clone().unwrap_or_else(|| {
                     dictionary_candidate(resource.as_deref(), &staged_dictionary)
                 });
-                let result = super::storage::inspect(&path, cfg!(debug_assertions))
+                let result = storage::inspect(&path, cfg!(debug_assertions))
                     .map_err(|error| error.to_string());
                 let _ = reply.send(result);
             }
@@ -103,7 +106,7 @@ pub fn worker(
                 let path = active_dictionary_path.clone().unwrap_or_else(|| {
                     dictionary_candidate(resource.as_deref(), &staged_dictionary)
                 });
-                let result = super::storage::reveal(&path).map_err(|error| error.to_string());
+                let result = storage::reveal(&path).map_err(|error| error.to_string());
                 let _ = reply.send(result);
             }
             #[cfg(debug_assertions)]
@@ -119,7 +122,7 @@ pub fn worker(
                             validate_dictionary_schema(&connections.dictionary)
                                 .map_err(RefinementError::Database)?;
                         }
-                        zipeek_db::native::refinement::handle(&connections.dictionary, request)
+                        refinement::handle(&connections.dictionary, request)
                     });
                 let _ = reply.send(result);
             }
@@ -299,7 +302,9 @@ pub fn worker(
             }
             Request::ReplaceWordSets(change, reply) => {
                 let result = (|| {
-                    let connections = connections.as_ref().ok_or("Open native database before editing Word Sets")?;
+                    let connections = connections
+                        .as_ref()
+                        .ok_or("Open native database before editing Word Sets")?;
                     let connection = personal_connection(Some(connections))?;
                     NativeLearningRepository::new(connection)
                         .replace_word_sets(&connections.dictionary, change)
@@ -313,10 +318,9 @@ pub fn worker(
             }
             Request::MaterialAcquisitions(operation, reply) => {
                 let result = personal_connection(connections.as_ref()).and_then(|connection| {
-                    let rows =
-                        zipeek_db::native::acquisition::NativeMaterialAcquisitions::new(connection)
-                            .execute(operation)
-                            .map_err(|error| error.to_string())?;
+                    let rows = NativeMaterialAcquisitions::new(connection)
+                        .execute(operation)
+                        .map_err(|error| error.to_string())?;
                     checkpoint_personal(connection)?;
                     Ok(rows)
                 });

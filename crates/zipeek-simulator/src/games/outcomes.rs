@@ -1,5 +1,5 @@
-use zipeek_pedagogy::learning::games::{GameStyle, RoundOutcome};
 use super::RandomDraws;
+use zipeek_pedagogy::learning::games::{GameStyle, RoundOutcome};
 
 pub(super) struct GameTuning {
     min_rounds: u16,

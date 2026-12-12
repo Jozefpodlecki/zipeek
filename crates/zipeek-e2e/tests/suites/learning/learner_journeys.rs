@@ -1,4 +1,6 @@
 use std::iter::once;
+use zipeek_e2e::js_scripts::learning;
+use zipeek_e2e::page_objects::browser;
 
 use zipeek_e2e::page_objects::WebElementQueryActions;
 
@@ -44,10 +46,12 @@ pub async fn rapid_hsk_selection_remains_responsive(ctx: ScenarioContext) -> Har
     )
     .await?;
 
-    driver.execute(
-        zipeek_e2e::js_scripts::learning::LEARNER_JOURNEYS_RAPID_HSK_SELECTION_REMAINS_RESPONSIVE_01,
-        vec![],
-    ).await?;
+    driver
+        .execute(
+            learning::LEARNER_JOURNEYS_RAPID_HSK_SELECTION_REMAINS_RESPONSIVE_01,
+            vec![],
+        )
+        .await?;
     driver
         .query_single("[data-hsk-band='3:4'][aria-pressed='true']")
         .await?;
@@ -256,7 +260,11 @@ pub async fn word_set_rename_switch_and_delete(ctx: ScenarioContext) -> HarnessR
         .await?;
 
     for name in ["E2E first", "E2E second"] {
-        driver.query_single("[data-open-create-word-set]").await?.click().await?;
+        driver
+            .query_single("[data-open-create-word-set]")
+            .await?
+            .click()
+            .await?;
         driver
             .query_single("[data-new-word-set]")
             .await?
@@ -301,9 +309,13 @@ pub async fn word_set_rename_switch_and_delete(ctx: ScenarioContext) -> HarnessR
         .click()
         .await?;
     driver.click(selectors::word_sets::DELETE).await?;
-    driver.query_single("[data-confirm-action=delete-word-set]").await?.click().await?;
-    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(driver).await?;
-    let sets = zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?;
+    driver
+        .query_single("[data-confirm-action=delete-word-set]")
+        .await?
+        .click()
+        .await?;
+    browser::wait_for_confirmation_closed(driver).await?;
+    let sets = browser::saved_word_sets(driver).await?;
     zipeek_e2e::e2e_ensure!(sets.iter().any(|set| set["name"] == "E2E renamed"));
     zipeek_e2e::e2e_ensure!(!sets.iter().any(|set| set["name"] == "E2E second"));
     driver.refresh().await?;
@@ -316,7 +328,11 @@ pub async fn word_set_rename_switch_and_delete(ctx: ScenarioContext) -> HarnessR
 pub async fn browse_filter_listen_and_save_word(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
-    driver.query_single("[data-open-create-word-set]").await?.click().await?;
+    driver
+        .query_single("[data-open-create-word-set]")
+        .await?
+        .click()
+        .await?;
     driver
         .query_single("[data-new-word-set]")
         .await?
@@ -381,7 +397,7 @@ pub async fn browse_filter_listen_and_save_word(ctx: ScenarioContext) -> Harness
         .await?;
     search.clear().await?;
     driver.query_single("[data-word-set-word-id]").await?;
-    let saved_sets = zipeek_e2e::page_objects::browser::saved_word_sets(driver).await?;
+    let saved_sets = browser::saved_word_sets(driver).await?;
     zipeek_e2e::e2e_ensure!(saved_sets.iter().any(|set| {
         set["name"] == "E2E browsing vocabulary"
             && set["word_ids"]
@@ -487,11 +503,17 @@ pub async fn character_hunt_easy_session_launch(ctx: ScenarioContext) -> Harness
     driver
         .query_single("[data-component='character-hunt'] [data-hunt-grid-size='2']")
         .await?;
-    let typed_session = driver.execute(
-        include_str!("../../../fixtures/browser_probes/practice/typed_hunt_session.js"),
-        vec![],
-    ).await?.convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(typed_session, "Character Hunt must preserve the selected HSK bands and typed difficulty in its persisted session");
+    let typed_session = driver
+        .execute(
+            include_str!("../../../fixtures/browser_probes/practice/typed_hunt_session.js"),
+            vec![],
+        )
+        .await?
+        .convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(
+        typed_session,
+        "Character Hunt must preserve the selected HSK bands and typed difficulty in its persisted session"
+    );
     zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-hunt-tile]").await?.len(), 4);
     let hint = driver.find_css("[data-hunt-hint]").await?;
     zipeek_e2e::e2e_ensure!(

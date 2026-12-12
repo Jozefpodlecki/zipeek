@@ -1,3 +1,4 @@
+use crate::context;
 use crate::{ToolOutcome, ToolRejection, validate_schema, validate_value};
 use futures_util::future::{
     AbortHandle, AbortRegistration, Abortable, Either, LocalBoxFuture, select,
@@ -255,7 +256,7 @@ where
                 termination: ToolSessionTermination::EvidenceBudgetReached,
             });
         }
-        let working = crate::context::prepare(
+        let working = context::prepare(
             &messages,
             initial_len,
             &definitions,

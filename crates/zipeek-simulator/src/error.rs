@@ -1,4 +1,5 @@
 use thiserror::Error;
+use zipeek_pedagogy::knowledge::KnowledgeError;
 
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum ScenarioConfigError {
@@ -63,7 +64,7 @@ pub enum ScenarioBuildError {
     #[error("Invalid synthetic rehearsal context or recognition credit")]
     InvalidSyntheticRehearsal,
     #[error("Synthetic knowledge projection failed: {0:?}")]
-    KnowledgeProjection(zipeek_pedagogy::knowledge::KnowledgeError),
+    KnowledgeProjection(KnowledgeError),
     #[error("Generated observed-item totals do not match configuration")]
     ObservedItemMismatch,
 }

@@ -1,7 +1,7 @@
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant, IconButton};
 
 use zipeek_ui::progress::{OutcomeProgress, SegmentState};
 

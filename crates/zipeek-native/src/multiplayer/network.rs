@@ -1,3 +1,4 @@
+use iroh::endpoint::Connection;
 use std::{
     collections::BTreeMap,
     net::{IpAddr, SocketAddr},
@@ -111,7 +112,7 @@ pub async fn discover() -> Result<Vec<DiscoveredRoom>, String> {
     .map_err(|error| error.to_string())?
 }
 
-pub async fn host(
+pub(super) async fn host(
     state: Arc<Mutex<RoomState>>,
     room_id: &str,
     title: &str,
@@ -175,10 +176,7 @@ pub async fn host(
     })
 }
 
-async fn handle_guest(
-    state: Arc<Mutex<RoomState>>,
-    connection: iroh::endpoint::Connection,
-) -> Result<(), String> {
+async fn handle_guest(state: Arc<Mutex<RoomState>>, connection: Connection) -> Result<(), String> {
     let peer_id = connection.remote_id().to_string();
     let (mut tx, mut rx) = connection
         .accept_bi()
@@ -243,7 +241,7 @@ async fn handle_guest(
     Ok(())
 }
 
-pub async fn join(
+pub(super) async fn join(
     state: Arc<Mutex<RoomState>>,
     room: &DiscoveredRoom,
     name: &str,

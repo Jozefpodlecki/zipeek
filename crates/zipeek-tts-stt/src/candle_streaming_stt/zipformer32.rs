@@ -420,6 +420,9 @@ pub fn validate_chunk32_checkpoint(
 
 #[cfg(test)]
 mod tests {
+    use super::super::onnx_inspect::OnnxGraphReport;
+    use std::collections::BTreeMap;
+
     use super::*;
     use candle_core::Device;
 
@@ -442,7 +445,6 @@ mod tests {
 
     #[test]
     fn cache_update_is_complete_and_atomic() {
-        use std::collections::BTreeMap;
         let device = Device::Cpu;
         let mut cache = Zipformer32Cache::zeros(1, &device).unwrap();
         let mut outputs = BTreeMap::new();
@@ -520,7 +522,6 @@ mod tests {
     }
 
     fn mock_report() -> (OnnxModelReport, OnnxModelReport, OnnxModelReport) {
-        use super::super::onnx_inspect::OnnxGraphReport;
         let mut encoder = OnnxModelReport {
             ir_version: 7,
             graph: OnnxGraphReport::default(),

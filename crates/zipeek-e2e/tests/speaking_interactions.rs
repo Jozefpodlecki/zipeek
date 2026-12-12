@@ -1,4 +1,5 @@
 use std::time::Duration;
+use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
     page_objects::{
@@ -102,10 +103,7 @@ async fn denied_microphone_can_retry_and_change_target(ctx: ScenarioContext) -> 
         )
         .await?;
     let installed = driver
-        .execute(
-            zipeek_e2e::js_scripts::practice::SPEAKING_DENY_MICROPHONE,
-            vec![],
-        )
+        .execute(practice::SPEAKING_DENY_MICROPHONE, vec![])
         .await?
         .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(installed, "Microphone permission fixture is unavailable");

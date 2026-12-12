@@ -1,3 +1,5 @@
+use crate::ServiceError;
+use crate::database::DatabaseService;
 use serde_json::json;
 use zipeek_core::WordId;
 use zipeek_core::material::{
@@ -6,11 +8,11 @@ use zipeek_core::material::{
 use zipeek_core::material::{
     MaterialSet, MaterialSetId, WorldFeature, WorldFeatureId, WorldRegion,
 };
-use zipeek_db::acquisition::{AcquisitionOperation, AcquisitionBackupError, decode_backup, encode_backup};
-use zipeek_db::world::{self, MaterialPreview, MembershipRow};
+use zipeek_db::acquisition::{
+    AcquisitionBackupError, AcquisitionOperation, decode_backup, encode_backup,
+};
 use zipeek_db::word_sets::MAX_WORDS;
-use crate::ServiceError;
-use crate::database::DatabaseService;
+use zipeek_db::world::{self, MaterialPreview, MembershipRow};
 
 use super::MaterialRepository;
 use crate::dictionary::DbError;
@@ -60,26 +62,48 @@ impl MaterialRepository {
         Ok(AcquisitionReceipt { set, owned })
     }
 
-    pub async fn remove_acquisition(&self, personal: &DatabaseService, id: &MaterialSetId) -> Result<(), MaterialAcquisitionError> {
+    pub async fn remove_acquisition(
+        &self,
+        personal: &DatabaseService,
+        id: &MaterialSetId,
+    ) -> Result<(), MaterialAcquisitionError> {
         let operation = AcquisitionOperation::Remove { set_id: id.clone() };
         let rows = personal.material_acquisitions(operation.clone()).await?;
-        if !operation.satisfied_by(&rows) { return Err(MaterialAcquisitionError::NotRemoved); }
+        if !operation.satisfied_by(&rows) {
+            return Err(MaterialAcquisitionError::NotRemoved);
+        }
         Ok(())
     }
 
-    pub async fn export_acquisitions(&self, personal: &DatabaseService) -> Result<String, MaterialAcquisitionError> {
-        let rows = personal.material_acquisitions(AcquisitionOperation::List).await?;
+    pub async fn export_acquisitions(
+        &self,
+        personal: &DatabaseService,
+    ) -> Result<String, MaterialAcquisitionError> {
+        let rows = personal
+            .material_acquisitions(AcquisitionOperation::List)
+            .await?;
         Ok(encode_backup(&rows)?)
     }
 
-    pub async fn restore_acquisitions(&self, personal: &DatabaseService, text: &str) -> Result<(), MaterialAcquisitionError> {
+    pub async fn restore_acquisitions(
+        &self,
+        personal: &DatabaseService,
+        text: &str,
+    ) -> Result<(), MaterialAcquisitionError> {
         let set_ids = decode_backup(text)?;
         if set_ids.is_empty() {
             return Ok(());
         }
-        let ids = set_ids.iter().map(MaterialSetId::as_str).collect::<Vec<_>>().join(",");
+        let ids = set_ids
+            .iter()
+            .map(MaterialSetId::as_str)
+            .collect::<Vec<_>>()
+            .join(",");
         let sets: Vec<MaterialSet> = self.0.query(world::ACQUIRED_SETS, vec![json!(ids)]).await?;
-        if set_ids.iter().any(|id| !sets.iter().any(|set| &set.id == id)) {
+        if set_ids
+            .iter()
+            .any(|id| !sets.iter().any(|set| &set.id == id))
+        {
             return Err(MaterialAcquisitionError::Missing);
         }
         if sets.iter().any(|set| set.member_count == 0) {
@@ -103,7 +127,11 @@ impl MaterialRepository {
         if owned.is_empty() {
             return Ok(Vec::new());
         }
-        let ids = owned.iter().map(|row| row.set_id.as_str()).collect::<Vec<_>>().join(",");
+        let ids = owned
+            .iter()
+            .map(|row| row.set_id.as_str())
+            .collect::<Vec<_>>()
+            .join(",");
         Ok(self.0.query(world::ACQUIRED_SETS, vec![json!(ids)]).await?)
     }
 
@@ -283,18 +311,23 @@ LIMIT ? OFFSET ?
         validate_limit(limit)?;
         let search = search.trim();
         if search.len() > 512 {
-            return Err(DbError::InvalidRequest("Material search is too long".into()));
+            return Err(DbError::InvalidRequest(
+                "Material search is too long".into(),
+            ));
         }
         let mut parameters = vec![json!(id)];
         if !search.is_empty() {
             parameters.push(json!(search));
         }
         parameters.extend([json!(limit), json!(offset)]);
-        let rows: Vec<MaterialPreview> = self.0
+        let rows: Vec<MaterialPreview> = self
+            .0
             .query(&world::preview_query(!search.is_empty()), parameters)
             .await?;
         for row in &rows {
-            row.membership.material().map_err(|error| DbError::Decode(error.to_string()))?;
+            row.membership
+                .material()
+                .map_err(|error| DbError::Decode(error.to_string()))?;
         }
         Ok(rows)
     }

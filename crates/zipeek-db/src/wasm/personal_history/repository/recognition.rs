@@ -1,10 +1,14 @@
+use super::super::PersonalHistoryError;
+use super::connection::{decode_rows, parameters};
+use super::material_progress::mark_material_dirty;
+use crate::learning::{
+    analysis::source_revision_plan,
+    projection::{affected_items, project_rows},
+    schema,
+};
+use crate::wasm::{DbError, duckdb_api::DbConnection};
 use serde_json::Value;
 use zipeek_pedagogy::learning::{LearningEvent, analysis::ANALYSIS_BATCH_ITEMS};
-use crate::learning::{analysis::source_revision_plan, projection::{affected_items, project_rows}, schema};
-use crate::wasm::{DbError, duckdb_api::DbConnection};
-use super::super::PersonalHistoryError;
-use super::connection::{parameters, decode_rows};
-use super::material_progress::mark_material_dirty;
 
 pub(super) async fn update_recognition(
     connection: &DbConnection,

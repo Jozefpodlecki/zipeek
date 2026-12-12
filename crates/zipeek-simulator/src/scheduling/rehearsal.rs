@@ -1,4 +1,3 @@
-//! Optional synthetic repeated practice. The scenario date is the only clock.
 use std::{collections::BTreeMap, ops::RangeInclusive};
 
 use crate::{
@@ -39,7 +38,7 @@ impl Familiarity {
             .min(100) as u8;
         self.confidence = self.confidence.saturating_sub(loss).max(5);
         let correct = rng.range(100) < u64::from(self.confidence);
-        // Corrective feedback still teaches, even when retrieval fails.
+
         let gain = if correct {
             self.learning_rate
         } else {
@@ -60,8 +59,6 @@ pub fn schedule(
     days: usize,
     revisit_days: RangeInclusive<u8>,
 ) -> Result<(), ScenarioBuildError> {
-    // Spread introductions through the first half of the scenario; retain a
-    // variable number of practice days and gaps for each independent item.
     let mut day = rng.bound((days / 2).max(1));
     let visits = 12 + rng.bound(MAX_PRACTICE_DAYS - 12 + 1);
     let mut memory = Familiarity::new(day, rng);
@@ -81,8 +78,7 @@ pub fn schedule(
             .ok_or(ScenarioBuildError::NoAvailableExercise {
                 subject: subject.label(),
             })?;
-            // Contexts are synthetic fixtures, not validated linguistic prompts.
-            // Slot order preserves the learner's intra-day assessment sequence.
+
             let slot = context * 3 / attempts;
             events
                 .entry((day, slot))

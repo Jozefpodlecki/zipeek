@@ -1,7 +1,7 @@
-use crate::wasm::DbError;
 use super::super::{SnapshotError, snapshot::read_snapshot_bytes};
 use super::PersonalLearningHistory;
-use super::connection::{initialize, checkpoint};
+use super::connection::{checkpoint, initialize};
+use crate::wasm::DbError;
 
 impl PersonalLearningHistory {
     pub async fn export_snapshot(&self) -> Result<Vec<u8>, DbError> {

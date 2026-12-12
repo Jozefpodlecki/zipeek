@@ -1,3 +1,5 @@
+use crate::archive::test_support;
+use crate::cli;
 use std::{
     env::temp_dir,
     fs::{create_dir_all, read_to_string, remove_dir_all, write},
@@ -24,7 +26,7 @@ async fn archive_limits_reject_excessive_entry_size_count_and_total() -> Result<
     ));
     create_dir_all(&parent)?;
     let archive = parent.join("source.zip");
-    crate::archive::test_support::create_zip(
+    test_support::create_zip(
         &archive,
         &[("first.txt", &[b'x'; 16]), ("second.txt", &[b'x'; 16])],
     )
@@ -80,7 +82,7 @@ async fn archive_rejects_case_colliding_source_files() -> Result<()> {
     ));
     create_dir_all(&parent)?;
     let archive = parent.join("source.zip");
-    crate::archive::test_support::create_zip(
+    test_support::create_zip(
         &archive,
         &[
             ("docs/Readme.md", b"fixture"),
@@ -217,7 +219,7 @@ async fn restoring_source_preserves_regenerated_web_assets() -> Result<()> {
     ));
     let stage = root.join("target/fixture-stage");
     for directory in [&root, &stage] {
-        async_fs::create_dir_all(directory.join(crate::cli::STATIC_ROOT)).await?;
+        async_fs::create_dir_all(directory.join(cli::STATIC_ROOT)).await?;
         async_fs::create_dir_all(directory.join("crates/zipeek-web/src")).await?;
     }
     for file in [
@@ -346,7 +348,7 @@ async fn legacy_archive_hanzi_strokes_are_not_extracted() -> Result<()> {
     ));
     create_dir_all(&parent)?;
     let archive = parent.join("legacy.zip");
-    crate::archive::test_support::create_zip(
+    test_support::create_zip(
         &archive,
         &[
             (

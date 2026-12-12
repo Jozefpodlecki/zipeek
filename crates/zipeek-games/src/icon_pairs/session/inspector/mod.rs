@@ -1,5 +1,5 @@
-use zipeek_ui::button::IconButton;
 use std::rc::Rc;
+use zipeek_ui::button::IconButton;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

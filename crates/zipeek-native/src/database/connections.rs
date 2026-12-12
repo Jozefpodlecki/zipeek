@@ -1,5 +1,9 @@
+use super::fts;
 use super::query::execute_json;
+use super::resources;
 use serde::Deserialize;
+use std::fs;
+use std::path;
 use std::{
     env::var_os,
     fs::{create_dir_all, metadata},
@@ -35,7 +39,7 @@ pub(super) fn dictionary_candidate(resource: Option<&Path>, staged: &Path) -> Pa
 }
 
 pub fn dictionary_path(resource: Option<&Path>, staged: &Path) -> Result<PathBuf, String> {
-    let path = std::path::absolute(dictionary_candidate(resource, staged))
+    let path = path::absolute(dictionary_candidate(resource, staged))
         .map_err(|error| error.to_string())?;
     if !path.is_file() {
         return Err(format!(
@@ -57,7 +61,7 @@ pub fn export_learning_snapshot(connection: &Connection, path: &Path) -> Result<
         .map_err(|error| error.to_string())?;
     let size = metadata(path).map_err(|error| error.to_string())?.len();
     validate_learning_snapshot_size(size)?;
-    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let bytes = fs::read(path).map_err(|error| error.to_string())?;
     if bytes.len() as u64 != size {
         return Err("Personal database changed during snapshot".into());
     }
@@ -78,7 +82,7 @@ pub fn memory_connection() -> Result<Connection, String> {
         .open(StorageLocation::InMemory)
         .map_err(|error| error.to_string())?;
     let connection = database.connect().map_err(|error| error.to_string())?;
-    super::resources::configure(&connection)?;
+    resources::configure(&connection)?;
     Ok(connection)
 }
 
@@ -112,7 +116,7 @@ pub fn open_dictionary_connection(
     extension: Option<&Path>,
 ) -> Result<(Connection, NativeFtsExtension), super::DatabaseError> {
     let connection = memory_connection()?;
-    let extension = super::fts::load(&connection, extension)?;
+    let extension = fts::load(&connection, extension)?;
     let connection =
         attach_dictionary(connection, path, writable).map_err(super::DatabaseError::Operation)?;
     connection

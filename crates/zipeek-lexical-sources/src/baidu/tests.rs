@@ -1,3 +1,5 @@
+use super::client::request_spacing;
+use super::client::retry_after_seconds;
 use super::{
     BaiduMode, BaiduSource,
     cache::{CACHE_TTL_SECONDS, CacheEnvelope, cache_path, read_cache, store_cache, unix_seconds},
@@ -6,6 +8,9 @@ use super::{
 };
 use crate::tests::Scratch;
 use crate::{BaiduEvidence, EvidenceEntry, LookupOrigin, SourceError};
+use serde::Serialize;
+use std::fs;
+use std::time::{Duration, UNIX_EPOCH};
 
 fn fixture() -> RawResponse {
     RawResponse::parse(include_bytes!("../../tests/fixtures/baidu-dongji.json")).unwrap()
@@ -133,7 +138,7 @@ fn cache_retains_unprojected_response_and_fingerprint() {
     let raw = fixture();
     let original = project_response(&raw, "动机", 10, LookupOrigin::Remote).unwrap();
     store_cache(&path, &CacheEnvelope::new("动机", 10, raw)).unwrap();
-    let contents = std::fs::read_to_string(&path).unwrap();
+    let contents = fs::read_to_string(&path).unwrap();
     assert!(contents.contains("https://example.invalid/private"));
     let restored = read_cache(&path, "动机", 11).unwrap().unwrap();
     assert_eq!(original.source_sha256, restored.source_sha256);
@@ -146,8 +151,6 @@ fn cache_retains_unprojected_response_and_fingerprint() {
 
 #[test]
 fn oversized_optional_metadata_preserves_core_definition() {
-    use serde::Serialize;
-
     #[derive(Serialize)]
     struct Fixture<'a> {
         errno: i64,
@@ -201,8 +204,6 @@ fn oversized_optional_metadata_preserves_core_definition() {
 
 #[test]
 fn request_spacing_stays_within_configured_bounds() {
-    use super::client::request_spacing;
-    use std::time::Duration;
     for _ in 0..1000 {
         let spacing = request_spacing();
         assert!((Duration::from_secs(5)..=Duration::from_secs(10)).contains(&spacing));
@@ -211,8 +212,6 @@ fn request_spacing_stays_within_configured_bounds() {
 
 #[test]
 fn retry_after_accepts_numeric_and_http_date_values() {
-    use super::client::retry_after_seconds;
-    use std::time::{Duration, UNIX_EPOCH};
     let now = UNIX_EPOCH + Duration::from_secs(1_700_000_000);
     assert_eq!(retry_after_seconds(None, now), 60);
     assert_eq!(retry_after_seconds(Some("1"), now), 5);

@@ -3,8 +3,8 @@ use wasm_bindgen::{JsCast, JsValue, prelude::wasm_bindgen};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Blob, ReadableStream, Response};
 
-use zipeek_browser::js_interop::JsInteropError;
 use super::DecompressionError;
+use zipeek_browser::js_interop::JsInteropError;
 
 #[wasm_bindgen]
 extern "C" {

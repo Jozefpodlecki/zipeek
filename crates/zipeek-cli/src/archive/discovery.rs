@@ -110,7 +110,7 @@ fn latest_release_in(downloads: &Path) -> ErrorResult<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use std::error::Error as ErrorError;
+    use std::error::Error as StdError;
 
     use super::{latest_release_in, release_key};
     use crate::{
@@ -169,7 +169,7 @@ mod tests {
                 assert!(restored.join(required).is_file());
             }
             println!("Verified native unpack and source equality for {count} files");
-            Ok::<(), Box<dyn ErrorError + Send + Sync>>(())
+            Ok::<(), Box<dyn StdError + Send + Sync>>(())
         }
         .await;
         fs::remove_dir_all(&scratch)?;

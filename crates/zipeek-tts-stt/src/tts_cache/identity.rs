@@ -1,4 +1,5 @@
 use sha2::{Digest, Sha256};
+use std::time::Instant;
 use std::{fs, io, io::Read, path::Path};
 
 use crate::speech_workers::ComputeDevice;
@@ -46,7 +47,10 @@ impl CacheKey {
             ("LANGUAGE", "zh-CN"),
             ("BACKEND", self.backend_label),
             ("SYNTHESIS_CONTRACT", self.contract),
-            ("ASSET_FINGERPRINT", self.asset_identity.as_deref().unwrap_or("memory-only")),
+            (
+                "ASSET_FINGERPRINT",
+                self.asset_identity.as_deref().unwrap_or("memory-only"),
+            ),
             ("CACHE_KEY", &self.digest),
         ]
     }
@@ -93,7 +97,10 @@ impl BackendIdentities {
         field(&mut hash, text.as_bytes());
         let digest = hex(hash);
         let prefix = readable_prefix(text);
-        let backend_label = match backend { Backend::Qwen => "qwen", Backend::Espeak => "espeak" };
+        let backend_label = match backend {
+            Backend::Qwen => "qwen",
+            Backend::Espeak => "espeak",
+        };
         let filename_stem = format!("tts-{prefix}_{backend_label}_{digest}");
         CacheKey {
             digest,
@@ -107,20 +114,25 @@ impl BackendIdentities {
     }
 }
 
-// Limit both filename length and the alphabet; never interpret synthesis input as a path.
 fn readable_prefix(text: &str) -> String {
     let mut prefix = String::new();
     for ch in text.chars().take(16) {
         let safe = if ch.is_alphanumeric() { ch } else { '_' };
-        if prefix.len() + safe.len_utf8() > 48 { break; }
+        if prefix.len() + safe.len_utf8() > 48 {
+            break;
+        }
         prefix.push(safe);
     }
     let trimmed = prefix.trim_matches('_');
-    if trimmed.is_empty() { "text".into() } else { trimmed.into() }
+    if trimmed.is_empty() {
+        "text".into()
+    } else {
+        trimmed.into()
+    }
 }
 
 fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> Option<String> {
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     tracing::info!(
         backend = backend.contract(),
         "fingerprinting TTS cache assets"
@@ -229,11 +241,23 @@ mod tests {
     fn readable_filenames_preserve_identity_and_are_path_safe() {
         let ids = BackendIdentities::default();
         let key = ids.key(Backend::Qwen, "隆重");
-        assert_eq!(key.filename_stem(), format!("tts-隆重_qwen_{}", key.digest()));
+        assert_eq!(
+            key.filename_stem(),
+            format!("tts-隆重_qwen_{}", key.digest())
+        );
         let unsafe_key = ids.key(Backend::Espeak, "../CON:*?\\/你好");
-        assert!(!unsafe_key.filename_stem().contains(['/', '\\', ':', '*', '?']));
+        assert!(
+            !unsafe_key
+                .filename_stem()
+                .contains(['/', '\\', ':', '*', '?'])
+        );
         assert!(unsafe_key.filename_stem().ends_with(unsafe_key.digest()));
-        assert!(ids.key(Backend::Qwen, &"隆".repeat(100)).filename_stem().len() <= 130);
+        assert!(
+            ids.key(Backend::Qwen, &"隆".repeat(100))
+                .filename_stem()
+                .len()
+                <= 130
+        );
     }
 
     #[test]

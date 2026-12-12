@@ -1,3 +1,4 @@
+use sha2::{Digest, Sha256};
 use std::env::temp_dir;
 use std::process::id;
 
@@ -278,7 +279,6 @@ fn prepared_database_exposes_structured_sense_qualifiers() -> Result<(), Box<dyn
 }
 
 fn indexed_fixture(member: &str) -> Result<Fixture, Box<dyn Error>> {
-    use sha2::{Digest, Sha256};
     let fixture = Fixture::copy()?;
     let bytes = fs::read(fixture.directory.join("sample.json"))?;
     let index = serde_json::to_vec(

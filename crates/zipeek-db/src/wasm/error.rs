@@ -1,6 +1,8 @@
+use super::duckdb_api;
 use super::duckdb_api::PreparedError;
 use super::personal_history::PersonalHistoryError;
 use super::personal_history::SnapshotError;
+use super::personal_storage;
 use super::transport::DictionaryTransportError;
 use super::{duckdb_api::TransactionError, personal_storage::PersonalDatabaseError};
 use crate::EvidenceError;
@@ -38,7 +40,7 @@ pub enum DbError {
     #[error(transparent)]
     BrowserLock(#[from] BrowserLockError),
     #[error(transparent)]
-    PersonalDatabase(#[from] super::personal_storage::PersonalDatabaseError),
+    PersonalDatabase(#[from] personal_storage::PersonalDatabaseError),
     #[error(transparent)]
     PersonalHistory(#[from] PersonalHistoryError),
     #[error(transparent)]
@@ -57,7 +59,7 @@ pub enum DbError {
     #[error("Cannot decode database response: {0}")]
     Decode(String),
     #[error(transparent)]
-    Transaction(#[from] super::duckdb_api::TransactionError),
+    Transaction(#[from] duckdb_api::TransactionError),
     #[error(transparent)]
     Prepared(#[from] PreparedError),
     #[error("Arrow learning import failed: {0}")]

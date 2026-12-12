@@ -1,3 +1,4 @@
+use crate::diagnostics;
 use crate::diagnostics::StreamActivity;
 use crate::diagnostics::{Usage, log_usage};
 use crate::{
@@ -219,7 +220,7 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
             .as_ref()
             .or(completion.message.reasoning.as_ref())
             .map_or(0, |value| value.chars().count());
-        let reason = crate::diagnostics::finish_reason(Some(completion.finish_reason.as_str()));
+        let reason = diagnostics::finish_reason(Some(completion.finish_reason.as_str()));
         tracing::info!(
             finish_reason = reason,
             content_bytes = completion.message.content.as_ref().map_or(0, String::len),

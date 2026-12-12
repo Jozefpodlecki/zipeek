@@ -1,14 +1,14 @@
 mod advance;
 mod finalize;
 
-use std::collections::BTreeMap;
 use chrono::{DateTime, Duration, Utc};
+use std::collections::BTreeMap;
 
+use super::{LearningSubject, ScenarioConfiguration, SimulatedAttempt, SimulatedSession};
 use crate::catalog::Game;
 use crate::distribution::StageDistribution;
 use crate::error::ScenarioBuildError;
 use crate::random::{RandomDomain, SimulationRng};
-use super::{LearningSubject, ScenarioConfiguration, SimulatedAttempt, SimulatedSession};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum GenerationPhase {

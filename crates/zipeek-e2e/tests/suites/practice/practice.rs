@@ -1,5 +1,8 @@
 use thirtyfour::prelude::*;
+use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::round;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 async fn ready(driver: &WebDriver, variant: &str) -> WebDriverResult<WebElement> {
@@ -61,13 +64,8 @@ pub async fn practice_rounds_normalize_and_replay(ctx: ScenarioContext) -> Harne
             Some(round.as_str())
         );
     }
-    let seed = zipeek_e2e::page_objects::round::first_word_id(driver).await?;
-    zipeek_e2e::page_objects::browser::set_local_storage(
-        driver,
-        "zipeek.excluded_words",
-        &format!("[{seed}]"),
-    )
-    .await?;
+    let seed = round::first_word_id(driver).await?;
+    browser::set_local_storage(driver, "zipeek.excluded_words", &format!("[{seed}]")).await?;
     let shared = ctx.url(&format!("/#/practice/eng-pinyin?seed={seed}&offset=40"));
     driver.goto(&shared).await?;
     let page = ready(driver, "eng-pinyin").await?;
@@ -133,13 +131,13 @@ pub async fn late_queries_and_retry_keep_current_route(ctx: ScenarioContext) -> 
         .await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_01,
+            practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_01,
             vec![],
         )
         .await?;
     driver
         .execute_async(
-            zipeek_e2e::js_scripts::practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_02,
+            practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_02,
             vec![],
         )
         .await?;
@@ -151,21 +149,21 @@ pub async fn late_queries_and_retry_keep_current_route(ctx: ScenarioContext) -> 
     );
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_03,
+            practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_03,
             vec![],
         )
         .await?;
     ready(driver, "meaning-to-hanzi").await?;
     driver
         .execute_async(
-            zipeek_e2e::js_scripts::practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_04,
+            practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_04,
             vec![],
         )
         .await?;
     ready(driver, "meaning-to-hanzi").await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_05,
+            practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_05,
             vec![],
         )
         .await?;
@@ -188,7 +186,7 @@ pub async fn late_queries_and_retry_keep_current_route(ctx: ScenarioContext) -> 
     );
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_06,
+            practice::PRACTICE_LATE_QUERIES_AND_RETRY_KEEP_CURRENT_ROUTE_06,
             vec![],
         )
         .await?;

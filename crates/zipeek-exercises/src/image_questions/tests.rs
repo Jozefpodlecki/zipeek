@@ -1,4 +1,6 @@
+use super::ImageVocabularyOptions;
 use super::candidates_from_dictionary;
+use zipeek_core::{PartOfSpeech, Word, WordId};
 
 use super::toggle_selection;
 
@@ -199,7 +201,6 @@ fn ineligible_overlong_hanzi_cannot_enter_image_question() {
 
 #[test]
 fn configured_grid_sizes_and_answer_counts_are_deterministic() {
-    use super::ImageVocabularyOptions;
     let pool = (1..=24)
         .map(|id| VisualWord {
             id,
@@ -223,7 +224,6 @@ fn configured_grid_sizes_and_answer_counts_are_deterministic() {
 
 #[test]
 fn configured_grids_reject_invalid_dimensions_and_counts() {
-    use super::ImageVocabularyOptions;
     for (size, targets) in [(1, 1), (2, 0), (2, 4), (3, 9), (4, 5), (4, 9), (5, 1)] {
         let options = ImageVocabularyOptions {
             grid_size: size,
@@ -283,7 +283,6 @@ fn confusable_targets_and_distractors_are_not_selected_together() {
 
 #[test]
 fn dictionary_visual_candidates_require_concrete_nouns() {
-    use zipeek_core::{PartOfSpeech, Word, WordId};
     let make = |id: i64, english: &str, pos: PartOfSpeech| Word {
         id: WordId::try_from(id).unwrap(),
         simplified: format!("字{id}"),

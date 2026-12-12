@@ -1,3 +1,4 @@
+use std::result;
 use thiserror::Error;
 use zipeek_data_protocol::{
     Hsk2Band, Hsk3Band, HskMembership, IdentityError, SourceRecordId, SourceReference,
@@ -24,7 +25,7 @@ pub enum HskError {
     Identity(#[from] IdentityError),
 }
 
-type Result<T> = std::result::Result<T, HskError>;
+type Result<T> = result::Result<T, HskError>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HskEvidence {

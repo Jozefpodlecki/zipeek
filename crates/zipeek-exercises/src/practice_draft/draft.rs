@@ -1,4 +1,6 @@
 use crate::definition::supports_resumable_session_host;
+use crate::material::MaterialPlan;
+use crate::material::SentenceSource;
 
 use crate::character_hunt::Difficulty;
 use crate::definition::PRACTICE_PLAYLIST_ORDER;
@@ -15,7 +17,7 @@ impl Default for PracticeDraft {
         Self {
             exercise_ids: ["multiple-choice".to_owned()].into_iter().collect(),
             vocabulary: VocabularySource::Dictionary(DictionaryFilters::default()),
-            sentence_source: crate::material::SentenceSource::default(),
+            sentence_source: SentenceSource::default(),
             length: SessionLength::Fixed(5),
             matching_formats: vec![ExerciseVariant::MatchingHanziMeaning],
             matching_column_order: MatchingColumnOrder::default(),
@@ -166,8 +168,7 @@ impl PracticeDraft {
     }
 
     pub fn requires_vocabulary(&self) -> bool {
-        crate::material::MaterialPlan::from_draft(self)
-            .map_or(true, |plan| plan.vocabulary.is_some())
+        MaterialPlan::from_draft(self).map_or(true, |plan| plan.vocabulary.is_some())
     }
 
     pub fn supports_recall_review(&self) -> bool {

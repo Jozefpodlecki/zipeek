@@ -1,3 +1,4 @@
+use std::path;
 use std::{
     env::{self, consts::EXE_SUFFIX},
     fs,
@@ -71,9 +72,7 @@ fn run_generator(
         }
     }
     if let Some(dictionary) = dictionary {
-        command
-            .arg("--dictionary")
-            .arg(std::path::absolute(dictionary)?);
+        command.arg("--dictionary").arg(path::absolute(dictionary)?);
     }
     #[cfg(any(windows, target_os = "linux"))]
     configure_runtime(&mut command, root)?;

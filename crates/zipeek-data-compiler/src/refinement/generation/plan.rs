@@ -1,4 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
+use std::result;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -178,7 +180,7 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
         let reading = numeric(pinyin);
         if [simplified, traditional].iter().any(|query| {
             index.curated(query).iter().any(|entry| {
-                std::iter::once((&entry.simplified, &entry.traditional, &entry.pinyin))
+                iter::once((&entry.simplified, &entry.traditional, &entry.pinyin))
                     .chain(
                         entry
                             .forms
@@ -256,7 +258,7 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
             .sort_by_key(|source| (source.snapshot_id, source.record_id));
     }
     let mut matches = BTreeMap::new();
-    let names: BTreeSet<_> = std::iter::once((simplified, traditional))
+    let names: BTreeSet<_> = iter::once((simplified, traditional))
         .chain(
             forms
                 .iter()
@@ -298,7 +300,7 @@ pub fn plan(index: &SourceIndex, reconciliation: &Reconciliation, ordinal: u32) 
                 .cloned()
                 .ok_or(ReconciliationError::InvalidRecord { record_id: id })
         })
-        .collect::<std::result::Result<Vec<_>, _>>()?;
+        .collect::<result::Result<Vec<_>, _>>()?;
     Ok(Plan::Generate(Box::new(Seed {
         record: record.clone(),
         group_records,

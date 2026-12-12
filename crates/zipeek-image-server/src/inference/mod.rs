@@ -1,3 +1,4 @@
+use tokio::task::JoinError;
 mod placeholder;
 mod png;
 #[cfg(feature = "local-inference")]
@@ -12,7 +13,7 @@ use std::{error::Error, fmt, future::Future, pin::Pin};
 #[derive(Debug)]
 pub enum ImageGenerationError {
     Inference(Box<dyn Error + Send + Sync>),
-    Worker(tokio::task::JoinError),
+    Worker(JoinError),
 }
 
 impl fmt::Display for ImageGenerationError {
@@ -49,12 +50,13 @@ pub trait ImageBackend: Send + Sync + 'static {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Error as IoError;
+
     use super::*;
 
     #[test]
     fn inference_error_preserves_its_source() {
-        let error =
-            ImageGenerationError::Inference(Box::new(std::io::Error::other("device unavailable")));
+        let error = ImageGenerationError::Inference(Box::new(IoError::other("device unavailable")));
         assert!(error.to_string().contains("device unavailable"));
         assert!(error.source().is_some());
     }

@@ -1,10 +1,18 @@
 #[cfg(all(feature = "downloads", not(target_arch = "wasm32")))]
 pub mod downloads;
 
-#[cfg(all(not(target_arch = "wasm32"), any(feature = "sidecars", feature = "ai", feature = "speech", feature = "image")))]
-pub mod services;
 #[cfg(all(not(target_arch = "wasm32"), feature = "multiplayer"))]
 pub mod multiplayer;
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(
+        feature = "sidecars",
+        feature = "ai",
+        feature = "speech",
+        feature = "image"
+    )
+))]
+pub mod services;
 
 #[cfg(all(feature = "database", not(target_arch = "wasm32")))]
 pub mod database;

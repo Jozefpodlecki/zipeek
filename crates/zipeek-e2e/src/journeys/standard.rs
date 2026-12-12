@@ -1,5 +1,7 @@
 use crate::e2e_ensure;
+use crate::fixture_backend;
 use crate::learner::TranslationPage;
+use page_objects::matching::Side;
 
 use super::capture_journey_step;
 use crate::page_objects::{
@@ -81,18 +83,8 @@ pub async fn exercise_five_scored_rounds(ctx: &ScenarioContext, seed: u64) -> Ha
                     );
                 }
                 for (left, right) in pairs.into_iter().enumerate() {
-                    page_objects::matching::click_card(
-                        driver,
-                        page_objects::matching::Side::Left,
-                        left,
-                    )
-                    .await?;
-                    page_objects::matching::click_card(
-                        driver,
-                        page_objects::matching::Side::Right,
-                        right,
-                    )
-                    .await?;
+                    page_objects::matching::click_card(driver, Side::Left, left).await?;
+                    page_objects::matching::click_card(driver, Side::Right, right).await?;
                 }
                 page_objects::matching::continue_round(driver).await?;
             }
@@ -281,7 +273,9 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
     let image = driver.query_single("[data-image-server-url]").await?;
     image.clear().await?;
     image.send_keys(&ctx.image_url).await?;
-    driver.execute("document.activeElement.blur();", vec![]).await?;
+    driver
+        .execute("document.activeElement.blur();", vec![])
+        .await?;
     let status = driver
         .query_single("[data-settings-image-server] [role='status']")
         .await?
@@ -297,15 +291,24 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
         .await?
         .click()
         .await?;
-    driver.execute("document.querySelector('[data-ai-provider=lmstudio]')?.click();", vec![]).await?;
+    driver
+        .execute(
+            "document.querySelector('[data-ai-provider=lmstudio]')?.click();",
+            vec![],
+        )
+        .await?;
     let endpoint = driver.query_single("[data-ai-base-url]").await?;
     endpoint.clear().await?;
     endpoint.send_keys(&ctx.ai_url).await?;
-    driver.execute("document.activeElement.blur();", vec![]).await?;
+    driver
+        .execute("document.activeElement.blur();", vec![])
+        .await?;
     let model = driver.query_single("[data-ai-model-setting]").await?;
     model.clear().await?;
     model.send_keys("fixture-model").await?;
-    driver.execute("document.activeElement.blur();", vec![]).await?;
+    driver
+        .execute("document.activeElement.blur();", vec![])
+        .await?;
     capture_journey_step(ctx, "settings-ai-saved", seed, "standard").await?;
 
     ctx.open_route("/settings").await?;
@@ -385,7 +388,7 @@ pub async fn final_provider_exercises(ctx: &ScenarioContext, seed: u64) -> Harne
     translation.generate().await?;
     let observation = translation.observe().await?;
     for tile in observation
-        .tiles_for_answer(&crate::fixture_backend::translation_fixture_english(
+        .tiles_for_answer(&fixture_backend::translation_fixture_english(
             &observation.source,
         )?)
         .map_err(|error| format!("Invalid translation tile order: {error}"))?

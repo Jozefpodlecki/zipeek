@@ -162,9 +162,6 @@ fn invalid_lexical_sense_and_character_position_are_rejected() -> Result<(), Box
 #[test]
 fn distinct_polyphonic_character_readings_are_supported_by_schema() -> Result<(), Box<dyn StdError>>
 {
-    use zipeek_db::native::Parameters;
-    use zipeek_db_gen::{database::GeneratorDatabase, schema::create_schema};
-
     let database = GeneratorDatabase::open()?;
     let connection = database.connection();
     create_schema(connection)?;

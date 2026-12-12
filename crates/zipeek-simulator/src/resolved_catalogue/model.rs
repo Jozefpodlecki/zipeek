@@ -1,11 +1,11 @@
+use super::CatalogueError;
+use super::icon_pairs::IconPairCatalogue;
+use super::study_sets::study_sets;
+use crate::{LearningSubject, SimulatedAttempt};
 use zipeek_core::WordId;
 use zipeek_pedagogy::learning::LearningItem;
 use zipeek_pedagogy::learning::games::GameResult;
 use zipeek_pedagogy::learning::study_sets::CharacterStudySet;
-use crate::{LearningSubject, SimulatedAttempt};
-use super::CatalogueError;
-use super::icon_pairs::IconPairCatalogue;
-use super::study_sets::study_sets;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CatalogueVocabulary {
@@ -35,7 +35,13 @@ impl SimulatorCatalogue {
         radicals: Vec<CatalogueRadical>,
         icon_pairs: IconPairCatalogue,
     ) -> Self {
-        Self { vocabulary, hanzi, grammar, radicals, icon_pairs }
+        Self {
+            vocabulary,
+            hanzi,
+            grammar,
+            radicals,
+            icon_pairs,
+        }
     }
 
     pub fn study_sets(&self, seed: u64) -> Vec<CharacterStudySet> {

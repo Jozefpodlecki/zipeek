@@ -25,9 +25,9 @@ impl BaiduMode {
     }
 
     pub(super) fn save(self, path: &Path) -> Result<(), SourceError> {
-        let directory = path.parent().ok_or_else(|| {
-            SourceError::InvalidData("Baidu settings path has no parent".into())
-        })?;
+        let directory = path
+            .parent()
+            .ok_or_else(|| SourceError::InvalidData("Baidu settings path has no parent".into()))?;
         fs::create_dir_all(directory)?;
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -35,7 +35,10 @@ impl BaiduMode {
             .as_nanos();
         let staging = directory.join(format!(".baidu-settings-{}-{nonce}", process::id()));
         let bytes = serde_json::to_vec(&self)?;
-        let mut file = OpenOptions::new().create_new(true).write(true).open(&staging)?;
+        let mut file = OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&staging)?;
         let result = (|| -> Result<(), SourceError> {
             file.write_all(&bytes)?;
             file.sync_all()?;

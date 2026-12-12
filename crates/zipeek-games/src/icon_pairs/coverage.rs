@@ -1,3 +1,4 @@
+use std::iter;
 use std::rc::Rc;
 use zipeek_core::{HskLevel, HskSystem, Word};
 
@@ -25,7 +26,7 @@ pub struct Coverage {
 
 impl Coverage {
     pub fn new(dictionary: &[Word]) -> Self {
-        let sources = std::iter::once(Source::Curated)
+        let sources = iter::once(Source::Curated)
             .chain(
                 HskSystem::ALL
                     .into_iter()

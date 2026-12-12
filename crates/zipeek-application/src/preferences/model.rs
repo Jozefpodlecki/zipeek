@@ -5,6 +5,7 @@ use super::{
     EvidenceSubmission, ExerciseHanziSize, ExerciseHanziSpacing, HanziAnimationSpeed,
     HskPreferences, ReviewFocus,
 };
+use crate::practice;
 use crate::speech::{SttProvider, TtsProvider};
 use serde::{Deserialize, Serialize};
 use serde_json::Error as SerdeJsonError;
@@ -56,7 +57,7 @@ impl Default for Preferences {
             exercise_hanzi_size: ExerciseHanziSize::default(),
             exercise_hanzi_spacing: ExerciseHanziSpacing::default(),
             ambient_practice_vocabulary: true,
-            ai_generation_retries: crate::practice::DEFAULT_GENERATION_RETRIES,
+            ai_generation_retries: practice::DEFAULT_GENERATION_RETRIES,
             illustrations: Default::default(),
             discovery: Default::default(),
             matching_mistake_tolerance: 0,
@@ -81,7 +82,7 @@ impl Default for Preferences {
 impl Preferences {
     pub fn generation_retries(&self) -> u8 {
         self.ai_generation_retries
-            .min(crate::practice::MAX_GENERATION_RETRIES)
+            .min(practice::MAX_GENERATION_RETRIES)
     }
 
     pub fn parse(json: &str) -> Result<Self, SerdeJsonError> {

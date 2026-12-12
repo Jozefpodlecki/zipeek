@@ -1,8 +1,15 @@
+use super::ingestion;
 use super::{
     LexicalImportError,
     ingestion::{IngestionSummary, RawRecord, allocate, entry, identity, source},
 };
+use crate::database::GeneratorDatabase;
+use crate::staged_csv::StagedCsv;
 use serde_json::Value;
+use std::collections::BTreeSet;
+use std::iter;
+use std::slice;
+use std::str;
 use std::{collections::BTreeMap, fs, path::Path};
 use zipeek_assets::sha256_hex;
 use zipeek_core::{
@@ -112,7 +119,7 @@ impl IdentityIndex {
     }
 
     fn insert(&mut self, position: usize, entry: &LexicalEntry) {
-        for form in std::iter::once((&entry.simplified, &entry.traditional)).chain(
+        for form in iter::once((&entry.simplified, &entry.traditional)).chain(
             entry
                 .forms
                 .iter()
@@ -143,7 +150,7 @@ fn matching(
         .into_iter()
         .filter(|position| {
             let entry = &dictionary.entries[*position];
-            let forms = std::iter::once((
+            let forms = iter::once((
                 entry.simplified.as_str(),
                 entry.traditional.as_str(),
                 entry.pinyin.as_str(),
@@ -179,7 +186,7 @@ fn create(
     );
     let id = allocate(allocation.entries, key.clone(), allocation.entry_high)?;
     let mut senses = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
+    let mut seen = BTreeSet::new();
     for gloss in &record.glosses {
         if !seen.insert(gloss) {
             continue;
@@ -191,7 +198,7 @@ fn create(
         )?;
         senses.push(serde_json::json!({"id":sense_id,"glosses":[gloss],"sources":[evidence]}));
     }
-    let mut created = entry(record, id, senses, std::slice::from_ref(evidence))?;
+    let mut created = entry(record, id, senses, slice::from_ref(evidence))?;
     created.kind = serde_json::from_value(Value::String(kind.into()))?;
     Ok(created)
 }
@@ -211,7 +218,7 @@ fn hsk(
         .cloned()
         .ok_or_else(|| failure("missing HSK snapshot"))?;
     let bytes = checked_source(root, &snapshot)?;
-    let text = std::str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
+    let text = str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
     let _: Vec<Value> = serde_json::from_str(text)?;
     let records = json_records(text)?;
     if records.len() != snapshot.record_count as usize {
@@ -274,7 +281,7 @@ fn hsk(
                         .filter_map(Value::as_str)
                         .filter(|gloss| {
                             !gloss.trim().is_empty()
-                                && super::ingestion::reference(gloss).is_none()
+                                && ingestion::reference(gloss).is_none()
                                 && !gloss.starts_with("CL:")
                         })
                         .map(str::to_owned)
@@ -409,7 +416,7 @@ fn idioms(
         .cloned()
         .ok_or_else(|| failure("missing idiom snapshot"))?;
     let bytes = checked_source(root, &snapshot)?;
-    let text = std::str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
+    let text = str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
     let _: Value = serde_json::from_str(text)?;
     let records = json_records(text)?;
     if records.len() != snapshot.record_count as usize {
@@ -552,12 +559,10 @@ fn proverbs(
         .cloned()
         .ok_or_else(|| failure("missing proverb snapshot"))?;
     let bytes = checked_source(root, &snapshot)?;
-    let text = std::str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
+    let text = str::from_utf8(&bytes).map_err(|error| failure(error.to_string()))?;
     let records = csv_records(text);
-    let staged =
-        crate::staged_csv::StagedCsv::new(&bytes).map_err(|error| failure(error.to_string()))?;
-    let database =
-        crate::database::GeneratorDatabase::open().map_err(|error| failure(error.to_string()))?;
+    let staged = StagedCsv::new(&bytes).map_err(|error| failure(error.to_string()))?;
+    let database = GeneratorDatabase::open().map_err(|error| failure(error.to_string()))?;
     let sql = format!(
         "SELECT to_json(source)::VARCHAR FROM read_csv('{}', header = true, all_varchar = true) AS source",
         staged

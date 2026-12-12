@@ -1,7 +1,7 @@
+use super::{TypedAnswerKind, capability};
+use crate::vocabulary_round::VocabularyRoundResult;
 use zipeek_pedagogy::learning::LearningItem;
 use zipeek_pedagogy::learning::assessment::{AssessmentEvidence, ExerciseVerdict};
-use crate::vocabulary_round::VocabularyRoundResult;
-use super::{TypedAnswerKind, capability};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnswerPhase {

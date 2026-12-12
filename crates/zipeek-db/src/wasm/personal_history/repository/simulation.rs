@@ -1,15 +1,23 @@
-use serde_json::Value;
-use zipeek_pedagogy::learning::analysis::ANALYSIS_BATCH_ITEMS;
-use crate::contracts::HistoryRow;
-use crate::learning::{analysis::source_revision_plan, projection::project_rows, schema};
-use crate::learning::simulation::{BatchDurability, SimulationBatch, SimulationBatchBuilder, SimulationHostOperation, SimulationWorkerEvent, RECOGNITION_GROUP_ITEMS, batch_durability, group_projection_values, recognition_group_plan, save_recognition_group};
-use crate::wasm::{DbError, deadline::yield_to_browser, personal_storage::{PersonalDatabase, PersonalDatabaseSession}};
 use super::super::PersonalHistoryError;
 use super::PersonalLearningHistory;
-use super::connection::{initialize, checkpoint, parameters, decode_rows};
-use super::inserts::{observe_host_work, execute_learning_inserts};
-use super::query::read_event;
+use super::connection::{checkpoint, decode_rows, initialize, parameters};
+use super::inserts::{execute_learning_inserts, observe_host_work};
 use super::material_progress::mark_material_dirty;
+use super::query::read_event;
+use crate::contracts::HistoryRow;
+use crate::learning::simulation::{
+    BatchDurability, RECOGNITION_GROUP_ITEMS, SimulationBatch, SimulationBatchBuilder,
+    SimulationHostOperation, SimulationWorkerEvent, batch_durability, group_projection_values,
+    recognition_group_plan, save_recognition_group,
+};
+use crate::learning::{analysis::source_revision_plan, projection::project_rows, schema};
+use crate::wasm::{
+    DbError,
+    deadline::yield_to_browser,
+    personal_storage::{PersonalDatabase, PersonalDatabaseSession},
+};
+use serde_json::Value;
+use zipeek_pedagogy::learning::analysis::ANALYSIS_BATCH_ITEMS;
 
 impl PersonalLearningHistory {
     pub async fn import_simulation_batch(

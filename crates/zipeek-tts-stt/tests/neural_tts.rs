@@ -1,6 +1,10 @@
-use zipeek_tts_stt::candle_tts::qwen::model::QwenTtsCodePredictor;
-use zipeek_tts_stt::candle_tts::qwen::model::QwenTtsTalker;
+use tokio::net::TcpListener;
 use zipeek_tts_stt::candle_tts::qwen::synthesize_mandarin;
+use zipeek_tts_stt::candle_tts::qwen::{
+    model::{AcousticFrameDiagnostic, QwenTtsCodePredictor, QwenTtsTalker},
+    tokenizer::MandarinBpeTokenizer,
+};
+use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
 
 use std::collections::HashSet;
 use std::fs::{create_dir_all, write};
@@ -222,13 +226,11 @@ fn qwen3_tts_engine_reuses_weights_and_resets_attention() {
 #[tokio::test]
 #[ignore = "requires downloaded Qwen3-TTS checkpoint and CUDA; verifies server startup warm-up"]
 async fn speech_server_warms_tts_before_accepting_requests() {
-    use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
-
     let speech = Speech::new().expect("resolve speech model paths");
     assert!(speech.qwen_tts_checkpoint_present());
     assert!(!speech.neural_tts_engine_loaded());
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+    let listener = TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind loopback speech test listener");
     let server = SpeechServer::start(listener, speech.clone())
@@ -250,11 +252,6 @@ async fn speech_server_warms_tts_before_accepting_requests() {
 #[test]
 #[ignore = "requires Qwen3-TTS CustomVoice model and CUDA; diagnoses missing EOS for 不便"]
 fn qwen3_tts_bubian_eos_diagnostic() {
-    use zipeek_tts_stt::candle_tts::qwen::{
-        model::{AcousticFrameDiagnostic, QwenTtsCodePredictor, QwenTtsTalker},
-        tokenizer::MandarinBpeTokenizer,
-    };
-
     let checkpoint = env::var_os("ZIPEEK_QWEN_TTS_MODEL")
         .map(PathBuf::from)
         .unwrap_or_else(|| {

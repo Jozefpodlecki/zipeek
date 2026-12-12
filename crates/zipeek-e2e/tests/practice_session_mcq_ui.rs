@@ -1,4 +1,5 @@
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::session;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -91,7 +92,7 @@ async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
         theme_creature_matches,
         "Progress creature must match the active appearance preset"
     );
-    zipeek_e2e::page_objects::session::compact_workspace(driver).await?;
+    session::compact_workspace(driver).await?;
     let creature_layout_is_correct = driver
         .execute(
             include_str!("../fixtures/browser_probes/practice/creature_progress_layout.js"),

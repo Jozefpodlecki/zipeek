@@ -1,3 +1,4 @@
+use mpsc::error::TrySendError;
 use std::thread::Builder;
 use std::{
     path::PathBuf,
@@ -281,8 +282,8 @@ impl TtsWorker {
                 reply,
             })
             .map_err(|error| match error {
-                mpsc::error::TrySendError::Full(_) => SpeechError::Busy,
-                mpsc::error::TrySendError::Closed(_) => {
+                TrySendError::Full(_) => SpeechError::Busy,
+                TrySendError::Closed(_) => {
                     SpeechError::Unavailable("Qwen3-TTS worker has shut down")
                 }
             })?;
@@ -443,8 +444,8 @@ impl SttWorker {
                 reply,
             })
             .map_err(|error| match error {
-                mpsc::error::TrySendError::Full(_) => SpeechError::Busy,
-                mpsc::error::TrySendError::Closed(_) => {
+                TrySendError::Full(_) => SpeechError::Busy,
+                TrySendError::Closed(_) => {
                     SpeechError::Unavailable("Qwen3-ASR worker has shut down")
                 }
             })?;
@@ -456,6 +457,8 @@ impl SttWorker {
 
 #[cfg(test)]
 mod tests {
+    use tokio::sync::Semaphore;
+
     use super::*;
 
     #[test]
@@ -512,7 +515,7 @@ mod tests {
     #[tokio::test]
     async fn cancelled_before_inference_keeps_tts_worker_usable() {
         let worker = TtsWorker::start(PathBuf::from("missing-tts-model"), ComputeDevice::Cpu, true);
-        let semaphore = Arc::new(tokio::sync::Semaphore::new(1));
+        let semaphore = Arc::new(Semaphore::new(1));
         for _ in 0..20 {
             let permit = semaphore.clone().acquire_owned().await.unwrap();
             let cancelled = Arc::new(AtomicBool::new(true));
@@ -527,10 +530,7 @@ mod tests {
     #[tokio::test]
     async fn cancelled_before_inference_keeps_stt_worker_usable() {
         let worker = SttWorker::start(PathBuf::from("missing-asr-model"), ComputeDevice::Cpu, true);
-        let permit = Arc::new(tokio::sync::Semaphore::new(1))
-            .acquire_owned()
-            .await
-            .unwrap();
+        let permit = Arc::new(Semaphore::new(1)).acquire_owned().await.unwrap();
         let result = worker
             .recognize(vec![0.2], Arc::new(AtomicBool::new(true)), permit)
             .await;
@@ -540,7 +540,7 @@ mod tests {
 
     #[tokio::test]
     async fn worker_owned_permit_outlives_abandoned_request() {
-        let semaphore = Arc::new(tokio::sync::Semaphore::new(1));
+        let semaphore = Arc::new(Semaphore::new(1));
         let (sent, mut queued) = mpsc::channel::<OwnedSemaphorePermit>(1);
         let (release, released) = oneshot::channel::<()>();
         let worker = tokio::spawn(async move {

@@ -1,4 +1,5 @@
 use crate::is_default_dev_origin;
+use axum::body::Body;
 
 use axum::{
     Json, Router,
@@ -26,7 +27,7 @@ pub fn router(coordinator: Arc<JobCoordinator>, allowed_origins: Vec<String>) ->
         .route("/v1/images/{id}", get(image))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn(
-            move |request: Request<axum::body::Body>, next: Next| {
+            move |request: Request<Body>, next: Next| {
                 let allowed_origins = Arc::clone(&allowed_origins);
                 async move { local_browser_cors(request, next, &allowed_origins).await }
             },
@@ -94,7 +95,7 @@ async fn image(
 }
 
 async fn local_browser_cors(
-    request: Request<axum::body::Body>,
+    request: Request<Body>,
     next: Next,
     allowed_origins: &[String],
 ) -> Response {

@@ -469,6 +469,9 @@ impl Checkpoints {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+    use std::slice;
+
     use super::{Checkpoints, DeferralReason, Outcome, Stage, fingerprint};
     use crate::error::CompilerError;
     use serde_json::json;
@@ -497,7 +500,7 @@ mod tests {
 
     #[test]
     fn completed_stage_is_immutable_and_bound_to_its_input() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-stage-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -546,7 +549,7 @@ mod tests {
 
     #[test]
     fn stage_checksums_detect_valid_json_corruption_and_versions_remain_distinct() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-stage-integrity-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -592,7 +595,7 @@ mod tests {
         let one = example("一");
         let two = example("二");
         stages
-            .save_examples_progress(&key, std::slice::from_ref(&one))
+            .save_examples_progress(&key, slice::from_ref(&one))
             .unwrap();
         stages
             .save_examples_progress(&key, &[one.clone(), two.clone()])

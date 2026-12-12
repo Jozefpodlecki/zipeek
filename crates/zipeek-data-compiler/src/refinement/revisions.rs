@@ -138,6 +138,8 @@ fn valid_transition(before: &Batch, after: &Batch) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+
     use super::{load_enrichment, publish_enrichment, valid_transition};
     use crate::{
         digest::sha256_hex,
@@ -189,7 +191,7 @@ mod tests {
 
     #[test]
     fn partial_enrichment_changes_reviewed_bytes_without_changing_the_base() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-revisions-{}-{}",
             std::process::id(),
             SystemTime::now()

@@ -1,3 +1,4 @@
+use crate::cli;
 mod approved;
 mod candidate;
 mod compress;
@@ -17,7 +18,7 @@ pub use preload::{installed_web_asset, update_html};
 use std::path::Path;
 
 pub fn browse_check(root: &Path) -> Result<()> {
-    let installed = root.join(crate::cli::STATIC_ROOT);
+    let installed = root.join(cli::STATIC_ROOT);
     let report = validate(root, &installed, false)?.report;
     let tables = report["tables"]
         .as_array()

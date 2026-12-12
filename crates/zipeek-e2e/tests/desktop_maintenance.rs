@@ -1,5 +1,7 @@
+use std::time::Duration;
 use thirtyfour::By;
 use thirtyfour::prelude::ElementQueryable;
+use thirtyfour::prelude::Key;
 use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions};
 
 const NATIVE_FIXTURE: &str = r#"
@@ -168,7 +170,7 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         .with_text("Later")
         .first()
         .await?
-        .send_keys(thirtyfour::prelude::Key::Enter)
+        .send_keys(Key::Enter)
         .await?;
     ctx.driver
         .query(By::Css("[data-app-update-notice]"))
@@ -183,20 +185,68 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
     ctx.driver.refresh().await?;
     ctx.open_route("/settings?section=services").await?;
     let driver = &ctx.driver;
-    driver.query_single("[data-service-start='speech']:not([disabled])").await?.click().await?;
-    driver.query(By::Css("[data-component='app-toast']")).with_text("Speech: failed to start").first().await?;
-    driver.query(By::Css("[data-service-error='speech']")).with_text("Fixture startup failure").first().await?;
-    driver.query_single("[data-service-health='speech']:not([disabled])").await?.click().await?;
-    driver.query(By::Css("[data-native-service='speech'] [role='status']")).with_text("Failed to start").first().await?;
-    driver.query(By::Css("[data-service-error='speech']")).with_text("Fixture startup failure").first().await?;
-    driver.query_single("[data-native-service='speech'] details summary").await?.click().await?;
-    driver.query(By::Css("[data-native-service='speech'] pre")).with_text("fixture diagnostic").first().await?;
-    driver.query_single("[data-settings-tab-button='ai']").await?.click().await?;
-    driver.query_single("[data-settings-tab-button='services']").await?.click().await?;
-    driver.query(By::Css("[data-service-error='speech']")).with_text("Fixture startup failure").first().await?;
-    let starts: u64 = driver.execute("return maintenanceFixture.serviceStarts", vec![]).await?.convert()?;
+    driver
+        .query_single("[data-service-start='speech']:not([disabled])")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query(By::Css("[data-component='app-toast']"))
+        .with_text("Speech: failed to start")
+        .first()
+        .await?;
+    driver
+        .query(By::Css("[data-service-error='speech']"))
+        .with_text("Fixture startup failure")
+        .first()
+        .await?;
+    driver
+        .query_single("[data-service-health='speech']:not([disabled])")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query(By::Css("[data-native-service='speech'] [role='status']"))
+        .with_text("Failed to start")
+        .first()
+        .await?;
+    driver
+        .query(By::Css("[data-service-error='speech']"))
+        .with_text("Fixture startup failure")
+        .first()
+        .await?;
+    driver
+        .query_single("[data-native-service='speech'] details summary")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query(By::Css("[data-native-service='speech'] pre"))
+        .with_text("fixture diagnostic")
+        .first()
+        .await?;
+    driver
+        .query_single("[data-settings-tab-button='ai']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_single("[data-settings-tab-button='services']")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query(By::Css("[data-service-error='speech']"))
+        .with_text("Fixture startup failure")
+        .first()
+        .await?;
+    let starts: u64 = driver
+        .execute("return maintenanceFixture.serviceStarts", vec![])
+        .await?
+        .convert()?;
     zipeek_e2e::e2e_ensure_eq!(starts, 1);
-    ctx.checkpoint("native-service-start-failure-persisted").await
+    ctx.checkpoint("native-service-start-failure-persisted")
+        .await
 }
 
 async fn open_export_query(ctx: &ScenarioContext) -> HarnessResult<()> {
@@ -289,7 +339,7 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
     ctx.driver
         .execute("arguments[0].focus();", vec![dismiss.to_json()?])
         .await?;
-    tokio::time::sleep(std::time::Duration::from_millis(4500)).await;
+    tokio::time::sleep(Duration::from_millis(4500)).await;
     zipeek_e2e::e2e_ensure!(notice.is_displayed().await?);
     ctx.driver
         .execute("document.activeElement.blur();", vec![])

@@ -31,4 +31,3 @@ fn default_translation_direction() -> String {
 pub fn valid_translation_direction(direction: &str) -> bool {
     matches!(direction, "mixed" | "zh-to-en" | "en-to-zh")
 }
-

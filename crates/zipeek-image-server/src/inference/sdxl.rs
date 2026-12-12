@@ -1,4 +1,5 @@
 use super::png::encode_rgb8;
+use stable_diffusion::clip::Config;
 use std::error::Error as StdError;
 use std::fs::metadata;
 
@@ -217,7 +218,7 @@ fn encode_text(
     negative: &str,
     tokenizer_path: &Path,
     weights: &Path,
-    clip_config: &stable_diffusion::clip::Config,
+    clip_config: &Config,
     device: &Device,
     dtype: DType,
     guided: bool,

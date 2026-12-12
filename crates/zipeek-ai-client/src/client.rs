@@ -1,4 +1,5 @@
 use crate::diagnostics::StreamActivity;
+use crate::tools;
 use reqwest::Client;
 #[cfg(not(target_arch = "wasm32"))]
 #[cfg(not(target_arch = "wasm32"))]
@@ -73,7 +74,7 @@ impl AiClient {
         api_key: &str,
         on_update: F,
     ) -> Result<ToolTurnOutcome, AiClientError> {
-        crate::tools::request_turn(
+        tools::request_turn(
             &self.0.http,
             &self.0.endpoint,
             &self.0.model,

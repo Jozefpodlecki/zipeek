@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn policy() -> ScoringPolicy {
     ScoringPolicy::default()
@@ -402,7 +403,6 @@ fn comeback_cannot_override_severe_mastery_relapse() {
 
 #[test]
 fn evidence_validator_rejects_unauthorized_assisted_and_duplicate_targets() {
-    use std::collections::{BTreeMap, BTreeSet};
     let s = state(KnowledgeCategory::Hanzi, KnowledgeDimension::Handwriting);
     let target = EvidenceTarget {
         entity: s.entity.clone(),
@@ -461,7 +461,6 @@ fn evidence_validator_rejects_unauthorized_assisted_and_duplicate_targets() {
 
 #[test]
 fn ledger_batch_is_atomic_and_replayed_attempt_is_noop() {
-    use std::collections::BTreeMap;
     let engine = KnowledgeEngine::new(policy()).unwrap();
     let s = state(
         KnowledgeCategory::Vocabulary,
@@ -498,7 +497,6 @@ fn ledger_batch_is_atomic_and_replayed_attempt_is_noop() {
 
 #[test]
 fn invalid_modality_never_becomes_hanzi_handwriting() {
-    use std::collections::{BTreeMap, BTreeSet};
     let s = state(KnowledgeCategory::Hanzi, KnowledgeDimension::Handwriting);
     let target = EvidenceTarget {
         entity: s.entity.clone(),
@@ -534,7 +532,6 @@ fn invalid_modality_never_becomes_hanzi_handwriting() {
 
 #[test]
 fn technical_or_uncertain_reports_produce_no_score_events() {
-    use std::collections::{BTreeMap, BTreeSet};
     let s = state(
         KnowledgeCategory::Vocabulary,
         KnowledgeDimension::Recognition,

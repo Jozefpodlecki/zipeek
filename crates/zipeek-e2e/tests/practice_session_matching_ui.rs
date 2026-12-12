@@ -1,5 +1,6 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::session;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -106,7 +107,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     driver
         .query_first("[data-matching-board] [aria-label='Prompts'] button")
         .await?;
-    zipeek_e2e::page_objects::session::compact_workspace(driver).await?;
+    session::compact_workspace(driver).await?;
     let quiz = driver.query_single("[data-local-quiz]").await?;
     let first_column = quiz
         .find_all(By::Css("[aria-label='Prompts'] button"))
@@ -208,7 +209,7 @@ async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> Ha
     );
     ctx.checkpoint("matching-two-pair-session-ui").await?;
     ctx.viewport().viewport(390, 844, true).await?;
-    zipeek_e2e::page_objects::session::compact_workspace(driver).await?;
+    session::compact_workspace(driver).await?;
     ctx.checkpoint("matching-mobile-completed").await?;
     play.click().await?;
     driver

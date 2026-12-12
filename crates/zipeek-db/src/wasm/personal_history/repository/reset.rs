@@ -1,7 +1,7 @@
+use super::PersonalLearningHistory;
+use super::connection::{checkpoint, initialize};
 use crate::learning::schema;
 use crate::wasm::{DbError, error::js_error};
-use super::PersonalLearningHistory;
-use super::connection::{initialize, checkpoint};
 
 impl PersonalLearningHistory {
     pub async fn erase(&self) -> Result<(), DbError> {

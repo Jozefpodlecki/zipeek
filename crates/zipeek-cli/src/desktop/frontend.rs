@@ -1,3 +1,4 @@
+use crate::cli;
 use std::{fs, path::Path, process::Command};
 
 use crate::{error::Result, web};
@@ -74,7 +75,7 @@ fn copy_tree(source: &Path, destination: &Path, filter_dictionary: bool) -> Resu
 
 pub fn prepare(root: &Path) -> Result<()> {
     web::verify_desktop(root)?;
-    let web = root.join(crate::cli::WEB_ROOT);
+    let web = root.join(cli::WEB_ROOT);
     let html = desktop_html(&fs::read_to_string(web.join("index.html"))?)?;
     let assets = web.join(".desktop-assets");
     if assets.exists() {
@@ -132,7 +133,7 @@ pub fn run(root: &Path, mode: FrontendMode) -> Result<()> {
     }
     let mut command = Command::new("trunk");
     command
-        .current_dir(root.join(crate::cli::WEB_ROOT))
+        .current_dir(root.join(cli::WEB_ROOT))
         .arg(if mode == FrontendMode::Serve {
             "serve"
         } else {

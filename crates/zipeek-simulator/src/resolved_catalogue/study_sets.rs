@@ -1,7 +1,11 @@
-use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, StudyItem, StudyKind};
 use super::CatalogueRadical;
+use zipeek_pedagogy::learning::study_sets::{CharacterStudySet, StudyItem, StudyKind};
 
-pub(super) fn study_sets(seed: u64, hanzi: &[String], radical_items: &[CatalogueRadical]) -> Vec<CharacterStudySet> {
+pub(super) fn study_sets(
+    seed: u64,
+    hanzi: &[String],
+    radical_items: &[CatalogueRadical],
+) -> Vec<CharacterStudySet> {
     let characters = hanzi
         .iter()
         .map(|character| StudyItem {

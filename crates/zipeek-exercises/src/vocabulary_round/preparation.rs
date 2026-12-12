@@ -1,9 +1,9 @@
-use std::rc::Rc;
-use zipeek_core::Word;
+use super::configuration::VocabularyExerciseOptions;
 use crate::character_builder::CharacterBuilderOptions;
 use crate::typed_vocabulary::{self as type_assessment, TypeExerciseOptions};
 use crate::word_mosaics::MosaicOptions;
-use super::configuration::VocabularyExerciseOptions;
+use std::rc::Rc;
+use zipeek_core::Word;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InsufficientVocabulary {

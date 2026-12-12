@@ -1,3 +1,4 @@
+use crate::learning::LearningItem;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -105,7 +106,7 @@ impl RecognitionIdentity for char {
         matches!(*self as u32, 0x3400..=0x9fff | 0x20000..=0x323af)
     }
 }
-impl RecognitionIdentity for crate::learning::LearningItem {
+impl RecognitionIdentity for LearningItem {
     fn valid_identity(&self) -> bool {
         self.valid() && matches!(self, Self::Hanzi(_) | Self::Vocabulary(_))
     }

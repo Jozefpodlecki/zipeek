@@ -1,3 +1,5 @@
+use std::io::Error as IoError;
+use std::io::ErrorKind;
 use std::{
     env::temp_dir,
     fs::{self, OpenOptions},
@@ -10,10 +12,10 @@ use std::{
 pub(crate) struct StagedCsv(PathBuf);
 
 impl StagedCsv {
-    pub(crate) fn new(bytes: &[u8]) -> Result<Self, std::io::Error> {
+    pub(crate) fn new(bytes: &[u8]) -> Result<Self, IoError> {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map_err(std::io::Error::other)?
+            .map_err(IoError::other)?
             .as_nanos();
         let path = temp_dir().join(format!("zipeek-input-{}-{nonce}.csv", id()));
         let mut file = OpenOptions::new()
@@ -26,10 +28,11 @@ impl StagedCsv {
         written?;
         Ok(staged)
     }
-    pub(crate) fn escaped_path(&self) -> Result<String, std::io::Error> {
-        let path = self.0.to_str().ok_or_else(|| {
-            std::io::Error::new(std::io::ErrorKind::InvalidData, "CSV path is not UTF-8")
-        })?;
+    pub(crate) fn escaped_path(&self) -> Result<String, IoError> {
+        let path = self
+            .0
+            .to_str()
+            .ok_or_else(|| IoError::new(ErrorKind::InvalidData, "CSV path is not UTF-8"))?;
         let normalized = if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
             format!("//{}", unc.replace('\\', "/"))
         } else {

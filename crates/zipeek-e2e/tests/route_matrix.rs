@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use zipeek_e2e::page_objects;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
@@ -231,8 +232,6 @@ async fn browse_accepts_non_hsk_cedict_words() -> HarnessResult<()> {
 
 #[test]
 fn route_matrix_tracks_all_declared_paths() {
-    use std::collections::BTreeSet;
-
     let declared: BTreeSet<_> = include_str!("../../zipeek-web/src/app/routing/mod.rs")
         .lines()
         .filter_map(|line| {

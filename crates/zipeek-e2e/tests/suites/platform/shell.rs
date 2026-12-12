@@ -1,12 +1,14 @@
+use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::home;
 use zipeek_e2e::page_objects::{WebElementQueryActions, selectors};
 pub async fn first_visit_waits_for_database_readiness(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.viewport().responsive(1640, 900, false).await?;
     driver.goto(ctx.url("/")).await?;
-    zipeek_e2e::page_objects::browser::remove_local_storage(driver, "zipeek.preferences.v1")
-        .await?;
-    zipeek_e2e::page_objects::browser::set_local_storage(
+    browser::remove_local_storage(driver, "zipeek.preferences.v1").await?;
+    browser::set_local_storage(
         driver,
         "zipeek.personal.learning_history.enabled.v1",
         "true",
@@ -135,7 +137,7 @@ pub async fn first_visit_waits_for_database_readiness(ctx: ScenarioContext) -> H
         .await?
         .click()
         .await?;
-    let saved = zipeek_e2e::page_objects::browser::local_storage(driver, "zipeek.preferences.v1")
+    let saved = browser::local_storage(driver, "zipeek.preferences.v1")
         .await?
         .ok_or("Onboarding did not save preferences")?;
     let preferences: serde_json::Value =
@@ -175,8 +177,7 @@ pub async fn onboarding_opt_in_persists_and_updates_header(
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
     driver.goto(ctx.url("/")).await?;
-    zipeek_e2e::page_objects::browser::remove_local_storage(driver, "zipeek.preferences.v1")
-        .await?;
+    browser::remove_local_storage(driver, "zipeek.preferences.v1").await?;
     driver.refresh().await?;
     driver
         .query_single("[data-welcome-enter]:enabled")
@@ -191,7 +192,7 @@ pub async fn onboarding_opt_in_persists_and_updates_header(
         .await?
         .click()
         .await?;
-    let saved = zipeek_e2e::page_objects::browser::local_storage(driver, "zipeek.preferences.v1")
+    let saved = browser::local_storage(driver, "zipeek.preferences.v1")
         .await?
         .ok_or("Onboarding did not save preferences")?;
     let preferences: serde_json::Value =
@@ -228,7 +229,7 @@ pub async fn landing_page_loads(ctx: ScenarioContext) -> HarnessResult<()> {
     driver.goto(ctx.url("/")).await?;
     ctx.checkpoint("shell-initial-state").await?;
 
-    let heading = zipeek_e2e::page_objects::home::brand(&driver).await?;
+    let heading = home::brand(&driver).await?;
     ctx.checkpoint_visible("home-loaded", "[data-home]").await?;
     zipeek_e2e::e2e_ensure!(
         zipeek_e2e::page_objects::browser::dictionary_row_count(&driver).await? > 0,
@@ -246,8 +247,7 @@ pub async fn landing_page_loads(ctx: ScenarioContext) -> HarnessResult<()> {
         );
     }
 
-    zipeek_e2e::page_objects::browser::remove_local_storage(&driver, "zipeek.preferences.v1")
-        .await?;
+    browser::remove_local_storage(&driver, "zipeek.preferences.v1").await?;
     driver.refresh().await?;
     let toggle = driver
         .query_single("[data-theme-toggle][aria-checked='true']")
@@ -273,21 +273,13 @@ pub async fn landing_page_loads(ctx: ScenarioContext) -> HarnessResult<()> {
         .query_single("html:not(.dark) body:not(.dark)")
         .await?;
 
-    zipeek_e2e::page_objects::browser::set_preference(
-        &driver,
-        "dark",
-        serde_json::json!("invalid"),
-    )
-    .await?;
+    browser::set_preference(&driver, "dark", serde_json::json!("invalid")).await?;
     driver.refresh().await?;
     let toggle = driver
         .query_single("[data-theme-toggle][aria-checked='true']")
         .await?;
     driver
-        .execute(
-            zipeek_e2e::js_scripts::platform::SHELL_LANDING_PAGE_LOADS_01,
-            vec![],
-        )
+        .execute(platform::SHELL_LANDING_PAGE_LOADS_01, vec![])
         .await?;
     toggle.click().await?;
     driver
@@ -371,7 +363,7 @@ pub async fn responsive_shell_preserves_navigation_theme_and_keyboard_access(
         );
         let sidebar = driver
             .execute(
-                zipeek_e2e::js_scripts::platform::SHELL_RESPONSIVE_SHELL_PRESERVES_NAVIGATION_THEME_AND_KEYBOARD_ACCESS_03,
+                platform::SHELL_RESPONSIVE_SHELL_PRESERVES_NAVIGATION_THEME_AND_KEYBOARD_ACCESS_03,
                 vec![],
             )
             .await?
@@ -581,9 +573,14 @@ pub async fn first_visit_dictionary_failure_blocks_onboarding(
         "zipeek.excluded_words",
         "zipeek.courses.progress.v1",
     ] {
-        zipeek_e2e::page_objects::browser::remove_local_storage(driver, key).await?;
+        browser::remove_local_storage(driver, key).await?;
     }
-    let blocked = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_01, vec![]).await?;
+    let blocked = driver
+        .execute(
+            platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_01,
+            vec![],
+        )
+        .await?;
     let devtools = zipeek_e2e::ChromeDevTools::new(driver);
     devtools.network_enabled().await?;
     devtools.blocked_urls(blocked.json()).await?;
@@ -608,7 +605,12 @@ pub async fn first_visit_dictionary_failure_blocks_onboarding(
             .await?
             .is_none()
     );
-    let clear = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_02, vec![]).await?;
+    let clear = driver
+        .execute(
+            platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_02,
+            vec![],
+        )
+        .await?;
     devtools.blocked_urls(clear.json()).await?;
     driver
         .query_single("[data-database-retry]")

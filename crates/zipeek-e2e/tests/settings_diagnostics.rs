@@ -1,4 +1,7 @@
+use std::time::Duration;
 use thirtyfour::prelude::*;
+use zipeek_e2e::js_scripts::settings as zipeek_e2e_js_scripts_settings;
+use zipeek_e2e::page_objects::settings;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
     page_objects::{WebDriverActions, selectors::settings as selectors},
@@ -8,7 +11,7 @@ async fn font_and_tile_size_persist(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/settings").await?;
     driver.element(selectors::FONT_OPTIONS).await?;
-    zipeek_e2e::page_objects::settings::choose_font(driver, "lxgw-wenkai").await?;
+    settings::choose_font(driver, "lxgw-wenkai").await?;
     zipeek_e2e::e2e_ensure_eq!(
         driver
             .execute(
@@ -19,7 +22,7 @@ async fn font_and_tile_size_persist(ctx: ScenarioContext) -> HarnessResult<()> {
             .convert::<String>()?,
         "lxgw-wenkai"
     );
-    zipeek_e2e::page_objects::settings::choose_character_size(driver, "extra-large").await?;
+    settings::choose_character_size(driver, "extra-large").await?;
     zipeek_e2e::e2e_ensure_eq!(
         driver
             .execute(
@@ -73,7 +76,9 @@ async fn debug_reports_real_database_metadata(ctx: ScenarioContext) -> HarnessRe
     ctx.open_route("/debug").await?;
     driver.click("[data-debug-tab='DuckDB']").await?;
     let diagnostics = driver.element(selectors::DIAGNOSTICS).await?;
-    driver.query_with_text("[data-duckdb-diagnostics] h3", "Dictionary").await?;
+    driver
+        .query_with_text("[data-duckdb-diagnostics] h3", "Dictionary")
+        .await?;
     driver.element("[data-persistence-simulator]").await?;
     driver.element(selectors::STATISTICS).await?;
     driver
@@ -204,8 +209,15 @@ async fn duckdb_stalled_flush_releases_worker_and_lock(ctx: ScenarioContext) -> 
             "Storage compatibility check failed",
         )
         .await?;
-    ctx.driver.click("[data-error-code='DUCKDB_COMPATIBILITY'] summary").await?;
-    ctx.driver.query_with_text("[data-error-code='DUCKDB_COMPATIBILITY'] pre", "Flushing DuckDB files exceeded 10000 ms").await?;
+    ctx.driver
+        .click("[data-error-code='DUCKDB_COMPATIBILITY'] summary")
+        .await?;
+    ctx.driver
+        .query_with_text(
+            "[data-error-code='DUCKDB_COMPATIBILITY'] pre",
+            "Flushing DuckDB files exceeded 10000 ms",
+        )
+        .await?;
     ctx.checkpoint("duckdb-stalled-flush-terminated").await?;
     Ok(())
 }
@@ -216,7 +228,7 @@ async fn runtime_identity_and_drawer(ctx: ScenarioContext) -> HarnessResult<()> 
     let ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
     driver
         .execute(
-            zipeek_e2e::js_scripts::settings::DIAGNOSTICS_RUNTIME_IDENTITY,
+            zipeek_e2e_js_scripts_settings::DIAGNOSTICS_RUNTIME_IDENTITY,
             vec![serde_json::json!(ua), serde_json::json!("Win32")],
         )
         .await?;
@@ -341,8 +353,8 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     let error = driver
         .query_wait_single(
             "[data-simulator-error]",
-            std::time::Duration::from_secs(90),
-            std::time::Duration::from_millis(250),
+            Duration::from_secs(90),
+            Duration::from_millis(250),
         )
         .await?
         .text()
@@ -377,7 +389,7 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     let elapsed = driver.element(elapsed_metric).await?.text().await?;
     zipeek_e2e::e2e_ensure!(elapsed.contains("Elapsed"));
     zipeek_e2e::e2e_ensure!(!elapsed.contains("last update"));
-    tokio::time::sleep(std::time::Duration::from_millis(1200)).await;
+    tokio::time::sleep(Duration::from_millis(1200)).await;
     zipeek_e2e::e2e_ensure_eq!(driver.element(elapsed_metric).await?.text().await?, elapsed);
     zipeek_e2e::e2e_ensure!(
         !driver
@@ -447,8 +459,8 @@ async fn simulator_preflight_preserves_history(ctx: ScenarioContext) -> HarnessR
     let preview_error = driver
         .query_wait_single(
             "[data-simulator-error]",
-            std::time::Duration::from_secs(90),
-            std::time::Duration::from_millis(250),
+            Duration::from_secs(90),
+            Duration::from_millis(250),
         )
         .await?
         .text()
@@ -484,8 +496,8 @@ async fn simulator_small_run_completes_without_audit(ctx: ScenarioContext) -> Ha
     driver
         .query_wait_single(
             "[data-simulator-execution][data-simulator-stage='Complete']",
-            std::time::Duration::from_secs(180),
-            std::time::Duration::from_millis(250),
+            Duration::from_secs(180),
+            Duration::from_millis(250),
         )
         .await?;
     let progress = driver

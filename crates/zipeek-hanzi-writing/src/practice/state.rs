@@ -119,7 +119,6 @@ impl WritingState {
 }
 
 impl WritingState {
-    /// Apply a logical writing transition. The host executes timed visual effects.
     pub fn transition(&self, action: WritingAction) -> Option<Self> {
         if matches!(&self.study, Some(Ok(study)) if study.session.is_complete())
             && (matches!(&action, WritingAction::Undo | WritingAction::ToggleGuide)
@@ -244,7 +243,9 @@ impl WritingState {
                 }
             }
             WritingAction::ToggleGuide => state.guide = !state.guide,
-            WritingAction::ConfigureAssistance(assistance) => state.assistance_threshold = assistance,
+            WritingAction::ConfigureAssistance(assistance) => {
+                state.assistance_threshold = assistance
+            }
             WritingAction::Replay => {
                 let Some(Ok(study)) = &state.study else {
                     return None;

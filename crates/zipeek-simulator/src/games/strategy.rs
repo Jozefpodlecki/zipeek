@@ -1,14 +1,13 @@
-use zipeek_pedagogy::learning::games::{
-    ClassifierMarketResult, ClassifierMarketRound, CloudMatchResult, CloudMatchRound,
-    CrosswordsResult, CrosswordsRound, DialogueQuestResult, DialogueQuestRound, Game,
-    GameResult, GameStyle, GameSummary, IconPairsResult, IconPairsRound,
-    ListeningNavigatorResult, ListeningNavigatorRound, MarketBargainResult, MarketBargainRound,
-    ProvinceQuestResult, ProvinceQuestRound, RadicalForgeResult, RadicalForgeRound,
-    SentenceRelayResult, SentenceRelayRound, TimeWeaverResult, TimeWeaverRound,
-    ToneDetectiveResult, ToneDetectiveRound,
-};
 use super::RandomDraws;
 use super::outcomes::{simulate_outcomes, tuning};
+use zipeek_pedagogy::learning::games::{
+    ClassifierMarketResult, ClassifierMarketRound, CloudMatchResult, CloudMatchRound,
+    CrosswordsResult, CrosswordsRound, DialogueQuestResult, DialogueQuestRound, Game, GameResult,
+    GameStyle, GameSummary, IconPairsResult, IconPairsRound, ListeningNavigatorResult,
+    ListeningNavigatorRound, MarketBargainResult, MarketBargainRound, ProvinceQuestResult,
+    ProvinceQuestRound, RadicalForgeResult, RadicalForgeRound, SentenceRelayResult,
+    SentenceRelayRound, TimeWeaverResult, TimeWeaverRound, ToneDetectiveResult, ToneDetectiveRound,
+};
 
 pub(crate) fn simulate(game: Game, draws: &mut impl RandomDraws, exposure: usize) -> GameResult {
     let style = match game {

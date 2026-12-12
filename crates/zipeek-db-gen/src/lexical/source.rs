@@ -1,4 +1,5 @@
 use super::LexicalImportError;
+use crate::reference_data;
 use crate::sha256_hex;
 use std::{fs, path::Path};
 use zipeek_assets::inputs::VerifiedInputs;
@@ -41,7 +42,7 @@ impl CompiledDictionary {
         if sha256_hex(source.file().bytes()) != self.dictionary.category_catalogue_sha256 {
             return Err(LexicalImportError::Catalogue(name));
         }
-        if self.dictionary.taxonomy_version != crate::reference_data::TAXONOMY_VERSION {
+        if self.dictionary.taxonomy_version != reference_data::TAXONOMY_VERSION {
             return Err(LexicalImportError::Catalogue("taxonomy version"));
         }
         Ok(())

@@ -40,7 +40,9 @@ impl QuizInteraction {
         self.selected
     }
 
-    pub fn pending_choice(&self) -> Option<i32> { self.pending_choice }
+    pub fn pending_choice(&self) -> Option<i32> {
+        self.pending_choice
+    }
 
     pub fn selected_right(&self) -> Option<i32> {
         self.selected_right
@@ -61,7 +63,6 @@ impl QuizInteraction {
     pub fn last_incorrect(&self) -> Option<(i32, i32)> {
         self.last_incorrect
     }
-
 
     pub fn ready(&self, round: &QuizRound, mode: LocalQuizMode) -> bool {
         match mode {
@@ -89,9 +90,9 @@ impl QuizInteraction {
             Ok(PairAttempt::Correct) => QuizInteractionAction::PairCorrect(right_id),
             Ok(PairAttempt::AlreadyMatched) => QuizInteractionAction::PairAlreadyMatched,
             Ok(PairAttempt::Incorrect) => QuizInteractionAction::PairIncorrect(left_id, right_id),
-            Err(error) => QuizInteractionAction::PairError(format!(
-                "Cannot validate this pair: {error:?}"
-            )),
+            Err(error) => {
+                QuizInteractionAction::PairError(format!("Cannot validate this pair: {error:?}"))
+            }
         }
     }
 
@@ -100,13 +101,19 @@ impl QuizInteraction {
         match action {
             QuizInteractionAction::Reset => next = Self::default(),
             QuizInteractionAction::Select(id) => {
-                if next.selected.is_none() { next.selected = Some(id); }
+                if next.selected.is_none() {
+                    next.selected = Some(id);
+                }
             }
             QuizInteractionAction::PreviewChoice(id) => {
-                if next.selected.is_none() { next.pending_choice = Some(id); }
+                if next.selected.is_none() {
+                    next.pending_choice = Some(id);
+                }
             }
             QuizInteractionAction::ConfirmChoice => {
-                if next.selected.is_none() { next.selected = next.pending_choice.take(); }
+                if next.selected.is_none() {
+                    next.selected = next.pending_choice.take();
+                }
             }
             QuizInteractionAction::PickPrompt(id) => {
                 if !next.matched.contains(&id) {

@@ -1,3 +1,5 @@
+use std::error::Error as StdError;
+use std::path;
 use std::{
     env::{self, VarError},
     ffi::OsString,
@@ -67,7 +69,7 @@ fn default_output() -> PathBuf {
 
 async fn run_cli(command: Command) -> ExitCode {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
-    let result: Result<(), Box<dyn std::error::Error>> = async {
+    let result: Result<(), Box<dyn StdError>> = async {
         match command {
             Command::Check { dictionary } => {
                 let prepared = prepare(&manifest)?;
@@ -78,7 +80,7 @@ async fn run_cli(command: Command) -> ExitCode {
                 );
             }
             Command::Generate { dictionary, output } => {
-                let output = std::path::absolute(output)?;
+                let output = path::absolute(output)?;
                 let report = generate(&manifest, &dictionary, &output).await?;
                 println!(
                     "Database written: {}\nEntries: {}\nDictionary SHA-256: {}",

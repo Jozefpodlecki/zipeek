@@ -1,6 +1,9 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::ChromeDevTools;
+use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::round;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 use zipeek_e2e::harness::browser_scripts;
@@ -10,7 +13,7 @@ async fn ready(driver: &WebDriver) -> WebDriverResult<WebElement> {
     match_page::ready(driver).await
 }
 async fn pairs(driver: &WebDriver) -> HarnessResult<Vec<usize>> {
-    Ok(zipeek_e2e::page_objects::round::matching_pairs(driver).await?)
+    Ok(round::matching_pairs(driver).await?)
 }
 async fn match_all(driver: &WebDriver) -> HarnessResult<()> {
     ready(driver).await?;
@@ -78,10 +81,7 @@ async fn presentation(ctx: &ScenarioContext, variant: &str) -> HarnessResult<()>
     );
     for dark in [true, false] {
         driver
-            .execute(
-                zipeek_e2e::js_scripts::practice::MATCHING_PRESENTATION_01,
-                vec![dark.into()],
-            )
+            .execute(practice::MATCHING_PRESENTATION_01, vec![dark.into()])
             .await?;
         for width in [400, 1280, 1920] {
             if width == 1920 && (variant != "hanzi-eng" || !dark) {
@@ -96,10 +96,7 @@ async fn presentation(ctx: &ScenarioContext, variant: &str) -> HarnessResult<()>
                 .scroll_into_view()
                 .await?;
             driver
-                .execute_async(
-                    zipeek_e2e::js_scripts::practice::MATCHING_PRESENTATION_02,
-                    vec![],
-                )
+                .execute_async(practice::MATCHING_PRESENTATION_02, vec![])
                 .await?;
             zipeek_e2e::e2e_ensure!(
                 driver
@@ -112,10 +109,7 @@ async fn presentation(ctx: &ScenarioContext, variant: &str) -> HarnessResult<()>
             );
             if width >= 1280 {
                 let overflow = driver
-                    .execute(
-                        zipeek_e2e::js_scripts::practice::MATCHING_PRESENTATION_04,
-                        vec![],
-                    )
+                    .execute(practice::MATCHING_PRESENTATION_04, vec![])
                     .await?
                     .convert::<i64>()?;
                 if overflow > 0 {
@@ -179,7 +173,7 @@ pub async fn matching_interaction_and_layout(ctx: ScenarioContext) -> HarnessRes
         );
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::MATCHING_MATCHING_INTERACTION_AND_LAYOUT_01,
+                practice::MATCHING_MATCHING_INTERACTION_AND_LAYOUT_01,
                 vec![],
             )
             .await?;
@@ -283,7 +277,7 @@ pub async fn matching_interaction_and_layout(ctx: ScenarioContext) -> HarnessRes
         for dark in [true, false] {
             let current = driver
                 .execute(
-                    zipeek_e2e::js_scripts::practice::MATCHING_MATCHING_INTERACTION_AND_LAYOUT_03,
+                    practice::MATCHING_MATCHING_INTERACTION_AND_LAYOUT_03,
                     vec![],
                 )
                 .await?
@@ -370,7 +364,7 @@ pub async fn matching_interaction_and_layout(ctx: ScenarioContext) -> HarnessRes
     for (width, dark) in [(400, false), (1280, true)] {
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::MATCHING_MATCHING_INTERACTION_AND_LAYOUT_06,
+                practice::MATCHING_MATCHING_INTERACTION_AND_LAYOUT_06,
                 vec![dark.into()],
             )
             .await?;
@@ -394,7 +388,7 @@ pub async fn matching_fixed_summary_and_restart(ctx: ScenarioContext) -> Harness
     for (variant, total) in [("eng-pinyin", 5), ("pinyin-hanzi", 10), ("hanzi-eng", 20)] {
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::MATCHING_MATCHING_FIXED_SUMMARY_AND_RESTART_01,
+                practice::MATCHING_MATCHING_FIXED_SUMMARY_AND_RESTART_01,
                 vec![],
             )
             .await?;
@@ -425,7 +419,12 @@ pub async fn matching_fixed_summary_and_restart(ctx: ScenarioContext) -> Harness
                     .is_empty()
             );
             if round == total - 1 {
-                driver.execute(zipeek_e2e::js_scripts::practice::MATCHING_MATCHING_FIXED_SUMMARY_AND_RESTART_02, vec![]).await?;
+                driver
+                    .execute(
+                        practice::MATCHING_MATCHING_FIXED_SUMMARY_AND_RESTART_02,
+                        vec![],
+                    )
+                    .await?;
             }
             match_page::continue_round(driver).await?;
         }
@@ -460,7 +459,7 @@ pub async fn matching_fixed_summary_and_restart(ctx: ScenarioContext) -> Harness
         );
         driver
             .execute(
-                zipeek_e2e::js_scripts::practice::MATCHING_MATCHING_FIXED_SUMMARY_AND_RESTART_03,
+                practice::MATCHING_MATCHING_FIXED_SUMMARY_AND_RESTART_03,
                 vec![],
             )
             .await?;
@@ -490,7 +489,7 @@ pub async fn matching_fixed_summary_and_restart(ctx: ScenarioContext) -> Harness
                 .await?
                 .convert::<bool>()?
         );
-        zipeek_e2e::page_objects::browser::navigate_hash(driver, "/practice").await?;
+        browser::navigate_hash(driver, "/practice").await?;
         driver
             .query_single(
                 "[data-practice-progress] [data-practice-step='path'][aria-current='step']",
@@ -523,7 +522,7 @@ pub async fn matching_recovery_seed_and_same_url(ctx: ScenarioContext) -> Harnes
             .await?
             .convert::<bool>()?
     );
-    let seed = zipeek_e2e::page_objects::round::first_word_id(driver).await?;
+    let seed = round::first_word_id(driver).await?;
     next(driver, "0").await?;
     zipeek_e2e::e2e_ensure_eq!(
         driver
@@ -534,7 +533,7 @@ pub async fn matching_recovery_seed_and_same_url(ctx: ScenarioContext) -> Harnes
             .as_deref(),
         Some("4")
     );
-    zipeek_e2e::page_objects::browser::navigate_hash(
+    browser::navigate_hash(
         driver,
         &format!("/practice/pinyin-hanzi?seed={seed}&offset=40"),
     )
@@ -551,11 +550,7 @@ pub async fn matching_recovery_seed_and_same_url(ctx: ScenarioContext) -> Harnes
             vec![],
         )
         .await?;
-    zipeek_e2e::page_objects::browser::navigate_hash(
-        driver,
-        "/practice/hanzi-eng?offset=0&mode=fixed&rounds=5",
-    )
-    .await?;
+    browser::navigate_hash(driver, "/practice/hanzi-eng?offset=0&mode=fixed&rounds=5").await?;
     for round in 0..5 {
         ready(driver).await?;
         zipeek_e2e::e2e_ensure_eq!(
@@ -588,7 +583,7 @@ pub async fn matching_recovery_seed_and_same_url(ctx: ScenarioContext) -> Harnes
         .await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::MATCHING_MATCHING_RECOVERY_SEED_AND_SAME_URL_02,
+            practice::MATCHING_MATCHING_RECOVERY_SEED_AND_SAME_URL_02,
             vec![],
         )
         .await?;

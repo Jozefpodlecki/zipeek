@@ -1,31 +1,26 @@
 use std::fs::write;
 use zipeek_e2e::ChromeDevTools;
+use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn shell_and_card_styling(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     let media = driver
-        .execute(
-            zipeek_e2e::js_scripts::platform::STYLING_SHELL_AND_CARD_STYLING_01,
-            vec![],
-        )
+        .execute(platform::STYLING_SHELL_AND_CARD_STYLING_01, vec![])
         .await?;
     ctx.checkpoint("styling-initial-state").await?;
     ChromeDevTools::new(&driver).media(media.json()).await?;
     for (saved, theme) in [(true, "dark"), (false, "light")] {
-        zipeek_e2e::page_objects::browser::set_preference(driver, "dark", serde_json::json!(saved))
-            .await?;
+        browser::set_preference(driver, "dark", serde_json::json!(saved)).await?;
         driver.refresh().await?;
         driver.query_single("[data-database-state='ready']").await?;
         for width in [400, 640, 768, 1024, 1280, 1920] {
             ctx.viewport().responsive(width, 1000, width < 768).await?;
             driver.action_chain().move_to(0, 0).perform().await?;
             driver
-                .execute_async(
-                    zipeek_e2e::js_scripts::platform::STYLING_SHELL_AND_CARD_STYLING_02,
-                    vec![],
-                )
+                .execute_async(platform::STYLING_SHELL_AND_CARD_STYLING_02, vec![])
                 .await?;
             let failures = driver
                 .execute(
@@ -54,10 +49,7 @@ pub async fn shell_and_card_styling(ctx: ScenarioContext) -> HarnessResult<()> {
     }
     ctx.viewport().responsive(400, 800, true).await?;
     driver
-        .execute(
-            zipeek_e2e::js_scripts::platform::STYLING_SHELL_AND_CARD_STYLING_03,
-            vec![],
-        )
+        .execute(platform::STYLING_SHELL_AND_CARD_STYLING_03, vec![])
         .await?;
     driver
         .screenshot(&ctx.artifacts.join("light-400-footer.png"))
@@ -80,10 +72,7 @@ pub async fn shell_and_card_styling(ctx: ScenarioContext) -> HarnessResult<()> {
         .perform()
         .await?;
     let motion = driver
-        .execute(
-            zipeek_e2e::js_scripts::platform::STYLING_SHELL_AND_CARD_STYLING_05,
-            vec![],
-        )
+        .execute(platform::STYLING_SHELL_AND_CARD_STYLING_05, vec![])
         .await?
         .convert::<(bool, String, String, String)>()?;
     zipeek_e2e::e2e_ensure!(

@@ -1,4 +1,6 @@
+use super::MatchingColumnOrder;
 use crate::character_hunt::Difficulty;
+use crate::definition::DEFINITIONS;
 use crate::definition::PRACTICE_PLAYLIST_ORDER;
 use zipeek_core::HskSystem;
 
@@ -223,7 +225,6 @@ fn fixed_session_requires_a_positive_count() {
 
 #[test]
 fn matching_defaults_to_hanzi_meaning_and_preserves_column_order() {
-    use super::MatchingColumnOrder;
     let mut draft = PracticeDraft::default();
     assert_eq!(
         draft.matching_formats,
@@ -458,7 +459,6 @@ fn translation_only_uses_shared_session_length() {
 
 #[test]
 fn endless_is_supported_for_every_registered_exercise_and_any_mixed_selection() {
-    use crate::definition::DEFINITIONS;
     let mut draft = PracticeDraft::default();
     draft.length = SessionLength::Endless;
     draft.exercise_ids.clear();
@@ -466,7 +466,11 @@ fn endless_is_supported_for_every_registered_exercise_and_any_mixed_selection() 
         draft.exercise_ids.clear();
         draft.exercise_ids.insert(exercise.id().to_owned());
         assert!(draft.supports_endless_session(), "{}", exercise.id());
-        assert!(draft.supports_local_vocabulary_session(), "{}", exercise.id());
+        assert!(
+            draft.supports_local_vocabulary_session(),
+            "{}",
+            exercise.id()
+        );
         assert!(draft.validate().is_ok(), "{}", exercise.id());
     }
     draft.exercise_ids = DEFINITIONS

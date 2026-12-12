@@ -1,10 +1,10 @@
-use serde::Deserialize;
-use zipeek_pedagogy::learning::LearningItem;
-use crate::learning::material_progress::{self, MaterialProgressRefresh};
-use crate::wasm::{DbError, duckdb_api::DbConnection, error::js_error};
 use super::super::PersonalHistoryError;
 use super::PersonalLearningHistory;
-use super::connection::{initialize, checkpoint, parameters, decode_rows};
+use super::connection::{checkpoint, decode_rows, initialize, parameters};
+use crate::learning::material_progress::{self, MaterialProgressRefresh};
+use crate::wasm::{DbError, duckdb_api::DbConnection, error::js_error};
+use serde::Deserialize;
+use zipeek_pedagogy::learning::LearningItem;
 
 impl PersonalLearningHistory {
     pub async fn refresh_material_progress(

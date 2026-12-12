@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::{
     fs::{self, File, Metadata, OpenOptions},
     io::{BufRead, BufReader, BufWriter, Read, Write},
@@ -30,7 +31,7 @@ struct SourceStamp {
 impl SourceStamp {
     fn read(path: &Path) -> Result<Self, SourceError> {
         let path = fs::canonicalize(path).map_err(|error| {
-            if error.kind() == std::io::ErrorKind::NotFound {
+            if error.kind() == ErrorKind::NotFound {
                 SourceError::MissingSource
             } else {
                 error.into()
@@ -87,7 +88,9 @@ pub struct IndexManifest {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum IndexStatus {
     Unavailable,
-    Failed { error: String },
+    Failed {
+        error: String,
+    },
     Unindexed {
         source_bytes: u64,
     },
@@ -127,7 +130,7 @@ impl KaikkiIndex {
         let stamp = SourceStamp::read(source)?;
         let directory = stamp.directory(root)?;
         let manifest_file = File::open(directory.join("manifest.json")).map_err(|error| {
-            if error.kind() == std::io::ErrorKind::NotFound {
+            if error.kind() == ErrorKind::NotFound {
                 SourceError::MissingIndex
             } else {
                 error.into()

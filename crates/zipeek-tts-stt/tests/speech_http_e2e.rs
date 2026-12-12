@@ -2,7 +2,7 @@ mod common;
 
 use common::{Server, voiced_wav};
 use zipeek_tts_stt_client::acoustic_protocol::{
-    AcousticMeasurements, ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH,
+    ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH, AcousticMeasurements,
 };
 
 #[test]
@@ -24,18 +24,27 @@ fn real_server_health_capabilities_and_api_contracts() {
 
     assert!(text.contains("acoustic_analysis=true\n"));
     let analysis = server.request(
-        "POST", ANALYSIS_PATH, &[("Content-Type", "audio/wav")], &voiced_wav(),
+        "POST",
+        ANALYSIS_PATH,
+        &[("Content-Type", "audio/wav")],
+        &voiced_wav(),
     );
     assert_eq!(analysis.status, 200);
     assert_eq!(analysis.header("content-type"), Some(ANALYSIS_CONTENT_TYPE));
     let measurement = AcousticMeasurements::decode(&analysis.body).unwrap();
     assert_eq!(measurement.duration_ms, 500);
     assert!(measurement.pitch.iter().any(|frame| {
-        frame.frequency_hz.is_some_and(|hz| (hz - 440.0).abs() < 10.0)
+        frame
+            .frequency_hz
+            .is_some_and(|hz| (hz - 440.0).abs() < 10.0)
     }));
     let rejected = server.request(
-        "POST", ANALYSIS_PATH,
-        &[("Content-Type", "audio/wav"), ("Origin", "https://example.org")],
+        "POST",
+        ANALYSIS_PATH,
+        &[
+            ("Content-Type", "audio/wav"),
+            ("Origin", "https://example.org"),
+        ],
         &voiced_wav(),
     );
     assert_eq!(rejected.status, 400);

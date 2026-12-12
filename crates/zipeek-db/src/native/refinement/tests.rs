@@ -1,4 +1,5 @@
 use super::*;
+use crate::dictionary;
 use crate::native::GeneratorDatabase;
 use crate::refinement::JobOutcome;
 use crate::refinement::{Attribution, HistoryRequest, HistoryView, LexicalChangeSet, RawKey};
@@ -6,7 +7,7 @@ use crate::refinement::{Attribution, HistoryRequest, HistoryView, LexicalChangeS
 fn fixture() -> GeneratorDatabase {
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
-    for statement in crate::dictionary::SCHEMA_SQL
+    for statement in dictionary::SCHEMA_SQL
         .split(';')
         .map(str::trim)
         .filter(|statement| !statement.is_empty())

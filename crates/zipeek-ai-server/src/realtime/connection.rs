@@ -3,7 +3,7 @@ use fmt::Display;
 use fmt::Formatter;
 use fmt::Result as FmtResult;
 use postcard::Error as PostcardError;
-use std::error::Error as ErrorError;
+use std::error::Error as StdError;
 use std::{fmt, time::Duration};
 use zipeek_ai_protocol::realtime::RealtimeProtocolError;
 
@@ -40,7 +40,7 @@ fn parse_binary(data: &[u8]) -> Result<ClientFrame, ConnectionError> {
     ClientFrame::parse(data).map_err(ConnectionError::InvalidFrame)
 }
 
-impl ErrorError for ConnectionError {}
+impl StdError for ConnectionError {}
 
 pub(super) struct RealtimeConnection(WebSocket);
 

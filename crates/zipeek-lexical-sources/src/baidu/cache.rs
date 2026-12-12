@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
@@ -57,7 +58,7 @@ pub async fn load_cached(path: PathBuf, query: String) -> Result<Option<Evidence
 pub fn read_cache(path: &Path, query: &str, now: u64) -> Result<Option<Evidence>, SourceError> {
     let file = match File::open(path) {
         Ok(file) => file,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
     };
     let mut bytes = Vec::new();

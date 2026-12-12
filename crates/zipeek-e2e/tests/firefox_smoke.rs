@@ -1,13 +1,12 @@
+use zipeek_e2e::harness::FixtureClient;
+use zipeek_e2e::js_scripts::harness;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::{BrowserKind, Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 async fn browser_identity(ctx: ScenarioContext) -> HarnessResult<()> {
     let user_agent = ctx
         .driver
-        .execute(
-            zipeek_e2e::js_scripts::harness::E2E_BROWSER_USER_AGENT,
-            vec![],
-        )
+        .execute(harness::E2E_BROWSER_USER_AGENT, vec![])
         .await?
         .convert::<String>()?;
     let expected = match ctx.browser {
@@ -72,10 +71,7 @@ async fn firefox_responsive(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?;
     let viewport = ctx
         .driver
-        .execute(
-            zipeek_e2e::js_scripts::harness::E2E_BROWSER_VIEWPORT_WIDTH,
-            vec![],
-        )
+        .execute(harness::E2E_BROWSER_VIEWPORT_WIDTH, vec![])
         .await?
         .convert::<u64>()?;
     zipeek_e2e::e2e_ensure!(
@@ -94,7 +90,7 @@ async fn firefox_responsive(ctx: ScenarioContext) -> HarnessResult<()> {
 
 async fn browser_fixture_transport(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.configure_ai_fixture("malformed-generation").await?;
-    let fixture = zipeek_e2e::harness::FixtureClient::from_ai_url(&ctx.ai_url)?;
+    let fixture = FixtureClient::from_ai_url(&ctx.ai_url)?;
     let state = fixture.requests().await?;
     zipeek_e2e::e2e_ensure_eq!(
         state["scenario"].as_str(),

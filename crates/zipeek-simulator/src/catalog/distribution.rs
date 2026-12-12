@@ -1,5 +1,5 @@
-use crate::error::ScenarioConfigError;
 use super::{ActivityPolicy, EXERCISES, Exercise, GAMES, Game};
+use crate::error::ScenarioConfigError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActivityDistribution {

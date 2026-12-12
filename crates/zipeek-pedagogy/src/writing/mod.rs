@@ -1,5 +1,3 @@
-//! Learner-selectable policy for basic handwriting forms. This is deliberately
-//! an explicit list, not a stroke-count heuristic.
 use serde::{Deserialize, Serialize};
 
 pub mod assessment;
@@ -77,7 +75,6 @@ mod tests {
     }
 }
 
-/// The prefix is supplied by the challenge, never credited as learner ink.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WritingMode {

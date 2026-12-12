@@ -47,7 +47,7 @@ impl WritingSession {
             last_rejection: None,
         })
     }
-    /// Initialise an immutable challenge prefix before learner interaction.
+
     pub fn with_prefilled(mut self, count: usize) -> Self {
         self.prefilled = count.min(self.total().saturating_sub(1));
         self.scores = vec![None; self.prefilled];

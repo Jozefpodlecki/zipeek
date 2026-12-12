@@ -1,11 +1,8 @@
-//! Handwriting observations are not recognition or whole-character mastery credit.
 use crate::learning::{
     LearningItem,
     assessment::{AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseVerdict},
 };
 
-/// Cumulative learner activity, plus the immutable challenge prefix. All counts are
-/// provided by the completed handwriting session, never by animation callbacks.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WritingObservation {
     pub prefilled: usize,
@@ -57,8 +54,6 @@ fn bounded(count: usize) -> u16 {
     count.min(u16::MAX as usize) as u16
 }
 
-/// Aggregate a completed ordered word exercise. The host remains responsible
-/// for accepting each character result at most once and advancing the session.
 pub fn summarize(evidence: &[AssessmentEvidence]) -> Option<ExerciseAssessment> {
     if evidence.is_empty()
         || evidence.len() > 160

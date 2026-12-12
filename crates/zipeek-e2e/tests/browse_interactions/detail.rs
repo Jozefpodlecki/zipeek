@@ -1,4 +1,5 @@
 use zipeek_e2e::harness::FixtureClient;
+use zipeek_e2e::page_objects::browse;
 use zipeek_e2e::{
     AppRoute, ChromeDevTools, HarnessResult, ScenarioContext,
     page_objects::{WebDriverActions, WebElementQueryActions},
@@ -7,14 +8,14 @@ use zipeek_e2e::{
 pub async fn previews_and_sentence_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/browse?query=%E5%94%B1K").await?;
-    let card = zipeek_e2e::page_objects::browse::word_card(driver, "唱K").await?;
-    zipeek_e2e::page_objects::browse::open_meanings(driver, &card).await?;
+    let card = browse::word_card(driver, "唱K").await?;
+    browse::open_meanings(driver, &card).await?;
     driver
         .query_single("[data-component=browse-detail] a[href='#/browse']")
         .await?
         .click()
         .await?;
-    zipeek_e2e::page_objects::browse::assert_word_visible(driver, "唱K").await?;
+    browse::assert_word_visible(driver, "唱K").await?;
     let query = driver
         .query_single("[data-browse-query]")
         .await?

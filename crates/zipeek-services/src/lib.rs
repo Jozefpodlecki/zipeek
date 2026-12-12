@@ -1,9 +1,13 @@
-use std::{fmt, rc::Rc};
-#[cfg(feature = "image-generation")]
-use std::cell::RefCell;
 #[cfg(feature = "image-generation")]
 use image_generation::VocabularyImageCache;
+#[cfg(feature = "image-generation")]
+use std::cell::RefCell;
+use std::{fmt, rc::Rc};
 use web_sys::Window;
+#[cfg(feature = "image-generation")]
+use zipeek_application::operations::RequestScope;
+#[cfg(target_arch = "wasm32")]
+use zipeek_db::wasm::DbError;
 
 pub mod ai;
 pub mod database;
@@ -30,7 +34,7 @@ pub enum ServiceError {
     PersonalDatabaseUnavailable(#[from] database::PersonalDatabaseUnavailable),
     #[cfg(target_arch = "wasm32")]
     #[error(transparent)]
-    BrowserDatabase(#[from] zipeek_db::wasm::DbError),
+    BrowserDatabase(#[from] DbError),
     #[error("Desktop service returned an invalid {0} response")]
     InvalidResponse(&'static str),
     #[error("Image server returned an invalid persistent identifier")]
@@ -48,7 +52,7 @@ pub struct AppServices {
     runtime: RuntimeKind,
     native: Option<Rc<tauri::TauriClient>>,
     #[cfg(feature = "image-generation")]
-    contextual_image_scope: zipeek_application::operations::RequestScope,
+    contextual_image_scope: RequestScope,
     #[cfg(feature = "image-generation")]
     vocabulary_images: Rc<RefCell<VocabularyImageCache>>,
     #[cfg(target_arch = "wasm32")]
@@ -198,20 +202,20 @@ mod tests {
 pub mod dictionary;
 #[cfg(feature = "documents")]
 pub mod documents;
-#[cfg(feature = "monitoring")]
-pub mod monitoring;
 #[cfg(all(feature = "hanzi", target_arch = "wasm32"))]
 pub mod hanzi;
-#[cfg(all(feature = "materials", target_arch = "wasm32"))]
-pub mod materials;
-#[cfg(all(feature = "practice", target_arch = "wasm32"))]
-pub mod practice;
-#[cfg(all(feature = "simulation", target_arch = "wasm32"))]
-pub mod simulation;
-#[cfg(feature = "recorded-audio")]
-pub mod recorded_audio;
 #[cfg(feature = "image-generation")]
 pub mod image_generation;
+#[cfg(all(feature = "materials", target_arch = "wasm32"))]
+pub mod materials;
+#[cfg(feature = "monitoring")]
+pub mod monitoring;
+#[cfg(all(feature = "practice", target_arch = "wasm32"))]
+pub mod practice;
+#[cfg(feature = "recorded-audio")]
+pub mod recorded_audio;
+#[cfg(all(feature = "simulation", target_arch = "wasm32"))]
+pub mod simulation;
 
 #[cfg(all(feature = "learning", target_arch = "wasm32"))]
 pub mod learning;

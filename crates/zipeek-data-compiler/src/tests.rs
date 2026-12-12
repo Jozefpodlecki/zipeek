@@ -1,3 +1,4 @@
+use std::env;
 use std::{
     fmt::Write,
     fs,
@@ -87,8 +88,7 @@ impl TestDirectory {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path =
-            std::env::temp_dir().join(format!("zipeek-compiler-{}-{unique}", std::process::id()));
+        let path = env::temp_dir().join(format!("zipeek-compiler-{}-{unique}", std::process::id()));
         fs::create_dir(&path).unwrap();
         Self(path)
     }

@@ -1,3 +1,4 @@
+use crate::inputs;
 use crate::inputs::InputError;
 use io::Error as IoError;
 use serde_json::Error as SerdeJsonError;
@@ -41,7 +42,7 @@ pub enum StrokeSourceError {
 }
 
 pub fn prepare_source(manifest: &Path) -> Result<usize, StrokeSourceError> {
-    let file = crate::inputs::verify_source_index(manifest, "hanzi-writer")?
+    let file = inputs::verify_source_index(manifest, "hanzi-writer")?
         .ok_or(StrokeSourceError::MissingSource)?;
     StrokeSource::open(file.path(), file.bytes())?.acquire()
 }

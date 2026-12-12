@@ -1,3 +1,4 @@
+use crate::cli;
 use crate::error::Result;
 use std::ops::Range;
 use std::{fs, path::Path};
@@ -68,7 +69,7 @@ fn embedded_image_range(html: &str) -> Result<Range<usize>> {
 }
 
 pub fn prepare(root: &Path) -> Result<()> {
-    let web = root.join(crate::cli::WEB_ROOT);
+    let web = root.join(cli::WEB_ROOT);
     let backgrounds = validated_backgrounds(&web)?;
     let lavender = &backgrounds[0].1;
     let html_path = web.join("index.html");
@@ -86,7 +87,7 @@ pub fn prepare(root: &Path) -> Result<()> {
 }
 
 pub fn verify(root: &Path) -> Result<()> {
-    let web = root.join(crate::cli::WEB_ROOT);
+    let web = root.join(cli::WEB_ROOT);
     let backgrounds = validated_backgrounds(&web)?;
     let html = fs::read_to_string(web.join("index.html"))?;
     let range = embedded_image_range(&html)?;
@@ -99,6 +100,8 @@ pub fn verify(root: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use crate::cli;
+
     use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::*;
@@ -133,7 +136,7 @@ mod tests {
     fn preparation_is_idempotent_and_rejects_corrupt_files() -> Result<()> {
         let unique = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
         let root = temp_dir().join(format!("zipeek-backgrounds-{}-{unique}", id()));
-        let web = root.join(crate::cli::WEB_ROOT);
+        let web = root.join(cli::WEB_ROOT);
         let images = web.join("static/backgrounds");
         fs::create_dir_all(&images)?;
         let result = (|| -> Result<()> {

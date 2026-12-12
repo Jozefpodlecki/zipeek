@@ -154,7 +154,7 @@ impl StrokeSource {
 #[cfg(test)]
 mod tests {
     use std::env;
-    use std::error::Error as ErrorError;
+    use std::error::Error as StdError;
 
     use std::{
         io::Write,
@@ -167,14 +167,14 @@ mod tests {
     static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
     #[test]
-    fn records_acquire_cold_cache_and_reuse_it_without_origin() -> Result<(), Box<dyn ErrorError>> {
+    fn records_acquire_cold_cache_and_reuse_it_without_origin() -> Result<(), Box<dyn StdError>> {
         let root = env::temp_dir().join(format!(
             "zipeek-stroke-source-{}-{}",
             std::process::id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&root)?;
-        let result = (|| -> Result<(), Box<dyn ErrorError>> {
+        let result = (|| -> Result<(), Box<dyn StdError>> {
             let origin = root.join("origin.git");
             assert!(
                 Command::new("git")

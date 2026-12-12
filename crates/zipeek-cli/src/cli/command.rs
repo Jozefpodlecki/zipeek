@@ -1,3 +1,4 @@
+use super::build;
 use super::{build::BuildCommand, context::Workspace};
 use crate::{archive, database, desktop, error::CliError, evidence, geo, native, resources, web};
 use crate::{
@@ -146,7 +147,7 @@ pub async fn run(args: Cli) -> Result<(), CliError> {
     let root = workspace.root();
     match args.command {
         Command::Audio { command } => resources::audio::run(root, command),
-        Command::Build { command } => super::build::run(root, command),
+        Command::Build { command } => build::run(root, command),
         Command::Pack { archive } => archive::command::pack(&workspace, archive).await,
         Command::Unpack { archive } => archive::command::unpack(&workspace, archive).await,
         Command::Hanzi { command } => resources::hanzi::run(root, command),

@@ -1,3 +1,4 @@
+use crate::cli;
 use crate::{error::Result, integrity::hash_file};
 use serde_json::Value;
 use std::{
@@ -110,7 +111,7 @@ pub struct NativeDictionaryArtifact {
 }
 
 pub fn installed_native_dictionary(root: &Path) -> Result<NativeDictionaryArtifact> {
-    let bundle = root.join(crate::cli::STATIC_ROOT);
+    let bundle = root.join(cli::STATIC_ROOT);
     if fs::symlink_metadata(&bundle)?.file_type().is_symlink() || !bundle.is_dir() {
         return Err("Invalid installed dictionary directory".into());
     }

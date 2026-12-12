@@ -1,5 +1,7 @@
 use serde_json::{Value, json};
+use std::fs;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::type_exercise as typing;
 use zipeek_e2e::{ChromeDevTools, Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 const INSTALL_TRACE: &str = include_str!("../fixtures/browser_probes/practice/exchange_trace.js");
@@ -12,7 +14,7 @@ async fn collect(ctx: &ScenarioContext, label: &str, previous: &str) -> HarnessR
         .execute_async(AWAIT_TRACE, vec![json!(previous)])
         .await?
         .convert::<Value>()?;
-    std::fs::write(
+    fs::write(
         ctx.artifacts.join(format!("{label}.json")),
         serde_json::to_vec_pretty(&trace).map_err(|error| error.to_string())?,
     )?;
@@ -102,7 +104,6 @@ fn assert_entry(trace: &Value) -> HarnessResult<()> {
 }
 
 async fn vocabulary_journey(ctx: ScenarioContext) -> HarnessResult<()> {
-    use zipeek_e2e::page_objects::type_exercise as typing;
     let driver = &ctx.driver;
     ChromeDevTools::new(driver)
         .viewport(1440, 1000, false)

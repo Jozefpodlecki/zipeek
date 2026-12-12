@@ -1,4 +1,5 @@
 use thirtyfour::prelude::*;
+use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::{
     HarnessResult, ScenarioCase, ScenarioContext, SuiteKind,
     page_objects::{
@@ -15,7 +16,7 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
     let driver = &context.driver;
     context.viewport().responsive(1640, 900, false).await?;
     let fixture = vocabulary::create_word_set(&context, "Familiar nouns", &FAMILIAR_NOUNS).await?;
-    zipeek_e2e::page_objects::browser::set_preference(
+    browser::set_preference(
         driver,
         "ambient_practice_vocabulary",
         serde_json::json!(true),

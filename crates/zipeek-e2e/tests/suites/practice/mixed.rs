@@ -1,5 +1,9 @@
 use thirtyfour::prelude::*;
+use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::mcq;
+use zipeek_e2e::page_objects::round as zipeek_e2e_page_objects_round;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 async fn ready(driver: &WebDriver) -> WebDriverResult<WebElement> {
@@ -30,18 +34,15 @@ async fn round(driver: &WebDriver, make_wrong: bool) -> HarnessResult<()> {
             0,
             "A new mixed MCQ round must not inherit an earlier answer"
         );
-        let correct = zipeek_e2e::page_objects::round::mcq_correct_index(driver).await?;
+        let correct = zipeek_e2e_page_objects_round::mcq_correct_index(driver).await?;
         let chosen = if make_wrong {
             (correct + 1) % 3
         } else {
             correct
         };
-        zipeek_e2e::page_objects::mcq::option(driver, chosen)
-            .await?
-            .click()
-            .await?;
+        mcq::option(driver, chosen).await?.click().await?;
     } else {
-        let pairs = zipeek_e2e::page_objects::round::matching_pairs(driver).await?;
+        let pairs = zipeek_e2e_page_objects_round::matching_pairs(driver).await?;
         if make_wrong {
             driver
                 .find_css("[data-match-side='left'][data-match-index='0']")
@@ -157,10 +158,7 @@ pub async fn mixed_setup_progress_summary(ctx: ScenarioContext) -> HarnessResult
         .click()
         .await?;
     driver
-        .execute(
-            zipeek_e2e::js_scripts::practice::MIXED_MIXED_SETUP_PROGRESS_SUMMARY_01,
-            vec![],
-        )
+        .execute(practice::MIXED_MIXED_SETUP_PROGRESS_SUMMARY_01, vec![])
         .await?;
     driver
         .find_css("[data-practice-start]")
@@ -206,10 +204,7 @@ pub async fn mixed_setup_progress_summary(ctx: ScenarioContext) -> HarnessResult
         );
         if index == 4 {
             driver
-                .execute(
-                    zipeek_e2e::js_scripts::practice::MIXED_MIXED_SETUP_PROGRESS_SUMMARY_02,
-                    vec![],
-                )
+                .execute(practice::MIXED_MIXED_SETUP_PROGRESS_SUMMARY_02, vec![])
                 .await?;
         }
         offset += if current == "hanzi-eng" { 4 } else { 1 };
@@ -306,7 +301,7 @@ pub async fn mixed_urls_replay_and_seed(ctx: ScenarioContext) -> HarnessResult<(
         .await?
         .attr("data-practice-round")
         .await?;
-    let seed = zipeek_e2e::page_objects::round::first_word_id(driver).await?;
+    let seed = zipeek_e2e_page_objects_round::first_word_id(driver).await?;
     driver.refresh().await?;
     ready(driver).await?;
     zipeek_e2e::e2e_ensure_eq!(
@@ -317,7 +312,7 @@ pub async fn mixed_urls_replay_and_seed(ctx: ScenarioContext) -> HarnessResult<(
             .await?,
         before
     );
-    zipeek_e2e::page_objects::browser::navigate_hash(
+    browser::navigate_hash(
         driver,
         &format!("/practice/eng-pinyin?types=eng-pinyin,hanzi-to-meaning&seed={seed}&offset=40"),
     )

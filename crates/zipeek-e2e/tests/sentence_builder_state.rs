@@ -64,15 +64,20 @@ async fn drag(driver: &WebDriver, source: &str, target: &str) -> HarnessResult<(
     let destination = driver.query_first(target).await?;
     let rect = destination.rect().await?;
     let (x, y) = if target.ends_with("selection]") {
-        ((rect.width / 2.0 - 12.0) as i64, (rect.height / 2.0 - 12.0) as i64)
+        (
+            (rect.width / 2.0 - 12.0) as i64,
+            (rect.height / 2.0 - 12.0) as i64,
+        )
     } else {
         (-(rect.width / 4.0) as i64, 0)
     };
-    driver.action_chain()
+    driver
+        .action_chain()
         .click_and_hold_element(&source)
         .move_to_element_with_offset(&destination, x, y)
         .release()
-        .perform().await?;
+        .perform()
+        .await?;
     Ok(())
 }
 

@@ -1,3 +1,4 @@
+use std::str;
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
@@ -117,7 +118,7 @@ fn parse_record(mut line: &'static str) -> Result<Vec<Cow<'static, str>>, &'stat
 }
 
 fn parse_catalogue(bytes: &'static [u8]) -> Result<Catalogue, CatalogueError> {
-    let text = std::str::from_utf8(bytes).map_err(|_| CatalogueError::Header)?;
+    let text = str::from_utf8(bytes).map_err(|_| CatalogueError::Header)?;
     let mut lines = text.lines();
     if lines.next() != Some(HEADER) {
         return Err(CatalogueError::Header);

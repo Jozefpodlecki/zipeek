@@ -1,3 +1,5 @@
+use crate::lexical::IngestionSummary;
+use std::iter;
 use std::{collections::BTreeSet, fs, path::Path};
 use zipeek_assets::policy::REPRODUCIBILITY;
 use zipeek_assets::policy::WASM_PACKAGE;
@@ -37,7 +39,7 @@ impl FileChecksum {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ArtifactReport {
-    pub ingestion: crate::lexical::IngestionSummary,
+    pub ingestion: IngestionSummary,
     pub stroke_reference_count: usize,
     pub decomposition_record_count: usize,
     pub decomposition_component_count: usize,
@@ -156,7 +158,7 @@ impl ArtifactReport {
                 .sources()
                 .iter()
                 .map(|source| FileChecksum::new(source.name().to_owned(), source.file().bytes()))
-                .chain(std::iter::once(FileChecksum {
+                .chain(iter::once(FileChecksum {
                     path: "compiled-dictionary".into(),
                     size_bytes: imported.dictionary_size_bytes,
                     sha256: imported.dictionary_sha256.clone(),

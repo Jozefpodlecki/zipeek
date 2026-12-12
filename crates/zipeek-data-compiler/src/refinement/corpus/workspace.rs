@@ -1,4 +1,6 @@
+use crate::refinement::proposal;
 use std::io::ErrorKind;
+use std::mem;
 use std::{
     collections::BTreeMap,
     fs::{self, File, OpenOptions},
@@ -258,22 +260,23 @@ fn replace_reset_contents(
 }
 
 fn fresh_seed(mut dictionary: Dictionary) -> Result<Dictionary> {
-    for entry in std::mem::take(&mut dictionary.entries) {
+    for entry in mem::take(&mut dictionary.entries) {
         dictionary.retired_entry_ids.push(entry.id);
         dictionary
             .retired_sense_ids
             .extend(entry.senses.into_iter().map(|sense| sense.id));
     }
     dictionary.retired_sentence_ids.extend(
-        std::mem::take(&mut dictionary.example_sentences)
+        mem::take(&mut dictionary.example_sentences)
             .into_iter()
             .map(|sentence| sentence.id),
     );
     dictionary.entry_example_sentences.clear();
     dictionary.omissions.clear();
-    let difficulty = dictionary.difficulty.as_mut().ok_or_else(|| {
-        crate::refinement::proposal::invalid("canonical difficulty methodology is required")
-    })?;
+    let difficulty = dictionary
+        .difficulty
+        .as_mut()
+        .ok_or_else(|| proposal::invalid("canonical difficulty methodology is required"))?;
     difficulty.assessments.clear();
     dictionary.canonicalize();
     validate_dictionary(&dictionary)?;
@@ -530,6 +533,8 @@ impl Workspace {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+
     use super::{
         Manifest, VERSION, Workspace, fresh_seed, lock_root, replace_reset_contents,
         reset_inventory,
@@ -547,7 +552,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!(
+        let path = env::temp_dir().join(format!(
             "zipeek-reset-{name}-{}-{timestamp}",
             std::process::id()
         ));

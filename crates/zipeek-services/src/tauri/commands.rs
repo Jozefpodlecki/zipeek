@@ -1,6 +1,15 @@
+use crate::file_export::ExportRequest;
+use crate::file_export::QueryFileRequest;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
+use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::learning::analysis::AnalysisCheckpoint;
+use zipeek_db::learning::material_progress::MaterialProgressRefresh;
+use zipeek_db::learning::queries::LearningQuery;
+use zipeek_db::sentence_bank::SentenceBankMutation;
+use zipeek_db::sentence_bank::SentenceBankQuery;
+use zipeek_db::word_sets::ReplaceWordSets;
 
 #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
@@ -202,7 +211,7 @@ command!(
 );
 #[derive(Serialize)]
 pub struct SaveAnalysisCheckpointsArguments {
-    pub checkpoints: Vec<zipeek_db::learning::analysis::AnalysisCheckpoint>,
+    pub checkpoints: Vec<AnalysisCheckpoint>,
 }
 command!(
     SaveAnalysisCheckpoints,
@@ -212,7 +221,7 @@ command!(
 );
 #[derive(Serialize)]
 pub struct RefreshMaterialProgressArguments {
-    pub refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+    pub refresh: MaterialProgressRefresh,
 }
 command!(
     RefreshMaterialProgress,
@@ -225,7 +234,7 @@ command!(HistoryErase, "history_erase", (), ());
 command!(LearningProgressErase, "learning_progress_erase", (), ());
 #[derive(Serialize)]
 pub struct ReplaceWordSetsArguments {
-    pub change: zipeek_db::word_sets::ReplaceWordSets,
+    pub change: ReplaceWordSets,
 }
 command!(
     ReadWordSets,
@@ -241,11 +250,11 @@ command!(
 );
 #[derive(Serialize)]
 pub struct SentenceBankQueryArguments {
-    pub query: zipeek_db::sentence_bank::SentenceBankQuery,
+    pub query: SentenceBankQuery,
 }
 #[derive(Serialize)]
 pub struct SentenceBankMutationArguments {
-    pub change: zipeek_db::sentence_bank::SentenceBankMutation,
+    pub change: SentenceBankMutation,
 }
 command!(
     SentenceBankQueryCommand,
@@ -278,7 +287,12 @@ command!(
     DatabaseStorageInfo
 );
 command!(PersonalStorageReveal, "personal_storage_reveal", (), ());
-command!(DictionaryStorageInformation, "dictionary_storage_info", (), DatabaseStorageInfo);
+command!(
+    DictionaryStorageInformation,
+    "dictionary_storage_info",
+    (),
+    DatabaseStorageInfo
+);
 command!(DictionaryStorageReveal, "dictionary_storage_reveal", (), ());
 command!(ShutdownStatus, "shutdown_status", (), ShutdownPhase);
 command!(ShutdownForceExit, "shutdown_force_exit", (), ());
@@ -309,7 +323,10 @@ mod tests {
         assert_eq!(ResetPersonalData::NAME, "personal_data_reset");
         assert_eq!(PersonalStorageInformation::NAME, "personal_storage_info");
         assert_eq!(PersonalStorageReveal::NAME, "personal_storage_reveal");
-        assert_eq!(DictionaryStorageInformation::NAME, "dictionary_storage_info");
+        assert_eq!(
+            DictionaryStorageInformation::NAME,
+            "dictionary_storage_info"
+        );
         assert_eq!(DictionaryStorageReveal::NAME, "dictionary_storage_reveal");
         assert_eq!(StartService::NAME, "start_service");
         assert_eq!(StopService::NAME, "stop_service");
@@ -356,12 +373,12 @@ mod tests {
 
 #[derive(serde::Serialize)]
 pub struct LearningQueryArguments {
-    pub query: zipeek_db::learning::queries::LearningQuery,
+    pub query: LearningQuery,
 }
 
 #[derive(Serialize)]
 pub struct ExportFileArgs {
-    pub request: crate::file_export::ExportRequest,
+    pub request: ExportRequest,
 }
 
 #[derive(Serialize)]
@@ -379,7 +396,7 @@ command!(RevealExport, "reveal_export", RevealExportArgs, ());
 
 #[derive(Serialize)]
 pub struct ExportDictionaryQueryArgs {
-    pub request: crate::file_export::QueryFileRequest,
+    pub request: QueryFileRequest,
 }
 command!(
     ExportDictionaryQuery,
@@ -390,7 +407,7 @@ command!(
 
 #[derive(Serialize)]
 pub struct MaterialAcquisitionsArguments {
-    pub operation: zipeek_db::acquisition::AcquisitionOperation,
+    pub operation: AcquisitionOperation,
 }
 command!(
     MaterialAcquisitionsCommand,

@@ -1,8 +1,10 @@
-use zipeek_tts_stt_client::cache_protocol::{CacheAction, CACHE_PATH, CACHE_CONTENT_TYPE, MAX_CACHE_REQUEST_BYTES, MAX_CACHE_STATUS_BYTES};
-use zipeek_tts_stt_client::acoustic_protocol::{ANALYSIS_PATH, ANALYSIS_CONTENT_TYPE};
 use crate::audio_codec::wav_to_mp3;
 use crate::audio_codec::wav_to_ogg_opus;
 use crate::live_stt::upgrade;
+use zipeek_tts_stt_client::acoustic_protocol::{ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH};
+use zipeek_tts_stt_client::cache_protocol::{
+    CACHE_CONTENT_TYPE, CACHE_PATH, CacheAction, MAX_CACHE_REQUEST_BYTES, MAX_CACHE_STATUS_BYTES,
+};
 
 use std::env::var;
 use std::str::from_utf8;
@@ -177,7 +179,10 @@ async fn browser_bridge(request: Request<Body>, next: Next) -> Response {
     }
     let origin = trusted_browser_origin(request.headers()).ok().flatten();
     if request.method() == Method::OPTIONS {
-        if !matches!(request.uri().path(), "/v1/tts" | "/v1/stt" | ANALYSIS_PATH | CACHE_PATH) {
+        if !matches!(
+            request.uri().path(),
+            "/v1/tts" | "/v1/stt" | ANALYSIS_PATH | CACHE_PATH
+        ) {
             return StatusCode::METHOD_NOT_ALLOWED.into_response();
         }
         if origin.is_none()
@@ -421,13 +426,24 @@ async fn transcribe(
     }
 }
 
-async fn maintain_tts_cache(State(speech): State<Arc<Speech>>, headers: HeaderMap, body: Bytes) -> Response {
-    if let Err(error) = validate_request(&headers) { return error_response(error); }
-    // Non-simple content type requires a trusted browser preflight. Native loopback
-    // requests use the same fixed action contract; no path is accepted.
-    if headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) != Some(CACHE_CONTENT_TYPE)
-        || body.len() > MAX_CACHE_REQUEST_BYTES {
-        return error_response(SpeechError::Invalid("invalid TTS cache maintenance request"));
+async fn maintain_tts_cache(
+    State(speech): State<Arc<Speech>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if let Err(error) = validate_request(&headers) {
+        return error_response(error);
+    }
+
+    if headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        != Some(CACHE_CONTENT_TYPE)
+        || body.len() > MAX_CACHE_REQUEST_BYTES
+    {
+        return error_response(SpeechError::Invalid(
+            "invalid TTS cache maintenance request",
+        ));
     }
     let Some(action) = CacheAction::parse(&body) else {
         return error_response(SpeechError::Invalid("unsupported TTS cache action"));
@@ -435,9 +451,16 @@ async fn maintain_tts_cache(State(speech): State<Arc<Speech>>, headers: HeaderMa
     match speech.maintain_tts_cache(action).await {
         Ok(status) => match postcard::to_allocvec(&status) {
             Ok(bytes) if bytes.len() <= MAX_CACHE_STATUS_BYTES => (
-                [(header::CONTENT_TYPE, CACHE_CONTENT_TYPE), (header::CACHE_CONTROL, "no-store")], bytes
-            ).into_response(),
-            _ => error_response(SpeechError::Inference("TTS cache status encoding failed".into())),
+                [
+                    (header::CONTENT_TYPE, CACHE_CONTENT_TYPE),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
+                bytes,
+            )
+                .into_response(),
+            _ => error_response(SpeechError::Inference(
+                "TTS cache status encoding failed".into(),
+            )),
         },
         Err(error) => error_response(error),
     }
@@ -447,15 +470,29 @@ async fn analyze(State(speech): State<Arc<Speech>>, headers: HeaderMap, body: By
     if let Err(error) = validate_request(&headers) {
         return error_response(error);
     }
-    if headers.get(header::CONTENT_TYPE).and_then(|value| value.to_str().ok()) != Some("audio/wav")
-        || body.len() > 960_044 {
-        return error_response(SpeechError::Invalid("expected mono 16 kHz PCM16 WAV, at most 30 seconds"));
+    if headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        != Some("audio/wav")
+        || body.len() > 960_044
+    {
+        return error_response(SpeechError::Invalid(
+            "expected mono 16 kHz PCM16 WAV, at most 30 seconds",
+        ));
     }
     match speech.analyze_audio(body.to_vec()).await {
         Ok(measurements) => match postcard::to_allocvec(&measurements) {
-            Ok(bytes) => ([(header::CONTENT_TYPE, ANALYSIS_CONTENT_TYPE),
-                (header::CACHE_CONTROL, "no-store")], bytes).into_response(),
-            Err(error) => error_response(SpeechError::Codec(format!("acoustic serialization failed: {error}"))),
+            Ok(bytes) => (
+                [
+                    (header::CONTENT_TYPE, ANALYSIS_CONTENT_TYPE),
+                    (header::CACHE_CONTROL, "no-store"),
+                ],
+                bytes,
+            )
+                .into_response(),
+            Err(error) => error_response(SpeechError::Codec(format!(
+                "acoustic serialization failed: {error}"
+            ))),
         },
         Err(error) => error_response(error),
     }
@@ -463,6 +500,10 @@ async fn analyze(State(speech): State<Arc<Speech>>, headers: HeaderMap, body: By
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
+    use zipeek_tts_stt_client::cache_protocol::CacheStatus;
+
     use super::*;
 
     #[test]
@@ -512,7 +553,6 @@ mod tests {
 
     #[tokio::test]
     async fn local_speech_routes_reject_malformed_requests_before_invoking_engines() {
-        use std::path::PathBuf;
         let speech = Arc::new(Speech::with_paths(
             PathBuf::from("missing-espeak"),
             PathBuf::from("missing-data"),
@@ -568,30 +608,61 @@ mod tests {
 
     #[tokio::test]
     async fn cache_maintenance_rejects_untrusted_and_untyped_requests() {
-        use std::path::PathBuf;
-        let speech = Arc::new(Speech::with_paths(PathBuf::from("missing-espeak"),
-            PathBuf::from("missing-data"), PathBuf::from("missing-model")));
+        let speech = Arc::new(Speech::with_paths(
+            PathBuf::from("missing-espeak"),
+            PathBuf::from("missing-data"),
+            PathBuf::from("missing-model"),
+        ));
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, "127.0.0.1:8799".parse().unwrap());
         headers.insert(header::CONTENT_TYPE, "text/plain".parse().unwrap());
-        assert_eq!(maintain_tts_cache(State(speech.clone()), headers.clone(), Bytes::from_static(b"clear-all")).await.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            maintain_tts_cache(
+                State(speech.clone()),
+                headers.clone(),
+                Bytes::from_static(b"clear-all")
+            )
+            .await
+            .status(),
+            StatusCode::BAD_REQUEST
+        );
         headers.insert(header::CONTENT_TYPE, CACHE_CONTENT_TYPE.parse().unwrap());
         headers.insert(header::ORIGIN, "https://example.org".parse().unwrap());
-        assert_eq!(maintain_tts_cache(State(speech.clone()), headers.clone(), Bytes::from_static(b"clear-all")).await.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            maintain_tts_cache(
+                State(speech.clone()),
+                headers.clone(),
+                Bytes::from_static(b"clear-all")
+            )
+            .await
+            .status(),
+            StatusCode::BAD_REQUEST
+        );
         headers.remove(header::ORIGIN);
-        assert_eq!(maintain_tts_cache(State(speech.clone()), headers.clone(), Bytes::from_static(b"../../audio")).await.status(), StatusCode::BAD_REQUEST);
-        let response = maintain_tts_cache(State(speech), headers, Bytes::from_static(b"clear-all")).await;
+        assert_eq!(
+            maintain_tts_cache(
+                State(speech.clone()),
+                headers.clone(),
+                Bytes::from_static(b"../../audio")
+            )
+            .await
+            .status(),
+            StatusCode::BAD_REQUEST
+        );
+        let response =
+            maintain_tts_cache(State(speech), headers, Bytes::from_static(b"clear-all")).await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
-        let bytes = axum::body::to_bytes(response.into_body(), MAX_CACHE_STATUS_BYTES).await.unwrap();
-        let status = zipeek_tts_stt_client::cache_protocol::CacheStatus::decode(&bytes).unwrap();
+        let bytes = axum::body::to_bytes(response.into_body(), MAX_CACHE_STATUS_BYTES)
+            .await
+            .unwrap();
+        let status = CacheStatus::decode(&bytes).unwrap();
         assert_eq!(status.memory_entries, 0);
         assert!(status.disk.is_none());
     }
 
     #[tokio::test]
     async fn status_endpoints_reject_nonlocal_hosts_and_browser_origins() {
-        use std::path::PathBuf;
         let speech = Arc::new(Speech::with_paths(
             PathBuf::from("missing-espeak"),
             PathBuf::from("missing-data"),

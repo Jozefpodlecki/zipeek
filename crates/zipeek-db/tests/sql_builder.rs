@@ -1,4 +1,6 @@
 use serde_json::json;
+use zipeek_db::dictionary::LexicalEntries;
+use zipeek_db::learning::queries::{AuditEntity, LearningQuery, PAGE_SIZE};
 use zipeek_db::{SelectQuery, SqlFragment};
 
 #[test]
@@ -71,8 +73,6 @@ fn empty_membership_is_false() {
 
 #[test]
 fn typed_columns_bind_values_and_keep_empty_exclusion_neutral() {
-    use zipeek_db::dictionary::LexicalEntries;
-
     let mut query = SelectQuery::from_table(LexicalEntries::TABLE);
     query.filter(LexicalEntries::HSK3_LEVEL.between(json!(2), json!(4)));
     query.filter(LexicalEntries::ID.not_in_values([json!(7), json!(9)]));
@@ -96,8 +96,6 @@ fn typed_columns_bind_values_and_keep_empty_exclusion_neutral() {
 
 #[test]
 fn verification_queries_use_bounded_parent_groups_and_keyset_pages() {
-    use zipeek_db::learning::queries::{AuditEntity, LearningQuery, PAGE_SIZE};
-
     for (entity, limit) in [
         (AuditEntity::Events, 4),
         (AuditEntity::Attempts, PAGE_SIZE),

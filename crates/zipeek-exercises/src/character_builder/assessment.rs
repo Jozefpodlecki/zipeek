@@ -1,5 +1,7 @@
 use zipeek_pedagogy::learning::LearningItem;
-use zipeek_pedagogy::learning::assessment::{AssessmentCapability, AssessmentEvidence, ExerciseVerdict};
+use zipeek_pedagogy::learning::assessment::{
+    AssessmentCapability, AssessmentEvidence, ExerciseVerdict,
+};
 
 use super::state::{BuilderPhase, BuilderState};
 use crate::vocabulary_round::VocabularyRoundResult;

@@ -1,3 +1,4 @@
+use crate::editorial;
 use std::{fs, io::Write, path::Path};
 
 use serde::Serialize;
@@ -75,7 +76,7 @@ pub(super) fn accept_prepared(
     fs::create_dir(output).map_err(|error| io_error(output, error))?;
     let result = write_candidate(directory, output, index, prepared).and_then(|()| {
         index.ensure_current(directory, source_root)?;
-        let written = crate::editorial::load(output, None)?;
+        let written = editorial::load(output, None)?;
         if written != prepared.dictionary {
             return Err(invalid(
                 "detached candidate does not round-trip to the prepared dictionary",
@@ -152,7 +153,7 @@ fn write_candidate(
         let take = if i + 1 == batches.len() {
             let count = read_records::<LexicalEntry>(batch)?.len();
             remaining.len().min(
-                crate::editorial::BATCH_SIZE
+                editorial::BATCH_SIZE
                     .checked_sub(count)
                     .ok_or_else(|| invalid("batch exceeds capacity"))?,
             )
@@ -162,7 +163,7 @@ fn write_candidate(
         append_records(&output.join(name), Some(batch), &remaining[..take])?;
         remaining = &remaining[take..];
     }
-    for (i, entries) in remaining.chunks(crate::editorial::BATCH_SIZE).enumerate() {
+    for (i, entries) in remaining.chunks(editorial::BATCH_SIZE).enumerate() {
         write_records(
             &output.join(format!("{:03}.jsonl", batches.len() + i + 1)),
             entries,

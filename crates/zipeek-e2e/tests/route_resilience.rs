@@ -1,5 +1,6 @@
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::WebElementQueryActions;
+use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::{AppRoute, Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 async fn direct_deep_links_survive_reload(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -93,7 +94,7 @@ async fn unknown_route_provides_recovery(ctx: ScenarioContext) -> HarnessResult<
     driver
         .query_single("[data-component='main-content']")
         .await?;
-    zipeek_e2e::page_objects::browser::wait_for_hash_route(driver, "/").await?;
+    browser::wait_for_hash_route(driver, "/").await?;
     zipeek_e2e::e2e_ensure!(
         driver
             .find_all_css("[data-route-placeholder]")
@@ -116,7 +117,7 @@ async fn explicit_not_found_route_offers_recovery(ctx: ScenarioContext) -> Harne
     );
     let link = placeholder.find_css("a").await?;
     link.click().await?;
-    zipeek_e2e::page_objects::browser::wait_for_hash_route(driver, "/").await?;
+    browser::wait_for_hash_route(driver, "/").await?;
     Ok(())
 }
 

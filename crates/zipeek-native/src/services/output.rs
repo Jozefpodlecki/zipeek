@@ -47,7 +47,9 @@ impl OutputTail {
                     capture.0.ready.notify_all();
                 }
             })?;
-        command.stdout(Stdio::from(writer)).stderr(Stdio::from(stderr));
+        command
+            .stdout(Stdio::from(writer))
+            .stderr(Stdio::from(stderr));
         Ok(tail)
     }
 
@@ -64,7 +66,11 @@ impl OutputTail {
 
     pub(super) fn describe_exit(&self, message: String) -> String {
         if let Ok(state) = self.0.state.lock() {
-            drop(self.0.ready.wait_timeout_while(state, Duration::from_millis(100), |state| !state.finished));
+            drop(
+                self.0
+                    .ready
+                    .wait_timeout_while(state, Duration::from_millis(100), |state| !state.finished),
+            );
         }
         self.describe(message)
     }
@@ -77,7 +83,10 @@ impl OutputTail {
             return message;
         }
         let bytes: Vec<_> = state.bytes.iter().copied().collect();
-        format!("{message}\n\nRecent service output (up to 16 KiB):\n{}", String::from_utf8_lossy(&bytes))
+        format!(
+            "{message}\n\nRecent service output (up to 16 KiB):\n{}",
+            String::from_utf8_lossy(&bytes)
+        )
     }
 }
 
@@ -92,6 +101,16 @@ mod tests {
         tail.append(b"last error");
         let state = tail.0.state.lock().unwrap();
         assert_eq!(state.bytes.len(), LIMIT);
-        assert_eq!(state.bytes.iter().rev().take(10).copied().collect::<Vec<_>>().as_slice(), b"rorre tsal");
+        assert_eq!(
+            state
+                .bytes
+                .iter()
+                .rev()
+                .take(10)
+                .copied()
+                .collect::<Vec<_>>()
+                .as_slice(),
+            b"rorre tsal"
+        );
     }
 }

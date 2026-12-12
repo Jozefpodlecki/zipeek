@@ -7,6 +7,7 @@ use std::{
     process::{Command, Stdio, id},
     sync::atomic::{AtomicU64, Ordering},
 };
+use zipeek_assets::decompositions::DecompositionSourceIndex;
 
 use sha2::{Digest, Sha256};
 
@@ -174,12 +175,7 @@ impl Fixture {
         let corpus = "好:a(女,子)\n林:ra(木)\n超:sbl(走,召)\n召:d(刀,口)\n".as_bytes();
         let license = b"Apache License Version 2.0 (synthetic fixture)";
         let readme = b"Gavin Grover Apache Licence (synthetic fixture)";
-        let index = zipeek_assets::decompositions::DecompositionSourceIndex::new(
-            "a".repeat(40),
-            corpus,
-            license,
-            readme,
-        )?;
+        let index = DecompositionSourceIndex::new("a".repeat(40), corpus, license, readme)?;
         fs::create_dir_all(root.join("cjk-decomposition"))?;
         fs::write(root.join("cjk-decomposition/cjk-decomp.txt"), corpus)?;
         fs::write(

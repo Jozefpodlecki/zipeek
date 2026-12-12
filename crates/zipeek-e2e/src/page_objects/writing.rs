@@ -3,6 +3,7 @@ use crate::e2e_ensure_eq;
 use crate::page_objects::WebDriverActions;
 use std::time::Duration;
 use thirtyfour::prelude::*;
+use tokio::time::Instant;
 
 pub const PAGE: &str = "[data-component='write-hanzi-page']";
 pub const SOURCES: &str = "[aria-label='Vocabulary source'] button";
@@ -74,12 +75,12 @@ pub async fn assessment_phase(driver: &WebDriver) -> HarnessResult<String> {
 }
 
 pub async fn wait_for_replay_to_finish(driver: &WebDriver) -> HarnessResult<()> {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(40);
+    let deadline = Instant::now() + Duration::from_secs(40);
     loop {
         if !driver.is_present("[data-hanzi-replay]").await? {
             return Ok(());
         }
-        if tokio::time::Instant::now() >= deadline {
+        if Instant::now() >= deadline {
             return Err("Hanzi replay did not finish within 40 seconds".into());
         }
         tokio::time::sleep(Duration::from_millis(100)).await;

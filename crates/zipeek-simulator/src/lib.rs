@@ -6,17 +6,20 @@ mod events;
 pub mod games;
 mod learner;
 mod random;
-mod scheduling;
-mod scenario;
 mod reporting;
+mod scenario;
+mod scheduling;
 
 #[cfg(feature = "resolved-catalogue")]
 mod resolved_catalogue;
-#[cfg(feature = "resolved-catalogue")]
-pub use resolved_catalogue::{CatalogueError, CatalogueRadical, CatalogueVocabulary, IconPairIdentity, SimulatorCatalogue, SimulatorCatalogueBuilder};
 pub use reporting::{
     ActivityOutcome, KnowledgePreview, KnowledgePreviewRow, RecognitionProgress,
     RecognitionProjection, ScenarioReport, project_recognition,
+};
+#[cfg(feature = "resolved-catalogue")]
+pub use resolved_catalogue::{
+    CatalogueError, CatalogueRadical, CatalogueVocabulary, IconPairIdentity, SimulatorCatalogue,
+    SimulatorCatalogueBuilder,
 };
 
 pub use cancellation::CancellationToken;
@@ -31,14 +34,14 @@ pub use events::{
 };
 pub use games::{GameResult, GameStyle};
 pub use random::{RandomDomain, SimulationRng};
+pub use scenario::{
+    AdvanceOptions, AdvanceReport, GenerationObserver, GenerationOperation, LearningSubject,
+    Scenario, ScenarioBuilder, ScenarioConfiguration, SimulatedActivity, SimulatedAttempt,
+    SimulatedSession, generate, generate_scenario, verify,
+};
 pub use scheduling::{
     RecognitionAttemptSimulator, RecognitionOutcome, RecognitionScheduler,
     WeightedRecognitionAttempts,
-};
-pub use scenario::{
-    AdvanceOptions, AdvanceReport, GenerationObserver, GenerationOperation, LearningSubject, Scenario,
-    ScenarioBuilder, ScenarioConfiguration, SimulatedActivity, SimulatedAttempt, SimulatedSession,
-    generate, generate_scenario, verify,
 };
 
 #[cfg(test)]

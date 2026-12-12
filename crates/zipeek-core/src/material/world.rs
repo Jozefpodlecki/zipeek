@@ -1,4 +1,4 @@
-use std::error::Error as ErrorError;
+use std::error::Error as StdError;
 use std::{fmt, str::FromStr};
 
 use serde::{Deserialize, Serialize};
@@ -12,7 +12,7 @@ impl fmt::Display for InvalidWorldId {
     }
 }
 
-impl ErrorError for InvalidWorldId {}
+impl StdError for InvalidWorldId {}
 
 macro_rules! identity {
     ($name:ident) => {

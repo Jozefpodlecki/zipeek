@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use serde::Serialize;
 use zipeek_data_protocol::{Dictionary, LexicalEntryId, SenseId};
@@ -52,7 +53,7 @@ pub fn review(
         let provenance = !owners.is_empty();
         if owners.is_empty() {
             for (simplified, traditional, reading) in
-                std::iter::once((&entry.simplified, &entry.traditional, &entry.pinyin)).chain(
+                iter::once((&entry.simplified, &entry.traditional, &entry.pinyin)).chain(
                     entry
                         .forms
                         .iter()

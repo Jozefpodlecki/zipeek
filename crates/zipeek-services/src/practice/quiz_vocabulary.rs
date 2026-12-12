@@ -29,7 +29,10 @@ impl PracticeRepository {
         seed: u64,
         visual: bool,
     ) -> Result<Vec<QuizWord>, DbError> {
-        let ids = words.iter().map(|word| word.id.as_i32()).collect::<BTreeSet<_>>();
+        let ids = words
+            .iter()
+            .map(|word| word.id.as_i32())
+            .collect::<BTreeSet<_>>();
         let empty = BTreeSet::new();
         let categories = filters.map_or(&empty, |value| &value.categories);
         let parts_of_speech = filters.map_or(&empty, |value| &value.parts_of_speech);
@@ -40,14 +43,18 @@ impl PracticeRepository {
         for row in rows {
             by_word.entry(row.entry_id).or_default().push(row);
         }
-        Ok(words.iter().filter_map(|word| {
-            let mut candidates = by_word.remove(&(word.id.as_i32() as u32))?
-                .into_iter()
-                .map(|row| quiz_word(row, word))
-                .filter(|candidate| !visual || candidate.visual_subject().is_some())
-                .collect::<Vec<_>>();
-            let index = gloss_index(seed, word.id.as_i32(), candidates.len())?;
-            Some(candidates.swap_remove(index))
-        }).collect())
+        Ok(words
+            .iter()
+            .filter_map(|word| {
+                let mut candidates = by_word
+                    .remove(&(word.id.as_i32() as u32))?
+                    .into_iter()
+                    .map(|row| quiz_word(row, word))
+                    .filter(|candidate| !visual || candidate.visual_subject().is_some())
+                    .collect::<Vec<_>>();
+                let index = gloss_index(seed, word.id.as_i32(), candidates.len())?;
+                Some(candidates.swap_remove(index))
+            })
+            .collect())
     }
 }

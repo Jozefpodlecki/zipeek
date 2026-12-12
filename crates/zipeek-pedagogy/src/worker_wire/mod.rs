@@ -1,4 +1,8 @@
 use serde::{Deserialize, Serialize};
+use std::error::Error as StdError;
+use std::fmt::Display;
+use std::fmt::Formatter;
+use std::fmt::Result as FmtResult;
 
 use crate::learning::analysis::{AnalysisFailure, ItemAnalysis, ItemEvidence};
 
@@ -36,16 +40,16 @@ pub enum WorkerFailure {
     Analysis(AnalysisFailure),
 }
 
-impl std::fmt::Display for WorkerFailure {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for WorkerFailure {
+    fn fmt(&self, formatter: &mut Formatter<'_>) -> FmtResult {
         match self {
             Self::InvalidRequest(message) => formatter.write_str(message),
-            Self::Analysis(error) => std::fmt::Display::fmt(error, formatter),
+            Self::Analysis(error) => Display::fmt(error, formatter),
         }
     }
 }
 
-impl std::error::Error for WorkerFailure {}
+impl StdError for WorkerFailure {}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkerResponse {

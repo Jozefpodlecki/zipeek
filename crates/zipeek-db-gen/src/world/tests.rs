@@ -1,10 +1,12 @@
 use super::*;
+use crate::schema;
+use std::str;
 use std::{error::Error, fs, path::Path};
 use zipeek_db::native::{GeneratorDatabase, Parameters};
 
 fn fixture() -> Result<(GeneratorDatabase, Vec<Vec<u8>>), Box<dyn Error>> {
     let database = GeneratorDatabase::open()?;
-    crate::schema::create_schema(database.connection())?;
+    schema::create_schema(database.connection())?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/world");
     for sql in fs::read_to_string(root.join("seed.sql"))?
         .split(';')
@@ -119,7 +121,7 @@ fn csv_row_order_does_not_change_ordered_material_content() -> Result<(), Box<dy
     let (first, files) = fixture()?;
     let (second, mut reversed) = fixture()?;
     for file in &mut reversed {
-        let text = std::str::from_utf8(file)?;
+        let text = str::from_utf8(file)?;
         let mut lines = text.lines();
         let header = lines.next().ok_or("missing header")?;
         let mut records = lines.collect::<Vec<_>>();

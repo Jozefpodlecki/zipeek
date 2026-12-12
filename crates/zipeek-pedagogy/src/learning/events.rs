@@ -1,4 +1,7 @@
+use super::study_sets;
+use super::study_sets::CharacterStudySet;
 use serde::{Deserialize, Serialize};
+use std::slice;
 use thiserror::Error;
 
 use super::assessment::{AssessmentCapability, ExerciseOutcome};
@@ -121,7 +124,7 @@ pub struct LearningAttempt {
 pub enum LearningEventKind {
     Practice { attempts: Vec<LearningAttempt> },
     Game(GameResult),
-    StudySet(super::study_sets::CharacterStudySet),
+    StudySet(CharacterStudySet),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -260,10 +263,8 @@ impl LearningEvent {
                     return Err(RecordingError::InvalidGame);
                 }
             }
-            LearningEventKind::StudySet(set) => {
-                super::study_sets::validate(std::slice::from_ref(set))
-                    .map_err(|_| RecordingError::InvalidStudySet)?
-            }
+            LearningEventKind::StudySet(set) => study_sets::validate(slice::from_ref(set))
+                .map_err(|_| RecordingError::InvalidStudySet)?,
             _ => {}
         }
         Ok(())

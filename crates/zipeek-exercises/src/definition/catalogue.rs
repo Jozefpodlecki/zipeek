@@ -485,4 +485,3 @@ pub const TEST_EXERCISE: ExerciseDefinition = ExerciseDefinition {
     learner_output_contract: "The exercise completes automatically after its configured duration and is not scored.",
     verdict_authority: VerdictAuthority::PracticeOnly,
 };
-

@@ -6,6 +6,7 @@ use super::{
     },
     preload::update_html,
 };
+use crate::cli;
 use crate::error::Result;
 use chrono::Utc;
 use serde_json::Value;
@@ -139,7 +140,7 @@ pub fn install(root: &Path, require_enrichment: bool) -> Result<()> {
 }
 
 pub fn install_candidate(root: &Path, candidate: &Path, require_enrichment: bool) -> Result<()> {
-    let work = root.join(crate::cli::DATABASE_WORKFLOW_ROOT);
+    let work = root.join(cli::DATABASE_WORKFLOW_ROOT);
     let ValidatedBundle {
         report,
         database,
@@ -155,7 +156,7 @@ pub fn install_candidate(root: &Path, candidate: &Path, require_enrichment: bool
         .as_ref()
         .map(|_| format!("{stamped}.gz"))
         .unwrap_or_else(|| stamped.clone());
-    let web = root.join(crate::cli::WEB_ROOT);
+    let web = root.join(cli::WEB_ROOT);
     let html_path = web.join("index.web.html");
     let previous_html = fs::read_to_string(web.join("index.html"))?;
     let next_html = update_html(&previous_html, &selected)?;
@@ -199,7 +200,7 @@ pub fn install_candidate(root: &Path, candidate: &Path, require_enrichment: bool
         format!("{}\n", serde_json::to_string_pretty(&report)?),
     )?;
     validate(root, &stage, require_enrichment)?;
-    let dest = root.join(crate::cli::STATIC_ROOT);
+    let dest = root.join(cli::STATIC_ROOT);
     fs::create_dir_all(backup.parent().ok_or("Invalid backup destination")?)?;
     let mut installed_names = files;
     for name in &mut installed_names {

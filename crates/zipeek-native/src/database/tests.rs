@@ -1,4 +1,9 @@
 mod database_tests {
+    use std::fs;
+
+    use super::super::{connections::open_dictionary_connection, fts};
+    use std::path::PathBuf;
+
     use super::super::*;
     use serde_json::Value;
     use std::env::temp_dir;
@@ -200,7 +205,7 @@ mod database_tests {
             ] {
                 connection.execute(sql, Parameters::None).unwrap();
             }
-            std::fs::write(
+            fs::write(
                 &snapshot,
                 export_learning_snapshot(&connection, &path).unwrap(),
             )
@@ -239,9 +244,8 @@ mod database_tests {
     #[test]
     #[ignore = "requires the pinned signed FTS resource; run cargo make prepare-native-duckdb first"]
     fn packaged_fts_works_after_dictionary_reopen_with_external_access_disabled() {
-        use super::super::{connections::open_dictionary_connection, fts};
-        use std::path::PathBuf;
-        let extension = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../zipeek-app")
+        let extension = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../zipeek-app")
             .join("binaries/extensions/fts.duckdb_extension");
         assert!(
             extension.is_file(),
@@ -256,7 +260,8 @@ mod database_tests {
                 .as_nanos(),
         ));
         {
-            let (dictionary, _) = open_dictionary_connection(&path, true, Some(&extension)).unwrap();
+            let (dictionary, _) =
+                open_dictionary_connection(&path, true, Some(&extension)).unwrap();
             for sql in [
                 "CREATE TABLE word_search_documents (word_id INTEGER PRIMARY KEY, english_text VARCHAR NOT NULL)",
                 "CREATE TABLE lexical_search_updates (word_id INTEGER PRIMARY KEY)",
@@ -268,10 +273,17 @@ mod database_tests {
             }
         }
         {
-            let (dictionary, extension_info) = open_dictionary_connection(&path, false, Some(&extension)).unwrap();
-            assert_eq!(extension_info.path, extension.to_string_lossy().into_owned());
+            let (dictionary, extension_info) =
+                open_dictionary_connection(&path, false, Some(&extension)).unwrap();
+            assert_eq!(
+                extension_info.path,
+                extension.to_string_lossy().into_owned()
+            );
             let statistics = execute_json(&dictionary, "SELECT database_name FROM pragma_database_size() WHERE database_name = current_database()", &[]).unwrap();
-            assert_eq!(statistics, vec![serde_json::json!({"database_name": "dictionary"})]);
+            assert_eq!(
+                statistics,
+                vec![serde_json::json!({"database_name": "dictionary"})]
+            );
             fts::validate(&dictionary).unwrap();
             let rows = execute_json(&dictionary, "SELECT fts_main_word_search_documents.match_bm25(1, 'language') IS NOT NULL AS matched", &[]).unwrap();
             assert_eq!(rows[0]["matched"].as_bool(), Some(true));
@@ -279,9 +291,19 @@ mod database_tests {
             for key in ["external_access", "autoinstall", "autoload"] {
                 assert_eq!(settings[0][key].as_bool(), Some(false));
             }
-            let locked = execute_json(&dictionary, "SELECT current_setting('lock_configuration') AS locked", &[]).unwrap();
+            let locked = execute_json(
+                &dictionary,
+                "SELECT current_setting('lock_configuration') AS locked",
+                &[],
+            )
+            .unwrap();
             assert_eq!(locked[0]["locked"].as_bool(), Some(true));
-            let dirty = execute_json(&dictionary, "SELECT count(*) AS dirty FROM lexical_search_updates", &[]).unwrap();
+            let dirty = execute_json(
+                &dictionary,
+                "SELECT count(*) AS dirty FROM lexical_search_updates",
+                &[],
+            )
+            .unwrap();
             assert_eq!(dirty[0]["dirty"].as_u64(), Some(0));
             assert!(
                 dictionary
@@ -291,7 +313,8 @@ mod database_tests {
         }
         #[cfg(debug_assertions)]
         {
-            let (dictionary, _) = open_dictionary_connection(&path, true, Some(&extension)).unwrap();
+            let (dictionary, _) =
+                open_dictionary_connection(&path, true, Some(&extension)).unwrap();
             dictionary.execute("UPDATE word_search_documents SET english_text = 'mandarin vocabulary' WHERE word_id = 1", Parameters::None).unwrap();
             dictionary
                 .execute(

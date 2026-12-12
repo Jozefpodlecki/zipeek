@@ -1,6 +1,7 @@
-use zipeek_browser::storage::PrivateStorageError;
-use thiserror::Error;
+use super::super::DbError;
 use crate::word_sets::MemberCheckError;
+use thiserror::Error;
+use zipeek_browser::storage::PrivateStorageError;
 use zipeek_pedagogy::learning::RecordingError;
 
 #[derive(Debug, Error)]
@@ -11,13 +12,13 @@ pub enum PersonalHistoryError {
     Validation(String),
     #[error("Simulation batch recovery failed after {original}; recovery: {recovery}")]
     SimulationRecovery {
-        original: Box<super::super::DbError>,
-        recovery: Box<super::super::DbError>,
+        original: Box<DbError>,
+        recovery: Box<DbError>,
     },
     #[error("Learning event recovery failed after {original}; recovery: {recovery}")]
     LearningRecovery {
-        original: Box<super::super::DbError>,
-        recovery: Box<super::super::DbError>,
+        original: Box<DbError>,
+        recovery: Box<DbError>,
     },
     #[error("Recovered simulation batch has partial or conflicting event markers; refusing retry")]
     InconsistentSimulationBatch,

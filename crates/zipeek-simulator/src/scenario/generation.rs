@@ -1,10 +1,10 @@
-use std::future::Future;
 use chrono::{DateTime, Utc};
+use std::future::Future;
 
+use super::{AdvanceOptions, Scenario, ScenarioBuilder, ScenarioConfiguration};
 use crate::cancellation::CancellationToken;
 use crate::error::ScenarioBuildError;
 use crate::reporting::project_recognition;
-use super::{AdvanceOptions, Scenario, ScenarioBuilder, ScenarioConfiguration};
 
 pub fn generate(
     configuration: ScenarioConfiguration,
@@ -35,8 +35,6 @@ pub enum GenerationOperation {
     Finalize,
 }
 
-/// The caller observes progress and may measure each bounded operation without
-/// introducing a platform clock or UI dependency into scenario generation.
 pub trait GenerationObserver {
     fn measure<T>(&self, operation: GenerationOperation, work: impl FnOnce() -> T) -> T;
     fn progressed(&self, percentage: usize, completed: usize, total: usize);

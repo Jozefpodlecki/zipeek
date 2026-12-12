@@ -1,8 +1,10 @@
 use super::pack;
+use crate::archive::test_support;
 use chrono::Utc;
 use std::fs::read_to_string;
 #[cfg(unix)]
 use std::os::unix::fs::symlink;
+use std::str;
 
 use super::{EvidenceScope, PackOptions, clean, collect::eligible};
 use std::env::temp_dir;
@@ -123,12 +125,10 @@ async fn all_suite_archive_keeps_evidence_from_separate_runs_in_distinct_paths()
     )
     .await
     .unwrap();
-    let archive = crate::archive::test_support::read_zip(&output)
-        .await
-        .unwrap();
+    let archive = test_support::read_zip(&output).await.unwrap();
     assert!(archive.contains_key("root-one/sample/scenario.json"));
     assert!(archive.contains_key("root-two/sample/scenario.json"));
-    let manifest = std::str::from_utf8(&archive["manifest.json"]).unwrap();
+    let manifest = str::from_utf8(&archive["manifest.json"]).unwrap();
     let summary: serde_json::Value = serde_json::from_str(&manifest).unwrap();
     assert_eq!(summary["scope"], "all-suites");
     assert_eq!(summary["scenarioCount"], 2);
@@ -174,11 +174,9 @@ async fn default_evidence_archive_has_utc_timestamp_and_contains_recordings() {
             || name == format!("zipeek-e2e-all-{after}.zip"),
         "unexpected evidence archive name: {name}"
     );
-    let archive = crate::archive::test_support::read_zip(&archives[0])
-        .await
-        .unwrap();
+    let archive = test_support::read_zip(&archives[0]).await.unwrap();
     assert!(archive.contains_key("root-one/sample/video/recording.mp4"));
-    let manifest = std::str::from_utf8(&archive["manifest.json"]).unwrap();
+    let manifest = str::from_utf8(&archive["manifest.json"]).unwrap();
     let metadata: serde_json::Value = serde_json::from_str(&manifest).unwrap();
     assert_eq!(metadata["videosIncluded"], true);
     assert_eq!(metadata["recordingCount"], 1);
@@ -210,9 +208,7 @@ async fn all_suite_archive_does_not_package_unrelated_target_directories() {
     )
     .await
     .unwrap();
-    let archive = crate::archive::test_support::read_zip(&output)
-        .await
-        .unwrap();
+    let archive = test_support::read_zip(&output).await.unwrap();
     assert!(archive.contains_key("root-one/scenario/summary.txt"));
     assert!(!archive.contains_key("other-folder/failure.txt"));
     drop(archive);
@@ -245,15 +241,13 @@ async fn pack_skips_dist_and_recordings_by_default_but_preserves_failure_evidenc
     )
     .await
     .unwrap();
-    let archive = crate::archive::test_support::read_zip(&output)
-        .await
-        .unwrap();
+    let archive = test_support::read_zip(&output).await.unwrap();
     assert!(archive.contains_key("root-evidence/broken/failure.txt"));
     assert!(archive.contains_key("root-evidence/trunk.log"));
     assert!(archive.contains_key("root-evidence/broken/scenario.json"));
     assert!(!archive.contains_key("root-evidence/broken/video/recording.mp4"));
     assert!(!archive.contains_key("root-evidence/dist/hanzi.duckdb"));
-    let manifest = std::str::from_utf8(&archive["manifest.json"]).unwrap();
+    let manifest = str::from_utf8(&archive["manifest.json"]).unwrap();
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&manifest).unwrap()["recordingCount"],
         0
@@ -272,9 +266,7 @@ async fn pack_skips_dist_and_recordings_by_default_but_preserves_failure_evidenc
     )
     .await
     .unwrap();
-    let archive = crate::archive::test_support::read_zip(&videos)
-        .await
-        .unwrap();
+    let archive = test_support::read_zip(&videos).await.unwrap();
     assert!(archive.contains_key("root-evidence/broken/video/recording.mp4"));
     assert!(!archive.contains_key("root-evidence/dist/vendor/wasm.wasm"));
     drop(archive);

@@ -227,7 +227,7 @@ impl DialogueResponse {
             .choices
             .iter()
             .map(|text| normalize(text))
-            .collect::<std::collections::BTreeSet<_>>();
+            .collect::<BTreeSet<_>>();
         if !valid_utterance(&self.speaker_text)
             || !(2..=3).contains(&self.choices.len())
             || usize::from(self.correct_index) >= self.choices.len()

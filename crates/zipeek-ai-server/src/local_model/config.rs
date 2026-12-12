@@ -1,7 +1,7 @@
 use std::env::current_exe;
 use std::env::var;
 use std::env::{current_dir, var_os};
-use std::error::Error as ErrorError;
+use std::error::Error as StdError;
 use std::fmt::Display;
 use std::fmt::Formatter;
 use std::fmt::Result as FmtResult;
@@ -125,7 +125,7 @@ impl Display for ModelResolutionError {
         }
     }
 }
-impl ErrorError for ModelResolutionError {}
+impl StdError for ModelResolutionError {}
 impl From<ModelResolutionError> for String {
     fn from(error: ModelResolutionError) -> Self {
         error.to_string()

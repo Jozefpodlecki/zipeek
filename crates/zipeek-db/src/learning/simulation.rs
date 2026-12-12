@@ -1,3 +1,4 @@
+use super::payload;
 use super::{
     projection::{RecognitionRow, affected_items, project_rows},
     queries::QueryPlan,
@@ -7,12 +8,14 @@ use crate::contracts::HistoryRow;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
+use std::mem;
 use zipeek_pedagogy::learning::{LearningEvent, LearningItem, RecordingSource};
 
 pub const IMPORT_BATCH_EVENTS: usize = 128;
 const INSERT_BATCH_ROWS: usize = 64;
 const INSERT_BATCH_PARAMETERS: usize = 512;
-const INSERT_BATCH_BYTES: usize = super::payload::MAX_PARAMETER_JSON_BYTES;
+const INSERT_BATCH_BYTES: usize = payload::MAX_PARAMETER_JSON_BYTES;
 
 pub const RECOGNITION_GROUP_ITEMS: usize = 8;
 const RECOGNITION_GROUP_ROWS: usize = 4096;
@@ -194,7 +197,7 @@ pub fn recognition_group_plan(items: &[(LearningItem, i64)]) -> Result<QueryPlan
         .iter()
         .flat_map(|(item, _)| [json!(item.domain()), json!(item.key())])
         .collect();
-    let selected = std::iter::repeat_n("(?, ?)", items.len())
+    let selected = iter::repeat_n("(?, ?)", items.len())
         .collect::<Vec<_>>()
         .join(", ");
     let limit = RECOGNITION_GROUP_ROWS + 1;
@@ -267,7 +270,7 @@ pub fn save_recognition_group(rows: &[Vec<Value>]) -> Result<QueryPlan, String> 
     let (values, update) = rest
         .split_once("ON CONFLICT")
         .ok_or("Missing recognition upsert")?;
-    let placeholders = std::iter::repeat_n(values.trim(), rows.len())
+    let placeholders = iter::repeat_n(values.trim(), rows.len())
         .collect::<Vec<_>>()
         .join(", ");
     Ok(QueryPlan {
@@ -285,7 +288,7 @@ fn parameter_bytes(value: &Value) -> usize {
 
 fn row_json_bytes(row: &[Value]) -> usize {
     row.iter()
-        .map(|value| super::payload::json_value_bytes(value) + 1)
+        .map(|value| payload::json_value_bytes(value) + 1)
         .sum()
 }
 
@@ -321,7 +324,7 @@ impl TableGroups {
     fn push(&mut self, row: Vec<Value>) {
         let bytes = row_json_bytes(&row);
         if !self.pending.can_add(row.len(), bytes) {
-            self.complete.push(std::mem::take(&mut self.pending));
+            self.complete.push(mem::take(&mut self.pending));
         }
         self.pending.push(row, bytes);
     }
@@ -462,7 +465,7 @@ impl SimulationBatchBuilder {
             };
             let (prefix, values) = sql.split_once("VALUES").ok_or("Missing insert values")?;
             for group in groups.finish() {
-                let placeholders = std::iter::repeat_n(values.trim(), group.rows)
+                let placeholders = iter::repeat_n(values.trim(), group.rows)
                     .collect::<Vec<_>>()
                     .join(", ");
                 inserts.push(BatchInsert {

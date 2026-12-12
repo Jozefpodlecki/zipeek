@@ -1,6 +1,5 @@
 use crate::Stroke;
 
-/// Mutually exclusive visual phases. Only the session owns assessed progress.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum WritingAnimation {
     #[default]

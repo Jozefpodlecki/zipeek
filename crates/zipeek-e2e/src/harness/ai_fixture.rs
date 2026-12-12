@@ -1,5 +1,7 @@
 use super::fixture_client::FixtureScenario;
 use super::image_fixture::ImageFixture;
+use super::narrative_fixture::NarrativeKind;
+use crate::fixture_backend;
 use std::io::Result as IoResult;
 
 use std::io::ErrorKind;
@@ -438,7 +440,7 @@ fn generate(body: &Value) -> Result<Value, String> {
         })
         .ok_or("Empty vocabulary pool")?;
     let chinese = format!("我喜欢{word}。");
-    let english = crate::fixture_backend::translation_fixture_english(&chinese)?;
+    let english = fixture_backend::translation_fixture_english(&chinese)?;
     Ok(json!({"chinese": chinese, "english": english}))
 }
 
@@ -503,7 +505,7 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
                 .map_err(|error| error.to_string());
             }
             let system = message(&body, "system");
-            let narrative = super::narrative_fixture::NarrativeKind::detect(&system);
+            let narrative = NarrativeKind::detect(&system);
             let assessment = system.contains(
                 "Assess the submitted Mandarin sentence for a personal language-learning library",
             );

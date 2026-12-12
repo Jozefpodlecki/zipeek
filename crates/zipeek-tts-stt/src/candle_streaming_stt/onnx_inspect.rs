@@ -1,4 +1,5 @@
 use std::env::temp_dir;
+use std::io::{BufWriter, Write};
 use std::process::id;
 use std::str::from_utf8;
 use std::time::UNIX_EPOCH;
@@ -472,8 +473,6 @@ pub fn export_embedded_initializers(
     model_path: &Path,
     destination: &Path,
 ) -> Result<WeightExportReport, String> {
-    use std::io::{BufWriter, Write};
-
     let metadata = fs::metadata(model_path).map_err(|error| error.to_string())?;
     if metadata.len() == 0 || metadata.len() > MAX_MODEL_BYTES as u64 {
         return Err("ONNX model size outside export bounds".into());

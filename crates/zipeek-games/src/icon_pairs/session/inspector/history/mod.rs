@@ -1,7 +1,7 @@
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, IconButton};
 
 use crate::icon_pairs::round::{HistoryEntry, Outcome};
 use crate::icon_pairs::state::RunHistory;

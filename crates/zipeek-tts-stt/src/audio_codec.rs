@@ -3,7 +3,14 @@ use std::io::Cursor;
 use std::io::ErrorKind;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use flacenc::{bitsink::ByteSink, component::{BitRepr, MetadataBlockData}, config::Encoder, error::Verify, source::MemSource, encode_with_fixed_block_size};
+use flacenc::{
+    bitsink::ByteSink,
+    component::{BitRepr, MetadataBlockData},
+    config::Encoder,
+    encode_with_fixed_block_size,
+    error::Verify,
+    source::MemSource,
+};
 use opus_pure::{
     Application, MAX_PACKET_BYTES, MAX_PACKET_SAMPLES, OggOpusReader, OggOpusWriter, OpusEncoder,
     OpusHead, Trim,
@@ -14,7 +21,10 @@ use symphonia::core::{
 };
 use symphonia::default::{get_codecs, get_probe};
 
-use crate::speech::{MAX_AUDIO_BYTES, MAX_AUDIO_SAMPLES, SpeechError, decode_pcm16_wav, encode_native_tts_waveform, finalize_synthesis_wav};
+use crate::speech::{
+    MAX_AUDIO_BYTES, MAX_AUDIO_SAMPLES, SpeechError, decode_pcm16_wav, encode_native_tts_waveform,
+    finalize_synthesis_wav,
+};
 
 const INPUT_SAMPLE_LIMIT: usize = 96_000 * 30;
 const OPUS_SAMPLE_RATE: u32 = 48_000;
@@ -68,10 +78,17 @@ fn cache_codec_error() -> SpeechError {
 
 pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, SpeechError> {
     let canonical = finalize_synthesis_wav(wav.to_vec())?;
-    if canonical != wav { return Err(cache_codec_error()); }
+    if canonical != wav {
+        return Err(cache_codec_error());
+    }
     let (samples, rate) = decode_tts_wav(wav)?;
-    let pcm: Vec<i32> = samples.iter().map(|sample| (sample * 32768.0) as i32).collect();
-    let config = Encoder::default().into_verified().map_err(|_| cache_codec_error())?;
+    let pcm: Vec<i32> = samples
+        .iter()
+        .map(|sample| (sample * 32768.0) as i32)
+        .collect();
+    let config = Encoder::default()
+        .into_verified()
+        .map_err(|_| cache_codec_error())?;
     let source = MemSource::from_samples(&pcm, 1, 16, rate as usize);
     let mut stream = encode_with_fixed_block_size(&config, source, config.block_size)
         .map_err(|_| cache_codec_error())?;
@@ -80,8 +97,15 @@ pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, S
     comment.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
     comment.extend_from_slice(vendor);
     let sample_rate = rate.to_string();
-    let generated_at = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs().to_string();
-    let extra = [("SAMPLE_RATE", sample_rate.as_str()), ("GENERATED_AT_UNIX", generated_at.as_str())];
+    let generated_at = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+        .to_string();
+    let extra = [
+        ("SAMPLE_RATE", sample_rate.as_str()),
+        ("GENERATED_AT_UNIX", generated_at.as_str()),
+    ];
     comment.extend_from_slice(&((tags.len() + extra.len()) as u32).to_le_bytes());
     for (name, value) in tags.iter().chain(extra.iter()) {
         let field = format!("{name}={value}");
@@ -93,13 +117,19 @@ pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, S
     let mut sink = ByteSink::new();
     stream.write(&mut sink).map_err(|_| cache_codec_error())?;
     let bytes = sink.as_slice().to_vec();
-    if decode_cache_flac(&bytes)? != wav { return Err(cache_codec_error()); }
+    if decode_cache_flac(&bytes)? != wav {
+        return Err(cache_codec_error());
+    }
     Ok(bytes)
 }
 
 pub fn decode_cache_flac(bytes: &[u8]) -> Result<Vec<u8>, SpeechError> {
-    if bytes.len() < 42 || bytes.len() > 16 * 1024 * 1024 || !bytes.starts_with(b"fLaC")
-        || bytes[4] & 0x7f != 0 || bytes[5..8] != [0, 0, 34] {
+    if bytes.len() < 42
+        || bytes.len() > 16 * 1024 * 1024
+        || !bytes.starts_with(b"fLaC")
+        || bytes[4] & 0x7f != 0
+        || bytes[5..8] != [0, 0, 34]
+    {
         return Err(cache_codec_error());
     }
     let packed = u64::from_be_bytes(bytes[18..26].try_into().map_err(|_| cache_codec_error())?);
@@ -107,12 +137,18 @@ pub fn decode_cache_flac(bytes: &[u8]) -> Result<Vec<u8>, SpeechError> {
     let channels = (packed >> 41) & 7;
     let bits = (packed >> 36) & 31;
     let count = packed & ((1u64 << 36) - 1);
-    if channels != 0 || bits != 15 || !(8_000..=96_000).contains(&rate)
-        || count == 0 || count > u64::from(rate) * 30 {
+    if channels != 0
+        || bits != 15
+        || !(8_000..=96_000).contains(&rate)
+        || count == 0
+        || count > u64::from(rate) * 30
+    {
         return Err(cache_codec_error());
     }
     let (samples, decoded_rate) = decode_symphonia(bytes, InputFormat::Flac, count as usize)?;
-    if samples.len() != count as usize || decoded_rate != rate { return Err(cache_codec_error()); }
+    if samples.len() != count as usize || decoded_rate != rate {
+        return Err(cache_codec_error());
+    }
     encode_native_tts_waveform(&samples, rate)
 }
 
@@ -522,13 +558,21 @@ mod tests {
     use super::*;
     #[test]
     fn persistent_flac_preserves_pcm_and_metadata() {
-        let samples: Vec<f32> = (0..5000).map(|i| match i % 4 {
-            0 => -1.0, 1 => 32767.0 / 32768.0, 2 => 0.0, _ => 0.25,
-        }).collect();
+        let samples: Vec<f32> = (0..5000)
+            .map(|i| match i % 4 {
+                0 => -1.0,
+                1 => 32767.0 / 32768.0,
+                2 => 0.0,
+                _ => 0.25,
+            })
+            .collect();
         let wav = encode_native_tts_waveform(&samples, 24_000).unwrap();
         let flac = encode_cache_flac(&wav, &[("TEXT", "隆重")]).unwrap();
         assert!(flac.starts_with(b"fLaC"));
-        assert!(flac.windows("TEXT=隆重".len()).any(|bytes| bytes == "TEXT=隆重".as_bytes()));
+        assert!(
+            flac.windows("TEXT=隆重".len())
+                .any(|bytes| bytes == "TEXT=隆重".as_bytes())
+        );
         assert_eq!(decode_cache_flac(&flac).unwrap(), wav);
         assert!(decode_cache_flac(&flac[..flac.len() / 2]).is_err());
     }

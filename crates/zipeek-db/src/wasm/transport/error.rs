@@ -1,9 +1,7 @@
-use zipeek_browser::js_interop::JsInteropError;
 use thiserror::Error;
+use zipeek_browser::js_interop::JsInteropError;
 
-use super::super::{
-    CryptoError, http::HttpError, manifest::DictionaryManifestError,
-};
+use super::super::{CryptoError, http::HttpError, manifest::DictionaryManifestError};
 
 #[derive(Debug, Error)]
 pub enum AssetIntegrityError {

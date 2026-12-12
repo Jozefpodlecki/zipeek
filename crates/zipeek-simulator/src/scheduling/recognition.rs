@@ -1,5 +1,5 @@
-use std::collections::BTreeMap;
 use super::QUALIFYING_SESSIONS;
+use std::collections::BTreeMap;
 
 use crate::{
     catalog::{ActivityDistribution, Exercise},

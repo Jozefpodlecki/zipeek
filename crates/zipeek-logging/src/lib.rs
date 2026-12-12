@@ -1,3 +1,4 @@
+use std::result;
 use std::{
     env,
     error::Error,
@@ -14,7 +15,7 @@ use tracing_appender::{
 };
 use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
-type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
+type Result<T> = result::Result<T, Box<dyn Error + Send + Sync>>;
 
 pub struct LoggingGuard {
     _file_guard: Option<WorkerGuard>,

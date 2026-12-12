@@ -2,6 +2,8 @@
 #![allow(unused)]
 #![allow(private_interfaces)]
 #![allow(unused_imports)]
+use tokio::sync::oneshot::Sender;
+use tokio::task::JoinHandle;
 
 use std::error::Error as StdError;
 use std::io::Error as IoError;
@@ -136,8 +138,8 @@ pub async fn serve(config: ServerConfig) -> Result<(), Box<dyn StdError>> {
 
 pub struct StaticServer {
     address: SocketAddr,
-    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
-    task: Option<tokio::task::JoinHandle<IoResult<()>>>,
+    shutdown: Option<Sender<()>>,
+    task: Option<JoinHandle<IoResult<()>>>,
 }
 
 impl StaticServer {

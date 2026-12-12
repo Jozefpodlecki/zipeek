@@ -1,9 +1,16 @@
 #[cfg(windows)]
 use super::ownership::RecoveredProcess;
+use std::io::Error as IoError;
+use std::io::ErrorKind;
 use std::io::Result as IoResult;
 use std::sync::MutexGuard;
+use std::thread;
+use std::time::Instant;
 
-use super::{ServiceError, health::health_ready, managed_child::ContainedChild, output::OutputTail, ownership};
+use super::{
+    ServiceError, health::health_ready, managed_child::ContainedChild, output::OutputTail,
+    ownership,
+};
 use serde::Serialize;
 use std::process::ExitStatus;
 use std::{
@@ -169,7 +176,10 @@ impl ManagedProcess {
             || kind.binary().to_owned(),
             |path| path.display().to_string(),
         );
-        format!("{message}\nExecutable: {executable}\nEndpoint: {}", kind.address())
+        format!(
+            "{message}\nExecutable: {executable}\nEndpoint: {}",
+            kind.address()
+        )
     }
 
     fn exit_failure(&self, kind: ServiceKey, exit: ExitStatus) -> ServiceFailure {
@@ -207,18 +217,18 @@ impl ManagedChild {
         }
     }
     pub fn wait(&mut self) -> IoResult<ExitStatus> {
-        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             if let Some(status) = self.try_wait()? {
                 return Ok(status);
             }
-            if std::time::Instant::now() >= deadline {
-                return Err(std::io::Error::new(
-                    std::io::ErrorKind::TimedOut,
+            if Instant::now() >= deadline {
+                return Err(IoError::new(
+                    ErrorKind::TimedOut,
                     "Owned process did not terminate within five seconds",
                 ));
             }
-            std::thread::sleep(Duration::from_millis(25));
+            thread::sleep(Duration::from_millis(25));
         }
     }
 }
@@ -281,7 +291,9 @@ impl NativeServices {
                     .and_then(|process| process.child.try_wait().ok().flatten());
                 if let Some(exit) = exited {
                     if let Some(process) = registry.processes.remove(&kind) {
-                        registry.failures.insert(kind, process.exit_failure(kind, exit));
+                        registry
+                            .failures
+                            .insert(kind, process.exit_failure(kind, exit));
                     }
                     ownership::forget(kind);
                 }
@@ -289,11 +301,18 @@ impl NativeServices {
         }
     }
 
-    pub fn record_start_preflight_failure(&self, service: &str, error: &ServiceError) -> Result<(), ServiceError> {
+    pub fn record_start_preflight_failure(
+        &self,
+        service: &str,
+        error: &ServiceError,
+    ) -> Result<(), ServiceError> {
         let kind = ServiceKey::parse(service)?;
         let mut registry = self.lock()?;
         if !registry.launching.contains(&kind) && !registry.stopping.contains(&kind) {
-            registry.failures.insert(kind, ServiceFailure::new(ServiceFailureKind::Start, error.to_string()));
+            registry.failures.insert(
+                kind,
+                ServiceFailure::new(ServiceFailureKind::Start, error.to_string()),
+            );
         }
         Ok(())
     }
@@ -344,7 +363,10 @@ impl NativeServices {
             let mut registry = self.lock()?;
             registry.launching.remove(&kind);
             if let Err(message) = &result {
-                registry.failures.insert(kind, ServiceFailure::new(ServiceFailureKind::Start, message.to_string()));
+                registry.failures.insert(
+                    kind,
+                    ServiceFailure::new(ServiceFailureKind::Start, message.to_string()),
+                );
             }
         }
         result?;
@@ -377,9 +399,15 @@ impl NativeServices {
             if let Err(message) = &result {
                 let details = registry.processes.get(&kind).map_or_else(
                     || message.to_string(),
-                    |process| process.output.describe(process.diagnostic_context(kind, message.to_string())),
+                    |process| {
+                        process
+                            .output
+                            .describe(process.diagnostic_context(kind, message.to_string()))
+                    },
                 );
-                registry.failures.insert(kind, ServiceFailure::new(ServiceFailureKind::Stop, details));
+                registry
+                    .failures
+                    .insert(kind, ServiceFailure::new(ServiceFailureKind::Stop, details));
             } else {
                 registry.failures.remove(&kind);
             }
@@ -391,7 +419,8 @@ impl NativeServices {
     pub fn status_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
         let healthy = health_ready(kind);
-        let candidate = self.binary_path(kind)
+        let candidate = self
+            .binary_path(kind)
             .ok()
             .and_then(|path| ownership::recover(kind, &path).map(|process| (path, process)));
         let mut registry = self.lock()?;
@@ -413,7 +442,11 @@ impl NativeServices {
             if transitioning {
                 Some(process.child.id())
             } else {
-                match process.child.try_wait().map_err(|error| ServiceError::ProcessFailure(error.to_string()))? {
+                match process
+                    .child
+                    .try_wait()
+                    .map_err(|error| ServiceError::ProcessFailure(error.to_string()))?
+                {
                     None => Some(process.child.id()),
                     Some(code) => {
                         exit = Some(code);
@@ -426,7 +459,9 @@ impl NativeServices {
         };
         if let Some(exit) = exit {
             if let Some(process) = registry.processes.remove(&kind) {
-                registry.failures.insert(kind, process.exit_failure(kind, exit));
+                registry
+                    .failures
+                    .insert(kind, process.exit_failure(kind, exit));
             }
             ownership::forget(kind);
         }
@@ -462,8 +497,15 @@ impl NativeServices {
                 "An external service is healthy; Zipeek does not own it".into()
             }
             ServicePhase::Stopped => "Stopped".into(),
-            ServicePhase::Unreachable => format!("Owned process is not responding at {}", kind.address()),
-            ServicePhase::Failed => registry.failures.get(&kind).map(ServiceFailure::summary).unwrap_or_default().to_owned(),
+            ServicePhase::Unreachable => {
+                format!("Owned process is not responding at {}", kind.address())
+            }
+            ServicePhase::Failed => registry
+                .failures
+                .get(&kind)
+                .map(ServiceFailure::summary)
+                .unwrap_or_default()
+                .to_owned(),
         };
         Ok(ServiceStatus {
             service: kind.name(),
@@ -506,9 +548,9 @@ impl NativeServices {
     pub fn new(service_root: PathBuf) -> Self {
         let services = Self(Arc::new(ServicesInner::new(Some(service_root))));
         let weak = Arc::downgrade(&services.0);
-        std::thread::spawn(move || {
+        thread::spawn(move || {
             loop {
-                std::thread::sleep(Duration::from_secs(5));
+                thread::sleep(Duration::from_secs(5));
                 let Some(registry) = weak.upgrade() else {
                     break;
                 };

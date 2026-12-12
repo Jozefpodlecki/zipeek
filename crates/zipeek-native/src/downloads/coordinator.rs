@@ -1,4 +1,6 @@
-use super::{catalog, error, storage, transfer};
+use super::{catalog, storage, transfer};
+use std::result;
+use tokio::runtime::Handle;
 
 use std::{
     collections::HashMap,
@@ -175,7 +177,7 @@ impl NativeDownloads {
     fn resolve_ai(
         &self,
         selection: Option<&Selection>,
-    ) -> std::result::Result<ResolvedModel, DownloadError> {
+    ) -> result::Result<ResolvedModel, DownloadError> {
         let explicit = match selection {
             Some(Selection::Managed { id }) => {
                 let pack = self.pack(id)?;
@@ -217,7 +219,11 @@ impl NativeDownloads {
 
     pub fn resolved_ai_path(&self) -> Result<PathBuf> {
         let selections = self.read_selections()?;
-        Ok(self.resolve_ai(selections.get(&ModelSlot::Ai))?.path.as_path().to_owned())
+        Ok(self
+            .resolve_ai(selections.get(&ModelSlot::Ai))?
+            .path
+            .as_path()
+            .to_owned())
     }
 
     pub fn overview(&self) -> Result<ModelOverview> {
@@ -338,7 +344,7 @@ impl NativeDownloads {
         Ok(())
     }
 
-    pub fn start(&self, id: &str, runtime: &tokio::runtime::Handle) -> Result<()> {
+    pub fn start(&self, id: &str, runtime: &Handle) -> Result<()> {
         if self.0.closing.load(Ordering::Acquire) {
             return Err(DownloadError::Invalid("Zipeek is closing".into()));
         }
@@ -589,4 +595,3 @@ fn validate_external(slot: ModelSlot, path: &Path) -> Result<()> {
     }
     Ok(())
 }
-

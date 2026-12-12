@@ -1,3 +1,5 @@
+use thirtyfour::prelude::Key;
+use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
     page_objects::{WebDriverActions, WebElementQueryActions},
@@ -52,7 +54,7 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
         .await?
         .click()
         .await?;
-    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(&ctx.driver).await?;
+    browser::wait_for_confirmation_closed(&ctx.driver).await?;
     let retained = ctx
         .driver
         .execute(
@@ -69,7 +71,7 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver
         .query_single("[data-reset-app]")
         .await?
-        .send_keys(thirtyfour::prelude::Key::Enter)
+        .send_keys(Key::Enter)
         .await?;
     ctx.driver.query_single("[role=alertdialog]").await?;
     let focused: bool = ctx
@@ -84,7 +86,7 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver
         .active_element()
         .await?
-        .send_keys(thirtyfour::prelude::Key::Shift + thirtyfour::prelude::Key::Tab)
+        .send_keys(Key::Shift + Key::Tab)
         .await?;
     let trapped: bool = ctx
         .driver
@@ -98,14 +100,14 @@ async fn confirmation_and_cleanup(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver
         .active_element()
         .await?
-        .send_keys(thirtyfour::prelude::Key::Tab)
+        .send_keys(Key::Tab)
         .await?;
     ctx.driver
         .active_element()
         .await?
-        .send_keys(thirtyfour::prelude::Key::Escape)
+        .send_keys(Key::Escape)
         .await?;
-    zipeek_e2e::page_objects::browser::wait_for_confirmation_closed(&ctx.driver).await?;
+    browser::wait_for_confirmation_closed(&ctx.driver).await?;
     let restored: bool = ctx
         .driver
         .execute(

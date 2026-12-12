@@ -1,10 +1,10 @@
-use js_sys::Array;
-use serde::de::DeserializeOwned;
-use crate::word_sets::{self, READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet};
-use crate::wasm::{DbError, DuckDb, duckdb_api::DbConnection};
 use super::super::PersonalHistoryError;
 use super::PersonalLearningHistory;
-use super::connection::{initialize, checkpoint, parameters, decode_rows};
+use super::connection::{checkpoint, decode_rows, initialize, parameters};
+use crate::wasm::{DbError, DuckDb, duckdb_api::DbConnection};
+use crate::word_sets::{self, READ_MEMBERS, READ_SETS, READ_STATE, ReplaceWordSets, UserWordSet};
+use js_sys::Array;
+use serde::de::DeserializeOwned;
 
 impl PersonalLearningHistory {
     pub async fn word_sets(&self) -> Result<Option<Vec<UserWordSet>>, DbError> {
@@ -22,13 +22,23 @@ impl PersonalLearningHistory {
             .await
     }
 
-    pub async fn replace_word_sets(&self, dictionary: &DuckDb, change: ReplaceWordSets) -> Result<(), DbError> {
-        change.validate().map_err(PersonalHistoryError::Validation)?;
+    pub async fn replace_word_sets(
+        &self,
+        dictionary: &DuckDb,
+        change: ReplaceWordSets,
+    ) -> Result<(), DbError> {
+        change
+            .validate()
+            .map_err(PersonalHistoryError::Validation)?;
         if let Some(sets) = &change.replacement {
             for check in word_sets::member_checks(sets).map_err(PersonalHistoryError::Validation)? {
                 let statement = check.statement();
-                let rows = dictionary.query(statement.sql, statement.parameters).await?;
-                check.verify(rows).map_err(PersonalHistoryError::WordSetMembership)?;
+                let rows = dictionary
+                    .query(statement.sql, statement.parameters)
+                    .await?;
+                check
+                    .verify(rows)
+                    .map_err(PersonalHistoryError::WordSetMembership)?;
             }
         }
         let statements = change

@@ -1,3 +1,5 @@
+use crate::cli;
+use crate::integrity;
 use std::env::temp_dir;
 use std::process::id;
 use std::time::SystemTime;
@@ -9,12 +11,12 @@ fn native_selection_uses_verified_manifest_without_a_browser_gzip() -> super::Re
         id(),
         SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
     ));
-    let bundle = root.join(crate::cli::STATIC_ROOT);
+    let bundle = root.join(cli::STATIC_ROOT);
     fs::create_dir_all(&bundle)?;
     let name = "hanzi-20261124-214934.duckdb";
     let path = bundle.join(name);
     fs::write(&path, b"test dictionary")?;
-    let (size, digest) = crate::integrity::hash_file(&path)?;
+    let (size, digest) = integrity::hash_file(&path)?;
     let mut report = serde_json::json!({"engine":"v2.0.0","storage_compatibility":"v2.0.0","files":[{"path":name,"size_bytes":size,"sha256":digest}]});
     let manifest = bundle.join("hanzi.manifest.json");
     fs::write(&manifest, serde_json::to_vec(&report)?)?;

@@ -1,8 +1,8 @@
 mod outcomes;
 mod strategy;
 
-pub use zipeek_pedagogy::learning::games::*;
 pub(crate) use strategy::simulate;
+pub use zipeek_pedagogy::learning::games::*;
 
 pub(crate) trait RandomDraws {
     fn range(&mut self, upper: u64) -> u64;

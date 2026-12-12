@@ -1,13 +1,17 @@
+use page_objects::practice_config as config;
+use zipeek_e2e::js_scripts::practice as zipeek_e2e_js_scripts_practice;
 use zipeek_e2e::page_objects::{self, WebDriverActions, selectors::practice};
 
 use thirtyfour::prelude::*;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 mod selectors {
+    use super::practice;
+
     use super::practice::{CONTINUE, QUICK_PATH};
     pub const QUICK: &str = QUICK_PATH;
-    pub const EXERCISE: &str = super::practice::EXERCISE;
-    pub const CHARACTER_BUILDER: &str = super::practice::CHARACTER_BUILDER;
+    pub const EXERCISE: &str = practice::EXERCISE;
+    pub const CHARACTER_BUILDER: &str = practice::CHARACTER_BUILDER;
     pub const CONTINUE_SETUP: &str = CONTINUE;
     pub const RETRY_OPTION: &str = "[data-practice-retry-incorrect]";
     pub const AUDIO_OPTION: &str = "[data-practice-show-audio]";
@@ -79,7 +83,7 @@ async fn practice_preferences_and_character_builder(ctx: ScenarioContext) -> Har
         .click()
         .await?;
     let tile_style = driver.execute(
-        zipeek_e2e::js_scripts::practice::PRACTICE_ANSWER_OPTIONS_PRACTICE_PREFERENCES_AND_CHARACTER_BUILDER_01,
+        zipeek_e2e_js_scripts_practice::PRACTICE_ANSWER_OPTIONS_PRACTICE_PREFERENCES_AND_CHARACTER_BUILDER_01,
         vec![],
     ).await?;
     zipeek_e2e::e2e_ensure!(
@@ -120,8 +124,6 @@ async fn practice_preferences_and_character_builder(ctx: ScenarioContext) -> Har
 }
 
 async fn per_exercise_configuration_is_isolated(ctx: ScenarioContext) -> HarnessResult<()> {
-    use page_objects::practice_config as config;
-
     let driver = &ctx.driver;
     ctx.open_route("/practice").await?;
     driver
@@ -216,8 +218,6 @@ async fn per_exercise_configuration_is_isolated(ctx: ScenarioContext) -> Harness
 }
 
 async fn retry_incorrect_pinyin_without_advancing(ctx: ScenarioContext) -> HarnessResult<()> {
-    use page_objects::practice_config as config;
-
     let driver = &ctx.driver;
     ctx.open_route("/practice").await?;
     driver

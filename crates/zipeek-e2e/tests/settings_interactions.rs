@@ -1,4 +1,5 @@
 use page_objects::settings::{self, Section};
+use zipeek_e2e::js_scripts::settings as zipeek_e2e_js_scripts_settings;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects};
 
@@ -65,7 +66,7 @@ async fn font_choices_are_not_inert(ctx: ScenarioContext) -> HarnessResult<()> {
         settings::choose_font(driver, key).await?;
         let actual = driver
             .execute(
-                zipeek_e2e::js_scripts::settings::SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_01,
+                zipeek_e2e_js_scripts_settings::SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_01,
                 vec![],
             )
             .await?

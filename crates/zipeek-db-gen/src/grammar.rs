@@ -1,4 +1,8 @@
+use std::io::Error as IoError;
+use std::str;
 use thiserror::Error;
+use zipeek_db::native::Error as NativeError;
+use zipeek_db::native::StatementError;
 use zipeek_db::native::{Connection, DatabaseSession, Parameters};
 
 use crate::staged_csv::StagedCsv;
@@ -11,11 +15,11 @@ pub enum GrammarImportError {
     #[error("invalid grammar CSV header for {0}")]
     InvalidHeader(&'static str),
     #[error("grammar CSV import failed: {0}")]
-    Io(#[from] std::io::Error),
+    Io(#[from] IoError),
     #[error("grammar database operation failed: {0}")]
-    Database(#[from] zipeek_db::native::Error),
+    Database(#[from] NativeError),
     #[error("grammar SQL statement failed: {0}")]
-    Statement(#[from] zipeek_db::native::StatementError),
+    Statement(#[from] StatementError),
     #[error("grammar catalogue is incomplete or contains invalid relationships")]
     InvalidCatalogue,
 }
@@ -78,8 +82,7 @@ pub(crate) fn import_grammar(
 }
 
 fn validate_header(source: &GrammarSource, bytes: &[u8]) -> Result<bool, GrammarImportError> {
-    let text =
-        std::str::from_utf8(bytes).map_err(|_| GrammarImportError::InvalidHeader(source.name))?;
+    let text = str::from_utf8(bytes).map_err(|_| GrammarImportError::InvalidHeader(source.name))?;
     let mut lines = text.lines();
     let header = lines.next().unwrap_or_default();
     let quoted = source
@@ -168,6 +171,11 @@ fn import_files(
 
 #[cfg(test)]
 mod tests {
+    use crate::artifact;
+    use crate::schema;
+
+    use crate::database::GeneratorDatabase;
+
     use super::*;
     use std::path::Path;
 
@@ -183,8 +191,8 @@ mod tests {
             })
             .collect::<Vec<_>>();
         let bytes = files.iter().map(|file| file.bytes()).collect::<Vec<_>>();
-        let db = crate::database::GeneratorDatabase::open().unwrap();
-        crate::schema::create_schema(db.connection()).unwrap();
+        let db = GeneratorDatabase::open().unwrap();
+        schema::create_schema(db.connection()).unwrap();
         let summary = import_files(db.connection(), &bytes).unwrap();
         assert_eq!(
             summary,
@@ -194,7 +202,7 @@ mod tests {
                 relations: 0
             }
         );
-        let snapshot = crate::artifact::read_snapshot(db.connection()).unwrap();
+        let snapshot = artifact::read_snapshot(db.connection()).unwrap();
         assert_eq!(snapshot.grammar_pattern_categories.len(), 543);
         assert_eq!(
             count(

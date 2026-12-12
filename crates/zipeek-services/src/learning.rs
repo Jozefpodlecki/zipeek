@@ -1,15 +1,14 @@
-use std::collections::BTreeMap;
+use crate::{ServiceError, database::DatabaseService};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use std::collections::BTreeMap;
 use thiserror::Error;
 use zipeek_db::learning::analysis::AnalysisCheckpoint;
 use zipeek_db::{
     EvidenceError, PracticeOutcomeSummary, contracts::HistoryRow, learning::queries::LearningQuery,
 };
 use zipeek_pedagogy::learning::{LearningEvent, RecordingError};
-use crate::{ServiceError, database::DatabaseService};
-
 
 #[derive(Debug, Error)]
 pub enum LearningHistoryError {
@@ -76,16 +75,28 @@ impl LearningHistoryRepository {
     }
 
     pub async fn practice_round_evidence(
-        &self, session_id: &str, event_ids: Vec<String>,
+        &self,
+        session_id: &str,
+        event_ids: Vec<String>,
     ) -> Result<BTreeMap<String, String>, LearningHistoryError> {
-        Ok(self.query_rows::<RecordedRound>(LearningQuery::PracticeRoundEvents {
-            session_id: session_id.to_owned(), event_ids,
-        }).await?.into_iter().map(|row| (row.event_id, row.evidence)).collect())
+        Ok(self
+            .query_rows::<RecordedRound>(LearningQuery::PracticeRoundEvents {
+                session_id: session_id.to_owned(),
+                event_ids,
+            })
+            .await?
+            .into_iter()
+            .map(|row| (row.event_id, row.evidence))
+            .collect())
     }
 
     pub async fn event_evidence(&self, id: &str) -> Result<Vec<String>, LearningHistoryError> {
-        Ok(self.query_rows::<RecordedEvidence>(LearningQuery::Event { id: id.to_owned() })
-            .await?.into_iter().map(|row| row.evidence).collect())
+        Ok(self
+            .query_rows::<RecordedEvidence>(LearningQuery::Event { id: id.to_owned() })
+            .await?
+            .into_iter()
+            .map(|row| row.evidence)
+            .collect())
     }
 
     pub async fn save_analysis_checkpoints(

@@ -1,7 +1,14 @@
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use thiserror::Error;
+#[cfg(target_arch = "wasm32")]
+use zipeek_browser::storage::{
+    BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError,
+};
+use zipeek_db::acquisition::AcquisitionOperation;
+use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{
     analysis::AnalysisCheckpoint, queries::LearningQuery, simulation::SimulationWorkerEvent,
 };
@@ -9,7 +16,7 @@ use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, Sentence
 #[cfg(target_arch = "wasm32")]
 use zipeek_db::wasm::{PersonalDatabase, PersonalLearningHistory};
 #[cfg(target_arch = "wasm32")]
-use zipeek_browser::storage::{BrowserLockError, BrowserLockService, LockManager, PrivateStorage, PrivateStorageError};
+use zipeek_db::wasm::{PersonalMaterialAcquisitions, PersonalSentenceBank};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 
 use crate::{
@@ -176,7 +183,7 @@ impl DatabaseService {
     }
     pub async fn refresh_material_progress(
         &self,
-        refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+        refresh: MaterialProgressRefresh,
     ) -> Result<bool, ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
@@ -270,7 +277,10 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
-    pub async fn replace_native_word_sets(&self, change: ReplaceWordSets) -> Result<(), ServiceError> {
+    pub async fn replace_native_word_sets(
+        &self,
+        change: ReplaceWordSets,
+    ) -> Result<(), ServiceError> {
         self.0
             .native()?
             .execute::<commands::ReplaceWordSetsCommand>(&commands::ReplaceWordSetsArguments {
@@ -280,18 +290,15 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
-    /// Personal learning material is explicitly saved, independent of recording consent.
     pub async fn sentence_bank_query(
         &self,
         query: SentenceBankQuery,
     ) -> Result<SentenceBankResponse, ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(
-                zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?)
-                    .query(query)
-                    .await?,
-            );
+            return Ok(PersonalSentenceBank::new(self.personal_database()?)
+                .query(query)
+                .await?);
         }
         self.0
             .native()?
@@ -308,11 +315,9 @@ impl DatabaseService {
     ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(
-                zipeek_db::wasm::PersonalSentenceBank::new(self.personal_database()?)
-                    .mutate(change)
-                    .await?,
-            );
+            return Ok(PersonalSentenceBank::new(self.personal_database()?)
+                .mutate(change)
+                .await?);
         }
         self.0
             .native()?
@@ -325,15 +330,13 @@ impl DatabaseService {
 
     pub async fn material_acquisitions(
         &self,
-        operation: zipeek_db::acquisition::AcquisitionOperation,
-    ) -> Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, ServiceError> {
+        operation: AcquisitionOperation,
+    ) -> Result<Vec<MaterialAcquisition>, ServiceError> {
         #[cfg(target_arch = "wasm32")]
         if self.runtime() == RuntimeKind::Browser {
-            return Ok(zipeek_db::wasm::PersonalMaterialAcquisitions::new(
-                self.personal_database()?,
-            )
-            .execute(operation)
-            .await?);
+            return Ok(PersonalMaterialAcquisitions::new(self.personal_database()?)
+                .execute(operation)
+                .await?);
         }
         self.0
             .native()?
@@ -363,12 +366,18 @@ impl DatabaseService {
     }
 
     pub async fn dictionary_storage_info(&self) -> Result<DatabaseStorageInfo, ServiceError> {
-        self.0.native()?.execute::<commands::DictionaryStorageInformation>(&()).await
+        self.0
+            .native()?
+            .execute::<commands::DictionaryStorageInformation>(&())
+            .await
             .map_err(ServiceError::from)
     }
 
     pub async fn dictionary_storage_reveal(&self) -> Result<(), ServiceError> {
-        self.0.native()?.execute::<commands::DictionaryStorageReveal>(&()).await
+        self.0
+            .native()?
+            .execute::<commands::DictionaryStorageReveal>(&())
+            .await
             .map_err(ServiceError::from)
     }
 

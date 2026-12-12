@@ -1,12 +1,17 @@
 use super::{DatabaseError, query::execute_json};
-use std::path::Path;
 use serde::Deserialize;
+use std::path::Path;
 use zipeek_db::contracts::NativeFtsExtension;
+#[cfg(debug_assertions)]
+use zipeek_db::native::DatabaseSession;
 use zipeek_db::native::{Connection, Parameters};
 
 const FTS_SCHEMA: &str = "SELECT count(*) AS count FROM duckdb_schemas() WHERE database_name = current_database() AND schema_name = 'fts_main_word_search_documents'";
 
-pub fn load(connection: &Connection, resource: Option<&Path>) -> Result<NativeFtsExtension, DatabaseError> {
+pub fn load(
+    connection: &Connection,
+    resource: Option<&Path>,
+) -> Result<NativeFtsExtension, DatabaseError> {
     #[derive(Deserialize)]
     struct LoadedExtension {
         loaded: bool,
@@ -36,8 +41,8 @@ pub fn load(connection: &Connection, resource: Option<&Path>) -> Result<NativeFt
     if rows.len() != 1 {
         return Err(failure("DuckDB did not report one FTS extension".into()));
     }
-    let extension: LoadedExtension = serde_json::from_value(rows.remove(0))
-        .map_err(|error| failure(error.to_string()))?;
+    let extension: LoadedExtension =
+        serde_json::from_value(rows.remove(0)).map_err(|error| failure(error.to_string()))?;
     if !extension.loaded {
         return Err(failure("DuckDB did not report FTS as loaded".into()));
     }
@@ -64,7 +69,6 @@ pub fn validate(connection: &Connection) -> Result<(), DatabaseError> {
 
 #[cfg(debug_assertions)]
 pub fn rebuild(connection: &Connection) -> Result<(), String> {
-    use zipeek_db::native::DatabaseSession;
     DatabaseSession::new(connection).with_transaction(|transaction| {
         transaction.execute("PRAGMA create_fts_index('word_search_documents', 'word_id', 'english_text', stemmer = 'english', stopwords = 'none', overwrite = 1)").map_err(|error| DatabaseError::Operation(error.to_string()))?;
         validate(connection)?;

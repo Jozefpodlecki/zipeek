@@ -1,10 +1,10 @@
 use chrono::Duration;
 
+use super::{GenerationPhase, ScenarioBuilder};
 use crate::error::ScenarioBuildError;
 use crate::reporting::project_knowledge;
-use crate::scheduling::rehearsal;
 use crate::scenario::{Scenario, SimulatedActivity, SimulatedSession, verify};
-use super::{GenerationPhase, ScenarioBuilder};
+use crate::scheduling::rehearsal;
 
 impl ScenarioBuilder {
     pub fn finish(mut self) -> Result<Scenario, ScenarioBuildError> {

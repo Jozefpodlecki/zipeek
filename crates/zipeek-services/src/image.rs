@@ -1,6 +1,8 @@
-use web_sys::Url;
 #[cfg(feature = "image-generation")]
 use crate::image_generation::CacheKey;
+use web_sys::Url;
+#[cfg(feature = "image-generation")]
+use zipeek_application::operations::RequestTicket;
 
 use crate::{AppServices, RuntimeKind, ServiceError, tauri::commands};
 
@@ -13,7 +15,7 @@ impl ImageService {
     }
 
     #[cfg(feature = "image-generation")]
-    pub(super) fn try_contextual_image(&self) -> Option<zipeek_application::operations::RequestTicket> {
+    pub(super) fn try_contextual_image(&self) -> Option<RequestTicket> {
         self.0.contextual_image_scope.try_begin()
     }
 

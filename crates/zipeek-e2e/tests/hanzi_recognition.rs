@@ -1,22 +1,13 @@
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 async fn recognition_uses_explicit_submission_and_verified_results(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     ctx.configure_ai_fixture("success").await?;
-    zipeek_e2e::page_objects::browser::set_local_storage(
-        &ctx.driver,
-        "zipeek.ai.base_url.v1",
-        &ctx.ai_url,
-    )
-    .await?;
-    zipeek_e2e::page_objects::browser::set_local_storage(
-        &ctx.driver,
-        "zipeek.ai.model.v1",
-        "fixture-model",
-    )
-    .await?;
+    browser::set_local_storage(&ctx.driver, "zipeek.ai.base_url.v1", &ctx.ai_url).await?;
+    browser::set_local_storage(&ctx.driver, "zipeek.ai.model.v1", "fixture-model").await?;
     ctx.open_route("/recognize-hanzi").await?;
     ctx.driver
         .query_single("[data-component='recognize-hanzi-page']")

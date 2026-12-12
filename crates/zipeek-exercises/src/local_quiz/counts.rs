@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 use zipeek_core::{practice::QuizModality, seeded_random::SeededRandom};
 
-/// A compact, copyable set of permitted counts; no empty or out-of-range policy is playable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChoiceCounts(u8);
 
@@ -14,20 +13,26 @@ impl ChoiceCounts {
         count >= Self::MIN && count <= Self::MAX && self.0 & (1 << count) != 0
     }
 
-    pub const fn valid(self) -> bool { self.0 != 0 && self.0 & !Self::MASK == 0 }
+    pub const fn valid(self) -> bool {
+        self.0 != 0 && self.0 & !Self::MASK == 0
+    }
 
     pub fn values(self) -> impl Iterator<Item = u8> {
         (Self::MIN..=Self::MAX).filter(move |count| self.contains(*count))
     }
 
     pub fn toggled(self, count: u8) -> Self {
-        if !(Self::MIN..=Self::MAX).contains(&count) { return self; }
+        if !(Self::MIN..=Self::MAX).contains(&count) {
+            return self;
+        }
         let next = Self(self.0 ^ (1 << count));
         if next.valid() { next } else { self }
     }
 
     pub fn choose(self, seed: u64) -> Option<usize> {
-        if !self.valid() { return None; }
+        if !self.valid() {
+            return None;
+        }
         let mut values: Vec<_> = self.values().collect();
         let mut rng = SeededRandom::new(seed ^ 0x4e17_b6d3_891c_2a05);
         rng.shuffle(&mut values);
@@ -36,7 +41,9 @@ impl ChoiceCounts {
 }
 
 impl Default for ChoiceCounts {
-    fn default() -> Self { Self(1 << 4) }
+    fn default() -> Self {
+        Self(1 << 4)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,12 +56,18 @@ pub struct SelectionCounts {
 
 impl Default for SelectionCounts {
     fn default() -> Self {
-        Self { text: ChoiceCounts::default(), image: ChoiceCounts((1 << 2) | (1 << 3)), audio: ChoiceCounts((1 << 2) | (1 << 3)) }
+        Self {
+            text: ChoiceCounts::default(),
+            image: ChoiceCounts((1 << 2) | (1 << 3)),
+            audio: ChoiceCounts((1 << 2) | (1 << 3)),
+        }
     }
 }
 
 impl SelectionCounts {
-    pub const fn valid(self) -> bool { self.text.valid() && self.image.valid() && self.audio.valid() }
+    pub const fn valid(self) -> bool {
+        self.text.valid() && self.image.valid() && self.audio.valid()
+    }
 
     pub const fn for_answer(self, modality: QuizModality) -> ChoiceCounts {
         match modality {

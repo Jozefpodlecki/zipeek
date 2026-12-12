@@ -1,3 +1,4 @@
+use std::iter;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs::{self, File, OpenOptions},
@@ -263,7 +264,7 @@ impl CandidateStore {
                 return Err(MaterializationError::DuplicateSource { record_id }.into());
             }
         }
-        for form in std::iter::once((&entry.simplified, &entry.traditional, &entry.pinyin)).chain(
+        for form in iter::once((&entry.simplified, &entry.traditional, &entry.pinyin)).chain(
             entry
                 .forms
                 .iter()
@@ -294,7 +295,7 @@ impl CandidateStore {
                 self.sources.insert(source.record_id.get());
             }
         }
-        for (a, b, reading) in std::iter::once((
+        for (a, b, reading) in iter::once((
             &commit.entry.simplified,
             &commit.entry.traditional,
             &commit.entry.pinyin,
@@ -553,6 +554,8 @@ fn regular_or_absent(path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+
     use std::path::PathBuf;
 
     use super::{CandidateStore, MaterializationError, Seal, partition};
@@ -587,7 +590,7 @@ mod tests {
     }
 
     fn temporary(name: &str) -> PathBuf {
-        std::env::temp_dir().join(format!(
+        env::temp_dir().join(format!(
             "zipeek-candidates-{name}-{}-{}",
             std::process::id(),
             SystemTime::now()

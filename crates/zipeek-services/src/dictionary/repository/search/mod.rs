@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use zipeek_hanzi_writing::is_hanzi_character;
 mod query;
 use zipeek_db::dictionary::search_sql as sql;
@@ -100,13 +101,19 @@ pub struct BrowseFilterMetadata {
 }
 
 impl DictionaryRepository<'_> {
-    /// Lexical spellings matching English search, for intersection with an external catalogue.
-    pub async fn english_recording_spellings(&self, text: &str) -> Result<std::collections::BTreeSet<String>, DbError> {
+    pub async fn english_recording_spellings(
+        &self,
+        text: &str,
+    ) -> Result<BTreeSet<String>, DbError> {
         #[derive(Deserialize)]
-        struct Spelling { simplified: String }
+        struct Spelling {
+            simplified: String,
+        }
         let text = text.trim();
         if text.is_empty() || text.chars().count() > 128 {
-            return Err(DbError::InvalidRequest("Invalid recording search text".to_owned()));
+            return Err(DbError::InvalidRequest(
+                "Invalid recording search text".to_owned(),
+            ));
         }
         let statement = BrowseQuery::english_recording_spellings(text);
         let rows: Vec<Spelling> = self.0.query(&statement.sql, statement.parameters).await?;

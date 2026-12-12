@@ -17,10 +17,10 @@ use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard, OwnedSemaphorePermit, Se
 
 use crate::{speech::SpeechError, speech_workers::ComputeDevice};
 use config::DiskConfig;
-use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheStatus};
 use disk::DiskCache;
 use identity::BackendIdentities;
 use memory::TtsAudioCache;
+use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheStatus};
 
 const MAX_REQUESTS: usize = 32;
 const DUPLICATE_WAIT: Duration = Duration::from_secs(190);
@@ -105,7 +105,10 @@ impl TtsCache {
             .await
             .map_err(|_| SpeechError::Timeout("waiting for duplicate TTS request timed out"))?;
         Ok(RequestGuard {
-            _lease: Arc::new(RequestLease { _slot: slot, _key: key }),
+            _lease: Arc::new(RequestLease {
+                _slot: slot,
+                _key: key,
+            }),
         })
     }
 
@@ -156,23 +159,38 @@ impl TtsCache {
         }
     }
 
-    pub async fn maintain(self: &Arc<Self>, action: CacheAction) -> Result<CacheStatus, SpeechError> {
-        // The exclusive lease also covers detached disk I/O if a caller disconnects.
-        let permit = self.requests.clone().try_acquire_many_owned(MAX_REQUESTS as u32)
+    pub async fn maintain(
+        self: &Arc<Self>,
+        action: CacheAction,
+    ) -> Result<CacheStatus, SpeechError> {
+        let permit = self
+            .requests
+            .clone()
+            .try_acquire_many_owned(MAX_REQUESTS as u32)
             .map_err(|_| SpeechError::Busy)?;
         let cache = Arc::clone(self);
         tokio::task::spawn_blocking(move || {
             let _permit = permit;
             let mut memory = lock(&cache.memory);
-            if action != CacheAction::Status { *memory = TtsAudioCache::new(); }
+            if action != CacheAction::Status {
+                *memory = TtsAudioCache::new();
+            }
             let (memory_entries, memory_bytes) = memory.usage();
             let disk = lock(&cache.disk);
             if action == CacheAction::ClearAll {
-                if let Some(disk) = disk.as_ref() { disk.clear()?; }
+                if let Some(disk) = disk.as_ref() {
+                    disk.clear()?;
+                }
             }
             let disk = disk.as_ref().map(DiskCache::status).transpose()?;
-            Ok::<_, SpeechError>(CacheStatus { memory_entries, memory_bytes, disk })
-        }).await.map_err(|_| SpeechError::Inference("TTS cache maintenance task failed".into()))?
+            Ok::<_, SpeechError>(CacheStatus {
+                memory_entries,
+                memory_bytes,
+                disk,
+            })
+        })
+        .await
+        .map_err(|_| SpeechError::Inference("TTS cache maintenance task failed".into()))?
     }
 
     pub async fn insert(self: &Arc<Self>, request: &RequestGuard, key: &CacheKey, wav: &[u8]) {
@@ -215,10 +233,27 @@ mod tests {
         let key = cache.key(Backend::Qwen, "隆重");
         let guard = cache.guard(&key).await.unwrap();
         cache.insert(&guard, &key, &[1, 2, 3]).await;
-        assert!(matches!(cache.maintain(CacheAction::ClearAll).await, Err(SpeechError::Busy)));
+        assert!(matches!(
+            cache.maintain(CacheAction::ClearAll).await,
+            Err(SpeechError::Busy)
+        ));
         drop(guard);
-        assert_eq!(cache.maintain(CacheAction::Status).await.unwrap().memory_entries, 1);
-        assert_eq!(cache.maintain(CacheAction::ClearMemory).await.unwrap().memory_entries, 0);
+        assert_eq!(
+            cache
+                .maintain(CacheAction::Status)
+                .await
+                .unwrap()
+                .memory_entries,
+            1
+        );
+        assert_eq!(
+            cache
+                .maintain(CacheAction::ClearMemory)
+                .await
+                .unwrap()
+                .memory_entries,
+            0
+        );
         let guard = cache.guard(&key).await.unwrap();
         assert!(cache.get(&guard, &key).await.is_none());
     }

@@ -1,16 +1,15 @@
+use super::storage;
 use super::{
-    DatabaseError,
+    DatabaseError, DatabasePaths,
     worker::{Request, worker},
-    DatabasePaths,
 };
 use serde_json::Value;
-use std::{
-    fs::File,
-    path::PathBuf,
-    thread,
-};
+use std::{fs::File, path::PathBuf, thread};
 use tokio::sync::{mpsc, oneshot};
+use zipeek_db::acquisition::AcquisitionOperation;
+use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::query_export::QueryFileRequest;
 #[cfg(debug_assertions)]
@@ -59,14 +58,14 @@ impl NativeDatabase {
         let path = self.personal_path.as_ref().ok_or_else(|| {
             DatabaseError::Operation("Native personal database directory unavailable".into())
         })?;
-        super::storage::inspect(path, true)
+        storage::inspect(path, true)
     }
 
     pub fn reveal_personal_storage(&self) -> Result<(), DatabaseError> {
         let path = self.personal_path.as_ref().ok_or_else(|| {
             DatabaseError::Operation("Native personal database directory unavailable".into())
         })?;
-        super::storage::reveal(path)
+        storage::reveal(path)
     }
 
     pub async fn dictionary_storage_info(&self) -> Result<DatabaseStorageInfo, DatabaseError> {
@@ -130,7 +129,7 @@ impl NativeDatabase {
 
     pub async fn refresh_material_progress(
         &self,
-        refresh: zipeek_db::learning::material_progress::MaterialProgressRefresh,
+        refresh: MaterialProgressRefresh,
     ) -> Result<bool, DatabaseError> {
         self.request(|tx| Request::RefreshMaterialProgress(refresh, tx))
             .await
@@ -171,8 +170,8 @@ impl NativeDatabase {
 
     pub async fn material_acquisitions(
         &self,
-        operation: zipeek_db::acquisition::AcquisitionOperation,
-    ) -> Result<Vec<zipeek_db::acquisition::MaterialAcquisition>, DatabaseError> {
+        operation: AcquisitionOperation,
+    ) -> Result<Vec<MaterialAcquisition>, DatabaseError> {
         self.request(|tx| Request::MaterialAcquisitions(operation, tx))
             .await
     }

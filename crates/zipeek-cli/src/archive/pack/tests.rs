@@ -1,3 +1,5 @@
+use crate::archive;
+use crate::archive::test_support;
 use async_zip::Compression;
 use std::{
     env::temp_dir,
@@ -57,7 +59,7 @@ async fn unicode_source_paths_round_trip_with_utf8_headers() -> Result<()> {
     fs::write(root.join(name), contents)?;
     let archive = root.join("target/unicode.zip");
     pack(&root, &archive).await?;
-    let entries = crate::archive::test_support::read_zip(&archive).await?;
+    let entries = test_support::read_zip(&archive).await?;
     assert_eq!(
         entries.get(name).map(Vec::as_slice),
         Some(contents.as_bytes())
@@ -82,7 +84,7 @@ async fn unicode_source_paths_round_trip_with_utf8_headers() -> Result<()> {
     }
     assert_eq!(headers, 2);
     let restored = root.join("target/restored");
-    crate::archive::unpack(&restored, &archive).await?;
+    archive::unpack(&restored, &archive).await?;
     assert_eq!(fs::read_to_string(restored.join(name))?, contents);
     fs::remove_dir_all(root)?;
     Ok(())
@@ -94,7 +96,7 @@ async fn nested_output_archive_is_excluded_from_input() -> Result<()> {
     let archive = root.join("nested/source.zip");
     fs::write(&archive, "previous package")?;
     pack(&root, &archive).await?;
-    let entries = crate::archive::test_support::read_zip(&archive).await?;
+    let entries = test_support::read_zip(&archive).await?;
     assert_eq!(entries.len(), 2);
     assert!(entries.contains_key("Cargo.toml"));
     assert!(entries.contains_key("nested/src.rs"));
@@ -112,7 +114,7 @@ async fn new_nested_output_archive_excludes_active_temporary_file() -> Result<()
 
     pack(&root, &archive).await?;
 
-    let entries = crate::archive::test_support::read_zip(&archive).await?;
+    let entries = test_support::read_zip(&archive).await?;
     assert_eq!(entries.len(), 2);
     assert!(entries.contains_key("Cargo.toml"));
     assert!(entries.contains_key("nested/src.rs"));

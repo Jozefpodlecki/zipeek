@@ -22,4 +22,3 @@ pub struct ListeningChoiceOptions {
     pub meaning: ListeningHintVisibility,
     pub autoplay: bool,
 }
-

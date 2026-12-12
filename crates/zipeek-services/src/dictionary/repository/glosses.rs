@@ -101,20 +101,28 @@ JOIN lexical_glosses g
         ));
         let statement = query.select(PROJECTION);
         let rows: Vec<GlossRow> = self.0.query(&statement.sql, statement.parameters).await?;
-        Ok(rows.into_iter().map(|row| LexicalGloss {
-            entry_id: row.entry_id,
-            sense_id: row.sense_id,
-            sense_order: row.sense_order,
-            gloss: row.gloss.trim().to_owned(),
-            parts_of_speech: split_codes(row.parts_of_speech.as_deref())
-                .filter(|code| parts_of_speech.is_empty() || parts_of_speech.contains(*code))
-                .map(str::to_owned)
-                .collect(),
-            categories: split_codes(row.categories.as_deref()).map(str::to_owned).collect(),
-        }).collect())
+        Ok(rows
+            .into_iter()
+            .map(|row| LexicalGloss {
+                entry_id: row.entry_id,
+                sense_id: row.sense_id,
+                sense_order: row.sense_order,
+                gloss: row.gloss.trim().to_owned(),
+                parts_of_speech: split_codes(row.parts_of_speech.as_deref())
+                    .filter(|code| parts_of_speech.is_empty() || parts_of_speech.contains(*code))
+                    .map(str::to_owned)
+                    .collect(),
+                categories: split_codes(row.categories.as_deref())
+                    .map(str::to_owned)
+                    .collect(),
+            })
+            .collect())
     }
 }
 
 fn split_codes(value: Option<&str>) -> impl Iterator<Item = &str> {
-    value.unwrap_or_default().split(',').filter(|code| !code.is_empty())
+    value
+        .unwrap_or_default()
+        .split(',')
+        .filter(|code| !code.is_empty())
 }

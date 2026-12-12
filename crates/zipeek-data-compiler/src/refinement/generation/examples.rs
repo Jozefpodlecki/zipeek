@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -26,7 +27,7 @@ pub fn permitted_pairs(entry: &Value) -> Result<Vec<TargetPair>> {
     let reading = entry["pinyin"]
         .as_str()
         .ok_or_else(|| invalid("example target missing reading"))?;
-    std::iter::once(entry)
+    iter::once(entry)
         .chain(entry["forms"].as_array().into_iter().flatten())
         .filter(|form| {
             form["pinyin"]
@@ -393,6 +394,8 @@ pub fn validate_checkpoint(
 
 #[cfg(test)]
 mod tests {
+    use std::slice;
+
     use super::super::super::proposal::Example;
     use super::{
         ExampleReservations, ExampleScope, PreviousExamples, TargetPair, normalise_token,
@@ -513,7 +516,7 @@ mod tests {
             provider: "fixture".into(),
             model: "fixture".into(),
         };
-        reservations.reserve(10, std::slice::from_ref(&example));
+        reservations.reserve(10, slice::from_ref(&example));
         let previous = PreviousExamples::default();
         assert!(
             !previous
@@ -525,7 +528,7 @@ mod tests {
                 .enrichment_history(&reservations, 11)
                 .contains(&example.chinese)
         );
-        reservations.reserve(11, std::slice::from_ref(&example));
+        reservations.reserve(11, slice::from_ref(&example));
         assert!(
             previous
                 .enrichment_history(&reservations, 10)

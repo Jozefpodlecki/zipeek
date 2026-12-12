@@ -29,8 +29,6 @@ use query::{execute_json, read_only_query};
 #[cfg(test)]
 mod tests;
 
-/// Host-resolved locations; development assets are supplied by the host rather
-/// than inferred from this library's manifest directory.
 #[derive(Clone, Debug)]
 pub struct DatabasePaths {
     pub dictionary_resource: Option<PathBuf>,

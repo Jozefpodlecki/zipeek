@@ -1,3 +1,4 @@
+use std::io::ErrorKind;
 use std::{
     fs::{self, File, OpenOptions},
     path::{Path, PathBuf},
@@ -19,7 +20,7 @@ pub fn directory(root: &Path, relative: &Path) -> Result<PathBuf> {
                 ));
             }
             Ok(_) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => fs::create_dir(&path)?,
+            Err(error) if error.kind() == ErrorKind::NotFound => fs::create_dir(&path)?,
             Err(error) => return Err(error.into()),
         }
     }
@@ -32,7 +33,7 @@ pub fn regular(path: &Path) -> Result<Option<u64>> {
             DownloadError::Invalid("Model asset is not a regular file".into()),
         ),
         Ok(metadata) => Ok(Some(metadata.len())),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.into()),
     }
 }

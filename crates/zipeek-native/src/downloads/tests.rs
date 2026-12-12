@@ -1,10 +1,11 @@
 use super::*;
+use std::env;
 use std::sync::atomic::AtomicU64;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 fn downloads() -> NativeDownloads {
-    let root = std::env::temp_dir().join(format!(
+    let root = env::temp_dir().join(format!(
         "zipeek-models-{}-{}",
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)

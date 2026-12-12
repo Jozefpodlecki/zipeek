@@ -46,6 +46,11 @@ pub fn skills_for_target(kind: TargetKind) -> &'static [Skill] {
 
 #[cfg(test)]
 mod tests {
+    use crate::learning::{
+        AssessmentObservation, AttemptCompletion, CueFlags, EvidenceKind, ExerciseAttempt,
+        InputMode, ObservationOutcome, SkillState,
+    };
+
     use super::*;
 
     #[test]
@@ -71,10 +76,6 @@ mod tests {
     }
     #[test]
     fn rebuilding_practice_only_events_never_produces_learned_skills() {
-        use crate::learning::{
-            AssessmentObservation, AttemptCompletion, CueFlags, EvidenceKind, ExerciseAttempt,
-            InputMode, ObservationOutcome, SkillState,
-        };
         let attempt = ExerciseAttempt {
             attempt_id: "attempt-1".into(),
             submission_key: "submission-1".into(),

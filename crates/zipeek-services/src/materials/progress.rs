@@ -1,6 +1,7 @@
 use chrono::Utc;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::database::DatabaseService;
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
 use zipeek_core::material::MaterialSetId;
@@ -8,7 +9,6 @@ use zipeek_db::{
     learning::{material_progress as progress, queries::LearningQuery},
     world,
 };
-use crate::database::DatabaseService;
 
 use super::MaterialRepository;
 use crate::dictionary::DbError;

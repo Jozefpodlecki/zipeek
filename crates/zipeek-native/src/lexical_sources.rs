@@ -21,15 +21,17 @@ impl NativeLexicalSources {
             let baidu_mode = match BaiduMode::load(&baidu_settings) {
                 Ok(mode) => mode,
                 Err(error) => {
-                    eprintln!("Cannot read Baidu provider settings; configure the provider again: {error}");
+                    eprintln!(
+                        "Cannot read Baidu provider settings; configure the provider again: {error}"
+                    );
                     BaiduMode::Disabled
                 }
             };
-            let cache_dir =
-                match env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty()) {
-                    Some(path) => PathBuf::from(path),
-                    None => data_root.join("lexical-cache"),
-                };
+            let cache_dir = match env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty())
+            {
+                Some(path) => PathBuf::from(path),
+                None => data_root.join("lexical-cache"),
+            };
             let kaikki_path = env::var_os("ZIPEEK_KAIKKI_PATH")
                 .filter(|value| !value.is_empty())
                 .map(PathBuf::from)
@@ -45,18 +47,26 @@ impl NativeLexicalSources {
                 baidu_mode,
             })
             .map_err(|error| error.to_string())?;
-            Ok(ConfiguredSources { sources, baidu_settings })
+            Ok(ConfiguredSources {
+                sources,
+                baidu_settings,
+            })
         })();
         Self { configured }
     }
 
     pub fn sources(&self) -> Result<LexicalSources, String> {
-        self.configured.as_ref().map(|value| value.sources.clone()).map_err(Clone::clone)
+        self.configured
+            .as_ref()
+            .map(|value| value.sources.clone())
+            .map_err(Clone::clone)
     }
 
     pub async fn set_baidu_mode(&self, mode: BaiduMode) -> Result<BaiduMode, String> {
         let configured = self.configured.as_ref().map_err(Clone::clone)?;
-        configured.sources.set_baidu_mode(mode, configured.baidu_settings.clone())
+        configured
+            .sources
+            .set_baidu_mode(mode, configured.baidu_settings.clone())
             .await
             .map_err(|error| error.to_string())?;
         Ok(mode)

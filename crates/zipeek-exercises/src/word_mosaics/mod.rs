@@ -1,5 +1,5 @@
-mod configuration;
 mod assessment;
+mod configuration;
 mod state;
 mod tiles;
 

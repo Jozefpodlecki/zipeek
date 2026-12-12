@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::env::var;
 use std::fs::write;
+use zipeek_e2e::js_scripts::translation;
 use zipeek_e2e::learner::TranslationPage;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure};
 
@@ -66,10 +67,7 @@ async fn live_learner(context: ScenarioContext) -> HarnessResult<()> {
     page.wait_for_practice_progress(2).await?;
     let recorded = context
         .driver
-        .execute(
-            zipeek_e2e::js_scripts::translation::AI_LEARNER_LIVE_LEARNER_01,
-            vec![],
-        )
+        .execute(translation::AI_LEARNER_LIVE_LEARNER_01, vec![])
         .await?
         .convert::<serde_json::Value>()?;
     e2e_ensure!(

@@ -1,3 +1,4 @@
+use crate::{RuntimeKind, ServiceError, database::DatabaseService};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::rc::Rc;
 use web_sys::Document;
@@ -6,7 +7,6 @@ use zipeek_db::{
     wasm::{BaseBundle, DuckDb, PersonalLearningHistory},
     word_sets::{ReplaceWordSets, UserWordSet, member_checks},
 };
-use crate::{RuntimeKind, ServiceError, database::DatabaseService};
 
 use super::DbError;
 
@@ -118,11 +118,17 @@ impl Database {
         Ok(())
     }
 
-    pub async fn replace_word_sets(&self, personal: &DatabaseService, change: ReplaceWordSets) -> Result<(), DbError> {
+    pub async fn replace_word_sets(
+        &self,
+        personal: &DatabaseService,
+        change: ReplaceWordSets,
+    ) -> Result<(), DbError> {
         match &self.handle {
             DatabaseHandle::Browser(dictionary) => {
                 let personal = personal.personal_database().map_err(ServiceError::from)?;
-                PersonalLearningHistory::new(personal).replace_word_sets(dictionary, change).await?;
+                PersonalLearningHistory::new(personal)
+                    .replace_word_sets(dictionary, change)
+                    .await?;
             }
             DatabaseHandle::Native(native) => native.replace_native_word_sets(change).await?,
         }

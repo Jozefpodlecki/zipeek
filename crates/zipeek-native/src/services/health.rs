@@ -1,3 +1,4 @@
+use std::str;
 use std::{net::SocketAddr, time::Duration};
 
 use serde::Deserialize;
@@ -30,7 +31,7 @@ pub fn health_ready_at(kind: ServiceKey, address: SocketAddr) -> bool {
         return false;
     };
     if kind == ServiceKey::Speech {
-        return std::str::from_utf8(&body).is_ok_and(|text| text.trim() == "ok");
+        return str::from_utf8(&body).is_ok_and(|text| text.trim() == "ok");
     }
     serde_json::from_slice::<HealthResponse>(&body).is_ok_and(|response| response.status == "ok")
 }

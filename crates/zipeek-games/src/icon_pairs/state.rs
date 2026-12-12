@@ -386,6 +386,8 @@ impl State {
 
 #[cfg(test)]
 mod tests {
+    use crate::icon_pairs::config::{Assistance, MistakeLimit};
+
     use super::*;
     use crate::icon_pairs::config::RoundLimit;
     use crate::icon_pairs::round::{Outcome, candidates};
@@ -425,8 +427,6 @@ mod tests {
 
     #[test]
     fn review_preserves_failed_history_and_regular_round_quota() {
-        use crate::icon_pairs::config::{Assistance, MistakeLimit};
-
         let config = GameConfig {
             rounds: RoundLimit::One,
             mistake_limit: MistakeLimit::One,

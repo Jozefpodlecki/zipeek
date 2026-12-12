@@ -1,9 +1,11 @@
 use crate::acoustic_analysis::measure_stt_pcm;
-use zipeek_tts_stt_client::acoustic_protocol::AcousticMeasurements;
 use crate::audio_codec::decode_for_stt;
 use crate::candle_stt::tensor::pcm_to_qwen_audio_input;
 use crate::candle_stt::weights::probe_qwen_asr_checkpoint;
 use std::error::Error as StdError;
+use zipeek_tts_stt_client::acoustic_protocol::AcousticMeasurements;
+use zipeek_tts_stt_client::cache_protocol::CacheAction;
+use zipeek_tts_stt_client::cache_protocol::CacheStatus;
 
 use std::env::current_exe;
 use std::env::var;
@@ -433,13 +435,18 @@ impl Speech {
         }
     }
 
-    pub async fn maintain_tts_cache(&self, action: zipeek_tts_stt_client::cache_protocol::CacheAction) -> Result<zipeek_tts_stt_client::cache_protocol::CacheStatus, SpeechError> {
+    pub async fn maintain_tts_cache(
+        &self,
+        action: CacheAction,
+    ) -> Result<CacheStatus, SpeechError> {
         self.tts_cache.maintain(action).await
     }
 
-    /// Independent CPU operation, with admission held even if the HTTP caller disconnects.
     pub async fn analyze_audio(&self, audio: Vec<u8>) -> Result<AcousticMeasurements, SpeechError> {
-        let permit = self.acoustic_analysis.clone().try_acquire_owned()
+        let permit = self
+            .acoustic_analysis
+            .clone()
+            .try_acquire_owned()
             .map_err(|_| SpeechError::Busy)?;
         tokio::task::spawn_blocking(move || {
             let _permit = permit;

@@ -1,12 +1,13 @@
 use std::time::Duration;
-use thirtyfour::prelude::*;
+use zipeek_e2e::js_scripts::learning;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::word_sets;
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::writing};
 
 async fn writing_source_switches_are_exclusive(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
-    zipeek_e2e::page_objects::word_sets::create(driver, "Writing vocabulary").await?;
+    word_sets::create(driver, "Writing vocabulary").await?;
     ctx.open_route("/write-hanzi").await?;
     driver.query_single(writing::PAGE).await?;
     driver
@@ -77,10 +78,17 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
         1,
         "Searching must not change the selected vocabulary source"
     );
-    driver.query_single("[aria-label='Paste from clipboard']").await?;
+    driver
+        .query_single("[aria-label='Paste from clipboard']")
+        .await?;
     driver.click("[aria-label='Clear search']").await?;
     zipeek_e2e::e2e_ensure_eq!(field.prop("value").await?.as_deref(), Some(""));
-    zipeek_e2e::e2e_ensure!(driver.find_all_css("[aria-label='Clear search']").await?.is_empty());
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[aria-label='Clear search']")
+            .await?
+            .is_empty()
+    );
     Ok(())
 }
 
@@ -134,10 +142,7 @@ async fn writing_layout_uses_responsive_tailwind(ctx: ScenarioContext) -> Harnes
     ctx.open_route("/write-hanzi").await?;
     driver.query_single(writing::PAGE).await?;
     let desktop = driver
-        .execute(
-            zipeek_e2e::js_scripts::learning::WRITING_TAILWIND_DESKTOP_LAYOUT,
-            vec![],
-        )
+        .execute(learning::WRITING_TAILWIND_DESKTOP_LAYOUT, vec![])
         .await?
         .convert::<bool>()?;
     zipeek_e2e::e2e_ensure!(
@@ -148,10 +153,7 @@ async fn writing_layout_uses_responsive_tailwind(ctx: ScenarioContext) -> Harnes
     let mobile_result: HarnessResult<()> = async {
         driver.query_single(writing::PAGE).await?;
         let width = driver
-            .execute(
-                zipeek_e2e::js_scripts::learning::WRITING_VIEWPORT_WIDTH,
-                vec![],
-            )
+            .execute(learning::WRITING_VIEWPORT_WIDTH, vec![])
             .await?
             .convert::<u64>()?;
         zipeek_e2e::e2e_ensure_eq!(
@@ -160,10 +162,7 @@ async fn writing_layout_uses_responsive_tailwind(ctx: ScenarioContext) -> Harnes
             "Measured mobile viewport width"
         );
         let mobile = driver
-            .execute(
-                zipeek_e2e::js_scripts::learning::WRITING_TAILWIND_MOBILE_LAYOUT,
-                vec![],
-            )
+            .execute(learning::WRITING_TAILWIND_MOBILE_LAYOUT, vec![])
             .await?
             .convert::<bool>()?;
         zipeek_e2e::e2e_ensure!(mobile, "Narrow writing workspace must remain scrollable");
@@ -603,7 +602,8 @@ async fn hosted_remaining_strokes_preserve_prefix(ctx: ScenarioContext) -> Harne
         .attr("data-hanzi-strokes-total")
         .await?
         .unwrap_or_default()
-        .parse()?;
+        .parse()
+        .map_err(|error| format!("Invalid total stroke count: {error}"))?;
     let prefix = if total < 2 {
         0
     } else {

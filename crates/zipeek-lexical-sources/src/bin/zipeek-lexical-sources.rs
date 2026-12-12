@@ -1,8 +1,9 @@
+use std::error::Error as StdError;
 use std::{env, path::PathBuf};
 use zipeek_lexical_sources::{BaiduMode, LexicalSources, LookupRequest, Provider, SourceConfig};
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
+async fn main() -> Result<(), Box<dyn StdError>> {
     let mut args = env::args_os().skip(1);
     let action = args
         .next()

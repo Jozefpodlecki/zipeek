@@ -1,3 +1,4 @@
+use zipeek_e2e::js_scripts::accessibility;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
     page_objects::{
@@ -41,7 +42,7 @@ async fn visit_and_check(ctx: &ScenarioContext, case: &RouteCase) -> HarnessResu
     );
     let issues = driver
         .execute(
-            zipeek_e2e::js_scripts::accessibility::ACCESSIBILITY_MATRIX_VISIT_AND_CHECK_01,
+            accessibility::ACCESSIBILITY_MATRIX_VISIT_AND_CHECK_01,
             vec![],
         )
         .await?;

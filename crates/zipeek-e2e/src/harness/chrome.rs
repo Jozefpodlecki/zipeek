@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::collections::BTreeMap;
 use thirtyfour::{WebDriver, error::WebDriverResult};
 
 pub struct ChromeDevTools<'a> {
@@ -43,10 +44,7 @@ impl<'a> ChromeDevTools<'a> {
     pub async fn network_enabled(&self) -> WebDriverResult<()> {
         self.driver
             .cdp()
-            .send_raw(
-                "Network.enable",
-                std::collections::BTreeMap::<String, String>::new(),
-            )
+            .send_raw("Network.enable", BTreeMap::<String, String>::new())
             .await?;
         Ok(())
     }

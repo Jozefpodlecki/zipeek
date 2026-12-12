@@ -1,7 +1,7 @@
 mod client;
+use serde_json::Value;
 #[cfg(debug_assertions)]
 use std::sync::Arc;
-use serde_json::Value;
 mod error;
 #[cfg(debug_assertions)]
 mod inference_gate;

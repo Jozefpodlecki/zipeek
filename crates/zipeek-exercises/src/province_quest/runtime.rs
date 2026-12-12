@@ -80,7 +80,6 @@ pub enum ProvinceQuestAction {
 }
 
 impl ProvinceQuestState {
-    /// Apply a game-local action, retaining the existing snapshot semantics.
     pub fn transition(&self, action: ProvinceQuestAction) -> Self {
         let mut state = self.clone();
         match action {

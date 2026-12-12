@@ -69,7 +69,9 @@ struct BaiduModeArguments {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum KaikkiStatus {
     Unavailable,
-    Failed { error: String },
+    Failed {
+        error: String,
+    },
     Unindexed {
         source_bytes: u64,
     },
@@ -194,7 +196,10 @@ impl RefinementService {
         Ok(self
             .0
             .native()?
-            .invoke("lexical_sources_set_baidu_mode", &BaiduModeArguments { mode })
+            .invoke(
+                "lexical_sources_set_baidu_mode",
+                &BaiduModeArguments { mode },
+            )
             .await?)
     }
     pub async fn lookup_source(

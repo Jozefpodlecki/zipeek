@@ -1,3 +1,5 @@
+#[cfg(unix)]
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::{
     fs::{self, OpenOptions},
     io::{self, Read, Write},
@@ -32,7 +34,6 @@ impl DiskCache {
         builder.recursive(true);
         #[cfg(unix)]
         {
-            use std::os::unix::fs::DirBuilderExt;
             builder.mode(0o700);
         }
         builder.create(&config.directory)?;
@@ -55,18 +56,33 @@ impl DiskCache {
         let mut bytes = 0u64;
         for item in fs::read_dir(&self.directory)? {
             let item = item?;
-            if !item.file_type()?.is_file() || !item.file_name().to_str().is_some_and(is_cache_filename) { continue; }
+            if !item.file_type()?.is_file()
+                || !item.file_name().to_str().is_some_and(is_cache_filename)
+            {
+                continue;
+            }
             entries = entries.saturating_add(1);
             bytes = bytes.saturating_add(item.metadata()?.len());
         }
-        Ok(DiskCacheStatus { directory: self.directory.to_string_lossy().into_owned(), entries, bytes, max_bytes: self.max_bytes })
+        Ok(DiskCacheStatus {
+            directory: self.directory.to_string_lossy().into_owned(),
+            entries,
+            bytes,
+            max_bytes: self.max_bytes,
+        })
     }
 
     pub fn clear(&self) -> io::Result<()> {
         for item in fs::read_dir(&self.directory)? {
             let item = item?;
-            if !item.file_type()?.is_file() { continue; }
-            if item.file_name().to_str().is_some_and(|name| is_cache_filename(name) || is_temporary_filename(name)) {
+            if !item.file_type()?.is_file() {
+                continue;
+            }
+            if item
+                .file_name()
+                .to_str()
+                .is_some_and(|name| is_cache_filename(name) || is_temporary_filename(name))
+            {
                 remove_if_present(&item.path())?;
             }
         }
@@ -89,7 +105,9 @@ impl DiskCache {
         }
         let mut file = OpenOptions::new().read(true).write(true).open(&path)?;
         let mut flac = Vec::with_capacity(metadata.len() as usize);
-        (&mut file).take(MAX_FILE_BYTES + 1).read_to_end(&mut flac)?;
+        (&mut file)
+            .take(MAX_FILE_BYTES + 1)
+            .read_to_end(&mut flac)?;
         let valid = decode_cache_flac(&flac);
         match valid {
             Ok(wav) => {
@@ -127,7 +145,6 @@ impl DiskCache {
         options.write(true).create_new(true);
         #[cfg(unix)]
         {
-            use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
         let mut file = options.open(&temporary)?;
@@ -210,21 +227,44 @@ impl DiskCache {
 }
 
 fn is_cache_filename(name: &str) -> bool {
-    let Some(stem) = name.strip_suffix(".flac") else { return false; };
-    let Some((label, digest)) = stem.rsplit_once('_') else { return false; };
-    let Some((prefix, backend)) = label.strip_prefix("tts-").and_then(|label| label.rsplit_once('_')) else { return false; };
-    matches!(backend, "qwen" | "espeak") && !prefix.is_empty() && prefix.len() <= 48
-        && prefix.chars().all(|ch| ch.is_alphanumeric() || ch == '_') && is_digest(digest)
+    let Some(stem) = name.strip_suffix(".flac") else {
+        return false;
+    };
+    let Some((label, digest)) = stem.rsplit_once('_') else {
+        return false;
+    };
+    let Some((prefix, backend)) = label
+        .strip_prefix("tts-")
+        .and_then(|label| label.rsplit_once('_'))
+    else {
+        return false;
+    };
+    matches!(backend, "qwen" | "espeak")
+        && !prefix.is_empty()
+        && prefix.len() <= 48
+        && prefix.chars().all(|ch| ch.is_alphanumeric() || ch == '_')
+        && is_digest(digest)
 }
 
 fn is_digest(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }
 
 fn is_temporary_filename(name: &str) -> bool {
-    let Some(stem) = name.strip_prefix(".tts-").and_then(|name| name.strip_suffix(".part")) else { return false; };
+    let Some(stem) = name
+        .strip_prefix(".tts-")
+        .and_then(|name| name.strip_suffix(".part"))
+    else {
+        return false;
+    };
     let parts: Vec<_> = stem.split('-').collect();
-    parts.len() == 3 && parts.iter().all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn remove_if_present(path: &Path) -> io::Result<()> {
@@ -236,11 +276,13 @@ fn remove_if_present(path: &Path) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+
     use super::*;
     use crate::speech::encode_native_tts_waveform;
 
     fn directory() -> PathBuf {
-        std::env::temp_dir().join(format!(
+        env::temp_dir().join(format!(
             "zipeek-tts-cache-test-{}-{}",
             std::process::id(),
             TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed)

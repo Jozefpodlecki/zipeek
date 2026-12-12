@@ -1,4 +1,5 @@
 use crate::load_json;
+use std::fmt::Write;
 
 use std::mem::take;
 
@@ -499,8 +500,6 @@ struct SourceManifest {
 }
 
 fn digest(bytes: &[u8]) -> String {
-    use std::fmt::Write;
-
     let digest = Sha256::digest(bytes);
     let mut hex = String::with_capacity(digest.len() * 2);
     for byte in digest {

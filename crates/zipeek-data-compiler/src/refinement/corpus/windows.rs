@@ -1,4 +1,5 @@
 use std::io::ErrorKind;
+use std::iter;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -315,7 +316,7 @@ impl Progress {
                     self.owners.insert(record_id, OwnerStatus::Proposed);
                     self.proposed_source_records += sources.len();
                     let mut local_spellings = BTreeSet::new();
-                    for form in std::iter::once(&proposal.entry)
+                    for form in iter::once(&proposal.entry)
                         .chain(proposal.entry["forms"].as_array().into_iter().flatten())
                     {
                         let reading = form["pinyin"].as_str().ok_or_else(|| {
@@ -430,6 +431,8 @@ impl Progress {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+
     use super::super::workspace::Manifest;
     use crate::lookup::{Baseline, cedict};
     use std::rc::Rc;
@@ -440,7 +443,7 @@ mod tests {
 
     #[test]
     fn linked_record_in_later_window_inherits_deferred_owner_status() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-link-window-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
@@ -506,7 +509,7 @@ mod tests {
 
     #[test]
     fn abbreviation_in_later_window_inherits_typed_scope_deferral() {
-        let root = std::env::temp_dir().join(format!(
+        let root = env::temp_dir().join(format!(
             "zipeek-abbreviation-window-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()

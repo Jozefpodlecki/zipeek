@@ -1,6 +1,7 @@
 use super::FixtureClient;
 use std::ffi::OsStr;
 use std::fs::write;
+use std::io::Write;
 
 use std::path::Path;
 
@@ -110,7 +111,7 @@ async fn capture_browser_diagnostics(context: &ScenarioContext) {
 
 pub async fn failure(context: &ScenarioContext, message: &str) {
     eprintln!("FAIL {}: {message}", context.artifacts.display());
-    use std::io::Write;
+
     let write = OpenOptions::new()
         .create(true)
         .append(true)

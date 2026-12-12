@@ -1,3 +1,4 @@
+use std::io::Error as IoError;
 use thiserror::Error;
 use zipeek_db::native::{
     Connection, DatabaseSession, Error as NativeDbError, Parameters, StatementError,
@@ -27,7 +28,7 @@ pub enum ReferenceDataError {
     #[error("invalid embedded category catalogue: {0}")]
     InvalidCatalogue(&'static CatalogueError),
     #[error("category CSV staging failed: {0}")]
-    Io(#[from] std::io::Error),
+    Io(#[from] IoError),
     #[error("reference data database operation failed: {0}")]
     Database(#[from] NativeDbError),
     #[error("reference data SQL statement failed: {0}")]
@@ -142,6 +143,8 @@ fn verify_count(
 
 #[cfg(test)]
 mod tests {
+    use crate::artifact;
+
     use super::catalogue::{categories, category_definitions};
     use super::*;
     use crate::{database::GeneratorDatabase, schema::create_schema};
@@ -211,7 +214,7 @@ mod tests {
         )
         .unwrap();
         verify_count(connection, "nested ancestors", "SELECT count(*) FROM category_ancestry WHERE descendant_slug = 'scientists' AND ancestor_slug = 'named_entities'", 1).unwrap();
-        let snapshot = crate::artifact::read_snapshot(connection).unwrap();
+        let snapshot = artifact::read_snapshot(connection).unwrap();
         assert_eq!(snapshot.categories.len(), categories().len());
         assert_eq!(snapshot.parts_of_speech.len(), 16);
     }

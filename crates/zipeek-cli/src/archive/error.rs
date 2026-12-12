@@ -1,4 +1,5 @@
 use async_zip::error::ZipError;
+use std::result;
 use std::{
     error::Error,
     fmt, io,
@@ -174,4 +175,4 @@ impl From<SystemTimeError> for ArchiveError {
     }
 }
 
-pub type ArchiveResult<T> = std::result::Result<T, ArchiveError>;
+pub type ArchiveResult<T> = result::Result<T, ArchiveError>;

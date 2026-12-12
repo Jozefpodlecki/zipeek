@@ -1,4 +1,5 @@
 use serde::de::DeserializeOwned;
+use std::iter;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -232,12 +233,7 @@ pub(super) fn decode_batch(bytes: &[u8], kind: BatchKind) -> Result<Batch> {
 pub(super) fn prepare_bytes(bytes: &[u8], index: &SourceIndex) -> Result<Prepared> {
     let digest = sha256_hex(bytes);
     let batch: Batch = serde_json::from_slice(bytes).map_err(CompilerError::ProposalDecode)?;
-    prepare_batches(
-        std::iter::once(Ok((batch, digest.clone()))),
-        index,
-        digest,
-        true,
-    )
+    prepare_batches(iter::once(Ok((batch, digest.clone()))), index, digest, true)
 }
 
 pub(super) fn prepare_collection(
@@ -314,7 +310,7 @@ fn prepare_batches(
                 &mut candidate.entry_id_high_water,
                 &mut candidate.sense_id_high_water,
             )?;
-            let local_spellings = std::iter::once((&entry.simplified, &entry.pinyin))
+            let local_spellings = iter::once((&entry.simplified, &entry.pinyin))
                 .chain(
                     entry
                         .forms
@@ -351,22 +347,22 @@ fn prepare_batches(
                     )));
                 }
                 if snapshot == 1 {
-                    let exact =
-                        std::iter::once((&entry.simplified, &entry.traditional, &entry.pinyin))
-                            .chain(
-                                entry.forms.iter().map(|form| {
-                                    (&form.simplified, &form.traditional, &form.pinyin)
-                                }),
-                            )
-                            .any(|(simplified, traditional, pinyin)| {
-                                record.value["simplified"].as_str() == Some(simplified.as_str())
-                                    && record.value["traditional"].as_str()
-                                        == Some(traditional.as_str())
-                                    && record
-                                        .pinyin
-                                        .iter()
-                                        .any(|source| numeric(source) == numeric(pinyin))
-                            });
+                    let exact = iter::once((&entry.simplified, &entry.traditional, &entry.pinyin))
+                        .chain(
+                            entry
+                                .forms
+                                .iter()
+                                .map(|form| (&form.simplified, &form.traditional, &form.pinyin)),
+                        )
+                        .any(|(simplified, traditional, pinyin)| {
+                            record.value["simplified"].as_str() == Some(simplified.as_str())
+                                && record.value["traditional"].as_str()
+                                    == Some(traditional.as_str())
+                                && record
+                                    .pinyin
+                                    .iter()
+                                    .any(|source| numeric(source) == numeric(pinyin))
+                        });
                     if !exact {
                         return Err(invalid(format!(
                             "CEDICT record {ordinal} does not match any proposed form and reading"

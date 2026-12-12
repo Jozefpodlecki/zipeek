@@ -1,4 +1,6 @@
 use serde::Serialize;
+use std::io::Error as IoError;
+use std::result;
 use thiserror::Error;
 
 #[derive(Debug, Error, Serialize)]
@@ -16,8 +18,8 @@ pub enum DownloadError {
     Network(String),
 }
 
-impl From<std::io::Error> for DownloadError {
-    fn from(value: std::io::Error) -> Self {
+impl From<IoError> for DownloadError {
+    fn from(value: IoError) -> Self {
         Self::Io(value.to_string())
     }
 }
@@ -28,4 +30,4 @@ impl From<reqwest::Error> for DownloadError {
     }
 }
 
-pub type Result<T> = std::result::Result<T, DownloadError>;
+pub type Result<T> = result::Result<T, DownloadError>;

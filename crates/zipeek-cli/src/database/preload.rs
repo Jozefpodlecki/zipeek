@@ -1,4 +1,5 @@
 use super::manifest::{ValidatedBundle, installed_database_name, validate};
+use crate::cli;
 use crate::error::Result;
 use std::path::Path;
 
@@ -40,7 +41,7 @@ pub fn update_html(html: &str, dictionary_asset: &str) -> Result<String> {
 }
 
 pub fn installed_web_asset(root: &Path) -> Result<String> {
-    let bundle = root.join(crate::cli::STATIC_ROOT);
+    let bundle = root.join(cli::STATIC_ROOT);
     let ValidatedBundle {
         database,
         compressed,

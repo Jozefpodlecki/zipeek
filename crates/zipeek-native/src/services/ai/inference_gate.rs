@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use tokio::sync::AcquireError;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, watch};
 
 const FOREGROUND_SLOTS: u32 = 16;
@@ -17,9 +18,7 @@ impl InferenceGate {
         }
     }
 
-    pub async fn foreground(
-        self: &Arc<Self>,
-    ) -> Result<ForegroundPermit, tokio::sync::AcquireError> {
+    pub async fn foreground(self: &Arc<Self>) -> Result<ForegroundPermit, AcquireError> {
         self.foreground.send_modify(|count| *count += 1);
         let intent = ForegroundIntent(self.clone());
         let permit = self.permits.clone().acquire_owned().await?;
@@ -29,7 +28,7 @@ impl InferenceGate {
         })
     }
 
-    pub async fn background(&self) -> Result<OwnedSemaphorePermit, tokio::sync::AcquireError> {
+    pub async fn background(&self) -> Result<OwnedSemaphorePermit, AcquireError> {
         let mut foreground = self.foreground.subscribe();
         loop {
             let _ = foreground.wait_for(|count| *count == 0).await;
@@ -66,6 +65,8 @@ impl Drop for ForegroundIntent {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
 
     #[tokio::test]
@@ -74,12 +75,9 @@ mod tests {
         let background = gate.background().await.unwrap();
         let foreground = gate.clone();
         let task = tokio::spawn(async move { foreground.foreground().await.unwrap() });
-        tokio::time::timeout(
-            std::time::Duration::from_secs(1),
-            gate.foreground_requested(),
-        )
-        .await
-        .unwrap();
+        tokio::time::timeout(Duration::from_secs(1), gate.foreground_requested())
+            .await
+            .unwrap();
         drop(background);
         let permit = task.await.unwrap();
         assert!(

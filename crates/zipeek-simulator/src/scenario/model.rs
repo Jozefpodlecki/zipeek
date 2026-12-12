@@ -1,8 +1,8 @@
 use chrono::{DateTime, Utc};
 
+use super::configuration::ScenarioConfiguration;
 use crate::games::GameResult;
 use crate::reporting::KnowledgePreview;
-use super::configuration::ScenarioConfiguration;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum LearningSubject {

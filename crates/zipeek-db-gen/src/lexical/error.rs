@@ -1,5 +1,8 @@
+use std::io::Error as IoError;
+use std::path::PathBuf;
 use thiserror::Error;
 use zipeek_data_protocol::CodecError;
+use zipeek_data_protocol::difficulty::DifficultyError;
 use zipeek_db::native::Error as DbError;
 
 #[derive(Debug, Error)]
@@ -8,14 +11,14 @@ pub enum LexicalImportError {
     Source(String),
     #[error("cannot read compiled dictionary {path}: {source}")]
     Read {
-        path: std::path::PathBuf,
+        path: PathBuf,
         #[source]
-        source: std::io::Error,
+        source: IoError,
     },
     #[error(transparent)]
     Codec(#[from] CodecError),
     #[error(transparent)]
-    Difficulty(#[from] zipeek_data_protocol::difficulty::DifficultyError),
+    Difficulty(#[from] DifficultyError),
     #[error("compiled dictionary does not match verified {0} catalogue")]
     Catalogue(&'static str),
     #[error("lexical entry ID {0} exceeds the current application INTEGER domain")]

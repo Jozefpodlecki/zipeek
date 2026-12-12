@@ -328,7 +328,7 @@ impl Drop for GitBlobReader {
 #[cfg(test)]
 mod tests {
     use std::env;
-    use std::error::Error as ErrorError;
+    use std::error::Error as StdError;
 
     use super::*;
     use std::{
@@ -353,14 +353,14 @@ mod tests {
 
     #[test]
     fn filtered_fetch_batches_missing_objects_and_reuses_cache_offline()
-    -> Result<(), Box<dyn ErrorError>> {
+    -> Result<(), Box<dyn StdError>> {
         let root = env::temp_dir().join(format!(
             "zipeek-stroke-git-{}-{}",
             std::process::id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir(&root)?;
-        let result = (|| -> Result<(), Box<dyn ErrorError>> {
+        let result = (|| -> Result<(), Box<dyn StdError>> {
             let origin = root.join("origin.git");
             assert!(
                 Command::new("git")

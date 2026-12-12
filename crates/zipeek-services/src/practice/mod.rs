@@ -2,7 +2,6 @@ use crate::dictionary::{DictionaryRepository, TextReadingCandidates};
 mod filters;
 mod quiz_vocabulary;
 
-
 use std::collections::BTreeSet;
 
 use zipeek_core::{Word, WordId, practice::PracticeFilter, round::CandidatePool};
@@ -99,5 +98,3 @@ fn exact_set_pool(words: Vec<Word>) -> CandidatePool {
         hsk_widened_any_pos: words,
     }
 }
-
-

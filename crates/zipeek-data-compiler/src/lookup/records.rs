@@ -4,6 +4,7 @@ use serde::{
     de::{MapAccess, Visitor},
 };
 use serde_json::Value;
+use std::str;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt,
@@ -295,7 +296,7 @@ pub fn parse_source(
 ) -> CompilerResult<Vec<SourceRecord>> {
     match kind {
         SourceKind::CcCedict => {
-            let text = std::str::from_utf8(bytes).map_err(|error| CompilerError::Input {
+            let text = str::from_utf8(bytes).map_err(|error| CompilerError::Input {
                 path: path.to_path_buf(),
                 reason: error.to_string(),
             })?;

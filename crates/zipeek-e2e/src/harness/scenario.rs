@@ -1,5 +1,7 @@
 use crate::page_objects::browser::navigate_hash;
 use std::ffi::OsStr;
+use std::io::Write;
+use tokio::time::Instant;
 
 use std::env::{var, var_os};
 use std::io::ErrorKind;
@@ -114,7 +116,7 @@ impl ScenarioContext {
             "unix_ms": SystemTime::now()
                 .duration_since(UNIX_EPOCH)?.as_millis(),
         });
-        use std::io::Write;
+
         writeln!(
             fs::OpenOptions::new()
                 .create(true)
@@ -258,7 +260,7 @@ impl ScenarioContext {
     }
 
     async fn enter_application(&self) -> HarnessResult<()> {
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(45);
+        let deadline = Instant::now() + Duration::from_secs(45);
         loop {
             if !self
                 .driver
@@ -288,7 +290,7 @@ impl ScenarioContext {
                     return Err("Dictionary failed before onboarding".into());
                 }
             }
-            if tokio::time::Instant::now() >= deadline {
+            if Instant::now() >= deadline {
                 let address = self
                     .driver
                     .current_url()
@@ -302,7 +304,7 @@ impl ScenarioContext {
     }
 
     async fn wait_for_database(&self) -> HarnessResult<()> {
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(45);
+        let deadline = Instant::now() + Duration::from_secs(45);
         loop {
             let state = self
                 .driver
@@ -325,7 +327,7 @@ impl ScenarioContext {
                     _ => {}
                 }
             }
-            if tokio::time::Instant::now() >= deadline {
+            if Instant::now() >= deadline {
                 let url = self
                     .driver
                     .current_url()

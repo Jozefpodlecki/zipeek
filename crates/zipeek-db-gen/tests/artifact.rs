@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::{error::Error, fs};
 
 use sha2::{Digest, Sha256};
@@ -230,8 +231,7 @@ fn character_readings_participate_in_bundle_snapshot_and_manifest() -> Result<()
 #[tokio::test]
 async fn incomplete_fixture_cannot_bypass_required_sources() -> Result<(), Box<dyn Error>> {
     let fixture = Fixture::new()?;
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/fallback/MANIFEST.toml");
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fallback/MANIFEST.toml");
     let prepared = zipeek_db_gen::prepare(&path)?;
     let error = zipeek_db_gen::import_primary(&prepared, &fixture.dictionary(false)?)
         .await

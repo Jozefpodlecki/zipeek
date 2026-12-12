@@ -1,8 +1,6 @@
 use std::rc::Rc;
 
-use super::{
-    Candidate, CharacterHunt, Difficulty, HuntError, HuntSessionStats, TapResult,
-};
+use super::{Candidate, CharacterHunt, Difficulty, HuntError, HuntSessionStats, TapResult};
 
 #[derive(Clone, PartialEq)]
 pub struct HuntState {
@@ -106,7 +104,6 @@ impl HuntState {
 }
 
 impl HuntState {
-    /// Apply a game-local action; `None` preserves the current state.
     pub fn transition(&self, action: HuntAction) -> Option<Self> {
         let mut next = self.clone();
         next.revision = next.revision.wrapping_add(1);

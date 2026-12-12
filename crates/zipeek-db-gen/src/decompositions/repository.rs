@@ -160,12 +160,16 @@ impl<'a> DecompositionRepository<'a> {
 
 #[cfg(test)]
 mod tests {
+    use crate::artifact;
+
+    use std::error::Error as StdError;
+
     use super::*;
     use crate::{database::GeneratorDatabase, schema::create_schema};
 
     #[test]
-    fn import_preserves_intermediates_and_projects_spatial_slots()
-    -> Result<(), Box<dyn std::error::Error>> {
+    fn import_preserves_intermediates_and_projects_spatial_slots() -> Result<(), Box<dyn StdError>>
+    {
         let database = GeneratorDatabase::open()?;
         let connection = database.connection();
         create_schema(connection)?;
@@ -179,7 +183,7 @@ mod tests {
         )?;
         let repository = DecompositionRepository::new(connection);
         repository.insert(&index, &projection)?;
-        let snapshot = crate::artifact::read_snapshot(connection)?;
+        let snapshot = artifact::read_snapshot(connection)?;
         assert_eq!(snapshot.character_decompositions.len(), 6);
         assert_eq!(snapshot.character_components.len(), 11);
         assert_eq!(snapshot.hanzi_build_layouts.len(), 4);

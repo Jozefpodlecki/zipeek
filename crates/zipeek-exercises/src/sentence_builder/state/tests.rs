@@ -215,7 +215,7 @@ fn attempt_evidence_tracks_checks_and_mistakes_without_counting_edits() {
     state.apply(BuilderAction::Check);
     assert_eq!((state.checks(), state.mistakes()), (1, 1));
     state.apply(BuilderAction::Retry);
-    // Retry and attempted checks on an unchanged order do not count as submissions.
+
     assert_eq!((state.checks(), state.mistakes()), (1, 1));
     state.apply(BuilderAction::Clear);
     choose(&mut state, PROMPTS[0].accepted_orders[0]);

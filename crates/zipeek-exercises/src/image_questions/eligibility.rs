@@ -5,8 +5,12 @@ use zipeek_core::{PartOfSpeech, Word};
 use super::model::{ImageQuestionError, VisualWord};
 
 pub fn visual_subject_for_gloss(gloss: &str, parts_of_speech: &[String]) -> Option<String> {
-    if !parts_of_speech.iter().any(|kind| matches!(kind.as_str(), "noun" | "noun_morpheme"))
-        || parts_of_speech.iter().any(|kind| matches!(kind.as_str(), "idiom" | "fixed_expression"))
+    if !parts_of_speech
+        .iter()
+        .any(|kind| matches!(kind.as_str(), "noun" | "noun_morpheme"))
+        || parts_of_speech
+            .iter()
+            .any(|kind| matches!(kind.as_str(), "idiom" | "fixed_expression"))
     {
         return None;
     }
@@ -14,7 +18,9 @@ pub fn visual_subject_for_gloss(gloss: &str, parts_of_speech: &[String]) -> Opti
 }
 
 pub fn visual_prompt_for_subject(subject: &str) -> String {
-    format!("Simple centered illustration of {subject}, isolated on a neutral plain background. Clear recognizable subject, uniform educational illustration style. No text, captions, letters, symbols, logos or watermark.")
+    format!(
+        "Simple centered illustration of {subject}, isolated on a neutral plain background. Clear recognizable subject, uniform educational illustration style. No text, captions, letters, symbols, logos or watermark."
+    )
 }
 
 pub(crate) fn visual_name(text: &str) -> Option<String> {

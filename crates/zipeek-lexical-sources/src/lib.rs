@@ -1,3 +1,5 @@
+use std::fmt::Write;
+use std::fs;
 mod baidu;
 mod config;
 mod error;
@@ -66,12 +68,15 @@ impl LexicalSources {
                         .config
                         .kaikki_path
                         .as_ref()
-                        .and_then(|path| std::fs::metadata(path).ok())
+                        .and_then(|path| fs::metadata(path).ok())
                         .map(|metadata| metadata.len()),
                 }
             } else if let Some(path) = &this.0.config.kaikki_path {
-                KaikkiIndex::status(path, &this.0.config.cache_dir.join("kaikki"))
-                    .unwrap_or_else(|error| IndexStatus::Failed { error: error.to_string() })
+                KaikkiIndex::status(path, &this.0.config.cache_dir.join("kaikki")).unwrap_or_else(
+                    |error| IndexStatus::Failed {
+                        error: error.to_string(),
+                    },
+                )
             } else {
                 IndexStatus::Unavailable
             };
@@ -168,7 +173,6 @@ fn validated_query(query: &str) -> Result<&str, SourceError> {
 }
 
 fn hex(bytes: &[u8]) -> String {
-    use std::fmt::Write;
     let mut result = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
         let _ = write!(result, "{byte:02x}");

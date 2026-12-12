@@ -1,4 +1,7 @@
+use zipeek_e2e::js_scripts::practice;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::audio_probes;
+use zipeek_e2e::page_objects::sentence_builder;
 
 use thirtyfour::prelude::*;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
@@ -411,7 +414,7 @@ pub async fn sentence_builder_session_and_restore(ctx: ScenarioContext) -> Harne
         .find_all_css("[aria-label='Available Chinese phrase tiles'] button")
         .await?;
     zipeek_e2e::e2e_ensure!(tiles.len() >= 2);
-    zipeek_e2e::page_objects::sentence_builder::choose_correct(driver).await?;
+    sentence_builder::choose_correct(driver).await?;
     driver
         .find_css("[data-sentence-builder-check]:not([disabled])")
         .await?
@@ -570,12 +573,10 @@ pub async fn listening_choice_session_and_restore(ctx: ScenarioContext) -> Harne
                 .await?
                 .click()
                 .await?;
-            let plays = zipeek_e2e::page_objects::audio_probes::mandarin_speaks(
-                &zipeek_e2e::page_objects::audio_probes::speech_events(driver).await?,
-            )
-            .into_iter()
-            .map(str::to_owned)
-            .collect::<Vec<_>>();
+            let plays = audio_probes::mandarin_speaks(&audio_probes::speech_events(driver).await?)
+                .into_iter()
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
             zipeek_e2e::e2e_ensure!(
                 plays.len() >= 2 && plays[plays.len() - 1] == plays[plays.len() - 2],
                 "Listening replay must invoke speech with the same Mandarin question"
@@ -684,7 +685,7 @@ pub async fn ai_practice_requires_model_before_launch(ctx: ScenarioContext) -> H
     ctx.open_route("/practice").await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::practice::SETUP_AI_PRACTICE_REQUIRES_MODEL_BEFORE_LAUNCH_01,
+            practice::SETUP_AI_PRACTICE_REQUIRES_MODEL_BEFORE_LAUNCH_01,
             vec![],
         )
         .await?;

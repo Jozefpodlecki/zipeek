@@ -1,3 +1,4 @@
+use std::env;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -21,7 +22,7 @@ impl Scratch {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!(
+        let path = env::temp_dir().join(format!(
             "zipeek-lexical-sources-{}-{nonce}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)

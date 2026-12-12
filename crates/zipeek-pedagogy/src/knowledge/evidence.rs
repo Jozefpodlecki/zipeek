@@ -168,7 +168,6 @@ pub fn validate_evidence(
 }
 
 fn modality_supports_target(target: &EvidenceTarget, modality: EvidenceModality) -> bool {
-    use super::KnowledgeCategory;
     use EvidenceModality::*;
     use KnowledgeDimension::*;
     matches!(

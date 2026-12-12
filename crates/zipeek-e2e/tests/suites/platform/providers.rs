@@ -1,4 +1,6 @@
+use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::shell;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn navigation_and_rapid_theme_commands_preserve_dictionary(
@@ -14,9 +16,17 @@ pub async fn navigation_and_rapid_theme_commands_preserve_dictionary(
     driver
         .query_single("[data-database-state='loading']")
         .await?;
-    driver.execute_async(zipeek_e2e::js_scripts::platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_01, vec![]).await?;
+    driver
+        .execute_async(
+            platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_01,
+            vec![],
+        )
+        .await?;
     let workers_before_download = driver
-        .execute(zipeek_e2e::js_scripts::platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_02, vec![])
+        .execute(
+            platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_02,
+            vec![],
+        )
         .await?
         .convert::<u64>()?;
     zipeek_e2e::e2e_ensure_eq!(
@@ -63,9 +73,12 @@ pub async fn navigation_and_rapid_theme_commands_preserve_dictionary(
             vec![],
         )
         .await?;
-    zipeek_e2e::page_objects::shell::ready(driver).await?;
+    shell::ready(driver).await?;
     let workers = driver
-        .execute(zipeek_e2e::js_scripts::platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_03, vec![])
+        .execute(
+            platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_03,
+            vec![],
+        )
         .await?
         .convert::<u64>()?;
     zipeek_e2e::e2e_ensure_eq!(
@@ -89,12 +102,12 @@ pub async fn navigation_and_rapid_theme_commands_preserve_dictionary(
         .await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_04,
+            platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_04,
             vec![],
         )
         .await?;
     driver.query_single("[data-home]").await?;
-    zipeek_e2e::page_objects::shell::ready(driver).await?;
+    shell::ready(driver).await?;
     zipeek_e2e::e2e_ensure_eq!(
         driver
             .execute(zipeek_e2e::js_scripts::platform::PROVIDERS_NAVIGATION_AND_RAPID_THEME_COMMANDS_PRESERVE_DICTIONARY_05, vec![])

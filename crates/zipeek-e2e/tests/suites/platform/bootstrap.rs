@@ -1,6 +1,9 @@
 use std::time::Duration;
 use zipeek_e2e::ChromeDevTools;
+use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::WebDriverActions;
+use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::shell;
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn mounted_app_waits_for_dictionary_download(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -65,7 +68,12 @@ pub async fn bootstrap_loader_is_centered_and_landscape_survives_both_themes(
 ) -> HarnessResult<()> {
     let driver = ctx.driver.clone();
     ctx.viewport().responsive(1280, 800, false).await?;
-    let blocked = driver.execute(zipeek_e2e::js_scripts::platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_01, vec![]).await?;
+    let blocked = driver
+        .execute(
+            platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_01,
+            vec![],
+        )
+        .await?;
     ChromeDevTools::new(&driver).network_enabled().await?;
     ChromeDevTools::new(&driver)
         .blocked_urls(blocked.json())
@@ -73,12 +81,7 @@ pub async fn bootstrap_loader_is_centered_and_landscape_survives_both_themes(
     driver.goto(ctx.url("/")).await?;
     let artifacts = ctx.artifacts.clone();
     for (saved, name) in [(true, "dark"), (false, "light")] {
-        zipeek_e2e::page_objects::browser::set_preference(
-            &driver,
-            "dark",
-            serde_json::json!(saved),
-        )
-        .await?;
+        browser::set_preference(&driver, "dark", serde_json::json!(saved)).await?;
         driver.refresh().await?;
         let loader = driver
             .query_single("[data-loading='bootstrap'][role='status']")
@@ -126,25 +129,30 @@ pub async fn bootstrap_loader_is_centered_and_landscape_survives_both_themes(
         .await?;
     let reduced = driver
         .execute(
-            zipeek_e2e::js_scripts::platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_08,
+            platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_08,
             vec![],
         )
         .await?;
     ChromeDevTools::new(&driver).media(reduced.json()).await?;
     zipeek_e2e::e2e_ensure_eq!(driver.execute(zipeek_e2e::js_scripts::platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_09, vec![]).await?.convert::<String>()?, "none");
 
-    let clear = driver.execute(zipeek_e2e::js_scripts::platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_10, vec![]).await?;
+    let clear = driver
+        .execute(
+            platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_10,
+            vec![],
+        )
+        .await?;
     ChromeDevTools::new(&driver)
         .blocked_urls(clear.json())
         .await?;
     driver.refresh().await?;
-    zipeek_e2e::page_objects::shell::ready(&driver).await?;
+    shell::ready(&driver).await?;
     driver
         .query_single("html[data-appearance-ready='true']:not(.dark)")
         .await?;
     driver
         .execute(
-            zipeek_e2e::js_scripts::platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_11,
+            platform::BOOTSTRAP_BOOTSTRAP_LOADER_IS_CENTERED_AND_LANDSCAPE_SURVIVES_BOTH_THEMES_11,
             vec![],
         )
         .await?;
@@ -171,18 +179,12 @@ pub async fn bootstrap_loader_is_centered_and_landscape_survives_both_themes(
 pub async fn capture_database_boundary(ctx: &ScenarioContext, state: &str) -> HarnessResult<()> {
     let driver = &ctx.driver;
     let media = driver
-        .execute(
-            zipeek_e2e::js_scripts::platform::BOOTSTRAP_CAPTURE_DATABASE_BOUNDARY_01,
-            vec![],
-        )
+        .execute(platform::BOOTSTRAP_CAPTURE_DATABASE_BOUNDARY_01, vec![])
         .await?;
     ChromeDevTools::new(&driver).media(media.json()).await?;
     for (dark, theme) in [(true, "dark"), (false, "light")] {
         let current = driver
-            .execute(
-                zipeek_e2e::js_scripts::platform::BOOTSTRAP_CAPTURE_DATABASE_BOUNDARY_02,
-                vec![],
-            )
+            .execute(platform::BOOTSTRAP_CAPTURE_DATABASE_BOUNDARY_02, vec![])
             .await?
             .convert::<bool>()?;
         if current != dark {
@@ -195,10 +197,7 @@ pub async fn capture_database_boundary(ctx: &ScenarioContext, state: &str) -> Ha
         for width in [400, 1280] {
             ctx.viewport().responsive(width, 800, width < 768).await?;
             driver
-                .execute_async(
-                    zipeek_e2e::js_scripts::platform::BOOTSTRAP_CAPTURE_DATABASE_BOUNDARY_03,
-                    vec![],
-                )
+                .execute_async(platform::BOOTSTRAP_CAPTURE_DATABASE_BOUNDARY_03, vec![])
                 .await?;
             zipeek_e2e::e2e_ensure!(
                 zipeek_e2e::page_objects::browser::no_horizontal_overflow(driver).await?

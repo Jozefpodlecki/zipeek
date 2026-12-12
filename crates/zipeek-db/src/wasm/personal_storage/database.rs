@@ -3,13 +3,13 @@ use std::rc::Rc;
 use futures::lock::Mutex;
 use web_sys::Document;
 
-use zipeek_browser::storage::{BrowserLockError, BrowserLockService};
 use super::super::duckdb_api::{AccessMode, DuckDbModule};
 use super::super::error::js_error;
-use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 use super::super::session::DbSession;
 use super::super::{BaseBundle, DbError};
 use super::{PERSONAL_DATABASE_FILENAME, PersonalDatabaseError, PersonalDatabaseSession};
+use zipeek_browser::storage::{BrowserLockError, BrowserLockService};
+use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 
 #[derive(Clone)]
 pub struct PersonalDatabase {

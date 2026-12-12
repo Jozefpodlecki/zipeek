@@ -1,3 +1,4 @@
+use zipeek_e2e::js_scripts::accessibility;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
     page_objects::{
@@ -36,10 +37,7 @@ async fn check_layout(ctx: &ScenarioContext, case: &RouteCase, width: u32) -> Ha
     let overflow = navigation::has_horizontal_overflow(driver).await?;
     if overflow {
         let measured = driver
-            .execute(
-                zipeek_e2e::js_scripts::accessibility::RESPONSIVE_MATRIX_CHECK_LAYOUT_01,
-                vec![],
-            )
+            .execute(accessibility::RESPONSIVE_MATRIX_CHECK_LAYOUT_01, vec![])
             .await?;
         return Err(format!(
             "Horizontal overflow at {} ({}px): {}",

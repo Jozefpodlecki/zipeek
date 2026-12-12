@@ -13,7 +13,5 @@ impl SimulatorRepository {
     }
 }
 
-
-
 mod loader;
 pub use loader::CatalogueLoadError;

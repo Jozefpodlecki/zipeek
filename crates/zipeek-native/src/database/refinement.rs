@@ -1,3 +1,4 @@
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zipeek_db::refinement::{
@@ -103,7 +104,7 @@ pub enum ResearchQuery {
 }
 
 impl NativeDatabase {
-    async fn refinement_result<T: serde::de::DeserializeOwned>(
+    async fn refinement_result<T: DeserializeOwned>(
         &self,
         request: RefinementRequest,
     ) -> Result<T, RefinementError> {
@@ -148,7 +149,8 @@ impl NativeDatabase {
         &self,
         request: HistoryRequest,
     ) -> Result<RefinementHistory, RefinementError> {
-        self.refinement_result(RefinementRequest::History { request }).await
+        self.refinement_result(RefinementRequest::History { request })
+            .await
     }
 
     pub async fn record_refinement_event(

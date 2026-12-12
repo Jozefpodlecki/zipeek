@@ -104,8 +104,6 @@ impl ScenarioConfiguration {
             .and_then(|value| value.checked_add((self.radical_items + self.grammar_items) * 5))
             .ok_or(ScenarioConfigError::EventLimitExceeded)?;
         let predicted_events = if self.repeated_practice {
-            // Include legacy preparatory rehearsals and incidental vocabulary
-            // events as well as the maximum optional repeated-practice volume.
             predicted_events
                 .checked_add(9 * (self.vocabulary_items + self.hanzi_items) + qualifying_days)
                 .and_then(|value| {

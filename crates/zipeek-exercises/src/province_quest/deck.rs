@@ -132,6 +132,8 @@ pub fn build_deck(
 
 #[cfg(test)]
 mod tests {
+    use crate::province_quest::{Action, GameConfig, Phase, RoundLimit, Termination};
+
     use super::*;
     use crate::province_quest::RegionKind;
 
@@ -217,7 +219,6 @@ mod tests {
 
     #[test]
     fn endless_session_refills_deterministically_without_immediate_repeat() {
-        use crate::province_quest::{Action, GameConfig, Phase, RoundLimit, Termination};
         let dataset = fixture();
         let config = GameConfig {
             rounds: RoundLimit::Endless,

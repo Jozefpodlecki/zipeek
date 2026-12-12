@@ -1,5 +1,9 @@
 use super::fts::create;
 use super::fts::verify;
+use crate::artifact::queries;
+use crate::lexical;
+use crate::reference_data;
+use std::time::Instant;
 
 use crate::database::Transaction;
 use std::path::Path;
@@ -66,7 +70,7 @@ async fn build(
         return Err(ArtifactError::LogicalMismatch { stage: "writing" });
     }
     tracing::info!("Building full-text search index");
-    let started = std::time::Instant::now();
+    let started = Instant::now();
     create(connection)?;
     tracing::info!(
         elapsed_ms = started.elapsed().as_millis() as u64,
@@ -150,23 +154,19 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
             source,
         })?;
     let result = (|| -> Result<(), ArtifactError> {
-        for ids in crate::reference_data::category_levels() {
+        for ids in reference_data::category_levels() {
             transaction.execute(&format!(
                 "INSERT INTO artifact.categories SELECT * FROM memory.categories WHERE id IN ({ids})"
             ))?;
         }
         BULK_COPY_TABLES
             .iter()
-            .chain(crate::lexical::TABLES.iter())
+            .chain(lexical::TABLES.iter())
             .chain([&"character_gloss_candidates"])
-            .chain(
-                crate::artifact::queries::WORLD_TABLES
-                    .iter()
-                    .map(|(table, _)| table),
-            )
+            .chain(queries::WORLD_TABLES.iter().map(|(table, _)| table))
             .try_for_each(|table| {
                 tracing::info!(table = *table, "Copying dictionary table");
-                let started = std::time::Instant::now();
+                let started = Instant::now();
                 transaction.execute(&format!(
                     "INSERT INTO artifact.{table} SELECT * FROM memory.{table}"
                 ))?;
@@ -181,7 +181,7 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
     match result {
         Ok(()) => {
             tracing::info!("Committing artifact table copy");
-            let started = std::time::Instant::now();
+            let started = Instant::now();
             match transaction.commit() {
                 Ok(()) => {
                     tracing::info!(
@@ -218,6 +218,10 @@ fn rollback_copy(
 
 #[cfg(test)]
 mod tests {
+    use crate::artifact::queries;
+    use crate::lexical;
+    use crate::reference_data;
+
     use std::collections::HashSet;
     use std::{
         env::temp_dir,
@@ -241,7 +245,7 @@ mod tests {
             let connection = database.connection();
             let session = DatabaseSession::new(connection);
             create_schema(connection)?;
-            crate::reference_data::import_catalogue(
+            reference_data::import_catalogue(
                 connection,
                 include_bytes!("../../data/categories.csv"),
             )?;
@@ -302,13 +306,9 @@ mod tests {
         let mut seen = HashSet::new();
         let tables: Vec<_> = BULK_COPY_TABLES
             .iter()
-            .chain(crate::lexical::TABLES.iter())
+            .chain(lexical::TABLES.iter())
             .chain([&"character_gloss_candidates"])
-            .chain(
-                crate::artifact::queries::WORLD_TABLES
-                    .iter()
-                    .map(|(table, _)| table),
-            )
+            .chain(queries::WORLD_TABLES.iter().map(|(table, _)| table))
             .collect();
         for table in &tables {
             assert!(seen.insert(table), "table copied twice: {table}");

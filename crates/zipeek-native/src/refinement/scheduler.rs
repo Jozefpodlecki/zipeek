@@ -34,8 +34,10 @@ pub async fn run(
     }
     worker.event("index", "Preparing local Kaikki index");
     let indexing_sources = sources.clone();
-    let index_task =
-        worker.0.indexing_runtime.spawn(async move { indexing_sources.prepare_kaikki().await });
+    let index_task = worker
+        .0
+        .indexing_runtime
+        .spawn(async move { indexing_sources.prepare_kaikki().await });
     tokio::select! {
         biased;
         _ = cancelled(&mut cancel) => return Ok(()),

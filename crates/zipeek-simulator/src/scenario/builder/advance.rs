@@ -1,14 +1,17 @@
 use chrono::Duration;
 
+use super::{GenerationPhase, ScenarioBuilder};
 use crate::cancellation::CancellationToken;
 use crate::catalog::{ActivityPolicy, GrammarPolicy, RadicalPolicy, VocabularyPolicy};
 use crate::distribution::StageAllocation;
 use crate::error::ScenarioBuildError;
 use crate::games;
 use crate::learner::LearnerMemory;
+use crate::scenario::{
+    AdvanceOptions, AdvanceReport, LearningSubject, SimulatedActivity, SimulatedAttempt,
+    SimulatedSession,
+};
 use crate::scheduling::{RecognitionScheduler, WeightedRecognitionAttempts, rehearsal};
-use crate::scenario::{AdvanceOptions, AdvanceReport, LearningSubject, SimulatedActivity, SimulatedAttempt, SimulatedSession};
-use super::{GenerationPhase, ScenarioBuilder};
 
 const SESSIONS_PER_QUALIFYING_DAY: usize = 3;
 
@@ -48,7 +51,8 @@ impl ScenarioBuilder {
         options: AdvanceOptions,
     ) -> Result<AdvanceReport, ScenarioBuildError> {
         let mut performed = 0;
-        while self.phase != GenerationPhase::Finished && performed < options.operation_budget.max(1) {
+        while self.phase != GenerationPhase::Finished && performed < options.operation_budget.max(1)
+        {
             cancellation.ensure_not_cancelled()?;
             let count = match self.phase {
                 GenerationPhase::Vocabulary => self.configuration.vocabulary_items,
@@ -74,7 +78,9 @@ impl ScenarioBuilder {
                 GenerationPhase::Radical | GenerationPhase::Grammar => {
                     self.schedule_assessments(index)?;
                 }
-                GenerationPhase::IncidentalVocabulary => self.schedule_incidental_vocabulary(index)?,
+                GenerationPhase::IncidentalVocabulary => {
+                    self.schedule_incidental_vocabulary(index)?
+                }
                 GenerationPhase::Games => self.schedule_game(index),
                 GenerationPhase::Finished => {}
             }
@@ -123,13 +129,7 @@ impl ScenarioBuilder {
             &mut self.recognition_rng,
             WeightedRecognitionAttempts(&self.configuration.activity_distribution),
         )
-        .schedule(
-            &mut self.events,
-            subject,
-            index,
-            stage,
-            self.days,
-        )?;
+        .schedule(&mut self.events, subject, index, stage, self.days)?;
         Ok(())
     }
 

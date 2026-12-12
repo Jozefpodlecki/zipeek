@@ -1,3 +1,5 @@
+use std::iter;
+use std::result;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -121,8 +123,8 @@ impl SourceIndex {
             }
         }
         for (position, entry) in self.dictionary.entries.iter().enumerate() {
-            for (simplified, traditional) in
-                std::iter::once((&entry.simplified, &entry.traditional)).chain(
+            for (simplified, traditional) in iter::once((&entry.simplified, &entry.traditional))
+                .chain(
                     entry
                         .forms
                         .iter()
@@ -183,7 +185,7 @@ impl SourceIndex {
         let difficulty = self.dictionary.difficulty.as_ref().ok_or_else(|| {
             CompilerError::Usage("canonical difficulty methodology unavailable".into())
         })?;
-        let encode = |value: std::result::Result<Value, serde_json::Error>| {
+        let encode = |value: result::Result<Value, serde_json::Error>| {
             value.map_err(|error| CompilerError::Usage(error.to_string()))
         };
         self.methodology.insert(

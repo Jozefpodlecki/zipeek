@@ -1,3 +1,5 @@
+use std::result;
+use std::str;
 use std::{collections::HashSet, fmt, fs, path::Path};
 
 use serde::{
@@ -61,7 +63,7 @@ impl<'de> Visitor<'de> for ArrayCount {
         formatter.write_str("a source JSON array")
     }
 
-    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> std::result::Result<u32, A::Error> {
+    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> result::Result<u32, A::Error> {
         let mut count = 0u32;
         while sequence.next_element::<IgnoredAny>()?.is_some() {
             count = count
@@ -81,7 +83,7 @@ impl<'de> Visitor<'de> for ObjectCount {
         formatter.write_str("a source JSON object with unique keys")
     }
 
-    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> std::result::Result<u32, A::Error> {
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> result::Result<u32, A::Error> {
         let mut keys = HashSet::new();
         while let Some(key) = map.next_key::<String>()? {
             if !keys.insert(key) {
@@ -97,7 +99,7 @@ pub(crate) fn count_records(kind: SourceKind, path: &Path, bytes: &[u8]) -> Resu
     match kind {
         SourceKind::CcCedict => {
             let text =
-                std::str::from_utf8(bytes).map_err(|error| input_error(path, error.to_string()))?;
+                str::from_utf8(bytes).map_err(|error| input_error(path, error.to_string()))?;
             let count = text
                 .lines()
                 .map(str::trim)

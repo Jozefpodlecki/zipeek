@@ -51,6 +51,8 @@ pub(super) fn preserve_failure<T>(
 
 #[cfg(test)]
 mod tests {
+    use std::future;
+
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -73,7 +75,7 @@ mod tests {
         let signal = DropSignal(Arc::clone(&dropped));
         let result = bounded_execution("scenario", Duration::from_millis(10), async move {
             let _signal = signal;
-            std::future::pending::<HarnessResult<()>>().await
+            future::pending::<HarnessResult<()>>().await
         })
         .await;
         assert!(result.unwrap_err().to_string().contains("timed out"));

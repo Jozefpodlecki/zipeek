@@ -3,7 +3,7 @@ use fmt::Display;
 use fmt::Formatter;
 use fmt::Result as FmtResult;
 use oneshot::Sender;
-use std::error::Error as ErrorError;
+use std::error::Error as StdError;
 use std::mem;
 use std::{
     cell::{Cell, RefCell},
@@ -55,7 +55,7 @@ impl Display for WorkerClientError {
     }
 }
 
-impl ErrorError for WorkerClientError {}
+impl StdError for WorkerClientError {}
 
 type RequestResult = Result<WorkerOutput, WorkerClientError>;
 type ReadyResult = Result<(), WorkerClientError>;

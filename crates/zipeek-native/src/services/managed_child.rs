@@ -1,16 +1,16 @@
-use process_wrap::std::{ChildWrapper, CommandWrap};
-#[cfg(windows)]
-use process_wrap::std::{CreationFlags, JobObject, KillOnDrop};
 #[cfg(unix)]
 use process_wrap::std::ProcessGroup;
 #[cfg(target_os = "linux")]
 use process_wrap::std::PropagateThreadDeath;
+use process_wrap::std::{ChildWrapper, CommandWrap};
+#[cfg(windows)]
+use process_wrap::std::{CreationFlags, JobObject, KillOnDrop};
+#[cfg(any(target_os = "linux", not(any(unix, windows))))]
+use std::io;
 use std::{
     io::Result,
     process::{Command, ExitStatus},
 };
-#[cfg(any(target_os = "linux", not(any(unix, windows))))]
-use std::io;
 #[cfg(target_os = "linux")]
 use std::{
     sync::mpsc::{self, Sender},
@@ -22,12 +22,9 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[cfg(target_os = "linux")]
 const SIGKILL: i32 = 9;
 
-/// The registry owns the containment wrapper for the complete service lifetime.
-/// Never unwrap the native child or duplicate the Windows job handle.
 pub(super) struct ContainedChild {
     child: Box<dyn ChildWrapper>,
-    // Keep the actual spawning thread alive until the registered child is dropped.
-    // Tokio blocking workers may retire while their services are still running.
+
     #[cfg(target_os = "linux")]
     _lifetime: Sender<()>,
 }
@@ -50,8 +47,7 @@ impl ContainedChild {
                             }
                             return;
                         }
-                        // Disconnection releases this thread. Linux then signals the child
-                        // if it is still alive. No periodic polling or shared runtime needed.
+
                         let _ = lifetime_rx.recv();
                     } else {
                         let _ = ready_tx.send(result);
@@ -80,8 +76,6 @@ impl ContainedChild {
     }
 
     pub(super) fn start_kill(&mut self) -> Result<()> {
-        // Unlike ChildWrapper::kill, this does not wait indefinitely. The registry
-        // retains its existing bounded wait/reap policy.
         self.child.start_kill()
     }
 }
@@ -99,7 +93,10 @@ fn spawn_wrapped(command: Command) -> Result<Box<dyn ChildWrapper>> {
     #[cfg(target_os = "linux")]
     command.wrap(PropagateThreadDeath::new(SIGKILL)?);
     #[cfg(not(any(unix, windows)))]
-    return Err(io::Error::new(io::ErrorKind::Unsupported, "Managed sidecar containment is unsupported on this platform"));
+    return Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "Managed sidecar containment is unsupported on this platform",
+    ));
     #[cfg(any(unix, windows))]
     command.spawn()
 }

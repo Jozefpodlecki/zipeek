@@ -11,6 +11,7 @@ use crate::js_scripts::page_objects::BROWSER_SET_LOCAL_STORAGE_01;
 use crate::js_scripts::page_objects::BROWSER_SET_PREFERENCE_01;
 use crate::js_scripts::page_objects::BROWSER_WAIT_FOR_HASH_ROUTE_01;
 use std::time::Duration;
+use tokio::time::Instant;
 
 use crate::page_objects::WebDriverActions;
 use thirtyfour::prelude::*;
@@ -141,7 +142,7 @@ pub async fn dictionary_row_count(driver: &WebDriver) -> HarnessResult<u32> {
 }
 
 pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> HarnessResult<()> {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         let actual = driver
             .execute(BROWSER_WAIT_FOR_HASH_ROUTE_01, vec![])
@@ -150,7 +151,7 @@ pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> HarnessR
         if actual.trim_start_matches('#') == expected {
             return Ok(());
         }
-        if tokio::time::Instant::now() >= deadline {
+        if Instant::now() >= deadline {
             return Err(
                 format!("Route did not settle on {expected:?}, last hash was {actual:?}").into(),
             );
@@ -172,7 +173,7 @@ pub async fn persisted_json(
 }
 
 pub async fn wait_for_confirmation_closed(driver: &WebDriver) -> HarnessResult<()> {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         let closed = driver
             .execute(
@@ -184,7 +185,7 @@ pub async fn wait_for_confirmation_closed(driver: &WebDriver) -> HarnessResult<(
         if closed {
             return Ok(());
         }
-        if tokio::time::Instant::now() >= deadline {
+        if Instant::now() >= deadline {
             return Err("Confirmation dialog did not close".into());
         }
         tokio::time::sleep(Duration::from_millis(50)).await;

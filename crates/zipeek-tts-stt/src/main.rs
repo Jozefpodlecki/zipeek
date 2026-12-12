@@ -1,4 +1,6 @@
 use std::error::Error as StdError;
+use std::io::Error as IoError;
+use tokio::net::TcpListener;
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech, web};
 
 #[tokio::main]
@@ -9,8 +11,8 @@ async fn main() -> Result<(), Box<dyn StdError>> {
                 .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
         )
         .try_init()
-        .map_err(std::io::Error::other)?;
-    let listener = tokio::net::TcpListener::bind(web::bind_address()?).await?;
+        .map_err(IoError::other)?;
+    let listener = TcpListener::bind(web::bind_address()?).await?;
     let speech = Speech::new()?;
     let server = SpeechServer::start(listener, speech).await?;
     tracing::info!(address = %server.address(), "local Mandarin speech service listening");

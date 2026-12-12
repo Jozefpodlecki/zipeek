@@ -1,8 +1,11 @@
+use super::repository::UnicodeRepository;
 use super::*;
 use super::{
     archive::read_unihan_member,
     parse::{parse_radicals, parse_unihan, radical_number},
 };
+use crate::{artifact::read_snapshot, database::GeneratorDatabase, schema::create_schema};
+use zipeek_db::native::Parameters;
 
 #[test]
 fn supports_radical_variants_and_multiple_assignments() {
@@ -66,15 +69,13 @@ fn unihan_source_preserves_multiple_radicals() {
 
 #[test]
 fn repository_imports_unicode_records_atomically() {
-    use crate::{artifact::read_snapshot, database::GeneratorDatabase, schema::create_schema};
-
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();
     connection
         .execute(
             "INSERT INTO characters (character, unicode_scalar) VALUES ('一', 19968)",
-            zipeek_db::native::Parameters::None,
+            Parameters::None,
         )
         .unwrap();
 
@@ -96,7 +97,7 @@ fn repository_imports_unicode_records_atomically() {
         strokes: 1,
     }];
 
-    let counts = super::repository::UnicodeRepository::new(connection)
+    let counts = UnicodeRepository::new(connection)
         .import(
             b"radical source",
             b"unihan source",
@@ -118,15 +119,13 @@ fn repository_imports_unicode_records_atomically() {
 
 #[test]
 fn repository_rolls_back_sources_and_stages_after_invalid_stroke_count() {
-    use crate::{artifact::read_snapshot, database::GeneratorDatabase, schema::create_schema};
-
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();
     connection
         .execute(
             "INSERT INTO characters (character, unicode_scalar) VALUES ('一', 19968)",
-            zipeek_db::native::Parameters::None,
+            Parameters::None,
         )
         .unwrap();
 
@@ -147,7 +146,7 @@ fn repository_rolls_back_sources_and_stages_after_invalid_stroke_count() {
         character: "一".to_owned(),
         strokes: 0,
     }];
-    let repository = super::repository::UnicodeRepository::new(connection);
+    let repository = UnicodeRepository::new(connection);
     assert!(matches!(
         repository.import(
             b"radical source",

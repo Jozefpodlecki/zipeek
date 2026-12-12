@@ -2,10 +2,12 @@ use super::{
     NativeServices, ServiceError,
     health::{HEALTH_TIMEOUT, health_ready},
     managed_child::ContainedChild,
-    ownership,
     output::OutputTail,
+    ownership,
     registry::{ManagedChild, ManagedProcess, ServiceKey},
 };
+use crate::downloads::catalog::ModelSlot;
+use std::collections::HashMap;
 use std::{
     env,
     net::TcpStream,
@@ -131,14 +133,13 @@ impl NativeServices {
         let output = OutputTail::attach(&mut command).map_err(|error| {
             ServiceError::ProcessFailure(format!("Cannot capture service output: {error}"))
         })?;
-        let child = ContainedChild::spawn(command)
-            .map_err(|error| {
-                ServiceError::ProcessFailure(format!(
-                    "Cannot launch {} ({}): {error}",
-                    kind.binary(),
-                    path.display()
-                ))
-            })?;
+        let child = ContainedChild::spawn(command).map_err(|error| {
+            ServiceError::ProcessFailure(format!(
+                "Cannot launch {} ({}): {error}",
+                kind.binary(),
+                path.display()
+            ))
+        })?;
         if let Err(error) = ownership::remember(kind, child.id(), &path) {
             let mut child = ManagedChild::Spawned(child);
             if let Err(cleanup) = child.kill().and_then(|_| child.wait()) {
@@ -241,7 +242,7 @@ impl NativeServices {
     pub fn configure_models(
         &self,
         service: &str,
-        paths: std::collections::HashMap<String, PathBuf>,
+        paths: HashMap<String, PathBuf>,
     ) -> Result<(), ServiceError> {
         let service = ServiceKey::parse(service)?;
         let mut models = self
@@ -250,7 +251,7 @@ impl NativeServices {
             .lock()
             .map_err(|_| ServiceError::RegistryUnavailable)?;
         models.retain(|variable, _| {
-            !crate::downloads::catalog::ModelSlot::ALL
+            !ModelSlot::ALL
                 .into_iter()
                 .any(|slot| slot.service() == service.name() && slot.variable() == variable)
         });

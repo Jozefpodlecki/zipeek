@@ -1,5 +1,5 @@
-use serde::{Deserialize, Serialize};
 use crate::answer_policy::AnswerPolicy;
+use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -80,12 +80,11 @@ impl Default for TypeExerciseOptions {
 
 impl TypeExerciseOptions {
     pub fn with_prompt_kind(self, prompt_kind: TypePromptKind) -> Self {
-        let candidate = Self { prompt_kind, ..self };
-        if candidate.valid() {
-            candidate
-        } else {
-            self
-        }
+        let candidate = Self {
+            prompt_kind,
+            ..self
+        };
+        if candidate.valid() { candidate } else { self }
     }
 
     pub fn valid(self) -> bool {

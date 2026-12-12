@@ -1,3 +1,4 @@
+use super::model::RecognitionIdentity;
 use std::collections::HashSet;
 
 use crate::local_day_number;
@@ -58,7 +59,7 @@ pub(super) fn eligible<I>(event: &RecognitionEvent<I>) -> bool {
         }
 }
 
-pub(super) fn validate<I: super::model::RecognitionIdentity>(
+pub(super) fn validate<I: RecognitionIdentity>(
     event: &RecognitionEvent<I>,
 ) -> Result<i64, EvidenceError> {
     if event.attempt_id.trim().is_empty()

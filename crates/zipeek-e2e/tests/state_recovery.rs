@@ -37,14 +37,32 @@ async fn profile_keyboard_moves_focus_and_selection(ctx: ScenarioContext) -> Har
             driver.active_element().await?.send_keys(key).await?;
         }
         let id = format!("profile-section-{target}");
-        driver.query_single(format!("#{id}[aria-selected='true'][tabindex='0']")).await?;
-        e2e_ensure_eq!(driver.active_element().await?.attr("id").await?.as_deref(), Some(id.as_str()));
-        e2e_ensure_eq!(driver.find_all_css("#profile-section-list [role='tab'][tabindex='0']").await?.len(), 1);
+        driver
+            .query_single(format!("#{id}[aria-selected='true'][tabindex='0']"))
+            .await?;
+        e2e_ensure_eq!(
+            driver.active_element().await?.attr("id").await?.as_deref(),
+            Some(id.as_str())
+        );
+        e2e_ensure_eq!(
+            driver
+                .find_all_css("#profile-section-list [role='tab'][tabindex='0']")
+                .await?
+                .len(),
+            1
+        );
         let panel = driver.query_single("#profile-section-panel").await?;
-        e2e_ensure_eq!(panel.attr("aria-labelledby").await?.as_deref(), Some(id.as_str()));
+        e2e_ensure_eq!(
+            panel.attr("aria-labelledby").await?.as_deref(),
+            Some(id.as_str())
+        );
         e2e_ensure!(panel.is_displayed().await?);
     }
-    driver.query_single("#profile-tab-word-sets").await?.send_keys(Key::Left).await?;
+    driver
+        .query_single("#profile-tab-word-sets")
+        .await?
+        .send_keys(Key::Left)
+        .await?;
     for (key, target) in [
         (None, "sentence-sets"),
         (Some(Key::Right), "word-sets"),
@@ -57,18 +75,36 @@ async fn profile_keyboard_moves_focus_and_selection(ctx: ScenarioContext) -> Har
             driver.active_element().await?.send_keys(key).await?;
         }
         let id = format!("profile-tab-{target}");
-        driver.query_single(format!("#{id}[aria-selected='true'][tabindex='0']")).await?;
-        e2e_ensure_eq!(driver.active_element().await?.attr("id").await?.as_deref(), Some(id.as_str()));
-        e2e_ensure_eq!(driver.find_all_css("#profile-tab-list [role='tab'][tabindex='0']").await?.len(), 1);
+        driver
+            .query_single(format!("#{id}[aria-selected='true'][tabindex='0']"))
+            .await?;
+        e2e_ensure_eq!(
+            driver.active_element().await?.attr("id").await?.as_deref(),
+            Some(id.as_str())
+        );
+        e2e_ensure_eq!(
+            driver
+                .find_all_css("#profile-tab-list [role='tab'][tabindex='0']")
+                .await?
+                .len(),
+            1
+        );
         let panel = driver.query_single("#profile-tab-panel").await?;
-        e2e_ensure_eq!(panel.attr("aria-labelledby").await?.as_deref(), Some(id.as_str()));
+        e2e_ensure_eq!(
+            panel.attr("aria-labelledby").await?.as_deref(),
+            Some(id.as_str())
+        );
     }
     driver.click("#profile-section-learning").await?;
     driver.click("#profile-tab-excluded-words").await?;
     driver.click("#profile-section-sets").await?;
-    driver.query_single("#profile-tab-character-sets[aria-selected='true']").await?;
+    driver
+        .query_single("#profile-tab-character-sets[aria-selected='true']")
+        .await?;
     driver.click("#profile-section-learning").await?;
-    driver.query_single("#profile-tab-excluded-words[aria-selected='true']").await?;
+    driver
+        .query_single("#profile-tab-excluded-words[aria-selected='true']")
+        .await?;
     driver.click("#profile-section-backup").await?;
     e2e_ensure!(driver.find_all_css("#profile-tab-list").await?.is_empty());
     ctx.checkpoint("profile-keyboard-wrap-home-end").await
@@ -78,7 +114,9 @@ async fn invalid_image_urls_preserve_saved_endpoint(ctx: ScenarioContext) -> Har
     ctx.open_route("/settings?section=images").await?;
     settings::select_section(&ctx.driver, Section::Images).await?;
     image_endpoint(&ctx, &ctx.image_url).await?;
-    ctx.driver.execute("document.activeElement.blur();", vec![]).await?;
+    ctx.driver
+        .execute("document.activeElement.blur();", vec![])
+        .await?;
     ctx.driver.query_single(IMAGE_STATUS).await?;
     for invalid in [
         "javascript:alert(1)",
@@ -86,7 +124,9 @@ async fn invalid_image_urls_preserve_saved_endpoint(ctx: ScenarioContext) -> Har
         "http://127.0.0.1:1431?token=secret",
     ] {
         image_endpoint(&ctx, invalid).await?;
-        ctx.driver.execute("document.activeElement.blur();", vec![]).await?;
+        ctx.driver
+            .execute("document.activeElement.blur();", vec![])
+            .await?;
         let alert = ctx.driver.query_single(IMAGE_ALERT).await?;
         e2e_ensure!(!alert.text().await?.trim().is_empty());
         e2e_ensure_eq!(
@@ -114,7 +154,9 @@ async fn image_reset_persists_default(ctx: ScenarioContext) -> HarnessResult<()>
     ctx.open_route("/settings?section=images").await?;
     settings::select_section(&ctx.driver, Section::Images).await?;
     image_endpoint(&ctx, &ctx.image_url).await?;
-    ctx.driver.execute("document.activeElement.blur();", vec![]).await?;
+    ctx.driver
+        .execute("document.activeElement.blur();", vec![])
+        .await?;
     ctx.driver.query_single(IMAGE_STATUS).await?;
     ctx.driver.click(IMAGE_RESET).await?;
     ctx.driver

@@ -40,7 +40,7 @@ pub struct LogicalSnapshot {
 }
 
 pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, ArtifactError> {
-    let lexical = super::queries::LEXICAL_TABLES
+    let lexical = queries::LEXICAL_TABLES
         .iter()
         .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
         .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;

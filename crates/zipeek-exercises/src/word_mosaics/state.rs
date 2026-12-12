@@ -1,6 +1,6 @@
 use super::tiles::{MosaicChoice, MosaicTile, choose_tile};
-use std::iter::once;
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter::once;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MosaicState {

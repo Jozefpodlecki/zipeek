@@ -1,3 +1,4 @@
+use std::os::windows::process::CommandExt;
 use std::thread::sleep;
 
 #[cfg(test)]
@@ -61,7 +62,6 @@ impl OwnedServer {
 fn hidden(command: &mut Command) {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
     }
     #[cfg(unix)]
@@ -361,7 +361,7 @@ pub(super) fn start(kind: SuiteKind, output: &Path) -> HarnessResult<BuiltWeb> {
     let (dictionary_name, dictionary_size) = dictionary_asset(&root)?;
     verify_web_prerequisites(&root)?;
     let web = root.join("zipeek-web");
-    std::fs::copy(web.join("index.html"), web.join("index.web.html"))?;
+    fs::copy(web.join("index.html"), web.join("index.web.html"))?;
     let dist = output.join("dist");
     let mut command = Command::new("trunk");
     command

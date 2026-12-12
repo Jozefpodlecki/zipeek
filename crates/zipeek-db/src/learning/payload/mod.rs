@@ -1,4 +1,6 @@
 use serde_json::{Value, json};
+use std::iter;
+use std::mem;
 
 use super::{schema, simulation::BatchInsert};
 
@@ -42,7 +44,7 @@ fn json_bytes(parameters: &[Value]) -> usize {
 }
 
 fn fragments(mut text: &str) -> impl Iterator<Item = &str> {
-    std::iter::from_fn(move || {
+    iter::from_fn(move || {
         if text.is_empty() {
             return None;
         }
@@ -97,7 +99,7 @@ pub fn bounded_insert(insert: BatchInsert) -> Result<Vec<BatchInsert>, String> {
                     if !group.is_empty()
                         && json_bytes(&group) + json_bytes(&row) > MAX_PARAMETER_JSON_BYTES
                     {
-                        push_fragments(&mut steps, std::mem::take(&mut group));
+                        push_fragments(&mut steps, mem::take(&mut group));
                     }
                     group.extend(row);
                 }
@@ -132,7 +134,7 @@ pub fn bounded_insert(insert: BatchInsert) -> Result<Vec<BatchInsert>, String> {
 }
 
 fn push_fragments(steps: &mut Vec<BatchInsert>, parameters: Vec<Value>) {
-    let placeholders = std::iter::repeat_n("(?, ?, ?)", parameters.len() / 3)
+    let placeholders = iter::repeat_n("(?, ?, ?)", parameters.len() / 3)
         .collect::<Vec<_>>()
         .join(", ");
     steps.push(statement(

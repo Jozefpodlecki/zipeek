@@ -1,3 +1,5 @@
+use crate::image_questions;
+use zipeek_core::seeded_random::SeededRandom;
 mod assessment;
 mod counts;
 pub use counts::{ChoiceCounts, SelectionCounts};
@@ -6,11 +8,11 @@ mod interaction;
 pub use assessment::evaluate;
 pub use interaction::{LocalQuizMode, QuizInteraction, QuizInteractionAction};
 
+use crate::image_questions::{visual_prompt_for_subject, visual_subject_for_gloss};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-use zipeek_core::practice::{ExerciseVariant, QuizModality};
 use zipeek_core::normalize_for_comparison;
-use crate::image_questions::{visual_prompt_for_subject, visual_subject_for_gloss};
+use zipeek_core::practice::{ExerciseVariant, QuizModality};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -34,7 +36,8 @@ impl QuizWord {
     }
 
     pub fn visual_prompt(&self) -> Option<String> {
-        self.visual_subject().map(|subject| visual_prompt_for_subject(&subject))
+        self.visual_subject()
+            .map(|subject| visual_prompt_for_subject(&subject))
     }
 }
 
@@ -59,7 +62,6 @@ pub struct QuizRound {
     pub format: ExerciseVariant,
 }
 
-/// Select a stable, independently mixed gloss index for a word and exercise seed.
 pub fn gloss_index(seed: u64, word_id: i32, count: usize) -> Option<usize> {
     if count == 0 {
         return None;
@@ -89,7 +91,9 @@ pub fn prepare_for_format_with_count(
     format: ExerciseVariant,
     pair_count: usize,
 ) -> Result<QuizRound, QuizError> {
-    if !(2..=7).contains(&pair_count) || (format.is_mcq() && pair_count > usize::from(ChoiceCounts::MAX)) {
+    if !(2..=7).contains(&pair_count)
+        || (format.is_mcq() && pair_count > usize::from(ChoiceCounts::MAX))
+    {
         return Err(QuizError::InvalidSelection);
     }
     let mut eligible = words
@@ -114,7 +118,7 @@ pub fn prepare_for_format_with_count(
     if eligible.windows(2).any(|pair| pair[0].id == pair[1].id) {
         return Err(QuizError::DuplicateIds);
     }
-    let mut rng = zipeek_core::seeded_random::SeededRandom::new(seed);
+    let mut rng = SeededRandom::new(seed);
     rng.shuffle(&mut eligible);
     let mut prompts = BTreeSet::new();
     let mut choices = BTreeSet::new();
@@ -127,13 +131,24 @@ pub fn prepare_for_format_with_count(
         if prompts.contains(&prompt) || choices.contains(&choice) {
             return false;
         }
-        if format.needs_audio() && spoken.contains(&word.hanzi) { return false; }
+        if format.needs_audio() && spoken.contains(&word.hanzi) {
+            return false;
+        }
         if format.needs_image() {
-            let Some(subject) = word.visual_subject() else { return false; };
-            if subjects.iter().any(|other| crate::image_questions::confusable(other, &subject)) { return false; }
+            let Some(subject) = word.visual_subject() else {
+                return false;
+            };
+            if subjects
+                .iter()
+                .any(|other| image_questions::confusable(other, &subject))
+            {
+                return false;
+            }
             subjects.push(subject);
         }
-        if format.needs_audio() { spoken.insert(word.hanzi.clone()); }
+        if format.needs_audio() {
+            spoken.insert(word.hanzi.clone());
+        }
         prompts.insert(prompt);
         choices.insert(choice);
         true
@@ -162,8 +177,6 @@ fn modality_text(word: &QuizWord, kind: QuizModality) -> &str {
 
 fn distinct_key(word: &QuizWord, kind: QuizModality) -> String {
     match kind {
-        // Homophones are indistinguishable in audio-only choices; readings, not
-        // spellings, must be distinct. Preserve tone distinctions.
         QuizModality::Audio | QuizModality::Pinyin => normalize_for_comparison(&word.pinyin),
         _ => modality_text(word, kind).to_lowercase(),
     }
@@ -171,14 +184,20 @@ fn distinct_key(word: &QuizWord, kind: QuizModality) -> String {
 
 impl QuizRound {
     pub fn image_words(&self) -> Vec<&QuizWord> {
-        if !self.format.needs_image() { return Vec::new(); }
-        if self.format.modalities().1 == QuizModality::Image { self.words.iter().collect() }
-        else { vec![self.answer()] }
+        if !self.format.needs_image() {
+            return Vec::new();
+        }
+        if self.format.modalities().1 == QuizModality::Image {
+            self.words.iter().collect()
+        } else {
+            vec![self.answer()]
+        }
     }
 
-    /// Audio-only prompts need only the target clip; audio options and matching need every clip.
     pub fn audio_words(&self) -> Vec<&QuizWord> {
-        if !self.format.needs_audio() { return Vec::new(); }
+        if !self.format.needs_audio() {
+            return Vec::new();
+        }
         if self.format.is_mcq() && self.format.modalities().1 != QuizModality::Audio {
             vec![self.answer()]
         } else {

@@ -1,5 +1,9 @@
 use std::env::temp_dir;
+use std::fs;
+use std::process::Stdio;
 use std::process::id;
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Command;
 
 use std::fs::{create_dir, create_dir_all, remove_dir_all};
 use std::io::ErrorKind;
@@ -41,7 +45,7 @@ impl SiteFixture {
     fn write(&self, path: &str, contents: &[u8]) {
         let file = self.root.join(path);
         create_dir_all(file.parent().unwrap()).unwrap();
-        std::fs::write(file, contents).unwrap();
+        fs::write(file, contents).unwrap();
     }
 
     fn config(&self, base_path: &str) -> ServerConfig {
@@ -256,13 +260,10 @@ async fn two_independent_instances_use_distinct_ports() {
 
 #[tokio::test]
 async fn executable_serves_dist_and_can_be_stopped() {
-    use std::process::Stdio;
-    use tokio::io::{AsyncBufReadExt, BufReader};
-
     let fixture = SiteFixture::new();
     fixture.write("index.html", b"executable-fixture-page");
 
-    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_zipeek-static-server"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_zipeek-static-server"))
         .arg("--root")
         .arg(&fixture.root)
         .arg("--host")
@@ -301,7 +302,7 @@ async fn executable_serves_dist_and_can_be_stopped() {
 async fn executable_rejects_invalid_options_without_starting() {
     let output = timeout(
         Duration::from_secs(10),
-        tokio::process::Command::new(env!("CARGO_BIN_EXE_zipeek-static-server"))
+        Command::new(env!("CARGO_BIN_EXE_zipeek-static-server"))
             .args(["--base-path", "/../"])
             .output(),
     )

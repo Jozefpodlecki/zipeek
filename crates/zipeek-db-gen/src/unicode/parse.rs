@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::str;
 
 use super::{
     CharacterRadical, CharacterStrokes, RADICAL_SOURCE, RadicalForm, UNIHAN_MEMBER_NAME,
@@ -34,8 +35,8 @@ fn codepoint(hex: &str) -> Option<String> {
 }
 
 pub(super) fn parse_radicals(bytes: &[u8]) -> Result<Vec<RadicalForm>, UnicodeImportError> {
-    let text = std::str::from_utf8(bytes)
-        .map_err(|error| UnicodeImportError::Utf8(RADICAL_SOURCE, error))?;
+    let text =
+        str::from_utf8(bytes).map_err(|error| UnicodeImportError::Utf8(RADICAL_SOURCE, error))?;
     let mut result = Vec::new();
     for (index, line) in text.lines().enumerate() {
         let line = line.trim();
@@ -90,7 +91,7 @@ pub(super) fn parse_unihan(
     bytes: &[u8],
     forms: &[RadicalForm],
 ) -> Result<(Vec<CharacterRadical>, Vec<CharacterStrokes>), UnicodeImportError> {
-    let text = std::str::from_utf8(bytes)
+    let text = str::from_utf8(bytes)
         .map_err(|error| UnicodeImportError::Utf8(UNIHAN_MEMBER_NAME, error))?;
     let known: BTreeSet<_> = forms.iter().map(|form| form.key.as_str()).collect();
     let mut radicals = Vec::new();

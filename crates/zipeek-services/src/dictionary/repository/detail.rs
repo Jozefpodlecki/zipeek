@@ -5,8 +5,8 @@ use zipeek_db::dictionary::ENTRY_EXAMPLES;
 
 use crate::dictionary::DbError;
 
-use zipeek_db::dictionary::detail_sql::{GRAMMAR_LINKS, RELATIONS};
 use super::{DictionaryRepository, RelationType};
+use zipeek_db::dictionary::detail_sql::{GRAMMAR_LINKS, RELATIONS};
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct DictionaryEntryHeader {

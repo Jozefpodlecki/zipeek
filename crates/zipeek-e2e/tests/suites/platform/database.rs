@@ -1,4 +1,6 @@
 use super::bootstrap::capture_database_boundary;
+use zipeek_e2e::js_scripts::platform;
+use zipeek_e2e::page_objects::shell;
 
 use std::time::Duration;
 use zipeek_e2e::ChromeDevTools;
@@ -14,7 +16,10 @@ pub async fn dictionary_failure_retry_and_real_read_only_queries(
     ctx.checkpoint("database-initial-state").await?;
     ChromeDevTools::new(&driver).network_enabled().await?;
     let blocked = driver
-        .execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_01, vec![])
+        .execute(
+            platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_01,
+            vec![],
+        )
         .await?;
     ChromeDevTools::new(&driver)
         .blocked_urls(blocked.json())
@@ -78,7 +83,12 @@ pub async fn dictionary_failure_retry_and_real_read_only_queries(
     )
     .await?;
     capture_database_boundary(&ctx, "failed").await?;
-    let clear = driver.execute(zipeek_e2e::js_scripts::platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_02, vec![]).await?;
+    let clear = driver
+        .execute(
+            platform::DATABASE_DICTIONARY_FAILURE_RETRY_AND_REAL_READ_ONLY_QUERIES_02,
+            vec![],
+        )
+        .await?;
     ChromeDevTools::new(&driver)
         .blocked_urls(clear.json())
         .await?;
@@ -87,7 +97,7 @@ pub async fn dictionary_failure_retry_and_real_read_only_queries(
         .await?
         .click()
         .await?;
-    zipeek_e2e::page_objects::shell::ready(&driver).await?;
+    shell::ready(&driver).await?;
     zipeek_e2e::e2e_ensure!(
         zipeek_e2e::page_objects::browser::dictionary_row_count(&driver).await? > 0,
         "Rust-owned initialization must expose verified dictionary row metadata after retry"

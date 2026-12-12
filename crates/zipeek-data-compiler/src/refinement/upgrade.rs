@@ -1,3 +1,4 @@
+use crate::jsonl;
 use std::{fs, path::Path};
 
 use serde_json::{Value, json};
@@ -81,7 +82,7 @@ pub fn upgrade(root: &Path, output: &Path, data: &Path, sources: &Path) -> Resul
             .try_exists()
             .map_err(|source| io_error(&complete_path, source))?
         {
-            let mut completion: Value = crate::jsonl::read_json(&complete_path)?;
+            let mut completion: Value = jsonl::read_json(&complete_path)?;
             if let Some(deferred) = completion["deferred"].as_array_mut() {
                 for record in deferred {
                     upgrade_reason(&mut record["reason"])?;
@@ -122,7 +123,7 @@ fn check_original_completion(directory: &Path) -> Result<()> {
     {
         return Ok(());
     }
-    let completion: Value = crate::jsonl::read_json(&path)?;
+    let completion: Value = jsonl::read_json(&path)?;
     if completion["version"].as_u64() != Some(2) {
         return Err(CorpusError::ChangedBatch { path }.into());
     }

@@ -1,5 +1,6 @@
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use serde::{Deserialize, Serialize};
+use zipeek_core::sentence_tiles::TileMove;
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TransformationItem<'a> {
@@ -234,7 +235,10 @@ impl TransformationState {
         }
     }
 
-    pub fn completed_assessment(&self, item: &TransformationItem<'_>) -> Option<ExerciseAssessment> {
+    pub fn completed_assessment(
+        &self,
+        item: &TransformationItem<'_>,
+    ) -> Option<ExerciseAssessment> {
         if !self.checked {
             return None;
         }
@@ -280,14 +284,14 @@ impl TransformationState {
                 self.selected = zipeek_core::sentence_tiles::apply_tile_move(
                     &self.selected,
                     item.bank.len(),
-                    zipeek_core::sentence_tiles::TileMove::Before { tile, target },
+                    TileMove::Before { tile, target },
                 );
             }
             TransformationAction::MoveToEnd(tile) if self.use_tiles => {
                 self.selected = zipeek_core::sentence_tiles::apply_tile_move(
                     &self.selected,
                     item.bank.len(),
-                    zipeek_core::sentence_tiles::TileMove::End(tile),
+                    TileMove::End(tile),
                 );
             }
             TransformationAction::Undo if self.use_tiles => {

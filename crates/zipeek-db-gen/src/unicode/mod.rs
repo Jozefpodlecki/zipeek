@@ -1,4 +1,8 @@
+use async_zip::error::ZipError;
+use std::io::Error as IoError;
+use std::str::Utf8Error;
 use thiserror::Error;
+use zipeek_db::native::Error as NativeError;
 
 mod archive;
 mod parse;
@@ -31,9 +35,9 @@ pub enum UnicodeImportError {
         reason: String,
     },
     #[error("Unicode source {0} is not valid UTF-8: {1}")]
-    Utf8(&'static str, #[source] std::str::Utf8Error),
+    Utf8(&'static str, #[source] Utf8Error),
     #[error("invalid Unihan ZIP archive: {0}")]
-    Archive(#[from] async_zip::error::ZipError),
+    Archive(#[from] ZipError),
     #[error("Unihan ZIP archive does not contain {0}")]
     ArchiveMemberMissing(&'static str),
     #[error(
@@ -45,7 +49,7 @@ pub enum UnicodeImportError {
         actual: u32,
     },
     #[error("cannot read Unihan archive member: {0}")]
-    ArchiveRead(#[from] std::io::Error),
+    ArchiveRead(#[from] IoError),
     #[error("Unihan archive member {name} has incorrect size: expected {expected}, found {actual}")]
     ArchiveMemberSize {
         name: &'static str,
@@ -55,11 +59,11 @@ pub enum UnicodeImportError {
     #[error("Unihan archive member {name} has incorrect SHA-256: {actual}")]
     ArchiveMemberChecksum { name: &'static str, actual: String },
     #[error("Unicode database insertion failed: {0}")]
-    Database(#[from] zipeek_db::native::Error),
+    Database(#[from] NativeError),
     #[error("Unicode insertion failed ({original}); rollback also failed: {rollback}")]
     Rollback {
         original: Box<UnicodeImportError>,
-        rollback: zipeek_db::native::Error,
+        rollback: NativeError,
     },
 }
 

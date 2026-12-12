@@ -7,6 +7,7 @@ use zipeek_ai_tools::{
     ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolRegistry, ToolSessionOptions,
     ToolSessionRequest,
 };
+use zipeek_db::refinement::ExternalRecord;
 use zipeek_db::refinement::{Attribution, Claim, ExternalEvidence, LexicalChangeSet, WorkerConfig};
 use zipeek_lexical_sources::{
     Evidence, EvidenceEntry, LexicalSources, LookupOrigin, LookupRequest, Provider,
@@ -67,7 +68,7 @@ fn provenance(evidence: &Evidence) -> ExternalEvidence {
             .entries
             .iter()
             .filter_map(|entry| match entry {
-                EvidenceEntry::Kaikki(entry) => Some(zipeek_db::refinement::ExternalRecord {
+                EvidenceEntry::Kaikki(entry) => Some(ExternalRecord {
                     headword: entry.word.clone(),
                     byte_offset: entry.source_byte_offset,
                     sense_ids: entry

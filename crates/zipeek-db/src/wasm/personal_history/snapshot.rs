@@ -1,8 +1,8 @@
 use crate::contracts::validate_learning_snapshot_size;
 
 use super::super::personal_storage::PERSONAL_DATABASE_FILENAME;
-use zipeek_browser::storage::PrivateStorage;
 use super::SnapshotError;
+use zipeek_browser::storage::PrivateStorage;
 
 pub(super) async fn read_snapshot_bytes(
     storage: &PrivateStorage,

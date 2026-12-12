@@ -1,3 +1,4 @@
+use super::curriculum::GrammarPoint;
 use std::{collections::HashMap, ops::Range, sync::OnceLock};
 
 use super::course;
@@ -120,7 +121,7 @@ fn point_id(region: u8, label: &str) -> Option<GrammarPointId> {
         .map(|index| GrammarPointId { region, index })
 }
 
-pub fn catalogue_point(id: GrammarPointId) -> Option<&'static super::curriculum::GrammarPoint> {
+pub fn catalogue_point(id: GrammarPointId) -> Option<&'static GrammarPoint> {
     course(usize::from(id.region))?
         .points
         .get(usize::from(id.index))

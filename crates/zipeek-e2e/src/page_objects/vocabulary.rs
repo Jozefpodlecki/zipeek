@@ -2,6 +2,7 @@ use crate::{
     AppRoute, HarnessResult, ScenarioContext,
     page_objects::{WebDriverActions, WebElementQueryActions, browse, word_sets},
 };
+use std::collections::BTreeSet;
 
 pub const FAMILIAR_NOUNS: [&str; 12] = [
     "猫", "狗", "马", "牛", "羊", "鸟", "鱼", "水", "火", "山", "木", "人",
@@ -30,7 +31,7 @@ pub async fn create_word_set(
         .attr("data-selected-word-set-id")
         .await?
         .ok_or("Word Set reference unavailable")?;
-    let mut ids = std::collections::BTreeSet::new();
+    let mut ids = BTreeSet::new();
     for word in words {
         context
             .open(AppRoute::new("/browse")?.with_query("query", *word)?)

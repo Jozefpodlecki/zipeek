@@ -1,5 +1,7 @@
 use crate::character_hunt::Difficulty as HuntDifficulty;
+use crate::material::SentenceSource;
 use std::collections::BTreeSet;
+use zipeek_core::material::MaterialSetId;
 use zipeek_core::{HskLevel, HskSystem, practice::ExerciseVariant};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -90,7 +92,7 @@ pub struct VocabularyCandidate<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VocabularySource {
     PersonalSet { reference: String },
-    AcquiredSet(zipeek_core::material::MaterialSetId),
+    AcquiredSet(MaterialSetId),
     RecallReview,
     Dictionary(DictionaryFilters),
 }
@@ -143,7 +145,7 @@ impl MatchingColumnOrder {
 pub struct PracticeDraft {
     pub exercise_ids: BTreeSet<String>,
     pub vocabulary: VocabularySource,
-    pub sentence_source: crate::material::SentenceSource,
+    pub sentence_source: SentenceSource,
     pub length: SessionLength,
     pub translation: TranslationOptions,
     pub matching_formats: Vec<ExerciseVariant>,

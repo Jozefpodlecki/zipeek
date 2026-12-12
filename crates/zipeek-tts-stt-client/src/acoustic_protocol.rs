@@ -1,4 +1,3 @@
-//! Shared descriptive acoustic wire contract. No assessment verdict or score.
 use serde::{Deserialize, Serialize};
 
 pub const ANALYSIS_PATH: &str = "/v1/acoustic-analysis";
@@ -26,12 +25,15 @@ impl AcousticMeasurements {
     pub fn is_valid(&self) -> bool {
         self.duration_ms <= MAX_DURATION_MS
             && [self.rms, self.peak, self.near_full_scale_fraction]
-                .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                .iter()
+                .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
             && self.rms <= self.peak + f32::EPSILON
             && self.pitch.len() == (self.duration_ms / FRAME_MS) as usize
             && self.pitch.iter().enumerate().all(|(index, frame)| {
                 frame.center_ms == index as u32 * FRAME_MS + FRAME_MS / 2
-                    && frame.frequency_hz.is_none_or(|hz| hz.is_finite() && (60.0..=500.0).contains(&hz))
+                    && frame
+                        .frequency_hz
+                        .is_none_or(|hz| hz.is_finite() && (60.0..=500.0).contains(&hz))
             })
     }
 
@@ -56,8 +58,14 @@ mod tests {
             peak: 0.4,
             near_full_scale_fraction: 0.0,
             pitch: vec![
-                PitchFrame { center_ms: 20, frequency_hz: Some(180.0) },
-                PitchFrame { center_ms: 60, frequency_hz: None },
+                PitchFrame {
+                    center_ms: 20,
+                    frequency_hz: Some(180.0),
+                },
+                PitchFrame {
+                    center_ms: 60,
+                    frequency_hz: None,
+                },
             ],
         };
         let mut bytes = postcard::to_allocvec(&value).unwrap();

@@ -1,3 +1,4 @@
+use std::mem;
 use std::{fs, path::Path};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -58,15 +59,15 @@ fn parse(text: &str) -> Result<Vec<Vec<String>>, &'static str> {
         match ch {
             '"' if state == FieldState::Start => state = FieldState::Quoted,
             ',' => {
-                row.push(std::mem::take(&mut field));
+                row.push(mem::take(&mut field));
                 state = FieldState::Start;
             }
             '\n' | '\r' => {
                 if ch == '\r' && chars.peek() == Some(&'\n') {
                     chars.next();
                 }
-                row.push(std::mem::take(&mut field));
-                rows.push(std::mem::take(&mut row));
+                row.push(mem::take(&mut field));
+                rows.push(mem::take(&mut row));
                 state = FieldState::Start;
             }
             '"' => return Err("Unexpected quote in CSV field"),

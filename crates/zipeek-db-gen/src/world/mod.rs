@@ -2,6 +2,7 @@ use crate::{
     grammar::{self, GrammarImportError},
     staged_csv::StagedCsv,
 };
+use std::str;
 use std::{io::Error as IoError, time::Instant};
 use thiserror::Error;
 use zipeek_assets::inputs::VerifiedInputs;
@@ -204,7 +205,7 @@ fn import_files(connection: &Connection, files: &[&[u8]]) -> Result<(), WorldImp
     }
     let mut transaction = DatabaseSession::new(connection).transaction()?;
     for (source, bytes) in SOURCES.iter().zip(files) {
-        let text = std::str::from_utf8(bytes).map_err(|_| WorldImportError::Header(source.name))?;
+        let text = str::from_utf8(bytes).map_err(|_| WorldImportError::Header(source.name))?;
         let header = text.lines().next().unwrap_or_default();
         let quoted = source
             .header

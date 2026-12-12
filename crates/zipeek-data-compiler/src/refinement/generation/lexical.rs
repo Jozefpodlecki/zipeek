@@ -1,4 +1,5 @@
 use std::cmp::Reverse;
+use std::iter;
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     hash::Hash,
@@ -383,7 +384,7 @@ impl<'a> LexicalScope<'a> {
     pub fn new(index: &'a SourceIndex, seed: &Seed, evidence: &Evidence) -> Self {
         let source_glosses = seed.record.meaning_glosses().collect::<Vec<_>>();
         let domain_hints = domain_hints(&source_glosses);
-        let forms: Vec<_> = std::iter::once((seed.simplified.as_str(), seed.traditional.as_str()))
+        let forms: Vec<_> = iter::once((seed.simplified.as_str(), seed.traditional.as_str()))
             .chain(
                 seed.forms
                     .iter()

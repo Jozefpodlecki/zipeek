@@ -1,3 +1,4 @@
+use crate::definition;
 use crate::definition::MULTIPLE_CHOICE;
 use crate::definition::SPEAKING;
 use crate::definition::SPOT_MISTAKE;
@@ -118,7 +119,7 @@ impl PracticeEvidence {
         if skill(self.skill_id).is_none() {
             return Err(EvidenceError::UnknownSkill);
         }
-        let Some(definition) = crate::definition::definition(self.exercise_definition_id) else {
+        let Some(definition) = definition::definition(self.exercise_definition_id) else {
             return Err(EvidenceError::UnknownExercise);
         };
         if !definition.accepts_scored_results() {

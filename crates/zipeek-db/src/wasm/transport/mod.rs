@@ -2,15 +2,15 @@ mod asset;
 mod compression;
 mod error;
 
-use js_sys::Uint8Array;
 use crate::contracts::DictionaryDownload;
+use js_sys::Uint8Array;
 use web_sys::{RequestCache, Url};
 
+use super::SubtleCryptoService;
 use super::http::{HttpRequest, HttpService};
 use super::manifest::DictionaryManifest;
-use super::SubtleCryptoService;
-use zipeek_browser::js_interop::JsInteropError;
 use asset::DownloadedAsset;
+use zipeek_browser::js_interop::JsInteropError;
 
 pub use error::{AssetIntegrityError, DecompressionError, DictionaryTransportError};
 

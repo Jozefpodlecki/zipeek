@@ -6,7 +6,11 @@ pub enum DocumentError {
     #[error("Invalid document path: {0}")]
     InvalidPath(String),
     #[error("Document request failed ({path}): {source}")]
-    Request { path: String, #[source] source: AssetError },
+    Request {
+        path: String,
+        #[source]
+        source: AssetError,
+    },
     #[error("Document not found: {0}")]
     NotFound(String),
     #[error("Document request returned HTTP {status}: {path}")]

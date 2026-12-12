@@ -1,3 +1,4 @@
+use crate::docs;
 use std::{
     collections::BTreeSet,
     fs, io,
@@ -46,7 +47,7 @@ pub fn verify(root: &Path, require_worker: bool) -> io::Result<Summary> {
             "Docs index differs from source: missing {missing:?}, extra {extra:?}; rebuild Docs"
         )));
     }
-    let (expected_entries, expected_search) = crate::docs::catalogue(root)?;
+    let (expected_entries, expected_search) = docs::catalogue(root)?;
     let expected = serde_json::to_value(&expected_entries).map_err(io::Error::other)?;
     let actual_search: zipeek_docs::SearchIndex =
         serde_json::from_slice(&fs::read(published.join("search.json"))?)

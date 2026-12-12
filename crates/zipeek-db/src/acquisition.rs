@@ -130,12 +130,12 @@ pub fn decode_backup(text: &str) -> Result<Vec<MaterialSetId>, AcquisitionBackup
 
 #[cfg(test)]
 mod tests {
-    use std::error::Error as ErrorError;
+    use std::error::Error as StdError;
 
     use super::{AcquisitionOperation, MaterialAcquisition, decode_backup, encode_backup};
 
     #[test]
-    fn backup_round_trip_and_duplicate_rejection() -> Result<(), Box<dyn ErrorError>> {
+    fn backup_round_trip_and_duplicate_rejection() -> Result<(), Box<dyn StdError>> {
         let row = MaterialAcquisition {
             set_id: "grammar-direction".parse()?,
         };

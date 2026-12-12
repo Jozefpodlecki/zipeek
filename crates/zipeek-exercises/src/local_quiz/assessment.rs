@@ -1,6 +1,6 @@
 use super::{LocalQuizMode, QuizInteraction, QuizRound};
-use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use zipeek_core::practice::ExerciseVariant;
+use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 use zipeek_pedagogy::learning::{
     LearningItem,
     assessment::{AssessmentCapability, AssessmentEvidence},

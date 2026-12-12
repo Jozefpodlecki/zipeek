@@ -2,7 +2,9 @@ use std::collections::BTreeSet;
 
 use zipeek_core::material::SentenceSetId;
 
-use crate::definition::{DEFINITIONS, ExerciseDefinition, ExternalService, VerdictAuthority, definition};
+use crate::definition::{
+    DEFINITIONS, ExerciseDefinition, ExternalService, VerdictAuthority, definition,
+};
 use crate::practice_draft::{PracticeDraft, VocabularySource};
 
 use super::PreparationKind;
@@ -75,11 +77,17 @@ impl ExerciseMaterialPlan {
         }
     }
 
-    pub fn for_saved_session(exercise_id: &str, has_sentence_snapshot: bool) -> Result<Self, MaterialPlanError> {
+    pub fn for_saved_session(
+        exercise_id: &str,
+        has_sentence_snapshot: bool,
+    ) -> Result<Self, MaterialPlanError> {
         let definition = definition(exercise_id)
             .ok_or_else(|| MaterialPlanError::UnknownExercise(exercise_id.to_owned()))?;
         let preparation = if has_sentence_snapshot {
-            definition.material.saved_preparation().unwrap_or(PreparationKind::Vocabulary)
+            definition
+                .material
+                .saved_preparation()
+                .unwrap_or(PreparationKind::Vocabulary)
         } else {
             PreparationKind::Vocabulary
         };
@@ -152,7 +160,9 @@ impl MaterialPlan {
     }
 
     pub fn requires_text_ai(&self) -> bool {
-        self.exercises.iter().any(ExerciseMaterialPlan::requires_text_ai)
+        self.exercises
+            .iter()
+            .any(ExerciseMaterialPlan::requires_text_ai)
     }
 
     pub fn from_draft(draft: &PracticeDraft) -> Result<Self, MaterialPlanError> {
@@ -256,15 +266,20 @@ mod tests {
 
     #[test]
     fn replay_uses_the_same_material_requirements_as_launch() {
-        for source in [SentenceSource::GeneratedFromVocabulary, SentenceSource::AllSaved] {
+        for source in [
+            SentenceSource::GeneratedFromVocabulary,
+            SentenceSource::AllSaved,
+        ] {
             let mut draft = PracticeDraft::default();
             draft.exercise_ids = selection(&["matching", "sentence-translation"]);
             draft.sentence_source = source;
             let plan = MaterialPlan::from_draft(&draft).unwrap();
             for entry in plan.exercises {
                 let replay = ExerciseMaterialPlan::for_saved_session(
-                    entry.exercise_id, draft.sentence_source.is_saved(),
-                ).unwrap();
+                    entry.exercise_id,
+                    draft.sentence_source.is_saved(),
+                )
+                .unwrap();
                 assert_eq!(entry, replay);
             }
         }

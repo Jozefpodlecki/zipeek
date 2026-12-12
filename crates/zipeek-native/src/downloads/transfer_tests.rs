@@ -1,14 +1,26 @@
+use std::env;
+use std::path::PathBuf;
 use std::{
     io::{Read, Write},
     net::TcpListener,
     sync::atomic::{AtomicBool, AtomicU64, Ordering},
     thread,
 };
+use tokio::runtime::Builder;
 
 use super::*;
 
-fn fixture_download(client: &Client, file: &ModelFile, path: &Path, cancel: &AtomicBool, progress: &mut impl FnMut(u64)) -> Result<()> {
-    tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap()
+fn fixture_download(
+    client: &Client,
+    file: &ModelFile,
+    path: &Path,
+    cancel: &AtomicBool,
+    progress: &mut impl FnMut(u64),
+) -> Result<()> {
+    Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
         .block_on(download_async(client, file, path, cancel, progress))
 }
 
@@ -43,8 +55,8 @@ fn file(url: String) -> ModelFile {
     }
 }
 
-fn path() -> std::path::PathBuf {
-    let directory = std::env::temp_dir().join(format!(
+fn path() -> PathBuf {
+    let directory = env::temp_dir().join(format!(
         "zipeek-transfer-{}-{}",
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)

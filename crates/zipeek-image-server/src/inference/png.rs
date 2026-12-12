@@ -1,3 +1,4 @@
+use flate2::write::ZlibEncoder;
 use std::io::Write;
 
 pub fn encode_rgb8(width: u32, height: u32, rgb: &[u8]) -> Result<Vec<u8>, String> {
@@ -18,7 +19,7 @@ pub fn encode_rgb8(width: u32, height: u32, rgb: &[u8]) -> Result<Vec<u8>, Strin
         scanlines.extend_from_slice(row_bytes);
     }
 
-    let mut zlib = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    let mut zlib = ZlibEncoder::new(Vec::new(), flate2::Compression::default());
     zlib.write_all(&scanlines).map_err(|e| e.to_string())?;
     let compressed = zlib.finish().map_err(|e| e.to_string())?;
 
@@ -48,6 +49,8 @@ fn chunk(target: &mut Vec<u8>, kind: &[u8; 4], payload: &[u8]) -> Result<(), Str
 
 #[cfg(test)]
 mod tests {
+    use flate2::read::ZlibDecoder;
+
     use super::*;
     use std::io::Read;
 
@@ -64,7 +67,7 @@ mod tests {
             u32::from_be_bytes(bytes[idat_pos..idat_pos + 4].try_into().unwrap()) as usize;
         assert_eq!(&bytes[idat_pos + 4..idat_pos + 8], b"IDAT");
         let mut decoded = Vec::new();
-        flate2::read::ZlibDecoder::new(&bytes[idat_pos + 8..idat_pos + 8 + idat_len])
+        ZlibDecoder::new(&bytes[idat_pos + 8..idat_pos + 8 + idat_len])
             .read_to_end(&mut decoded)
             .unwrap();
         assert_eq!(decoded, vec![0, 255, 0, 0, 0, 255, 0]);

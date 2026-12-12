@@ -1,10 +1,10 @@
+use super::super::PersonalHistoryError;
+use crate::learning::schema;
+use crate::wasm::{DbError, duckdb_api::DbConnection, error::js_error};
 use js_sys::Array;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use wasm_bindgen::JsValue;
-use crate::learning::schema;
-use crate::wasm::{DbError, duckdb_api::DbConnection, error::js_error};
-use super::super::PersonalHistoryError;
 
 pub(super) fn parameters(values: &[Value]) -> Result<Array, DbError> {
     let result = Array::new();
@@ -32,7 +32,10 @@ pub(super) async fn initialize(connection: &DbConnection) -> Result<(), DbError>
     Ok(())
 }
 
-pub(super) async fn checkpoint(connection: &DbConnection, operation: &'static str) -> Result<(), DbError> {
+pub(super) async fn checkpoint(
+    connection: &DbConnection,
+    operation: &'static str,
+) -> Result<(), DbError> {
     connection
         .query("CHECKPOINT")
         .await

@@ -1,6 +1,6 @@
-mod preparation;
-mod configuration;
 mod assessment;
+mod configuration;
+mod preparation;
 mod selection;
 
 pub use assessment::VocabularyRoundResult;

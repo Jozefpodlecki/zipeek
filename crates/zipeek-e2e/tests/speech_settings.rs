@@ -1,4 +1,7 @@
-use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions};
+use zipeek_e2e::{
+    HarnessResult, ScenarioContext, SuiteKind,
+    page_objects::{WebDriverActions, WebElementQueryActions},
+};
 
 async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
@@ -8,7 +11,9 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
     zipeek_e2e::e2e_ensure!(text.contains("Speech"));
     zipeek_e2e::e2e_ensure!(text.contains("Pronunciation"));
     zipeek_e2e::e2e_ensure!(text.contains("Speech recognition"));
-    driver.query_single("[data-speech-preference='tts'][data-speech-provider='automatic']").await?;
+    driver
+        .query_single("[data-speech-preference='tts'][data-speech-provider='automatic']")
+        .await?;
     driver
         .query_single("[data-speech-preference='tts'][data-speech-provider='browser']")
         .await?;
@@ -17,9 +22,15 @@ async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()>
         .await?;
     driver.click("[data-speech-subtab=cache]").await?;
     driver.query_single("[data-speech-cache]").await?;
-    driver.query_single("[data-speech-cache-refresh][aria-label='Refresh cache'] svg").await?;
+    driver
+        .query_single("[data-speech-cache-refresh][aria-label='Refresh cache'] svg")
+        .await?;
     driver.query_single("[data-speech-cache-offline], [data-speech-cache-disabled], [data-speech-cache-failure], [data-speech-cache-ready]").await?;
-    let cache_text = driver.query_single("[data-speech-cache]").await?.text().await?;
+    let cache_text = driver
+        .query_single("[data-speech-cache]")
+        .await?
+        .text()
+        .await?;
     zipeek_e2e::e2e_ensure!(!cache_text.contains("os error"));
     zipeek_e2e::e2e_ensure!(!cache_text.contains("SHA-256"));
     zipeek_e2e::e2e_ensure!(!cache_text.contains("JsValue("));
@@ -409,36 +420,87 @@ async fn playback_lifecycle_waits_for_completion_and_supports_cancellation(
     Ok(())
 }
 
-async fn recorded_audio_lookup_paginates_without_loading_archive(ctx: ScenarioContext) -> HarnessResult<()> {
+async fn recorded_audio_lookup_paginates_without_loading_archive(
+    ctx: ScenarioContext,
+) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.add_init_script(include_str!("../fixtures/browser_probes/settings/recorded_audio_index.js")).await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/settings/recorded_audio_index.js"
+    ))
+    .await?;
     driver.refresh().await?;
     ctx.open_route("/settings?section=speech").await?;
     driver.click("[data-speech-subtab=recorded-audio]").await?;
-    driver.query_single("[data-recorded-audio-inspector]").await?;
-    driver.query_single("[data-recording-search]").await?.send_keys("流浪").await?;
-    driver.query_with_text("[aria-label='Recording pages']", "1 / 2").await?;
-    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-recording-result]").await?.len(), 5);
+    driver
+        .query_single("[data-recorded-audio-inspector]")
+        .await?;
+    driver
+        .query_single("[data-recording-search]")
+        .await?
+        .send_keys("流浪")
+        .await?;
+    driver
+        .query_with_text("[aria-label='Recording pages']", "1 / 2")
+        .await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.find_all_css("[data-recording-result]").await?.len(),
+        5
+    );
     driver.click("[aria-label='Next page']").await?;
-    driver.query_with_text("[aria-label='Recording pages']", "2 / 2").await?;
-    zipeek_e2e::e2e_ensure_eq!(driver.find_all_css("[data-recording-result]").await?.len(), 1);
+    driver
+        .query_with_text("[aria-label='Recording pages']", "2 / 2")
+        .await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        driver.find_all_css("[data-recording-result]").await?.len(),
+        1
+    );
     driver.click("[aria-label='Clear search']").await?;
-    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-recording-result]").await?.is_empty());
-    driver.query_single("[data-recording-search]").await?.send_keys("liu2lang4han4").await?;
-    driver.query_with_text("[data-recording-result]", "流浪汉").await?;
-    let requests = driver.execute("return recordedIndexFixture.archiveRequests;", vec![]).await?.convert::<u32>()?;
+    zipeek_e2e::e2e_ensure!(
+        driver
+            .find_all_css("[data-recording-result]")
+            .await?
+            .is_empty()
+    );
+    driver
+        .query_single("[data-recording-search]")
+        .await?
+        .send_keys("liu2lang4han4")
+        .await?;
+    driver
+        .query_with_text("[data-recording-result]", "流浪汉")
+        .await?;
+    let requests = driver
+        .execute("return recordedIndexFixture.archiveRequests;", vec![])
+        .await?
+        .convert::<u32>()?;
     zipeek_e2e::e2e_ensure_eq!(requests, 0);
-    driver.query_first("[data-recording-result]").await?.query_single("[data-recording-details]").await?.click().await?;
-    driver.query_with_text("[data-recording-result] dl", "Archive offset").await?;
-    driver.query_single("[aria-label='Retry metadata decoding']").await?;
-    let requests = driver.execute("return recordedIndexFixture.archiveRequests;", vec![]).await?.convert::<u32>()?;
+    driver
+        .query_first("[data-recording-result]")
+        .await?
+        .query_single("[data-recording-details]")
+        .await?
+        .click()
+        .await?;
+    driver
+        .query_with_text("[data-recording-result] dl", "Archive offset")
+        .await?;
+    driver
+        .query_single("[aria-label='Retry metadata decoding']")
+        .await?;
+    let requests = driver
+        .execute("return recordedIndexFixture.archiveRequests;", vec![])
+        .await?
+        .convert::<u32>()?;
     zipeek_e2e::e2e_ensure_eq!(requests, 1);
     Ok(())
 }
 
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
     vec![
-        zipeek_e2e::ScenarioCase::new("recorded_audio_lookup", recorded_audio_lookup_paginates_without_loading_archive),
+        zipeek_e2e::ScenarioCase::new(
+            "recorded_audio_lookup",
+            recorded_audio_lookup_paginates_without_loading_archive,
+        ),
         zipeek_e2e::ScenarioCase::new(
             "speech_playback_lifecycle",
             playback_lifecycle_waits_for_completion_and_supports_cancellation,

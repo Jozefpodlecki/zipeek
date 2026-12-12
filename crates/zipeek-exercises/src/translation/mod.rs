@@ -59,7 +59,6 @@ impl DirectionSelection {
     }
 }
 
-
 pub fn configured_translation_direction(
     selected: &str,
     ordinal: usize,
@@ -72,7 +71,6 @@ pub fn configured_translation_direction(
         _ => Err("Invalid saved translation direction".to_owned()),
     }
 }
-
 
 #[cfg(test)]
 mod tests {

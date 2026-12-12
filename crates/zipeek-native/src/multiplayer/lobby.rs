@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use tokio::task::JoinHandle;
 
 use iroh::Endpoint;
 use mdns_sd::ServiceDaemon;
@@ -21,7 +22,7 @@ pub(super) struct RoomNetwork {
     pub endpoint: Endpoint,
     pub daemon: ServiceDaemon,
     pub fullname: String,
-    pub listener: tokio::task::JoinHandle<()>,
+    pub listener: JoinHandle<()>,
 }
 
 #[derive(Default)]

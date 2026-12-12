@@ -2,6 +2,7 @@ use super::*;
 use crate::{
     database::GeneratorDatabase, reference_data::import_catalogue, schema::create_schema, search,
 };
+use std::error::Error as StdError;
 use std::path::Path;
 use zipeek_assets::inputs::verify;
 use zipeek_data_protocol::{
@@ -12,7 +13,7 @@ use zipeek_data_protocol::{
 use zipeek_db::dictionary::ENTRY_EXAMPLES;
 use zipeek_db::native::{Connection, Parameters};
 
-fn fixture() -> Result<Dictionary, Box<dyn std::error::Error>> {
+fn fixture() -> Result<Dictionary, Box<dyn StdError>> {
     let mut dictionary: Dictionary = serde_json::from_str(include_str!(
         "../../../zipeek-data-compiler/data/metadata.json"
     ))?;
@@ -25,13 +26,13 @@ fn fixture() -> Result<Dictionary, Box<dyn std::error::Error>> {
     Ok(decode_dictionary(&encode_dictionary(dictionary)?)?)
 }
 
-fn count(connection: &Connection, query: &'static str) -> Result<i64, Box<dyn std::error::Error>> {
+fn count(connection: &Connection, query: &'static str) -> Result<i64, Box<dyn StdError>> {
     Ok(search::count(connection, query)?)
 }
 
 #[test]
 fn curated_dictionary_preserves_identity_forms_classifiers_and_grammar()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let dictionary = fixture()?;
     let db = GeneratorDatabase::open()?;
     let connection = db.connection();
@@ -122,7 +123,7 @@ fn corrupt_protobuf_is_rejected_before_database_insertion() {
 
 #[test]
 fn shared_sentences_import_once_enforce_association_keys_and_project_three_reviewed_examples()
--> Result<(), Box<dyn std::error::Error>> {
+-> Result<(), Box<dyn StdError>> {
     let mut dictionary = fixture()?;
     let entry = dictionary
         .entries
@@ -239,7 +240,7 @@ fn shared_sentences_import_once_enforce_association_keys_and_project_three_revie
 }
 
 #[test]
-fn grammar_fingerprint_is_informational_during_wip() -> Result<(), Box<dyn std::error::Error>> {
+fn grammar_fingerprint_is_informational_during_wip() -> Result<(), Box<dyn StdError>> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/MANIFEST.toml");
     let inputs = verify(&manifest)?;
     let mut dictionary: Dictionary = serde_json::from_str(include_str!(
