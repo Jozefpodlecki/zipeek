@@ -1,6 +1,6 @@
 use crate::definition::supports_resumable_session_host;
 use crate::material::MaterialPlan;
-use crate::material::SentenceSource;
+use crate::material::{PracticeMaterial, SentenceSource};
 
 use crate::character_hunt::Difficulty;
 use crate::definition::PRACTICE_PLAYLIST_ORDER;
@@ -16,8 +16,7 @@ impl Default for PracticeDraft {
     fn default() -> Self {
         Self {
             exercise_ids: ["multiple-choice".to_owned()].into_iter().collect(),
-            vocabulary: VocabularySource::Dictionary(DictionaryFilters::default()),
-            sentence_source: SentenceSource::default(),
+            material: PracticeMaterial::default(),
             length: SessionLength::Fixed(5),
             matching_formats: vec![ExerciseVariant::MatchingHanziMeaning],
             matching_column_order: MatchingColumnOrder::default(),
@@ -164,7 +163,7 @@ impl PracticeDraft {
     }
 
     pub fn uses_saved_sentences(&self) -> bool {
-        self.accepts_saved_sentences() && self.sentence_source.is_saved()
+        self.accepts_saved_sentences() && self.material.sentences.is_saved()
     }
 
     pub fn requires_vocabulary(&self) -> bool {
@@ -180,6 +179,17 @@ impl PracticeDraft {
     }
 
     pub fn validate(&self) -> Result<(), DraftError> {
+        if self.has_exercise("sentence-builder") && !self.material.builder_sentences.valid() {
+            return Err(DraftError::InvalidSentenceSource);
+        }
+        if !self.material.valid_grammar() {
+            return Err(DraftError::InvalidGrammarSelection);
+        }
+        if self.accepts_saved_sentences()
+            && matches!(&self.material.sentences, SentenceSource::PersonalSets(ids) if ids.is_empty() || ids.len() > 32)
+        {
+            return Err(DraftError::NoDictionaryFilters);
+        }
         if self.exercise_ids.is_empty() {
             return Err(DraftError::NoExercises);
         }
@@ -189,12 +199,11 @@ impl PracticeDraft {
             }
         }
         if self.requires_vocabulary() {
-            if matches!(self.vocabulary, VocabularySource::RecallReview)
-                && !self.supports_recall_review()
-            {
+            if self.material.vocabulary.includes_recall() && !self.supports_recall_review() {
                 return Err(DraftError::UnsupportedRecallReviewExercise);
             }
-            match &self.vocabulary {
+            match &self.material.vocabulary {
+                VocabularySource::Composed(material) => material.validate()?,
                 VocabularySource::PersonalSet { reference } if reference.trim().is_empty() => {
                     return Err(DraftError::EmptyPersonalSetReference);
                 }

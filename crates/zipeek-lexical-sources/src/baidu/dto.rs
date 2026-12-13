@@ -15,7 +15,14 @@ impl RawResponse {
     }
 
     pub fn decode(&self) -> Result<BaiduResponse, SourceError> {
-        Ok(BaiduResponse::deserialize(&self.0)?)
+        let object = self.0.as_object().ok_or_else(|| SourceError::InvalidData("Baidu returned JSON that is not an object".into()))?;
+        if !object.contains_key("errno") {
+            return Err(SourceError::InvalidData(format!(
+                "Baidu response lacks required errno field (data={}, error={}, code={}, message={}, fields={}); provider response contract not recognized",
+                object.contains_key("data"), object.contains_key("error"), object.contains_key("code"), object.contains_key("message"), object.len()
+            )));
+        }
+        BaiduResponse::deserialize(&self.0).map_err(|error| SourceError::InvalidData(format!("Baidu response schema mismatch ({:?}, line {}, column {})", error.classify(), error.line(), error.column())))
     }
 
     pub fn fingerprint(&self) -> Result<String, SourceError> {
@@ -122,4 +129,19 @@ where
     T: Deserialize<'de>,
 {
     Ok(Option::<Vec<T>>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+#[cfg(test)]
+mod diagnostics_tests {
+    use super::RawResponse;
+
+    #[test]
+    fn missing_errno_reports_shape_without_returning_payload_values() {
+        let raw = RawResponse::parse(br#"{"code": 123, "message": "sensitive example"}"#).unwrap();
+        let error = raw.decode().err().expect("missing errno must fail");
+        let detail = error.to_string();
+        assert!(detail.contains("lacks required errno"));
+        assert!(detail.contains("code=true"));
+        assert!(!detail.contains("sensitive example"));
+    }
 }

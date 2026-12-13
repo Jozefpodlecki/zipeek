@@ -13,7 +13,7 @@ mod synthesis;
 mod vad;
 
 pub use acoustic::{analyze_recording, analyze_reference_clip};
-pub use cache::{CacheAction, CacheFailure, CacheStatus, maintain_tts_cache};
+pub use cache::{CacheAction, CacheFailure, CacheStatus, MemoryCacheEntry, PersistenceState, cached_audio, download_cached_audio, maintain_tts_cache};
 pub use capture::{
     AutoStopMode, microphone_auto_stop_tick, microphone_level, microphone_processing,
     microphone_recording, microphone_waveform,
@@ -98,13 +98,17 @@ pub async fn capabilities() -> Result<String, JsValue> {
 }
 
 pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
+    download_wav(wav, "zipeek-recording.wav")
+}
+
+fn download_wav(wav: &[u8], filename: &str) -> Result<(), JsValue> {
     if !allowed()
         || wav.len() < 44
         || wav.len() > 8_000_000
         || &wav[..4] != b"RIFF"
         || &wav[8..12] != b"WAVE"
     {
-        return Err(rejected("No valid locally recorded WAV to download"));
+        return Err(rejected("No valid local WAV to download"));
     }
     let blob = wav_blob(wav)?;
     let url = Url::create_object_url_with_blob(&blob)?;
@@ -115,7 +119,7 @@ pub fn download_recorded_wav(wav: &[u8]) -> Result<(), JsValue> {
         assign(
             &anchor,
             "download",
-            &JsValue::from_str("zipeek-recording.wav"),
+            &JsValue::from_str(filename),
         )?;
         let body = property(&document, "body")?;
         invoke(&body, "appendChild", &[anchor.clone()])?;

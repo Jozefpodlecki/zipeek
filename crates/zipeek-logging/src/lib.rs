@@ -71,6 +71,10 @@ fn optional_text(name: &str) -> Result<Option<String>> {
 }
 
 fn file_writer(path: &Path, rotation: FileRotation) -> Result<Box<dyn Write + Send>> {
+    file_writer_with_retention(path, rotation, None)
+}
+
+fn file_writer_with_retention(path: &Path, rotation: FileRotation, retention: Option<usize>) -> Result<Box<dyn Write + Send>> {
     let parent = path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -92,10 +96,9 @@ fn file_writer(path: &Path, rotation: FileRotation) -> Result<Box<dyn Write + Se
         FileRotation::Daily => Rotation::DAILY,
         FileRotation::Never => Rotation::NEVER,
     };
-    let writer = RollingFileAppender::builder()
-        .rotation(rotation)
-        .filename_prefix(prefix)
-        .build(parent)?;
+    let builder = RollingFileAppender::builder().rotation(rotation).filename_prefix(prefix);
+    let builder = match retention { Some(count) => builder.max_log_files(count), None => builder };
+    let writer = builder.build(parent)?;
     Ok(Box::new(writer))
 }
 
@@ -138,13 +141,19 @@ fn exclusive_file_writer(path: &Path) -> Result<Box<dyn Write + Send>> {
 
 #[must_use = "keep the logging guard alive until shutdown to flush the file writer"]
 pub fn init(default_filter: &str) -> Result<LoggingGuard> {
+    init_with_default_file(default_filter, None)
+}
+
+pub fn init_with_default_file(default_filter: &str, default_file: Option<&Path>) -> Result<LoggingGuard> {
     let console_filter = optional_text("RUST_LOG")?.unwrap_or_else(|| default_filter.to_owned());
     let console = tracing_subscriber::fmt::layer()
         .with_writer(io::stderr)
         .with_ansi(io::stderr().is_terminal())
         .with_filter(EnvFilter::try_new(&console_filter)?);
     let registry = tracing_subscriber::registry().with(console);
-    let Some(path) = env::var_os("ZIPEEK_LOG_FILE") else {
+    let configured_path = env::var_os("ZIPEEK_LOG_FILE");
+    let using_default = configured_path.is_none() && default_file.is_some();
+    let Some(path) = configured_path.or_else(|| default_file.map(|path| path.as_os_str().to_owned())) else {
         registry.try_init()?;
         return Ok(LoggingGuard { _file_guard: None });
     };
@@ -152,8 +161,8 @@ pub fn init(default_filter: &str) -> Result<LoggingGuard> {
         return Err(invalid("ZIPEEK_LOG_FILE is empty").into());
     }
     let path = PathBuf::from(path);
-    let format = FileFormat::parse(optional_text("ZIPEEK_LOG_FORMAT")?.as_deref())?;
-    let rotation = FileRotation::parse(optional_text("ZIPEEK_LOG_ROTATION")?.as_deref())?;
+    let format = FileFormat::parse(optional_text("ZIPEEK_LOG_FORMAT")?.as_deref().or(using_default.then_some("json")))?;
+    let rotation = FileRotation::parse(optional_text("ZIPEEK_LOG_ROTATION")?.as_deref().or(using_default.then_some("daily")))?;
     let file_filter =
         EnvFilter::try_new(optional_text("ZIPEEK_LOG_FILTER")?.unwrap_or(console_filter))?;
     let per_run = per_run_enabled(optional_text("ZIPEEK_LOG_PER_RUN")?.as_deref())?;
@@ -165,7 +174,7 @@ pub fn init(default_filter: &str) -> Result<LoggingGuard> {
         let sink = exclusive_file_writer(&path)?;
         (path, sink)
     } else {
-        let sink = file_writer(&path, rotation)?;
+        let sink = if using_default { file_writer_with_retention(&path, rotation, Some(14))? } else { file_writer(&path, rotation)? };
         (path, sink)
     };
     let (writer, guard) = NonBlockingBuilder::default()

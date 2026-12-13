@@ -1,4 +1,4 @@
-use super::{AuthoredOptions, GrammarSelection, SentenceTransformationOptions, WriteHanziOptions};
+use super::{AuthoredOptions, SentenceTransformationOptions, WriteHanziOptions};
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::build_hanzi::BuildHanziOptions;
@@ -53,22 +53,13 @@ impl Default for MultipleChoiceConfiguration {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StoryBuilderConfiguration(
-    pub NarrativeSettings,
-    #[serde(default)] pub GrammarSelection,
-);
+pub struct StoryBuilderConfiguration(pub NarrativeSettings);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReadingComprehensionConfiguration(
-    pub NarrativeSettings,
-    #[serde(default)] pub GrammarSelection,
-);
+pub struct ReadingComprehensionConfiguration(pub NarrativeSettings);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ConversationPracticeConfiguration(
-    pub NarrativeSettings,
-    #[serde(default)] pub GrammarSelection,
-);
+pub struct ConversationPracticeConfiguration(pub NarrativeSettings);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpeakingConfiguration(pub AuthoredOptions);
@@ -153,19 +144,17 @@ impl ExerciseConfiguration {
             "sentence-transformation" => {
                 Self::SentenceTransformation(SentenceTransformationOptions::default())
             }
-            "story-builder" => Self::StoryBuilder(StoryBuilderConfiguration(
-                NarrativeSettings::default(),
-                Default::default(),
-            )),
+            "story-builder" => {
+                Self::StoryBuilder(StoryBuilderConfiguration(NarrativeSettings::default()))
+            }
             "reading-comprehension" => Self::ReadingComprehension(
-                ReadingComprehensionConfiguration(NarrativeSettings::default(), Default::default()),
+                ReadingComprehensionConfiguration(NarrativeSettings::default()),
             ),
             "dialogue-response" => Self::DialogueResponse(ConversationPracticeConfiguration(
                 NarrativeSettings::default(),
-                Default::default(),
             )),
             "conversation-practice" => Self::ConversationPractice(
-                ConversationPracticeConfiguration(NarrativeSettings::default(), Default::default()),
+                ConversationPracticeConfiguration(NarrativeSettings::default()),
             ),
             "phrase-builder" => Self::PhraseBuilder(PhraseOptions::default()),
             "sentence-translation" => {

@@ -1,5 +1,6 @@
 use crate::dictionary::{DictionaryRepository, TextReadingCandidates};
 mod filters;
+pub use filters::PracticeCategoryChoice;
 mod quiz_vocabulary;
 
 use std::collections::BTreeSet;

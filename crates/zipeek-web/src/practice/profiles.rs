@@ -1,21 +1,17 @@
-use zipeek_core::material::MaterialSetId;
 use zipeek_exercises::definition::{definition as exercise_definition, is_quick_exercise};
-use zipeek_exercises::material::SentenceSource;
-
-use crate::word_sets::WordSetId;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use web_sys::Storage;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::{
     character_hunt::Difficulty,
-    practice_draft::{
-        DictionaryFilters, HskBand, MatchingColumnOrder, PracticeDraft, SessionLength,
-        TranslationDirection, VocabularySource,
-    },
+    practice_draft::{MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection},
 };
 
-use zipeek_application::practice::PracticeExerciseOptions;
+use zipeek_application::practice::{
+    PracticeExerciseOptions, PracticeMaterial, restore_profile_material,
+};
 
 const KEY: &str = "zipeek.practice.profiles.v1";
 const MAX_PROFILES: usize = 20;
@@ -27,15 +23,7 @@ pub struct PracticeProfile {
     pub name: String,
     pub advanced: bool,
     exercises: Vec<String>,
-    personal_set: Option<String>,
-    acquired_set: Option<MaterialSetId>,
-    #[serde(default)]
-    recall_review: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    sentence_source: Option<String>,
-    hsk: Vec<(u8, u8)>,
-    categories: Vec<String>,
-    parts_of_speech: Vec<String>,
+    material: PracticeMaterial,
     fixed_rounds: Option<u16>,
     matching_formats: Vec<String>,
     multiple_choice_formats: Vec<String>,
@@ -57,42 +45,11 @@ impl PracticeProfile {
         if name.is_empty() || name.chars().count() > 64 || name.chars().any(char::is_control) {
             return Err("Profile name must contain 1–64 printable characters".to_owned());
         }
-        let (personal_set, hsk, categories, parts_of_speech) = match &draft.vocabulary {
-            VocabularySource::RecallReview | VocabularySource::AcquiredSet(_) => {
-                (None, vec![], vec![], vec![])
-            }
-            VocabularySource::PersonalSet { reference } => {
-                (Some(reference.clone()), vec![], vec![], vec![])
-            }
-            VocabularySource::Dictionary(filters) => (
-                None,
-                filters
-                    .hsk
-                    .iter()
-                    .map(|band| (band.system, band.level))
-                    .collect(),
-                filters.categories.iter().cloned().collect(),
-                filters.parts_of_speech.iter().cloned().collect(),
-            ),
-        };
         let profile = Self {
             name: name.to_owned(),
             advanced,
             exercises: draft.exercise_ids.iter().cloned().collect(),
-            personal_set,
-            acquired_set: match &draft.vocabulary {
-                VocabularySource::AcquiredSet(id) => Some(id.clone()),
-                _ => None,
-            },
-            recall_review: matches!(draft.vocabulary, VocabularySource::RecallReview),
-            sentence_source: match &draft.sentence_source {
-                SentenceSource::GeneratedFromVocabulary => None,
-                SentenceSource::AllSaved => Some("all".to_owned()),
-                SentenceSource::PersonalSet(id) => Some(id.to_string()),
-            },
-            hsk,
-            categories,
-            parts_of_speech,
+            material: draft.material.clone(),
             fixed_rounds: match draft.length {
                 SessionLength::Fixed(count) => Some(count),
                 SessionLength::Endless => None,
@@ -134,55 +91,7 @@ impl PracticeProfile {
                 return Err("Saved profile has an unknown or duplicate exercise".to_owned());
             }
         }
-        draft.vocabulary = if self.recall_review {
-            if self.personal_set.is_some()
-                || self.acquired_set.is_some()
-                || !self.hsk.is_empty()
-                || !self.categories.is_empty()
-                || !self.parts_of_speech.is_empty()
-            {
-                return Err("Saved review profile has conflicting vocabulary sources".to_owned());
-            }
-            VocabularySource::RecallReview
-        } else if let Some(id) = &self.acquired_set {
-            if self.personal_set.is_some()
-                || !self.hsk.is_empty()
-                || !self.categories.is_empty()
-                || !self.parts_of_speech.is_empty()
-            {
-                return Err("Saved profile has conflicting vocabulary sources".into());
-            }
-            VocabularySource::AcquiredSet(id.clone())
-        } else if let Some(reference) = &self.personal_set {
-            if reference.parse::<WordSetId>().is_err() {
-                return Err("Saved profile references an invalid Word Set".to_owned());
-            }
-            VocabularySource::PersonalSet {
-                reference: reference.clone(),
-            }
-        } else {
-            let hsk = self
-                .hsk
-                .iter()
-                .map(|(system, level)| {
-                    HskBand::new(*system, *level)
-                        .map_err(|_| "Saved profile has an invalid HSK band".to_owned())
-                })
-                .collect::<Result<_, _>>()?;
-            VocabularySource::Dictionary(DictionaryFilters {
-                hsk,
-                categories: self.categories.iter().cloned().collect(),
-                parts_of_speech: self.parts_of_speech.iter().cloned().collect(),
-            })
-        };
-        draft.sentence_source = match self.sentence_source.as_deref() {
-            None => SentenceSource::GeneratedFromVocabulary,
-            Some("all") => SentenceSource::AllSaved,
-            Some(id) => SentenceSource::PersonalSet(
-                id.parse()
-                    .map_err(|_| "Saved profile references an invalid Sentence Set".to_owned())?,
-            ),
-        };
+        draft.material = self.material.clone();
         draft.length = self
             .fixed_rounds
             .map_or(SessionLength::Endless, SessionLength::Fixed);
@@ -220,13 +129,10 @@ impl PracticeProfile {
             || !self.options.mosaic.valid()
             || !self.options.authored.valid()
             || !self.options.image_vocabulary.valid()
-            || !self.options.narrative_patterns.valid()
+            || !self.material.valid_grammar()
             || !self.options.phrase_builder.valid()
         {
             return Err("Saved profile has invalid exercise settings".to_owned());
-        }
-        if !self.options.sentence_transformation.valid() {
-            return Err("Saved profile has an unavailable grammar pattern".to_owned());
         }
         Ok((draft, self.options, self.advanced))
     }
@@ -271,8 +177,13 @@ pub fn decode(raw: &str) -> Result<Vec<PracticeProfile>, String> {
     if raw.len() > MAX_STORED_PROFILES_BYTES {
         return Err("Saved Practice profiles exceed the storage limit".to_owned());
     }
-    let profiles: Vec<PracticeProfile> =
+    let mut records: Vec<Value> =
         serde_json::from_str(raw).map_err(|error| format!("Invalid Practice profiles: {error}"))?;
+    for record in &mut records {
+        restore_profile_material(record)?;
+    }
+    let profiles: Vec<PracticeProfile> = serde_json::from_value(Value::Array(records))
+        .map_err(|error| format!("Invalid Practice profiles: {error}"))?;
     validate(&profiles)?;
     Ok(profiles)
 }

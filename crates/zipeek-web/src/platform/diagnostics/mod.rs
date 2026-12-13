@@ -3,6 +3,8 @@ mod database_diagnostics;
 mod hooks;
 #[cfg(debug_assertions)]
 mod refinement;
+#[cfg(debug_assertions)]
+mod logs;
 mod repository;
 #[cfg(debug_assertions)]
 mod ui_gallery;
@@ -48,6 +50,8 @@ enum DebugTab {
     LearningSimulator,
     #[cfg(debug_assertions)]
     Refinement,
+    #[cfg(debug_assertions)]
+    Logs,
 }
 
 const DEBUG_TABS: &[DebugTab] = &[
@@ -60,6 +64,8 @@ const DEBUG_TABS: &[DebugTab] = &[
     DebugTab::LearningSimulator,
     #[cfg(debug_assertions)]
     DebugTab::Refinement,
+    #[cfg(debug_assertions)]
+    DebugTab::Logs,
 ];
 
 impl DebugTab {
@@ -74,6 +80,8 @@ impl DebugTab {
             Self::LearningSimulator => "Learning Simulator",
             #[cfg(debug_assertions)]
             Self::Refinement => "Dictionary refinement",
+            #[cfg(debug_assertions)]
+            Self::Logs => "Logs",
         }
     }
 }
@@ -119,6 +127,10 @@ pub fn debug_page() -> Html {
     };
     #[cfg(not(debug_assertions))]
     let gallery = Html::default();
+    #[cfg(debug_assertions)]
+    let logs = if desktop && *tab == DebugTab::Logs { html! { <logs::ApplicationLogs /> } } else { Html::default() };
+    #[cfg(not(debug_assertions))]
+    let logs = Html::default();
     html! {
         <section
             data-component="debug-page"
@@ -140,7 +152,7 @@ pub fn debug_page() -> Html {
             <nav aria-label="Debug sections" role="tablist" data-debug-tabs="" class="flex shrink-0 flex-wrap gap-2 border-b border-line">
                 {for DEBUG_TABS.iter().copied().filter(|choice| match choice {
                     #[cfg(debug_assertions)]
-                    DebugTab::Refinement => desktop,
+                    DebugTab::Refinement | DebugTab::Logs => desktop,
                     _ => true,
                 }).map(|choice| {
                     let label = choice.label();
@@ -184,6 +196,7 @@ pub fn debug_page() -> Html {
             } } else { Html::default() }}
             {refinement}
             {gallery}
+            {logs}
             {if *tab == DebugTab::Database { html! { <DatabaseDiagnostics /> } } else { Html::default() }}
             {if *tab == DebugTab::Sql { html! { <sql_terminal::SqlTerminal /> } } else { Html::default() }}
             {if *tab == DebugTab::LearningSimulator { html! { <LearningSimulator /> } } else { Html::default() }}

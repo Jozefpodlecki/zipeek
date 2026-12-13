@@ -1,7 +1,7 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{WebDriverActions, practice_config, sentence_builder},
+    page_objects::{WebDriverActions, audio_probes, practice_config, sentence_builder},
 };
 
 async fn launch(ctx: &ScenarioContext, automatic: bool, retry: bool) -> HarnessResult<()> {
@@ -20,19 +20,24 @@ async fn launch(ctx: &ScenarioContext, automatic: bool, retry: bool) -> HarnessR
         .await?;
     practice_config::set_checkbox(
         driver,
-        "[data-sentence-builder-settings] label:nth-child(1) input",
+        "[data-sentence-builder-settings] [data-practice-auto-check]",
         automatic,
     )
     .await?;
     practice_config::set_checkbox(
         driver,
-        "[data-sentence-builder-settings] label:nth-child(2) input",
+        "[data-sentence-builder-settings] [data-practice-retry-incorrect]",
         retry,
     )
     .await?;
+    practice_config::set_checkbox(driver, "[data-practice-option='builder-tile-audio']", automatic).await?;
+    practice_config::set_checkbox(driver, "[data-practice-option='builder-sentence-audio']", retry).await?;
     driver
         .click("[data-practice-continue]:not([disabled])")
         .await?;
+    driver.query_single("[data-practice-authored-material]").await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-practice-sentence-source], [data-practice-grammar-material], [data-component='practice-vocabulary-source']").await?.is_empty());
+    driver.query_single("[data-practice-builder-material] [data-builder-material-mode='built-in'][aria-pressed='true']").await?;
     driver
         .click("[data-practice-continue]:not([disabled])")
         .await?;
@@ -45,6 +50,7 @@ async fn launch(ctx: &ScenarioContext, automatic: bool, retry: bool) -> HarnessR
 
 async fn selection(driver: &WebDriver) -> HarnessResult<Vec<String>> {
     let mut words = Vec::new();
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-sentence-builder-selection] [data-tile-move-left], [data-sentence-builder-selection] [data-tile-move-right]").await?.is_empty());
     for tile in driver
         .find_all_css("[data-sentence-builder-selection] button[aria-label^='Remove ']")
         .await?
@@ -143,6 +149,8 @@ async fn interactions(ctx: ScenarioContext, automatic: bool, retry: bool) -> Har
         root.attr("data-retry-incorrect").await?.as_deref(),
         Some(if retry { "true" } else { "false" })
     );
+    let initial_plays = audio_probes::mandarin_speaks(&audio_probes::speech_events(driver).await?).len();
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-practice-sentence-builder] button[aria-label='Play correct sentence']").await?.is_empty());
     drag(
         driver,
         "[data-practice-sentence-builder] button[aria-label^='Add ']:not([disabled])",
@@ -162,7 +170,9 @@ async fn interactions(ctx: ScenarioContext, automatic: bool, retry: bool) -> Har
         .query_single("[data-sentence-builder-selection] > div:nth-child(2)")
         .await?;
     let before = selection(driver).await?;
-    driver.query_single("[data-sentence-builder-selection] button[aria-label^='Move '][title='Move right']:not([disabled])").await?.send_keys(Key::Enter).await?;
+    let placement_plays = audio_probes::mandarin_speaks(&audio_probes::speech_events(driver).await?).len();
+    zipeek_e2e::e2e_ensure_eq!(placement_plays - initial_plays, if automatic { 2 } else { 0 });
+    driver.query_first("[data-sentence-builder-selection] button[data-answer-tile]:not([disabled])").await?.send_keys(Key::Right).await?;
     let mut reversed = before.clone();
     reversed.reverse();
     zipeek_e2e::e2e_ensure_eq!(selection(driver).await?, reversed);
@@ -173,24 +183,26 @@ async fn interactions(ctx: ScenarioContext, automatic: bool, retry: bool) -> Har
     )
     .await?;
     zipeek_e2e::e2e_ensure_eq!(selection(driver).await?, before);
+    zipeek_e2e::e2e_ensure_eq!(audio_probes::mandarin_speaks(&audio_probes::speech_events(driver).await?).len(), placement_plays);
     driver
         .click("[data-practice-sentence-builder] button[aria-label='Undo']")
         .await?;
     zipeek_e2e::e2e_ensure_eq!(selection(driver).await?.len(), 1);
     driver
-        .click("[data-practice-sentence-builder] button[aria-label='Clear']")
+        .click("[data-practice-sentence-builder] button[aria-label='Clear answer']")
         .await?;
     let mut wrong = sentence_builder::answer(driver).await?;
     wrong.reverse();
     sentence_builder::choose(driver, &wrong).await?;
     grade(driver, automatic).await?;
-    driver
-        .query_with_text(
-            "[data-practice-sentence-builder] [data-practice-feedback]",
-            "Try another order",
-        )
-        .await?;
     if retry {
+        driver
+            .query_with_text(
+                "[data-practice-sentence-builder] [data-practice-feedback]",
+                "Try another order",
+            )
+            .await?;
+        zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-practice-sentence-builder] button[aria-label='Play correct sentence']").await?.is_empty());
         zipeek_e2e::e2e_ensure!(
             driver
                 .find_all_css("[data-practice-continue][data-exercise-kind=\"sentence-builder\"]")
@@ -210,7 +222,7 @@ async fn interactions(ctx: ScenarioContext, automatic: bool, retry: bool) -> Har
         );
         zipeek_e2e::e2e_ensure_eq!(selection(driver).await?, wrong);
         driver
-            .click("[data-practice-sentence-builder] button[aria-label='Clear']")
+            .click("[data-practice-sentence-builder] button[aria-label='Clear answer']")
             .await?;
         sentence_builder::choose_correct(driver).await?;
         grade(driver, automatic).await?;
@@ -220,6 +232,15 @@ async fn interactions(ctx: ScenarioContext, automatic: bool, retry: bool) -> Har
                 "Correct",
             )
             .await?;
+    }
+    let sentence_audio = "[data-practice-sentence-builder] button[aria-label='Play correct sentence']";
+    if retry {
+        let expected = sentence_builder::answer(driver).await?.concat();
+        driver.click(sentence_audio).await?;
+        let events = audio_probes::speech_events(driver).await?;
+        zipeek_e2e::e2e_ensure_eq!(audio_probes::mandarin_speaks(&events).last().copied(), Some(expected.as_str()));
+    } else {
+        zipeek_e2e::e2e_ensure!(driver.find_all_css(sentence_audio).await?.is_empty());
     }
     let checked = selection(driver).await?;
     drag(

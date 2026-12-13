@@ -2,6 +2,7 @@ use std::time::Duration;
 use tokio::time::Instant;
 use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::{WebDriverActions, selectors};
+use zipeek_e2e::page_objects::practice_setup::{ExerciseId, PracticeSetup};
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_data(
@@ -48,17 +49,15 @@ pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_
         .ok_or("New Word Set did not receive a stable ID")?
         .to_owned();
 
-    ctx.open_route("/practice").await?;
-    driver
-        .find_css("[data-vocabulary-personal]")
-        .await?
-        .click()
-        .await?;
-    driver
-        .query_single(
-            "[data-component='practice-setup-page'] [data-vocabulary-set] option:not([value=''])",
-        )
-        .await?;
+    let setup = PracticeSetup::new(&ctx);
+    setup.choose_only(ExerciseId::Matching).await?;
+    setup.configure().await?;
+    driver.click("[data-practice-continue]").await?;
+    let search = driver.query_single("#practice-collections").await?;
+    search.click().await?;
+    search.send_keys(&stable_id).await?;
+    let choice = driver.query_single(&format!("[data-material-option='personal:{stable_id}']")).await?;
+    zipeek_e2e::e2e_ensure!(!choice.is_enabled().await?, "Empty Word Sets cannot be selected");
 
     ctx.open_route("/word-sets").await?;
     driver.refresh().await?;

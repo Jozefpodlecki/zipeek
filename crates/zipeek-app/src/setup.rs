@@ -8,6 +8,10 @@ use zipeek_native::downloads::error::DownloadError;
 use zipeek_native::{lexical_sources::NativeLexicalSources, refinement::NativeRefinement};
 
 use std::path::PathBuf;
+use std::io::Error as IoError;
+use std::sync::Mutex;
+use tracing::info;
+use zipeek_logging::init_with_default_file;
 use zipeek_native::database::{DatabasePaths, NativeDatabase};
 use zipeek_native::multiplayer::NativeMultiplayer;
 use zipeek_native::services::{
@@ -19,6 +23,11 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn StdError>> {
         .path()
         .app_local_data_dir()
         .map_err(|error| DownloadError::Io(error.to_string()))?;
+    let log_file = data_root.join("logs").join("app.log");
+    let logging = init_with_default_file("warn,zipeek_app=info,zipeek_native::refinement=info", Some(&log_file))
+        .map_err(|error| IoError::other(format!("Cannot initialize application logs: {error}")))?;
+    app.manage(Mutex::new(logging));
+    info!(event = "desktop_started", "Desktop diagnostics initialized");
     app.manage(NativeDownloads::new(data_root.clone())?);
     app.manage(NativeUpdates::new(app.handle()));
     app.manage(NativeServices::new(data_root.join("services")));

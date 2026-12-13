@@ -1,3 +1,7 @@
+mod lookup_failure;
+
+pub use lookup_failure::{LookupFailure, LookupFailureKind};
+
 use crate::{AppServices, ServiceError};
 use serde::{Deserialize, Serialize};
 use zipeek_db::refinement::{
@@ -206,7 +210,7 @@ impl RefinementService {
         &self,
         provider: EvidenceProvider,
         query: String,
-    ) -> Result<EvidenceLookup, ServiceError> {
+    ) -> Result<EvidenceLookup, LookupFailure> {
         Ok(self
             .0
             .native()?

@@ -1,3 +1,4 @@
+use super::SessionLaunchSpec;
 use crate::courses::use_material_repository;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::{use_database_service, use_native_image};
@@ -6,7 +7,13 @@ use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::use_practice_repository;
 use crate::settings::use_preferences_service;
 use crate::speech::use_speech_service;
-use yew::prelude::*;
+use crate::word_sets::UserWordSet;
+use gloo::timers::callback::Timeout;
+use std::{cell::Cell, rc::Rc};
+use wasm_bindgen_futures::spawn_local;
+use yew::{hook, use_effect_with, use_state_eq};
+use zipeek_application::practice::{MaterialResolution, PracticeExerciseOptions};
+use zipeek_exercises::practice_draft::PracticeDraft;
 use zipeek_services::image_generation::DEFAULT_URL;
 
 use super::SessionLauncher;
@@ -37,18 +44,20 @@ fn use_finalizer() -> SessionFinalizer {
 }
 
 #[hook]
-pub fn use_session_launcher() -> SessionLauncher {
-    let preflight = use_preflight();
-    let finalizer = use_finalizer();
+pub fn use_material_resolver() -> MaterialResolver {
     let recall = use_recall_review_source();
     let database = use_database_service();
     let materials = use_material_repository();
     let practice = use_practice_repository();
-    SessionLauncher::new(
-        preflight,
-        MaterialResolver::new(recall, database, materials, practice),
-        finalizer,
-    )
+    MaterialResolver::new(recall, database, materials, practice)
+}
+
+#[hook]
+pub fn use_session_launcher() -> SessionLauncher {
+    let preflight = use_preflight();
+    let finalizer = use_finalizer();
+    let resolver = use_material_resolver();
+    SessionLauncher::new(preflight, resolver, finalizer)
 }
 
 #[hook]
@@ -56,4 +65,58 @@ pub fn use_session_replayer() -> SessionReplayer {
     let preflight = use_preflight();
     let finalizer = use_finalizer();
     SessionReplayer::new(preflight, finalizer)
+}
+
+#[derive(Clone, PartialEq)]
+pub struct MaterialInspection {
+    pub draft: PracticeDraft,
+    pub options: PracticeExerciseOptions,
+    pub sets: Result<Vec<UserWordSet>, String>,
+    pub matching_tolerance: u8,
+    pub debug_load_ms: u32,
+    pub review_count: Option<usize>,
+}
+
+#[hook]
+pub fn use_material_resolution(
+    input: MaterialInspection,
+) -> Option<Result<MaterialResolution, String>> {
+    let resolver = use_material_resolver();
+    let state = use_state_eq(|| None::<(MaterialInspection, Result<MaterialResolution, String>)>);
+    {
+        let state = state.clone();
+        use_effect_with(input.clone(), move |input| {
+            let live = Rc::new(Cell::new(true));
+            let pending = live.clone();
+            let input = input.clone();
+            let timer = Timeout::new(250, move || {
+                spawn_local(async move {
+                    let result = match SessionLaunchSpec::new(
+                        input.draft.clone(),
+                        &input.sets,
+                        input.options,
+                        input.matching_tolerance,
+                        input.debug_load_ms,
+                    ) {
+                        Ok(spec) => resolver
+                            .inspect(&spec)
+                            .await
+                            .map_err(|error| error.to_string()),
+                        Err(error) => Err(error.to_string()),
+                    };
+                    if pending.get() {
+                        state.set(Some((input, result)));
+                    }
+                })
+            });
+            move || {
+                live.set(false);
+                drop(timer);
+            }
+        });
+    }
+    state
+        .as_ref()
+        .filter(|(identity, _)| *identity == input)
+        .map(|(_, result)| result.clone())
 }

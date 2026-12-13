@@ -1,4 +1,5 @@
 use super::FIELD;
+use zipeek_db::refinement::{MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::input::NumberField;
@@ -9,6 +10,8 @@ pub struct Props {
     pub model: String,
     pub tokens: String,
     pub oninput: Callback<InputEvent>,
+    pub deadline: String,
+    pub on_deadline: Callback<InputEvent>,
     pub disabled: bool,
 }
 
@@ -45,6 +48,11 @@ pub fn configuration_panel(props: &Props) -> Html {
                                 on_input={props.oninput.clone()}
                                 disabled={props.disabled}
                             />
+                        </label>
+                        <label class="flex flex-col gap-1 text-sm">
+                            <span class="text-xs text-muted">{"AI session deadline (seconds)"}</span>
+                            <NumberField min={MIN_REFINEMENT_DEADLINE_SECONDS.to_string()} max={MAX_REFINEMENT_DEADLINE_SECONDS.to_string()} class={FIELD} value={props.deadline.clone()} on_input={props.on_deadline.clone()} disabled={props.disabled} />
+                            <span class="text-xs text-muted">{"Total time for all AI tool rounds; individual requests may have shorter limits."}</span>
                         </label>
                     </section>
     }

@@ -4,6 +4,7 @@ impl PracticeSession {
     pub fn merge_successor(&self, successor: &Self) -> Result<Self, SessionStateError> {
         successor.validate()?;
         if self.revision.checked_add(1) != Some(successor.revision)
+            || self.material != successor.material
             || self.vocabulary != successor.vocabulary
             || self.exercise_configurations != successor.exercise_configurations
             || self.created_at != successor.created_at
@@ -12,6 +13,7 @@ impl PracticeSession {
             || (self.started_at.is_some() && self.started_at != successor.started_at)
             || (self.completed_at.is_some() && self.completed_at != successor.completed_at)
             || self.sentences != successor.sentences
+            || self.builder_sentences != successor.builder_sentences
             || self.recognition_policy != successor.recognition_policy
             || self.evidence_submission != successor.evidence_submission
             || self.session_mode != successor.session_mode

@@ -101,32 +101,10 @@ pub(super) fn status(connection: &Connection) -> Result<Value, RefinementError> 
     )?;
     let totals = one(
         connection,
-        "SELECT (SELECT count(*) FROM lexical_entries) AS lexical_entries, (SELECT count(*) FROM lexical_raw_records) AS raw_records, (SELECT count(*) FROM lexical_refinement_jobs) AS eligible_jobs, (SELECT count(DISTINCT entry_id) FROM lexical_refinement_changes) AS refined_entries",
+        "SELECT (SELECT count(*) FROM lexical_entries) AS lexical_entries, (SELECT count(*) FROM lexical_raw_records) AS raw_records, (SELECT count(*) FROM lexical_refinement_jobs WHERE entry_id IS NOT NULL) AS eligible_jobs, (SELECT count(DISTINCT entry_id) FROM lexical_refinement_changes) AS refined_entries",
         &[],
     )?;
-    let rates = one(
-        connection,
-        "SELECT count(*) FILTER (WHERE finished_at >= current_timestamp - INTERVAL '1 minute') AS processed_per_minute, avg(latency_ms) AS mean_latency_ms, median(latency_ms) AS median_latency_ms, quantile_cont(latency_ms,0.95) AS p95_latency_ms, sum(CASE WHEN attempt > 1 THEN 1 ELSE 0 END) AS retries FROM lexical_refinement_attempts WHERE finished_at IS NOT NULL",
-        &[],
-    )?;
-    let updates = one(
-        connection,
-        "SELECT count(*) AS updates_per_minute FROM lexical_refinement_changes WHERE created_at >= current_timestamp - INTERVAL '1 minute'",
-        &[],
-    )?;
-    let active = rows(
-        connection,
-        "SELECT j.*, e.simplified, e.traditional, e.pinyin, (SELECT stage FROM lexical_refinement_events AS ev WHERE ev.target = j.target AND ev.attempt = j.attempts ORDER BY ev.id DESC LIMIT 1) AS stage, date_diff('millisecond',j.started_at,current_timestamp) AS elapsed_ms FROM lexical_refinement_jobs AS j LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE j.state = 'running' ORDER BY j.started_at LIMIT 32",
-        &[],
-    )?;
-    let errors = rows(
-        connection,
-        "SELECT target,attempt,error,finished_at FROM lexical_refinement_attempts WHERE error IS NOT NULL ORDER BY finished_at DESC LIMIT 10",
-        &[],
-    )?;
-    Ok(
-        json!({"available":true,"initialized":true,"states":states,"totals":totals,"rates":rates,"updates":updates,"active":active,"recent_errors":errors,"estimated_remaining_ms":null}),
-    )
+    Ok(json!({"available":true,"initialized":true,"states":states,"totals":totals}))
 }
 
 pub(super) fn history(
@@ -147,8 +125,8 @@ pub(super) fn history(
             "j.error",
         ),
         HistoryView::Queue => (
-            "j.state IN ('pending','retry_scheduled','running')",
-            "j.priority DESC, j.target ASC",
+            "j.state IN ('pending','retry_scheduled','running','blocked')",
+            "CASE WHEN j.state = 'running' THEN 0 WHEN j.state = 'blocked' THEN 2 ELSE 1 END, j.priority DESC, j.target ASC",
             "j.error",
         ),
         HistoryView::Errors => (

@@ -79,19 +79,19 @@ fn cache_codec_error() -> SpeechError {
 pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, SpeechError> {
     let canonical = finalize_synthesis_wav(wav.to_vec())?;
     if canonical != wav {
-        return Err(cache_codec_error());
+        return Err(SpeechError::Codec("TTS cache input is not canonical PCM16 WAV".into()));
     }
-    let (samples, rate) = decode_tts_wav(wav)?;
+    let (samples, rate) = decode_tts_wav(wav).map_err(|error| SpeechError::Codec(format!("TTS cache PCM decoding failed: {error}")))?;
     let pcm: Vec<i32> = samples
         .iter()
         .map(|sample| (sample * 32768.0) as i32)
         .collect();
     let config = Encoder::default()
         .into_verified()
-        .map_err(|_| cache_codec_error())?;
+        .map_err(|_| SpeechError::Codec("TTS cache FLAC encoder configuration rejected".into()))?;
     let source = MemSource::from_samples(&pcm, 1, 16, rate as usize);
     let mut stream = encode_with_fixed_block_size(&config, source, config.block_size)
-        .map_err(|_| cache_codec_error())?;
+        .map_err(|_| SpeechError::Codec("TTS cache FLAC frame encoding failed".into()))?;
     let mut comment = Vec::new();
     let vendor = b"Zipeek";
     comment.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
@@ -112,13 +112,14 @@ pub fn encode_cache_flac(wav: &[u8], tags: &[(&str, &str)]) -> Result<Vec<u8>, S
         comment.extend_from_slice(&(field.len() as u32).to_le_bytes());
         comment.extend_from_slice(field.as_bytes());
     }
-    let metadata = MetadataBlockData::new_unknown(4, &comment).map_err(|_| cache_codec_error())?;
+    let metadata = MetadataBlockData::new_unknown(4, &comment).map_err(|_| SpeechError::Codec("TTS cache FLAC metadata encoding failed".into()))?;
     stream.add_metadata_block(metadata);
     let mut sink = ByteSink::new();
-    stream.write(&mut sink).map_err(|_| cache_codec_error())?;
+    stream.write(&mut sink).map_err(|_| SpeechError::Codec("TTS cache FLAC stream serialization failed".into()))?;
     let bytes = sink.as_slice().to_vec();
-    if decode_cache_flac(&bytes)? != wav {
-        return Err(cache_codec_error());
+    let decoded = decode_cache_flac(&bytes).map_err(|error| SpeechError::Codec(format!("TTS cache FLAC verification decode failed: {error}")))?;
+    if decoded != wav {
+        return Err(SpeechError::Codec(format!("TTS cache FLAC verification changed PCM bytes (input {}, decoded {})", wav.len(), decoded.len())));
     }
     Ok(bytes)
 }

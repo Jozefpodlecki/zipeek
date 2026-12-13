@@ -1,6 +1,7 @@
 use std::{fmt, num::NonZeroU64, str::FromStr};
 
 use crate::WordId;
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 
 fn valid_personal_id(value: &str) -> bool {
     value.len() == 32
@@ -20,6 +21,19 @@ macro_rules! personal_id {
         impl $name {
             pub fn as_str(&self) -> &str {
                 &self.0
+            }
+        }
+
+        impl Serialize for $name {
+            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.serialize_str(self.as_str())
+            }
+        }
+        impl<'de> Deserialize<'de> for $name {
+            fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                String::deserialize(deserializer)?
+                    .parse()
+                    .map_err(D::Error::custom)
             }
         }
 
@@ -91,7 +105,7 @@ impl MaterialId {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{MaterialId, MaterialKind, Revision, SentenceId, SentenceSetId};
 
     #[test]
     fn personal_ids_follow_word_set_identity_format() {

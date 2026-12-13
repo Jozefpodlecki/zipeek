@@ -4,7 +4,7 @@ use crate::audio_codec::wav_to_ogg_opus;
 use crate::live_stt::upgrade;
 use zipeek_tts_stt_client::acoustic_protocol::{ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH};
 use zipeek_tts_stt_client::cache_protocol::{
-    CACHE_CONTENT_TYPE, CACHE_PATH, CacheAction, MAX_CACHE_REQUEST_BYTES, MAX_CACHE_STATUS_BYTES,
+    CACHE_AUDIO_PATH, CACHE_CONTENT_TYPE, CACHE_PATH, CacheAction, MAX_CACHE_AUDIO_BYTES, MAX_CACHE_REQUEST_BYTES, MAX_CACHE_STATUS_BYTES, valid_cache_digest,
 };
 
 use std::env::var;
@@ -37,6 +37,7 @@ pub fn router(speech: Speech) -> Router {
         .route("/v1/stt", post(transcribe).options(preflight))
         .route(ANALYSIS_PATH, post(analyze).options(preflight))
         .route(CACHE_PATH, post(maintain_tts_cache).options(preflight))
+        .route(CACHE_AUDIO_PATH, post(cached_tts_audio).options(preflight))
         .route("/v1/stt/live", get(upgrade))
         .layer(DefaultBodyLimit::max(MAX_AUDIO_BYTES.max(MAX_TEXT_BYTES)))
         .layer(middleware::from_fn(browser_bridge))
@@ -183,7 +184,7 @@ async fn browser_bridge(request: Request<Body>, next: Next) -> Response {
     if request.method() == Method::OPTIONS {
         if !matches!(
             request.uri().path(),
-            "/v1/tts" | "/v1/stt" | ANALYSIS_PATH | CACHE_PATH
+            "/v1/tts" | "/v1/stt" | ANALYSIS_PATH | CACHE_PATH | CACHE_AUDIO_PATH
         ) {
             return StatusCode::METHOD_NOT_ALLOWED.into_response();
         }
@@ -425,6 +426,20 @@ async fn transcribe(
         )
             .into_response(),
         Err(error) => error_response(error),
+    }
+}
+
+async fn cached_tts_audio(State(speech): State<Arc<Speech>>, headers: HeaderMap, body: Bytes) -> Response {
+    if let Err(error) = validate_request(&headers) { return error_response(error); }
+    if headers.get(header::CONTENT_TYPE).and_then(|v| v.to_str().ok()) != Some(CACHE_CONTENT_TYPE) || !valid_cache_digest(&body) {
+        return error_response(SpeechError::Invalid("expected a lowercase SHA-256 cache identity"));
+    }
+    let Ok(digest) = from_utf8(&body) else { return StatusCode::BAD_REQUEST.into_response(); };
+    match speech.cached_tts_audio(digest) {
+        Some(wav) if wav.len() >= 44 && wav.len() <= MAX_CACHE_AUDIO_BYTES => (
+            [(header::CONTENT_TYPE, "audio/wav"), (header::CACHE_CONTROL, "no-store")], wav
+        ).into_response(),
+        _ => (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")], "Recording is no longer in memory; refresh the cache").into_response(),
     }
 }
 

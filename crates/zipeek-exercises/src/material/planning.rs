@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 use zipeek_core::material::SentenceSetId;
@@ -7,11 +8,12 @@ use crate::definition::{
 };
 use crate::practice_draft::{PracticeDraft, VocabularySource};
 
-use super::PreparationKind;
+use super::{MaterialCapability, PreparationKind};
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SentenceSource {
     PersonalSet(SentenceSetId),
+    PersonalSets(BTreeSet<SentenceSetId>),
     AllSaved,
     #[default]
     GeneratedFromVocabulary,
@@ -21,12 +23,21 @@ impl SentenceSource {
     pub fn is_saved(&self) -> bool {
         !matches!(self, Self::GeneratedFromVocabulary)
     }
+
+    pub fn valid_saved_selection(&self) -> bool {
+        match self {
+            Self::PersonalSet(_) | Self::AllSaved => true,
+            Self::PersonalSets(ids) => !ids.is_empty() && ids.len() <= 32,
+            Self::GeneratedFromVocabulary => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MaterialConfig {
     pub vocabulary: Option<VocabularySource>,
     pub sentences: Option<SentenceSource>,
+    pub builder_sentences: Option<SentenceSource>,
 }
 
 impl MaterialConfig {
@@ -36,8 +47,10 @@ impl MaterialConfig {
                 && definition.material.accepts_saved_sentences()
         });
         Self {
-            vocabulary: Some(draft.vocabulary.clone()),
-            sentences: accepts_sentences.then(|| draft.sentence_source.clone()),
+            vocabulary: Some(draft.material.vocabulary.clone()),
+            sentences: accepts_sentences.then(|| draft.material.sentences.clone()),
+            builder_sentences: draft.has_exercise("sentence-builder")
+                .then(|| draft.material.builder_sentences.saved().cloned()).flatten(),
         }
     }
 }
@@ -49,12 +62,14 @@ pub struct ExerciseMaterialPlan {
     pub preparation_services: &'static [ExternalService],
     pub assessment_authority: VerdictAuthority,
     pub requires_grammar: bool,
+    pub uses_narrative_grammar: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MaterialPlan {
     pub vocabulary: Option<VocabularySource>,
     pub sentences: Option<SentenceSource>,
+    pub builder_sentences: Option<SentenceSource>,
     pub exercises: Vec<ExerciseMaterialPlan>,
 }
 
@@ -74,22 +89,29 @@ impl ExerciseMaterialPlan {
             preparation_services: preparation.preparation_services(definition.external_services),
             assessment_authority: definition.verdict_authority,
             requires_grammar: definition.material.requires_grammar(),
+            uses_narrative_grammar: definition.material.uses_narrative_grammar(),
         }
     }
 
     pub fn for_saved_session(
         exercise_id: &str,
         has_sentence_snapshot: bool,
+        has_builder_snapshot: bool,
     ) -> Result<Self, MaterialPlanError> {
         let definition = definition(exercise_id)
             .ok_or_else(|| MaterialPlanError::UnknownExercise(exercise_id.to_owned()))?;
-        let preparation = if has_sentence_snapshot {
+        let has_snapshot = if definition.material == MaterialCapability::SentenceBuilder {
+            has_builder_snapshot
+        } else {
+            has_sentence_snapshot
+        };
+        let preparation = if has_snapshot {
             definition
                 .material
                 .saved_preparation()
-                .unwrap_or(PreparationKind::Vocabulary)
+                .unwrap_or(definition.material.default_preparation())
         } else {
-            PreparationKind::Vocabulary
+            definition.material.default_preparation()
         };
         Ok(Self::new(definition, preparation))
     }
@@ -115,20 +137,34 @@ impl MaterialPlan {
         }
         let mut needs_vocabulary = false;
         let mut needs_sentences = false;
+        let mut needs_builder_sentences = false;
         let mut exercises = Vec::new();
         for definition in DEFINITIONS
             .iter()
             .filter(|entry| exercise_ids.contains(entry.id()))
         {
-            let preparation = if let Some(saved) = definition.material.saved_preparation() {
+            let preparation = if definition.material == MaterialCapability::SentenceBuilder {
+                match &config.builder_sentences {
+                    None => PreparationKind::Authored,
+                    Some(source) if source.valid_saved_selection() => {
+                        needs_builder_sentences = true;
+                        PreparationKind::SavedBuilder
+                    }
+                    Some(_) => return Err(MaterialPlanError::MissingSentenceSource(definition.id())),
+                }
+            } else if let Some(saved) = definition.material.saved_preparation() {
                 needs_sentences = true;
                 match config.sentences.as_ref() {
                     Some(SentenceSource::GeneratedFromVocabulary) => PreparationKind::Vocabulary,
-                    Some(SentenceSource::PersonalSet(_) | SentenceSource::AllSaved) => saved,
+                    Some(
+                        SentenceSource::PersonalSet(_)
+                        | SentenceSource::PersonalSets(_)
+                        | SentenceSource::AllSaved,
+                    ) => saved,
                     None => return Err(MaterialPlanError::MissingSentenceSource(definition.id())),
                 }
             } else {
-                PreparationKind::Vocabulary
+                definition.material.default_preparation()
             };
             if preparation == PreparationKind::Vocabulary {
                 if config.vocabulary.is_none() {
@@ -149,8 +185,29 @@ impl MaterialPlan {
             } else {
                 None
             },
+            builder_sentences: if needs_builder_sentences {
+                config.builder_sentences.clone()
+            } else {
+                None
+            },
             exercises,
         })
+    }
+
+    pub fn has_authored_content(&self) -> bool {
+        self.exercises
+            .iter()
+            .any(|entry| entry.preparation == PreparationKind::Authored)
+    }
+
+    pub fn requires_grammar(&self) -> bool {
+        self.exercises.iter().any(|entry| entry.requires_grammar)
+    }
+
+    pub fn uses_narrative_grammar(&self) -> bool {
+        self.exercises
+            .iter()
+            .any(|entry| entry.uses_narrative_grammar)
     }
 
     pub fn requires_preparation_service(&self, service: ExternalService) -> bool {
@@ -172,8 +229,14 @@ impl MaterialPlan {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{
+        ExerciseMaterialPlan, MaterialConfig, MaterialPlan, MaterialPlanError, PreparationKind,
+        SentenceSource,
+    };
+    use crate::definition::{ExternalService, VerdictAuthority};
     use crate::practice_draft::DictionaryFilters;
+    use crate::practice_draft::{PracticeDraft, VocabularySource};
+    use std::collections::BTreeSet;
 
     fn selection(ids: &[&str]) -> BTreeSet<String> {
         ids.iter().map(|id| (*id).to_owned()).collect()
@@ -184,6 +247,7 @@ mod tests {
         let config = MaterialConfig {
             vocabulary: None,
             sentences: Some(SentenceSource::AllSaved),
+            builder_sentences: None,
         };
         let plan = MaterialPlan::build(&selection(&["sentence-translation"]), &config).unwrap();
         assert_eq!(plan.vocabulary, None);
@@ -203,6 +267,7 @@ mod tests {
         let mut config = MaterialConfig {
             vocabulary: None,
             sentences: Some(SentenceSource::AllSaved),
+            builder_sentences: None,
         };
         let ids = selection(&["matching", "sentence-transformation"]);
         assert_eq!(
@@ -230,7 +295,7 @@ mod tests {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids = selection(&["matching", "sentence-translation"]);
         let plan = MaterialPlan::from_draft(&draft).unwrap();
-        assert_eq!(plan.vocabulary, Some(draft.vocabulary));
+        assert_eq!(plan.vocabulary, Some(draft.material.vocabulary));
         assert_eq!(
             plan.sentences,
             Some(SentenceSource::GeneratedFromVocabulary)
@@ -246,12 +311,12 @@ mod tests {
     fn saved_sentence_draft_does_not_require_dictionary_filters() {
         let mut draft = PracticeDraft::default();
         draft.exercise_ids = selection(&["sentence-translation"]);
-        draft.vocabulary = VocabularySource::Dictionary(DictionaryFilters {
+        draft.material.vocabulary = VocabularySource::Dictionary(DictionaryFilters {
             hsk: Default::default(),
             categories: Default::default(),
             parts_of_speech: Default::default(),
         });
-        draft.sentence_source = SentenceSource::AllSaved;
+        draft.material.sentences = SentenceSource::AllSaved;
         assert!(draft.validate().is_ok());
         assert!(!draft.requires_vocabulary());
         assert!(MaterialPlan::from_draft(&draft).unwrap().requires_text_ai());
@@ -259,7 +324,7 @@ mod tests {
         assert!(draft.requires_vocabulary());
         assert!(draft.validate().is_err());
         draft.exercise_ids.remove("matching");
-        draft.sentence_source = SentenceSource::GeneratedFromVocabulary;
+        draft.material.sentences = SentenceSource::GeneratedFromVocabulary;
         assert!(draft.requires_vocabulary());
         assert!(draft.validate().is_err());
     }
@@ -272,12 +337,13 @@ mod tests {
         ] {
             let mut draft = PracticeDraft::default();
             draft.exercise_ids = selection(&["matching", "sentence-translation"]);
-            draft.sentence_source = source;
+            draft.material.sentences = source;
             let plan = MaterialPlan::from_draft(&draft).unwrap();
             for entry in plan.exercises {
                 let replay = ExerciseMaterialPlan::for_saved_session(
                     entry.exercise_id,
-                    draft.sentence_source.is_saved(),
+                    draft.material.sentences.is_saved(),
+                    false,
                 )
                 .unwrap();
                 assert_eq!(entry, replay);
@@ -286,10 +352,74 @@ mod tests {
     }
 
     #[test]
+    fn authored_only_material_needs_no_vocabulary_or_sentence_set() {
+        let config = MaterialConfig {
+            vocabulary: None,
+            sentences: None,
+            builder_sentences: None,
+        };
+        let plan = MaterialPlan::build(
+            &selection(&[
+                "sentence-builder",
+                "fill-blank",
+                "audio-dictation",
+                "spot-mistake",
+            ]),
+            &config,
+        )
+        .unwrap();
+        assert!(plan.has_authored_content());
+        assert_eq!(plan.vocabulary, None);
+        assert_eq!(plan.sentences, None);
+        assert!(!plan.requires_text_ai());
+        for entry in plan.exercises {
+            assert_eq!(entry.preparation, PreparationKind::Authored);
+            assert_eq!(
+                entry,
+                ExerciseMaterialPlan::for_saved_session(entry.exercise_id, false, false).unwrap()
+            );
+        }
+    }
+
+    #[test]
+    fn mixed_authored_and_saved_transformation_needs_only_sentence_and_grammar_material() {
+        let config = MaterialConfig {
+            vocabulary: None,
+            sentences: Some(SentenceSource::AllSaved),
+            builder_sentences: None,
+        };
+        let plan = MaterialPlan::build(
+            &selection(&["sentence-builder", "sentence-transformation"]),
+            &config,
+        )
+        .unwrap();
+        assert!(plan.has_authored_content());
+        assert!(plan.requires_grammar());
+        assert_eq!(plan.vocabulary, None);
+        assert_eq!(plan.sentences, config.sentences);
+    }
+
+    #[test]
+    fn narrative_and_transformation_grammar_are_distinct_requirements() {
+        let mut draft = PracticeDraft::default();
+        draft.exercise_ids = selection(&["story-builder"]);
+        let plan = MaterialPlan::from_draft(&draft).unwrap();
+        assert!(plan.uses_narrative_grammar());
+        assert!(!plan.requires_grammar());
+        draft
+            .exercise_ids
+            .insert("sentence-transformation".to_owned());
+        let plan = MaterialPlan::from_draft(&draft).unwrap();
+        assert!(plan.uses_narrative_grammar());
+        assert!(plan.requires_grammar());
+    }
+
+    #[test]
     fn irrelevant_sources_are_not_part_of_plan() {
         let config = MaterialConfig {
             vocabulary: Some(VocabularySource::Dictionary(DictionaryFilters::default())),
             sentences: Some(SentenceSource::AllSaved),
+            builder_sentences: None,
         };
         let plan = MaterialPlan::build(&selection(&["matching"]), &config).unwrap();
         assert_eq!(plan.sentences, None);

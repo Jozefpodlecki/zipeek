@@ -13,3 +13,6 @@ pub mod detail_sql;
 mod parameters;
 pub mod search_sql;
 pub mod vocabulary_sql;
+
+mod membership;
+pub use membership::{VocabularyCount, VocabularyIdentity};

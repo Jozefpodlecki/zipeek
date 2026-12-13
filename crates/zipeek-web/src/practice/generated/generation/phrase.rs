@@ -2,7 +2,7 @@ use crate::platform::ai::ai_failure_message;
 use std::iter::once;
 use zipeek_ai_protocol::prompts::phrase_builder::{messages, parse, schema};
 use zipeek_core::Word;
-use zipeek_exercises::phrase_builder::{PhraseChallenge, PhraseOptions, is_hanzi};
+use zipeek_exercises::phrase_builder::{PhraseChallenge, PhraseOptions};
 
 use crate::dictionary::{TextReadingCandidates, resolve_segment_readings};
 use crate::platform::ai::AiRuntime;
@@ -51,14 +51,7 @@ pub async fn generate(
     }
     let mut eligible = words
         .iter()
-        .filter(|word| {
-            is_hanzi(&word.simplified)
-                && word.simplified.chars().count() <= 5
-                && word
-                    .english
-                    .as_ref()
-                    .is_some_and(|meaning| !meaning.trim().is_empty())
-        })
+        .filter(|word| options.accepts(word))
         .collect::<Vec<_>>();
     eligible.sort_by_key(|word| word.id);
     if eligible.is_empty() {

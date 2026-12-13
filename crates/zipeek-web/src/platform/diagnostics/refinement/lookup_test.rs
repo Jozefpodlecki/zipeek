@@ -5,17 +5,20 @@ use crate::platform::{
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_services::refinement::{EvidenceLookup, EvidenceOrigin, EvidenceProvider};
+use zipeek_services::refinement::{EvidenceLookup, EvidenceOrigin, EvidenceProvider, LookupFailureKind};
 use zipeek_ui::button::Button;
+use zipeek_ui::display::duration_label;
 use zipeek_ui::input::TextField;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
+use crate::shared::{request_lifecycle::use_request_scope, ui::InlineError};
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub provider: EvidenceProvider,
     pub enabled: bool,
     pub on_error: Callback<DiagnosticIssue>,
+    pub on_clear_issue: Callback<&'static str>,
 }
 
 #[derive(Clone)]
@@ -26,13 +29,43 @@ enum TestState {
         evidence: EvidenceLookup,
         elapsed_ms: u64,
     },
-    Failed,
+    Failed {
+        issue: DiagnosticIssue,
+        kind: LookupFailureKind,
+    },
+}
+
+fn failure_guidance(kind: LookupFailureKind) -> &'static str {
+    match kind {
+        LookupFailureKind::InvalidQuery => "Enter a valid word or phrase.",
+        LookupFailureKind::Disabled => "Review the configured provider mode.",
+        LookupFailureKind::MissingSource => "Configure the local source file before retrying.",
+        LookupFailureKind::IndexUnavailable => "Prepare or rebuild the local evidence index.",
+        LookupFailureKind::Busy => "Wait for the current provider operation to finish.",
+        LookupFailureKind::CacheMiss => "No permitted fresh cached result exists; use local evidence or an authorized remote lookup.",
+        LookupFailureKind::Limit => "The operation exceeded a supported resource limit.",
+        LookupFailureKind::InvalidResponse => "The provider response did not match the supported data contract; inspect the adapter before retrying.",
+        LookupFailureKind::AccessDenied => "The provider refused access. Verify permission; do not repeatedly retry a refused request.",
+        LookupFailureKind::RateLimited => "Respect the provider's retry interval before another manual lookup.",
+        LookupFailureKind::ProviderError => "The remote provider reported a failure; inspect the returned status or error code.",
+        LookupFailureKind::NetworkTimeout | LookupFailureKind::NetworkError => "Check connectivity and provider availability before retrying.",
+        LookupFailureKind::LocalError | LookupFailureKind::Unavailable => "Check local source configuration and the desktop service diagnostics.",
+        LookupFailureKind::Unknown => "Inspect the reported diagnostic before retrying.",
+    }
+}
+
+fn provider_diagnostic(provider: EvidenceProvider) -> (&'static str, &'static str) {
+    match provider {
+        EvidenceProvider::Kaikki => ("REFINEMENT_KAIKKI_LOOKUP", "Kaikki lookup failed"),
+        EvidenceProvider::BaiduHanyu => ("REFINEMENT_BAIDU_LOOKUP", "Baidu lookup failed"),
+    }
 }
 
 #[function_component(LookupTest)]
 pub fn lookup_test(props: &Props) -> Html {
     let service = use_refinement_service();
     let clock = use_performance_clock();
+    let requests = use_request_scope();
     let query = use_state_eq(|| "学习".to_owned());
     let state = use_state(|| TestState::NotChecked);
     let busy = matches!(&*state, TestState::Checking);
@@ -45,43 +78,53 @@ pub fn lookup_test(props: &Props) -> Html {
         let provider = props.provider;
         let enabled = props.enabled;
         let on_error = props.on_error.clone();
+        let on_clear_issue = props.on_clear_issue.clone();
         Callback::from(move |_: MouseEvent| {
             if !enabled || !valid || matches!(&*state, TestState::Checking) {
                 return;
             }
+            let Some(ticket) = requests.try_begin() else {
+                return;
+            };
             let query = query.trim().to_owned();
             let state = state.clone();
             let service = service.clone();
             let clock = clock.clone();
             let on_error = on_error.clone();
+            let on_clear_issue = on_clear_issue.clone();
             state.set(TestState::Checking);
             spawn_local(async move {
                 let started = clock.now_ms();
                 let result = service.lookup_source(provider, query.clone()).await;
+                if !ticket.complete() {
+                    return;
+                }
                 let elapsed_ms = (clock.now_ms() - started).max(0.0) as u64;
+                let (code, title) = provider_diagnostic(provider);
                 state.set(match result {
-                    Ok(evidence) => TestState::Finished {
-                        evidence,
-                        elapsed_ms,
-                    },
+                    Ok(evidence) => {
+                        on_clear_issue.emit(code);
+                        TestState::Finished { evidence, elapsed_ms }
+                    }
                     Err(error) => {
-                        let (code, title) = match provider {
-                            EvidenceProvider::Kaikki => {
-                                ("REFINEMENT_KAIKKI_LOOKUP", "Kaikki lookup failed")
-                            }
-                            EvidenceProvider::BaiduHanyu => {
-                                ("REFINEMENT_BAIDU_LOOKUP", "Baidu lookup failed")
-                            }
-                        };
-                        on_error.emit(DiagnosticIssue::new(
+                        let issue = DiagnosticIssue::new(
                             code,
                             title,
-                            format!("{query}: {error}"),
-                        ));
-                        TestState::Failed
+                            format!("{query} · {}: {}", duration_label(elapsed_ms), error.detail),
+                        ).inline();
+                        on_error.emit(issue.clone());
+                        TestState::Failed { issue, kind: error.kind }
                     }
                 });
             });
+        })
+    };
+    let on_query = {
+        let update = field_change(query.clone());
+        let state = state.clone();
+        Callback::from(move |event: InputEvent| {
+            update.emit(event);
+            state.set(TestState::NotChecked);
         })
     };
     html! {
@@ -91,7 +134,7 @@ pub fn lookup_test(props: &Props) -> Html {
                     class={FIELD}
                     label="Provider lookup query"
                     value={(*query).clone()}
-                    on_input={field_change(query.clone())}
+                    on_input={on_query}
                     disabled={busy || !props.enabled}
                 />
                 <Button class={BUTTON} on_click={lookup.clone()} disabled={!props.enabled || !valid || busy}>
@@ -101,7 +144,11 @@ pub fn lookup_test(props: &Props) -> Html {
             </div>
             {match &*state {
                 TestState::NotChecked | TestState::Checking => Html::default(),
-                TestState::Failed => html! { <p role="status" class="text-xs text-muted">{"Lookup failed. See Errors."}</p> },
+                TestState::Failed { issue, kind } => html! {
+                    <InlineError message={issue.title} code={issue.code}
+                        description={format!("{} {}", issue.details, failure_guidance(*kind))}
+                        details={issue.details.clone()} />
+                },
                 TestState::Finished { evidence, elapsed_ms } => {
                     let origin = match evidence.origin {
                         EvidenceOrigin::LocalIndex => "Local index",
@@ -112,7 +159,7 @@ pub fn lookup_test(props: &Props) -> Html {
                         <div class="space-y-2 rounded-lg bg-raised p-3 text-sm">
                             <p role="status" class="flex items-center gap-2">
                                 <Icon data={if evidence.entries.is_empty() { IconData::LUCIDE_ALERT_TRIANGLE } else { IconData::LUCIDE_CHECK_CIRCLE }} width="16" height="16" />
-                                {format!("{} · {} records · {elapsed_ms} ms", evidence.query, evidence.entries.len())}
+                                {format!("{} · {} records · {}", evidence.query, evidence.entries.len(), duration_label(*elapsed_ms))}
                             </p>
                             <p class={Typography::Caption.class()}>{origin}{if evidence.truncated { " · Truncated" } else { "" }}</p>
                             <div class="max-h-64 space-y-2 overflow-auto">

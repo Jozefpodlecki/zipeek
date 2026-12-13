@@ -4,10 +4,14 @@ mod layout;
 mod state;
 
 use std::collections::BTreeSet;
+use zipeek_application::practice::ImageSource;
+use zipeek_local_tls::IMAGE_URL;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
-use yew::prelude::*;
+use yew::prelude::{
+    Callback, Event, Html, MouseEvent, Properties, classes, function_component, html, use_reducer_eq,
+};
 use zipeek_exercises::image_questions::{ImageQuestionMode, ImageVocabularyOptions, VisualWord};
 
 use super::super::{
@@ -27,7 +31,7 @@ pub struct ImagePracticeProps {
     pub correct_ids: BTreeSet<i32>,
     pub grid_size: u8,
     pub seed: u64,
-    pub image_url: String,
+    pub image: ImageSource,
     pub scene: String,
     pub on_scored: Callback<bool>,
     pub on_regenerate: Callback<MouseEvent>,
@@ -36,6 +40,12 @@ pub struct ImagePracticeProps {
 #[function_component(ImagePractice)]
 pub fn image_practice(props: &ImagePracticeProps) -> Html {
     let state = use_reducer_eq(ImageAnswerState::default);
+    let image_url = props.image.resolve_url(IMAGE_URL);
+    let load = if image_url.is_some() {
+        state.load
+    } else {
+        ImageLoad::Failed
+    };
     let options = ImageVocabularyOptions {
         grid_size: props.grid_size,
         correct_count: props.correct_ids.len() as u8,
@@ -90,7 +100,7 @@ pub fn image_practice(props: &ImagePracticeProps) -> Html {
         <section class="mx-auto grid w-full max-w-6xl items-start gap-5 lg:grid-cols-2 lg:gap-8"
             data-generated-image="" data-image-placement={placement.name()}>
             <div class={image_classes}>
-                <ImagePanel url={props.image_url.clone()} load={state.load}
+                <ImagePanel url={image_url} load={load}
                     on_load={on_load} on_error={on_error}
                     on_regenerate={props.on_regenerate.clone()} />
             </div>
@@ -99,11 +109,11 @@ pub fn image_practice(props: &ImagePracticeProps) -> Html {
                     <div class="space-y-4">
                         <ImageAnswerGrid words={words} selected={state.selected.clone()}
                             columns={props.grid_size} checked={state.checked}
-                            disabled={state.load != ImageLoad::Ready} on_toggle={on_toggle} />
+                            disabled={load != ImageLoad::Ready} on_toggle={on_toggle} />
                         <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(state.checked)}
                             actions={if state.checked { Html::default() } else { html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check}
                                     disabled={state.selected.len() != props.correct_ids.len()
-                                        || state.load != ImageLoad::Ready} /> } } }>
+                                        || load != ImageLoad::Ready} /> } } }>
                             if state.checked {
                                 <ExerciseReview reserved=true
                                     verdict={if state.selected == props.correct_ids {
@@ -127,7 +137,7 @@ pub fn image_practice(props: &ImagePracticeProps) -> Html {
 
 #[derive(Properties, PartialEq)]
 struct ImagePanelProps {
-    url: String,
+    url: Option<String>,
     load: ImageLoad,
     on_load: Callback<Event>,
     on_error: Callback<Event>,
@@ -138,14 +148,16 @@ struct ImagePanelProps {
 fn image_panel(props: &ImagePanelProps) -> Html {
     html! {
         <div class="w-full max-w-[480px] space-y-3">
-            <img crossorigin="anonymous" src={props.url.clone()} alt="Generated vocabulary illustration"
-                class={classes!("mx-auto", "aspect-square", "w-full", "max-w-[420px]", "rounded-2xl", "border", "border-line", "object-contain", if props.load == ImageLoad::Failed { "hidden" } else { "" })}
-                onload={props.on_load.clone()} onerror={props.on_error.clone()} />
+            if let Some(url) = &props.url {
+                <img crossorigin="anonymous" src={url.clone()} alt="Generated vocabulary illustration"
+                    class={classes!("mx-auto", "aspect-square", "w-full", "max-w-[420px]", "rounded-2xl", "border", "border-line", "object-contain", if props.load == ImageLoad::Failed { "hidden" } else { "" })}
+                    onload={props.on_load.clone()} onerror={props.on_error.clone()} />
+            }
             {match props.load {
                 ImageLoad::Loading => html! { <p class="text-center text-sm text-muted" role="status">{"Loading illustration…"}</p> },
                 ImageLoad::Failed => html! {
                     <div class={PanelStyle::Surface.class()} role="alert">
-                        <p>{"The illustration could not be loaded."}</p>
+                        <p>{if props.url.is_none() { "The saved illustration was temporary and is no longer available." } else { "The illustration could not be loaded." }}</p>
                         <Button class="min-h-11 rounded-lg bg-brand-action px-4 py-2 text-white" on_click={props.on_regenerate.clone()} data={DataAttributes::default().with("data-regenerate-image", "")}>
                             {"Regenerate image"}
                         </Button>

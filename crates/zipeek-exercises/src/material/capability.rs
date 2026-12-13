@@ -3,6 +3,9 @@ use crate::definition::ExternalService;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaterialCapability {
     Vocabulary,
+    Authored,
+    SentenceBuilder,
+    Narrative,
     Translation,
     Transformation,
 }
@@ -10,6 +13,8 @@ pub enum MaterialCapability {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PreparationKind {
     Vocabulary,
+    Authored,
+    SavedBuilder,
     SavedTranslation,
     SavedTransformation,
 }
@@ -23,9 +28,21 @@ impl MaterialCapability {
         matches!(self, Self::Transformation)
     }
 
+    pub const fn uses_narrative_grammar(self) -> bool {
+        matches!(self, Self::Narrative)
+    }
+
+    pub const fn default_preparation(self) -> PreparationKind {
+        match self {
+            Self::Authored | Self::SentenceBuilder => PreparationKind::Authored,
+            _ => PreparationKind::Vocabulary,
+        }
+    }
+
     pub const fn saved_preparation(self) -> Option<PreparationKind> {
         match self {
-            Self::Vocabulary => None,
+            Self::Vocabulary | Self::Authored | Self::Narrative => None,
+            Self::SentenceBuilder => Some(PreparationKind::SavedBuilder),
             Self::Translation => Some(PreparationKind::SavedTranslation),
             Self::Transformation => Some(PreparationKind::SavedTransformation),
         }
@@ -38,8 +55,8 @@ impl PreparationKind {
         legacy_services: &'static [ExternalService],
     ) -> &'static [ExternalService] {
         match self {
-            Self::Vocabulary => legacy_services,
-            Self::SavedTranslation => &[],
+            Self::Vocabulary | Self::Authored => legacy_services,
+            Self::SavedBuilder | Self::SavedTranslation => &[],
             Self::SavedTransformation => &[ExternalService::AiText],
         }
     }

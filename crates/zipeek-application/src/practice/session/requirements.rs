@@ -47,7 +47,7 @@ impl SessionRequirements {
                 });
         let mut text_ai = false;
         for id in saved.exercise_configurations.keys() {
-            let plan = ExerciseMaterialPlan::for_saved_session(id, saved.sentences.is_some())
+            let plan = ExerciseMaterialPlan::for_saved_session(id, saved.sentences.is_some(), saved.builder_sentences.is_some())
                 .map_err(|_| SessionPreparationError::UnsupportedSession)?;
             text_ai |= plan.requires_text_ai();
         }

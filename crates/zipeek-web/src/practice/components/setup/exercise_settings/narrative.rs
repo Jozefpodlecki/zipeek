@@ -1,7 +1,5 @@
-use super::grammar_picker::GrammarPatternPicker;
 use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
 use zipeek_application::practice::ExerciseOptionEdit;
-use zipeek_application::practice::GrammarSelection;
 
 use yew::prelude::*;
 use zipeek_exercises::ai_narrative::{NarrativeSettings, StoryPinyinVisibility};
@@ -10,7 +8,6 @@ use zipeek_exercises::ai_narrative::{NarrativeSettings, StoryPinyinVisibility};
 pub struct NarrativeSettingsProps {
     pub exercise_id: &'static str,
     pub settings: NarrativeSettings,
-    pub patterns: GrammarSelection,
     pub on_action: Callback<ExerciseOptionEdit>,
 }
 
@@ -68,7 +65,6 @@ pub fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
             if dialogue || chat {
                 <ConfigSwitch label="Show speaker pinyin" checked={props.settings.conversation_pinyin} on_change={props.on_action.reform(ExerciseOptionEdit::SetConversationPinyin)} />
             }
-            <GrammarPatternPicker selected={props.patterns} on_change={props.on_action.reform(ExerciseOptionEdit::SetNarrativeGrammar)}/>
         </ConfigPanel>
     }
 }

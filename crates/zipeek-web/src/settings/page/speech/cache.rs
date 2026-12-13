@@ -8,7 +8,9 @@ use crate::shared::{
 };
 use crate::speech::use_speech_service;
 use wasm_bindgen_futures::spawn_local;
-use yew::prelude::*;
+use yew::{AttrValue, Callback, Html, function_component, html};
+use yew::functional::{use_effect_with, use_state};
+use super::cache_entries::CacheEntries;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::{
     clipboard::copy_hanzi,
@@ -74,7 +76,7 @@ pub fn speech_cache() -> Html {
                     view.set(match result {
                         Ok(status) => {
                             match action {
-                                CacheAction::Status => {}
+                                CacheAction::Status | CacheAction::RetryPersistence => {}
                                 CacheAction::ClearMemory => {
                                     notifications.success("Memory cache cleared")
                                 }
@@ -113,11 +115,14 @@ pub fn speech_cache() -> Html {
         allowed && service.availability == ServiceAvailability::Available && !service.busy;
     let refresh = {
         let refresh = service.refresh.clone();
-        let view = view.clone();
+        let run = run.clone();
         Callback::from(move |_| {
-            view.set(CacheView::Unchecked);
-            refresh.emit(());
+            if available { run.emit(CacheAction::Status); } else { refresh.emit(()); }
         })
+    };
+    let retry = {
+        let run = run.clone();
+        Callback::from(move |_| run.emit(CacheAction::RetryPersistence))
     };
     let clear_memory = {
         let run = run.clone();
@@ -164,7 +169,7 @@ pub fn speech_cache() -> Html {
                 } else {
                     {match &*view {
                         CacheView::Unchecked => html! { <LoadingState label="Checking cache" inline={true}/> },
-                        CacheView::Working(action) => html! { <LoadingState label={if *action == CacheAction::Status { "Checking cache" } else { "Clearing cache" }} inline={true}/> },
+                        CacheView::Working(action) => html! { <LoadingState label={match action { CacheAction::Status => "Checking cache", CacheAction::RetryPersistence => "Retrying disk writes", _ => "Clearing cache" }} inline={true}/> },
                         CacheView::Failed(failure) => html! { <p role="status" data-speech-cache-failure="">{failure_message(*failure)}</p> },
                         CacheView::Ready(status) => html! {
                             <div class="space-y-2 rounded-lg border border-line p-3" data-speech-cache-ready="">
@@ -200,7 +205,9 @@ pub fn speech_cache() -> Html {
                                             <ScaledProgressFill class="h-full w-full origin-left rounded-full bg-accent" fraction={(disk.bytes as f64 / disk.max_bytes as f64).clamp(0.0, 1.0)}/>
                                         </LinearProgress>
                                     } else { <p class="text-muted">{"Disk cache unavailable."}</p> }
+                                    if let Some(issue) = &status.disk_issue { <p role="status" class="break-words text-sm text-muted">{issue}</p> }
                                 </div>
+                                <CacheEntries entries={status.recent.clone()} on_retry={retry.clone()} />
                             </div>
                         },
                     }}

@@ -1,6 +1,3 @@
-use super::GrammarSelection;
-use serde::Deserializer;
-use serde::de::Error as DeError;
 use zipeek_exercises::ai_narrative::NarrativeSettings;
 use zipeek_exercises::authored::AuthoredOptions;
 use zipeek_exercises::build_hanzi::BuildHanziOptions;
@@ -19,45 +16,12 @@ use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMod
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::sentence_transformation::AnswerMode;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SentenceTransformationOptions {
-    pub patterns: GrammarSelection,
     pub answer_mode: AnswerMode,
+    #[serde(default)]
     pub show_pinyin: bool,
-}
-
-impl<'de> Deserialize<'de> for SentenceTransformationOptions {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Wire {
-            patterns: Option<GrammarSelection>,
-            pattern_index: Option<u8>,
-            answer_mode: AnswerMode,
-            #[serde(default)]
-            show_pinyin: bool,
-        }
-        let wire = Wire::deserialize(deserializer)?;
-        let patterns = match (wire.patterns, wire.pattern_index) {
-            (Some(patterns), None) if patterns.valid() => patterns,
-            (None, Some(0)) => GrammarSelection::default(),
-            (None, Some(1)) => GrammarSelection::default().toggle(130),
-            (None, Some(2)) => GrammarSelection::default().toggle(104),
-            (None, Some(3)) => GrammarSelection::default().toggle(28),
-            _ => return Err(DeError::custom("Invalid grammar selection")),
-        };
-        Ok(Self {
-            patterns,
-            answer_mode: wire.answer_mode,
-            show_pinyin: wire.show_pinyin,
-        })
-    }
-}
-
-impl SentenceTransformationOptions {
-    pub fn valid(self) -> bool {
-        self.patterns.valid()
-    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -134,8 +98,6 @@ pub struct PracticeExerciseOptions {
     pub mosaic: MosaicOptions,
     #[serde(default)]
     pub authored: AuthoredOptions,
-    #[serde(default)]
-    pub narrative_patterns: GrammarSelection,
     pub matching_pairs: u8,
     #[serde(default)]
     pub selection_counts: SelectionCounts,
@@ -172,7 +134,6 @@ impl Default for PracticeExerciseOptions {
             build_hanzi: Default::default(),
             mosaic: Default::default(),
             authored: Default::default(),
-            narrative_patterns: Default::default(),
             matching_pairs: 4,
             selection_counts: Default::default(),
             translation_show_pinyin: true,

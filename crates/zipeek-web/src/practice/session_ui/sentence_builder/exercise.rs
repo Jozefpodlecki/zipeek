@@ -1,13 +1,16 @@
+use super::audio::use_builder_audio;
 use crate::practice::session_ui::feedback::ContinueExerciseKind;
 use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
 use crate::practice::session_ui::sentence_presentation::SentenceActions;
 use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedSentencePrompt;
-use std::{ops::Deref, rc::Rc};
-use yew::prelude::*;
+use std::{ops::Deref, rc::Rc, sync::Arc};
+use web_sys::MouseEvent;
+use yew::{Callback, Html, Properties, Reducible, function_component, html};
+use yew::functional::{use_effect_with, use_reducer_eq};
 use yew_icons::IconData;
 use zipeek_exercises::sentence_builder::{
-    self, BuilderAction, BuilderState, SentencePrompt, TileId, Verdict,
+    BuilderAction, BuilderChallenge, BuilderState, TileId, Verdict,
 };
 use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;
@@ -25,8 +28,7 @@ use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
-    pub seed: u64,
-    pub prompt: &'static SentencePrompt,
+    pub prompt: Arc<BuilderChallenge>,
     pub options: SentenceBuilderOptions,
     pub on_completed: Callback<()>,
     #[prop_or_default]
@@ -60,16 +62,13 @@ impl Reducible for ReducerState {
 
 #[function_component(SentenceBuilderExercise)]
 pub fn sentence_builder_exercise(props: &Props) -> Html {
-    let prompt = props.prompt;
+    let prompt = props.prompt.clone();
     let state = use_reducer_eq(|| {
         ReducerState(BuilderState::new(
-            prompt,
+            prompt.clone(),
             props.options.automatic_check,
             props.options.retry_incorrect,
         ))
-    });
-    let bank = use_memo(props.seed, move |seed| {
-        sentence_builder::shuffled_tile_ids(prompt, *seed)
     });
     {
         let on_completed = props.on_completed.clone();
@@ -85,9 +84,34 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
             }
         });
     }
+    let play = use_builder_audio();
     let on_action = {
         let state = state.clone();
-        Callback::from(move |action| state.dispatch(action))
+        let play = play.clone();
+        let play_tile_audio = props.options.play_tile_audio;
+        let prompt = prompt.clone();
+        Callback::from(move |action: BuilderAction| {
+            if play_tile_audio && !state.locked() {
+                let candidate = match action {
+                    BuilderAction::Choose(tile) => Some(tile.index()),
+                    BuilderAction::Place(TileMove::Before { tile, target })
+                        if state.selected().contains(&TileId::new(target)) => Some(tile),
+                    BuilderAction::Place(TileMove::End(tile)) => Some(tile),
+                    _ => None,
+                };
+                if let Some(index) = candidate
+                    && !state.selected().contains(&TileId::new(index))
+                    && let Some(word) = prompt.tiles().get(index)
+                {
+                    let mut next = (*state).0.clone();
+                    next.apply(action);
+                    if next.selected().contains(&TileId::new(index)) {
+                        play.emit(word.clone());
+                    }
+                }
+            }
+            state.dispatch(action);
+        })
     };
     let undo = {
         let on_action = on_action.clone();
@@ -133,17 +157,26 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
         .map(|tile| tile.index())
         .collect::<Vec<_>>();
     let locked = state.locked();
+    let review_sentence = match state.verdict() {
+        Some(Verdict::Correct) => prompt.sentence(&selected),
+        Some(Verdict::Incorrect) if !props.options.retry_incorrect => Some(prompt.hanzi().to_owned()),
+        _ => None,
+    };
+    let review_audio = review_sentence.clone().filter(|_| props.options.play_sentence_audio).map(|text| {
+        let play = play.clone();
+        Callback::from(move |_: MouseEvent| play.emit(text.clone()))
+    });
     let stimulus = html! {
         <div data-sentence-builder-prompt="">
-            <SharedSentencePrompt source={prompt.meaning.to_owned()} source_is_chinese=false />
+            <SharedSentencePrompt source={prompt.meaning().to_owned()} source_is_chinese=false />
         </div>
     };
     html! {
-        <div class="w-full" data-practice-sentence-builder="" data-auto-check={props.options.automatic_check.to_string()} data-retry-incorrect={props.options.retry_incorrect.to_string()}>
+        <div class="w-full" data-practice-sentence-builder="" data-auto-check={props.options.automatic_check.to_string()} data-retry-incorrect={props.options.retry_incorrect.to_string()} data-play-tile-audio={props.options.play_tile_audio.to_string()} data-play-sentence-audio={props.options.play_sentence_audio.to_string()}>
             <ExerciseSurface icon={InstructionIcon::Exercise("sentence-builder")} instruction="Arrange the tiles to build the sentence" {stimulus}>
-            <SentenceWordBank words={prompt.tiles.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>()}
+            <SentenceWordBank words={prompt.tiles().to_vec()}
                 target_language="zh" exercise_sizing=true presentation={WordBankPresentation::Builder}
-                order={(*bank).clone()} selected={selected.clone()} answer_slots={props.options.show_slots.then_some(prompt.tiles.len())} disabled={locked}
+                order={prompt.bank_order().to_vec()} selected={selected.clone()} answer_slots={props.options.show_slots.then_some(prompt.tiles().len())} disabled={locked}
                 on_add={add_tile} on_remove={remove_tile} on_reorder={reorder} on_move_to_end={move_to_end} />
             <ExerciseReviewSlot phase={ReviewPhase::from_reviewed(state.verdict().is_some())}
                 actions={if !locked { html! { <SentenceActions kind={SentenceActionKind::Builder} undo={Some(undo)} reset={Some(clear)} check={(!props.options.automatic_check).then_some(check)} has_selection={!selected.is_empty()} can_check={state.complete_order()} /> } } else { Html::default() }}>
@@ -163,11 +196,16 @@ pub fn sentence_builder_exercise(props: &Props) -> Html {
                             kind={ContinueExerciseKind::SentenceBuilder}
                         >
                             if verdict == Verdict::Incorrect {
-                                if let Some(solution) = prompt.accepted_orders.first().and_then(|order| sentence_builder::sentence(prompt, order)) {
+                                if let Some(solution) = &review_sentence {
                                     <p lang="zh-CN">{solution}</p>
                                 }
                             }
-                            <p class={Typography::BodyMuted.class()}>{prompt.explanation}</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class={Typography::BodyMuted.class()}>{prompt.explanation().to_owned()}</p>
+                                if let Some(audio) = &review_audio {
+                                    <IconButton on_click={audio.clone()} title="Play correct sentence" label="Play correct sentence" class="inline-flex size-10 items-center justify-center rounded-lg border border-line text-ink hover:bg-raised" icon={IconData::LUCIDE_VOLUME_2} width="18px" height="18px" />
+                                }
+                            </div>
                         </ExerciseReview>
                     }
                 }

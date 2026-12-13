@@ -1,4 +1,7 @@
-use std::collections::VecDeque;
+use std::{collections::VecDeque, time::{Duration, Instant}};
+use super::identity::CacheKey;
+use crate::speech::{excessive_neural_duration, synthesis_duration_ms};
+use zipeek_tts_stt_client::cache_protocol::{MemoryCacheEntry, PersistenceState};
 
 pub const TTS_CACHE_ENTRIES: usize = 20;
 pub const TTS_CACHE_MAX_BYTES: usize = 32 * 1024 * 1024;
@@ -6,6 +9,13 @@ pub const TTS_CACHE_MAX_BYTES: usize = 32 * 1024 * 1024;
 struct CachedAudio {
     key: String,
     wav: Vec<u8>,
+    tracking: Option<Tracking>,
+}
+
+struct Tracking {
+    key: CacheKey,
+    state: PersistenceState,
+    updated: Instant,
 }
 
 pub struct TtsAudioCache {
@@ -33,7 +43,67 @@ impl TtsAudioCache {
         Some(wav)
     }
 
-    pub fn insert(&mut self, key: String, wav: Vec<u8>) {
+    pub fn insert_tracked(&mut self, key: CacheKey, wav: Vec<u8>, state: PersistenceState) {
+        let digest = key.digest().to_owned();
+        self.insert(digest.clone(), wav);
+        if let Some(entry) = self.entries.iter_mut().find(|entry| entry.key == digest) {
+            entry.tracking = Some(Tracking { key, state, updated: Instant::now() });
+        }
+    }
+
+    pub fn update(&mut self, digest: &str, state: PersistenceState) {
+        if let Some(tracking) = self.entries.iter_mut().find(|entry| entry.key == digest).and_then(|entry| entry.tracking.as_mut()) {
+            tracking.state = state;
+            tracking.updated = Instant::now();
+        }
+    }
+
+    pub fn should_retry(&self, digest: &str) -> bool {
+        self.entries.iter().find(|entry| entry.key == digest).and_then(|entry| entry.tracking.as_ref()).is_some_and(|tracking| {
+            matches!(&tracking.state, PersistenceState::Missing) ||
+                (matches!(&tracking.state, PersistenceState::Failed(_) | PersistenceState::Pending) && tracking.updated.elapsed() >= Duration::from_secs(30))
+        })
+    }
+
+    pub fn retry_candidates(&self) -> Vec<(CacheKey, Vec<u8>)> {
+        self.entries.iter().filter_map(|entry| {
+            let tracking = entry.tracking.as_ref()?;
+            (tracking.key.persistent() && !matches!(&tracking.state, PersistenceState::Persisted | PersistenceState::Disabled(_)))
+                .then(|| (tracking.key.clone(), entry.wav.clone()))
+        }).collect()
+    }
+
+    pub fn reconcile(&mut self, mut exists: impl FnMut(&CacheKey) -> Result<bool, String>) {
+        for entry in &mut self.entries {
+            if let Some(tracking) = entry.tracking.as_mut() {
+                if matches!(&tracking.state, PersistenceState::Persisted) {
+                    match exists(&tracking.key) {
+                        Ok(true) => {},
+                        Ok(false) => tracking.state = PersistenceState::Missing,
+                        Err(error) => tracking.state = PersistenceState::Failed(error),
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn recent(&self) -> Vec<MemoryCacheEntry> {
+        self.entries.iter().rev().filter_map(|entry| {
+            let tracking = entry.tracking.as_ref()?;
+            Some(MemoryCacheEntry {
+                key: entry.key.clone(),
+                text: tracking.key.text().chars().take(160).collect(),
+                backend: tracking.key.backend_label().into(),
+                duration_ms: synthesis_duration_ms(&entry.wav),
+                duration_outlier: tracking.key.backend_label() == "qwen" && synthesis_duration_ms(&entry.wav).is_some_and(|duration| excessive_neural_duration(tracking.key.text(), duration)),
+                bytes: entry.wav.len() as u64,
+                persistence: tracking.state.clone(),
+                filename: format!("{}.flac", tracking.key.filename_stem()),
+            })
+        }).collect()
+    }
+
+    fn insert(&mut self, key: String, wav: Vec<u8>) {
         if wav.len() > TTS_CACHE_MAX_BYTES {
             return;
         }
@@ -43,7 +113,7 @@ impl TtsAudioCache {
             }
         }
         self.bytes += wav.len();
-        self.entries.push_back(CachedAudio { key, wav });
+        self.entries.push_back(CachedAudio { key, wav, tracking: None });
         while self.entries.len() > TTS_CACHE_ENTRIES || self.bytes > TTS_CACHE_MAX_BYTES {
             if let Some(evicted) = self.entries.pop_front() {
                 self.bytes -= evicted.wav.len();
@@ -54,7 +124,26 @@ impl TtsAudioCache {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{TTS_CACHE_MAX_BYTES, TtsAudioCache, synthesis_duration_ms};
+    use crate::tts_cache::identity::{Backend, BackendIdentities};
+    use zipeek_tts_stt_client::cache_protocol::PersistenceState;
+
+    #[test]
+    fn tracked_entries_expose_identity_and_failure_without_losing_audio() {
+        let mut cache = TtsAudioCache::new();
+        let key = BackendIdentities::default().key(Backend::Qwen, "一眼");
+        cache.insert_tracked(key.clone(), vec![1, 2, 3], PersistenceState::Pending);
+        cache.update(key.digest(), PersistenceState::Failed("disk write failed".into()));
+        assert_eq!(cache.recent()[0].text, "一眼");
+        assert_eq!(cache.recent()[0].persistence, PersistenceState::Failed("disk write failed".into()));
+        assert_eq!(cache.get(key.digest()), Some(vec![1, 2, 3]));
+        assert!(!cache.should_retry(key.digest()));
+        assert_eq!(synthesis_duration_ms(&[1, 2, 3]), None);
+        cache.update(key.digest(), PersistenceState::Persisted);
+        cache.reconcile(|_| Ok(false));
+        assert_eq!(cache.recent()[0].persistence, PersistenceState::Missing);
+        assert!(cache.should_retry(key.digest()));
+    }
 
     #[test]
     fn retains_only_twenty_most_recent_entries() {

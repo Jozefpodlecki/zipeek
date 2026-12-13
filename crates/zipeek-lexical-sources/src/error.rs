@@ -40,3 +40,24 @@ impl From<reqwest::Error> for SourceError {
         Self::Transport(error.without_url())
     }
 }
+
+impl SourceError {
+    pub fn diagnostic_kind(&self) -> &'static str {
+        match self {
+            Self::InvalidQuery => "invalid_query",
+            Self::Disabled => "disabled",
+            Self::MissingSource => "missing_source",
+            Self::SourceChanged | Self::MissingIndex => "index_unavailable",
+            Self::Busy => "busy",
+            Self::CacheMiss => "cache_miss",
+            Self::Limit(_) => "limit",
+            Self::InvalidData(_) | Self::Json(_) => "invalid_response",
+            Self::Http(401 | 403) => "access_denied",
+            Self::Http(429) | Self::RateLimited(_) => "rate_limited",
+            Self::Http(_) | Self::Provider(_) => "provider_error",
+            Self::Transport(error) if error.is_timeout() => "network_timeout",
+            Self::Transport(_) => "network_error",
+            Self::Worker(_) | Self::Io(_) => "local_error",
+        }
+    }
+}

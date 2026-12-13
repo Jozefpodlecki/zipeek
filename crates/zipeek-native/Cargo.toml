@@ -10,7 +10,7 @@ license.workspace = true
 [features]
 default = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "database", "refinement"]
 database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
-refinement = ["database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
+refinement = ["dep:tracing", "database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
 sidecars = ["dep:zipeek-local-tls", "downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap"]
 ai = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-ai-protocol"]
 speech = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio"]
@@ -19,6 +19,7 @@ multiplayer = ["dep:serde", "dep:serde_json", "dep:tokio", "dep:iroh", "dep:mdns
 downloads = ["dep:serde", "dep:serde_json", "dep:thiserror", "dep:reqwest", "dep:sha2", "dep:fs2", "dep:tokio", "dep:zipeek-ai-server"]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tracing = { workspace = true, optional = true }
 zipeek-local-tls = { path = "../zipeek-local-tls", features = ["native"], optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }

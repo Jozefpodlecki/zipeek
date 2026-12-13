@@ -86,7 +86,7 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                             let step_description = match step {
                                 PracticeStep::Path => "Choose path",
                                 PracticeStep::Exercises => "Select & configure",
-                                PracticeStep::Vocabulary => "Choose material",
+                                PracticeStep::Material => "Choose material",
                                 PracticeStep::Summary => "Review & start",
                             };
                             let element_classes_1 = classes!(

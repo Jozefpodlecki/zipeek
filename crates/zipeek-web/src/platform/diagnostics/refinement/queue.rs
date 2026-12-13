@@ -1,34 +1,19 @@
 use super::{BUTTON, FIELD, errors::DiagnosticIssue, field_change, history::JobList};
 use crate::platform::service_hooks::use_refinement_service;
-use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_db::refinement::{HistoryView, RefinementStatus};
+use zipeek_db::refinement::HistoryView;
 use zipeek_ui::button::Button;
 use zipeek_ui::input::NumberField;
 use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
 
-#[derive(Properties)]
+#[derive(Properties, PartialEq)]
 pub struct Props {
-    pub snapshot: Option<Rc<RefinementStatus>>,
-    pub error: Option<String>,
+    pub available: bool,
     pub active: bool,
+    pub live: bool,
     pub on_error: Callback<DiagnosticIssue>,
-}
-
-impl PartialEq for Props {
-    fn eq(&self, other: &Self) -> bool {
-        self.error == other.error
-            && self.active == other.active
-            && self.on_error == other.on_error
-            && match (&self.snapshot, &other.snapshot) {
-                (Some(left), Some(right)) => Rc::ptr_eq(left, right),
-                (None, None) => true,
-                _ => false,
-            }
-    }
 }
 
 #[function_component(QueuePanel)]
@@ -38,11 +23,7 @@ pub fn queue_panel(props: &Props) -> Html {
     let action_message = use_state(|| None::<String>);
     let busy = use_state_eq(|| false);
     let entry_id = use_state_eq(String::new);
-    let queue = props
-        .snapshot
-        .as_ref()
-        .and_then(|value| value.queue.as_ref());
-    let available = props.error.is_none() && queue.is_some_and(|value| value.available);
+    let available = props.available;
     let enqueue = {
         let service = service.clone();
         let entry_id = entry_id.clone();
@@ -97,21 +78,6 @@ pub fn queue_panel(props: &Props) -> Html {
     html! {
         <div class="space-y-3">
             <section class="space-y-2 rounded-xl border border-line p-3">
-                if let Some(queue) = queue {
-                    if let Some(notice) = &queue.notice {
-                        <p class={Typography::BodyMuted.class()}>{notice}</p>
-                    }
-                    if queue.initialized {
-                        <div class="flex flex-wrap gap-2">
-                            {for queue.states.iter().map(|item| html! {
-                                <div class="rounded-lg bg-raised px-3 py-2">
-                                    <p class={Typography::Caption.class()}>{item.state.replace('_', " ")}</p>
-                                    <p class="font-semibold tabular-nums">{item.count}</p>
-                                </div>
-                            })}
-                        </div>
-                    }
-                }
                 <div class={FlowStyle::WrappingRow.class()}>
                     <NumberField min="1" class={FIELD} placeholder="Lexical entry ID" label="Lexical entry ID"
                         value={(*entry_id).clone()} on_input={field_change(entry_id.clone())} />
@@ -121,7 +87,7 @@ pub fn queue_panel(props: &Props) -> Html {
                     if let Some(message) = &*action_message { <span role="status" class="text-sm text-muted">{message}</span> }
                 </div>
             </section>
-            <JobList view={HistoryView::Queue} active={props.active} refresh_revision={*revision} on_error={props.on_error.clone()} />
+            <JobList view={HistoryView::Queue} active={props.active} live={props.live} refresh_revision={*revision} on_error={props.on_error.clone()} />
         </div>
     }
 }

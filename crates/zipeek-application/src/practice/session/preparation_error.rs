@@ -9,7 +9,6 @@ pub enum SessionPreparationError {
     UnsupportedAcquiredVocabulary,
     InvalidLength,
     SentenceMaterial(String),
-    InsufficientAcquiredVocabulary,
     InvalidImageVocabulary,
     InvalidTransformation,
     InvalidNarrative(String),

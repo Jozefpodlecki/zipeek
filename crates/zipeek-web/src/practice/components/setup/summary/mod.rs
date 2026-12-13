@@ -4,7 +4,7 @@ mod profile;
 mod review;
 
 use crate::practice::components::descriptor::descriptor;
-use yew::prelude::*;
+use yew::{Html, Properties, function_component, html};
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_draft::VocabularySource;
 
@@ -47,6 +47,8 @@ pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
                 />
                 <PracticeSummaryReview
                     draft={props.review.draft.clone()}
+                    personal_sets={props.review.personal_sets.clone()}
+                    resolution={props.review.resolution.clone()}
                     variants={props.review.variants.clone()}
                     matching_pairs={props.review.matching_pairs}
                     selection_counts={props.review.selection_counts}
@@ -86,6 +88,21 @@ fn format_label(variant: ExerciseVariant) -> &'static str {
 
 fn vocabulary_label(source: &VocabularySource) -> String {
     match source {
+        VocabularySource::Composed(material) => format!(
+            "{} collections · {} individual words{}{}",
+            material.collections.len(),
+            material.individual_words.len(),
+            if material.dictionary.is_some() {
+                " · Dictionary filters"
+            } else {
+                ""
+            },
+            if material.include_recall {
+                " · Recall"
+            } else {
+                ""
+            }
+        ),
         VocabularySource::AcquiredSet(_) => "Acquired vocabulary".to_owned(),
         VocabularySource::RecallReview => "Recall review".to_owned(),
         VocabularySource::PersonalSet { reference } => format!("Word Set {reference}"),

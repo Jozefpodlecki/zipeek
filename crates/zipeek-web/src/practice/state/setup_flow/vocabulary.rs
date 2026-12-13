@@ -3,7 +3,7 @@ use zipeek_core::material::MaterialSetId;
 use zipeek_exercises::practice_draft::{HskBand, PracticeDraft, VocabularySource};
 
 pub fn toggle_hsk_band(draft: &mut PracticeDraft, band: HskBand) {
-    if let VocabularySource::Dictionary(filters) = &mut draft.vocabulary {
+    if let Some(filters) = draft.material.vocabulary.dictionary_filters_mut() {
         if !filters.hsk.remove(&band) {
             filters.hsk.insert(band);
         }
@@ -14,7 +14,7 @@ pub fn select_hsk_standard(draft: &mut PracticeDraft, system: u8) -> bool {
     if !matches!(system, 2 | 3) {
         return false;
     }
-    if let VocabularySource::Dictionary(filters) = &mut draft.vocabulary {
+    if let Some(filters) = draft.material.vocabulary.dictionary_filters_mut() {
         filters.hsk.retain(|band| band.system == system);
         if filters.hsk.is_empty() {
             filters
@@ -46,7 +46,7 @@ impl PracticeRouteSource {
 }
 
 pub fn hsk_standard(source: &VocabularySource) -> u8 {
-    let VocabularySource::Dictionary(filters) = source else {
+    let Some(filters) = source.dictionary_filters() else {
         return 3;
     };
     let two = filters.hsk.iter().any(|band| band.system == 2);

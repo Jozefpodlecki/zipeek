@@ -1,6 +1,8 @@
+mod challenge;
 mod configuration;
 mod state;
 
+pub use challenge::{BuilderChallenge, BuilderChallengeError};
 pub use configuration::SentenceBuilderOptions;
 
 pub use state::{
@@ -172,75 +174,27 @@ pub fn prompt_index_for_session(session_seed: u64, ordinal: usize) -> usize {
 }
 
 pub fn validate(prompt: &SentencePrompt) -> bool {
-    let len = prompt.tiles.len();
-    len >= 2
-        && !prompt.meaning.trim().is_empty()
-        && !prompt.explanation.trim().is_empty()
-        && prompt.tiles.iter().all(|tile| !tile.trim().is_empty())
-        && !prompt.accepted_orders.is_empty()
-        && prompt
-            .accepted_orders
-            .iter()
-            .enumerate()
-            .all(|(index, order)| {
-                if prompt.accepted_orders[..index].contains(order) {
-                    return false;
-                }
-                order.len() == len && {
-                    let mut seen = vec![false; len];
-                    order.iter().all(|&id| {
-                        if id >= len || seen[id] {
-                            return false;
-                        }
-                        seen[id] = true;
-                        true
-                    })
-                }
-            })
+    BuilderChallenge::authored(prompt, 0).is_ok()
 }
 
 pub fn grade(prompt: &SentencePrompt, selected_ids: &[usize]) -> bool {
-    validate(prompt)
-        && prompt
-            .accepted_orders
-            .iter()
-            .any(|order| *order == selected_ids)
+    BuilderChallenge::authored(prompt, 0).is_ok_and(|challenge| challenge.grade(selected_ids))
 }
 
 pub fn sentence(prompt: &SentencePrompt, selected_ids: &[usize]) -> Option<String> {
-    if !validate(prompt) || selected_ids.len() != prompt.tiles.len() {
-        return None;
-    }
-    let mut used = vec![false; prompt.tiles.len()];
-    let mut output = String::new();
-    for &id in selected_ids {
-        if id >= prompt.tiles.len() || used[id] {
-            return None;
-        }
-        used[id] = true;
-        output.push_str(prompt.tiles[id]);
-    }
-    Some(output)
+    BuilderChallenge::authored(prompt, 0).ok()?.sentence(selected_ids)
 }
 
 pub fn shuffled_tile_ids(prompt: &SentencePrompt, seed: u64) -> Vec<usize> {
-    let mut indices: Vec<_> = (0..prompt.tiles.len()).collect();
-    let mut state = seed ^ 0x9e3779b97f4a7c15;
-    for i in (1..indices.len()).rev() {
-        state ^= state >> 12;
-        state ^= state << 25;
-        state ^= state >> 27;
-        let j = (state.wrapping_mul(0x2545f4914f6cdd1d) % (i as u64 + 1)) as usize;
-        indices.swap(i, j);
-    }
-    indices
+    challenge::shuffled_indices(prompt.tiles.len(), seed)
 }
 
 #[cfg(test)]
 mod tests {
     use std::collections::HashSet;
 
-    use super::*;
+    use super::{PROMPTS, SentencePrompt, grade, move_tile, prompt_index_for_session, sentence,
+        shuffled_tile_ids, validate};
 
     #[test]
     fn session_uses_distinct_prompts_for_twenty_steps() {

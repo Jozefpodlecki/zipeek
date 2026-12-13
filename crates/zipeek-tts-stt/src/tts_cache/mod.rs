@@ -6,6 +6,7 @@ mod memory;
 pub use identity::{Backend, CacheKey};
 
 use std::{
+    fmt::Display,
     collections::HashMap,
     io,
     path::Path,
@@ -15,12 +16,12 @@ use std::{
 
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard, OwnedSemaphorePermit, Semaphore};
 
-use crate::{speech::SpeechError, speech_workers::ComputeDevice};
+use crate::{speech::{SpeechError, excessive_neural_duration, synthesis_duration_ms}, speech_workers::ComputeDevice};
 use config::DiskConfig;
 use disk::DiskCache;
 use identity::BackendIdentities;
 use memory::TtsAudioCache;
-use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheStatus};
+use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheStatus, PersistenceState};
 
 const MAX_REQUESTS: usize = 32;
 const DUPLICATE_WAIT: Duration = Duration::from_secs(190);
@@ -39,13 +40,14 @@ pub struct TtsCache {
     memory: Mutex<TtsAudioCache>,
     disk: Mutex<Option<DiskCache>>,
     identities: BackendIdentities,
+    disk_issue: Option<String>,
     requests: Arc<Semaphore>,
     gates: Mutex<HashMap<String, Weak<AsyncMutex<()>>>>,
 }
 
 impl TtsCache {
     pub fn memory_only() -> Self {
-        Self::new(None, BackendIdentities::default())
+        Self::new(None, BackendIdentities::default(), Some("Persistent caching disabled".into()))
     }
 
     pub fn from_env(
@@ -62,19 +64,20 @@ impl TtsCache {
             Ok(cache) => cache,
             Err(error) => {
                 tracing::warn!(%error, "TTS disk cache unavailable; using memory only");
-                return Ok(Self::memory_only());
+                return Ok(Self::new(None, BackendIdentities::default(), Some(format!("Disk cache initialization failed; restart after correcting the directory: {}", bounded_error(&error)))));
             }
         };
         let identities =
             BackendIdentities::from_assets(qwen_checkpoint, device, espeak, espeak_data);
-        Ok(Self::new(Some(disk), identities))
+        Ok(Self::new(Some(disk), identities, None))
     }
 
-    fn new(disk: Option<DiskCache>, identities: BackendIdentities) -> Self {
+    fn new(disk: Option<DiskCache>, identities: BackendIdentities, disk_issue: Option<String>) -> Self {
         Self {
             memory: Mutex::new(TtsAudioCache::new()),
             disk: Mutex::new(disk),
             identities,
+            disk_issue,
             requests: Arc::new(Semaphore::new(MAX_REQUESTS)),
             gates: Mutex::new(HashMap::new()),
         }
@@ -113,8 +116,11 @@ impl TtsCache {
     }
 
     pub async fn get(self: &Arc<Self>, request: &RequestGuard, key: &CacheKey) -> Option<Vec<u8>> {
-        if let Some(wav) = lock(&self.memory).get(key.digest()) {
+        let cached = lock(&self.memory).get(key.digest());
+        if let Some(wav) = cached {
             tracing::debug!(bytes = wav.len(), "TTS memory cache hit");
+            let retry = lock(&self.memory).should_retry(key.digest());
+            if retry { self.persist(request, key, &wav).await; }
             return Some(wav);
         }
         if !key.persistent() {
@@ -122,7 +128,7 @@ impl TtsCache {
         }
         let cache = Arc::clone(self);
         let stem = key.filename_stem().to_owned();
-        let key = key.digest().to_owned();
+        let key = key.clone();
         let lease = request.clone();
         match tokio::task::spawn_blocking(move || {
             let _lease = lease;
@@ -134,7 +140,7 @@ impl TtsCache {
                     .flatten()
             };
             if let Some(ref wav) = wav {
-                lock(&cache.memory).insert(key, wav.clone());
+                lock(&cache.memory).insert_tracked(key, wav.clone(), PersistenceState::Persisted);
             }
             Ok::<_, io::Error>(wav)
         })
@@ -163,60 +169,107 @@ impl TtsCache {
         self: &Arc<Self>,
         action: CacheAction,
     ) -> Result<CacheStatus, SpeechError> {
-        let permit = self
-            .requests
-            .clone()
-            .try_acquire_many_owned(MAX_REQUESTS as u32)
-            .map_err(|_| SpeechError::Busy)?;
+        let permit = if action == CacheAction::Status {
+            None
+        } else {
+            Some(self.requests.clone().try_acquire_many_owned(MAX_REQUESTS as u32).map_err(|_| SpeechError::Busy)?)
+        };
         let cache = Arc::clone(self);
         tokio::task::spawn_blocking(move || {
             let _permit = permit;
-            let mut memory = lock(&cache.memory);
-            if action != CacheAction::Status {
-                *memory = TtsAudioCache::new();
+            if matches!(action, CacheAction::ClearMemory | CacheAction::ClearAll) {
+                *lock(&cache.memory) = TtsAudioCache::new();
             }
-            let (memory_entries, memory_bytes) = memory.usage();
-            let disk = lock(&cache.disk);
             if action == CacheAction::ClearAll {
-                if let Some(disk) = disk.as_ref() {
-                    disk.clear()?;
-                }
+                if let Some(disk) = lock(&cache.disk).as_ref() { disk.clear()?; }
             }
-            let disk = disk.as_ref().map(DiskCache::status).transpose()?;
-            Ok::<_, SpeechError>(CacheStatus {
-                memory_entries,
-                memory_bytes,
-                disk,
-            })
-        })
-        .await
-        .map_err(|_| SpeechError::Inference("TTS cache maintenance task failed".into()))?
+            cache.reconcile();
+            if action == CacheAction::RetryPersistence {
+                let candidates = lock(&cache.memory).retry_candidates();
+                for (key, wav) in candidates { cache.write(&key, &wav); }
+                cache.reconcile();
+            }
+            let (disk, disk_issue) = match lock(&cache.disk).as_ref().map(DiskCache::status).transpose() {
+                Ok(disk) => (disk, cache.disk_issue.clone()),
+                Err(error) => (None, Some(bounded_error(&error))),
+            };
+            let memory = lock(&cache.memory);
+            let (memory_entries, memory_bytes) = memory.usage();
+            Ok::<_, SpeechError>(CacheStatus { memory_entries, memory_bytes, disk, disk_issue, recent: memory.recent() })
+        }).await.map_err(|_| SpeechError::Inference("TTS cache maintenance task failed".into()))?
+    }
+
+    pub fn cached_audio(&self, digest: &str) -> Option<Vec<u8>> {
+        lock(&self.memory).get(digest)
+    }
+
+    fn reconcile(&self) {
+        let disk = lock(&self.disk);
+        let mut memory = lock(&self.memory);
+        memory.reconcile(|key| match disk.as_ref() {
+            Some(disk) => disk.contains(key.filename_stem()).map_err(|error| bounded_error(&error)),
+            None => Ok(false),
+        });
+    }
+
+    fn write(&self, key: &CacheKey, wav: &[u8]) {
+        if key.backend_label() == "qwen" && synthesis_duration_ms(wav).is_some_and(|duration| excessive_neural_duration(key.text(), duration)) {
+            lock(&self.memory).update(key.digest(), PersistenceState::Disabled("Abnormal short-phrase duration; retained for inspection only".into()));
+            return;
+        }
+        let result = {
+            let disk = lock(&self.disk);
+            match disk.as_ref() {
+                Some(disk) => disk.insert(key.filename_stem(), wav, &key.metadata()),
+                None => Err(io::Error::other("Persistent cache unavailable")),
+            }
+        };
+        let state = match result {
+            Ok(()) => {
+                tracing::info!(cache_key = key.digest(), backend = key.backend_label(), duration_ms = ?synthesis_duration_ms(wav), "TTS cache persistence completed");
+                PersistenceState::Persisted
+            },
+            Err(error) => {
+                tracing::warn!(%error, cache_key = key.digest(), backend = key.backend_label(), "TTS disk cache write failed");
+                PersistenceState::Failed(bounded_error(&error))
+            }
+        };
+        lock(&self.memory).update(key.digest(), state);
+        self.reconcile();
+    }
+
+    async fn persist(self: &Arc<Self>, request: &RequestGuard, key: &CacheKey, wav: &[u8]) {
+        lock(&self.memory).update(key.digest(), PersistenceState::Pending);
+        let cache = Arc::clone(self);
+        let owned_key = key.clone();
+        let wav = wav.to_vec();
+        let lease = request.clone();
+        if let Err(error) = tokio::task::spawn_blocking(move || {
+            let _lease = lease;
+            cache.write(&owned_key, &wav);
+        }).await {
+            tracing::warn!(%error, "TTS disk cache write task failed");
+            lock(&self.memory).update(key.digest(), PersistenceState::Failed(bounded_error(&error)));
+        }
     }
 
     pub async fn insert(self: &Arc<Self>, request: &RequestGuard, key: &CacheKey, wav: &[u8]) {
-        lock(&self.memory).insert(key.digest().to_owned(), wav.to_vec());
-        if !key.persistent() {
-            return;
-        }
-        let cache = Arc::clone(self);
-        let key = key.clone();
-        let wav = wav.to_vec();
-        let lease = request.clone();
-        match tokio::task::spawn_blocking(move || {
-            let _lease = lease;
-            let disk = lock(&cache.disk);
-            if let Some(disk) = disk.as_ref() {
-                disk.insert(key.filename_stem(), &wav, &key.metadata())?;
-            }
-            Ok::<(), io::Error>(())
-        })
-        .await
-        {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => tracing::warn!(%error, "TTS disk cache write failed"),
-            Err(error) => tracing::warn!(%error, "TTS disk cache write task failed"),
-        }
+        let state = if let Some(issue) = &self.disk_issue {
+            PersistenceState::Disabled(issue.clone())
+        } else if !key.persistent() {
+            PersistenceState::Disabled(format!("Backend fingerprint unavailable: {}. Restart after checking model files.", key.identity_issue().unwrap_or("model identity not configured")))
+        } else {
+            PersistenceState::Pending
+        };
+        let persist = state == PersistenceState::Pending;
+        lock(&self.memory).insert_tracked(key.clone(), wav.to_vec(), state);
+        if persist { self.persist(request, key, wav).await; }
     }
+
+}
+
+fn bounded_error(error: &impl Display) -> String {
+    error.to_string().chars().take(240).collect()
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -225,7 +278,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{Arc, Backend, CacheAction, PersistenceState, SpeechError, TtsCache};
 
     #[tokio::test]
     async fn maintenance_requires_exclusive_admission_and_clears_memory() {
@@ -237,6 +290,10 @@ mod tests {
             cache.maintain(CacheAction::ClearAll).await,
             Err(SpeechError::Busy)
         ));
+        let snapshot = cache.maintain(CacheAction::Status).await.unwrap();
+        assert_eq!(snapshot.recent[0].text, "隆重");
+        assert!(matches!(&snapshot.recent[0].persistence, PersistenceState::Disabled(_)));
+        assert_eq!(cache.cached_audio(key.digest()), Some(vec![1, 2, 3]));
         drop(guard);
         assert_eq!(
             cache

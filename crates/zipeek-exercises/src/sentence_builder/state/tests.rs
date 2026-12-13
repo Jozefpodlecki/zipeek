@@ -1,5 +1,11 @@
-use super::*;
-use crate::sentence_builder::PROMPTS;
+use std::sync::Arc;
+
+use super::{BuilderAction, BuilderState, DragSource, DropTarget, MoveDirection, TileId, Verdict};
+use crate::sentence_builder::{BuilderChallenge, PROMPTS, SentencePrompt};
+
+fn builder_state(prompt: &SentencePrompt, automatic: bool, retry: bool) -> BuilderState {
+    BuilderState::new(Arc::new(BuilderChallenge::authored(prompt, 0).unwrap()), automatic, retry)
+}
 
 fn choose(state: &mut BuilderState, order: &[usize]) {
     for &index in order {
@@ -13,7 +19,7 @@ fn order(state: &BuilderState) -> Vec<usize> {
 
 #[test]
 fn consecutive_actions_use_the_latest_selection_and_reject_duplicate_or_invalid_tiles() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     choose(&mut state, &[1, 2, 2, usize::MAX, 3]);
     assert_eq!(order(&state), [1, 2, 3]);
     state.apply(BuilderAction::Check);
@@ -26,7 +32,7 @@ fn consecutive_actions_use_the_latest_selection_and_reject_duplicate_or_invalid_
 fn grading_and_retry_options_cover_all_four_combinations() {
     for automatic in [false, true] {
         for retry in [false, true] {
-            let mut state = BuilderState::new(&PROMPTS[0], automatic, retry);
+            let mut state = builder_state(&PROMPTS[0], automatic, retry);
             choose(&mut state, &[0, 1, 2, 3]);
             assert_eq!(state.verdict(), automatic.then_some(Verdict::Incorrect));
             if !automatic {
@@ -51,7 +57,7 @@ fn grading_and_retry_options_cover_all_four_combinations() {
 
 #[test]
 fn auto_retry_does_not_immediately_regrade_an_unchanged_wrong_order() {
-    let mut state = BuilderState::new(&PROMPTS[0], true, true);
+    let mut state = builder_state(&PROMPTS[0], true, true);
     choose(&mut state, &[0, 1, 2, 3]);
     state.apply(BuilderAction::Retry);
     state.apply(BuilderAction::Check);
@@ -67,7 +73,7 @@ fn auto_retry_does_not_immediately_regrade_an_unchanged_wrong_order() {
 #[test]
 fn reviewed_alternative_orders_are_accepted() {
     for &accepted in PROMPTS[1].accepted_orders {
-        let mut state = BuilderState::new(&PROMPTS[1], true, true);
+        let mut state = builder_state(&PROMPTS[1], true, true);
         choose(&mut state, accepted);
         assert_eq!(state.verdict(), Some(Verdict::Correct));
         assert!(state.can_continue());
@@ -77,7 +83,7 @@ fn reviewed_alternative_orders_are_accepted() {
 #[test]
 fn locked_answers_reject_every_edit_and_drag_action() {
     for correct in [false, true] {
-        let mut state = BuilderState::new(&PROMPTS[0], true, false);
+        let mut state = builder_state(&PROMPTS[0], true, false);
         choose(
             &mut state,
             if correct {
@@ -107,7 +113,7 @@ fn locked_answers_reject_every_edit_and_drag_action() {
 
 #[test]
 fn dragging_from_bank_inserts_at_the_target_and_cannot_reuse_a_tile() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     choose(&mut state, &[1, 3]);
     state.apply(BuilderAction::BeginDrag(DragSource::Bank(TileId::new(2))));
     state.apply(BuilderAction::Drop(DropTarget::Tile(TileId::new(3))));
@@ -121,7 +127,7 @@ fn dragging_from_bank_inserts_at_the_target_and_cannot_reuse_a_tile() {
 
 #[test]
 fn selected_drag_and_keyboard_reordering_keep_stable_tile_identity() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     choose(&mut state, &[0, 1, 2]);
     state.apply(BuilderAction::BeginDrag(DragSource::Selection(
         TileId::new(0),
@@ -139,7 +145,7 @@ fn selected_drag_and_keyboard_reordering_keep_stable_tile_identity() {
 
 #[test]
 fn edits_cancel_stale_drags_and_invalid_drop_targets_do_not_change_the_answer() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     choose(&mut state, &[0, 1]);
     state.apply(BuilderAction::BeginDrag(DragSource::Selection(
         TileId::new(0),
@@ -155,7 +161,7 @@ fn edits_cancel_stale_drags_and_invalid_drop_targets_do_not_change_the_answer() 
 
 #[test]
 fn invalid_drag_start_clears_the_previous_source() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     state.apply(BuilderAction::BeginDrag(DragSource::Bank(TileId::new(1))));
     state.apply(BuilderAction::BeginDrag(DragSource::Bank(TileId::new(99))));
     state.apply(BuilderAction::Drop(DropTarget::End));
@@ -164,7 +170,7 @@ fn invalid_drag_start_clears_the_previous_source() {
 
 #[test]
 fn stale_drag_end_cannot_cancel_a_different_current_drag() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     state.apply(BuilderAction::BeginDrag(DragSource::Bank(TileId::new(1))));
     state.apply(BuilderAction::BeginDrag(DragSource::Bank(TileId::new(2))));
     state.apply(BuilderAction::CancelDrag(DragSource::Bank(TileId::new(1))));
@@ -174,7 +180,7 @@ fn stale_drag_end_cannot_cancel_a_different_current_drag() {
 
 #[test]
 fn auto_check_locks_in_the_same_transition_that_completes_the_answer() {
-    let mut state = BuilderState::new(&PROMPTS[0], true, true);
+    let mut state = builder_state(&PROMPTS[0], true, true);
     choose(&mut state, &PROMPTS[0].accepted_orders[0][..3]);
     state.apply(BuilderAction::BeginDrag(DragSource::Bank(TileId::new(0))));
     state.apply(BuilderAction::Drop(DropTarget::End));
@@ -187,7 +193,7 @@ fn auto_check_locks_in_the_same_transition_that_completes_the_answer() {
 
 #[test]
 fn completion_is_a_single_terminal_transition() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     state.apply(BuilderAction::Continue);
     assert!(!state.completed());
     choose(&mut state, PROMPTS[0].accepted_orders[0]);
@@ -209,7 +215,7 @@ fn completion_is_a_single_terminal_transition() {
 
 #[test]
 fn attempt_evidence_tracks_checks_and_mistakes_without_counting_edits() {
-    let mut state = BuilderState::new(&PROMPTS[0], false, true);
+    let mut state = builder_state(&PROMPTS[0], false, true);
     choose(&mut state, &[0, 1, 2, 3]);
     assert_eq!((state.checks(), state.mistakes()), (0, 0));
     state.apply(BuilderAction::Check);
@@ -228,7 +234,7 @@ fn attempt_evidence_tracks_checks_and_mistakes_without_counting_edits() {
 
 #[test]
 fn automatic_check_records_one_attempt_per_complete_order() {
-    let mut state = BuilderState::new(&PROMPTS[0], true, true);
+    let mut state = builder_state(&PROMPTS[0], true, true);
     choose(&mut state, &[0, 1, 2, 3]);
     assert_eq!((state.checks(), state.mistakes()), (1, 1));
     state.apply(BuilderAction::Retry);

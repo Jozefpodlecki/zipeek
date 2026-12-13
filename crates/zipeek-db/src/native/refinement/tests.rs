@@ -1,8 +1,7 @@
-use super::*;
+use super::{claim, claim_matches, execute, handle, initialize, mutation, one, prepare, queries};
 use crate::dictionary;
-use crate::native::GeneratorDatabase;
-use crate::refinement::JobOutcome;
-use crate::refinement::{Attribution, HistoryRequest, HistoryView, LexicalChangeSet, RawKey};
+use crate::native::{Connection, GeneratorDatabase, Parameters};
+use crate::refinement::{Attribution, Claim, HistoryRequest, HistoryView, JobOutcome, LexicalChangeSet, RawKey, RefinementError, RefinementHistory, RefinementRequest, SOURCE_MUTATION_BLOCKED_REASON};
 
 fn fixture() -> GeneratorDatabase {
     let database = GeneratorDatabase::open().unwrap();
@@ -316,4 +315,44 @@ fn history_accepts_headword_and_decodes_typed_change_contract() {
     assert!(next.attempts.is_empty());
     assert!(next.changes.is_empty());
     assert!(next.events.is_empty());
+}
+
+#[test]
+fn unresolved_sources_are_blocked_without_claims_and_old_deferrals_keep_history() {
+    let database = fixture();
+    let connection = database.connection();
+    execute(
+        connection,
+        "INSERT INTO lexical_source_resolutions (snapshot_id,record_id,status) VALUES (1,1,'unresolved')",
+        &[],
+    )
+    .unwrap();
+    prepare(connection).unwrap();
+    let source = || {
+        one(connection, "SELECT state,attempts,error FROM lexical_refinement_jobs WHERE target = 'source:1:1'", &[]).unwrap()
+    };
+    assert_eq!(source()["state"], "blocked");
+    assert_eq!(source()["attempts"], 0);
+    assert_eq!(source()["error"], SOURCE_MUTATION_BLOCKED_REASON);
+    execute(connection, "UPDATE lexical_refinement_jobs SET state = 'deferred', priority = 20, attempts = 1, error = 'old deferral' WHERE target = 'source:1:1'", &[]).unwrap();
+    execute(connection, "INSERT INTO lexical_refinement_attempts (target,attempt,state,error,finished_at) VALUES ('source:1:1',1,'deferred','old deferral',current_timestamp)", &[]).unwrap();
+    initialize(connection).unwrap();
+    assert_eq!(source()["state"], "blocked");
+    assert_eq!(source()["attempts"], 1);
+    assert_eq!(one(connection, "SELECT state,error FROM lexical_refinement_attempts WHERE target = 'source:1:1'", &[]).unwrap()["error"], "old deferral");
+    handle(connection, RefinementRequest::Retry { target: None }).unwrap();
+    assert_eq!(source()["state"], "blocked");
+    let next: Claim = serde_json::from_value(claim(connection, 3).unwrap()).unwrap();
+    assert_eq!(next.entry_id, Some(1));
+    assert!(claim(connection, 3).unwrap().is_null());
+    let history: RefinementHistory = serde_json::from_value(queries::history(connection, HistoryRequest {
+        view: HistoryView::Queue,
+        target: None,
+        query: String::new(),
+        state: Some("blocked".into()),
+        limit: 10,
+        offset: 0,
+    }).unwrap()).unwrap();
+    assert_eq!(history.jobs.len(), 1);
+    assert_eq!(history.jobs[0].target, "source:1:1");
 }

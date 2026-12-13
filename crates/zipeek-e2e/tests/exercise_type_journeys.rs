@@ -199,6 +199,11 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
         .await?
         .click()
         .await?;
+    driver
+        .query_single("[data-practice-continue]:not([disabled])")
+        .await?
+        .click()
+        .await?;
     if id == "sentence-transformation" {
         driver
             .query_single("[data-transformation-pattern-search]")
@@ -213,11 +218,6 @@ async fn start_authored(ctx: ScenarioContext, id: &str, root: &str) -> HarnessRe
             .click()
             .await?;
     }
-    driver
-        .query_single("[data-practice-continue]:not([disabled])")
-        .await?
-        .click()
-        .await?;
     driver
         .query_single("[data-practice-continue]:not([disabled])")
         .await?

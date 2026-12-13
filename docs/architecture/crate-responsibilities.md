@@ -667,3 +667,7 @@ Application owns persisted discovery mode preferences, seeded policy and explora
 ## `zipeek-local-tls` — Managed local transport
 
 Owns portable canonical managed endpoint constants and native-only certificate preparation, constrained CA validation, verified client transport and loopback Axum TLS listener. The CLI consumes the shared certificate preparation but owns explicit OS trust operations. Services, Native and native AI/Speech clients consume TLS transport; browser consumers use the canonical endpoints without pulling native TLS dependencies into WASM. Isolated certificate fixtures are feature-gated. See [local service TLS](local-service-tls.md).
+
+## Practice Material ownership
+
+`zipeek-exercises::material::PracticeMaterial` owns portable vocabulary composition, dictionary filter values, personal/acquired collection references, canonical individual words, sentence material/Sentence Sets and independent transformation/narrative grammar. Exercise configuration owns behaviour only. Application owns `VocabularyPopulation`, `MaterialResolution`, minimum/failure policy and restoration of existing learner records at the established decode boundaries. Services execute repository queries; new lexical identity/count statements and decoded rows belong to DB. Web acquires concrete repository facts, fences inspection requests and renders the same result for preview, Summary and launch readiness. It retains no separate material-validation approximation. Existing exercise preparation owns catalogue-dependent and seeded round availability.

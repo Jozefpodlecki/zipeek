@@ -6,7 +6,7 @@ use std::{cell::RefCell, rc::Rc};
 use zipeek_application::practice::session::SessionStateError;
 
 use wasm_bindgen_futures::spawn_local;
-use yew::prelude::*;
+use yew::{UseReducerHandle, hook, use_effect_with, use_mut_ref};
 
 use crate::courses::use_material_repository;
 use crate::practice::generated as practice_generated;
@@ -184,37 +184,25 @@ pub fn use_exercise_generation(
                                     seed,
                                     translation_direction: started.translation_direction(),
                                     translation_ordinal,
-                                    transformation_pattern: match started
-                                        .steps
-                                        .iter()
-                                        .find(|step| step.id == step_id)
-                                        .and_then(|step| {
-                                            started
-                                                .exercise_configurations
-                                                .get(&step.configuration_id)
-                                        }) {
-                                        Some(ExerciseConfiguration::SentenceTransformation(
-                                            options,
-                                        )) => options.patterns,
-                                        _ => Default::default(),
-                                    },
+                                    transformation_pattern: started.material.transformation_for(
+                                        started
+                                            .steps
+                                            .iter()
+                                            .find(|step| step.id == step_id)
+                                            .map_or(exercise_id.as_str(), |step| {
+                                                step.configuration_id.as_str()
+                                            }),
+                                    ),
                                     narrative,
-                                    narrative_patterns: match started
-                                        .exercise_configurations
-                                        .get(&exercise_id)
-                                    {
-                                        Some(ExerciseConfiguration::StoryBuilder(settings)) => {
-                                            settings.1
-                                        }
-                                        Some(ExerciseConfiguration::ReadingComprehension(
-                                            settings,
-                                        )) => settings.1,
-                                        Some(
-                                            ExerciseConfiguration::ConversationPractice(settings)
-                                            | ExerciseConfiguration::DialogueResponse(settings),
-                                        ) => settings.1,
-                                        _ => Default::default(),
-                                    },
+                                    narrative_patterns: started.material.narrative_for(
+                                        started
+                                            .steps
+                                            .iter()
+                                            .find(|step| step.id == step_id)
+                                            .map_or(exercise_id.as_str(), |step| {
+                                                step.configuration_id.as_str()
+                                            }),
+                                    ),
                                     image_options,
                                     phrase_options: match started
                                         .exercise_configurations

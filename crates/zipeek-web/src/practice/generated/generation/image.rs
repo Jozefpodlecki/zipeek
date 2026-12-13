@@ -1,12 +1,13 @@
 use crate::platform::ai::ai_failure_message;
 use web_sys::console::info_1;
 use zipeek_ai_protocol::image_scene::{messages as image_scene_messages, validate_scene};
-use zipeek_application::practice::{GenerationRetryPolicy, GenerationTrace};
+use zipeek_application::practice::{GenerationRetryPolicy, GenerationTrace, ImageSource};
 use zipeek_core::Word;
 use zipeek_exercises::image_questions::{
     ImageQuestionMode, ImageVocabularyOptions, candidates_from_dictionary,
     prepare as prepare_image_question,
 };
+use zipeek_local_tls::IMAGE_URL;
 use zipeek_services::image::ImageService;
 
 use crate::platform::ai::AiRuntime;
@@ -117,6 +118,8 @@ pub async fn generate(
     let image_url = image_generation::generate(image, &image_server, &prompt)
         .await
         .map_err(|error| error.to_string())?;
+    let image = ImageSource::from_generated_url(image_url, IMAGE_URL)
+        .map_err(|error| error.to_string())?;
     Ok(GeneratedInstance::ImageVocabulary {
         choices: question
             .options
@@ -129,7 +132,7 @@ pub async fn generate(
             .collect(),
         correct_ids: question.correct_ids,
         grid_size: options.grid_size,
-        image_url,
+        image,
         scene,
     })
 }

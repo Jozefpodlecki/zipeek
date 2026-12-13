@@ -40,9 +40,7 @@ async fn saved_profile_restores_word_set_and_launches_only_its_words(
     driver.click("[data-practice-step='path']").await?;
     profiles::load(driver, "Nouns matching").await?;
     driver
-        .query(By::Css("[data-practice-vocabulary-validation]"))
-        .with_text(format!("Saved Word Set: {}", fixture.reference))
-        .single()
+        .query_single(&format!("[data-material-summary-collection='personal:{}']", fixture.reference))
         .await?;
     let url = setup.launch_reviewed("[data-matching-board]").await?;
     assert_prompt_membership(driver, &fixture.headwords).await?;
@@ -143,21 +141,10 @@ async fn insufficient_word_set_is_not_silently_replaced(
     driver
         .query_single("[data-practice-step-panel='vocabulary']")
         .await?;
-    driver.click("[data-vocabulary-personal]").await?;
-    let options = driver
-        .find_all(By::Css("[data-vocabulary-set] option"))
-        .await?;
-    let mut checked = false;
-    for option in options {
-        if option.value().await?.as_deref() == Some(fixture.reference.as_str()) {
-            zipeek_e2e::e2e_ensure!(
-                !option.is_enabled().await?,
-                "Insufficient vocabulary must be visibly unavailable"
-            );
-            checked = true;
-        }
-    }
-    zipeek_e2e::e2e_ensure!(checked);
+    VocabularyPreset::WordSet { reference: fixture.reference.clone() }.apply(driver).await?;
+    driver.click("[data-practice-continue]").await?;
+    let start = driver.query_single("[data-practice-start]").await?;
+    zipeek_e2e::e2e_ensure!(!start.is_enabled().await?, "Insufficient standalone vocabulary must not launch");
     context.checkpoint("word-set-minimum-is-explicit").await
 }
 

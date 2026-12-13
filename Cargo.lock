@@ -13024,8 +13024,10 @@ dependencies = [
  "tauri-plugin-updater",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
  "zipeek-db",
  "zipeek-lexical-sources",
+ "zipeek-logging",
  "zipeek-native",
 ]
 
@@ -13333,6 +13335,7 @@ dependencies = [
  "sha2 0.11.3",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
  "zipeek-ai-client",
  "zipeek-ai-protocol",
  "zipeek-ai-server",

@@ -1,12 +1,15 @@
-use super::super::widgets::{ConfigAutocomplete, ConfigSection};
 use super::badge::GrammarBadge;
 use super::interaction::{focus_search, keyboard_handler, use_picker_interaction};
 use super::pagination::GrammarPagination;
 use super::state::{Navigation, PickerAction, PickerState};
 use super::suggestion::GrammarSuggestion;
 use crate::courses::use_grammar_catalogue;
+use crate::practice::components::setup::exercise_settings::widgets::ConfigAutocomplete;
 use std::rc::Rc;
-use yew::prelude::*;
+use yew::{
+    AttrValue, Callback, Html, MouseEvent, Properties, classes, function_component, html,
+    use_node_ref, use_reducer_eq,
+};
 use yew_icons::{Icon, IconData};
 use zipeek_application::practice::GrammarSelection;
 use zipeek_ui::attributes::DataAttributes;
@@ -196,9 +199,5 @@ pub fn grammar_pattern_picker(props: &GrammarPatternPickerProps) -> Html {
             </div>
             </div>
     };
-    if props.compact {
-        html! { <section aria-label="Grammar patterns" class="space-y-2">{content}</section> }
-    } else {
-        html! { <ConfigSection label="Grammar patterns">{content}</ConfigSection> }
-    }
+    content
 }

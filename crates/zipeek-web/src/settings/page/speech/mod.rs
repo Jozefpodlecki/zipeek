@@ -11,6 +11,7 @@ use zipeek_ui::typography::Typography;
 use controller::{SpeechSettingsController, use_speech_settings_controller};
 
 mod cache;
+mod cache_entries;
 mod controller;
 mod diagnostics;
 mod feedback;

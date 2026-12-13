@@ -3,9 +3,9 @@ use js_sys::{ArrayBuffer, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use zipeek_tts_stt_client::cache_protocol::{
-    CACHE_CONTENT_TYPE, CACHE_PATH, MAX_CACHE_STATUS_BYTES,
+    CACHE_AUDIO_PATH, CACHE_CONTENT_TYPE, CACHE_PATH, MAX_CACHE_AUDIO_BYTES, MAX_CACHE_STATUS_BYTES, valid_cache_digest,
 };
-pub use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheFailure, CacheStatus};
+pub use zipeek_tts_stt_client::cache_protocol::{CacheAction, CacheFailure, CacheStatus, MemoryCacheEntry, PersistenceState};
 
 pub async fn maintain_tts_cache(action: CacheAction) -> Result<CacheStatus, CacheFailure> {
     if !super::allowed() {
@@ -60,4 +60,28 @@ pub async fn maintain_tts_cache(action: CacheAction) -> Result<CacheStatus, Cach
             }
         }
     }
+}
+
+
+pub async fn cached_audio(digest: &str) -> Result<Vec<u8>, JsValue> {
+    if !super::allowed() || !valid_cache_digest(digest.as_bytes()) {
+        return Err(rejected("Invalid cached audio request"));
+    }
+    let bytes = Uint8Array::from(digest.as_bytes());
+    let response = speech_environment()?.http.fetch(CACHE_AUDIO_PATH, "POST", Some(CACHE_CONTENT_TYPE), Some(&bytes.into()), None).await?;
+    if !response.ok() || response.headers().get("Content-Type")?.as_deref() != Some("audio/wav") {
+        return Err(rejected("Cached recording unavailable; refresh the cache"));
+    }
+    let data = JsFuture::from(response.array_buffer()?).await?.dyn_into::<ArrayBuffer>()?;
+    if data.byte_length() < 44 || data.byte_length() as usize > MAX_CACHE_AUDIO_BYTES {
+        return Err(rejected("Invalid cached audio size"));
+    }
+    let wav = Uint8Array::new(&data).to_vec();
+    if &wav[..4] != b"RIFF" || &wav[8..12] != b"WAVE" { return Err(rejected("Invalid cached WAV")); }
+    Ok(wav)
+}
+
+pub fn download_cached_audio(digest: &str, wav: &[u8]) -> Result<(), JsValue> {
+    if !valid_cache_digest(digest.as_bytes()) { return Err(rejected("Invalid cache identity")); }
+    super::download_wav(wav, &format!("zipeek-tts-{digest}.wav"))
 }

@@ -114,9 +114,13 @@ pub enum RefinementRequest {
     },
 }
 
+pub const SOURCE_MUTATION_BLOCKED_REASON: &str =
+    "Unresolved source record requires source reconciliation or entry creation, which this worker does not support";
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum JobOutcome {
+    Blocked,
     Deferred,
     Failed,
     RetryScheduled,
@@ -128,6 +132,7 @@ pub enum JobOutcome {
 impl JobOutcome {
     pub const fn code(self) -> &'static str {
         match self {
+            Self::Blocked => "blocked",
             Self::Deferred => "deferred",
             Self::Failed => "failed",
             Self::RetryScheduled => "retry_scheduled",
@@ -149,6 +154,8 @@ pub enum RefinementError {
     Conflict,
     #[error("Authored lexical content is protected")]
     Protected,
+    #[error("Refinement worker paused: {0}")]
+    WorkerPaused(String),
     #[error("Dictionary operation failed: {0}")]
     Database(String),
 }
@@ -184,6 +191,14 @@ pub enum WorkerPhase {
     Failed,
 }
 
+pub const DEFAULT_REFINEMENT_DEADLINE_SECONDS: u32 = 600;
+pub const MIN_REFINEMENT_DEADLINE_SECONDS: u32 = 60;
+pub const MAX_REFINEMENT_DEADLINE_SECONDS: u32 = 1800;
+
+fn default_refinement_deadline() -> u32 {
+    DEFAULT_REFINEMENT_DEADLINE_SECONDS
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkerConfig {
@@ -191,6 +206,8 @@ pub struct WorkerConfig {
     pub model: String,
     pub key: String,
     pub context_tokens: u32,
+    #[serde(default = "default_refinement_deadline")]
+    pub deadline_seconds: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -204,6 +221,10 @@ pub struct WorkerEvent {
 pub struct WorkerStatus {
     pub model: Option<String>,
     pub context_tokens: Option<u32>,
+    #[serde(default)]
+    pub deadline_seconds: Option<u32>,
+    #[serde(default)]
+    pub execution_started_at_ms: Option<u64>,
     pub started_at_ms: Option<u64>,
     pub ended_at_ms: Option<u64>,
     pub phase: WorkerPhase,
@@ -218,13 +239,13 @@ pub struct WorkerStatus {
     pub events: Vec<WorkerEvent>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QueueStateCount {
     pub state: String,
     pub count: u64,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QueueTotals {
     pub lexical_entries: u64,
     pub raw_records: u64,
@@ -232,7 +253,7 @@ pub struct QueueTotals {
     pub refined_entries: u64,
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct QueueStatus {
     pub available: bool,
     pub initialized: bool,

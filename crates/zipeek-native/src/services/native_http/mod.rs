@@ -24,10 +24,7 @@ impl HttpError {
     pub fn is_timeout(&self) -> bool {
         match self {
             Self::Timeout => true,
-            Self::Io(error) => matches!(
-                error.kind(),
-                ErrorKind::TimedOut | ErrorKind::WouldBlock
-            ),
+            Self::Io(error) => matches!(error.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock),
             Self::Invalid(_) => false,
         }
     }
@@ -129,7 +126,10 @@ pub struct HttpRequest<'a> {
 impl HttpRequest<'_> {
     fn encode_headers(&self, authority: &str) -> Result<String, HttpError> {
         if !self.path.starts_with('/')
-            || self.path.bytes().any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
+            || self
+                .path
+                .bytes()
+                .any(|byte| byte.is_ascii_whitespace() || byte.is_ascii_control())
             || self.content_type.is_empty()
             || !valid_header_value(self.content_type)
             || self.payload.len() > self.max_body
@@ -138,14 +138,26 @@ impl HttpRequest<'_> {
         }
         let mut headers = format!(
             "{} {} HTTP/1.1\r\nHost: {authority}\r\nConnection: close\r\nContent-Type: {}\r\nContent-Length: {}\r\n",
-            self.method.as_str(), self.path, self.content_type, self.payload.len()
+            self.method.as_str(),
+            self.path,
+            self.content_type,
+            self.payload.len()
         );
         for (name, value) in self.extra_headers {
             if name.is_empty()
-                || !name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+                || !name
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
                 || !valid_header_value(value)
-                || ["Host", "Connection", "Content-Type", "Content-Length", "Transfer-Encoding"]
-                    .iter().any(|reserved| name.eq_ignore_ascii_case(reserved))
+                || [
+                    "Host",
+                    "Connection",
+                    "Content-Type",
+                    "Content-Length",
+                    "Transfer-Encoding",
+                ]
+                .iter()
+                .any(|reserved| name.eq_ignore_ascii_case(reserved))
             {
                 return Err("Invalid native service header".into());
             }
@@ -163,7 +175,9 @@ impl HttpRequest<'_> {
 }
 
 fn valid_header_value(value: &str) -> bool {
-    value.bytes().all(|byte| !byte.is_ascii_control() || byte == b'\t')
+    value
+        .bytes()
+        .all(|byte| !byte.is_ascii_control() || byte == b'\t')
 }
 
 pub struct HttpResponse {
@@ -182,7 +196,9 @@ pub fn request(
         format!("localhost:{}", address.port())
     };
     let headers = request.encode_headers(&authority)?;
-    let deadline = Instant::now().checked_add(request.timeout).ok_or(HttpError::Timeout)?;
+    let deadline = Instant::now()
+        .checked_add(request.timeout)
+        .ok_or(HttpError::Timeout)?;
     let tls = match transport {
         Transport::ManagedTls => Some(ClientTls::local_until(deadline).map_err(HttpError::Io)?),
         Transport::ExternalHttp => None,
@@ -196,7 +212,9 @@ pub fn request(
     let socket = TcpStream::connect_timeout(&address, remaining.min(Duration::from_secs(5)))
         .map_err(HttpError::Io)?;
     let mut socket = match tls {
-        Some(tls) => Connection::Tls(Box::new(tls.wrap_until(socket, deadline).map_err(HttpError::Io)?)),
+        Some(tls) => Connection::Tls(Box::new(
+            tls.wrap_until(socket, deadline).map_err(HttpError::Io)?,
+        )),
         None => Connection::Plain(DeadlineSocket::new(socket, deadline)),
     };
     socket
@@ -215,8 +233,8 @@ pub fn request(
 #[cfg(test)]
 mod tests {
     use super::{HttpError, HttpRequest, Method, read_response};
-    use std::time::Duration;
     use std::io::{Error, ErrorKind};
+    use std::time::Duration;
 
     #[test]
     fn timeout_detection_uses_io_identity() {
@@ -284,7 +302,7 @@ mod tests {
                 10
             )
             .unwrap()
-            .1,
+            .body,
             b"ok"
         );
         assert!(read_response(&b"HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nok"[..], 10).is_err());

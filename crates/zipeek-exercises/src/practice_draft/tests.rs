@@ -1,10 +1,13 @@
 use super::MatchingColumnOrder;
+use super::VocabularyCandidate;
 use crate::character_hunt::Difficulty;
 use crate::definition::DEFINITIONS;
 use crate::definition::PRACTICE_PLAYLIST_ORDER;
 use zipeek_core::HskSystem;
 
-use super::*;
+use super::{
+    DictionaryFilters, DraftError, HskBand, PracticeDraft, SessionLength, VocabularySource,
+};
 use std::collections::BTreeSet;
 use zipeek_core::practice::ExerciseVariant;
 
@@ -77,15 +80,15 @@ fn character_hunt_is_configured_in_the_draft() {
 #[test]
 fn source_choice_is_exclusive_and_invalid_references_fail() {
     let mut draft = PracticeDraft::default();
-    draft.vocabulary = VocabularySource::PersonalSet {
+    draft.material.vocabulary = VocabularySource::PersonalSet {
         reference: " ".into(),
     };
     assert_eq!(draft.validate(), Err(DraftError::EmptyPersonalSetReference));
-    draft.vocabulary = VocabularySource::PersonalSet {
+    draft.material.vocabulary = VocabularySource::PersonalSet {
         reference: "saved:0".into(),
     };
     assert_eq!(draft.validate(), Ok(()));
-    draft.vocabulary = VocabularySource::Dictionary(DictionaryFilters {
+    draft.material.vocabulary = VocabularySource::Dictionary(DictionaryFilters {
         hsk: BTreeSet::new(),
         categories: BTreeSet::new(),
         parts_of_speech: BTreeSet::new(),

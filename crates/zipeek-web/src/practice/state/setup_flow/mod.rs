@@ -1,13 +1,15 @@
 use std::rc::Rc;
 
 use yew::Reducible;
-use zipeek_application::practice::{ExerciseOptionEdit, PracticeExerciseOptions};
+use zipeek_application::practice::{
+    ExerciseOptionEdit, GrammarMaterialEdit, PracticeExerciseOptions,
+};
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::character_hunt::Difficulty as HuntDifficulty;
 use zipeek_exercises::definition::{
     ExerciseId, configuration_tab, definition as exercise_definition, is_quick_exercise,
 };
-use zipeek_exercises::material::SentenceSource;
+use zipeek_exercises::material::{BuilderSentenceSource, SentenceSource};
 use zipeek_exercises::practice_draft::{
     HskBand, MatchingColumnOrder, PracticeDraft, SessionLength, TranslationDirection,
     VocabularySource,
@@ -59,6 +61,7 @@ pub enum PracticeSetupAction {
     SelectTab(&'static str),
     SetVocabulary(VocabularySource),
     SetSentenceSource(SentenceSource),
+    SetBuilderSentenceSource(BuilderSentenceSource),
     ToggleHskBand(HskBand),
     SelectHskStandard(u8),
     ToggleFormat(ExerciseVariant),
@@ -67,6 +70,7 @@ pub enum PracticeSetupAction {
     SetTranslationDirection(TranslationDirection),
     SetHuntDifficulty(HuntDifficulty),
     EditOptions(ExerciseOptionEdit),
+    EditGrammarMaterial(GrammarMaterialEdit),
 }
 
 impl PracticeSetupFlow {
@@ -108,7 +112,7 @@ impl PracticeSetupFlow {
         let mut exercise_options = PracticeExerciseOptions::default();
         match source.as_deref().and_then(PracticeRouteSource::parse) {
             Some(PracticeRouteSource::Acquired(id)) => {
-                draft.vocabulary = VocabularySource::AcquiredSet(id);
+                draft.material.vocabulary = VocabularySource::AcquiredSet(id);
                 draft
                     .exercise_ids
                     .insert(ExerciseId::Matching.as_str().to_owned());
@@ -116,13 +120,13 @@ impl PracticeSetupFlow {
                 exercise_options.matching_play_hanzi_audio = false;
             }
             Some(PracticeRouteSource::RecallReview) => {
-                draft.vocabulary = VocabularySource::RecallReview;
+                draft.material.vocabulary = VocabularySource::RecallReview;
                 draft
                     .exercise_ids
                     .insert(ExerciseId::MultipleChoice.as_str().to_owned());
             }
             Some(PracticeRouteSource::Personal(reference)) => {
-                draft.vocabulary = VocabularySource::PersonalSet { reference };
+                draft.material.vocabulary = VocabularySource::PersonalSet { reference };
             }
             None => {}
         }
@@ -148,7 +152,7 @@ impl Reducible for PracticeSetupFlow {
                 options,
                 advanced,
             } => {
-                next.hsk_standard = hsk_standard(&draft.vocabulary);
+                next.hsk_standard = hsk_standard(&draft.material.vocabulary);
                 next.draft = draft;
                 next.exercise_options = options;
                 next.navigation.enter(PracticeStep::Summary, advanced);
@@ -249,8 +253,13 @@ impl Reducible for PracticeSetupFlow {
                     next.debug_load_ms = duration;
                 }
             }
-            PracticeSetupAction::SetVocabulary(source) => next.draft.vocabulary = source,
-            PracticeSetupAction::SetSentenceSource(source) => next.draft.sentence_source = source,
+            PracticeSetupAction::SetVocabulary(source) => next.draft.material.vocabulary = source,
+            PracticeSetupAction::SetSentenceSource(source) => {
+                next.draft.material.sentences = source
+            }
+            PracticeSetupAction::SetBuilderSentenceSource(source) => {
+                next.draft.material.builder_sentences = source
+            }
             PracticeSetupAction::ToggleHskBand(band) => {
                 toggle_hsk_band(&mut next.draft, band);
             }
@@ -288,6 +297,9 @@ impl Reducible for PracticeSetupFlow {
                 next.draft.hunt_difficulty = difficulty
             }
             PracticeSetupAction::EditOptions(edit) => next.exercise_options.apply_edit(edit),
+            PracticeSetupAction::EditGrammarMaterial(edit) => {
+                next.draft.material.apply_grammar_material(edit)
+            }
         }
         if next == *self { self } else { Rc::new(next) }
     }

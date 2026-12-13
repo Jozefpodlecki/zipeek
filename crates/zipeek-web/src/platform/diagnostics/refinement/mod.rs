@@ -5,27 +5,30 @@ mod controller;
 mod errors;
 mod history;
 mod job_details;
+mod job_state;
 mod lookup_test;
 mod providers;
 mod queue;
+mod summary;
 mod tabs;
 
 use crate::platform::{ai::use_ai_runtime, service_hooks::use_refinement_service};
 use crate::shared::notifications::use_notification_service;
 use controller::{PendingCommand, WorkerCommand, use_worker_controller};
-use errors::{ActionIssues, DiagnosticIssue};
+use errors::{ActionIssueUpdate, ActionIssues, DiagnosticIssue};
 use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_db::refinement::{HistoryView, RefinementStatus, WorkerConfig, WorkerPhase};
+use zipeek_db::refinement::{HistoryView, QueueStatus, WorkerConfig, WorkerPhase, DEFAULT_REFINEMENT_DEADLINE_SECONDS, MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS};
 use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
+use zipeek_ui::button::{Button, ButtonVariant};
 
 const BUTTON: &str = "inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent";
+const ICON_BUTTON: &str = ButtonVariant::CompactIconOutline.class();
 const FIELD: &str = "min-h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent";
 
 use tabs::{RefinementTabs, Tab};
@@ -51,7 +54,7 @@ pub fn refinement_diagnostics() -> Html {
     let service = use_refinement_service();
     let ai = use_ai_runtime();
     let config = ai.configuration();
-    let snapshot = use_state(|| None::<Rc<RefinementStatus>>);
+    let snapshot = use_state_eq(|| None::<QueueStatus>);
     let controller = use_worker_controller(service.clone());
     let tab = use_state_eq(|| Tab::Activity);
     let visited = use_state_eq(|| Tab::Activity.bit());
@@ -60,14 +63,21 @@ pub fn refinement_diagnostics() -> Html {
     let report_error = {
         let action_issues = action_issues.clone();
         Callback::from(move |issue: DiagnosticIssue| {
-            notifications.error(issue.title);
-            action_issues.dispatch(issue);
+            if issue.notify {
+                notifications.error(issue.title);
+            }
+            action_issues.dispatch(ActionIssueUpdate::Record(issue));
         })
+    };
+    let clear_issue = {
+        let action_issues = action_issues.clone();
+        Callback::from(move |code: &'static str| action_issues.dispatch(ActionIssueUpdate::Clear(code)))
     };
     let sources = use_state(|| None::<SourceStatus>);
     let queue_poll_error = use_state(|| None::<String>);
     let source_error = use_state(|| None::<String>);
     let context_tokens = use_state_eq(|| "20000".to_owned());
+    let deadline_seconds = use_state_eq(|| DEFAULT_REFINEMENT_DEADLINE_SECONDS.to_string());
     {
         let service = service.clone();
         let snapshot = snapshot.clone();
@@ -82,10 +92,13 @@ pub fn refinement_diagnostics() -> Html {
                         break;
                     }
                     match result {
-                        Ok(value) => {
-                            snapshot.set(Some(Rc::new(value)));
-                            queue_poll_error.set(None);
-                        }
+                        Ok(value) => match value.queue {
+                            Some(queue) => {
+                                snapshot.set(Some(queue));
+                                queue_poll_error.set(None);
+                            }
+                            None => queue_poll_error.set(Some(value.queue_error.unwrap_or_else(|| "Native queue status unavailable".into()))),
+                        },
                         Err(error) => queue_poll_error.set(Some(error.to_string())),
                     }
                     TimeoutFuture::new(2500).await;
@@ -124,6 +137,7 @@ pub fn refinement_diagnostics() -> Html {
         let request = controller.request.clone();
         let tab = tab.clone();
         let tokens = context_tokens.clone();
+        let deadline = deadline_seconds.clone();
         let config = config.clone();
         let ai = ai.clone();
         let report_error = report_error.clone();
@@ -144,12 +158,15 @@ pub fn refinement_diagnostics() -> Html {
                 ));
                 return;
             }
+            let Ok(deadline_seconds) = deadline.parse::<u32>() else { return; };
+            if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&deadline_seconds) { return; }
             tab.set(Tab::Activity);
             request.emit(WorkerCommand::Start(WorkerConfig {
                 endpoint: config.url.clone(),
                 model: config.model.clone(),
                 key: ai.key_for_endpoint(&config.url),
                 context_tokens,
+                deadline_seconds,
             }));
         })
     };
@@ -161,7 +178,6 @@ pub fn refinement_diagnostics() -> Html {
             request.emit(WorkerCommand::Stop);
         })
     };
-    let status = (*snapshot).as_ref();
     let pending = controller.view.pending;
     let worker = controller.view.status.as_ref();
     let displayed_worker = worker.filter(|_| pending != Some(PendingCommand::Start));
@@ -199,7 +215,7 @@ pub fn refinement_diagnostics() -> Html {
             "text-accent"
         },
     );
-    let queue = status.and_then(|value| value.queue.as_ref());
+    let queue = (*snapshot).as_ref();
     let available = (*queue_poll_error).is_none() && queue.is_some_and(|value| value.available);
     let source = (*sources).as_ref();
     let live_source = source.filter(|_| (*source_error).is_none());
@@ -224,6 +240,8 @@ pub fn refinement_diagnostics() -> Html {
         .is_ok_and(|value| (4096..=131072).contains(&value))
     {
         Some("Set a context window between 4096 and 131072 tokens in Configuration.")
+    } else if !deadline_seconds.parse::<u32>().is_ok_and(|value| (MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&value)) {
+        Some("Set an AI execution deadline between 60 and 1800 seconds in Configuration.")
     } else {
         None
     };
@@ -259,9 +277,7 @@ pub fn refinement_diagnostics() -> Html {
         (
             "REFINEMENT_QUEUE",
             "Queue status unavailable",
-            (*queue_poll_error)
-                .as_ref()
-                .or_else(|| status.and_then(|value| value.queue_error.as_ref())),
+            (*queue_poll_error).as_ref(),
         ),
         (
             "REFINEMENT_SOURCES",
@@ -305,6 +321,7 @@ pub fn refinement_diagnostics() -> Html {
                     </Button>
                 </div>
             </div>
+            <summary::QueueSummary queue={(*snapshot).clone()} stale={queue_poll_error.is_some()} />
             <RefinementTabs selected={*tab} onselect={select_tab} {has_errors} />
             if *tab == Tab::Activity {
                 <activity::ActivityPanel worker={displayed_worker.cloned()} pending={pending}
@@ -313,6 +330,7 @@ pub fn refinement_diagnostics() -> Html {
             if *tab == Tab::Configuration {
                 <configuration::ConfigurationPanel endpoint={config.url.clone()} model={config.model.clone()}
                     tokens={(*context_tokens).clone()} oninput={field_change(context_tokens.clone())}
+                    deadline={(*deadline_seconds).clone()} on_deadline={field_change(deadline_seconds.clone())}
                     disabled={active || pending.is_some() || poll_error.is_some()} />
                 if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
                     <p role="status" class="text-sm text-muted">{reason}</p>
@@ -320,23 +338,23 @@ pub fn refinement_diagnostics() -> Html {
             }
             if *visited & Tab::Providers.bit() != 0 {
                 <div hidden={*tab != Tab::Providers}>
-                    <providers::ProviderPanel source={live_source.cloned()} on_error={report_error.clone()} />
+                    <providers::ProviderPanel source={live_source.cloned()} on_error={report_error.clone()} on_clear_issue={clear_issue} />
                 </div>
             }
             if *visited & Tab::Queue.bit() != 0 {
                 <div hidden={*tab != Tab::Queue}>
-                    <queue::QueuePanel snapshot={(*snapshot).clone()} error={(*queue_poll_error).clone()}
+                    <queue::QueuePanel available={available} live={active}
                         active={*tab == Tab::Queue} on_error={report_error.clone()} />
                 </div>
             }
             if *visited & Tab::History.bit() != 0 {
                 <div hidden={*tab != Tab::History}>
-                    <history::JobList view={HistoryView::Attempted} active={*tab == Tab::History} on_error={report_error.clone()} />
+                    <history::JobList view={HistoryView::Attempted} active={*tab == Tab::History} live={active} on_error={report_error.clone()} />
                 </div>
             }
             if *visited & Tab::Errors.bit() != 0 {
                 <div hidden={*tab != Tab::Errors}>
-                    <errors::ErrorsPanel {issues} active={*tab == Tab::Errors} on_error={report_error} />
+                    <errors::ErrorsPanel {issues} active={*tab == Tab::Errors} live={active} on_error={report_error} />
                 </div>
             }
         </section>

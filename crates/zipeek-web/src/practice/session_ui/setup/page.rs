@@ -2,7 +2,9 @@ use super::launch::use_launch;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
-use crate::practice::session_controller::SessionLaunchSpec;
+use crate::practice::session_controller::{
+    MaterialInspection, SessionLaunchSpec, use_material_resolution,
+};
 use crate::settings::use_preferences_service;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::use_word_sets;
@@ -18,8 +20,11 @@ use super::sentence_sources::use_sentence_sources;
 use super::speech_readiness::start_gate_message;
 use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
-use crate::practice::components::setup::sentence_source::PracticeSentenceSource;
-use zipeek_exercises::material::SentenceSource;
+use crate::practice::components::setup::material::{BuilderSentenceMaterial, GrammarMaterial, MaterialPreview, PracticeSentenceMaterial};
+use zipeek_application::practice::GrammarMaterialEdit;
+use zipeek_exercises::material::{BuilderSentenceSource, SentenceSource};
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::typography::Typography;
 
 use zipeek_exercises::material::MaterialPlan;
 
@@ -32,9 +37,11 @@ use crate::app::StageAnimation;
 use crate::app::StageAnimator;
 use crate::app::use_query_params;
 use crate::platform::performance_clock::use_performance_clock;
-use crate::word_sets;
 
-use yew::prelude::*;
+use yew::{
+    Callback, Html, MouseEvent, classes, function_component, html, use_effect_with, use_mut_ref,
+    use_node_ref, use_reducer, use_reducer_eq,
+};
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
 
@@ -45,7 +52,7 @@ use crate::practice::components::setup::exercises_panel::PracticeExercisesPanel;
 use crate::practice::components::setup::flow_navigation::PracticeFlowNavigation;
 use crate::practice::components::setup::flow_navigation::PracticeStartButton;
 use crate::practice::components::setup::flow_navigation::PracticeStep;
-use crate::practice::components::setup::panels::PracticeVocabularyPanel;
+use crate::practice::components::setup::material::PracticeVocabularyPanel;
 use crate::practice::components::setup::path_selector::PracticePathSelector;
 use crate::practice::components::setup::summary::LaunchProps;
 use crate::practice::components::setup::summary::ModeProps;
@@ -94,12 +101,13 @@ pub fn practice_setup() -> Html {
     };
     let profiles = use_profile_controls(flow.clone());
     let draft = &flow.draft;
-    let sentence_sources = use_sentence_sources(draft.accepts_saved_sentences());
-    let sentence_ready = !draft.uses_saved_sentences()
-        || sentence_sources
-            .as_ref()
-            .and_then(|result| result.as_ref().ok())
-            .is_some_and(|sources| sources.available(&draft.sentence_source));
+    let sentence_sources = use_sentence_sources(draft.accepts_saved_sentences() || draft.has_exercise("sentence-builder"));
+    let on_builder_sentence_source = {
+        let flow = flow.clone();
+        Callback::from(move |source: BuilderSentenceSource| {
+            flow.dispatch(PracticeSetupAction::SetBuilderSentenceSource(source));
+        })
+    };
     let on_sentence_source = {
         let flow = flow.clone();
         Callback::from(move |source: SentenceSource| {
@@ -132,8 +140,8 @@ pub fn practice_setup() -> Html {
     };
     {
         let dispatch = state.dispatcher();
-        use_effect_with(draft.vocabulary.clone(), move |source| {
-            if let VocabularySource::Dictionary(filters) = source {
+        use_effect_with(draft.material.vocabulary.clone(), move |source| {
+            if let Some(filters) = source.dictionary_filters() {
                 if let Some(band) = filters.hsk.iter().next() {
                     let level = HskSystem::from_number(band.system).and_then(|system| {
                         HskLevel::try_from((system, i32::from(band.level))).ok()
@@ -172,26 +180,39 @@ pub fn practice_setup() -> Html {
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
-    let needs_ai = MaterialPlan::from_draft(draft).is_ok_and(|plan| plan.requires_text_ai());
+    let material = MaterialPlan::from_draft(draft).ok();
+    let needs_ai = material
+        .as_ref()
+        .is_some_and(MaterialPlan::requires_text_ai);
+    let transformation_grammar = material
+        .as_ref()
+        .is_some_and(MaterialPlan::requires_grammar);
+    let narrative_grammar = material
+        .as_ref()
+        .is_some_and(MaterialPlan::uses_narrative_grammar);
+    let authored_content = material
+        .as_ref()
+        .is_some_and(MaterialPlan::has_authored_content);
+    let on_grammar_edit = {
+        let flow = flow.clone();
+        Callback::from(move |edit: GrammarMaterialEdit| {
+            flow.dispatch(PracticeSetupAction::EditGrammarMaterial(edit))
+        })
+    };
     let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
     let needs_tts = needs_waveform(selected_variants.iter().copied());
     let speech_readiness = use_speech_readiness(needs_tts);
     let speech_status = &speech_readiness.status;
     let local_available = speech_readiness.local_available;
-    let personal_reference = match &draft.vocabulary {
-        VocabularySource::PersonalSet { reference } => reference.as_str(),
-        VocabularySource::Dictionary(_)
-        | VocabularySource::RecallReview
-        | VocabularySource::AcquiredSet(_) => "",
-    };
-    let snapshot_error = match personal_sets {
-        Ok(sets) => word_sets::practice_snapshot(sets, personal_reference).err(),
-        Err(error) if !personal_reference.is_empty() => {
-            Some(format!("Word Sets unavailable: {error}"))
-        }
-        Err(_) => None,
-    };
+    let material_resolution = use_material_resolution(MaterialInspection {
+        draft: draft.clone(),
+        options: flow.exercise_options,
+        sets: personal_sets.clone(),
+        matching_tolerance: cap_preferences.matching_mistake_tolerance(),
+        debug_load_ms: flow.test_duration_ms(),
+        review_count,
+    });
     let session_inventory_result = session_inventory.result.as_ref();
     let session_creation_blocked = match session_inventory_result {
         Ok(inventory) => inventory.blocks_new_session(),
@@ -200,13 +221,10 @@ pub fn practice_setup() -> Html {
     let eligibility = evaluate(
         draft,
         &image_readiness,
-        personal_sets,
+        &material_resolution,
         matches!(saved.status, SavedExclusions::Ready(_)),
-        snapshot_error.is_none(),
-        review_count,
         session_creation_blocked,
         &ai_readiness,
-        sentence_ready,
     );
     let speech_ready = !needs_tts || matches!(&**speech_status, Some(Ok(())));
     let can_start = eligibility.can_start && speech_ready;
@@ -298,11 +316,11 @@ pub fn practice_setup() -> Html {
         PracticeStep::Exercises => html! {
             <PracticeExercisesPanel flow={flow.clone()} />
         },
-        PracticeStep::Vocabulary => html! {
+        PracticeStep::Material => html! {
             <div class="space-y-3" data-practice-step-panel={(!draft.requires_vocabulary()).then_some("vocabulary")}>
                 if draft.accepts_saved_sentences() {
-                    <PracticeSentenceSource
-                        source={draft.sentence_source.clone()}
+                    <PracticeSentenceMaterial
+                        source={draft.material.sentences.clone()}
                         sets={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).map(|sources| sources.sets.clone()).unwrap_or_default()}
                         has_saved={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).is_some_and(|sources| sources.has_saved)}
                         loading={sentence_sources.is_none()}
@@ -310,16 +328,38 @@ pub fn practice_setup() -> Html {
                         on_change={on_sentence_source.clone()}
                     />
                 }
+                if draft.has_exercise("sentence-builder") {
+                    <BuilderSentenceMaterial source={draft.material.builder_sentences.clone()}
+                        sets={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).map(|sources| sources.sets.clone()).unwrap_or_default()}
+                        has_saved={sentence_sources.as_ref().and_then(|result| result.as_ref().ok()).is_some_and(|sources| sources.has_saved)}
+                        loading={sentence_sources.is_none()}
+                        error={sentence_sources.as_ref().and_then(|result| result.as_ref().err()).cloned()}
+                        on_change={on_builder_sentence_source.clone()} />
+                }
+                if !draft.requires_vocabulary() && draft.has_exercise("sentence-builder") && draft.material.builder_sentences.saved().is_some() {
+                    <MaterialPreview resolution={material_resolution.clone()} />
+                }
                 if draft.requires_vocabulary() {
-            <PracticeVocabularyPanel
-                source={draft.vocabulary.clone()}
-                hsk_standard={flow.hsk_standard}
-                review_count={review_count}
-                personal_sets={(*personal_sets).clone()}
-                on_change={on_vocabulary.clone()}
-                on_toggle_hsk_band={on_toggle_hsk_band.clone()}
-                on_select_hsk_standard={on_select_hsk_standard.clone()}
-            />
+                    <PracticeVocabularyPanel resolution={material_resolution.clone()}
+                        material={draft.material.clone()}
+                        hsk_standard={flow.hsk_standard}
+                        review_count={review_count}
+                        personal_sets={(*personal_sets).clone()}
+                        supports_review={draft.supports_recall_review()}
+                        on_change={on_vocabulary.clone()}
+                        on_toggle_hsk_band={on_toggle_hsk_band.clone()}
+                        on_select_hsk_standard={on_select_hsk_standard.clone()}
+                    />
+                }
+                if transformation_grammar || narrative_grammar {
+                    <GrammarMaterial transformation={transformation_grammar} narrative={narrative_grammar}
+                        material={flow.draft.material.clone()} on_edit={on_grammar_edit.clone()} />
+                }
+                if authored_content && draft.exercise_ids.iter().any(|id| matches!(id.as_str(), "fill-blank" | "audio-dictation" | "spot-mistake")) {
+                    <section class={PanelStyle::Surface.class()} data-practice-authored-material="">
+                        <h3 class="font-semibold">{"Built-in exercises"}</h3>
+                        <p class={Typography::BodyMuted.class()}>{"Selected authored exercises use built-in sentences and examples. They do not use vocabulary filters, saved sentence sets or AI generation."}</p>
+                    </section>
                 }
             </div>
         },
@@ -334,11 +374,13 @@ pub fn practice_setup() -> Html {
                     image_checking: image_readiness == ServiceAvailability::Checking,
                 }}
                 review={ReviewProps {
+                    resolution: material_resolution.clone(),
                     draft: (*draft).clone(),
                     variants: selected_variants.clone(),
                     matching_pairs: flow.exercise_options.matching_pairs,
                     selection_counts: flow.exercise_options.selection_counts,
-                    sentence_source_label: match &draft.sentence_source {
+                    personal_sets: (*personal_sets).clone(),
+                    sentence_source_label: match &draft.material.sentences {
                         SentenceSource::PersonalSet(id) => sentence_sources.as_ref()
                             .and_then(|result| result.as_ref().ok())
                             .and_then(|sources| sources.sets.iter().find(|set| set.id == id.as_str()))

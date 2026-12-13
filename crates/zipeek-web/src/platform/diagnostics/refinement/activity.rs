@@ -1,12 +1,12 @@
-use super::controller::PendingCommand;
+use super::{controller::PendingCommand, job_state::state_icon};
 use js_sys::Date;
 use wasm_bindgen::JsValue;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{WorkerPhase, WorkerStatus};
 use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
-use zipeek_ui::display::MetricCard;
 use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::display::duration_label;
 use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]
@@ -60,8 +60,8 @@ fn event_icon(stage: &str) -> IconData {
     match stage {
         "failed" | "retry_scheduled" | "index_unavailable" | "kaikki_unavailable"
         | "source_unavailable" => IconData::LUCIDE_ALERT_TRIANGLE,
-        "completed" | "unchanged" => IconData::LUCIDE_CHECK_CIRCLE,
-        "idle" | "deferred" | "interrupted" => IconData::LUCIDE_CLOCK,
+        "completed" | "unchanged" | "deferred" | "blocked" | "interrupted" => state_icon(stage).0,
+        "idle" => IconData::LUCIDE_CLOCK,
         "stopped" | "stopping" => IconData::LUCIDE_SQUARE,
         "index" | "initializing" | "settling" => IconData::LUCIDE_DATABASE,
         "reasoning" => IconData::LUCIDE_CPU,
@@ -69,8 +69,8 @@ fn event_icon(stage: &str) -> IconData {
     }
 }
 
-#[function_component(LiveSession)]
-pub fn live_session(props: &Props) -> Html {
+#[function_component(ActivityPanel)]
+pub fn activity_panel(props: &Props) -> Html {
     let worker = props.worker.as_ref();
     let description = match (props.pending, props.stale, worker) {
         (Some(PendingCommand::Start), _, _) => "Starting".into(),
@@ -119,6 +119,12 @@ pub fn live_session(props: &Props) -> Html {
                     </p>
                 }
                 if let Some(worker) = worker {
+                    if let Some(error) = &worker.error {
+                        <p role="alert" class="mt-2 break-words text-sm text-danger">{error}</p>
+                    }
+                    if let (Some(started), Some(seconds)) = (worker.execution_started_at_ms, worker.deadline_seconds) {
+                        <p class="mt-2 text-sm text-muted">{format!("AI session elapsed {} · budget {}", duration_label((Date::now() as u64).saturating_sub(started)), duration_label(u64::from(seconds) * 1000))}</p>
+                    }
                     if let Some(target) = &worker.target {
                         <p class="mt-1 text-sm text-muted">{format!("{} · {}", worker.headword.as_deref().unwrap_or("Entry"), target)}</p>
                     }
@@ -131,12 +137,18 @@ pub fn live_session(props: &Props) -> Html {
                             }
                         </p>
                     }
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Current run diagnostics">
+                        <span class="inline-flex items-center gap-1.5"><Icon data={IconData::LUCIDE_WRENCH} width="14" height="14" />{format!("{} tool calls this run", worker.tool_calls)}</span>
+                        if worker.failed > 0 {
+                            <span class="inline-flex items-center gap-1.5"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="14" height="14" class="text-danger" />{format!("{} failed attempts this run", worker.failed)}</span>
+                        }
+                    </div>
                     if let Some(started) = worker.started_at_ms {
                         <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                             <Icon data={IconData::LUCIDE_CLOCK} width="14" height="14" />
                             {format!("Run accepted {}", time_label(started))}
                             if let Some(ended) = worker.ended_at_ms {
-                                {format!(" · Ended {} · {}s", time_label(ended), ended.saturating_sub(started) / 1000)}
+                                {format!(" · Ended {} · {}", time_label(ended), duration_label(ended.saturating_sub(started)))}
                             }
                         </p>
                     }
@@ -153,8 +165,8 @@ pub fn live_session(props: &Props) -> Html {
                                     <span class="text-sm font-medium">{stage_label(&event.stage)}</span>
                                     <span class="text-xs tabular-nums text-muted">{time_label(event.timestamp_ms)}</span>
                                 </div>
-                                if !matches!(event.stage.as_str(), "failed" | "retry_scheduled") && !event.detail.is_empty() {
-                                    <p class="line-clamp-2 break-words text-xs text-muted">{&event.detail}</p>
+                                if !event.detail.is_empty() {
+                                    <p class="line-clamp-2 break-words text-xs text-muted" title={event.detail.clone()}>{&event.detail}</p>
                                 }
                             </div>
                         </div>
@@ -167,28 +179,3 @@ pub fn live_session(props: &Props) -> Html {
     }
 }
 
-#[function_component(ActivityPanel)]
-pub fn activity_panel(props: &Props) -> Html {
-    let displayed_worker = props.worker.as_ref();
-    html! {
-        <div class="space-y-3">
-                    <LiveSession worker={displayed_worker.cloned()} pending={props.pending}
-                        stale={props.stale} source={props.source.clone()} />
-                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        {for [
-                            (IconData::LUCIDE_CHECK_CIRCLE, "Completed", displayed_worker.map(|w| w.completed)),
-                            (IconData::LUCIDE_CLOCK, "Deferred", displayed_worker.map(|w| w.deferred)),
-                            (IconData::LUCIDE_ALERT_TRIANGLE, "Failed attempts", displayed_worker.map(|w| w.failed)),
-                            (IconData::LUCIDE_WRENCH, "AI tool calls", displayed_worker.map(|w| w.tool_calls)),
-                        ].into_iter().map(|(icon, label, count)| html! {
-                            <div class="flex items-center gap-3 rounded-xl border border-line p-3">
-                                <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-muted">
-                                    <Icon data={icon} width="19" height="19" />
-                                </span>
-                                <MetricCard label={label} value={count.map_or_else(|| "—".to_owned(), |value| value.to_string())} label_first=true />
-                            </div>
-                        })}
-                    </div>
-        </div>
-    }
-}

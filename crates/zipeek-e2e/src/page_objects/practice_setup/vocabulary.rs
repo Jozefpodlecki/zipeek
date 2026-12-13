@@ -1,6 +1,5 @@
 use crate::{HarnessResult, page_objects::WebDriverActions};
-use thirtyfour::components::SelectElement;
-use thirtyfour::prelude::*;
+use thirtyfour::WebDriver;
 
 #[derive(Clone, Debug)]
 pub enum VocabularyPreset {
@@ -10,24 +9,23 @@ pub enum VocabularyPreset {
 
 impl VocabularyPreset {
     pub async fn apply(&self, driver: &WebDriver) -> HarnessResult<()> {
+        if driver.find_all_css("[data-vocabulary-dictionary]").await?.is_empty() {
+            return match self { Self::Dictionary => Ok(()), Self::WordSet { .. } => Err("Exercise has no vocabulary material".into()) };
+        }
+        let dictionary = driver.query_single("[data-vocabulary-dictionary]").await?;
+        let enabled = dictionary.attr("aria-pressed").await?.as_deref() == Some("true");
         match self {
-            Self::Dictionary => driver.click("[data-vocabulary-dictionary]").await?,
+            Self::Dictionary => {
+                if !enabled { dictionary.click().await?; }
+                if !driver.find_all_css("[data-material-dictionary-only]").await?.is_empty() { driver.click("[data-material-dictionary-only]").await?; }
+            }
             Self::WordSet { reference } => {
-                driver.click("[data-vocabulary-personal]").await?;
-                let select = driver.query_single("[data-vocabulary-set]").await?;
-                SelectElement::new(&select)
-                    .await?
-                    .select_by_value(reference)
-                    .await?;
-                let selected = select
-                    .value()
-                    .await?
-                    .ok_or("Word Set selector has no value")?;
-                crate::e2e_ensure_eq!(
-                    selected,
-                    reference.as_str(),
-                    "Practice must select the requested Word Set"
-                );
+                if enabled { dictionary.click().await?; }
+                let search = driver.query_single("#practice-collections").await?;
+                search.click().await?;
+                search.send_keys(reference).await?;
+                driver.click(&format!("[data-material-option='personal:{reference}']")).await?;
+                driver.query_single(&format!("[data-material-selected='personal:{reference}']")).await?;
             }
         }
         Ok(())

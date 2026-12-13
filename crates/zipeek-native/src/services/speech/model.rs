@@ -7,6 +7,7 @@ pub(super) enum SpeechOperation {
     Stt,
     Analyze,
     TtsCache,
+    TtsCacheAudio,
 }
 
 impl SpeechOperation {
@@ -17,6 +18,7 @@ impl SpeechOperation {
             "stt" => Ok(Self::Stt),
             "analyze" => Ok(Self::Analyze),
             "tts-cache" => Ok(Self::TtsCache),
+            "tts-cache-audio" => Ok(Self::TtsCacheAudio),
             _ => Err(SpeechError::UnsupportedOperation),
         }
     }
@@ -24,7 +26,7 @@ impl SpeechOperation {
     pub fn method(&self) -> Method {
         match self {
             Self::Capabilities => Method::Get,
-            Self::Tts | Self::Stt | Self::Analyze | Self::TtsCache => Method::Post,
+            Self::Tts | Self::Stt | Self::Analyze | Self::TtsCache | Self::TtsCacheAudio => Method::Post,
         }
     }
 
@@ -35,6 +37,7 @@ impl SpeechOperation {
             Self::Stt => "/v1/stt",
             Self::Analyze => "/v1/acoustic-analysis",
             Self::TtsCache => "/v1/tts-cache",
+            Self::TtsCacheAudio => "/v1/tts-cache/audio",
         }
     }
 
@@ -43,13 +46,13 @@ impl SpeechOperation {
             Self::Capabilities => "text/plain",
             Self::Tts => "text/plain; charset=utf-8",
             Self::Stt | Self::Analyze => "audio/wav",
-            Self::TtsCache => "application/octet-stream",
+            Self::TtsCache | Self::TtsCacheAudio => "application/octet-stream",
         }
     }
 
     pub fn response_content_type(&self) -> &'static str {
         match self {
-            Self::Tts => "audio/wav",
+            Self::Tts | Self::TtsCacheAudio => "audio/wav",
             Self::Capabilities | Self::Stt => "text/plain",
             Self::Analyze | Self::TtsCache => "application/octet-stream",
         }
@@ -61,19 +64,21 @@ impl SpeechOperation {
             Self::Tts => 4096,
             Self::Stt | Self::Analyze => 960_044,
             Self::TtsCache => 32,
+            Self::TtsCacheAudio => 64,
         }
     }
 
     pub fn max_response_bytes(&self) -> usize {
         match self {
             Self::Capabilities | Self::Stt => 4096,
-            Self::Tts => 8 * 1024 * 1024,
-            Self::Analyze | Self::TtsCache => 16_384,
+            Self::Tts | Self::TtsCacheAudio => 8 * 1024 * 1024,
+            Self::Analyze => 16_384,
+            Self::TtsCache => 65_536,
         }
     }
 
     pub fn audio_response(&self) -> bool {
-        matches!(self, Self::Tts)
+        matches!(self, Self::Tts | Self::TtsCacheAudio)
     }
 }
 
@@ -105,7 +110,7 @@ mod tests {
         assert_eq!(cache.method(), Method::Post);
         assert_eq!(cache.request_content_type(), "application/octet-stream");
         assert_eq!(cache.max_input_bytes(), 32);
-        assert_eq!(cache.max_response_bytes(), 16_384);
+        assert_eq!(cache.max_response_bytes(), 65_536);
         assert!(!cache.audio_response());
         assert!(SpeechOperation::parse("untrusted").is_err());
     }

@@ -1,7 +1,7 @@
 use crate::speech_wav::encode_mono_pcm16;
 use zipeek_local_tls::SPEECH_URL;
 use zipeek_tts_stt_client::acoustic_protocol::ANALYSIS_PATH;
-use zipeek_tts_stt_client::cache_protocol::CACHE_PATH;
+use zipeek_tts_stt_client::cache_protocol::{CACHE_AUDIO_PATH, CACHE_PATH};
 
 use js_sys::global;
 
@@ -164,6 +164,7 @@ async fn native_speech_response(
         ("POST", "/v1/stt") => "stt",
         ("POST", ANALYSIS_PATH) => "analyze",
         ("POST", CACHE_PATH) => "tts-cache",
+        ("POST", CACHE_AUDIO_PATH) => "tts-cache-audio",
         _ => return Err(JsValue::from_str("Unsupported native speech operation")),
     };
     let bytes = match (operation, data) {
@@ -180,7 +181,7 @@ async fn native_speech_response(
                 result
             }
         }
-        ("stt" | "analyze" | "tts-cache", Some(value)) => Array::from(&Uint8Array::new(value)),
+        ("stt" | "analyze" | "tts-cache" | "tts-cache-audio", Some(value)) => Array::from(&Uint8Array::new(value)),
         _ => return Err(JsValue::from_str("Speech body missing")),
     };
     let args = Object::new();
@@ -202,7 +203,7 @@ async fn native_speech_response(
         .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))?;
     headers.set("Content-Type", &content_type)?;
     let options = ResponseInit::new();
-    options.set_status(if operation == "tts-cache" {
+    options.set_status(if matches!(operation, "tts-cache" | "tts-cache-audio") {
         property(&reply, "status")?
             .as_f64()
             .ok_or_else(|| JsValue::from(SpeechError::TransportFailed))? as u16

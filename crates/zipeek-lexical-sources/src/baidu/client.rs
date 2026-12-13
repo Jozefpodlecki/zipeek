@@ -7,7 +7,7 @@ use std::{
 
 use reqwest::{
     Client, Url,
-    header::{ACCEPT, ACCEPT_LANGUAGE, RETRY_AFTER},
+    header::{ACCEPT, ACCEPT_LANGUAGE, CONTENT_TYPE, RETRY_AFTER},
 };
 use tokio::{
     sync::Mutex,
@@ -170,6 +170,10 @@ impl BaiduSource {
         {
             return Err(SourceError::Limit("Baidu response"));
         }
+        let json_content_type = response.headers().get(CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.split(';').next())
+            .is_some_and(|value| value.trim().eq_ignore_ascii_case("application/json") || value.trim().ends_with("+json"));
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             if bytes.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
@@ -178,8 +182,15 @@ impl BaiduSource {
             bytes.extend_from_slice(&chunk);
         }
         let fetched = unix_seconds()?;
-        let raw = RawResponse::parse(&bytes)?;
-        let evidence = project_response(&raw, query, fetched, LookupOrigin::Remote)?;
+        let raw = RawResponse::parse(&bytes).map_err(|error| SourceError::InvalidData(format!(
+            "Baidu HTTP {}, JSON content type={}, response bytes={}: {error}", status.as_u16(), json_content_type, bytes.len()
+        )))?;
+        let evidence = project_response(&raw, query, fetched, LookupOrigin::Remote).map_err(|error| match error {
+            SourceError::InvalidData(detail) => SourceError::InvalidData(format!(
+                "Baidu HTTP {}, JSON content type={}, response bytes={}: {detail}", status.as_u16(), json_content_type, bytes.len()
+            )),
+            other => other,
+        })?;
         if mode == BaiduMode::RemoteCached {
             let envelope = CacheEnvelope::new(query, fetched, raw);
             tokio::task::spawn_blocking(move || store_cache(&path, &envelope))

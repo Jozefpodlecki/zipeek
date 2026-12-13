@@ -82,6 +82,8 @@ pub enum SwitchMarker {
     Audio,
     Hint,
     AutoCheck,
+    BuilderTileAudio,
+    BuilderSentenceAudio,
     WritingAnimation,
     WritingPinyin,
     WritingMeaning,
@@ -95,6 +97,8 @@ impl SwitchMarker {
             Self::Audio => Some("audio"),
             Self::Hint => Some("pinyin-hint"),
             Self::AutoCheck => Some("auto-check"),
+            Self::BuilderTileAudio => Some("builder-tile-audio"),
+            Self::BuilderSentenceAudio => Some("builder-sentence-audio"),
             _ => None,
         }
     }

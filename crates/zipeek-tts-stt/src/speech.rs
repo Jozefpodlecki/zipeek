@@ -353,6 +353,7 @@ impl Speech {
         let cache_key = self.tts_cache.key(backend, text);
         let request = self.tts_cache.guard(&cache_key).await?;
         if let Some(cached) = self.tts_cache.get(&request, &cache_key).await {
+            if neural { validate_neural_duration(text, &cached)?; }
             return Ok(cached);
         }
         let permit = self
@@ -371,6 +372,7 @@ impl Speech {
             .map_err(|_| SpeechError::Timeout("Qwen3-TTS inference timed out"))?;
             drop(cancellation_guard);
             if let Ok(ref wav) = result {
+                validate_neural_duration(text, wav)?;
                 self.tts_cache.insert(&request, &cache_key, wav).await;
             }
             return result;
@@ -433,6 +435,10 @@ impl Speech {
                 Err(SpeechError::Timeout("speech synthesis timed out"))
             }
         }
+    }
+
+    pub fn cached_tts_audio(&self, digest: &str) -> Option<Vec<u8>> {
+        self.tts_cache.cached_audio(digest)
     }
 
     pub async fn maintain_tts_cache(
@@ -568,6 +574,30 @@ pub fn validate_transcript(transcript: String) -> Result<String, SpeechError> {
     Ok(transcript.to_owned())
 }
 
+pub fn synthesis_duration_ms(wav: &[u8]) -> Option<u64> {
+    if wav.len() < 46 || &wav[..4] != b"RIFF" || &wav[36..40] != b"data" {
+        return None;
+    }
+    let rate = u32::from_le_bytes(wav[24..28].try_into().ok()?);
+    if !(8_000..=96_000).contains(&rate) { return None; }
+    Some((wav.len() as u64 - 44) * 1000 / (2 * u64::from(rate)))
+}
+
+pub fn excessive_neural_duration(text: &str, duration_ms: u64) -> bool {
+    let characters = text.chars().filter(|character| !character.is_whitespace()).count();
+    (1..=4).contains(&characters) && duration_ms > 8_000
+}
+
+fn validate_neural_duration(text: &str, wav: &[u8]) -> Result<(), SpeechError> {
+    let duration_ms = synthesis_duration_ms(wav)
+        .ok_or_else(|| SpeechError::Codec("Qwen generated audio without a valid duration".into()))?;
+    if excessive_neural_duration(text, duration_ms) {
+        tracing::warn!(duration_ms, characters = text.chars().count(), "Qwen TTS rejected excessive short-text duration");
+        return Err(SpeechError::Inference(format!("Qwen generated {duration_ms} ms of audio for a short input; maximum is 8000 ms")));
+    }
+    Ok(())
+}
+
 pub fn finalize_synthesis_wav(mut wav: Vec<u8>) -> Result<Vec<u8>, SpeechError> {
     let invalid = || SpeechError::Codec("speech engine returned invalid PCM16 WAV".into());
     if wav.len() < 46
@@ -690,6 +720,13 @@ mod tests {
     use std::fs::{create_dir_all, remove_dir_all};
     use std::process::id;
     use std::thread::current;
+
+    #[test]
+    fn short_neural_audio_duration_guard_is_conservative() {
+        assert!(!excessive_neural_duration("一眼", 1_200));
+        assert!(excessive_neural_duration("一眼", 8_001));
+        assert!(!excessive_neural_duration("老师正在解释语法", 9_000));
+    }
 
     #[test]
     fn dropping_request_guard_signals_cancellation() {

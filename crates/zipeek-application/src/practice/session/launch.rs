@@ -1,5 +1,5 @@
 use super::super::PracticeExerciseOptions;
-use super::super::{SentenceSnapshot, SessionVocabulary};
+use super::super::{BuilderSentenceSnapshot, SentenceSnapshot, SessionVocabulary};
 use super::{PracticeSession, PracticeSessionId, SessionRequirements};
 use zipeek_exercises::material::MaterialPlan;
 use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength, VocabularySource};
@@ -29,14 +29,11 @@ impl SessionLaunchRequest {
         let plan = MaterialPlan::from_draft(&draft)
             .map_err(|_| SessionPreparationError::UnsupportedSession)?;
         if plan.vocabulary.is_some() && !draft.supports_recall_review() {
-            match &draft.vocabulary {
-                VocabularySource::RecallReview => {
-                    return Err(SessionPreparationError::UnsupportedRecallReview);
-                }
-                VocabularySource::AcquiredSet(_) => {
-                    return Err(SessionPreparationError::UnsupportedAcquiredVocabulary);
-                }
-                _ => {}
+            if draft.material.vocabulary.includes_recall() {
+                return Err(SessionPreparationError::UnsupportedRecallReview);
+            }
+            if draft.material.vocabulary.includes_acquired() {
+                return Err(SessionPreparationError::UnsupportedAcquiredVocabulary);
             }
         }
         draft
@@ -60,7 +57,11 @@ impl SessionLaunchRequest {
                 .resumable_rounds()
                 .ok_or(SessionPreparationError::InvalidLength)?
         };
-        if let Some(VocabularySource::Dictionary(filters)) = &plan.vocabulary {
+        if let Some(filters) = plan
+            .vocabulary
+            .as_ref()
+            .and_then(VocabularySource::dictionary_filters)
+        {
             SessionVocabulary::dictionary(filters.clone())?;
         }
         Ok(Self {
@@ -100,11 +101,13 @@ impl SessionLaunchRequest {
         seed: u64,
         vocabulary: SessionVocabulary,
         sentences: Option<SentenceSnapshot>,
+        builder_sentences: Option<BuilderSentenceSnapshot>,
     ) -> Result<PracticeSession, SessionPreparationError> {
         let mut session =
             PracticeSession::new(id, &self.draft.exercise_ids, self.rounds, seed, vocabulary)
                 .map_err(SessionPreparationError::Preparation)?;
         session.sentences = sentences;
+        session.builder_sentences = builder_sentences;
         session.configure_for_launch(self)?;
         Ok(session)
     }

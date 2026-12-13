@@ -1,4 +1,5 @@
 use crate::practice::GeneratedInstance;
+use zipeek_exercises::material::{ExerciseMaterialPlan, PreparationKind};
 use zipeek_exercises::practice_queue::requires_generation;
 use zipeek_exercises::translation::valid_translation_direction;
 
@@ -16,6 +17,14 @@ use zipeek_core::practice::ExerciseVariant;
 
 impl PracticeSession {
     pub fn validate(&self) -> Result<(), SessionStateError> {
+        let builder_selected = self.exercise_configurations.contains_key("sentence-builder");
+        if !self.material.valid_grammar()
+            || (builder_selected && !self.material.builder_sentences.valid())
+            || self.builder_sentences.is_some() != (builder_selected && self.material.builder_sentences.saved().is_some())
+            || self.builder_sentences.as_ref().is_some_and(|snapshot| snapshot.validate().is_err())
+        {
+            return Err(SessionStateError::InvalidStoredSession);
+        }
         if self.matching_mistake_tolerance > 2
             || !self.recognition_policy.valid()
             || self.revision == u64::MAX
@@ -80,20 +89,20 @@ impl PracticeSession {
                                     })
                             }
                             ("story-builder", ExerciseConfiguration::StoryBuilder(options)) => {
-                                options.0.validate().is_err() || !options.1.valid()
+                                options.0.validate().is_err()
                             }
                             (
                                 "reading-comprehension",
                                 ExerciseConfiguration::ReadingComprehension(options),
-                            ) => options.0.validate().is_err() || !options.1.valid(),
+                            ) => options.0.validate().is_err(),
                             (
                                 "dialogue-response",
                                 ExerciseConfiguration::DialogueResponse(options),
-                            ) => options.0.validate().is_err() || !options.1.valid(),
+                            ) => options.0.validate().is_err(),
                             (
                                 "conversation-practice",
                                 ExerciseConfiguration::ConversationPractice(options),
-                            ) => options.0.validate().is_err() || !options.1.valid(),
+                            ) => options.0.validate().is_err(),
                             ("phrase-builder", ExerciseConfiguration::PhraseBuilder(options)) => {
                                 !options.valid()
                             }
@@ -103,8 +112,8 @@ impl PracticeSession {
                             ) => !valid_translation_direction(&options.direction),
                             (
                                 "sentence-transformation",
-                                ExerciseConfiguration::SentenceTransformation(options),
-                            ) => !options.valid(),
+                                ExerciseConfiguration::SentenceTransformation(_options),
+                            ) => false,
                             ("build-hanzi", ExerciseConfiguration::BuildHanzi(options)) => {
                                 !options.valid()
                             }
@@ -135,11 +144,10 @@ impl PracticeSession {
                     })
             })
             || (self.vocabulary.is_empty()
-                && (self.sentences.is_none()
-                    || self.exercise_configurations.keys().any(|id| {
-                        !exercise_definition(id)
-                            .is_some_and(|entry| entry.material.accepts_saved_sentences())
-                    })))
+                && self.exercise_configurations.keys().any(|id| {
+                    ExerciseMaterialPlan::for_saved_session(id, self.sentences.is_some(), self.builder_sentences.is_some())
+                        .map_or(true, |plan| plan.preparation == PreparationKind::Vocabulary)
+                }))
         {
             return Err(SessionStateError::InvalidStoredSession);
         }
@@ -206,9 +214,9 @@ impl PracticeSession {
                             .exercise_configurations
                             .get(&step.configuration_id)
                             .is_none_or(|config| match config {
-                                ExerciseConfiguration::SentenceTransformation(options) => {
-                                    options
-                                        .patterns
+                                ExerciseConfiguration::SentenceTransformation(_options) => {
+                                    self.material
+                                        .transformation_for(&step.configuration_id)
                                         .pick(step.instance_seed)
                                         .ok_or_else(|| "Invalid grammar selection".to_owned())
                                         .and_then(|entry| content.validate_target(entry.label))

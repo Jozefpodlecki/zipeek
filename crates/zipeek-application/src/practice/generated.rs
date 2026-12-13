@@ -1,17 +1,18 @@
-use super::ContextualScene;
-use serde_json::Error as SerdeJsonError;
-use zipeek_ai_protocol::parse_sentence_for_vocabulary;
-use zipeek_exercises::phrase_builder::PhraseChallenge;
-use zipeek_exercises::sentence_transformation::GeneratedTransformation;
-
 use serde::{Deserialize, Serialize};
+use serde_json::{Error as SerdeJsonError, from_str, json};
 use std::collections::BTreeSet;
 use thiserror::Error;
-use zipeek_ai_protocol::{Sentence, SentenceVocabulary};
+use zipeek_ai_protocol::{Sentence, SentenceVocabulary, parse_sentence_for_vocabulary};
 use zipeek_exercises::ai_narrative::{
     ConversationPractice, DialogueResponse, ReadingComprehension, StoryBuilder,
 };
+use zipeek_exercises::phrase_builder::PhraseChallenge;
+use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 use zipeek_exercises::translation::TranslationDirection;
+
+use super::image_source::deserialize_image_source;
+use super::{ContextualScene, ImageSource};
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GeneratedImageChoice {
@@ -50,7 +51,8 @@ pub enum GeneratedInstance {
         choices: Vec<GeneratedImageChoice>,
         correct_ids: BTreeSet<i32>,
         grid_size: u8,
-        image_url: String,
+        #[serde(alias = "image_url", deserialize_with = "deserialize_image_source")]
+        image: ImageSource,
         scene: String,
     },
 }
@@ -83,7 +85,7 @@ impl GeneratedInstance {
             return Err(GeneratedInstanceError::TooLarge);
         }
         let mut instance: Self =
-            serde_json::from_str(raw).map_err(GeneratedInstanceError::InvalidStructure)?;
+            from_str(raw).map_err(GeneratedInstanceError::InvalidStructure)?;
 
         if let Self::SentenceTranslation {
             contextual_scene, ..
@@ -135,7 +137,7 @@ impl GeneratedInstance {
                 .map_err(GeneratedInstanceError::InvalidVocabulary)?;
                 let direction = TranslationDirection::from_code(&sentence.direction)
                     .ok_or(GeneratedInstanceError::InvalidDirection)?;
-                let pair = serde_json::json!({
+                let pair = json!({
                     "chinese": sentence.chinese.clone(),
                     "english": sentence.english.clone(),
                 });
@@ -160,8 +162,8 @@ impl GeneratedInstance {
                     choices,
                     correct_ids,
                     grid_size,
-                    image_url,
                     scene,
+                    ..
                 },
                 "image-vocabulary",
             ) => {
@@ -189,30 +191,6 @@ impl GeneratedInstance {
                     || choices
                         .iter()
                         .any(|choice| choice.hanzi.contains('\0') || choice.english.contains('\0'))
-                    || image_url.len() > 2048
-                    || !(image_url.starts_with("http://")
-                        || image_url.starts_with("https://")
-                        || (image_url.starts_with("blob:")
-                            && (image_url.starts_with("blob:http://tauri.localhost/")
-                                || image_url.starts_with("blob:https://localhost:1421/")
-                                || image_url.starts_with("blob:tauri://localhost/"))))
-                    || image_url.chars().any(char::is_whitespace)
-                    || image_url.contains('@')
-                    || image_url.contains('#')
-                    || image_url.contains('\\')
-                    || (!image_url.starts_with("blob:")
-                        && image_url.split_once("://").is_some_and(|(_, rest)| {
-                            let authority = rest.split('/').next().unwrap_or_default();
-                            authority.is_empty() || authority.starts_with(':')
-                        }))
-                    || (!image_url.starts_with("blob:")
-                        && image_url
-                            .split_once("://")
-                            .is_none_or(|(_, authority_and_path)| {
-                                authority_and_path.is_empty()
-                                    || authority_and_path.starts_with('/')
-                                    || authority_and_path.starts_with('?')
-                            }))
                 {
                     return Err(GeneratedInstanceError::InvalidPicture);
                 }

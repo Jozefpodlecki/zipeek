@@ -72,7 +72,7 @@ pub fn answer_tiles(props: &AnswerTilesProps) -> Html {
                         let on_add_space = Callback::from(move |_| {
                                             if let Some(next) = move_right { reorder_right.emit((next, index)); }
                                         });
-                        let minimal = props.presentation == WordBankPresentation::Compact;
+                        let minimal = props.disabled || props.presentation != WordBankPresentation::Guided;
                         let keyboard_selected = props.selected.clone();
                         let on_keyboard_reorder = Callback::from(move |event: KeyboardEvent| {
                             let target = match event.key().as_str() {

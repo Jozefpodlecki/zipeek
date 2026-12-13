@@ -965,6 +965,11 @@ async fn start_single_authored_exercise(
             .await?
             .click()
             .await?;
+        zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-transformation-pattern-search]").await?.is_empty());
+    }
+    continue_setup(driver).await?;
+    current(driver, "vocabulary").await?;
+    if exercise_id == "sentence-transformation" {
         let search = driver
             .query_single("[data-transformation-pattern-search]")
             .await?;
@@ -1011,8 +1016,6 @@ async fn start_single_authored_exercise(
             .await?;
         zipeek_e2e::e2e_ensure_eq!(badge.text().await?, "把 + O + V");
     }
-    continue_setup(driver).await?;
-    current(driver, "vocabulary").await?;
     continue_setup(driver).await?;
     current(driver, "summary").await?;
     driver

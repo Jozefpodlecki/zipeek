@@ -3,14 +3,16 @@ use crate::practice::recall_review::RecallReviewError;
 use crate::practice::session_store::PracticeSessionError;
 use crate::speech::SpeechError;
 use thiserror::Error;
-use zipeek_application::practice::SessionVocabularyError;
 use zipeek_application::practice::session::{SessionPreparationError, SessionStateError};
+use zipeek_application::practice::{MaterialValidationFailure, SessionVocabularyError};
 use zipeek_core::WordIdError;
 use zipeek_services::ServiceError;
 use zipeek_services::dictionary::DbError;
 
 #[derive(Debug, Error)]
 pub enum SessionLaunchError {
+    #[error(transparent)]
+    MaterialValidation(#[from] MaterialValidationFailure),
     #[error("Recognition policy unavailable: {0}")]
     RecognitionPolicy(String),
     #[error("Acquired vocabulary unavailable: {0}")]
@@ -77,9 +79,6 @@ impl From<SessionPreparationError> for SessionLaunchError {
                 "Choose local Matching or Multiple Choice for acquired vocabulary".into(),
             ),
             SessionPreparationError::SentenceMaterial(error) => Self::SentenceMaterial(error),
-            SessionPreparationError::InsufficientAcquiredVocabulary => {
-                Self::AcquiredVocabulary("Not enough words in the collection".into())
-            }
             SessionPreparationError::InvalidLength => Self::InvalidLength,
             SessionPreparationError::InvalidImageVocabulary => Self::InvalidImageVocabulary,
             SessionPreparationError::InvalidTransformation => Self::InvalidTransformation,

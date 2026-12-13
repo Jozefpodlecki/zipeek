@@ -1,10 +1,16 @@
 use crate::practice::components::descriptor::descriptor;
-use yew::prelude::*;
+use crate::practice::components::setup::material::MaterialPreview;
+use crate::word_sets::UserWordSet;
+use yew::{Callback, Html, MouseEvent, Properties, function_component, html};
 use yew_icons::{Icon, IconData};
+use zipeek_application::practice::{GrammarSelection, MaterialResolution};
 use zipeek_core::practice::{ExerciseVariant, QuizModality};
 use zipeek_exercises::local_quiz::SelectionCounts;
-use zipeek_exercises::material::SentenceSource;
-use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft, VocabularySource};
+use zipeek_exercises::material::{BuilderSentenceSource, MaterialPlan, SentenceSource};
+use zipeek_exercises::practice_draft::{
+    MatchingColumnOrder, PracticeDraft, VocabularyCollectionRef, VocabularyCombination,
+    VocabularySource,
+};
 use zipeek_ui::button::Button;
 
 use super::{exercise_label, format_label, vocabulary_label};
@@ -12,10 +18,12 @@ use super::{exercise_label, format_label, vocabulary_label};
 #[derive(Properties, Clone, PartialEq)]
 pub struct ReviewProps {
     pub draft: PracticeDraft,
+    pub resolution: Option<Result<MaterialResolution, String>>,
     pub variants: Vec<ExerciseVariant>,
     pub matching_pairs: u8,
     pub selection_counts: SelectionCounts,
     pub sentence_source_label: Option<String>,
+    pub personal_sets: Result<Vec<UserWordSet>, String>,
     pub on_edit_exercises: Callback<MouseEvent>,
 }
 
@@ -31,9 +39,18 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
     } else {
         props.draft.exercise_ids.iter().cloned().collect()
     };
+    let material = MaterialPlan::from_draft(&props.draft).ok();
+    let grammar_label = |selection: GrammarSelection| {
+        if selection.all() {
+            "All patterns".to_owned()
+        } else {
+            format!("{} selected patterns", selection.effective().count())
+        }
+    };
     html! {
         <div class="grid gap-3 md:grid-cols-2">
             <section class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4" data-practice-summary-configuration="">
+            <MaterialPreview resolution={props.resolution.clone()} />
                 <div class="mb-3 flex items-center gap-2">
                     <h3 class="flex items-center gap-2 font-semibold">
                         <Icon data={IconData::LUCIDE_LAYOUT_GRID} width="18px" height="18px" />
@@ -97,16 +114,28 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                 </h3>
                 if props.draft.accepts_saved_sentences() {
                     <p class="mt-2 text-sm font-medium text-ink" data-practice-summary-sentence-source="">
-                        {match &props.draft.sentence_source {
-                            SentenceSource::GeneratedFromVocabulary => "AI generated sentences".to_owned(),
+                        {match &props.draft.material.sentences {
+                            SentenceSource::GeneratedFromVocabulary => "AI-generated sentences from vocabulary".to_owned(),
                             SentenceSource::AllSaved => "All saved sentences".to_owned(),
+                            SentenceSource::PersonalSets(ids) => format!("{} selected Sentence Sets", ids.len()),
                             SentenceSource::PersonalSet(_) => props.sentence_source_label.clone().unwrap_or_else(|| "Unavailable Sentence Set".to_owned()),
                         }}
                     </p>
                 }
+                if props.draft.has_exercise("sentence-builder") {
+                    <p class="mt-2 text-sm font-medium text-ink" data-practice-summary-builder-source="">
+                        {match &props.draft.material.builder_sentences {
+                            BuilderSentenceSource::BuiltIn => "Sentence Builder: built-in sentences".to_owned(),
+                            BuilderSentenceSource::Saved(SentenceSource::AllSaved) => "Sentence Builder: all saved sentences".to_owned(),
+                            BuilderSentenceSource::Saved(SentenceSource::PersonalSet(_)) => "Sentence Builder: one Sentence Set".to_owned(),
+                            BuilderSentenceSource::Saved(SentenceSource::PersonalSets(ids)) => format!("Sentence Builder: {} selected Sentence Sets", ids.len()),
+                            BuilderSentenceSource::Saved(SentenceSource::GeneratedFromVocabulary) => "Sentence Builder: invalid material".to_owned(),
+                        }}
+                    </p>
+                }
                 if props.draft.requires_vocabulary() {
-                <p class="mt-2 text-sm font-medium text-ink">{vocabulary_label(&props.draft.vocabulary)}</p>
-                {match &props.draft.vocabulary {
+                <p class="mt-2 text-sm font-medium text-ink">{vocabulary_label(&props.draft.material.vocabulary)}</p>
+                {match &props.draft.material.vocabulary {
                     VocabularySource::Dictionary(filters) => html! {
                         <div class="mt-2 flex flex-wrap gap-1.5" aria-label="Vocabulary filters">
                             {for filters.categories.iter().map(|category| html! {
@@ -119,6 +148,22 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                             })}
                         </div>
                     },
+                    VocabularySource::Composed(material) => html! {
+                        <div class="mt-2 space-y-2 text-xs text-muted">
+                            if material.dictionary.is_some() && material.has_explicit_sources() { <p>{if material.combination == VocabularyCombination::Union { "Include all selected sources (OR)" } else { "Filter selected sources (AND)" }}</p> }
+                            if let Some(filters) = &material.dictionary {
+                                <div class="flex flex-wrap gap-1.5">
+                                    {for filters.hsk.iter().map(|band| html! { <span class="rounded-full border border-line px-2 py-1">{format!("HSK {} · {}", band.system, band.level)}</span> })}
+                                    {for filters.categories.iter().map(|category| html! { <span class="rounded-full border border-line px-2 py-1">{category.replace('_', " ")}</span> })}
+                                    {for filters.parts_of_speech.iter().map(|pos| html! { <span class="rounded-full border border-line px-2 py-1">{pos}</span> })}
+                                </div>
+                            }
+                            {for material.collections.iter().map(|reference| match reference {
+                                VocabularyCollectionRef::Personal(id) => html! { <span class="flex items-center gap-1.5" data-material-summary-collection={format!("personal:{id}")}><Icon data={IconData::LUCIDE_BOOKMARK} width="14px" />{props.personal_sets.as_ref().ok().and_then(|sets| sets.iter().find(|set| set.id.as_str() == id)).map(|set| set.name.as_str()).unwrap_or("Unavailable Word Set")}</span> },
+                                VocabularyCollectionRef::Acquired(id) => html! { <span class="flex items-center gap-1.5" data-material-summary-collection={format!("acquired:{id}")}><Icon data={IconData::LUCIDE_GRADUATION_CAP} width="14px" />{"Acquired collection"}</span> },
+                            })}
+                        </div>
+                    },
                     VocabularySource::AcquiredSet(id) => html! { <p class="mt-1 text-xs text-muted">{id.to_string()}</p> },
                     VocabularySource::RecallReview => html! {
                         <p class="mt-1 text-xs text-muted">{"Current vocabulary with unresolved recall mistakes. The pool is checked when the session starts."}</p>
@@ -128,11 +173,15 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                     },
                 }}
                 }
-                {(props.draft.has_exercise("fill-blank") || props.draft.has_exercise("audio-dictation") || props.draft.has_exercise("sentence-builder") || props.draft.has_exercise("spot-mistake")).then(|| html! {
-                    <p class="mt-2 text-xs text-muted" data-practice-authored-note="">
-                        {"Some selected exercises use authored examples rather than the vocabulary filters."}
-                    </p>
-                }).unwrap_or_default()}
+                if material.as_ref().is_some_and(MaterialPlan::requires_grammar) {
+                    <p class="mt-2 text-sm text-ink">{format!("Transformation grammar: {}", grammar_label(props.draft.material.transformation_grammar))}</p>
+                }
+                if material.as_ref().is_some_and(MaterialPlan::uses_narrative_grammar) {
+                    <p class="mt-2 text-sm text-ink">{format!("Narrative grammar: {}", grammar_label(props.draft.material.narrative_grammar))}</p>
+                }
+                if material.as_ref().is_some_and(MaterialPlan::has_authored_content) {
+                    <p class="mt-2 text-sm text-muted" data-practice-authored-note="">{"Built-in authored examples (no vocabulary filters or AI generation)."}</p>
+                }
             </section>
         </div>
     }

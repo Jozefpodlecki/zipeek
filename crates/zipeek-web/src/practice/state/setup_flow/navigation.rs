@@ -58,7 +58,7 @@ impl SetupNavigation {
             return false;
         }
         if self.step == PracticeStep::Exercises {
-            self.step = PracticeStep::Vocabulary;
+            self.step = PracticeStep::Material;
         } else if let Some(following) = self.step.next() {
             self.step = following;
         }

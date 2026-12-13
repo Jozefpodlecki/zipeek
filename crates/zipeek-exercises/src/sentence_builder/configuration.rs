@@ -7,6 +7,10 @@ pub struct SentenceBuilderOptions {
     pub retry_incorrect: bool,
     #[serde(default)]
     pub show_slots: bool,
+    #[serde(default)]
+    pub play_tile_audio: bool,
+    #[serde(default)]
+    pub play_sentence_audio: bool,
 }
 
 impl Default for SentenceBuilderOptions {
@@ -15,6 +19,8 @@ impl Default for SentenceBuilderOptions {
             automatic_check: false,
             retry_incorrect: true,
             show_slots: false,
+            play_tile_audio: false,
+            play_sentence_audio: false,
         }
     }
 }

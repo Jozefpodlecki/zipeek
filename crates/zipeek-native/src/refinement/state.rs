@@ -1,5 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
+use tracing::{error, info, warn};
 use zipeek_db::refinement::{WorkerEvent, WorkerPhase, WorkerStatus};
 
 pub fn now_ms() -> u64 {
@@ -45,6 +46,7 @@ impl Control {
         } else {
             WorkerPhase::Stopped
         };
+        self.status.execution_started_at_ms = None;
         self.status.target = None;
         self.status.headword = None;
         self.status.ended_at_ms = Some(now_ms());
@@ -66,6 +68,13 @@ impl Control {
             .is_some_and(|event| event.stage == stage && event.detail == detail)
         {
             return;
+        }
+        if stage == "failed" {
+            error!(stage, target_id = ?self.status.target, event = "refinement_worker_failed");
+        } else if matches!(stage, "retry_scheduled" | "index_unavailable" | "kaikki_unavailable" | "source_unavailable") {
+            warn!(stage, target_id = ?self.status.target, event = "refinement_stage");
+        } else if stage != "idle" {
+            info!(stage, target_id = ?self.status.target, event = "refinement_stage");
         }
         self.status.events.push(WorkerEvent {
             timestamp_ms: now_ms(),

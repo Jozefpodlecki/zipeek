@@ -1,4 +1,4 @@
-use zipeek_db::dictionary::MeaningSelection;
+use zipeek_db::dictionary::{MeaningSelection, VocabularyCount, VocabularyIdentity};
 
 use crate::dictionary::DbError;
 
@@ -9,6 +9,13 @@ use std::collections::BTreeSet;
 use zipeek_core::{Word, WordId};
 use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
 use zipeek_exercises::practice_draft::DictionaryFilters;
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+pub struct PracticeCategoryChoice {
+    pub slug: String,
+    pub label: String,
+    pub parent_label: Option<String>,
+}
 
 fn eligible_query(mut query: SelectQuery) -> SelectQuery {
     query.filter(SqlFragment::new(
@@ -57,6 +64,20 @@ impl PracticeRepository {
         }
         let mut query = ordered_query();
         query.filter(LexicalEntries::BROWSE_ID.in_values(ids.iter().map(|id| json!(id.as_i32()))));
+        self.eligible_words(query).await
+    }
+
+    pub async fn practice_eligible_words_in_filtered_set(
+        &self,
+        filters: &DictionaryFilters,
+        ids: &BTreeSet<WordId>,
+    ) -> Result<Vec<Word>, DbError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut query = filtered_query(filters)?;
+        query.filter(LexicalEntries::BROWSE_ID.in_values(ids.iter().map(|id| json!(id.as_i32()))));
+        query.order_by(LexicalEntries::BROWSE_ID.asc());
         self.eligible_words(query).await
     }
 
@@ -131,13 +152,52 @@ impl PracticeRepository {
         self.0.words(&statement.sql, statement.parameters).await
     }
 
+    pub async fn practice_matching_count(
+        &self,
+        filters: &DictionaryFilters,
+    ) -> Result<usize, DbError> {
+        let statement = LexicalEntries::matching_count(filtered_query(filters)?);
+        let rows: Vec<VocabularyCount> = self.0.query(&statement.sql, statement.parameters).await?;
+        match rows.as_slice() {
+            [row] => Ok(row.count),
+            _ => Err(DbError::Decode("Expected one vocabulary count".into())),
+        }
+    }
+
+    pub async fn practice_existing_words(
+        &self,
+        ids: &BTreeSet<WordId>,
+    ) -> Result<Vec<Word>, DbError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let statement = LexicalEntries::selected_words(ids);
+        self.0.words(&statement.sql, statement.parameters).await
+    }
+
+    pub async fn practice_matching_ids_in_filters(
+        &self,
+        filters: &DictionaryFilters,
+        ids: &BTreeSet<WordId>,
+    ) -> Result<BTreeSet<WordId>, DbError> {
+        if ids.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let statement = LexicalEntries::selected_identities(filtered_query(filters)?, ids);
+        let rows: Vec<VocabularyIdentity> =
+            self.0.query(&statement.sql, statement.parameters).await?;
+        rows.into_iter()
+            .map(|row| WordId::try_from(row.id).map_err(|error| DbError::Decode(error.to_string())))
+            .collect()
+    }
+
     pub async fn practice_filter_count(&self, filters: &DictionaryFilters) -> Result<u32, DbError> {
         #[derive(Deserialize)]
         struct CountRow {
             count: u32,
         }
-        let statement =
-            eligible_query(filtered_query(filters)?).select("CAST(count(*) AS UINTEGER) AS count");
+        let statement = eligible_query(filtered_query(filters)?)
+            .select("CAST(count(DISTINCT w.id) AS UINTEGER) AS count");
         let rows: Vec<CountRow> = self.0.query(&statement.sql, statement.parameters).await?;
         match rows.as_slice() {
             [row] => Ok(row.count),
@@ -147,40 +207,32 @@ impl PracticeRepository {
         }
     }
 
-    pub async fn practice_category_suggestions(
+    pub async fn practice_category_catalogue(
         &self,
-        prefix: &str,
-    ) -> Result<Vec<String>, DbError> {
-        let trimmed = prefix.trim();
-        if trimmed.chars().count() > 64 {
-            return Err(DbError::Decode(
-                "Category search is limited to 64 characters".to_owned(),
-            ));
-        }
-        #[derive(Deserialize)]
-        struct CategoryRow {
-            category_slug: String,
-        }
-        let rows: Vec<CategoryRow> = self
+    ) -> Result<Vec<PracticeCategoryChoice>, DbError> {
+        let rows: Vec<PracticeCategoryChoice> = self
             .0
             .query(
-                r#"SELECT DISTINCT
-    available.category_slug
-FROM (
-    SELECT a.ancestor_slug AS category_slug
-    FROM lexical_sense_categories AS sc
-    JOIN categories AS leaf ON leaf.id = sc.category_id
-    JOIN category_ancestry AS a ON a.descendant_slug = leaf.slug
-    JOIN categories AS c ON c.slug = a.ancestor_slug
-    WHERE c.status = 'active'
-) AS available
-WHERE starts_with(available.category_slug, lower(?))
-ORDER BY available.category_slug
-LIMIT 64"#,
-                vec![json!(trimmed)],
+                r#"SELECT c.slug, c.label, p.label AS parent_label
+FROM categories AS c
+LEFT JOIN categories AS p ON p.id = c.parent_id
+WHERE c.status = 'active' AND EXISTS (
+    SELECT 1 FROM category_ancestry AS a
+    JOIN categories AS leaf ON leaf.slug = a.descendant_slug
+    JOIN lexical_sense_categories AS sc ON sc.category_id = leaf.id
+    WHERE a.ancestor_slug = c.slug
+)
+ORDER BY coalesce(p.label, c.label), c.label, c.slug
+LIMIT 4097"#,
+                vec![],
             )
             .await?;
-        Ok(rows.into_iter().map(|row| row.category_slug).collect())
+        if rows.len() > 4096 {
+            return Err(DbError::Decode(
+                "Practice category catalogue exceeds its supported size".into(),
+            ));
+        }
+        Ok(rows)
     }
 }
 

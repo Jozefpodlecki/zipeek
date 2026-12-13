@@ -17,7 +17,7 @@ Source-level review of the production Practice catalog and debug simulator, not 
 | speaking | Local prompts and recording | Unscored practice; not AI pronunciation grading |
 | fill-blank | Authored questions | Local matching |
 | audio-dictation | Authored questions and pronunciation playback | Local matching |
-| sentence-builder | Authored questions | Local accepted tile orders |
+| sentence-builder | Authored questions or independently selected saved Sentence Sets | Local accepted text reconstruction with unique tile identities |
 | spot-mistake | Authored questions | Local detection and repair; catalog still declares PracticeOnly while host supports assessed outcomes |
 | sentence-transformation | AI-generated from sampled selected vocabulary, HSK metadata and grammar focus | Local matching against validated model-provided accepted answers |
 | sentence-translation | AI-generated bilingual sentences | AI translation evaluator |

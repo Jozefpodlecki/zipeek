@@ -1,15 +1,14 @@
-use yew::prelude::*;
-use zipeek_exercises::sentence_builder::{PROMPTS, validate};
-
-use zipeek_exercises::sentence_builder::SentenceBuilderOptions;
+use yew::{Callback, Html, Properties, function_component, html};
+use std::sync::Arc;
+use zipeek_exercises::sentence_builder::{BuilderChallenge, SentenceBuilderOptions};
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;
 
+mod audio;
 mod exercise;
 
 #[derive(Properties, PartialEq)]
 pub struct SentenceBuilderProps {
-    pub seed: u64,
-    pub prompt_index: usize,
+    pub challenge: Arc<BuilderChallenge>,
     pub options: SentenceBuilderOptions,
     pub on_completed: Callback<()>,
     #[prop_or_default]
@@ -18,22 +17,11 @@ pub struct SentenceBuilderProps {
 
 #[function_component(SentenceBuilder)]
 pub fn sentence_builder(props: &SentenceBuilderProps) -> Html {
-    let prompt = props
-        .prompt_index
-        .checked_rem(PROMPTS.len())
-        .and_then(|index| PROMPTS.get(index));
-    let Some(prompt) = prompt.filter(|prompt| validate(prompt)) else {
+    if props.challenge.validate().is_err() {
         return html! { <p role="alert">{"This sentence could not be loaded. Leave Practice and try again."}</p> };
-    };
-    let identity = format!(
-        "{}:{}:{}:{}",
-        props.seed,
-        props.prompt_index,
-        props.options.automatic_check,
-        props.options.retry_incorrect
-    );
+    }
     html! {
-        <exercise::SentenceBuilderExercise key={identity} seed={props.seed} prompt={prompt}
+        <exercise::SentenceBuilderExercise prompt={props.challenge.clone()}
             options={props.options} on_completed={props.on_completed.clone()} on_assessed={props.on_assessed.clone()} />
     }
 }

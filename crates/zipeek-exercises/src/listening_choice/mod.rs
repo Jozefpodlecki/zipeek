@@ -25,25 +25,7 @@ pub enum ListeningError {
 }
 
 pub fn prepare(words: &[ListeningWord], seed: u64) -> Result<ListeningQuestion, ListeningError> {
-    let mut eligible = words
-        .iter()
-        .filter(|word| {
-            word.id > 0
-                && !word.hanzi.trim().is_empty()
-                && word.hanzi.chars().count() <= 36
-                && !word.hanzi.chars().any(char::is_control)
-        })
-        .cloned()
-        .collect::<Vec<_>>();
-    for word in &mut eligible {
-        word.hanzi = word.hanzi.trim().to_owned();
-    }
-    eligible.sort_by_key(|word| word.id);
-    if eligible.windows(2).any(|pair| pair[0].id == pair[1].id) {
-        return Err(ListeningError::DuplicateIds);
-    }
-    let mut readings = BTreeSet::new();
-    eligible.retain(|word| readings.insert(word.hanzi.clone()));
+    let mut eligible = compatible_candidates(words)?;
     if eligible.len() < 3 {
         return Err(ListeningError::NotEnoughWords);
     }
@@ -65,6 +47,31 @@ pub fn prepare(words: &[ListeningWord], seed: u64) -> Result<ListeningQuestion, 
     })
 }
 
+pub fn compatible_candidates(
+    words: &[ListeningWord],
+) -> Result<Vec<ListeningWord>, ListeningError> {
+    let mut eligible = words
+        .iter()
+        .filter(|word| {
+            word.id > 0
+                && !word.hanzi.trim().is_empty()
+                && word.hanzi.chars().count() <= 36
+                && !word.hanzi.chars().any(char::is_control)
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    for word in &mut eligible {
+        word.hanzi = word.hanzi.trim().to_owned();
+    }
+    eligible.sort_by_key(|word| word.id);
+    if eligible.windows(2).any(|pair| pair[0].id == pair[1].id) {
+        return Err(ListeningError::DuplicateIds);
+    }
+    let mut readings = BTreeSet::new();
+    eligible.retain(|word| readings.insert(word.hanzi.clone()));
+    Ok(eligible)
+}
+
 impl ListeningQuestion {
     pub fn grade(&self, selected_id: i32) -> Result<bool, ListeningError> {
         if !self.choices.iter().any(|choice| choice.id == selected_id) {
@@ -76,7 +83,7 @@ impl ListeningQuestion {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{ListeningError, ListeningWord, prepare};
 
     fn words() -> Vec<ListeningWord> {
         (1..=6)

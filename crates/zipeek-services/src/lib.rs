@@ -11,6 +11,8 @@ use zipeek_db::wasm::DbError;
 
 pub mod ai;
 pub mod database;
+#[cfg(debug_assertions)]
+pub mod diagnostic_logs;
 pub mod file_export;
 pub mod image;
 pub mod lifecycle;

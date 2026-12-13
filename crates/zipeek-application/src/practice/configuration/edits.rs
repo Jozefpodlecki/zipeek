@@ -1,4 +1,4 @@
-use super::{GrammarSelection, PracticeExerciseOptions, StrokeAssistance, WritingGuidance};
+use super::{PracticeExerciseOptions, StrokeAssistance, WritingGuidance};
 use zipeek_core::practice::QuizModality;
 use zipeek_exercises::ai_narrative::StoryPinyinVisibility;
 use zipeek_exercises::answer_policy::AnswerPolicy;
@@ -25,7 +25,6 @@ pub enum ExerciseOptionEdit {
     SetConversationPinyin(bool),
     SetDialogueTurns(u8),
     SetChatChoices(u8),
-    SetNarrativeGrammar(GrammarSelection),
     SetBuildHanzi(BuildHanziEdit),
     SetMosaic(MosaicEdit),
     SetAuthored(AuthoredEdit),
@@ -43,12 +42,13 @@ pub enum ExerciseOptionEdit {
     SetListeningPinyin(ListeningHintVisibility),
     SetListeningMeaning(ListeningHintVisibility),
     SetListeningAutoplay(bool),
-    SetTransformationPatterns(GrammarSelection),
     SetTransformationAnswerMode(AnswerMode),
     SetTransformationShowPinyin(bool),
     SetTranslationShowPinyin(bool),
     SetTranslationShowSlots(bool),
     SetSentenceBuilderShowSlots(bool),
+    SetSentenceBuilderTileAudio(bool),
+    SetSentenceBuilderSentenceAudio(bool),
     SetPhraseOptions(PhraseEdit),
     SetTranslationHighlightBoundaryWords(bool),
     SetTranslationPlaySourceAudio(bool),
@@ -189,11 +189,6 @@ impl PracticeExerciseOptions {
             ExerciseOptionEdit::SetConversationPinyin(enabled) => {
                 self.narrative.conversation_pinyin = enabled;
             }
-            ExerciseOptionEdit::SetNarrativeGrammar(patterns) => {
-                if patterns.valid() {
-                    self.narrative_patterns = patterns;
-                }
-            }
             ExerciseOptionEdit::SetBuildHanzi(edit) => edit.apply(&mut self.build_hanzi),
             ExerciseOptionEdit::SetMosaic(edit) => edit.apply(&mut self.mosaic),
             ExerciseOptionEdit::SetAuthored(edit) => edit.apply(&mut self.authored),
@@ -268,11 +263,6 @@ impl PracticeExerciseOptions {
             ExerciseOptionEdit::SetListeningAutoplay(enabled) => {
                 self.listening_choice.autoplay = enabled;
             }
-            ExerciseOptionEdit::SetTransformationPatterns(patterns) => {
-                if patterns.valid() {
-                    self.sentence_transformation.patterns = patterns;
-                }
-            }
             ExerciseOptionEdit::SetTransformationAnswerMode(mode) => {
                 self.sentence_transformation.answer_mode = mode;
             }
@@ -285,6 +275,12 @@ impl PracticeExerciseOptions {
             }
             ExerciseOptionEdit::SetSentenceBuilderShowSlots(enabled) => {
                 self.sentence_builder.show_slots = enabled;
+            }
+            ExerciseOptionEdit::SetSentenceBuilderTileAudio(enabled) => {
+                self.sentence_builder.play_tile_audio = enabled;
+            }
+            ExerciseOptionEdit::SetSentenceBuilderSentenceAudio(enabled) => {
+                self.sentence_builder.play_sentence_audio = enabled;
             }
             ExerciseOptionEdit::SetTranslationShowPinyin(enabled) => {
                 self.translation_show_pinyin = enabled;

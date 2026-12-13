@@ -86,8 +86,10 @@ impl PracticeSession {
             id,
             revision: 0,
             current: 0,
+            material: vocabulary.material(),
             vocabulary,
             sentences: None,
+            builder_sentences: None,
             exercise_configurations: exercises
                 .iter()
                 .map(|id| (id.clone(), ExerciseConfiguration::for_exercise(id)))
@@ -196,6 +198,8 @@ impl PracticeSession {
         let mut session = Self::new(id, &exercises, count, seed, self.vocabulary.clone())?;
         session.exercise_configurations = self.exercise_configurations.clone();
         session.sentences = self.sentences.clone();
+        session.builder_sentences = self.builder_sentences.clone();
+        session.material = self.material.clone();
         session.session_mode = self.session_mode;
         session.matching_mistake_tolerance = self.matching_mistake_tolerance;
         session.initialize_schedule()?;
@@ -271,4 +275,4 @@ pub use replay::SessionReplayRequest;
 pub use requirements::SessionRequirements;
 
 mod launch_material;
-pub use launch_material::{prepare_acquired_vocabulary, prepare_launch_sentences};
+pub use launch_material::prepare_launch_sentences;

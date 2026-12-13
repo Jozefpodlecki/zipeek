@@ -1,8 +1,8 @@
-use crate::practice::GeneratedInstance;
-use crate::practice::GenerationFailure;
+use serde_json::to_string;
+
+use crate::practice::{ExerciseConfiguration, GeneratedInstance, GenerationFailure, ImageSource};
 
 use super::{ExerciseReadiness, PracticeSession, PracticeStep, SessionStateError};
-use crate::practice::ExerciseConfiguration;
 
 impl PracticeSession {
     pub fn recover_interrupted_generation(&mut self) -> bool {
@@ -88,6 +88,14 @@ impl PracticeSession {
         }
         let generated = GeneratedInstance::decode(&instance, &step.exercise_id)
             .map_err(|_| SessionStateError::InvalidResult)?;
+        let instance = if let GeneratedInstance::ImageVocabulary { image, .. } = &generated {
+            if matches!(image, ImageSource::ExpiredPreview) {
+                return Err(SessionStateError::InvalidResult);
+            }
+            to_string(&generated).map_err(|_| SessionStateError::InvalidResult)?
+        } else {
+            instance
+        };
         if let GeneratedInstance::PhraseBuilder { content } = &generated {
             match self.exercise_configurations.get(&step.configuration_id) {
                 Some(ExerciseConfiguration::PhraseBuilder(options))
@@ -97,8 +105,9 @@ impl PracticeSession {
         }
         if let GeneratedInstance::SentenceTransformation { content } = generated {
             match self.exercise_configurations.get(&step.configuration_id) {
-                Some(ExerciseConfiguration::SentenceTransformation(options)) => options
-                    .patterns
+                Some(ExerciseConfiguration::SentenceTransformation(_options)) => self
+                    .material
+                    .transformation_for(&step.configuration_id)
                     .pick(step.instance_seed)
                     .ok_or_else(|| "Invalid grammar selection".to_owned())
                     .and_then(|entry| content.validate_target(entry.label))

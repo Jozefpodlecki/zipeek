@@ -54,15 +54,7 @@ impl QuizRequest {
         &self,
         repository: &PracticeRepository,
     ) -> Result<QuizRound, PreparationError> {
-        let words = self.source.load_for_quiz(repository).await?;
-        let candidates = repository
-            .quiz_vocabulary(
-                &words,
-                self.source.filters(),
-                self.seed,
-                self.format.needs_image(),
-            )
-            .await?;
+        let candidates = self.source.quiz_candidates(repository, self.seed, self.format.needs_image()).await?;
         prepare_for_format_with_count(&candidates, self.seed, self.format, self.pair_count)
             .map_err(PreparationError::Quiz)
     }

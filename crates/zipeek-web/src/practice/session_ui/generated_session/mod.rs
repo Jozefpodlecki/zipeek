@@ -10,7 +10,7 @@ mod phrase;
 mod translation;
 
 use crate::practice::generated::GeneratedInstance;
-use yew::prelude::*;
+use yew::prelude::{Callback, Html, MouseEvent, Properties, function_component, html, use_state};
 
 #[derive(Properties, PartialEq)]
 pub struct GeneratedPracticeProps {
@@ -101,7 +101,7 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
             choices,
             correct_ids,
             grid_size,
-            image_url,
+            image,
             scene,
         }) => html! {
             <image::ImagePractice
@@ -110,7 +110,7 @@ pub fn generated_practice(props: &GeneratedPracticeProps) -> Html {
                 correct_ids={correct_ids}
                 grid_size={grid_size}
                 seed={props.seed}
-                image_url={image_url}
+                image={image}
                 scene={scene}
                 on_scored={props.on_scored.clone()}
                 on_regenerate={props.on_regenerate.clone()}

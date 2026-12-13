@@ -30,6 +30,7 @@ pub struct CacheKey {
     backend_label: &'static str,
     contract: &'static str,
     asset_identity: Option<String>,
+    identity_issue: Option<String>,
 }
 
 impl CacheKey {
@@ -55,6 +56,18 @@ impl CacheKey {
         ]
     }
 
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    pub fn backend_label(&self) -> &'static str {
+        self.backend_label
+    }
+
+    pub fn identity_issue(&self) -> Option<&str> {
+        self.identity_issue.as_deref()
+    }
+
     pub fn persistent(&self) -> bool {
         self.persistent
     }
@@ -64,6 +77,8 @@ impl CacheKey {
 pub struct BackendIdentities {
     qwen: Option<String>,
     espeak: Option<String>,
+    qwen_issue: Option<String>,
+    espeak_issue: Option<String>,
 }
 
 impl BackendIdentities {
@@ -73,22 +88,24 @@ impl BackendIdentities {
         espeak: &Path,
         espeak_data: &Path,
     ) -> Self {
-        let qwen = qwen_checkpoint
-            .parent()
-            .filter(|root| root.join("model.safetensors").is_file())
-            .and_then(|root| fingerprint(Backend::Qwen, || qwen_fingerprint(root, device)));
-        let espeak = if espeak.is_file() && espeak_data.join("espeak-ng-data").is_dir() {
-            fingerprint(Backend::Espeak, || espeak_fingerprint(espeak, espeak_data))
-        } else {
-            None
+        let qwen = match qwen_checkpoint.parent() {
+            Some(root) => fingerprint(Backend::Qwen, || qwen_fingerprint(root, device)),
+            None => Err("Qwen checkpoint directory unavailable".into()),
         };
-        Self { qwen, espeak }
+        let espeak_identity = fingerprint(Backend::Espeak, || espeak_fingerprint(espeak, espeak_data));
+        let (qwen, qwen_issue) = identity_parts(qwen);
+        let (espeak, espeak_issue) = identity_parts(espeak_identity);
+        Self { qwen, espeak, qwen_issue, espeak_issue }
     }
 
     pub fn key(&self, backend: Backend, text: &str) -> CacheKey {
         let identity = match backend {
             Backend::Qwen => self.qwen.as_deref(),
             Backend::Espeak => self.espeak.as_deref(),
+        };
+        let identity_issue = match backend {
+            Backend::Qwen => self.qwen_issue.clone(),
+            Backend::Espeak => self.espeak_issue.clone(),
         };
         let mut hash = Sha256::new();
         field(&mut hash, CACHE_VERSION.as_bytes());
@@ -109,6 +126,7 @@ impl BackendIdentities {
             backend_label,
             contract: backend.contract(),
             asset_identity: identity.map(str::to_owned),
+            identity_issue,
             persistent: identity.is_some(),
         }
     }
@@ -131,7 +149,14 @@ fn readable_prefix(text: &str) -> String {
     }
 }
 
-fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> Option<String> {
+fn identity_parts(result: Result<String, String>) -> (Option<String>, Option<String>) {
+    match result {
+        Ok(identity) => (Some(identity), None),
+        Err(error) => (None, Some(error)),
+    }
+}
+
+fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> Result<String, String> {
     let started = Instant::now();
     tracing::info!(
         backend = backend.contract(),
@@ -144,11 +169,11 @@ fn fingerprint(backend: Backend, read: impl FnOnce() -> io::Result<String>) -> O
                 elapsed_ms = started.elapsed().as_millis() as u64,
                 "TTS cache assets fingerprinted"
             );
-            Some(identity)
+            Ok(identity)
         }
         Err(error) => {
             tracing::warn!(backend = backend.contract(), %error, "TTS backend disk cache disabled");
-            None
+            Err(error.to_string().chars().take(200).collect())
         }
     }
 }
@@ -206,7 +231,7 @@ fn tree(hash: &mut Sha256, root: &Path, directory: &Path) -> io::Result<()> {
 }
 
 fn file(hash: &mut Sha256, name: &[u8], path: &Path) -> io::Result<()> {
-    let mut file = fs::File::open(path)?;
+    let mut file = fs::File::open(path).map_err(|error| io::Error::new(error.kind(), format!("{}: {error}", path.display())))?;
     let mut content = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];
     loop {
@@ -235,7 +260,7 @@ fn hex(hash: Sha256) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{Backend, BackendIdentities};
 
     #[test]
     fn readable_filenames_preserve_identity_and_are_path_safe() {
@@ -265,6 +290,7 @@ mod tests {
         let identities = BackendIdentities {
             qwen: Some("first-model".into()),
             espeak: Some("espeak-data".into()),
+            ..BackendIdentities::default()
         };
         let first = identities.key(Backend::Qwen, "你好");
         assert_eq!(
@@ -282,6 +308,7 @@ mod tests {
         let revised = BackendIdentities {
             qwen: Some("second-model".into()),
             espeak: None,
+            ..BackendIdentities::default()
         };
         assert_ne!(first.digest(), revised.key(Backend::Qwen, "你好").digest());
         assert_ne!(

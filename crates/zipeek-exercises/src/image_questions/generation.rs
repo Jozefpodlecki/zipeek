@@ -8,44 +8,25 @@ pub fn prepare(
     mode: ImageQuestionMode,
     seed: u64,
 ) -> Result<ImageQuestion, ImageQuestionError> {
-    let mut eligible = eligible_words(words)?;
     let required = match mode {
         ImageQuestionMode::OneOfThree => 3,
         ImageQuestionMode::SelectAll => 4,
         ImageQuestionMode::Grid(options) if options.valid() => options.choice_count(),
         ImageQuestionMode::Grid(_) => return Err(ImageQuestionError::InvalidQuestion),
     };
-    if eligible.len() < required {
+    let mut options = compatible_candidates(words, seed)?;
+    if options.len() < required {
         return Err(ImageQuestionError::NotEnoughVisualWords);
-    }
-
-    let mut rng = seed;
-    for index in (1..eligible.len()).rev() {
-        rng ^= rng << 13;
-        rng ^= rng >> 7;
-        rng ^= rng << 17;
-        eligible.swap(index, (rng as usize) % (index + 1));
     }
     let count = match mode {
         ImageQuestionMode::OneOfThree => 3,
-        ImageQuestionMode::SelectAll => eligible.len().min(6),
+        ImageQuestionMode::SelectAll => eligible_words(words)?.len().min(6),
         ImageQuestionMode::Grid(options) => options.choice_count(),
     };
-    let mut options: Vec<VisualWord> = Vec::with_capacity(count);
-    for candidate in eligible {
-        if !options
-            .iter()
-            .any(|existing| confusable(&existing.english, &candidate.english))
-        {
-            options.push(candidate);
-            if options.len() == count {
-                break;
-            }
-        }
-    }
-    if options.len() != count {
+    if options.len() < count {
         return Err(ImageQuestionError::NotEnoughVisualWords);
     }
+    options.truncate(count);
     let target_count = mode.required_count();
     let correct_ids = options[..target_count]
         .iter()
@@ -67,4 +48,28 @@ pub fn prepare(
     };
     question.validate()?;
     Ok(question)
+}
+
+pub fn compatible_candidates(
+    words: &[VisualWord],
+    seed: u64,
+) -> Result<Vec<VisualWord>, ImageQuestionError> {
+    let mut eligible = eligible_words(words)?;
+    let mut rng = seed;
+    for index in (1..eligible.len()).rev() {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        eligible.swap(index, (rng as usize) % (index + 1));
+    }
+    let mut options: Vec<VisualWord> = Vec::new();
+    for candidate in eligible {
+        if !options
+            .iter()
+            .any(|existing| confusable(&existing.english, &candidate.english))
+        {
+            options.push(candidate);
+        }
+    }
+    Ok(options)
 }

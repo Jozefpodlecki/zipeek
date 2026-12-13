@@ -125,7 +125,9 @@ impl PracticeSession {
             revision,
             current,
             vocabulary,
+            material,
             sentences,
+            builder_sentences,
             exercise_configurations,
             created_at,
             started_at,
@@ -141,8 +143,10 @@ impl PracticeSession {
         id == &other.id
             && revision == &other.revision
             && current == &other.current
+            && material == &other.material
             && vocabulary == &other.vocabulary
             && sentences == &other.sentences
+            && builder_sentences == &other.builder_sentences
             && exercise_configurations == &other.exercise_configurations
             && created_at == &other.created_at
             && started_at == &other.started_at

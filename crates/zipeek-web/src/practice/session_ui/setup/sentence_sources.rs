@@ -1,9 +1,8 @@
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
-use yew::prelude::*;
+use yew::{UseStateHandle, hook, use_effect_with, use_state};
 use zipeek_db::sentence_bank::{SentenceBankQuery, SentenceBankResponse, SentenceSetRecord};
-use zipeek_exercises::material::SentenceSource;
 use zipeek_services::database::DatabaseService;
 
 use crate::platform::service_hooks::use_database_service;
@@ -12,19 +11,6 @@ use crate::platform::service_hooks::use_database_service;
 pub struct SentenceSources {
     pub sets: Vec<SentenceSetRecord>,
     pub has_saved: bool,
-}
-
-impl SentenceSources {
-    pub fn available(&self, source: &SentenceSource) -> bool {
-        match source {
-            SentenceSource::GeneratedFromVocabulary => true,
-            SentenceSource::AllSaved => self.has_saved,
-            SentenceSource::PersonalSet(id) => self
-                .sets
-                .iter()
-                .any(|set| set.id == id.as_str() && !set.members.is_empty()),
-        }
-    }
 }
 
 async fn load(database: DatabaseService) -> Result<SentenceSources, String> {

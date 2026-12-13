@@ -1,6 +1,6 @@
 use super::{Connection, DatabaseSession, Parameters, QueryParameter, TransactionFailure};
 use crate::refinement::QueueStatus;
-use crate::refinement::{Claim, RefinementError, RefinementHistory, RefinementRequest};
+use crate::refinement::{Claim, JobOutcome, RefinementError, RefinementHistory, RefinementRequest, SOURCE_MUTATION_BLOCKED_REASON};
 use serde_json::{Value, json};
 
 mod mutation;
@@ -116,8 +116,8 @@ fn prepare(connection: &Connection) -> Result<(), RefinementError> {
         )?;
         execute(
             connection,
-            "INSERT INTO lexical_refinement_jobs (target,snapshot_id,record_id,state,priority) SELECT 'source:' || snapshot_id::VARCHAR || ':' || record_id::VARCHAR, snapshot_id, record_id, 'pending', 20 FROM lexical_source_resolutions WHERE entry_id IS NULL AND status <> 'invalid' ON CONFLICT DO NOTHING",
-            &[],
+            "INSERT INTO lexical_refinement_jobs (target,snapshot_id,record_id,state,priority,error) SELECT 'source:' || snapshot_id::VARCHAR || ':' || record_id::VARCHAR, snapshot_id, record_id, 'blocked', 0, $1 FROM lexical_source_resolutions WHERE entry_id IS NULL AND status <> 'invalid' ON CONFLICT DO NOTHING",
+            &[&SOURCE_MUTATION_BLOCKED_REASON],
         )
     })
 }
@@ -134,7 +134,12 @@ pub fn initialize(connection: &Connection) -> Result<(), RefinementError> {
         )?;
         execute(
             connection,
-            "UPDATE lexical_refinement_jobs SET state = 'retry_scheduled', retry_limit = greatest(retry_limit + 1, attempts + 1), retry_at = current_timestamp, error = 'Interrupted application session', updated_at = current_timestamp WHERE state = 'running'",
+            "UPDATE lexical_refinement_jobs SET state = 'blocked', error = $1, retry_at = NULL, updated_at = current_timestamp WHERE entry_id IS NULL AND state IN ('pending','running','retry_scheduled','deferred')",
+            &[&SOURCE_MUTATION_BLOCKED_REASON],
+        )?;
+        execute(
+            connection,
+            "UPDATE lexical_refinement_jobs SET state = 'retry_scheduled', retry_limit = greatest(retry_limit + 1, attempts + 1), retry_at = current_timestamp, error = 'Interrupted application session', updated_at = current_timestamp WHERE entry_id IS NOT NULL AND state = 'running'",
             &[],
         )?;
         Ok(())
@@ -210,7 +215,7 @@ pub fn handle(
             latency_ms,
         } => transaction(connection, || {
             claim_matches(connection, &claim)?;
-            let interrupted = matches!(state, crate::refinement::JobOutcome::Interrupted);
+            let interrupted = matches!(state, JobOutcome::Interrupted);
             let attempt_state = state.code();
             let state = if interrupted {
                 "pending"
@@ -274,7 +279,7 @@ pub fn handle(
         RefinementRequest::Retry { target } => {
             execute(
                 connection,
-                "UPDATE lexical_refinement_jobs SET state = 'pending', retry_limit = attempts + 3, retry_at = NULL, error = NULL, updated_at = current_timestamp WHERE ($1 IS NULL OR target = $1) AND state IN ('failed','deferred','cancelled','stale')",
+                "UPDATE lexical_refinement_jobs SET state = 'pending', retry_limit = attempts + 3, retry_at = NULL, error = NULL, updated_at = current_timestamp WHERE entry_id IS NOT NULL AND ($1 IS NULL OR target = $1) AND state IN ('failed','deferred','cancelled','stale')",
                 &[&target],
             )?;
             Ok(json!({"retry_requested":true}))
@@ -322,12 +327,12 @@ fn claim(connection: &Connection, max_attempts: u32) -> Result<Value, Refinement
     transaction(connection, || {
         execute(
             connection,
-            "UPDATE lexical_refinement_jobs SET state = 'failed', error = 'Attempt budget exhausted' WHERE state IN ('pending','retry_scheduled') AND attempts >= greatest(retry_limit,$1)",
+            "UPDATE lexical_refinement_jobs SET state = 'failed', error = 'Attempt budget exhausted' WHERE entry_id IS NOT NULL AND state IN ('pending','retry_scheduled') AND attempts >= greatest(retry_limit,$1)",
             &[&max_attempts],
         )?;
         let candidates = rows(
             connection,
-            "SELECT target,entry_id,snapshot_id,record_id,attempts FROM lexical_refinement_jobs WHERE state IN ('pending','retry_scheduled') AND attempts < greatest(retry_limit,$1) AND (retry_at IS NULL OR retry_at <= current_timestamp) ORDER BY priority DESC, target LIMIT 1",
+            "SELECT target,entry_id,snapshot_id,record_id,attempts FROM lexical_refinement_jobs WHERE entry_id IS NOT NULL AND state IN ('pending','retry_scheduled') AND attempts < greatest(retry_limit,$1) AND (retry_at IS NULL OR retry_at <= current_timestamp) ORDER BY priority DESC, target LIMIT 1",
             &[&max_attempts],
         )?;
         let Some(row) = candidates.first() else {

@@ -6,18 +6,29 @@ use std::collections::{BTreeSet, HashMap};
 use zipeek_core::{Word, WordId};
 
 use crate::dictionary::WordQueryService;
-use zipeek_application::practice::decode_vocabulary_filter;
+use zipeek_application::practice::{SessionVocabulary, decode_vocabulary_filter};
+use crate::practice::session_ui::vocabulary_exercises::VocabularySelection;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageSource {
     Hsk { standard: u8, level: u8 },
     Filters(String),
     WordSet(Vec<i32>),
+    Composed(VocabularySelection),
     Invalid(String),
 }
 
 impl ImageSource {
     pub fn from_query(query: &HashMap<String, String>) -> Self {
+        if query.contains_key("combination") {
+            return match SessionVocabulary::from_query(query) {
+                Ok(vocabulary) if vocabulary.composition().is_some() => match VocabularySelection::from_vocabulary(&vocabulary) {
+                    Ok(selection) => Self::Composed(selection),
+                    Err(error) => Self::Invalid(error.to_string()),
+                },
+                _ => Self::Invalid("Invalid composed vocabulary".into()),
+            };
+        }
         if query.contains_key("set_ids") && query.contains_key("source") {
             return Self::Invalid("Select one vocabulary source".to_owned());
         }
@@ -71,6 +82,7 @@ impl ImageSource {
         }
         match self {
             Self::Invalid(message) => Err(message.clone()),
+            Self::Composed(selection) => selection.load(practice, false).await.map_err(|error| error.to_string()),
             Self::Hsk { standard, level } => words
                 .game_words_for_hsk(*standard, *level)
                 .await

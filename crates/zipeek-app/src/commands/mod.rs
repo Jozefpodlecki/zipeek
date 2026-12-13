@@ -4,6 +4,8 @@ use tauri::ipc::Invoke;
 
 mod ai;
 mod database;
+#[cfg(debug_assertions)]
+mod diagnostic_logs;
 mod error;
 pub mod file_export;
 mod image;
@@ -76,6 +78,7 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
     #[cfg(debug_assertions)]
     {
         handlers![
+            diagnostic_logs::diagnostic_logs,
             lexical_sources::lexical_sources_status,
             lexical_sources::lexical_sources_prepare_kaikki,
             lexical_sources::lexical_sources_lookup,

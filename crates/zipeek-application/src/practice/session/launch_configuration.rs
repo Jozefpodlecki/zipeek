@@ -26,7 +26,7 @@ impl PracticeExerciseOptions {
         if has("image-vocabulary") && !self.image_vocabulary.valid() {
             return Err(SessionPreparationError::InvalidImageVocabulary);
         }
-        if has("sentence-transformation") && !self.sentence_transformation.valid() {
+        if !draft.material.valid_grammar() {
             return Err(SessionPreparationError::InvalidTransformation);
         }
         if [
@@ -38,9 +38,6 @@ impl PracticeExerciseOptions {
         .into_iter()
         .any(has)
         {
-            if !self.narrative_patterns.valid() {
-                return Err(SessionPreparationError::InvalidExerciseSettings);
-            }
             self.narrative
                 .validate()
                 .map_err(|error| SessionPreparationError::InvalidNarrative(error.to_owned()))?;
@@ -70,15 +67,12 @@ impl ExerciseConfiguration {
             Self::SentenceTransformation(value) => *value = options.sentence_transformation,
             Self::StoryBuilder(value) => {
                 value.0 = options.narrative;
-                value.1 = options.narrative_patterns;
             }
             Self::ReadingComprehension(value) => {
                 value.0 = options.narrative;
-                value.1 = options.narrative_patterns;
             }
             Self::ConversationPractice(value) | Self::DialogueResponse(value) => {
                 value.0 = options.narrative;
-                value.1 = options.narrative_patterns;
             }
             Self::SentenceTranslation(value) => {
                 value.direction = match draft.translation.direction {
@@ -111,6 +105,7 @@ impl PracticeSession {
         spec: &SessionLaunchRequest,
     ) -> Result<(), SessionPreparationError> {
         let draft = spec.draft();
+        self.material = draft.material.clone();
         for configuration in self.exercise_configurations.values_mut() {
             configuration.apply_launch_options(spec);
         }

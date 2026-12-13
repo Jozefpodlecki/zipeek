@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use zipeek_exercises::character_hunt::Difficulty;
+use zipeek_application::practice::SessionVocabulary;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HuntConfig {
@@ -14,6 +15,8 @@ pub enum VocabularySource {
     WordSet(Vec<i32>),
     Hsk { standard: u8, level: u8 },
     Filters(String),
+    Composed(SessionVocabulary),
+    Invalid(String),
 }
 
 impl HuntConfig {
@@ -26,7 +29,12 @@ impl HuntConfig {
             .get("rounds")
             .and_then(|value| value.parse::<u16>().ok())
             .filter(|count| *count > 0);
-        let vocabulary = if let Some(ids) = params.get("set_ids") {
+        let vocabulary = if params.contains_key("combination") {
+            match SessionVocabulary::from_query(params) {
+                Ok(source) if source.composition().is_some() => VocabularySource::Composed(source),
+                _ => VocabularySource::Invalid("Invalid composed vocabulary".into()),
+            }
+        } else if let Some(ids) = params.get("set_ids") {
             VocabularySource::WordSet(
                 ids.split(',')
                     .map(str::trim)

@@ -1,13 +1,20 @@
 use serde::{Deserialize, Serialize};
 
 pub const CACHE_PATH: &str = "/v1/tts-cache";
+pub const CACHE_AUDIO_PATH: &str = "/v1/tts-cache/audio";
+pub const MAX_CACHE_AUDIO_BYTES: usize = 8 * 1024 * 1024;
 pub const CACHE_CONTENT_TYPE: &str = "application/octet-stream";
 pub const MAX_CACHE_REQUEST_BYTES: usize = 32;
-pub const MAX_CACHE_STATUS_BYTES: usize = 16_384;
+pub const MAX_CACHE_STATUS_BYTES: usize = 65_536;
+
+pub fn valid_cache_digest(bytes: &[u8]) -> bool {
+    bytes.len() == 64 && bytes.iter().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(byte))
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CacheAction {
     Status,
+    RetryPersistence,
     ClearMemory,
     ClearAll,
 }
@@ -16,6 +23,7 @@ impl CacheAction {
     pub fn bytes(self) -> &'static [u8] {
         match self {
             Self::Status => b"status",
+            Self::RetryPersistence => b"retry-persistence",
             Self::ClearMemory => b"clear-memory",
             Self::ClearAll => b"clear-all",
         }
@@ -23,6 +31,7 @@ impl CacheAction {
     pub fn parse(bytes: &[u8]) -> Option<Self> {
         match bytes {
             b"status" => Some(Self::Status),
+            b"retry-persistence" => Some(Self::RetryPersistence),
             b"clear-memory" => Some(Self::ClearMemory),
             b"clear-all" => Some(Self::ClearAll),
             _ => None,
@@ -59,10 +68,33 @@ pub struct DiskCacheStatus {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PersistenceState {
+    Pending,
+    Persisted,
+    Failed(String),
+    Disabled(String),
+    Missing,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MemoryCacheEntry {
+    pub key: String,
+    pub text: String,
+    pub backend: String,
+    pub duration_ms: Option<u64>,
+    pub duration_outlier: bool,
+    pub bytes: u64,
+    pub persistence: PersistenceState,
+    pub filename: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CacheStatus {
     pub memory_entries: u32,
     pub memory_bytes: u64,
     pub disk: Option<DiskCacheStatus>,
+    pub disk_issue: Option<String>,
+    pub recent: Vec<MemoryCacheEntry>,
 }
 
 impl CacheStatus {
@@ -73,6 +105,7 @@ impl CacheStatus {
         let (status, rest) = postcard::take_from_bytes::<Self>(bytes).ok()?;
         (rest.is_empty()
             && status.memory_entries <= 20
+            && status.recent.len() == status.memory_entries as usize
             && status.memory_bytes <= 32 * 1024 * 1024
             && status.disk.as_ref().is_none_or(|disk| {
                 !disk.directory.is_empty()
@@ -86,7 +119,7 @@ impl CacheStatus {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{CacheAction, CacheFailure, CacheStatus, valid_cache_digest};
     #[test]
     fn cache_http_failures_are_distinct() {
         assert_eq!(CacheFailure::from_http(200), None);
@@ -104,10 +137,15 @@ mod tests {
             Some(CacheAction::ClearAll)
         );
         assert!(CacheAction::parse(b"../../audio").is_none());
+        assert_eq!(CacheAction::parse(b"retry-persistence"), Some(CacheAction::RetryPersistence));
+        assert!(valid_cache_digest(&[b'a'; 64]));
+        assert!(!valid_cache_digest(&[b'/'; 64]));
         let status = CacheStatus {
-            memory_entries: 1,
-            memory_bytes: 42,
+            memory_entries: 0,
+            memory_bytes: 0,
             disk: None,
+            disk_issue: None,
+            recent: Vec::new(),
         };
         let mut bytes = postcard::to_allocvec(&status).unwrap();
         assert_eq!(CacheStatus::decode(&bytes), Some(status));

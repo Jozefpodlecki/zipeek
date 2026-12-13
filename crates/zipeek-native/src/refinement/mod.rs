@@ -14,7 +14,7 @@ use std::{
 use tokio::{runtime::Handle, sync::watch};
 use zipeek_db::refinement::{
     EnqueueResult, HistoryRequest, RefinementError, RefinementHistory, RefinementStatus,
-    WorkerConfig, WorkerPhase, WorkerStatus,
+    WorkerConfig, WorkerPhase, WorkerStatus, MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS,
 };
 
 use crate::services::ai::{InferenceGate, NativeAi};
@@ -75,11 +75,15 @@ impl NativeRefinement {
                 "Configure an AI model and a context window between 4096 and 131072 tokens".into(),
             ));
         }
+        if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&config.deadline_seconds) {
+            return Err(RefinementError::Invalid("AI execution deadline must be between 60 and 1800 seconds".into()));
+        }
         let (cancel, receiver) = watch::channel(false);
         control.status = WorkerStatus {
             phase: WorkerPhase::Starting,
             model: Some(config.model.clone()),
             context_tokens: Some(config.context_tokens),
+            deadline_seconds: Some(config.deadline_seconds),
             started_at_ms: Some(state::now_ms()),
             ..Default::default()
         };

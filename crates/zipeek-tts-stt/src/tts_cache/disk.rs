@@ -22,6 +22,10 @@ pub struct DiskCache {
     max_bytes: u64,
 }
 
+fn stage_error(stage: &str, error: io::Error) -> io::Error {
+    io::Error::new(error.kind(), format!("{stage}: {error}"))
+}
+
 struct Entry {
     path: PathBuf,
     bytes: u64,
@@ -129,7 +133,7 @@ impl DiskCache {
         let flac = encode_cache_flac(wav, tags).map_err(io::Error::other)?;
         let bytes = flac.len() as u64;
         if bytes > self.max_bytes || bytes > MAX_FILE_BYTES {
-            return Ok(());
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Encoded FLAC exceeds disk cache file or byte limit"));
         }
         let path = self.path(key);
         let temporary = self.directory.join(format!(
@@ -147,17 +151,26 @@ impl DiskCache {
         {
             options.mode(0o600);
         }
-        let mut file = options.open(&temporary)?;
-        let written = file.write_all(&flac).and_then(|()| file.sync_all());
+        let mut file = options.open(&temporary).map_err(|error| stage_error("create temporary FLAC", error))?;
+        let written = file.write_all(&flac).map_err(|error| stage_error("write FLAC", error))
+            .and_then(|()| file.sync_all().map_err(|error| stage_error("sync FLAC", error)));
         drop(file);
-        let result = written.and_then(|()| fs::rename(&temporary, &path));
+        let result = written.and_then(|()| fs::rename(&temporary, &path).map_err(|error| stage_error("publish FLAC", error)));
         if result.is_err() {
             let _ = fs::remove_file(&temporary);
         }
         result?;
-        self.prune(Some(&path))?;
+        self.prune(Some(&path)).map_err(|error| stage_error("prune disk cache", error))?;
         tracing::info!(bytes, "TTS audio persisted");
         Ok(())
+    }
+
+    pub fn contains(&self, key: &str) -> io::Result<bool> {
+        match fs::symlink_metadata(self.path(key)) {
+            Ok(metadata) => Ok(metadata.is_file() && metadata.len() > 0 && metadata.len() <= MAX_FILE_BYTES && metadata.len() <= self.max_bytes),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(error),
+        }
     }
 
     fn path(&self, key: &str) -> PathBuf {

@@ -15,6 +15,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.4", features = [] }
 
 [dependencies]
+zipeek-logging = { path = "../zipeek-logging" }
+tracing.workspace = true
 zipeek-native = { path = "../zipeek-native", default-features = false, features = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "database", "refinement"] }
 rfd = { version = "0.16.0", default-features = false, features = ["xdg-portal", "tokio", "wayland"] }
 serde_json = "1.0.154"

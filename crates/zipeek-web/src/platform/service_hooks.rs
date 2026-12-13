@@ -1,6 +1,6 @@
 use yew::prelude::*;
 #[cfg(debug_assertions)]
-use zipeek_services::refinement::RefinementService;
+use zipeek_services::{refinement::RefinementService, diagnostic_logs::DiagnosticLogService};
 
 use zipeek_services::{
     AppServices, RuntimeKind, ai::AiService, database::DatabaseService,
@@ -74,4 +74,10 @@ pub fn use_native_lifecycle() -> LifecycleService {
 #[hook]
 pub fn use_refinement_service() -> RefinementService {
     use_native_services().refinement()
+}
+
+#[cfg(debug_assertions)]
+#[hook]
+pub fn use_diagnostic_logs() -> DiagnosticLogService {
+    use_native_services().diagnostic_logs()
 }

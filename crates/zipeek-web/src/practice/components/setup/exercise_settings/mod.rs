@@ -2,7 +2,6 @@ use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_ui::typography::Typography;
 mod additional;
 mod answer;
-pub mod grammar_picker;
 mod hunt;
 mod image;
 mod listening;
@@ -22,7 +21,7 @@ use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow}
 
 #[cfg(debug_assertions)]
 use self::widgets::{ConfigNumericInput, NumberFieldMarker};
-use self::widgets::{ConfigPanel, ConfigSwitch, PanelMarker};
+use self::widgets::{ConfigPanel, ConfigSwitch, PanelMarker, SwitchMarker};
 
 use self::{
     additional::{AuthoredSettings, BuildSettings, MosaicSettings},
@@ -115,8 +114,10 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             html! {
                 <ConfigPanel marker={PanelMarker::Builder}>
                     <ConfigSwitch label="Show answer slots" checked={options.show_slots} on_change={on_slots} />
-                    <ConfigSwitch label="Check automatically when the sentence is complete" checked={options.automatic_check} on_change={on_auto} />
-                    <ConfigSwitch label="Allow retry after an incorrect arrangement" checked={options.retry_incorrect} on_change={on_retry} />
+                    <ConfigSwitch label="Check automatically when the sentence is complete" marker={SwitchMarker::AutoCheck} checked={options.automatic_check} on_change={on_auto} />
+                    <ConfigSwitch label="Allow retry after an incorrect arrangement" marker={SwitchMarker::Retry} checked={options.retry_incorrect} on_change={on_retry} />
+                    <ConfigSwitch label="Play tile audio when added" marker={SwitchMarker::BuilderTileAudio} description="Pronounce a word or phrase after it is placed in the answer." checked={options.play_tile_audio} on_change={on_edit.reform(ExerciseOptionEdit::SetSentenceBuilderTileAudio)} />
+                    <ConfigSwitch label="Show sentence audio in feedback" marker={SwitchMarker::BuilderSentenceAudio} description="Listen to the correct sentence after checking, without revealing the answer beforehand." checked={options.play_sentence_audio} on_change={on_edit.reform(ExerciseOptionEdit::SetSentenceBuilderSentenceAudio)} />
                 </ConfigPanel>
             }
         },
@@ -136,7 +137,6 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
             <NarrativeSettingsPanel
                 exercise_id={flow.navigation.active_tab}
                 settings={flow.exercise_options.narrative}
-                patterns={flow.exercise_options.narrative_patterns}
                 on_action={on_edit}
             />
         },

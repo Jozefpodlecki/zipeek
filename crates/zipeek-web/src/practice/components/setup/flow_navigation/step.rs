@@ -3,18 +3,18 @@ pub enum PracticeStep {
     #[default]
     Path,
     Exercises,
-    Vocabulary,
+    Material,
     Summary,
 }
 
 impl PracticeStep {
-    pub const ALL: [Self; 4] = [Self::Path, Self::Exercises, Self::Vocabulary, Self::Summary];
+    pub const ALL: [Self; 4] = [Self::Path, Self::Exercises, Self::Material, Self::Summary];
 
     pub const fn id(self) -> &'static str {
         match self {
             Self::Path => "path",
             Self::Exercises => "exercises",
-            Self::Vocabulary => "vocabulary",
+            Self::Material => "vocabulary",
             Self::Summary => "summary",
         }
     }
@@ -23,7 +23,7 @@ impl PracticeStep {
         match self {
             Self::Path => "Path",
             Self::Exercises => "Exercises",
-            Self::Vocabulary => "Material",
+            Self::Material => "Material",
             Self::Summary => "Summary",
         }
     }
@@ -32,7 +32,7 @@ impl PracticeStep {
         match self {
             Self::Path => "Choose Quick or Advanced Practice.",
             Self::Exercises => "Choose exercises, then continue. Configuration is optional.",
-            Self::Vocabulary => "Choose vocabulary or saved sentences for the selected exercises.",
+            Self::Material => "Choose vocabulary, sentence sets and grammar patterns needed by the selected exercises.",
             Self::Summary => "Review your selections and start practice.",
         }
     }
@@ -41,7 +41,7 @@ impl PracticeStep {
         match self {
             Self::Path => 0,
             Self::Exercises => 1,
-            Self::Vocabulary => 2,
+            Self::Material => 2,
             Self::Summary => 3,
         }
     }

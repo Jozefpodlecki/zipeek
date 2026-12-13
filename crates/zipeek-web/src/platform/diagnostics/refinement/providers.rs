@@ -12,6 +12,7 @@ use crate::platform::service_hooks::use_refinement_service;
 pub struct Props {
     pub source: Option<SourceStatus>,
     pub on_error: Callback<DiagnosticIssue>,
+    pub on_clear_issue: Callback<&'static str>,
 }
 
 #[function_component(ProviderPanel)]
@@ -74,9 +75,12 @@ pub fn provider_panel(props: &Props) -> Html {
                         </Button>
                     }
                 </div>
-                <LookupTest provider={EvidenceProvider::Kaikki} enabled={can_lookup} on_error={props.on_error.clone()} />
+                if let Some(SourceStatus { kaikki: KaikkiStatus::Failed { error }, .. }) = status {
+                    <p role="status" class="break-words text-sm text-danger">{error}</p>
+                }
+                <LookupTest provider={EvidenceProvider::Kaikki} enabled={can_lookup} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
             </section>
-            <BaiduControls mode={status.map(|value| value.baidu_mode)} on_error={props.on_error.clone()} />
+            <BaiduControls mode={status.map(|value| value.baidu_mode)} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
         </div>
     }
 }
@@ -85,6 +89,7 @@ pub fn provider_panel(props: &Props) -> Html {
 struct BaiduProps {
     mode: Option<BaiduMode>,
     on_error: Callback<DiagnosticIssue>,
+    on_clear_issue: Callback<&'static str>,
 }
 
 #[function_component(BaiduControls)]
@@ -148,7 +153,16 @@ fn baidu_controls(props: &BaiduProps) -> Html {
                     <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-muted">
                         <Icon data={IconData::LUCIDE_GLOBE} width="20" height="20" />
                     </span>
-                    <h4 class="font-medium">{"Baidu Hanyu"}</h4>
+                    <div>
+                        <h4 class="font-medium">{"Baidu Hanyu"}</h4>
+                        <p class={Typography::Caption.class()}>{match effective {
+                            None => "Status unavailable",
+                            Some(BaiduMode::Disabled) => "Disabled",
+                            Some(BaiduMode::CacheOnly) => "Cache only",
+                            Some(BaiduMode::RemoteEphemeral) => "Remote · no persistent cache",
+                            Some(BaiduMode::RemoteCached) => "Remote · local cache enabled",
+                        }}</p>
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-sm">
                     <label class="flex items-center gap-2 cursor-theme-pointer">
@@ -167,7 +181,7 @@ fn baidu_controls(props: &BaiduProps) -> Html {
                 </div>
             </div>
             <LookupTest provider={EvidenceProvider::BaiduHanyu} enabled={!disabled && mode != BaiduMode::Disabled}
-                on_error={props.on_error.clone()} />
+                on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
         </section>
     }
 }
@@ -175,7 +189,7 @@ fn baidu_controls(props: &BaiduProps) -> Html {
 fn kaikki_label(status: &KaikkiStatus) -> String {
     match status {
         KaikkiStatus::Unavailable => "Source unavailable".into(),
-        KaikkiStatus::Failed { .. } => "Index error · see Errors".into(),
+        KaikkiStatus::Failed { .. } => "Index error".into(),
         KaikkiStatus::Unindexed { source_bytes } => {
             format!("Unindexed · {:.1} MiB", *source_bytes as f64 / 1048576.0)
         }

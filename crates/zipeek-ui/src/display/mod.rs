@@ -15,3 +15,6 @@ pub use playback_waveform::*;
 
 mod pitch_contour;
 pub use pitch_contour::*;
+
+mod duration;
+pub use duration::duration_label;

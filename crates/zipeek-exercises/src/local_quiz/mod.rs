@@ -96,6 +96,25 @@ pub fn prepare_for_format_with_count(
     {
         return Err(QuizError::InvalidSelection);
     }
+    let mut eligible = compatible_candidates(words, seed, format)?;
+    if eligible.len() < pair_count {
+        return Err(QuizError::InsufficientDistinctWords);
+    }
+    eligible.truncate(pair_count);
+    let answer_id = eligible[0].id;
+    eligible.rotate_left(((seed >> 16) as usize) % pair_count);
+    Ok(QuizRound {
+        words: eligible,
+        answer_id,
+        format,
+    })
+}
+
+pub fn compatible_candidates(
+    words: &[QuizWord],
+    seed: u64,
+    format: ExerciseVariant,
+) -> Result<Vec<QuizWord>, QuizError> {
     let mut eligible = words
         .iter()
         .filter(|word| {
@@ -153,17 +172,7 @@ pub fn prepare_for_format_with_count(
         choices.insert(choice);
         true
     });
-    if eligible.len() < pair_count {
-        return Err(QuizError::InsufficientDistinctWords);
-    }
-    eligible.truncate(pair_count);
-    let answer_id = eligible[0].id;
-    eligible.rotate_left(((seed >> 16) as usize) % pair_count);
-    Ok(QuizRound {
-        words: eligible,
-        answer_id,
-        format,
-    })
+    Ok(eligible)
 }
 
 fn modality_text(word: &QuizWord, kind: QuizModality) -> &str {

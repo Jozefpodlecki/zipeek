@@ -56,6 +56,9 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
     driver
         .click("[data-practice-exercise-stage='configure']")
         .await?;
+    driver
+        .click("[data-practice-continue]:not([disabled])")
+        .await?;
     if exercise.id() == "sentence-transformation" {
         driver
             .query_single("[data-transformation-pattern-search]")
@@ -70,9 +73,6 @@ async fn launch(ctx: &ScenarioContext, exercise: Exercise) -> HarnessResult<usiz
             .click()
             .await?;
     }
-    driver
-        .click("[data-practice-continue]:not([disabled])")
-        .await?;
     driver
         .click("[data-practice-continue]:not([disabled])")
         .await?;

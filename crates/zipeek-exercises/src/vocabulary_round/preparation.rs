@@ -38,24 +38,9 @@ impl PreparedVocabulary {
     ) -> Result<Self, InsufficientVocabulary> {
         let words = words
             .into_iter()
-            .filter(|word| match options {
-                VocabularyExerciseOptions::TypeExercise(options) => {
-                    type_assessment::valid_word(word, options)
-                }
-                VocabularyExerciseOptions::WordMosaics(options) => {
-                    let length = word.simplified.chars().count();
-                    options.length == 0
-                        || (options.length == 4 && length >= 4)
-                        || length == usize::from(options.length)
-                }
-                VocabularyExerciseOptions::CharacterBuilder(_) => true,
-            })
+            .filter(|word| options.accepts(word))
             .collect::<Vec<_>>();
-        let width = match options {
-            VocabularyExerciseOptions::WordMosaics(options) => usize::from(options.pairs),
-            VocabularyExerciseOptions::TypeExercise(_)
-            | VocabularyExerciseOptions::CharacterBuilder(_) => 1,
-        };
+        let width = options.minimum_candidates();
         if words.len() < width || width == 0 {
             return Err(InsufficientVocabulary {
                 found: words.len(),
@@ -82,5 +67,26 @@ impl PreparedVocabulary {
                 options,
             },
         })
+    }
+}
+
+impl VocabularyExerciseOptions {
+    pub fn accepts(self, word: &Word) -> bool {
+        match self {
+            Self::TypeExercise(options) => type_assessment::valid_word(word, options),
+            Self::WordMosaics(options) => {
+                let length = word.simplified.chars().count();
+                options.length == 0
+                    || (options.length == 4 && length >= 4)
+                    || length == usize::from(options.length)
+            }
+            Self::CharacterBuilder(_) => true,
+        }
+    }
+    pub fn minimum_candidates(self) -> usize {
+        match self {
+            Self::WordMosaics(options) => usize::from(options.pairs),
+            Self::TypeExercise(_) | Self::CharacterBuilder(_) => 1,
+        }
     }
 }

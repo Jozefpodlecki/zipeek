@@ -1,4 +1,6 @@
-use super::{SentencePrompt, grade};
+use std::sync::Arc;
+
+use super::BuilderChallenge;
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 
@@ -64,7 +66,7 @@ pub enum BuilderAction {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BuilderState {
-    prompt: &'static SentencePrompt,
+    prompt: Arc<BuilderChallenge>,
     automatic_check: bool,
     retry_incorrect: bool,
     selected: Vec<TileId>,
@@ -76,7 +78,7 @@ pub struct BuilderState {
 
 impl BuilderState {
     pub fn new(
-        prompt: &'static SentencePrompt,
+        prompt: Arc<BuilderChallenge>,
         automatic_check: bool,
         retry_incorrect: bool,
     ) -> Self {
@@ -147,16 +149,16 @@ impl BuilderState {
     }
 
     pub fn complete_order(&self) -> bool {
-        self.selected.len() == self.prompt.tiles.len()
+        self.selected.len() == self.prompt.tiles().len()
     }
 
     fn can_choose(&self, tile: TileId) -> bool {
-        tile.index() < self.prompt.tiles.len() && !self.selected.contains(&tile)
+        tile.index() < self.prompt.tiles().len() && !self.selected.contains(&tile)
     }
 
     fn evaluate(&mut self) {
         let order: Vec<_> = self.selected.iter().map(|tile| tile.index()).collect();
-        let correct = grade(self.prompt, &order);
+        let correct = self.prompt.grade(&order);
         self.checks = self.checks.saturating_add(1);
         if !correct {
             self.mistakes = self.mistakes.saturating_add(1);
@@ -238,7 +240,7 @@ impl BuilderState {
                     .iter()
                     .map(|tile| tile.index())
                     .collect::<Vec<_>>();
-                let next = apply_tile_move(&selected, self.prompt.tiles.len(), movement)
+                let next = apply_tile_move(&selected, self.prompt.tiles().len(), movement)
                     .into_iter()
                     .map(TileId::new)
                     .collect();

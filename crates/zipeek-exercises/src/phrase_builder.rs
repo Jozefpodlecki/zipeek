@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use zipeek_core::Word;
 use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -45,6 +46,15 @@ impl Default for PhraseOptions {
 }
 
 impl PhraseOptions {
+    pub fn accepts(self, word: &Word) -> bool {
+        is_hanzi(&word.simplified)
+            && word.simplified.chars().count() <= 5
+            && word
+                .english
+                .as_ref()
+                .is_some_and(|meaning| !meaning.trim().is_empty())
+    }
+
     pub fn valid(self) -> bool {
         matches!(self.distractors, 0 | 2 | 4 | 6 | 8)
     }

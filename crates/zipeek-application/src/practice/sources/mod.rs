@@ -1,4 +1,7 @@
+mod builder_sentences;
 mod filters;
+
+pub use builder_sentences::BuilderSentenceSnapshot;
 mod sentences;
 mod vocabulary;
 

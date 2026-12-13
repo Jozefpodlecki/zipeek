@@ -1,8 +1,10 @@
 use super::evidence::SessionEvidenceState;
 use super::{PracticeSessionId, SentenceSnapshot, SessionVocabulary};
+use crate::practice::BuilderSentenceSnapshot;
 use crate::practice::GenerationFailure;
 use crate::practice::{ExerciseConfiguration, SessionMode};
 use crate::preferences::EvidenceSubmission;
+use zipeek_exercises::material::PracticeMaterial;
 use zipeek_pedagogy::RecognitionPolicy;
 use zipeek_pedagogy::learning::LearningTime;
 
@@ -49,8 +51,11 @@ pub struct PracticeSession {
     pub revision: u64,
     pub current: usize,
     pub vocabulary: SessionVocabulary,
+    pub material: PracticeMaterial,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sentences: Option<SentenceSnapshot>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub builder_sentences: Option<BuilderSentenceSnapshot>,
     pub exercise_configurations: BTreeMap<String, ExerciseConfiguration>,
     pub created_at: DateTime<Utc>,
     pub started_at: Option<DateTime<Utc>>,

@@ -1,10 +1,12 @@
 use crate::character_hunt::Difficulty as HuntDifficulty;
-use crate::material::SentenceSource;
+use crate::material::PracticeMaterial;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use zipeek_core::WordId;
 use zipeek_core::material::MaterialSetId;
 use zipeek_core::{HskLevel, HskSystem, practice::ExerciseVariant};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct HskBand {
     pub system: u8,
     pub level: u8,
@@ -30,7 +32,7 @@ impl HskBand {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DictionaryFilters {
     pub hsk: BTreeSet<HskBand>,
     pub categories: BTreeSet<String>,
@@ -89,12 +91,165 @@ pub struct VocabularyCandidate<'a> {
     pub parts_of_speech: &'a [&'a str],
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VocabularySource {
     PersonalSet { reference: String },
     AcquiredSet(MaterialSetId),
     RecallReview,
     Dictionary(DictionaryFilters),
+    Composed(VocabularyMaterial),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "id", rename_all = "snake_case")]
+pub enum VocabularyCollectionRef {
+    Personal(String),
+    Acquired(MaterialSetId),
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VocabularyCombination {
+    #[default]
+    Union,
+    FilterCollections,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VocabularyMaterial {
+    pub dictionary: Option<DictionaryFilters>,
+    pub collections: BTreeSet<VocabularyCollectionRef>,
+    #[serde(with = "word_ids")]
+    pub individual_words: BTreeSet<WordId>,
+    pub include_recall: bool,
+    pub combination: VocabularyCombination,
+}
+
+mod word_ids {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
+    use std::collections::BTreeSet;
+    use zipeek_core::WordId;
+
+    pub fn serialize<S: Serializer>(
+        ids: &BTreeSet<WordId>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        ids.iter()
+            .map(|id| id.as_i32())
+            .collect::<Vec<_>>()
+            .serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeSet<WordId>, D::Error> {
+        let values = Vec::<i64>::deserialize(deserializer)?;
+        if values.len() > 1000 {
+            return Err(D::Error::custom("Too many selected words"));
+        }
+        values
+            .into_iter()
+            .map(|value| WordId::try_from(value).map_err(D::Error::custom))
+            .collect()
+    }
+}
+
+impl VocabularyMaterial {
+    pub fn from_source(source: &VocabularySource) -> Self {
+        let mut material = Self::default();
+        match source {
+            VocabularySource::Dictionary(filters) => material.dictionary = Some(filters.clone()),
+            VocabularySource::PersonalSet { reference } => {
+                material
+                    .collections
+                    .insert(VocabularyCollectionRef::Personal(reference.clone()));
+            }
+            VocabularySource::AcquiredSet(id) => {
+                material
+                    .collections
+                    .insert(VocabularyCollectionRef::Acquired(id.clone()));
+            }
+            VocabularySource::RecallReview => material.include_recall = true,
+            VocabularySource::Composed(value) => return value.clone(),
+        }
+        material
+    }
+
+    pub fn has_explicit_sources(&self) -> bool {
+        !self.collections.is_empty() || !self.individual_words.is_empty() || self.include_recall
+    }
+
+    pub fn has_acquired(&self) -> bool {
+        self.collections
+            .iter()
+            .any(|item| matches!(item, VocabularyCollectionRef::Acquired(_)))
+    }
+
+    pub fn validate(&self) -> Result<(), DraftError> {
+        if !self.has_explicit_sources() && self.dictionary.is_none() {
+            return Err(DraftError::NoDictionaryFilters);
+        }
+        if self.combination == VocabularyCombination::FilterCollections
+            && (self.dictionary.is_none() || !self.has_explicit_sources())
+        {
+            return Err(DraftError::NoDictionaryFilters);
+        }
+        if self.collections.len() > 250 || self.individual_words.len() > 1000 {
+            return Err(DraftError::NoDictionaryFilters);
+        }
+        for item in &self.collections {
+            if let VocabularyCollectionRef::Personal(id) = item {
+                if id.len() != 32
+                    || !id
+                        .bytes()
+                        .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+                {
+                    return Err(DraftError::EmptyPersonalSetReference);
+                }
+            }
+        }
+        if let Some(filters) = &self.dictionary {
+            if filters.hsk.is_empty()
+                && filters.categories.is_empty()
+                && filters.parts_of_speech.is_empty()
+            {
+                return Err(DraftError::NoDictionaryFilters);
+            }
+            for band in &filters.hsk {
+                HskBand::new(band.system, band.level)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl VocabularySource {
+    pub fn dictionary_filters(&self) -> Option<&DictionaryFilters> {
+        match self {
+            Self::Dictionary(filters) => Some(filters),
+            Self::Composed(material) => material.dictionary.as_ref(),
+            _ => None,
+        }
+    }
+
+    pub fn dictionary_filters_mut(&mut self) -> Option<&mut DictionaryFilters> {
+        match self {
+            Self::Dictionary(filters) => Some(filters),
+            Self::Composed(material) => material.dictionary.as_mut(),
+            _ => None,
+        }
+    }
+
+    pub fn includes_recall(&self) -> bool {
+        matches!(self, Self::RecallReview)
+            || matches!(self, Self::Composed(material) if material.include_recall)
+    }
+
+    pub fn includes_acquired(&self) -> bool {
+        matches!(self, Self::AcquiredSet(_))
+            || matches!(self, Self::Composed(material) if material.has_acquired())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -144,8 +299,7 @@ impl MatchingColumnOrder {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PracticeDraft {
     pub exercise_ids: BTreeSet<String>,
-    pub vocabulary: VocabularySource,
-    pub sentence_source: SentenceSource,
+    pub material: PracticeMaterial,
     pub length: SessionLength,
     pub translation: TranslationOptions,
     pub matching_formats: Vec<ExerciseVariant>,
@@ -157,6 +311,8 @@ pub struct PracticeDraft {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DraftError {
     NoExercises,
+    InvalidGrammarSelection,
+    InvalidSentenceSource,
     UnknownExercise(String),
     EmptyPersonalSetReference,
     NoDictionaryFilters,
