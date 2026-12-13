@@ -33,6 +33,7 @@ tauri-plugin-os = "2.4.0"
 zipeek-native = { path = "../zipeek-native", default-features = false, features = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "refinement"] }
 zipeek-lexical-sources = { path = "../zipeek-lexical-sources" }
 tauri-plugin-updater = "=2.14.1"
+tauri-plugin-single-instance = "=2.5.5"
 
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-fs = "2.8.0"

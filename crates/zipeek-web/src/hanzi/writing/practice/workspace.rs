@@ -172,7 +172,8 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
         })
     };
     html! {
-        <main
+        <section
+            aria-label="Hanzi writing"
             data-component="hanzi-writing-page"
             data-state={view.status}
             data-hanzi-feedback={visible_feedback.map(|feedback| feedback.kind()).unwrap_or("idle")}
@@ -180,14 +181,14 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
             data-hanzi-strokes-prefilled={study.as_ref().and_then(|result| result.as_ref().ok()).map_or(0, |study| study.session.prefilled()).to_string()}
             data-hanzi-strokes-assisted={view.assisted_strokes.to_string()}
             data-hanzi-strokes-completed={view.completed_strokes.to_string()}
-            class={if props.selected.is_some() {"flex w-full flex-col gap-2"} else {"mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6"}}
+            class={if props.selected.is_some() {"flex w-full min-w-0 flex-col gap-2"} else {"mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6"}}
         >
             {writing_page_header}
             <div
                 class={if props.selected.is_some() {"grid items-start gap-6"} else {"grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(240px,300px)]"}}
             >
                 <section
-                    class={if is_practice { "write-hanzi-board min-w-0 space-y-2" } else { "write-hanzi-board rounded-2xl border border-line bg-surface p-3 flex flex-col gap-2" }}
+                    class={if is_practice { "write-hanzi-board min-w-0 space-y-2" } else { "write-hanzi-board min-w-0 rounded-2xl border border-line bg-surface p-2 sm:p-3 flex flex-col gap-2" }}
                     aria-label="Hanzi drawing board"
                 >
                     {empty_character_workspace}
@@ -248,6 +249,6 @@ pub fn hanzi_writing(props: &HanziWritingProps) -> Html {
                 {stroke_reference_content}
                 {writing_practice_content}
             </div>
-        </main>
+        </section>
     }
 }

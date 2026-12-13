@@ -54,10 +54,24 @@ pub struct WriteHanziState {
     pub results: Option<Result<Vec<Word>, String>>,
     pub chosen: Option<Word>,
     pub suggestions_open: bool,
+    vocabulary_open: bool,
     pub highlighted: usize,
     pub page: usize,
     pub character_index: usize,
     pub direct: DirectWordState,
+}
+
+impl WriteHanziState {
+    pub fn with_mode(mode: VocabularyMode) -> Self {
+        Self {
+            mode,
+            ..Self::default()
+        }
+    }
+
+    pub fn vocabulary_open(&self) -> bool {
+        self.chosen.is_none() || self.vocabulary_open
+    }
 }
 
 impl Default for WriteHanziState {
@@ -71,6 +85,7 @@ impl Default for WriteHanziState {
             results: None,
             chosen: None,
             suggestions_open: true,
+            vocabulary_open: true,
             highlighted: 0,
             page: 0,
             character_index: 0,
@@ -98,6 +113,7 @@ pub enum WriteHanziAction {
     MoveHighlight(i32),
     GoToPage(usize),
     ChooseWord(Word),
+    ToggleVocabulary,
     SelectCharacter(usize),
     DirectLoading,
     DirectLoaded(Result<Option<Word>, String>),
@@ -116,6 +132,7 @@ impl Reducible for WriteHanziState {
                     next.page = 0;
                     next.results = None;
                     next.chosen = None;
+                    next.vocabulary_open = true;
                     next.suggestions_open = true;
                 }
             }
@@ -136,6 +153,7 @@ impl Reducible for WriteHanziState {
                     next.page = 0;
                     next.results = None;
                     next.chosen = None;
+                    next.vocabulary_open = true;
                     next.suggestions_open = true;
                 }
             }
@@ -223,7 +241,16 @@ impl Reducible for WriteHanziState {
                 next.page = page;
                 next.highlighted = 0;
             }
+            WriteHanziAction::ToggleVocabulary => {
+                if next.chosen.is_some() {
+                    next.vocabulary_open = !next.vocabulary_open;
+                    if next.vocabulary_open {
+                        next.suggestions_open = true;
+                    }
+                }
+            }
             WriteHanziAction::ChooseWord(word) => {
+                next.vocabulary_open = false;
                 next.chosen = Some(word);
                 next.character_index = 0;
                 next.suggestions_open = true;
@@ -238,6 +265,7 @@ impl Reducible for WriteHanziState {
             WriteHanziAction::DirectLoading => {
                 next.direct = DirectWordState::Loading;
                 next.chosen = None;
+                next.vocabulary_open = true;
             }
             WriteHanziAction::DirectLoaded(result) => match result {
                 Ok(Some(word)) if !hanzi_characters(&word.simplified).is_empty() => {
@@ -245,6 +273,7 @@ impl Reducible for WriteHanziState {
                     next.character_index = 0;
                     next.suggestions_open = true;
                     next.direct = DirectWordState::Ready;
+                    next.vocabulary_open = false;
                 }
                 Ok(Some(_)) => {
                     next.direct = DirectWordState::Unavailable(

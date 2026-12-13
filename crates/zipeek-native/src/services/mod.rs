@@ -9,6 +9,8 @@ pub mod image;
 #[cfg(feature = "sidecars")]
 mod managed_child;
 mod native_http;
+#[cfg(feature = "remote-ai")]
+pub mod remote;
 #[cfg(feature = "sidecars")]
 mod output;
 #[cfg(feature = "sidecars")]

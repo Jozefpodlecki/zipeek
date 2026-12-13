@@ -15,10 +15,12 @@ pub(super) fn fingerprint(web: &Path, asset: Asset) -> Result<Value> {
     let mut items = Vec::new();
     for path in prepared_inputs(web, asset)? {
         items.push(json!([
-            path.strip_prefix(web)?.to_string_lossy(),
+            path.strip_prefix(web)?.to_string_lossy().replace('\\', "/"),
             digest(&path)?
         ]));
     }
+    items.sort_by(|left, right| left[0].as_str().cmp(&right[0].as_str()));
+    items.dedup();
     Ok(json!({"format": PREPARE_VERSION, "asset": asset.name(), "inputs": items}))
 }
 
@@ -86,4 +88,25 @@ pub(super) fn stamp(root: &Path, asset: Asset) -> Result<()> {
     let stamp = json!({"source": fingerprint(&web, asset)?, "outputs": outputs});
     fs::write(stamp_path(&web, asset), serde_json::to_vec_pretty(&stamp)?)?;
     verify(root, asset)
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "Requires the prepared local npm vendor inputs"]
+    fn fingerprints_match_normal_and_verbatim_workspace_paths() -> Result<()> {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()?;
+        let ordinary = PathBuf::from(root.to_string_lossy().trim_start_matches(r"\\?\"));
+        for asset in [Asset::Duckdb, Asset::Summary] {
+            assert_eq!(
+                fingerprint(&web_root(&root), asset)?,
+                fingerprint(&web_root(&ordinary), asset)?
+            );
+        }
+        Ok(())
+    }
 }

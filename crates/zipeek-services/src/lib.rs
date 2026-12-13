@@ -24,6 +24,7 @@ pub mod refinement;
 mod tauri;
 pub mod window;
 
+use tauri::TauriClient;
 pub use tauri::{TauriError, message};
 
 #[derive(Debug, thiserror::Error)]
@@ -48,7 +49,7 @@ pub use zipeek_application::runtime::RuntimeKind;
 #[derive(Clone)]
 pub struct AppServices {
     runtime: RuntimeKind,
-    native: Option<Rc<tauri::TauriClient>>,
+    native: Option<Rc<TauriClient>>,
     #[cfg(feature = "image-generation")]
     contextual_image_scope: RequestScope,
     #[cfg(feature = "image-generation")]
@@ -84,10 +85,10 @@ impl fmt::Debug for AppServices {
 pub struct ServiceFactory;
 
 impl ServiceFactory {
-    pub fn create(window: &Window) -> Result<AppServices, TauriError> {
-        let native = match tauri::TauriClient::new(window) {
+    fn detect(window: &Window) -> Result<(RuntimeKind, Option<Rc<TauriClient>>), TauriError> {
+        let native = match TauriClient::new(window) {
             Ok(client) if client.is_tauri()? => Some(Rc::new(client)),
-            Ok(_) | Err(TauriError::BridgeUnavailable | TauriError::ApiUnavailable(_)) => None,
+            Ok(_) | Err(TauriError::BridgeUnavailable) => None,
             Err(error) => return Err(error),
         };
         let runtime = match &native {
@@ -96,6 +97,18 @@ impl ServiceFactory {
         };
         if runtime == RuntimeKind::Unknown {
             return Err(TauriError::ApiUnavailable("unsupported native host platform"));
+        }
+        Ok((runtime, native))
+    }
+
+    pub fn detect_runtime(window: &Window) -> Result<RuntimeKind, TauriError> {
+        Self::detect(window).map(|(runtime, _)| runtime)
+    }
+
+    pub async fn create(window: &Window) -> Result<AppServices, TauriError> {
+        let (runtime, native) = Self::detect(window)?;
+        if let Some(client) = &native {
+            client.load().await?;
         }
         #[cfg(target_arch = "wasm32")]
         let personal_database = database::PersonalDatabaseAvailability::new(
@@ -125,7 +138,7 @@ impl AppServices {
     pub fn runtime(&self) -> RuntimeKind {
         self.runtime
     }
-    fn desktop_native(&self) -> Result<Rc<tauri::TauriClient>, TauriError> {
+    fn desktop_native(&self) -> Result<Rc<TauriClient>, TauriError> {
         if self.runtime == RuntimeKind::Browser {
             return Err(TauriError::BridgeUnavailable);
         }
@@ -134,7 +147,7 @@ impl AppServices {
         }
         self.native()
     }
-    fn native(&self) -> Result<Rc<tauri::TauriClient>, TauriError> {
+    fn native(&self) -> Result<Rc<TauriClient>, TauriError> {
         self.native.clone().ok_or(TauriError::BridgeUnavailable)
     }
     #[cfg(debug_assertions)]

@@ -21,9 +21,13 @@ pub fn is_previous_managed_image_url(url: &str) -> bool {
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 mod certificates;
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
+mod paired_client;
+#[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 mod transport;
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
-pub use certificates::CertificateDirectory;
+pub use certificates::{CertificateDirectory, LanServerTls};
+#[cfg(all(feature = "native", not(target_arch = "wasm32")))]
+pub use paired_client::PairedClientTls;
 #[cfg(all(feature = "native", not(target_arch = "wasm32")))]
 pub use transport::{BlockingClientStream, ClientTls, DeadlineSocket, ServerTls, TlsListener};
 

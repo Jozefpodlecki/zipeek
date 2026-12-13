@@ -99,7 +99,7 @@ fn create_ca(directory: &CertificateDirectory) -> Result<()> {
     Ok(())
 }
 
-fn create_private_directory(path: &Path) -> Result<()> {
+pub(super) fn create_private_directory(path: &Path) -> Result<()> {
     let mut builder = DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -108,7 +108,7 @@ fn create_private_directory(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn write_new(path: &Path, contents: &str, private: bool) -> Result<()> {
+pub(super) fn write_new(path: &Path, contents: &str, private: bool) -> Result<()> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]

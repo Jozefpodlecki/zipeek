@@ -232,7 +232,7 @@ pub async fn homepage_tiles_navigate_to_product_areas(ctx: ScenarioContext) -> H
 pub async fn secondary_product_routes_render(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     for (route, selector) in [
-        ("/write-hanzi", "[data-component='write-hanzi-page']"),
+        ("/hanzi-studio", "[data-component='write-hanzi-page']"),
         ("/sentences", "[data-component='translate-sentence-page']"),
         ("/games", "[data-component='games-gallery']"),
         ("/settings", "[data-component='settings-page']"),

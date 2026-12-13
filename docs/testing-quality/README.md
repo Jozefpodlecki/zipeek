@@ -7,6 +7,7 @@ Use focused checks for routine work and the owning acceptance contract for compl
 - [Testing guide](acceptance/testing.md)
 - [Approved behavior acceptance](acceptance/approved-behavior-acceptance.md)
 - [E2E architecture](e2e/e2e-architecture.md)
+- [Android E2E automation](e2e/android-e2e.md)
 - [CI and deployment](../build-deployment/ci.md)
 - [Release acceptance](../build-deployment/release-naming.md)
 

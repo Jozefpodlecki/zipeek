@@ -32,7 +32,7 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
 
     html! {
         <div
-            class={if props.compact { "flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2" } else { "mx-auto flex w-full max-w-[560px] flex-wrap items-center justify-center gap-2" }}
+            class={if props.compact { "flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2" } else { "mx-auto flex standalone-writing-board-size flex-wrap items-center justify-center gap-2" }}
             data-component="hanzi-writing-controls"
             data-hanzi-writing-controls=""
             data-hanzi-watch-enabled={props.allow_animation.to_string()}

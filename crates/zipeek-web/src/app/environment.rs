@@ -5,7 +5,7 @@ use crate::practice::{PracticeProfilesStore, PracticeSessionStore};
 use crate::settings::{PreferencesService, PreferencesStore};
 use zipeek_application::notifications::AppNotifications;
 use zipeek_browser::local_speech::configure_origin;
-use zipeek_services::{AppServices, ServiceFactory};
+use zipeek_services::{AppServices, ServiceFactory, TauriError};
 
 use std::str::FromStr;
 
@@ -55,11 +55,11 @@ pub enum AppEnvironmentError {
     #[error(transparent)]
     StorageGeneration(#[from] StorageGenerationError),
 
+    #[error(transparent)]
+    NativeHost(#[from] TauriError),
+
     #[error("Database backend setup failed: {0}")]
     DatabaseBackend(String),
-
-    #[error("Window object not found")]
-    NoWindow,
 
     #[error("Performance API is unavailable")]
     NoPerformance,
@@ -78,28 +78,10 @@ pub enum AppEnvironmentError {
 
     #[error("Browser localStorage is unavailable: {0}")]
     NoStorage(String),
-
-    #[error("JavaScript inspection failed for {field}: {details}")]
-    Inspection {
-        field: &'static str,
-        details: String,
-    },
-
-    #[error("Tauri detection function is missing")]
-    MissingCheck,
-
-    #[error("Tauri detection failed: {0}")]
-    CheckFailed(String),
-
-    #[error("Tauri detection returned a non-boolean result")]
-    InvalidCheckResult,
-
-    #[error("Hostname access failed: {0}")]
-    HostnameAccess(String),
 }
 
 impl AppEnvironment {
-    pub fn new(
+    pub async fn new(
         window: Window,
         storage_session: Option<AppStorageSession>,
     ) -> Result<Self, AppEnvironmentError> {
@@ -131,8 +113,7 @@ impl AppEnvironment {
             })?;
 
         let notifications = AppNotifications::default();
-        let services = ServiceFactory::create(&window)
-            .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
+        let services = ServiceFactory::create(&window).await?;
         let native_storage = services.runtime().uses_native_database();
         let desktop_assets = document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
@@ -183,9 +164,7 @@ impl AppEnvironment {
     }
 
     pub fn detect_native_storage(window: &Window) -> Result<bool, AppEnvironmentError> {
-        ServiceFactory::create(window)
-            .map(|services| services.runtime().uses_native_database())
-            .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))
+        Ok(ServiceFactory::detect_runtime(window)?.uses_native_database())
     }
 
     pub fn try_get_log_level_from_local_storage(&self, key: &str) -> Option<Level> {

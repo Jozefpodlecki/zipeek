@@ -1,6 +1,6 @@
 # Tauri-managed local services
 
-Host identity and local process ownership are separate from future remote connectivity. See [remote AI providers](remote-ai-providers.md). The native bridge now obtains an explicit host platform marker; Android is a native database consumer, not a desktop process owner. The legacy desktop adapters reject mobile calls. The Android native host and remote transport are not yet implemented.
+Host identity and local process ownership are separate from future remote connectivity. See [remote AI providers](remote-ai-providers.md). The native bridge now obtains an explicit host platform marker; Android is a native database consumer, not a desktop process owner. The legacy desktop adapters reject mobile calls. The Android native host is source-implemented and the user reports the Android application works. Opt-in paired LAN client/server TLS primitives and an in-memory device credential registry are source-implemented, but the application has no running authenticated HTTP gateway or active remote provider routing yet.
 
 ## Containment ownership invariants
 

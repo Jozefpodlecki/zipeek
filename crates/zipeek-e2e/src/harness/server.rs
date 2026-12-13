@@ -82,7 +82,7 @@ fn hidden(command: &mut Command) {
 }
 
 impl OwnedProcess {
-    fn spawn(command: &mut Command, log: &Path) -> HarnessResult<Self> {
+    pub(super) fn spawn(command: &mut Command, log: &Path) -> HarnessResult<Self> {
         hidden(command);
         let output = File::create(log)?;
         command
@@ -140,6 +140,17 @@ impl OwnedProcess {
 
     fn ready(&mut self, port: u16, timeout: Duration) -> HarnessResult<()> {
         self.wait_ready(port, timeout, |_, _| true)
+    }
+
+    pub(super) fn check_running(&mut self) -> HarnessResult<()> {
+        if let Some(status) = self.child.try_wait()? {
+            return Err(format!(
+                "Owned server exited with {status}; see {}",
+                self.log.display()
+            )
+            .into());
+        }
+        Ok(())
     }
 
     #[cfg(test)]

@@ -21,6 +21,7 @@ pub fn display_mode() -> Html {
             });
             let button_classes = classes!(
                 "rounded-lg",
+                "min-h-11",
                 "border",
                 "px-5",
                 "py-2",
@@ -46,7 +47,7 @@ pub fn display_mode() -> Html {
                 {"Display mode"}
             </h3>
             <div
-                class="mt-3 flex gap-2"
+                class="mt-3 flex flex-wrap gap-2"
                 role="group"
                 aria-label="Display mode"
             >

@@ -2,6 +2,8 @@
 
 ## Source ownership
 
+Android uses the [Appium device harness](android-e2e.md) and the existing development APK. Shared navigation/search helpers use a focused DOM operation boundary; native contexts and lifecycle stay in the Android harness. Browser and desktop clients retain Thirtyfour.
+
 Keep frontend behavioral tests in this crate. Put substantial WebDriver script bodies in domain-specific files under `fixtures/browser_probes/`; Rust may use named `include_str!` constants and short parameterized expressions, but must not duplicate long JavaScript bodies. The JavaScript fixture is the authoritative probe source. Organize permanent test targets, scenarios, fixture directories and test identifiers by functional domain and behavioral responsibility, not release numbers or temporary milestones. Prefer existing domain suites before adding another target. Release identifiers belong in release records and release-specific tooling.
 
 ## Goals

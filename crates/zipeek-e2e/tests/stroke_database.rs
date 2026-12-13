@@ -6,7 +6,7 @@ async fn original_strokes_load_from_dictionary(ctx: ScenarioContext) -> HarnessR
     let chrome = ChromeDevTools::new(driver);
     chrome.network_enabled().await?;
     chrome.block_patterns(&["*hanzi-strokes/*"]).await?;
-    ctx.open_route("/write-hanzi?word_id=17").await?;
+    ctx.open_route("/hanzi-studio?word_id=17").await?;
     zipeek_e2e::e2e_ensure_eq!(
         writing::assessment_phase(driver).await?,
         "ready",
@@ -33,6 +33,9 @@ async fn original_strokes_load_from_dictionary(ctx: ScenarioContext) -> HarnessR
         "ready",
         "Database stroke lookup must survive reload"
     );
+    ctx.open_route("/write-hanzi?word_id=17").await?;
+    driver.query_single("[data-component='hanzi-studio'][data-studio-mode='write']").await?;
+    zipeek_e2e::e2e_ensure_eq!(writing::assessment_phase(driver).await?, "ready", "Legacy writing links must preserve word selection");
     ctx.open_route("/debug").await?;
     sql_terminal::open(driver).await?;
     let result = sql_terminal::select_one(driver, "SELECT count(*) AS total, count(DISTINCT character) AS unique_glyphs, (SELECT stroke_count FROM character_stroke_references WHERE character = '人') AS human_strokes FROM character_stroke_references").await?;

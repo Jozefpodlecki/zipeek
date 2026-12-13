@@ -30,3 +30,4 @@ pub mod writing;
 pub mod driver_ext;
 pub mod selectors;
 pub use driver_ext::{WebDriverActions, WebElementQueryActions};
+pub mod database;

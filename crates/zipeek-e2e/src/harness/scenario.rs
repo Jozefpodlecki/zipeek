@@ -1,12 +1,11 @@
 use crate::page_objects::browser::navigate_hash;
 use std::ffi::OsStr;
 use std::io::Write;
-use tokio::time::Instant;
 
 use std::env::{var, var_os};
 use std::io::ErrorKind;
+use std::time::SystemTime;
 use std::time::UNIX_EPOCH;
-use std::time::{Duration, SystemTime};
 
 use crate::harness::{
     AppRoute, BrowserKind, BrowserViewport, ChromeDevTools, FixtureClient, FixtureScenario,
@@ -17,24 +16,17 @@ use crate::js_scripts::harness::ASSERT_IMAGE_FIXTURE_HEALTH;
 use crate::js_scripts::harness::CONFIGURE_IMAGE_EXERCISE_FIXTURES;
 use crate::js_scripts::harness::CONFIGURE_IMAGE_FIXTURE;
 use crate::js_scripts::harness::FIREFOX_BOOTSTRAP_STORAGE;
-use crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_01;
 use crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_02;
 use crate::js_scripts::harness::SCENARIO_WAIT_FOR_DATABASE_03;
 use crate::page_objects::WebDriverActions;
+use crate::page_objects::database;
 use crate::page_objects::routes::ROUTES;
 use std::fs;
 use std::{collections::BTreeMap, path::PathBuf};
 
-use serde::Deserialize;
 use thirtyfour::prelude::*;
 
 use super::HarnessResult;
-
-#[derive(Deserialize)]
-struct DatabaseReadiness {
-    state: String,
-    message: String,
-}
 
 #[derive(Clone)]
 pub struct ScenarioContext {
@@ -260,95 +252,12 @@ impl ScenarioContext {
     }
 
     async fn enter_application(&self) -> HarnessResult<()> {
-        let deadline = Instant::now() + Duration::from_secs(45);
-        loop {
-            if !self
-                .driver
-                .find_all_css("[data-database-state]")
-                .await?
-                .is_empty()
-            {
-                return Ok(());
-            }
-            let entry = self.driver.find_all_css("[data-welcome-enter]").await?;
-            if let Some(button) = entry.into_iter().next() {
-                if button.is_enabled().await? {
-                    button.click().await?;
-                    self.driver
-                        .query_single("[data-onboarding-finish]:enabled")
-                        .await?
-                        .click()
-                        .await?;
-                    return Ok(());
-                }
-                if !self
-                    .driver
-                    .find_all_css("[data-welcome-database-state='failed']")
-                    .await?
-                    .is_empty()
-                {
-                    return Err("Dictionary failed before onboarding".into());
-                }
-            }
-            if Instant::now() >= deadline {
-                let address = self
-                    .driver
-                    .current_url()
-                    .await
-                    .map(|value| value.to_string())
-                    .unwrap_or_else(|_| "unknown".into());
-                return Err(format!("Neither enabled landing entry nor database boundary appeared within 45 seconds at {address}").into());
-            }
-            tokio::time::sleep(Duration::from_millis(200)).await;
-        }
+        database::enter_application(&self.driver).await
     }
 
     async fn wait_for_database(&self) -> HarnessResult<()> {
-        let deadline = Instant::now() + Duration::from_secs(45);
-        loop {
-            let state = self
-                .driver
-                .execute(SCENARIO_WAIT_FOR_DATABASE_01, vec![])
-                .await?
-                .convert::<Vec<DatabaseReadiness>>()?;
-            if state.len() > 1 {
-                return Err(
-                    format!("Ambiguous database boundary: {} state markers", state.len()).into(),
-                );
-            }
-            for node in state {
-                match node.state.as_str() {
-                    "ready" => return Ok(()),
-                    "failed" => {
-                        return Err(
-                            format!("Dictionary initialization failed: {}", node.message).into(),
-                        );
-                    }
-                    _ => {}
-                }
-            }
-            if Instant::now() >= deadline {
-                let url = self
-                    .driver
-                    .current_url()
-                    .await
-                    .map(|url| url.to_string())
-                    .unwrap_or_else(|_| "unknown".into());
-                let states = self
-                    .driver
-                    .execute(SCENARIO_WAIT_FOR_DATABASE_01, vec![])
-                    .await
-                    .map(|result| result.json().to_string())
-                    .unwrap_or_default();
-                return Err(format!(
-                    "Dictionary readiness timed out after 45 seconds at {url}; observed: {states}"
-                )
-                .into());
-            }
-            tokio::time::sleep(Duration::from_millis(250)).await;
-        }
+        database::wait_ready(&self.driver).await
     }
-
     async fn prepare_firefox(&self) -> HarnessResult<()> {
         let driver = &self.driver;
         driver

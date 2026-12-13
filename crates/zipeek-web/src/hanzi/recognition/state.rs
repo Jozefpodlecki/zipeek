@@ -3,7 +3,7 @@ use zipeek_browser::recognition_workspace::RecognitionInputKind;
 use std::rc::Rc;
 use yew::Reducible;
 
-use super::RecognitionHit;
+use crate::dictionary::RecognitionHit;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum InputKind {

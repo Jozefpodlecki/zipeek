@@ -12,11 +12,18 @@
     }
   },
   "bundle": {
+    "windows": {
+      "wix": {
+        "upgradeCode": "c6d95e5b-571b-5055-a1a4-690ee59887cb",
+        "bannerPath": "installer/artwork/msi-banner.bmp",
+        "dialogImagePath": "installer/artwork/msi-dialog.bmp"
+      }
+    },
     "resources": {
       "binaries/duckdb.dll": "duckdb.dll"
     },
     "targets": [
-      "nsis"
+      "nsis", "msi"
     ],
     "icon": [
       "icons/32x32.png",

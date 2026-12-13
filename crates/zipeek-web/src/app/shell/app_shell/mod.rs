@@ -60,7 +60,6 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             }
         });
     }
-    let write_hanzi_workspace = matches!(route.as_ref(), Some(Route::WriteHanzi));
     let game_workspace =
         matches!(route.as_ref(), Some(Route::Game { slug }) if slug == "crosswords");
     let practice_setup_workspace = matches!(route.as_ref(), Some(Route::PracticeSetup));
@@ -125,7 +124,6 @@ pub fn app_shell(props: &AppShellProps) -> Html {
             expanded={*expanded}
             recording_enabled={*recording_enabled}
             {game_workspace}
-            {write_hanzi_workspace}
             {practice_setup_workspace}
             {courses_workspace}
             {on_drawer_toggle}

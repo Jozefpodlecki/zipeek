@@ -35,18 +35,18 @@ pub fn run() -> Result<(), Box<dyn StdError>> {
                 return;
             }
         }
-        if let Err(error) = start_application(window, session) {
+        if let Err(error) = start_application(window, session).await {
             show_fatal_error(document.as_ref(), &error.to_string());
         }
     });
     Ok(())
 }
 
-fn start_application(
+async fn start_application(
     window: Window,
     storage_session: Option<AppStorageSession>,
 ) -> Result<(), Box<dyn StdError>> {
-    let environment = AppEnvironment::new(window, storage_session)?;
+    let environment = AppEnvironment::new(window, storage_session).await?;
     let level = environment
         .try_get_log_level_from_local_storage("RUST_LOG")
         .unwrap_or(if cfg!(debug_assertions) {

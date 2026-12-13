@@ -44,6 +44,8 @@ struct RemoteHostFields {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RemoteHostError {
+    InvalidAddress,
+    InvalidPort,
     NonPrivateAddress,
     ZeroPort,
 }
@@ -51,6 +53,8 @@ pub enum RemoteHostError {
 impl fmt::Display for RemoteHostError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidAddress => formatter.write_str("Enter a valid IPv4 address"),
+            Self::InvalidPort => formatter.write_str("Enter a port between 1 and 65535"),
             Self::NonPrivateAddress => {
                 formatter.write_str("Remote AI host must use a private IPv4 address")
             }
@@ -62,6 +66,18 @@ impl fmt::Display for RemoteHostError {
 impl Error for RemoteHostError {}
 
 impl RemoteHost {
+    pub fn parse(address: &str, port: &str) -> Result<Self, RemoteHostError> {
+        let address = address
+            .trim()
+            .parse::<Ipv4Addr>()
+            .map_err(|_| RemoteHostError::InvalidAddress)?;
+        let port = port
+            .trim()
+            .parse::<u16>()
+            .map_err(|_| RemoteHostError::InvalidPort)?;
+        Self::new(address, port)
+    }
+
     pub fn new(address: Ipv4Addr, port: u16) -> Result<Self, RemoteHostError> {
         if !address.is_private() {
             return Err(RemoteHostError::NonPrivateAddress);
@@ -115,6 +131,22 @@ mod tests {
             RemoteHost::new(Ipv4Addr::new(10, 0, 0, 1), 0),
             Err(RemoteHostError::ZeroPort)
         );
+    }
+
+    #[test]
+    fn remote_host_input_is_validated_without_implicit_network_defaults() {
+        assert_eq!(
+            RemoteHost::parse(" 192.168.1.123 ", "8443").unwrap().https_origin(),
+            "https://192.168.1.123:8443"
+        );
+        for address in ["", "https://192.168.1.123", "192.168.1.999", "localhost"] {
+            assert_eq!(RemoteHost::parse(address, "8443"), Err(RemoteHostError::InvalidAddress));
+        }
+        for port in ["", "65536", "-1", "port"] {
+            assert_eq!(RemoteHost::parse("192.168.1.123", port), Err(RemoteHostError::InvalidPort));
+        }
+        assert_eq!(RemoteHost::parse("192.168.1.123", "0"), Err(RemoteHostError::ZeroPort));
+        assert_eq!(RemoteHost::parse("8.8.8.8", "8443"), Err(RemoteHostError::NonPrivateAddress));
     }
 
     #[test]

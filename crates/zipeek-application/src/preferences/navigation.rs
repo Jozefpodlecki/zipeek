@@ -6,8 +6,8 @@ pub enum DrawerDestination {
     PracticeSetup,
     Courses,
     Browse,
-    WriteHanzi,
-    RecognizeHanzi,
+    #[serde(alias = "WriteHanzi", alias = "RecognizeHanzi")]
+    HanziStudio,
     Sentences,
     Games,
     Record,

@@ -14,7 +14,7 @@ pub struct ShellHeaderProps {
     pub expanded: bool,
     pub recording_enabled: bool,
     pub game_workspace: bool,
-    pub write_hanzi_workspace: bool,
+
     pub on_drawer_toggle: Callback<MouseEvent>,
 }
 

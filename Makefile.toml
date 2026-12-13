@@ -309,6 +309,28 @@ cwd = "crates/zipeek-app"
 command = "cargo"
 args = ["tauri", "build", "--target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}"]
 
+[tasks.desktop-bundle]
+description = "Repackage an existing release host without rebuilding frontend or inference services"
+cwd = "crates/zipeek-app"
+command = "cargo"
+args = ["tauri", "bundle", "--target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}"]
+
+[tasks.desktop-release-build]
+dependencies = [
+    "desktop-resources",
+    "pedagogy-worker",
+    "docs"
+]
+cwd = "crates/zipeek-app"
+command = "cargo"
+args = [
+    "tauri",
+    "build",
+    "--no-bundle",
+    "--target",
+    "${CARGO_MAKE_RUST_TARGET_TRIPLE}"
+]
+
 [tasks.image-server]
 description = "Run the loopback-only image service (placeholder backend by default)"
 command = "cargo"
@@ -601,3 +623,13 @@ dependencies = ["release-cli-build"]
 condition = { platforms = ["windows"] }
 command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
 args = ["android", "verify"]
+
+[tasks.e2e-android]
+description = "Run Rust Appium scenarios against the selected existing Zipeek development installation"
+command = "cargo"
+args = ["test", "--locked", "-p", "zipeek-e2e", "--test", "android", "android_application", "--", "--ignored", "--test-threads=1", "--nocapture"]
+
+[tasks.e2e-android-reset]
+description = "Destructively clear selected Zipeek Android app data and verify fresh dictionary extraction"
+command = "cargo"
+args = ["test", "--locked", "-p", "zipeek-e2e", "--test", "android", "android_fresh_install_data", "--", "--ignored", "--test-threads=1", "--nocapture"]

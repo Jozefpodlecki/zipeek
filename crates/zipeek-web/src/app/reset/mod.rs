@@ -79,6 +79,17 @@ pub fn mount_if_requested(window: Window) -> Result<bool, String> {
 }
 
 async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
+    let database = if native {
+        let services = ServiceFactory::create(window)
+            .await
+            .map_err(|error| error.to_string())?;
+        if !services.runtime().uses_native_database() {
+            return Err("Native reset requires a ready Tauri host".into());
+        }
+        Some(services.database())
+    } else {
+        None
+    };
     let local = window
         .local_storage()
         .map_err(message)?
@@ -89,10 +100,8 @@ async fn reset_data(window: &Window, native: bool) -> Result<(), String> {
     }
     let directory = browser::private_directory(window.navigator().storage()).await?;
     browser::clear_private_data(&directory).await?;
-    if native {
-        ServiceFactory::create(window)
-            .map_err(|error| error.to_string())?
-            .database()
+    if let Some(database) = database {
+        database
             .reset_personal_data()
             .await
             .map_err(|error| error.to_string())?;

@@ -4,6 +4,7 @@
         window.__TAURI__ = {core: {
             isTauri: () => true,
             invoke: async (command, args) => {
+                if (command === 'load') return;
                 if (command === 'personal_data_reset') {
                     if (args.confirmed !== true) throw new Error('Missing reset confirmation');
                     const count = Number(sessionStorage.getItem('reset-fixture.native-calls') || '0') + 1;

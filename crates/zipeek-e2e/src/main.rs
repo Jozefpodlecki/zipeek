@@ -1,3 +1,4 @@
+use zipeek_e2e::journeys::search_dictionary;
 use zipeek_e2e::page_objects::home;
 use zipeek_e2e::{Harness, HarnessResult, SuiteKind};
 
@@ -12,6 +13,11 @@ async fn main() -> HarnessResult<()> {
             Ok(())
         })
         .await;
+    let search = harness
+        .run("dictionary-search", |context| async move {
+            search_dictionary(&context.driver, "你好", "你好").await
+        })
+        .await;
     let cleanup = harness.finish().await;
-    result.and(cleanup)
+    result.and(search).and(cleanup)
 }

@@ -6,6 +6,7 @@ use super::{
     EvidenceSubmission, ExerciseHanziSize, ExerciseHanziSpacing, HanziAnimationSpeed,
     HskPreferences, ReviewFocus,
 };
+use crate::service_providers::AiProvider;
 use crate::speech::{SttProvider, TtsProvider};
 use serde::{Deserialize, Serialize};
 use serde_json::Error as SerdeJsonError;
@@ -38,6 +39,7 @@ pub struct Preferences {
     pub hsk_defaults: HskPreferences,
     pub learning_target: Option<(u8, u8)>,
     pub image_server_url: Option<String>,
+    pub ai_provider_preference: Option<AiProvider>,
     pub ai_url: String,
     pub ai_model: String,
     pub ai_external_url: String,
@@ -71,6 +73,7 @@ impl Default for Preferences {
             hsk_defaults: HskPreferences::default(),
             learning_target: None,
             image_server_url: None,
+            ai_provider_preference: None,
             ai_url: "http://127.0.0.1:1234/v1/".to_owned(),
             ai_model: String::new(),
             ai_external_url: String::new(),
@@ -86,5 +89,27 @@ impl Preferences {
 
     pub fn parse(json: &str) -> Result<Self, SerdeJsonError> {
         serde_json::from_str(json)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::service_providers::RemoteHost;
+
+    #[test]
+    fn provider_preference_round_trips_without_altering_legacy_endpoints() {
+        let mut preferences = Preferences::parse(r#"{"ai_model":"existing-model","ai_url":"http://127.0.0.1:1234/v1/"}"#).unwrap();
+        assert_eq!(preferences.ai_provider_preference, None);
+        let existing_url = preferences.ai_url.clone();
+        preferences.ai_provider_preference = Some(AiProvider::Remote {
+            host: RemoteHost::parse("192.168.1.123", "8443").unwrap(),
+        });
+        let encoded = serde_json::to_string(&preferences).unwrap();
+        let restored = Preferences::parse(&encoded).unwrap();
+        assert_eq!(restored, preferences);
+        assert_eq!(restored.ai_url, existing_url);
+        assert_eq!(restored.ai_model, "existing-model");
+        assert!(Preferences::parse(r#"{"ai_provider_preference":{"kind":"remote","host":{"address":"8.8.8.8","port":8443}}}"#).is_err());
     }
 }

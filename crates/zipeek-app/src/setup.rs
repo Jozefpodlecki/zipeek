@@ -3,10 +3,24 @@ use tauri::{App, Manager};
 use tracing::info;
 use zipeek_logging::init_with_default_file;
 
+use crate::readiness::HostReadiness;
+#[cfg(target_os = "android")]
+use crate::android;
+
 #[cfg(desktop)]
 mod desktop;
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn StdError>> {
+    let result = initialize(app);
+    let readiness = app.state::<HostReadiness>();
+    match &result {
+        Ok(()) => readiness.ready(),
+        Err(error) => readiness.fail(error.to_string()),
+    }
+    result
+}
+
+fn initialize(app: &mut App) -> Result<(), Box<dyn StdError>> {
     let data_root = app
         .path()
         .app_local_data_dir()?;
@@ -21,7 +35,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn StdError>> {
     #[cfg(desktop)]
     return desktop::setup(app, data_root);
     #[cfg(target_os = "android")]
-    return crate::android::setup(app, data_root);
+    return android::setup(app, data_root);
     #[cfg(not(any(desktop, target_os = "android")))]
     Err(IoError::other("Unsupported native platform").into())
 }

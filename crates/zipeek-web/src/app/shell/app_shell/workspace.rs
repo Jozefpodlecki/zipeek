@@ -20,7 +20,7 @@ pub struct WorkspaceProps {
     pub expanded: bool,
     pub recording_enabled: bool,
     pub game_workspace: bool,
-    pub write_hanzi_workspace: bool,
+
     pub practice_setup_workspace: bool,
     pub courses_workspace: bool,
     pub on_drawer_toggle: Callback<MouseEvent>,
@@ -126,7 +126,6 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
                     expanded={if *desktop { props.expanded } else { *mobile_open }}
                     recording_enabled={props.recording_enabled}
                     game_workspace={props.game_workspace}
-                    write_hanzi_workspace={props.write_hanzi_workspace}
                     on_drawer_toggle={toggle}
                 />
             }
@@ -146,15 +145,6 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
             "h-dvh min-h-0 overflow-hidden"
         } else {
             ""
-        },
-        if props.write_hanzi_workspace {
-            classes!(
-                "writing-desktop:h-dvh",
-                "writing-desktop:min-h-0",
-                "writing-desktop:overflow-hidden"
-            )
-        } else {
-            Classes::new()
         },
         if props.game_workspace {
             classes!(
@@ -231,15 +221,6 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
         } else {
             ""
         },
-        if props.write_hanzi_workspace {
-            classes!(
-                "writing-desktop:h-[calc(100dvh-var(--topbar-height))]",
-                "writing-desktop:min-h-0",
-                "writing-desktop:overflow-hidden"
-            )
-        } else {
-            Classes::new()
-        },
         if props.game_workspace {
             classes!(
                 "!w-full",
@@ -253,29 +234,21 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
             Classes::new()
         },
     );
+    let studio = props.route.as_ref().is_some_and(Route::is_hanzi_studio);
     let content_classes = classes!(
         "w-full",
         "flex-1",
-        "px-5",
-        "py-6",
-        "md:px-[clamp(1.5rem,4vw,4.5rem)]",
+        if studio {
+            "min-w-0 px-2 py-2 sm:px-3"
+        } else {
+            "px-5 py-6 md:px-[clamp(1.5rem,4vw,4.5rem)]"
+        },
         if props.practice_setup_workspace {
             "md:min-h-0 md:overflow-hidden md:!py-3"
         } else if props.courses_workspace {
             "min-h-0 overflow-hidden !p-0 md:!px-0"
         } else {
             ""
-        },
-        if props.write_hanzi_workspace {
-            classes!(
-                "writing-desktop:!h-full",
-                "writing-desktop:!min-h-0",
-                "writing-desktop:!overflow-hidden",
-                "writing-desktop:!px-3",
-                "writing-desktop:!py-2"
-            )
-        } else {
-            Classes::new()
         },
         if props.game_workspace {
             classes!(

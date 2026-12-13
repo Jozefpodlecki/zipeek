@@ -1,7 +1,6 @@
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use zipeek_ui::layout::{GridStyle, ResponsiveGrid};
 use zipeek_ui::typography::Typography;
 
 use crate::appearance::{PalettePreview, Preset, use_appearance};
@@ -17,7 +16,11 @@ pub fn theme_presets() -> Html {
         let button_classes = classes!(
             "rounded-xl",
             "border",
-            "p-3",
+            "p-2",
+            "min-w-0",
+            "flex",
+            "flex-col",
+            "items-stretch",
             "text-left",
             "text-sm",
             "focus-visible:outline-2",
@@ -36,13 +39,13 @@ pub fn theme_presets() -> Html {
                     alt={format!("{}: {}", preset.name(), preset.description())}
                     loading="lazy"
                     decoding="async"
-                    class="mb-2 h-24 w-full rounded-lg object-cover"
+                    class="mb-2 aspect-[5/2] max-h-24 w-full rounded-lg object-cover"
                 />
                 <PalettePreview palette={preset} />
-                <div class="flex items-center justify-between gap-2">
-                    <strong>{preset.name()}</strong>
+                <div class="flex min-w-0 flex-1 items-center justify-between gap-1">
+                    <strong class="min-w-0 break-words">{preset.name()}</strong>
                     <span aria-hidden="true" data-cursor-preview={preset.key()}
-                        class="theme-cursor-preview size-8 shrink-0 bg-contain bg-center bg-no-repeat" />
+                        class="theme-cursor-preview size-6 shrink-0 bg-contain bg-center bg-no-repeat" />
                 </div>
             </Button>
         }
@@ -52,9 +55,9 @@ pub fn theme_presets() -> Html {
             <h3 class={Typography::SmallHeading.class()}>
                 {"Theme preset"}
             </h3>
-            <ResponsiveGrid style={GridStyle::WideCatalogue}>
+            <div data-settings-theme-grid="" class="grid min-w-0 gap-2">
                 {for presets}
-            </ResponsiveGrid>
+            </div>
         </>
     }
 }

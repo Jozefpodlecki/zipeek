@@ -9,7 +9,7 @@ Use the learner-facing overview first; the detailed domain contracts explain set
 - [Practice session builder](practice/practice-session-builder.md)
 - [Learning evidence](practice/learning-evidence.md)
 - [Courses world](courses/unified-world.md)
-- [Write Hanzi](hanzi/write-hanzi-activity.md)
+- [Hanzi Studio — writing](hanzi/write-hanzi-activity.md) and [recognition](hanzi/ai-hanzi-recognition.md)
 - [Difficulty framework](pedagogy/difficulty-framework.md)
 - [Knowledge Points](pedagogy/knowledge-points.md)
 - [Translation](translation/translate-sentence.md)

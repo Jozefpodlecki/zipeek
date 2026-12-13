@@ -8,7 +8,7 @@ async fn writing_source_switches_are_exclusive(ctx: ScenarioContext) -> HarnessR
     let driver = &ctx.driver;
     ctx.open_route("/word-sets").await?;
     word_sets::create(driver, "Writing vocabulary").await?;
-    ctx.open_route("/write-hanzi").await?;
+    ctx.open_route("/hanzi-studio").await?;
     driver.query_single(writing::PAGE).await?;
     driver
         .query_single("[data-vocabulary-source='sets']:not(:disabled)")
@@ -36,7 +36,7 @@ async fn writing_source_switches_are_exclusive(ctx: ScenarioContext) -> HarnessR
 
 async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/write-hanzi").await?;
+    ctx.open_route("/hanzi-studio").await?;
     driver.query_single(writing::PAGE).await?;
     driver
         .query_single("[data-vocabulary-source='search'][aria-pressed='true']")
@@ -94,7 +94,7 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
 
 async fn standalone_replay_preserves_progress(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/write-hanzi").await?;
+    ctx.open_route("/hanzi-studio").await?;
     driver
         .query_single(writing::SEARCH)
         .await?
@@ -139,39 +139,67 @@ async fn standalone_replay_preserves_progress(ctx: ScenarioContext) -> HarnessRe
 async fn writing_layout_uses_responsive_tailwind(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     driver.set_window_rect(0, 0, 1280, 800).await?;
-    ctx.open_route("/write-hanzi").await?;
+    ctx.open_route("/hanzi-studio").await?;
     driver.query_single(writing::PAGE).await?;
+    driver
+        .query_single("[data-vocabulary-source='search']")
+        .await?
+        .click()
+        .await?;
+    driver.query_single(writing::SEARCH).await?.send_keys("你好").await?;
+    let result_selector = "#write-hanzi-suggestions button[data-word-id]";
+    driver
+        .query_wait_first(result_selector, Duration::from_secs(20), Duration::from_millis(100))
+        .await?;
     let desktop = driver
         .execute(learning::WRITING_TAILWIND_DESKTOP_LAYOUT, vec![])
         .await?
         .convert::<bool>()?;
-    zipeek_e2e::e2e_ensure!(
-        desktop,
-        "Wide writing workspace must have bounded independently scrolling panels"
-    );
+    zipeek_e2e::e2e_ensure!(desktop, "Expanded studio must contain both panels without overflow");
+
     let mobile_size = ctx.viewport().responsive(390, 844, true).await?;
     let mobile_result: HarnessResult<()> = async {
-        driver.query_single(writing::PAGE).await?;
         let width = driver
             .execute(learning::WRITING_VIEWPORT_WIDTH, vec![])
             .await?
             .convert::<u64>()?;
-        zipeek_e2e::e2e_ensure_eq!(
-            width,
-            u64::from(mobile_size.width),
-            "Measured mobile viewport width"
-        );
+        zipeek_e2e::e2e_ensure_eq!(width, u64::from(mobile_size.width));
         let mobile = driver
             .execute(learning::WRITING_TAILWIND_MOBILE_LAYOUT, vec![])
             .await?
             .convert::<bool>()?;
-        zipeek_e2e::e2e_ensure!(mobile, "Narrow writing workspace must remain scrollable");
-        ctx.checkpoint("writing-tailwind-responsive-layout").await?;
+        zipeek_e2e::e2e_ensure!(mobile, "Compact studio must stack without overflow");
+        driver.query_first(result_selector).await?.click().await?;
+        driver.query_single("[data-vocabulary-open='false']").await?;
+        let picker = driver.query_single("#studio-word-picker").await?;
+        zipeek_e2e::e2e_ensure!(!picker.is_displayed().await?, "Word selection must collapse the compact picker");
+        driver.query_single(writing::HANZI_CANVAS).await?;
+        let character = driver.query_single(writing::HANZI_CANVAS).await?.attr("data-hanzi-character").await?;
+        driver.click("button[aria-label='Choose another word']").await?;
+        driver.query_single("[data-vocabulary-open='true']").await?;
+        zipeek_e2e::e2e_ensure!(picker.is_displayed().await?);
+        driver.click("button[aria-label='Hide word picker']").await?;
+        driver.query_single("[data-vocabulary-open='false']").await?;
+        zipeek_e2e::e2e_ensure_eq!(driver.query_single(writing::HANZI_CANVAS).await?.attr("data-hanzi-character").await?, character.clone());
+        let mobile = driver.execute(learning::WRITING_TAILWIND_MOBILE_LAYOUT, vec![]).await?.convert::<bool>()?;
+        zipeek_e2e::e2e_ensure!(mobile, "Selected compact studio must contain its canvas");
+        ctx.checkpoint("hanzi-studio-compact-writing").await?;
+
+        ctx.viewport().viewport(1280, 1000, false).await?;
+        zipeek_e2e::e2e_ensure!(picker.is_displayed().await?, "Expanded studio must show the picker regardless of its compact disclosure state");
+        zipeek_e2e::e2e_ensure_eq!(driver.query_single(writing::HANZI_CANVAS).await?.attr("data-hanzi-character").await?, character);
+        driver.click("[data-studio-select='recognize']").await?;
+        driver.query_single("[data-component='hanzi-studio'][data-studio-mode='recognize']").await?;
+        driver.query_single("[data-recognition-canvas]").await?;
+        zipeek_e2e::e2e_ensure!(driver.find_all_css(writing::PAGE).await?.is_empty(), "Inactive writing workspace must be unmounted");
+        driver.click("[data-studio-select='write']").await?;
+        driver.query_single("[data-component='hanzi-studio'][data-studio-mode='write']").await?;
+        zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-recognition-canvas]").await?.is_empty(), "Inactive recognition workspace must be unmounted");
+        ctx.checkpoint("hanzi-studio-mode-navigation").await?;
         Ok(())
     }
     .await;
-    let restore = ctx.viewport().viewport(1280, 1000, false).await;
-    restore?;
+    ctx.viewport().viewport(1280, 1000, false).await?;
     mobile_result
 }
 

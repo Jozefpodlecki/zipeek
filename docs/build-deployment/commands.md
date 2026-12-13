@@ -93,6 +93,8 @@ Tauri invokes the platform-specific frontend hooks from the repository root usin
 | `desktop-dev-with-services` | Explicitly build optimised services, then launch debug host |
 | `desktop-dev` | Start debug Tauri host with available optimised services; no implicit inference compilation |
 | `desktop-build` | Package the native host only; inference services distributed separately |
+| `desktop-bundle` | Repackage an already built host using current platform installer configuration |
+
 | `image-server` | Run the loopback-only image service (placeholder backend by default) |
 | `image-server-sdxl` | Run local CUDA SDXL Base inference using files in ZIPEEK_IMAGE_MODEL_DIR (default workspace models/sdxl) |
 | `image-server-test` | Run image-server unit tests |
@@ -109,6 +111,26 @@ See [web assets](../architecture/modules/web-assets.md). Recorded audio and geog
 | `geo-install` | Fetch, audit and install local-only Province Quest geometry |
 | `audio-build` | Acquire Mandarin recordings and build the indexed MP3 archive |
 | `audio-install` | Fetch, build and install the Mandarin recording archive |
+
+### Windows installer branding and packaging
+
+Windows builds produce both a WiX MSI and an NSIS executable. The desktop release workflow uploads both and requires both before creating its draft. The MSI uses Tauri's standard WiX template with maintained artwork in `crates/zipeek-app/installer/artwork/`; no custom template is needed. See [Tauri Windows installers](https://v2.tauri.app/distribute/windows-installer/) and [WiX configuration](https://v2.tauri.app/reference/config/#wixconfig).
+
+The visible product and shortcuts are **Zipeek**. The identifier remains `com.jozef.zipeek`, the binary remains `zipeek-app.exe`, and publisher `jozef` is retained from the previous MSI. The explicit MSI upgrade code `c6d95e5b-571b-5055-a1a4-690ee59887cb` was verified against the existing generated MSI source before changing capitalization. Keep this code stable. Windows paths and registry keys are case-insensitive; the capitalization change retains the same default installation location and publisher/product key. A previously selected location remains discoverable through Tauri's existing registry search. MSI version derives from the configured application version; the source checkpoint number is not an installer version.
+
+To regenerate the committed 24-bit bitmaps on Windows, run `powershell -NoProfile -File crates/zipeek-app/installer/prepare-artwork.ps1` from the repository root. This explicit authoring step uses installed FFmpeg and System.Drawing, reusing the Ink Minimal landscape and application logo without modifying their sources. Temporary PNGs belong under `target/installer-artwork/`. Normal builds and CI consume the committed bitmaps and need no image tooling. The dialog is 493 × 312 pixels with a 164-pixel left panel and white native text area; the 493 × 58 banner reserves its left side for native headings. Text, focus, buttons and navigation remain native WiX controls. The Programs and Features and shortcut icons use the existing application ICO. Explorer's generic `.msi` file icon is controlled by Windows file associations.
+
+After an existing release host build, package without recompiling the frontend or inference services:
+
+```powershell
+cargo tauri bundle --target x86_64-pc-windows-msvc --bundles msi,nsis --ci
+```
+
+Run from the repository root or `crates/zipeek-app`. Use `cargo make desktop-build` for a complete staged frontend/host build, or `cargo make desktop-release-build` followed by `cargo make desktop-bundle`. Local unsigned packaging can append `--no-sign`; signing and updater acceptance remain separate gates. If application configuration changed, rebuild through `cargo tauri build --no-bundle --target x86_64-pc-windows-msvc` before bundling. Plain `cargo build --release` does not enable Tauri's production asset protocol: it can produce an optimized executable that loads `devUrl` and fails without a development server. The host build script rejects release builds without the production protocol. Direct Cargo release checks/builds must explicitly pass `--features tauri/custom-protocol`. `tauri bundle` only packages the existing executable and cannot correct its frontend mode. The local CLI and release CI may use different pinned Tauri versions; standard WiX configuration avoids maintaining a version-specific template fork. Changing these pins requires separate approval.
+
+Run `powershell -NoProfile -File crates/zipeek-app/installer/verify-msi.ps1 -Path target/x86_64-pc-windows-msvc/release/bundle/msi/Zipeek_0.1.0_x64_en-US.msi` to check the MSI database without installing it; substitute the configured version in the filename. This checks product name, version, upgrade identity, icon reference, publisher, branded shortcuts, wizard bitmap entries and staged native resources. On a disposable Windows machine, review welcome, directory, progress, completion and cancellation pages at 100%, 125%, 150% and 200% scaling. Verify fresh installation, upgrade from the previous MSI, custom installation directory reuse, Start menu launch and removal. Do not install over a working personal-data environment merely to inspect the wizard.
+
+The MSI database check does not prove that its executable embeds the frontend. After generating the desktop frontend, run `cargo test --release --locked -p zipeek-app --target x86_64-pc-windows-msvc --features tauri/custom-protocol --test packaged_frontend -- --ignored --nocapture` to check production mode and embedded HTML, JavaScript and WASM assets. Smoke-test the packaged executable without the development server: the application must render through Tauri's internal asset protocol. An optimized build alone does not establish this.
 
 ## Documentation and asset preflight
 
@@ -193,3 +215,7 @@ See [Android native DuckDB](android-native-duckdb.md). Windows host, ARM64 targe
 | `android-verify` | Verify APK inventory, identity and ZIP alignment |
 | `android-logs` | Retrieve running app logs |
 | `android-devices` | List ADB devices |
+
+## Android E2E commands
+
+`cargo make e2e-android` runs the ignored Rust Appium device scenarios against the selected existing development installation. `cargo make e2e-android-reset` destructively clears only that device's Zipeek application data and verifies fresh extraction. Configure the device, Appium installation, JDK and matching ChromeDriver using [Android E2E automation](../testing-quality/e2e/android-e2e.md). These tasks do not rebuild the APK or download automation tools.

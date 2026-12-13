@@ -104,7 +104,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             })) => {
                 let word = &entry.word;
                 let link = format!("#/browse/{}", word.id.as_i32());
-                let writing_link = format!("#/write-hanzi?word_id={}", word.id.as_i32());
+                let writing_link = format!("#/hanzi-studio?word_id={}", word.id.as_i32());
                 let on_copy = {
                     let clipboard = cap_navigator.clipboard();
                     let hanzi = word.simplified.clone();

@@ -2,13 +2,17 @@
 use commands::file_export::ExportRegistry;
 #[cfg(desktop)]
 use shutdown::Shutdown;
+use readiness::HostReadiness;
 use tauri::Builder;
 #[cfg(desktop)]
 use tauri_plugin_updater::Builder as TauriPluginUpdaterBuilder;
 mod commands;
 #[cfg(desktop)]
 mod downloads;
+mod readiness;
 mod setup;
+#[cfg(all(desktop, not(debug_assertions)))]
+mod single_instance;
 #[cfg(desktop)]
 mod shutdown;
 #[cfg(desktop)]
@@ -18,7 +22,11 @@ mod android;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = Builder::default()
+    let builder = Builder::default();
+    #[cfg(all(desktop, not(debug_assertions)))]
+    let builder = builder.plugin(single_instance::plugin());
+    let builder = builder
+        .manage(HostReadiness::default())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init());
     #[cfg(desktop)]

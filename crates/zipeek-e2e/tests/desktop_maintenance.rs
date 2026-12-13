@@ -2,46 +2,79 @@ use std::time::Duration;
 use thirtyfour::By;
 use thirtyfour::prelude::ElementQueryable;
 use thirtyfour::prelude::Key;
-use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions};
-
-const NATIVE_FIXTURE: &str = r#"
-const status = {phase:'idle',current:'0.1.0',version:null,notes:null,received:0,total:null,error:null,failure_stage:null,failure_kind:null,http_status:null,server_origin:null,ready:false};
-const model = {id:'fixture-model',name:'Fixture model',slot:'ai',source:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',license:'Apache 2.0',license_url:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',hardware:'Fixture only',selected:false,status:{phase:'missing',received:0,total:1024,error:null}};
-window.maintenanceFixture = {checks:0,downloads:0,installs:0,modelStarts:0,serviceStarts:0,serviceFailure:null,status,model};
-window.__TAURI_OS_PLUGIN_INTERNALS__ = { platform: "windows" };
-window.__TAURI__ = {
- event:{listen:async()=>()=>{}},
- core:{isTauri:()=>true,invoke:async(command,args)=>{
-  const fixture = window.maintenanceFixture;
-  if(command==='shutdown_status') return 'idle';
-  if(command==='database_open') return {engine:'v2.0.0',native_engine:'v2.0.0',storage_compatibility:'v2.0.0',row_count:1};
-  if(command==='database_query'||command==='history_rows'||command==='learning_query') return [];
-  if(command==='service_status') {
-   const failure = args.service==='speech' ? fixture.serviceFailure : null;
-   return {service:args.service,label:args.service,phase:failure?'failed':'stopped',running:false,healthy:false,owned:false,pid:null,modelPath:null,message:failure?'Fixture startup failure':'Stopped',failure};
-  }
-  if(command==='start_service') {
-   fixture.serviceStarts++;
-   fixture.serviceFailure={kind:'start',details:'Fixture startup failure\nRecent service output: fixture diagnostic'};
-   throw {kind:'process_failure',details:fixture.serviceFailure.details};
-  }
-  if(command==='update_status') return structuredClone(status);
-  if(command==='model_overview') return {packs:[structuredClone(model)],selections:model.selected?{ai:model.name}:{},ai_resolution:model.selected?{state:"detected",path:"C:/models/fixture.gguf",origin:"managed"}:{state:"missing"}};
-  if(command==='update_check'){fixture.checks++;Object.assign(status,{phase:'available',version:'0.2.0',notes:'Fixture release'});return;}
-  if(command==='update_download'){fixture.downloads++;Object.assign(status,{phase:'downloading',received:256,total:1024});setTimeout(()=>Object.assign(status,{phase:'ready',received:1024,ready:true}),500);return;}
-  if(command==='update_install'){fixture.installs++;Object.assign(status,{phase:'failed',error:'Fixture cleanup failed '+fixture.installs,failure_stage:'preparation',failure_kind:'other',ready:true});return;}
-  if(command==='ai_probe') return {state:"reachable",models:["fixture-model"]};
-  if(command==='model_download'){fixture.modelStarts++;Object.assign(model.status,{phase:'downloading',received:256});return;}
-  if(command==='model_cancel'){Object.assign(model.status,{phase:'cancelled'});return;}
-  if(command==='model_select'){model.selected=true;return;}
-  throw {kind:'fixture_unhandled',details:command};
- }}
+use zipeek_e2e::{
+    HarnessResult, ScenarioCase, ScenarioContext, SuiteKind, e2e_ensure,
+    page_objects::{
+        WebDriverActions,
+        settings::{self, Section},
+    },
+    run_cases,
 };
-"#;
+
+const NATIVE_FIXTURE: &str = include_str!("../fixtures/browser_probes/desktop_maintenance/native_bridge.js");
+
+async fn pending_native_host(ctx: &ScenarioContext) -> HarnessResult<()> {
+    ctx.add_init_script(NATIVE_FIXTURE).await?;
+    ctx.add_init_script(include_str!(
+        "../fixtures/browser_probes/desktop_maintenance/host_readiness.js"
+    ))
+    .await?;
+    ctx.driver.refresh().await?;
+    let bootstrap = ctx
+        .driver
+        .query_single("html[data-e2e-host-readiness='waiting'] [data-loading='bootstrap']")
+        .await?;
+    e2e_ensure!(bootstrap.is_displayed().await?);
+    let commands: Vec<String> = ctx
+        .driver
+        .execute("return hostReadinessFixture.commands", vec![])
+        .await?
+        .convert()?;
+    e2e_ensure!(commands == vec!["load".to_owned()]);
+    ctx.checkpoint("native-host-waiting").await
+}
+
+async fn native_startup_waits_for_host(ctx: ScenarioContext) -> HarnessResult<()> {
+    pending_native_host(&ctx).await?;
+    ctx.driver
+        .execute("hostReadinessFixture.resolve();", vec![])
+        .await?;
+    ctx.driver.query_single("[data-component='app-shell']").await?;
+    let commands: Vec<String> = ctx
+        .driver
+        .execute("return hostReadinessFixture.commands", vec![])
+        .await?
+        .convert()?;
+    e2e_ensure!(
+        commands.first().map(String::as_str) == Some("load")
+            && commands.iter().filter(|command| command.as_str() == "load").count() == 1
+            && commands.iter().any(|command| command == "database_open")
+    );
+    ctx.checkpoint("native-host-ready").await
+}
+
+async fn native_startup_rejects_failed_host(ctx: ScenarioContext) -> HarnessResult<()> {
+    pending_native_host(&ctx).await?;
+    ctx.driver
+        .execute(
+            "hostReadinessFixture.reject({kind:'host_initialization_failed',details:'Fixture setup failure'});",
+            vec![],
+        )
+        .await?;
+    let failure = ctx.driver.query_single("#error:not([hidden])").await?;
+    e2e_ensure!(failure.is_displayed().await?);
+    let commands: Vec<String> = ctx
+        .driver
+        .execute("return hostReadinessFixture.commands", vec![])
+        .await?
+        .convert()?;
+    e2e_ensure!(commands == vec!["load".to_owned()]);
+    ctx.checkpoint("native-host-failure").await
+}
 
 async fn no_native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.open_route("/settings?section=ai").await?;
-    zipeek_e2e::e2e_ensure!(ctx.driver.find_all(By::Css("[data-model-downloads],[data-settings-tab-button='updates'],[data-app-update-notice]")).await?.is_empty());
+    e2e_ensure!(ctx.driver.find_all(By::Css("[data-model-downloads],[data-settings-tab-button='updates'],[data-app-update-notice]")).await?.is_empty());
     ctx.checkpoint("hosted-maintenance-controls-absent").await?;
     Ok(())
 }
@@ -51,7 +84,7 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     ctx.driver.refresh().await?;
     ctx.open_route("/settings?section=updates").await?;
     let updates = ctx.driver.query_single("[data-app-updates]").await?;
-    zipeek_e2e::e2e_ensure!(
+    e2e_ensure!(
         updates.text().await?.contains("Installed version")
             && updates.text().await?.contains("0.1.0")
     );
@@ -87,11 +120,7 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     zipeek_e2e::e2e_ensure_eq!(calls, vec![1, 1, 2]);
     ctx.checkpoint("native-update-retry-after-cleanup-failure")
         .await?;
-    ctx.driver
-        .query_single("[data-settings-tab-button='ai']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(&ctx.driver, Section::Ai).await?;
     ctx.driver
         .query_single("[data-ai-settings-subtab='models']")
         .await?
@@ -148,7 +177,7 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         )
         .await?
         .convert()?;
-    zipeek_e2e::e2e_ensure!(model_fits);
+    e2e_ensure!(model_fits);
     ctx.checkpoint("native-model-mobile-width").await?;
     ctx.driver
         .execute("window.location.hash='#/docs';", vec![])
@@ -164,7 +193,7 @@ async fn native_controls(ctx: ScenarioContext) -> HarnessResult<()> {
         )
         .await?
         .convert()?;
-    zipeek_e2e::e2e_ensure!(notice_fits);
+    e2e_ensure!(notice_fits);
     ctx.checkpoint("native-update-mobile-notice").await?;
     ctx.driver
         .query(By::Css("[data-app-update-notice] button"))
@@ -226,16 +255,8 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
         .with_text("fixture diagnostic")
         .first()
         .await?;
-    driver
-        .query_single("[data-settings-tab-button='ai']")
-        .await?
-        .click()
-        .await?;
-    driver
-        .query_single("[data-settings-tab-button='services']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(driver, Section::Ai).await?;
+    settings::select_section(driver, Section::Services).await?;
     driver
         .query(By::Css("[data-service-error='speech']"))
         .with_text("Fixture startup failure")
@@ -301,8 +322,8 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
             .first()
             .await?;
         let valid: bool = ctx.driver.execute_async(include_str!("../fixtures/browser_probes/desktop_maintenance/desktop_maintenance_notice_04.js"),vec![format.into()]).await?.convert()?;
-        zipeek_e2e::e2e_ensure!(valid);
-        zipeek_e2e::e2e_ensure!(
+        e2e_ensure!(valid);
+        e2e_ensure!(
             notice
                 .find_all(By::Css("[aria-label='Show exported file in folder']"))
                 .await?
@@ -341,7 +362,7 @@ async fn browser_export_notifications(ctx: ScenarioContext) -> HarnessResult<()>
         .execute("arguments[0].focus();", vec![dismiss.to_json()?])
         .await?;
     tokio::time::sleep(Duration::from_millis(4500)).await;
-    zipeek_e2e::e2e_ensure!(notice.is_displayed().await?);
+    e2e_ensure!(notice.is_displayed().await?);
     ctx.driver
         .execute("document.activeElement.blur();", vec![])
         .await?;
@@ -397,7 +418,7 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         )
         .await?
         .convert()?;
-    zipeek_e2e::e2e_ensure!(valid);
+    e2e_ensure!(valid);
     notice
         .find(By::Css("[aria-label='Dismiss notification']"))
         .await?
@@ -426,7 +447,7 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         .with_text("Fixture disk failure")
         .first()
         .await?;
-    zipeek_e2e::e2e_ensure!(
+    e2e_ensure!(
         failure
             .find_all(By::Css("[aria-label='Show exported file in folder']"))
             .await?
@@ -465,7 +486,7 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
     let input = external.find(By::Css("input")).await?;
     input.clear().await?;
     input.send_keys("https://example.com/v1").await?;
-    zipeek_e2e::e2e_ensure!(
+    e2e_ensure!(
         !external
             .find(By::Css("[aria-label='Check external server health']"))
             .await?
@@ -477,22 +498,30 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         .await
 }
 
-fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
+fn scenarios() -> Vec<ScenarioCase> {
     vec![
-        zipeek_e2e::ScenarioCase::new("maintenance_browser_absent", no_native_controls),
-        zipeek_e2e::ScenarioCase::new("maintenance_native_controls", native_controls),
-        zipeek_e2e::ScenarioCase::new("native_service_start_failure", native_service_start_failure),
-        zipeek_e2e::ScenarioCase::new("browser_export_notifications", browser_export_notifications),
-        zipeek_e2e::ScenarioCase::new("native_exports_and_health", native_exports_and_health),
+        ScenarioCase::new(
+            "native_startup_waits_for_host",
+            native_startup_waits_for_host,
+        ),
+        ScenarioCase::new(
+            "native_startup_rejects_failed_host",
+            native_startup_rejects_failed_host,
+        ),
+        ScenarioCase::new("maintenance_browser_absent", no_native_controls),
+        ScenarioCase::new("maintenance_native_controls", native_controls),
+        ScenarioCase::new("native_service_start_failure", native_service_start_failure),
+        ScenarioCase::new("browser_export_notifications", browser_export_notifications),
+        ScenarioCase::new("native_exports_and_health", native_exports_and_health),
     ]
 }
 
 #[tokio::test]
 async fn desktop_maintenance_root() -> HarnessResult<()> {
-    zipeek_e2e::run_cases(SuiteKind::Root, scenarios()).await
+    run_cases(SuiteKind::Root, scenarios()).await
 }
 
 #[tokio::test]
 async fn desktop_maintenance_pages() -> HarnessResult<()> {
-    zipeek_e2e::run_cases(SuiteKind::Pages, scenarios()).await
+    run_cases(SuiteKind::Pages, scenarios()).await
 }

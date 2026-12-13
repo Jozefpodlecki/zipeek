@@ -14,6 +14,7 @@ pub fn layout_density() -> Html {
         let onclick = Callback::from(move |_| change.emit(density));
         let button_classes = classes!(
             "rounded-lg",
+            "min-h-11",
             "border",
             "px-4",
             "py-2",

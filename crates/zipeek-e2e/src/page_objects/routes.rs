@@ -9,6 +9,7 @@ impl RouteCase {
             path if path.starts_with("/games/") => "/games/:slug",
             "/practice/session/missing-session" => "/practice/session/:id",
             "/docs/README.md" => "/docs/:file",
+            "/browse/17" => "/browse/:id",
             other => other,
         }
     }
@@ -100,6 +101,14 @@ pub const ROUTES: &[RouteCase] = &[
         marker: "[data-game-setup='Dialogue Quest']",
     },
     RouteCase {
+        path: "/hanzi-studio",
+        marker: "[data-component='hanzi-studio'][data-studio-mode='write']",
+    },
+    RouteCase {
+        path: "/hanzi-studio/recognize",
+        marker: "[data-component='hanzi-studio'][data-studio-mode='recognize']",
+    },
+    RouteCase {
         path: "/recognize-hanzi",
         marker: "[data-component='recognize-hanzi-page']",
     },
@@ -114,6 +123,10 @@ pub const ROUTES: &[RouteCase] = &[
     RouteCase {
         path: "/browse",
         marker: "[data-component='browse-page']",
+    },
+    RouteCase {
+        path: "/browse/17",
+        marker: "[data-component='browse-detail']",
     },
     RouteCase {
         path: "/courses",

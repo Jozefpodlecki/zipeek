@@ -10,6 +10,8 @@ license.workspace = true
 [features]
 default = ["downloads", "sidecars", "ai", "speech", "image", "multiplayer", "database", "refinement"]
 database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
+remote-ai = ["dep:zipeek-local-tls"]
+lan-gateway = ["dep:zipeek-local-tls", "dep:rand", "dep:sha2", "dep:thiserror"]
 refinement = ["dep:tracing", "database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
 sidecars = ["dep:zipeek-local-tls", "downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap"]
 ai = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-ai-protocol"]

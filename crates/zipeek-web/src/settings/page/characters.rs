@@ -64,7 +64,7 @@ pub fn character_settings() -> Html {
                                                data-settings-characters=""
                                            >
                            <div
-                               class="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8"
+                               class="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
                            >
                                <h2
                                    class={Typography::Subheading.class()}
@@ -86,7 +86,7 @@ pub fn character_settings() -> Html {
                                    role="group"
                                    aria-labelledby="hanzi-font-label"
                                    data-hanzi-font-options=""
-                                   class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+                                   class="mt-2 grid min-w-0 gap-2"
                                >
                                    {for HANZI_FONTS.iter().map(|option| {
                                        let value = option.key;
@@ -98,6 +98,7 @@ pub fn character_settings() -> Html {
                                        let element_classes_2 = classes!(
                                                        "flex",
                                                        "min-h-20",
+                                                       "min-w-0",
                                                        "flex-col",
                                                        "items-center",
                                                        "justify-center",
@@ -118,7 +119,7 @@ pub fn character_settings() -> Html {
                                            >
                                                {sample}
                                            </span><span
-                                                   class={Typography::Heading.class()}
+                                                   class={classes!(Typography::Heading.class(), "min-w-0", "break-words")}
                                                >
                                                {label}
                                                </span>
@@ -129,7 +130,7 @@ pub fn character_settings() -> Html {
                                    class="mt-2 text-xs text-muted"
                                    role="status"
                                >
-                                   {format!("Selected: {}. This choice is saved in this browser.", font_name(&font))}
+                                   {format!("Selected: {}. This choice is saved on this device.", font_name(&font))}
                                </p>
                                <fieldset
                                    class="mt-5 space-y-2"
@@ -148,6 +149,7 @@ pub fn character_settings() -> Html {
                                            });
                                            let element_classes_3 = classes!(
                                                        "rounded-lg",
+                                                       "min-h-11",
                                                        "border",
                                                        "px-4",
                                                        "py-2",
@@ -169,7 +171,7 @@ pub fn character_settings() -> Html {
                                    </p>
                                </fieldset>
                                <div
-                                   class="mt-6 rounded-xl border border-line bg-raised p-6 text-center"
+                                   class="mt-6 rounded-xl border border-line bg-raised p-3 text-center sm:p-6"
                                >
                                    <span
                                        class="block text-xs font-semibold uppercase tracking-widest text-muted"
@@ -178,7 +180,7 @@ pub fn character_settings() -> Html {
                                    </span>
                                    <p
                                        lang="zh-Hans"
-                                       class="mt-4 text-5xl font-medium leading-relaxed sm:text-6xl"
+                                       class="mt-4 break-words text-[clamp(1.75rem,8cqi,3.75rem)] font-medium leading-relaxed"
                                    >
                                        {"你好世界 · 学习中文"}
                                    </p>

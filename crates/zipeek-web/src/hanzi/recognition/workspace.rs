@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::{ButtonVariant, IconButton};
 
 use super::state::InputKind;
 
@@ -25,10 +25,8 @@ pub fn workspace_panel(props: &WorkspacePanelProps) -> Html {
             <div class="flex items-center justify-between gap-2 px-3 py-2 sm:px-4">
                 <div class="flex items-center gap-2">
                     <input ref={props.file_input.clone()} type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" aria-label="Choose an image of Chinese writing" />
-                    <Button on_click={props.on_upload.clone()} title="Upload an image" label="Upload an image" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-raised px-3 text-sm font-medium text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action">
-                        <Icon data={IconData::LUCIDE_IMAGE} width="18px" height="18px" />
-                        <span>{"Upload"}</span>
-                    </Button>
+                    <IconButton on_click={props.on_upload.clone()} title="Upload an image" label="Upload an image"
+                        variant={ButtonVariant::RaisedIcon} icon={IconData::LUCIDE_IMAGE} width="20px" height="20px" />
                 </div>
                 <div class="flex items-center gap-2">
                     <IconButton title="Undo last stroke" label="Undo last stroke" on_click={props.on_undo.clone()} disabled={!props.can_undo || props.busy} class="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-raised text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-40" icon={IconData::LUCIDE_UNDO_2} width="19px" height="19px" />
@@ -36,7 +34,7 @@ pub fn workspace_panel(props: &WorkspacePanelProps) -> Html {
                 </div>
             </div>
             <div class="relative mx-3 mb-3 overflow-hidden rounded-xl border border-line bg-raised text-ink sm:mx-4 sm:mb-4">
-                <canvas ref={props.canvas.clone()} tabindex="0" width="768" height="320" class="block h-auto w-full touch-none bg-raised text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-action" aria-label="Draw Chinese characters or paste an image with Control V" data-recognition-canvas="" />
+                <canvas ref={props.canvas.clone()} tabindex="0" width="768" height="512" class="block h-auto w-full touch-none bg-raised text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-action" aria-label="Draw Chinese characters or paste an image with Control V" data-recognition-canvas="" />
                 if !has_input {
                     <span aria-hidden="true" class="pointer-events-none absolute inset-0 flex items-center justify-center text-muted/40">
                         <Icon data={IconData::LUCIDE_PENCIL} width="32px" height="32px" />

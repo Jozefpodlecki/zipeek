@@ -1,6 +1,9 @@
 #[cfg(all(feature = "downloads", not(target_arch = "wasm32")))]
 pub mod downloads;
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "lan-gateway"))]
+pub mod gateway;
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "multiplayer"))]
 pub mod multiplayer;
 #[cfg(all(
@@ -9,7 +12,8 @@ pub mod multiplayer;
         feature = "sidecars",
         feature = "ai",
         feature = "speech",
-        feature = "image"
+        feature = "image",
+        feature = "remote-ai"
     )
 ))]
 pub mod services;

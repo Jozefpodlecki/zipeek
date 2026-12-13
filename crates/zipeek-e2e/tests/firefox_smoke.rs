@@ -26,7 +26,7 @@ async fn firefox_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
         ("/browse", "[data-component='browse-page']"),
         ("/settings", "[data-component='settings-page']"),
         ("/games", "[data-component='games-gallery']"),
-        ("/write-hanzi", "[data-component='write-hanzi-page']"),
+        ("/hanzi-studio", "[data-component='write-hanzi-page']"),
         ("/practice", "[data-practice-setup]"),
     ] {
         ctx.open_route(path).await?;
@@ -64,7 +64,7 @@ async fn firefox_history(ctx: ScenarioContext) -> HarnessResult<()> {
 }
 
 async fn firefox_responsive(ctx: ScenarioContext) -> HarnessResult<()> {
-    ctx.open_route("/write-hanzi").await?;
+    ctx.open_route("/hanzi-studio").await?;
     let measured = ctx.viewport().responsive(390, 844, true).await?;
     ctx.driver
         .query_single("[data-component='write-hanzi-page']")

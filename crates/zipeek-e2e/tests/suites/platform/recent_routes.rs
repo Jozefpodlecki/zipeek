@@ -3,7 +3,7 @@ use thirtyfour::prelude::*;
 use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::crossword;
-use zipeek_e2e::page_objects::{WebDriverActions, selectors};
+use zipeek_e2e::page_objects::{WebDriverActions, selectors, settings::{self, Section}};
 use zipeek_e2e::{HarnessResult, ScenarioContext};
 
 pub async fn crossword_click_to_place_and_reset(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -63,6 +63,7 @@ pub async fn settings_font_and_theme_are_independent(ctx: ScenarioContext) -> Ha
         .query_single("html.dark [data-settings-tab='appearance']")
         .await?;
 
+    settings::select_section(driver, Section::Appearance).await?;
     let presets = driver
         .find_all_css("[data-settings-appearance] button[aria-pressed]")
         .await?;
@@ -81,11 +82,7 @@ pub async fn settings_font_and_theme_are_independent(ctx: ScenarioContext) -> Ha
             == Some(serde_json::json!(true))
     );
 
-    driver
-        .find_css("[data-settings-tab-button='characters']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(driver, Section::Characters).await?;
     driver
         .find_css("[data-hanzi-font-option='serif']")
         .await?
@@ -95,11 +92,7 @@ pub async fn settings_font_and_theme_are_independent(ctx: ScenarioContext) -> Ha
         .query_single("[data-hanzi-font-option='serif'][aria-pressed='true']")
         .await?;
     driver.refresh().await?;
-    driver
-        .find_css("[data-settings-tab-button='characters']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(driver, Section::Characters).await?;
     driver
         .query_single("[data-hanzi-font-option='serif'][aria-pressed='true']")
         .await?;
@@ -170,6 +163,7 @@ pub async fn background_presets_persist_without_changing_display_mode(
 ) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/settings").await?;
+    settings::select_section(driver, Section::Appearance).await?;
     driver.query_single("[data-settings-appearance]").await?;
     let mut cursor_art = HashSet::new();
     for preset in ["jade", "sunset", "midnight", "ink", "maple", "lavender"] {

@@ -10,6 +10,7 @@ use crate::app::routing::Route;
 fn active(current: Option<&Route>, destination: &Route) -> bool {
     match destination {
         Route::Browse => matches!(current, Some(Route::Browse | Route::BrowseEntry { .. })),
+        Route::HanziStudio => current.is_some_and(Route::is_hanzi_studio),
         Route::Games => matches!(current, Some(Route::Games | Route::Game { .. })),
         Route::Docs => matches!(current, Some(Route::Docs | Route::DocsArticle { .. })),
         Route::PracticeSetup => matches!(
@@ -29,7 +30,7 @@ pub struct NavigationItemConfig {
     pub icon: IconData,
 }
 
-const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
+const NAVIGATION_ITEMS: [NavigationItemConfig; 13] = [
     NavigationItemConfig {
         destination: DrawerDestination::Home,
         route: Route::Home,
@@ -67,16 +68,10 @@ const NAVIGATION_ITEMS: [NavigationItemConfig; 14] = [
         icon: IconData::LUCIDE_BOOK_OPEN,
     },
     NavigationItemConfig {
-        destination: DrawerDestination::WriteHanzi,
-        route: Route::WriteHanzi,
-        label: "Write Hanzi",
-        icon: IconData::LUCIDE_FILE_TEXT,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::RecognizeHanzi,
-        route: Route::RecognizeHanzi,
-        label: "Recognize Hanzi",
-        icon: IconData::LUCIDE_SCAN_LINE,
+        destination: DrawerDestination::HanziStudio,
+        route: Route::HanziStudio,
+        label: "Hanzi Studio",
+        icon: IconData::LUCIDE_PEN_TOOL,
     },
     NavigationItemConfig {
         destination: DrawerDestination::Sentences,

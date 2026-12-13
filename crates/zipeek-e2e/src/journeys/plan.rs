@@ -56,7 +56,7 @@ const STANDARD: &[JourneyStep] = &[
     },
     JourneyStep {
         name: "hanzi-writer",
-        route: Some("/write-hanzi"),
+        route: Some("/hanzi-studio"),
         selector: "[data-component='write-hanzi-page']",
     },
     JourneyStep {
@@ -109,7 +109,7 @@ const PEDAGOGICAL: &[JourneyStep] = &[
     },
     JourneyStep {
         name: "hanzi-writer",
-        route: Some("/write-hanzi"),
+        route: Some("/hanzi-studio"),
         selector: "[data-component='write-hanzi-page']",
     },
     JourneyStep {

@@ -9,6 +9,7 @@ mod database;
 #[cfg(all(desktop, debug_assertions))]
 mod diagnostic_logs;
 mod error;
+mod host;
 #[cfg(desktop)]
 pub mod file_export;
 #[cfg(desktop)]
@@ -29,6 +30,7 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
         ($($module:ident::$command:ident),* $(,)?) => {
             tauri::generate_handler![
                 $($module::$command,)*
+                host::load,
                 database::database_open,
                 database::personal_storage_info,
                 database::dictionary_storage_info,

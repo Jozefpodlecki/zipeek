@@ -67,3 +67,16 @@ of Yew, but a WASM download failure cannot be caught by Rust code that did not
 start. Check dark and light saved preferences, invalid and blocked localStorage,
 root absence, and the browser console manually. The initial HTML defaults to
 dark, so a saved light theme may flash dark before WASM initialization.
+
+## Native host readiness coverage
+
+The host barrier and database opening have separate acceptance gates. Native
+readiness unit-test sources cover terminal success/failure retained before any
+subscriber, concurrent waiters and rejection of subsequent terminal transitions.
+The `desktop_maintenance` E2E suite includes controlled `load` IPC resolution
+and rejection on both deployment bases: while pending, the original bootstrap
+loader stays visible and no other IPC command is issued; after resolution, the
+real Yew application mounts and invokes database open; on rejection, the fatal
+startup panel appears and no database command is issued. These fixture scenarios
+are not a substitute for a compiled native host or Android WebView run.
+See [native DuckDB for Tauri](../../architecture/modules/tauri-native-database.md#native-host-readiness).

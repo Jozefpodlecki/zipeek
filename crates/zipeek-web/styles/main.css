@@ -11,6 +11,8 @@
 @import "./components/suggestions.css";
 @import "./components/pointer-sort.css";
 @import "./components/activity-visual.css";
+@import "./components/settings.css";
+@import "./components/hanzi-studio.css";
 @import "./animations/ambient.css";
 @import "./animations/crossword.css";
 @import "./animations/hanzi.css";
@@ -20,9 +22,6 @@
 @source "../../zipeek-games/src";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@custom-variant writing-desktop {
-  @media (min-width: 1024px) and (min-height: 600px) { @slot; }
-}
 @custom-variant compact-matching {
   @media (min-width: 768px) and (max-height: 760px) { @slot; }
 }

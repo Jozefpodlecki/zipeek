@@ -3,7 +3,7 @@ use yew::prelude::*;
 use zipeek_services::{refinement::RefinementService, diagnostic_logs::DiagnosticLogService};
 
 use zipeek_services::{
-    AppServices, ai::AiService, database::DatabaseService,
+    AppServices, RuntimeKind, ai::AiService, database::DatabaseService,
     file_export::NativeFileExportService, image::ImageService, lifecycle::LifecycleService,
     maintenance::MaintenanceService, process::ProcessService,
 };
@@ -31,13 +31,18 @@ fn use_native_services() -> AppServices {
 }
 
 #[hook]
+pub fn use_runtime_kind() -> RuntimeKind {
+    use_native_services().runtime()
+}
+
+#[hook]
 pub fn use_is_desktop() -> bool {
-    use_native_services().runtime().supports_desktop_controls()
+    use_runtime_kind().supports_desktop_controls()
 }
 
 #[hook]
 pub fn use_native_storage() -> bool {
-    use_native_services().runtime().uses_native_database()
+    use_runtime_kind().uses_native_database()
 }
 
 #[hook]

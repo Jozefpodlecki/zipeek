@@ -1,95 +1,124 @@
-use crate::app::Route;
-use crate::app::StageEntrance;
-use crate::platform::desktop::maintenance::AppUpdateSettings;
-use crate::platform::desktop::maintenance::ModelDownloads;
-use crate::platform::service_hooks::use_is_desktop;
+use crate::app::{Route, StageEntrance, use_query_params, use_required_navigator};
+use crate::platform::desktop::maintenance::{AppUpdateSettings, ModelDownloads};
+use crate::platform::service_hooks::use_runtime_kind;
+use crate::shared::ui::use_scroller;
+use std::collections::HashMap;
+use web_sys::HtmlElement;
+use yew::prelude::*;
+use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::ModelSlot;
+use zipeek_ui::attributes::DataAttributes;
+use zipeek_ui::button::{Button, ButtonVariant};
 
 use super::{
-    ai, appearance, characters, exercises, image_server, learning, navigation,
-    navigation::SettingsNavigation, reset, services, speech,
+    ai::AiTranslationSettings,
+    appearance::AppearanceSettings,
+    characters::CharacterSettings,
+    exercises::ExerciseSettings,
+    image_server::ImageServerSettings,
+    learning::LearningSettings,
+    navigation::{SettingsNavigation, SettingsSection},
+    reset::ResetSettings,
+    services::ServicesSettings,
+    speech::SpeechSettings,
 };
-use crate::app::use_query_params;
-use crate::app::use_required_navigator;
-use std::collections::HashMap;
-use yew::prelude::*;
 
 #[function_component(SettingsPage)]
 pub fn settings_page() -> Html {
-    let cap_is_desktop = use_is_desktop();
-    let is_desktop = cap_is_desktop;
+    let runtime = use_runtime_kind();
     let params = use_query_params();
     let navigator = use_required_navigator();
+    let scroller = use_scroller();
     let section = params
         .get("section")
-        .cloned()
-        .filter(|section| navigation::is_valid_section(section, is_desktop))
-        .unwrap_or_else(|| "appearance".to_owned());
-    let active_tab = use_state(|| section.clone());
+        .and_then(|key| SettingsSection::from_key(key, runtime));
+    let active = section.unwrap_or(SettingsSection::Appearance);
+    let overview_heading = use_node_ref();
+    let back_button = use_node_ref();
+    let previous_section = use_mut_ref(|| section);
     {
-        let active_tab = active_tab.clone();
+        let overview_heading = overview_heading.clone();
+        let back_button = back_button.clone();
         use_effect_with(section, move |section| {
-            if *active_tab != *section {
-                active_tab.set(section.clone());
+            if previous_section.replace(*section) != *section {
+                scroller.to_top();
+                let destination = if section.is_some() {
+                    &back_button
+                } else {
+                    &overview_heading
+                };
+                if let Some(element) = destination.cast::<HtmlElement>() {
+                    if element.get_bounding_client_rect().width() > 0.0 {
+                        let _ = element.focus();
+                    }
+                }
             }
-            || ()
         });
     }
     let select_tab = {
-        let active_tab = active_tab.clone();
         let navigator = navigator.clone();
-        Callback::from(move |name: String| {
-            if !navigation::is_valid_section(&name, is_desktop) {
+        Callback::from(move |selected: SettingsSection| {
+            if section == Some(selected) {
                 return;
             }
-            let params = HashMap::from([("section", name.clone())]);
+            let params = HashMap::from([("section", selected.key())]);
             if let Err(error) = navigator.push_with_query(&Route::Settings, &params) {
                 log::warn!("Could not navigate to settings section: {error}");
             }
-            active_tab.set(name);
         })
     };
-    let active_settings_panel = match active_tab.as_str() {
-        "appearance" => html! { <appearance::AppearanceSettings /> },
-        "characters" => html! { <characters::CharacterSettings /> },
-        "exercises" => html! { <exercises::ExerciseSettings /> },
-        "ai" => {
-            html! { <ai::AiTranslationSettings /> }
-        }
-        "images" => {
-            html! { <div class="space-y-4"><image_server::ImageServerSettings /><ModelDownloads slots={vec![ModelSlot::Image]} /></div> }
-        }
-        "learning" => html! { <learning::LearningSettings /> },
-        "speech" => {
-            html! { <speech::SpeechSettings /> }
-        }
-        "updates" if is_desktop => html! { <AppUpdateSettings /> },
-        "services" if is_desktop => html! { <services::DesktopServicesSettings /> },
-        "reset" => html! { <reset::ResetSettings /> },
-        _ => Html::default(),
+    let back = Callback::from(move |_: MouseEvent| navigator.replace(&Route::Settings));
+    let active_settings_panel = match active {
+        SettingsSection::Appearance => html! { <AppearanceSettings /> },
+        SettingsSection::Characters => html! { <CharacterSettings /> },
+        SettingsSection::Exercises => html! { <ExerciseSettings /> },
+        SettingsSection::Ai => html! { <AiTranslationSettings /> },
+        SettingsSection::Images => html! {
+            <div class="min-w-0 space-y-4">
+                <ImageServerSettings />
+                if runtime.supports_managed_services() {
+                    <ModelDownloads slots={vec![ModelSlot::Image]} />
+                }
+            </div>
+        },
+        SettingsSection::Learning => html! { <LearningSettings /> },
+        SettingsSection::Speech => html! { <SpeechSettings /> },
+        SettingsSection::Updates => html! { <AppUpdateSettings /> },
+        SettingsSection::Services => html! { <ServicesSettings runtime={runtime} /> },
+        SettingsSection::Reset => html! { <ResetSettings /> },
     };
     html! {
         <section
             data-component="settings-page"
-            class="mx-auto flex w-full max-w-7xl flex-col justify-start gap-4 py-4 md:min-h-[calc(100dvh-var(--topbar-height)-3rem)]"
-            data-settings-tab={(*active_tab).clone()}
+            class="mx-auto w-full min-w-0 max-w-7xl py-2 sm:py-4"
+            data-settings-tab={active.key()}
+            data-settings-view={if section.is_some() { "section" } else { "overview" }}
         >
-            <div
-                class="grid min-h-0 gap-4 md:min-h-[44rem] lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start"
-            >
+            <div data-settings-layout="" class="grid min-h-0 min-w-0 gap-4">
                 <SettingsNavigation
-                    active_tab={(*active_tab).clone()}
+                    active_tab={active}
                     on_select={select_tab}
-                    is_desktop={is_desktop}
+                    {runtime}
+                    heading_ref={overview_heading}
                 />
                 <div
                     id="settings-active-panel"
-                    class="min-w-0 min-h-[24rem] lg:min-h-[38rem] lg:[&>div>section]:min-h-[38rem]"
+                    class="min-w-0 space-y-3"
                     data-settings-active-panel=""
                     role="region"
                     aria-label="Selected settings section"
                 >
-                    <StageEntrance key={(*active_tab).clone()}>{active_settings_panel}</StageEntrance>
+                    <Button variant={ButtonVariant::Secondary} class="inline-flex min-h-11 items-center gap-2 px-3 text-sm"
+                        node_ref={back_button} on_click={back}
+                        data={DataAttributes::default().with("data-settings-back", "")}>
+                        <Icon data={IconData::LUCIDE_ARROW_LEFT} width="18px" height="18px" />
+                        {"All settings"}
+                    </Button>
+                    if section.is_some() {
+                        <StageEntrance key={active.key()}>{active_settings_panel}</StageEntrance>
+                    } else {
+                        {active_settings_panel}
+                    }
                 </div>
             </div>
         </section>

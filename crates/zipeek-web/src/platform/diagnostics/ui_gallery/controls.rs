@@ -86,7 +86,9 @@ pub fn control_examples() -> Html {
             <ConfigOptionGroup layout={ConfigLayout::Cards}>
                 {for [1u8, 2, 3].into_iter().map(|number| {
                     let on_select = on_number.reform(move |()| number);
-                    html! { <RadioCard key={number} name="gallery-radio" id={number.to_string()} label={format!("Radio {number}")} checked={*choice == number} {on_select} /> }
+                    html! { <RadioCard key={number} name="gallery-radio" id={number.to_string()} label={format!("Radio {number}")}
+                        icon={IconData::LUCIDE_SERVER} title="Icon-led native radio choice" show_check=true
+                        checked={*choice == number} {on_select} /> }
                 })}
             </ConfigOptionGroup>
             <ConfigOptionGroup layout={ConfigLayout::Cards}>

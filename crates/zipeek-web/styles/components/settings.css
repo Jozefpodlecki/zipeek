@@ -1,0 +1,118 @@
+[data-component="settings-page"] {
+    container: settings / inline-size;
+}
+
+[data-settings-layout] {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+[data-settings-view="overview"] [data-settings-active-panel],
+[data-settings-view="section"] [data-settings-tabs] {
+    display: none;
+}
+
+@container settings (min-width: 48rem) {
+    [data-settings-layout] {
+        grid-template-columns: 12rem minmax(0, 1fr);
+        align-items: start;
+    }
+
+    [data-settings-view="overview"] [data-settings-active-panel] {
+        display: block;
+    }
+
+    [data-settings-view="section"] [data-settings-tabs] {
+        display: flex;
+    }
+
+    [data-settings-tabs] {
+        position: sticky;
+        top: calc(var(--topbar-height) + 1.5rem);
+        max-height: calc(100dvh - var(--topbar-height) - 3rem);
+        overflow-y: auto;
+    }
+
+    [data-settings-back],
+    [data-settings-overview-heading],
+    [data-settings-nav-chevron] {
+        display: none;
+    }
+}
+
+[data-settings-appearance] {
+    container: settings-appearance / inline-size;
+}
+
+[data-remote-provider-configuration] {
+    container: provider-preference / inline-size;
+}
+
+[data-provider-options] > label {
+    min-height: 2.75rem;
+    padding-inline: .5rem;
+    font-size: .875rem;
+}
+
+@container provider-preference (min-width: 14rem) {
+    [data-provider-options] {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+    }
+
+    [data-provider-options] > label {
+        flex-direction: column;
+        min-height: 4.75rem;
+        gap: .375rem;
+    }
+}
+
+@container provider-preference (min-width: 24rem) {
+    [data-provider-host-fields] {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+
+    [data-remote-host-origin] {
+        grid-column: 1 / -1;
+    }
+}
+
+[data-settings-theme-grid] {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@container settings-appearance (min-width: 17rem) {
+    [data-settings-theme-grid] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container settings-appearance (min-width: 36rem) {
+    [data-settings-theme-grid] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+[data-settings-active-panel] {
+    container: settings-panel / inline-size;
+}
+
+[data-hanzi-font-options],
+[data-settings-choice-grid] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container settings-panel (min-width: 29rem) {
+    [data-hanzi-font-options] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    [data-settings-choice-grid] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@container settings-panel (min-width: 50rem) {
+    [data-hanzi-font-options] {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}

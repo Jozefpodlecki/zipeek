@@ -1,14 +1,15 @@
-use super::state::InputKind;
 use yew::prelude::*;
-use yew_icons::{Icon, IconData};
+use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::Button;
+use zipeek_ui::button::IconButton;
 
-use super::state::{RecognitionEngine, RecognitionState};
+use super::state::{InputKind, RecognitionEngine};
 
 #[derive(Properties, PartialEq)]
 pub struct RecognitionControlsProps {
-    pub state: RecognitionState,
+    pub input: InputKind,
+    pub busy: bool,
+    pub active_engine: Option<RecognitionEngine>,
     pub model_configured: bool,
     pub on_strokes: Callback<MouseEvent>,
     pub on_ai: Callback<MouseEvent>,
@@ -16,19 +17,42 @@ pub struct RecognitionControlsProps {
 
 #[function_component(RecognitionControls)]
 pub fn recognition_controls(props: &RecognitionControlsProps) -> Html {
-    let state = &props.state;
-    let recognizing_strokes = state.busy && state.active_engine == Some(RecognitionEngine::Strokes);
-    let recognizing_ai = state.busy && state.active_engine == Some(RecognitionEngine::Ai);
+    let recognizing_strokes = props.busy && props.active_engine == Some(RecognitionEngine::Strokes);
+    let recognizing_ai = props.busy && props.active_engine == Some(RecognitionEngine::Ai);
+    let stroke_title = if props.input == InputKind::Image || props.input == InputKind::Mixed {
+        "Recognize strokes works with drawings only"
+    } else {
+        "Recognize a drawn Chinese character offline"
+    };
+    let ai_title = if props.model_configured {
+        "Recognize drawn or uploaded Chinese characters using AI"
+    } else {
+        "Configure an image-capable AI model in Settings"
+    };
+    let strokes_label = if recognizing_strokes {
+        "Recognizing strokes"
+    } else {
+        "Recognize strokes"
+    };
+    let ai_label = if recognizing_ai {
+        "Recognizing with AI"
+    } else {
+        "Recognize with AI"
+    };
     html! {
-        <div class="grid w-full gap-2 sm:grid-cols-2" aria-label="Recognition controls">
-            <Button on_click={props.on_strokes.clone()} disabled={state.busy || !state.input.accepts_strokes()} class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-action px-4 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-50" title={if state.input == InputKind::Image || state.input == InputKind::Mixed { "Recognize strokes works with drawings only" } else { "Recognize a drawn Chinese character offline" }} busy={recognizing_strokes.to_string()} data={DataAttributes::default().with("data-recognition-strokes", "")}>
-                <Icon data={if recognizing_strokes { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_PENCIL }} width="19px" height="19px" class={if recognizing_strokes {"animate-spin motion-reduce:animate-none"} else {""}} />
-                <span>{if recognizing_strokes {"Recognizing strokes"} else {"Recognize strokes"}}</span>
-            </Button>
-            <Button on_click={props.on_ai.clone()} disabled={state.busy || !props.model_configured || !state.input.has_input()} class="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-raised px-4 py-3 text-sm font-semibold text-ink hover:border-brand-action hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action disabled:cursor-theme-disabled disabled:opacity-50" title={if props.model_configured { "Recognize drawn or uploaded Chinese characters using AI" } else { "Configure an image-capable AI model in Settings" }} busy={recognizing_ai.to_string()} data={DataAttributes::default().with("data-recognition-submit", "").with("data-recognition-ai", "")}>
-                <Icon data={if recognizing_ai { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_SCAN_LINE }} width="19px" height="19px" class={if recognizing_ai {"animate-spin motion-reduce:animate-none"} else {""}} />
-                <span>{if recognizing_ai {"Recognizing with AI"} else {"Recognize with AI"}}</span>
-            </Button>
+        <div class="flex w-full flex-wrap justify-center gap-2" role="group" aria-label="Recognition controls">
+            <IconButton on_click={props.on_strokes.clone()} disabled={props.busy || !props.input.accepts_strokes()}
+                class="inline-flex size-12 items-center justify-center rounded-xl bg-brand-action text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                title={stroke_title} label={strokes_label} busy={recognizing_strokes.to_string()}
+                icon={if recognizing_strokes { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_PENCIL }}
+                icon_class={classes!(recognizing_strokes.then_some("animate-spin motion-reduce:animate-none"))}
+                width="21px" height="21px" data={DataAttributes::default().with("data-recognition-strokes", "")} />
+            <IconButton on_click={props.on_ai.clone()} disabled={props.busy || !props.model_configured || !props.input.has_input()}
+                class="inline-flex size-12 items-center justify-center rounded-xl border border-line bg-raised text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                title={ai_title} label={ai_label} busy={recognizing_ai.to_string()}
+                icon={if recognizing_ai { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_CPU }}
+                icon_class={classes!(recognizing_ai.then_some("animate-spin motion-reduce:animate-none"))}
+                width="21px" height="21px" data={DataAttributes::default().with("data-recognition-submit", "").with("data-recognition-ai", "")} />
         </div>
     }
 }

@@ -1,6 +1,7 @@
 use serde::Serialize;
 use thiserror::Error;
 
+use crate::readiness::HostReadinessError;
 use zipeek_native::database::DatabaseError;
 #[cfg(desktop)]
 use zipeek_native::services::{ServiceError, ai::AiError, image::ImageError, speech::SpeechError};
@@ -8,6 +9,9 @@ use zipeek_native::services::{ServiceError, ai::AiError, image::ImageError, spee
 #[derive(Debug, Error, Serialize)]
 #[serde(untagged)]
 pub enum CommandError {
+    #[error(transparent)]
+    HostReadiness(#[from] HostReadinessError),
+
     #[cfg(desktop)]
     #[error(transparent)]
     Service(#[from] ServiceError),
@@ -51,6 +55,16 @@ mod tests {
         assert_eq!(
             serde_json::to_value(speech).unwrap(),
             "Speech service responded with HTTP 503"
+        );
+    }
+
+    #[test]
+    fn host_initialization_failure_retains_ipc_shape() {
+        let error: CommandError =
+            HostReadinessError::HostInitializationFailed("setup failed".into()).into();
+        assert_eq!(
+            serde_json::to_value(error).expect("host readiness error serialization"),
+            serde_json::json!({"kind":"host_initialization_failed","details":"setup failed"})
         );
     }
 

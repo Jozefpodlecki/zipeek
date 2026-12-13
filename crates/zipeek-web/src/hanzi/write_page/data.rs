@@ -10,7 +10,7 @@ use crate::word_sets::{UserWordSet, use_word_sets};
 
 use super::{
     route_query, search,
-    state::{self, WriteHanziAction, WriteHanziState},
+    state::{VocabularyMode, WriteHanziAction, WriteHanziState},
 };
 
 #[hook]
@@ -23,14 +23,11 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
         .as_ref()
         .is_some_and(|items| !items.is_empty());
     let initial_mode = if available_sets.as_ref().is_some_and(Vec::is_empty) {
-        state::VocabularyMode::Search
+        VocabularyMode::Search
     } else {
-        state::VocabularyMode::Sets
+        VocabularyMode::Sets
     };
-    let state = use_reducer(move || WriteHanziState {
-        mode: initial_mode,
-        ..WriteHanziState::default()
-    });
+    let state = use_reducer(move || WriteHanziState::with_mode(initial_mode));
     let direct_word_id = route_query::selected_word_id(location.as_ref());
     {
         let word_queries = word_queries.clone();
@@ -68,7 +65,7 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
         let current = state.query.clone();
         let mode = state.mode;
         use_effect_with((mode, current), move |(mode, query)| {
-            let timeout = if *mode == state::VocabularyMode::Search {
+            let timeout = if *mode == VocabularyMode::Search {
                 let query = query.trim().to_owned();
                 Some(Timeout::new(300, move || {
                     state.dispatch(WriteHanziAction::SubmitSearch(query))
@@ -80,12 +77,12 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
         });
     }
 
-    let ids = if state.mode == state::VocabularyMode::Sets {
+    let ids = if state.mode == VocabularyMode::Sets {
         sets.word_ids_for_id(state.selected_set.as_ref())
     } else {
         Vec::new()
     };
-    let source_ready = state.mode == state::VocabularyMode::Search || has_sets;
+    let source_ready = state.mode == VocabularyMode::Search || has_sets;
     {
         let state = state.clone();
         let no_sets = available_sets.as_ref().is_some_and(Vec::is_empty);
@@ -118,7 +115,7 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                 let ids = ids.clone();
                 let submitted = submitted.clone();
                 if *source_ready
-                    && source_mode == state::VocabularyMode::Search
+                    && source_mode == VocabularyMode::Search
                     && submitted.is_empty()
                 {
                     state.dispatch(WriteHanziAction::SearchLoaded {

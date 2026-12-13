@@ -16,3 +16,10 @@ pub const SETTINGS_INTERACTIONS_FONT_CHOICES_ARE_NOT_INERT_02: &str = include_st
 
 pub const DIAGNOSTICS_RUNTIME_IDENTITY: &str =
     include_str!("../../fixtures/browser_probes/settings/diagnostics_runtime_identity.js");
+
+pub const NAVIGATION_STATE: &str =
+    include_str!("../../fixtures/browser_probes/settings/navigation_state.js");
+pub const REMOTE_PROVIDER_STATE: &str =
+    include_str!("../../fixtures/browser_probes/settings/remote_provider_state.js");
+pub const THEME_GRID_STATE: &str =
+    include_str!("../../fixtures/browser_probes/settings/theme_grid_state.js");

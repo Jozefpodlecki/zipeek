@@ -1,7 +1,9 @@
 use zipeek_local_tls::is_previous_managed_image_url;
-use super::{ExerciseTypography, PreferencesStore};
+use super::{ExerciseTypography, PreferencesError, PreferencesStore};
 use crate::appearance::{AppearanceSettings, CharacterSize, Density, HanziFont, Preset};
 use zipeek_application::preferences::{EvidenceSubmission, HanziAnimationSpeed, Preferences};
+use zipeek_application::runtime::RuntimeKind;
+use zipeek_application::service_providers::AiProvider;
 use zipeek_pedagogy::RecognitionPolicy;
 use zipeek_services::image_generation::{DEFAULT_URL, validate_api_url};
 
@@ -85,6 +87,33 @@ impl PreferencesService {
 
     pub fn set_hanzi_animation_speed(&self, speed: HanziAnimationSpeed) -> Result<(), String> {
         self.update(|settings| settings.hanzi_animation_speed = speed)
+    }
+
+    pub fn ai_provider_preference(
+        &self,
+        runtime: RuntimeKind,
+    ) -> Result<AiProvider, PreferencesError> {
+        let provider = self
+            .0
+            .read_checked()?
+            .ai_provider_preference
+            .unwrap_or_else(|| AiProvider::default_for(runtime));
+        if !provider.permitted_on(runtime) {
+            return Err(PreferencesError::UnsupportedAiProvider);
+        }
+        Ok(provider)
+    }
+
+    pub fn set_ai_provider_preference(
+        &self,
+        runtime: RuntimeKind,
+        provider: AiProvider,
+    ) -> Result<(), PreferencesError> {
+        if !provider.permitted_on(runtime) {
+            return Err(PreferencesError::UnsupportedAiProvider);
+        }
+        self.0
+            .update(|settings| settings.ai_provider_preference = Some(provider))
     }
 
     pub fn image_server_url(&self) -> String {

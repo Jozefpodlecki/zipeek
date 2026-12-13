@@ -7,6 +7,7 @@ use super::capture_journey_step;
 use crate::page_objects::{
     self, WebDriverActions,
     practice_setup::{ExerciseId, PracticeSetup},
+    settings::{self, Section},
 };
 use crate::{HarnessResult, ScenarioContext};
 
@@ -265,11 +266,7 @@ pub async fn interact_courses(ctx: &ScenarioContext, seed: u64) -> HarnessResult
 
 pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    driver
-        .query_single("[data-settings-tab-button='images']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(driver, Section::Images).await?;
     let image = driver.query_single("[data-image-server-url]").await?;
     image.clear().await?;
     image.send_keys(&ctx.image_url).await?;
@@ -286,11 +283,7 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
     }
     capture_journey_step(ctx, "settings-image-saved", seed, "standard").await?;
 
-    driver
-        .query_single("[data-settings-tab-button='ai']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(driver, Section::Ai).await?;
     driver
         .execute(
             "document.querySelector('[data-ai-provider=lmstudio]')?.click();",
@@ -313,11 +306,7 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
 
     ctx.open_route("/settings").await?;
     driver.refresh().await?;
-    driver
-        .query_single("[data-settings-tab-button='images']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(driver, Section::Images).await?;
     let saved_image = driver
         .query_single("[data-image-server-url]")
         .await?
@@ -326,11 +315,7 @@ pub async fn interact_settings(ctx: &ScenarioContext, seed: u64) -> HarnessResul
     if saved_image.as_deref() != Some(ctx.image_url.as_str()) {
         return Err(format!("Image endpoint did not persist: {saved_image:?}").into());
     }
-    driver
-        .query_single("[data-settings-tab-button='ai']")
-        .await?
-        .click()
-        .await?;
+    settings::select_section(driver, Section::Ai).await?;
     let saved_model = driver
         .query_single("[data-ai-model-setting]")
         .await?

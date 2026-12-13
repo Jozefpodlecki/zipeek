@@ -86,7 +86,9 @@ impl RouteGroup {
         match self {
             Self::Practice => path == "/practice" || path.starts_with("/practice/"),
             Self::Features => {
-                path.starts_with("/games") || matches!(path, "/write-hanzi" | "/sentences")
+                path.starts_with("/games")
+                    || path.starts_with("/hanzi-studio")
+                    || matches!(path, "/write-hanzi" | "/recognize-hanzi" | "/sentences")
             }
             Self::Core => !(Self::Practice.contains(path) || Self::Features.contains(path)),
         }

@@ -19,7 +19,8 @@ fn require_no_wal(path: &Path) -> io::Result<()> {
 
 fn protect_dictionary_resources() -> io::Result<()> {
     let out_dir = PathBuf::from(var_os("OUT_DIR").expect("Cargo output directory"));
-    let target = out_dir.ancestors()
+    let target = out_dir
+        .ancestors()
         .find(|path| path.file_name() == Some(OsStr::new("build")))
         .and_then(Path::parent)
         .ok_or_else(|| io::Error::other("Cannot resolve Tauri resource target directory"))?;
@@ -34,6 +35,11 @@ fn protect_dictionary_resources() -> io::Result<()> {
 }
 
 fn main() {
+    assert!(
+        var("PROFILE").as_deref() != Ok("release") || !tauri_build::is_dev(),
+        "Release packages require embedded frontend assets. Use cargo tauri build, or enable --features tauri/custom-protocol with Cargo."
+    );
+
     if var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         let target = var("TARGET").expect("Cargo target triple");
 

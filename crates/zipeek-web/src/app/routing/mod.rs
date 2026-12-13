@@ -23,8 +23,7 @@ use crate::games::RadicalForgePage;
 use crate::games::SentenceRelayPage;
 use crate::games::TimeWeaverPage;
 use crate::games::ToneDetectivePage;
-use crate::hanzi::RecognizeHanziPage;
-use crate::hanzi::WriteHanziPage;
+use crate::hanzi::{HanziStudio, StudioMode};
 use crate::home::Home;
 use crate::platform::diagnostics::DebugPage;
 use crate::practice::LocalPracticeSession;
@@ -57,6 +56,10 @@ pub enum Route {
     Games,
     #[at("/games/:slug")]
     Game { slug: String },
+    #[at("/hanzi-studio")]
+    HanziStudio,
+    #[at("/hanzi-studio/recognize")]
+    HanziStudioRecognition,
     #[at("/recognize-hanzi")]
     RecognizeHanzi,
     #[at("/write-hanzi")]
@@ -102,12 +105,12 @@ pub fn switch(routes: Route) -> Html {
         Route::LocalPracticeSession { id } => {
             html! { <StageEntrance animation={StageAnimation::FadeEntrance}><LocalPracticeSession key={id.clone()} id={id.clone()} /></StageEntrance> }
         }
-        Route::RecognizeHanzi => {
-            html! { <WordSetsProvider><RecognizeHanziPage /></WordSetsProvider> }
-        }
-        Route::WriteHanzi => html! { <WordSetsProvider>
-            <WriteHanziPage />
-        </WordSetsProvider> },
+        Route::HanziStudio | Route::WriteHanzi => html! {
+            <WordSetsProvider><HanziStudio mode={StudioMode::Write} /></WordSetsProvider>
+        },
+        Route::HanziStudioRecognition | Route::RecognizeHanzi => html! {
+            <WordSetsProvider><HanziStudio mode={StudioMode::Recognize} /></WordSetsProvider>
+        },
         Route::Games => html! { <GamesPage /> },
         Route::Game { slug } => match GameId::from_slug(&slug) {
             Some(GameId::ProvinceQuest) => html! { <ProvinceQuestPage /> },
@@ -173,6 +176,13 @@ pub fn switch(routes: Route) -> Html {
 }
 
 impl Route {
+    pub const fn is_hanzi_studio(&self) -> bool {
+        matches!(
+            self,
+            Self::HanziStudio | Self::HanziStudioRecognition | Self::WriteHanzi | Self::RecognizeHanzi
+        )
+    }
+
     pub fn title(&self) -> &'static str {
         match self {
             Self::Home => "Home",
@@ -190,8 +200,9 @@ impl Route {
             Self::Debug => "Debug",
             Self::Docs | Self::DocsArticle { .. } => "Documentation",
             Self::TranslateSentence => "Sentences",
-            Self::RecognizeHanzi => "Recognize Hanzi",
-            Self::WriteHanzi => "Write Hanzi",
+            Self::HanziStudio | Self::HanziStudioRecognition | Self::WriteHanzi | Self::RecognizeHanzi => {
+                "Hanzi Studio"
+            }
             Self::Games => "Games",
             Self::Game { slug } => GameId::from_slug(slug).map_or("Page not found", GameId::title),
             Self::NotFound => "Page not found",

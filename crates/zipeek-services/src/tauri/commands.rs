@@ -190,6 +190,7 @@ command!(AiProbe, "ai_probe", Value, crate::ai::AiHealthReport);
 command!(RevealAiModel, "reveal_ai_model", (), ());
 command!(ImageHealth, "image_health", Value, String);
 command!(ImageGenerate, "image_generate", Value, Value);
+command!(Load, "load", (), ());
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);
 command!(RemoveDictionaryWal, "dictionary_wal_remove", ResetConfirmation, String);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);

@@ -4,7 +4,11 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::Window;
 
-use super::{TauriError, commands::Command, error::message};
+use super::{
+    TauriError,
+    commands::{Command, Load},
+    error::message,
+};
 use crate::RuntimeKind;
 
 pub struct TauriClient {
@@ -64,6 +68,10 @@ impl TauriClient {
             .ok_or(TauriError::InvalidResponse("native host platform"))?;
 
         Ok(RuntimeKind::from_native_platform(&platform))
+    }
+
+    pub async fn load(&self) -> Result<(), TauriError> {
+        self.execute::<Load>(&()).await
     }
 
     pub fn runtime(&self) -> &JsValue {

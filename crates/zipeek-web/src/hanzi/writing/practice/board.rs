@@ -146,7 +146,7 @@ pub fn writing_board(props: &WritingBoardProps) -> Html {
     let board_class = if props.compact {
         "relative mx-auto practice-writing-board-size"
     } else {
-        "relative mx-auto w-full max-w-[560px] writing-desktop:w-[min(100%,67dvh,560px)]"
+        "relative mx-auto standalone-writing-board-size"
     };
     html! {
         <div

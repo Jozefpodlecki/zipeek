@@ -8,11 +8,15 @@ async fn recognition_uses_explicit_submission_and_verified_results(
     ctx.configure_ai_fixture("success").await?;
     browser::set_local_storage(&ctx.driver, "zipeek.ai.base_url.v1", &ctx.ai_url).await?;
     browser::set_local_storage(&ctx.driver, "zipeek.ai.model.v1", "fixture-model").await?;
-    ctx.open_route("/recognize-hanzi").await?;
+    ctx.open_route("/hanzi-studio/recognize").await?;
     ctx.driver
         .query_single("[data-component='recognize-hanzi-page']")
         .await?;
     ctx.driver.query_single("[data-recognition-layout]").await?;
+    ctx.driver.query_single("[data-studio-select='recognize'][aria-current='page']").await?;
+    ctx.driver.query_single("button[aria-label='Upload an image']").await?;
+    ctx.driver.query_single("button[data-recognition-strokes][aria-label='Recognize strokes']").await?;
+    ctx.driver.query_single("button[data-recognition-submit][aria-label='Recognize with AI']").await?;
     ctx.driver
         .query_single("[data-recognition-results]")
         .await?;

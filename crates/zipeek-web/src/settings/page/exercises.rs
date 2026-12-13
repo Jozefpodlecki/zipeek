@@ -130,23 +130,23 @@ pub fn exercise_settings() -> Html {
         spacing: *spacing,
     };
     html! {
-        <section class="space-y-5 rounded-2xl border border-line bg-surface p-6" data-settings-exercises="">
+        <section class="min-w-0 space-y-5 rounded-2xl border border-line bg-surface p-4 sm:p-6" data-settings-exercises="">
             <h2 class={Typography::Subheading.class()}>{"Exercises"}</h2>
             <fieldset class="space-y-3"><legend class="font-semibold">{"Hanzi text size"}</legend>
-                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div data-settings-choice-grid="" class="grid min-w-0 gap-2">
                     {for ExerciseHanziSize::ALL.into_iter().map(|(value, label)| {
                         let choose = choose.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <Button pressed={(*size == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
+                        html! { <Button pressed={(*size == value).to_string()} on_click={onclick} class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *size == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
                     })}
                 </div>
             </fieldset>
             <fieldset class="space-y-3"><legend class="font-semibold">{"Hanzi character spacing"}</legend>
-                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div data-settings-choice-grid="" class="grid min-w-0 gap-2">
                     {for ExerciseHanziSpacing::ALL.into_iter().map(|(value, label)| {
                         let choose = choose_spacing.clone();
                         let onclick = Callback::from(move |_: MouseEvent| choose.emit(value));
-                        html! { <Button pressed={(*spacing == value).to_string()} on_click={onclick} class={classes!("rounded-lg", "border", "px-3", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
+                        html! { <Button pressed={(*spacing == value).to_string()} on_click={onclick} class={classes!("min-h-11", "min-w-0", "break-words", "rounded-lg", "border", "px-2", "py-3", if *spacing == value {"border-accent bg-accent-soft"} else {"border-line bg-raised"})}><>{label}</></Button> }
                     })}
                 </div>
             </fieldset>

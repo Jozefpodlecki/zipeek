@@ -3,6 +3,7 @@ use crate::page_objects::{WebDriverActions, WebElementQueryActions};
 use std::time::{Duration, Instant};
 
 use crate::HarnessResult;
+use crate::harness::dom::DomSession;
 use thirtyfour::prelude::*;
 use tokio::time::sleep;
 
@@ -199,23 +200,16 @@ pub async fn wait_for_at_least_words(driver: &WebDriver, minimum: usize) -> Harn
     }
 }
 
-pub async fn set_search_query(driver: &WebDriver, query: &str) -> HarnessResult<()> {
-    let input = driver.query_named(QUERY, "Browse search input").await?;
-    input.send_keys(Key::Control + "a").await?;
-    input.send_keys(Key::Backspace).await?;
-    input.send_keys(query).await?;
-    Ok(())
+pub async fn set_search_query(driver: &impl DomSession, query: &str) -> HarnessResult<()> {
+    driver.fill(QUERY, query).await
 }
 
-pub async fn search_snapshot(driver: &WebDriver) -> HarnessResult<serde_json::Value> {
-    Ok(driver
-        .execute(BROWSE_SEARCH_SNAPSHOT_01, vec![])
-        .await?
-        .convert::<serde_json::Value>()?)
+pub async fn search_snapshot(driver: &impl DomSession) -> HarnessResult<serde_json::Value> {
+    driver.script(BROWSE_SEARCH_SNAPSHOT_01, vec![]).await
 }
 
 pub async fn wait_for_search_query(
-    driver: &WebDriver,
+    driver: &impl DomSession,
     query: &str,
     expected_headword: Option<&str>,
     minimum_results: usize,

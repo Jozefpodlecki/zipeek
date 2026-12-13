@@ -75,11 +75,7 @@ pub async fn run_journey(ctx: ScenarioContext, config: FullRunConfig) -> Harness
             }
         }
         if step.name == "settings" {
-            driver
-                .query_single("[data-settings-tab-button='learning']")
-                .await?
-                .click()
-                .await?;
+            page_objects::settings::select_section(driver, page_objects::settings::Section::Learning).await?;
             driver.query_single("[data-settings-learning]").await?;
             capture_journey_step(&ctx, "settings-learning-data", config.seed, variant).await?;
         }

@@ -13,7 +13,7 @@ use presets::ThemePresets;
 pub fn appearance_settings() -> Html {
     html! {
         <div
-            class="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
+            class="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
             data-settings-appearance=""
         >
             <div>

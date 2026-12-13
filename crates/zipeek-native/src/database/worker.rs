@@ -1,12 +1,11 @@
 use super::connections::{
     NativeConnections, checkpoint_personal, commit_history, dictionary_candidate, dictionary_path,
-    export_learning_snapshot, extract_storage_version, open_dictionary_connection,
+    export_learning_snapshot, open_dictionary_connection,
     open_personal_connection, personal_connection, validate_dictionary_schema,
 };
 use super::query::{execute_json, export_query_file};
 use super::storage;
 use super::{DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource, fts, reset, wal::RecoveryCandidate};
-use serde::Deserialize;
 use serde_json::Value;
 use std::fs::File;
 use tokio::sync::{mpsc, oneshot};
@@ -26,17 +25,6 @@ use zipeek_db::query_export::QueryFileRequest;
 use zipeek_db::refinement::{RefinementError, RefinementRequest};
 use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
-
-#[derive(Deserialize)]
-struct DictionaryMetadata {
-    engine: String,
-    row_count: u32,
-}
-
-#[derive(Deserialize)]
-struct StorageTags {
-    tags: String,
-}
 
 pub enum Request {
     #[cfg(all(feature = "refinement", debug_assertions))]
@@ -89,7 +77,6 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
     let private_dictionary = matches!(&source, DictionarySource::AppPrivate(_));
     let mut connections: Option<NativeConnections> = None;
     let mut active_dictionary_path = None;
-    let mut native_fts = None;
     let mut recovery_candidate: Option<RecoveryCandidate> = None;
     while let Some(request) = rx.blocking_recv() {
         match request {
@@ -145,84 +132,58 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
             Request::Open(reply) => {
                 recovery_candidate = None;
                 let result = (|| -> Result<DatabaseInfo, DatabaseError> {
-                    if let Some(existing) = &connections
-                        && let Err(error) = validate_dictionary_schema(&existing.dictionary)
-                            .and_then(|_| {
-                                fts::validate(&existing.dictionary)
-                                    .map_err(|error| error.to_string())
-                            })
-                    {
-                        eprintln!("Reopening incompatible native dictionary: {error}");
-                        connections = None;
-                    }
-                    if connections.is_none() {
-                        active_dictionary_path = None;
-                        let path = dictionary_path(&source)?;
-                        active_dictionary_path = Some(path.clone());
-                        let (dictionary, extension_info) = match open_dictionary_connection(
-                            &path, writable_dictionary, &provider, temporary_directory.as_deref(),
-                        ) {
-                            Ok(opened) => opened,
-                            Err(DatabaseError::DictionaryWalMismatch(details)) if private_dictionary => {
-                                return Err(DatabaseError::Operation(format!("Packaged Android dictionary WAL mismatch: {details}")));
+                    let existing = connections.take().filter(|existing| {
+                        match validate_dictionary_schema(&existing.dictionary).and_then(|_| {
+                            fts::validate(&existing.dictionary).map_err(|error| error.to_string())
+                        }) {
+                            Ok(()) => true,
+                            Err(error) => {
+                                eprintln!("Reopening incompatible native dictionary: {error}");
+                                false
                             }
-                            Err(DatabaseError::DictionaryWalMismatch(details)) => {
-                                match RecoveryCandidate::capture(&path, personal.as_deref()) {
-                                    Ok(candidate) => recovery_candidate = Some(candidate),
-                                    Err(error) => return Err(DatabaseError::Operation(format!(
-                                        "{details}; WAL recovery unavailable: {error}"
-                                    ))),
+                        }
+                    });
+                    let candidate = match existing {
+                        Some(existing) => existing,
+                        None => {
+                            active_dictionary_path = None;
+                            let path = dictionary_path(&source)?;
+                            active_dictionary_path = Some(path.clone());
+                            let (dictionary, extension_info) = match open_dictionary_connection(
+                                &path,
+                                writable_dictionary,
+                                &provider,
+                                temporary_directory.as_deref(),
+                            ) {
+                                Ok(opened) => opened,
+                                Err(DatabaseError::DictionaryWalMismatch(details)) if private_dictionary => {
+                                    return Err(DatabaseError::Operation(format!("Packaged Android dictionary WAL mismatch: {details}")));
                                 }
-                                return Err(DatabaseError::DictionaryWalMismatch(details));
-                            }
-                            Err(error) => return Err(error),
-                        };
-                        validate_dictionary_schema(&dictionary)
-                            .map_err(DatabaseError::SchemaMismatch)?;
-                        fts::validate(&dictionary)?;
-                        let personal = personal
-                            .as_deref()
-                            .map(|path| open_personal_connection(path, temporary_directory.as_deref()))
-                            .transpose()?;
-                        connections = Some(NativeConnections {
-                            dictionary,
-                            personal,
-                        });
-                        native_fts = Some(extension_info);
-                    }
-                    let dictionary = &connections
-                        .as_ref()
-                        .ok_or("Native database connections unavailable")?
-                        .dictionary;
-                    let mut rows = execute_json(
-                        dictionary,
-                        "SELECT version() AS engine, CAST(count(*) AS INTEGER) AS row_count FROM lexical_entries",
-                        &[],
-                    )?;
-                    let metadata: DictionaryMetadata =
-                        serde_json::from_value(rows.pop().ok_or("Dictionary metadata is missing")?)
-                            .map_err(|error| error.to_string())?;
-                    let mut version_rows = execute_json(
-                        dictionary,
-                        "SELECT CAST(tags AS VARCHAR) AS tags FROM duckdb_databases() WHERE database_name = current_database()",
-                        &[],
-                    )?;
-                    let tags: StorageTags = serde_json::from_value(
-                        version_rows
-                            .pop()
-                            .ok_or("Dictionary storage tags are missing")?,
-                    )
-                    .map_err(|error| error.to_string())?;
-                    let storage_version = extract_storage_version(&tags.tags)
-                        .ok_or("DuckDB did not report an actual dictionary storage version")?;
-                    Ok(DatabaseInfo {
-                        native_engine: metadata.engine.clone(),
-                        engine: metadata.engine,
-                        storage_compatibility: storage_version.to_owned(),
-                        row_count: metadata.row_count,
-                        download: None,
-                        native_fts: native_fts.clone(),
-                    })
+                                Err(DatabaseError::DictionaryWalMismatch(details)) => {
+                                    match RecoveryCandidate::capture(&path, personal.as_deref()) {
+                                        Ok(candidate) => recovery_candidate = Some(candidate),
+                                        Err(error) => {
+                                            return Err(DatabaseError::Operation(format!(
+                                                "{details}; WAL recovery unavailable: {error}"
+                                            )));
+                                        }
+                                    }
+                                    return Err(DatabaseError::DictionaryWalMismatch(details));
+                                }
+                                Err(error) => return Err(error),
+                            };
+                            validate_dictionary_schema(&dictionary).map_err(DatabaseError::SchemaMismatch)?;
+                            fts::validate(&dictionary)?;
+                            let personal = personal
+                                .as_deref()
+                                .map(|path| open_personal_connection(path, temporary_directory.as_deref()))
+                                .transpose()?;
+                            NativeConnections::new(dictionary, personal, extension_info)
+                        }
+                    };
+                    let info = candidate.info()?;
+                    connections = Some(candidate);
+                    Ok(info)
                 })();
                 let _ = reply.send(result);
             }

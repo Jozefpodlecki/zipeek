@@ -10,7 +10,9 @@ use crate::word_sets::use_word_sets;
 use zipeek_core::WordId;
 
 use super::state::{RecognitionEngine, RecognitionFailure};
-use super::{DictionaryMatch, RecognitionHit};
+use crate::dictionary::{DictionaryMatch, RecognitionHit};
+
+pub const RECOGNITION_RESULTS_ID: &str = "studio-recognition-results";
 
 #[derive(Properties, PartialEq)]
 pub struct RecognitionResultsProps {
@@ -41,9 +43,9 @@ fn candidate_row(props: &CandidateProps) -> Html {
     let search = format!("#/browse?query={}", encode_uri_component(&hit.candidate));
     let save = props.save_action.as_ref();
     html! {
-        <article class="flex min-w-0 items-center gap-3 border-b border-line px-2 py-2 last:border-b-0" data-recognition-candidate="">
-            <span class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-raised text-2xl text-ink" lang="zh-CN">{hit.candidate.clone()}</span>
-            <div class="min-w-0 flex-1">
+        <article class="flex min-w-0 flex-wrap items-center gap-2 border-b border-line px-2 py-2 last:border-b-0" data-recognition-candidate="">
+            <span class="flex min-h-12 min-w-12 max-w-full items-center justify-center break-all rounded-lg bg-raised px-2 text-2xl text-ink" lang="zh-CN">{hit.candidate.clone()}</span>
+            <div class="min-w-0 flex-1 basis-24">
                 {if let Some(word) = dictionary {
                     html! {
                         <>
@@ -55,7 +57,7 @@ fn candidate_row(props: &CandidateProps) -> Html {
                     html! {<p class={Typography::Caption.class()}>{"Not found in dictionary"}</p>}
                 }}
             </div>
-            <div class="flex shrink-0 items-center gap-1">
+            <div class="flex min-w-0 flex-wrap items-center gap-1">
                 if dictionary.is_some() {
                     <ListenButton hanzi={hit.candidate.clone()} compact={true} />
                 }
@@ -63,7 +65,7 @@ fn candidate_row(props: &CandidateProps) -> Html {
                     <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
                 </a>
                 if let Some(DictionaryMatch { id, .. }) = dictionary {
-                    <a href={format!("#/write-hanzi?word_id={id}")} title="Practise writing" aria-label={format!("Practise writing {}", hit.candidate)} class="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-action">
+                    <a href={format!("#/hanzi-studio?word_id={id}")} title="Practise writing" aria-label={format!("Practise writing {}", hit.candidate)} class="inline-flex size-11 items-center justify-center rounded-lg text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-action">
                         <Icon data={IconData::LUCIDE_PENCIL} width="18px" height="18px" />
                     </a>
                 }
@@ -88,7 +90,7 @@ pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
         })
     };
     html! {
-        <section ref={props.panel_ref.clone()} class="flex min-w-0 min-h-0 flex-col scroll-mt-4 rounded-2xl border border-line bg-surface p-3 shadow-sm lg:h-full lg:max-h-[calc(100dvh-10rem)]" aria-label="Recognition candidates" aria-busy={props.busy.to_string()} data-recognition-results="">
+        <section id={RECOGNITION_RESULTS_ID} ref={props.panel_ref.clone()} class="flex min-w-0 min-h-0 flex-col scroll-mt-4 rounded-2xl border border-line bg-surface p-3 shadow-sm " aria-label="Recognition candidates" aria-busy={props.busy.to_string()} data-recognition-results="">
             <div class="flex items-center justify-between gap-2 pb-2">
                 <h2 class="text-base font-semibold text-ink">{"Suggestions"}</h2>
                 if props.busy {
@@ -115,7 +117,7 @@ pub fn recognition_results(props: &RecognitionResultsProps) -> Html {
             } else if !props.busy && props.hits.is_empty() && props.last_engine.is_some() {
                 <p role="status" data-recognition-empty="" class="rounded-xl border border-line bg-raised p-4 text-sm text-muted">{if props.last_engine == Some(RecognitionEngine::Strokes) { "No matching characters found. Try drawing more clearly." } else { "No matching Chinese characters found. Try a clearer image or drawing." }}</p>
             }
-            <div class="min-h-0 flex-1 lg:overflow-y-auto" data-recognition-candidates="">
+            <div class="min-h-0 flex-1" data-recognition-candidates="">
                 {for props.hits.iter().cloned().map(|hit| {
                     let save_action = hit.dictionary.as_ref().and_then(|word| selected_set.as_ref().map(|set| {
                         let word_id = word.id;

@@ -44,6 +44,7 @@ mod tests {
     use std::process::id;
     use std::time::SystemTime;
     use std::time::UNIX_EPOCH;
+    use zipeek_db::contracts::NativeFtsExtension;
     use zipeek_db::native::Parameters;
 
     fn fixture() -> PathBuf {
@@ -71,10 +72,14 @@ mod tests {
                 Parameters::None,
             )
             .unwrap();
-        let mut connections = Some(NativeConnections {
-            dictionary: memory_connection(None).unwrap(),
-            personal: Some(personal),
-        });
+        let mut connections = Some(NativeConnections::new(
+            memory_connection(None).unwrap(),
+            Some(personal),
+            NativeFtsExtension {
+                path: "fixture".into(),
+                version: None,
+            },
+        ));
         reset_personal_database(&mut connections, Some(&path)).unwrap();
         assert!(connections.is_none());
         assert!(!path.exists());

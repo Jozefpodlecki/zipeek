@@ -1,15 +1,17 @@
 use std::{
     error::Error,
     fmt::{Display, Formatter, Result as FmtResult},
-    io::{Error as IoError, ErrorKind, Read, Result as IoResult, Write},
-    net::{SocketAddr, TcpStream},
+    io::{Error as IoError, ErrorKind, Read, Write},
     time::{Duration, Instant},
 };
 
-use zipeek_local_tls::{BlockingClientStream, ClientTls, DeadlineSocket};
-
 mod framing;
+#[cfg(any(feature = "ai", feature = "image", feature = "speech", feature = "sidecars"))]
+mod local;
+
 use framing::read_response;
+#[cfg(any(feature = "ai", feature = "image", feature = "speech", feature = "sidecars"))]
+pub use local::{Transport, request};
 
 const MAX_HEADERS: usize = 16 * 1024;
 
@@ -57,43 +59,6 @@ impl Error for HttpError {
         match self {
             Self::Io(error) => Some(error),
             _ => None,
-        }
-    }
-}
-
-pub enum Transport {
-    ManagedTls,
-    ExternalHttp,
-    #[cfg(test)]
-    ConfiguredTls(ClientTls),
-}
-
-enum Connection {
-    Plain(DeadlineSocket),
-    Tls(Box<BlockingClientStream>),
-}
-
-impl Read for Connection {
-    fn read(&mut self, bytes: &mut [u8]) -> IoResult<usize> {
-        match self {
-            Self::Plain(socket) => socket.read(bytes),
-            Self::Tls(stream) => stream.read(bytes),
-        }
-    }
-}
-
-impl Write for Connection {
-    fn write(&mut self, bytes: &[u8]) -> IoResult<usize> {
-        match self {
-            Self::Plain(socket) => socket.write(bytes),
-            Self::Tls(stream) => stream.write(bytes),
-        }
-    }
-
-    fn flush(&mut self) -> IoResult<()> {
-        match self {
-            Self::Plain(socket) => socket.flush(),
-            Self::Tls(stream) => stream.flush(),
         }
     }
 }
@@ -185,38 +150,22 @@ pub struct HttpResponse {
     pub body: Vec<u8>,
 }
 
-pub fn request(
-    transport: Transport,
-    address: SocketAddr,
+pub(super) fn request_with<S: Read + Write>(
+    authority: &str,
     request: HttpRequest<'_>,
+    connect: impl FnOnce(Instant) -> Result<S, HttpError>,
 ) -> Result<HttpResponse, HttpError> {
-    let authority = if matches!(&transport, Transport::ExternalHttp) {
-        address.to_string()
-    } else {
-        format!("localhost:{}", address.port())
-    };
-    let headers = request.encode_headers(&authority)?;
+    let headers = request.encode_headers(authority)?;
     let deadline = Instant::now()
         .checked_add(request.timeout)
         .ok_or(HttpError::Timeout)?;
-    let tls = match transport {
-        Transport::ManagedTls => Some(ClientTls::local_until(deadline).map_err(HttpError::Io)?),
-        Transport::ExternalHttp => None,
-        #[cfg(test)]
-        Transport::ConfiguredTls(tls) => Some(tls),
-    };
-    let remaining = deadline.saturating_duration_since(Instant::now());
-    if remaining.is_zero() {
+    if Instant::now() >= deadline {
         return Err(HttpError::Timeout);
     }
-    let socket = TcpStream::connect_timeout(&address, remaining.min(Duration::from_secs(5)))
-        .map_err(HttpError::Io)?;
-    let mut socket = match tls {
-        Some(tls) => Connection::Tls(Box::new(
-            tls.wrap_until(socket, deadline).map_err(HttpError::Io)?,
-        )),
-        None => Connection::Plain(DeadlineSocket::new(socket, deadline)),
-    };
+    let mut socket = connect(deadline)?;
+    if Instant::now() >= deadline {
+        return Err(HttpError::Timeout);
+    }
     socket
         .write_all(headers.as_bytes())
         .map_err(HttpError::Io)?;
@@ -232,8 +181,8 @@ pub fn request(
 
 #[cfg(test)]
 mod tests {
-    use super::{HttpError, HttpRequest, Method, read_response};
-    use std::io::{Error, ErrorKind};
+    use super::{HttpError, HttpRequest, Method, read_response, request_with};
+    use std::io::{Cursor, Error, ErrorKind};
     use std::time::Duration;
 
     #[test]
@@ -243,6 +192,25 @@ mod tests {
         }
         assert!(!HttpError::Io(Error::new(ErrorKind::ConnectionRefused, "timed out")).is_timeout());
         assert!(!HttpError::Invalid("timed out".into()).is_timeout());
+    }
+
+    #[test]
+    fn invalid_or_expired_requests_do_not_open_a_connection() {
+        for (path, timeout) in [("invalid", Duration::from_secs(1)), ("/health", Duration::ZERO)] {
+            let request = HttpRequest {
+                method: Method::Get,
+                path,
+                content_type: "application/json",
+                payload: &[],
+                extra_headers: &[],
+                max_body: 32,
+                timeout,
+            };
+            let result = request_with::<Cursor<Vec<u8>>>("192.168.1.123:8443", request, |_| {
+                panic!("Invalid request opened a connection")
+            });
+            assert!(result.is_err());
+        }
     }
 
     #[test]

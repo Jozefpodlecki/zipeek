@@ -29,7 +29,7 @@ pub fn stroke_progress(props: &StrokeProgressProps) -> Html {
     let total = props.segments.len();
     let completed = props.completed;
     html! {
-        <div class="mx-auto w-full max-w-[560px] writing-desktop:w-[min(100%,67dvh,560px)] mt-2" data-hanzi-training-progress="">
+        <div class="mx-auto w-full max-w-[560px] mt-2" data-hanzi-training-progress="">
             <LinearProgress class="flex h-2.5 gap-1.5"
                 label="Completed handwritten strokes" maximum={total.to_string()}
                 value={completed.to_string()} value_text={format!("{completed} of {total} strokes completed, {} mistakes", props.mistakes)}>

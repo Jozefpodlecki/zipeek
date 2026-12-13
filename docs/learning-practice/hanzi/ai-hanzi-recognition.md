@@ -2,7 +2,7 @@
 
 ## Purpose and route
 
-Provide a dedicated **Recognize Hanzi** route for identifying unknown single Chinese characters or multi-character words from handwriting or images. Recognition supplies possible matches, not a guaranteed transcription. It is distinct from Write Hanzi stroke-order grading and must not award pedagogical evidence merely because a candidate was recognized.
+Provide the **Recognize** mode of Hanzi Studio (`/hanzi-studio/recognize`) for identifying unknown single Chinese characters or multi-character words from handwriting or images. Recognition supplies possible matches, not a guaranteed transcription. It is distinct from Write Hanzi stroke-order grading and must not award pedagogical evidence merely because a candidate was recognized.
 
 ## Unified canvas
 
@@ -24,14 +24,13 @@ Do **not** persist recognition history, source images or recognition results. Ke
 
 ## implementation status
 
-The initial route and single workspace are authored in `zipeek-web/src/hanzi/recognition/mod.rs` and `recognition_workspace.js`. Drawing, Undo, Clear, focus-scoped image paste, PNG/JPEG/WebP upload, explicit submission, temporary results, a small strictly validated candidate list, local dictionary matching and existing Word Set/audio/writing actions are wired. The AI call sends an image URL data payload to the configured chat-completions endpoint only on button activation. Stale responses cannot update the page after another input event, Clear or unmount; the native browser request may continue because the WASM HTTP client has no explicit abort interface.
+The initial route and single workspace are authored in `zipeek-web/src/hanzi/recognition/` and `zipeek-browser/src/recognition_workspace.rs`. Drawing, Undo, Clear, focus-scoped image paste, PNG/JPEG/WebP upload, explicit submission, temporary results, a small strictly validated candidate list, local dictionary matching and existing Word Set/audio/writing actions are wired. The AI call sends an image URL data payload to the configured chat-completions endpoint only on button activation. Stale responses cannot update the page after another input event, Clear or unmount; the native browser request may continue because the WASM HTTP client has no explicit abort interface.
 
 Unverified requirements: actual vision-capable model discovery, service-capability gating beyond requiring a configured model, cross-browser clipboard support, detailed candidate quality, cropped/whitespace optimized inputs, live source-image privacy audit and Chrome accessibility. No recognition history or source images are deliberately persisted. This is an unverified WIP implementation, not finished acceptance.
 
 ## interface review
 
-Recognition input now occupies a compact, centred canvas card with a single main
-Recognize action. The Word Set picker is removed from the empty recognition workspace;
+Recognition input occupies a compact canvas card with icon-only offline-stroke and AI recognition actions (distinct Pencil and CPU icons). The Word Set picker is removed from the empty recognition workspace;
 existing current-set context is used only after dictionary-verified results exist.
 The provider response parser accepts strictly fenced JSON in addition to raw JSON,
 but continues to reject invalid or non-Hanzi candidates. Browser recognition quality
@@ -60,3 +59,8 @@ On desktop, align drawing and suggestions panels in one grid row and keep candid
 The Recognize Hanzi workspace has two explicit actions: primary **Recognize strokes**, for a stroke-only canvas drawing, and secondary **Recognize with AI**, for a drawing or uploaded image when an image-capable model is configured. The offline engine queries dictionary-owned stroke medians for nearby stroke counts, normalizes input/reference paths, resamples them by arclength and ranks candidates with a deterministic geometric distance. It does not require a native AI server, access the network or submit image pixels. The stroke matcher is a first-pass heuristic rather than a validated production-grade handwriting recognition model; candidate ranking must be tested against actual mouse, stylus and touch handwriting, and large-reference query latency measured in browser and desktop runtimes. Uploaded images and mixed image-plus-stroke input are not supported by this engine.
 
 Both actions share a reducer-owned, generation-guarded result lifecycle. Typed failures and technical details appear in Suggestions, not underneath the recognition buttons. A failed recognition does not clear the drawing or image, and dictionary records remain authoritative for pronunciation and meaning. An empty candidate list is a legitimate no-match result rather than a malformed AI response. The existing provider, dependency set, and non-persistence policy are unchanged. Source authored only; WASM compilation, Windows Tauri acceptance, offline candidate quality and UI tests are outstanding.
+
+
+## Hanzi Studio integration
+
+Recognition is selected by the Scan Line icon in the shared Hanzi Studio header; Write uses the Pencil icon. Accessible names, title tooltips, busy and disabled states distinguish offline recognition from the optional AI operation. The fixed 768 × 512 recognition canvas preserves a 3:2 aspect ratio when resized, supporting both single-character drawings and multi-character image input without changing the matcher. Upload, Undo and Clear use compact icon controls. Below 760 CSS pixels of available studio width, results stack below the input; wider content places the candidate panel beside it. Result arrival scrolls the stacked panel into view based on actual geometry. Candidate actions wrap in narrow panels, and verified dictionary candidates open the canonical writing route with their word ID. A mode change unmounts the old panel, so its listeners and transient images/strokes are released and stale async completions are ignored. No recognition persistence or remote AI activation is introduced. Compiler, actual browser and Android device acceptance remain pending. See [writing mode](write-hanzi-activity.md).

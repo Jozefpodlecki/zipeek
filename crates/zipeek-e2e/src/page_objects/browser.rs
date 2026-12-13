@@ -1,5 +1,6 @@
 use crate::HarnessResult;
 use crate::harness::AppRoute;
+use crate::harness::dom::DomSession;
 use crate::js_scripts::page_objects::BROWSER_ELEMENT_INSIDE_VIEWPORT_01;
 use crate::js_scripts::page_objects::BROWSER_HORIZONTAL_OVERFLOW_PIXELS_01;
 use crate::js_scripts::page_objects::BROWSER_LOCAL_STORAGE_01;
@@ -69,10 +70,10 @@ pub async fn no_horizontal_overflow(driver: &WebDriver) -> WebDriverResult<bool>
         .convert::<bool>()
 }
 
-pub async fn navigate_hash(driver: &WebDriver, route: &str) -> HarnessResult<()> {
+pub async fn navigate_hash(driver: &impl DomSession, route: &str) -> HarnessResult<()> {
     let target = AppRoute::from_deep_link(route)?.hash_path();
     driver
-        .execute(BROWSER_NAVIGATE_HASH_01, vec![format!("#{target}").into()])
+        .script(BROWSER_NAVIGATE_HASH_01, vec![format!("#{target}").into()])
         .await?;
     wait_for_hash_route(driver, &target).await?;
     Ok(())
@@ -141,13 +142,15 @@ pub async fn dictionary_row_count(driver: &WebDriver) -> HarnessResult<u32> {
     Ok(count)
 }
 
-pub async fn wait_for_hash_route(driver: &WebDriver, expected: &str) -> HarnessResult<()> {
+pub async fn wait_for_hash_route(driver: &impl DomSession, expected: &str) -> HarnessResult<()> {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         let actual = driver
-            .execute(BROWSER_WAIT_FOR_HASH_ROUTE_01, vec![])
-            .await?
-            .convert::<String>()?;
+            .script(BROWSER_WAIT_FOR_HASH_ROUTE_01, vec![])
+            .await?;
+        let actual = actual
+            .as_str()
+            .ok_or("Route probe did not return a string")?;
         if actual.trim_start_matches('#') == expected {
             return Ok(());
         }

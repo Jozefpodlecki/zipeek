@@ -9,7 +9,7 @@ use std::{
     fs::{create_dir_all, metadata},
     path::{Path, PathBuf},
 };
-use zipeek_db::contracts::{NativeFtsExtension, validate_learning_snapshot_size};
+use zipeek_db::contracts::{DatabaseInfo, NativeFtsExtension, validate_learning_snapshot_size};
 use zipeek_db::dictionary::DictionarySchema;
 use zipeek_db::learning::schema;
 use zipeek_db::native::learning::NativeLearningRepository;
@@ -48,6 +48,62 @@ pub fn dictionary_path(source: &DictionarySource) -> Result<PathBuf, String> {
 pub struct NativeConnections {
     pub dictionary: Connection,
     pub personal: Option<Connection>,
+    extension: NativeFtsExtension,
+}
+
+#[derive(Deserialize)]
+struct DictionaryMetadata {
+    engine: String,
+    row_count: u32,
+}
+
+#[derive(Deserialize)]
+struct StorageTags {
+    tags: String,
+}
+
+impl NativeConnections {
+    pub(super) fn new(
+        dictionary: Connection,
+        personal: Option<Connection>,
+        extension: NativeFtsExtension,
+    ) -> Self {
+        Self {
+            dictionary,
+            personal,
+            extension,
+        }
+    }
+
+    pub(super) fn info(&self) -> Result<DatabaseInfo, DatabaseError> {
+        let mut rows = execute_json(
+            &self.dictionary,
+            "SELECT version() AS engine, CAST(count(*) AS INTEGER) AS row_count FROM lexical_entries",
+            &[],
+        )?;
+        let metadata: DictionaryMetadata =
+            serde_json::from_value(rows.pop().ok_or("Dictionary metadata is missing")?)
+                .map_err(|error| error.to_string())?;
+        let mut version_rows = execute_json(
+            &self.dictionary,
+            "SELECT CAST(tags AS VARCHAR) AS tags FROM duckdb_databases() WHERE database_name = current_database()",
+            &[],
+        )?;
+        let tags: StorageTags = serde_json::from_value(
+            version_rows.pop().ok_or("Dictionary storage tags are missing")?,
+        )
+        .map_err(|error| error.to_string())?;
+        let storage_version = extract_storage_version(&tags.tags)
+            .ok_or("DuckDB did not report an actual dictionary storage version")?;
+        Ok(DatabaseInfo {
+            native_engine: metadata.engine.clone(),
+            engine: metadata.engine,
+            storage_compatibility: storage_version.to_owned(),
+            row_count: metadata.row_count,
+            download: None,
+            native_fts: Some(self.extension.clone()),
+        })
+    }
 }
 
 pub fn export_learning_snapshot(connection: &Connection, path: &Path) -> Result<Vec<u8>, String> {

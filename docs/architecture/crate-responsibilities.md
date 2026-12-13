@@ -117,13 +117,13 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-app` — Tauri entry point
 
-**Owns:** Host configuration, command registration and authorization, resolved resource paths, runtime handle injection, dialogs, windows, updates and shutdown decisions.
+**Owns:** Host configuration, command registration and authorization, resolved resource paths, managed host readiness, runtime handle injection, dialogs, windows, desktop release single-instance admission, updates and shutdown decisions.
 
 **Does not own:** Sidecar process ownership, generic download execution, native database workers/FTS/refinement scheduling or browser operations.
 
-**Platform and state:** Native desktop; host resources, updater and command state.
+**Platform and state:** Native desktop and Android; host resources, readiness and command state, with updater ownership on desktop.
 
-**Public consumer contract and placement:** Compose native services with host-resolved data and staged dictionary/extension paths; keep command permissions, Tauri dialog and updater plugin integration here. Model selection uses the host dialog plugin with validated filesystem paths and remains desktop-only. Mobile content-URI handling and host composition are pending. Native upkeep and shutdown composition remain candidates for narrower ownership.
+**Public consumer contract and placement:** Compose native services with host-resolved data and staged dictionary/extension paths; keep command permissions, Tauri dialog and updater plugin integration here. Model selection uses the host dialog plugin with validated filesystem paths and remains desktop-only. Android host composition registers the native database and dictionary preparation resources; mobile file-dialog content-URI handling remains pending. The one-time host readiness barrier completes after required managed state registration, independently of database open and sidecar health. Native upkeep and shutdown composition remain candidates for narrower ownership.
 
 **Manifest-declared workspace dependencies:** `zipeek-native` (dependencies; no defaults; features: downloads, sidecars, ai, speech, image, multiplayer, database, refinement); `zipeek-db` (dependencies; features: native); `zipeek-lexical-sources` (dependencies).
 
@@ -332,7 +332,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-e2e` — End-to-end acceptance harness
 
-**Owns:** Managed Chrome, fixtures, journeys, page objects and learner scenarios.
+**Owns:** Managed browsers, fixtures, journeys, page objects, learner scenarios and the Appium Android device harness. Shared DOM operations belong at the test harness boundary; native contexts, selected-device ADB commands and Android evidence remain Android-owned.
 
 **Does not own:** Production behavior, frontend inline unit tests, generated production data.
 
@@ -462,13 +462,13 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-native` — Non-Tauri native infrastructure
 
-**Owns:** Downloads, model catalogue/install, sidecar registry, platform process containment, process ownership/recovery, health, native AI/speech/image clients, multiplayer, native database worker, FTS/resource configuration and debug lexical-source/refinement scheduling.
+**Owns:** Downloads, model catalogue/install, sidecar registry, platform process containment, process ownership/recovery, health, native AI/speech/image clients, bounded HTTP framing, optional paired LAN client transport and gateway device credential admission, multiplayer, native database worker, FTS/resource configuration and debug lexical-source/refinement scheduling.
 
 **Does not own:** Tauri handles, command authorization, web state, learning policy or UI.
 
 **Platform and state:** Native only; owns child processes, provider state, transfer resources, multiplayer connections, database worker and refinement scheduler.
 
-**Public consumer contract and placement:** Host supplies resolved paths and runtime handle; `database` and `refinement` are explicit capabilities. Preserve native development asset fallback and debug-only refinement. Keep Tauri command and updater-plugin policy in app. Native downloads and image client consume the AI model-resolution and image protocol libraries without activating their default local-inference capabilities. The standalone inference binaries retain their existing CUDA-enabled defaults; do not unify them into host-only build commands.
+**Public consumer contract and placement:** Host supplies resolved paths and runtime handle; `database`, `refinement`, `remote-ai` and `lan-gateway` are explicit capabilities. The remote transport feature selects TLS infrastructure without local inference engines or managed processes; host activation and persistent paired credentials are not yet implemented. The independent gateway capability selects existing TLS, randomness, hashing and error dependencies for an in-memory per-device bearer credential registry; it does not start an HTTP server or enable local inference. Preserve native development asset fallback and debug-only refinement. Keep Tauri command and updater-plugin policy in app. The native database worker owns candidate validation and publishes connection state only after complete open/metadata validation. Native downloads and image client consume the AI model-resolution and image protocol libraries without activating their default local-inference capabilities. The standalone inference binaries retain their existing CUDA-enabled defaults; do not unify them into host-only build commands.
 
 **Manifest-declared workspace dependencies:** `zipeek-ai-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional; no defaults); `zipeek-image-server` (cfg(not(target_arch = "wasm32")) / dependencies; optional; no defaults); `zipeek-db` (cfg(not(target_arch = "wasm32")) / dependencies; optional; features: native); `zipeek-ai-client` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-ai-protocol` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-ai-tools` (cfg(not(target_arch = "wasm32")) / dependencies; optional); `zipeek-lexical-sources` (cfg(not(target_arch = "wasm32")) / dependencies; optional).
 
@@ -476,6 +476,8 @@ No explicit feature table (dependency defaults and target declarations still app
 
 - `default`: `downloads`, `sidecars`, `ai`, `speech`, `image`, `multiplayer`, `database`, `refinement`
 - `database`: `dep:zipeek-db`, `dep:serde`, `dep:serde_json`, `dep:tokio`
+- `remote-ai`: `dep:zipeek-local-tls`
+- `lan-gateway`: `dep:zipeek-local-tls`, `dep:rand`, `dep:sha2`, `dep:thiserror`
 - `refinement`: `database`, `ai`, `dep:zipeek-ai-client`, `dep:zipeek-ai-tools`, `dep:zipeek-lexical-sources`
 - `sidecars`: `downloads`, `dep:serde`, `dep:serde_json`, `dep:tokio`, `dep:process-wrap`
 - `ai`: `dep:serde`, `dep:serde_json`, `dep:thiserror`, `dep:tokio`, `dep:zipeek-ai-protocol`
@@ -524,7 +526,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** Browser/native bridge with explicit desktop and Android identities; service handles and request/cache state, database owns transactions.
 
-**Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. Native database selection and desktop-only adapters use separate runtime capability predicates. The application provider model is portable configuration policy, not proof of connection readiness. Independent bridge and database feature profiles are outstanding.
+**Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. The asynchronous service factory awaits native host readiness before creating adapters; browser detection performs no load IPC. Native database selection and desktop-only adapters use separate runtime capability predicates. The application provider model is portable configuration policy, not proof of connection readiness. Independent bridge and database feature profiles are outstanding.
 
 **Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
 
@@ -664,9 +666,9 @@ Core owns directional modality taxonomy and stable format tokens; Exercises owns
 
 Application owns persisted discovery mode preferences, seeded policy and exploratory contextual `DiscoveryScene` prompts, distinct from assessed stimuli. Services owns reviewed lexical gloss retrieval and bounded shared vocabulary image URL reuse. Exercises owns the existing strict assessed visual-gloss eligibility/prompt policy. Web dictionary owns spotlight history, media admission/publication and reveal state; Web speech owns prepared playback and optional recording. UI owns generic visual decoding/presentation. No duplicate Discover inference backend or assessment lifecycle is introduced.
 
-## `zipeek-local-tls` — Managed local transport
+## `zipeek-local-tls` — Verified service TLS
 
-Owns portable canonical managed endpoint constants and native-only certificate preparation, constrained CA validation, verified client transport and loopback Axum TLS listener. The CLI consumes the shared certificate preparation but owns explicit OS trust operations. Services, Native and native AI/Speech clients consume TLS transport; browser consumers use the canonical endpoints without pulling native TLS dependencies into WASM. Isolated certificate fixtures are feature-gated. See [local service TLS](local-service-tls.md).
+Owns portable canonical managed endpoint constants and native-only certificate preparation, constrained CA validation, verified client transport and endpoint-scoped Axum TLS listener primitives. Paired LAN trust is separate from the constrained local CA; the native endpoint-bound client uses an explicitly trusted CA and exact IP identity. The separate LAN server CA is constrained to one selected private IPv4 address and issues in-memory IP-SAN leaves; the LAN listener requires that exact socket and private IPv4 peers. Shared lock, server configuration, handshake and client connection primitives do not relax the local listener or client loopback policy. Native owns credential admission and future HTTP routing; TLS owns no inference or pairing workflow. The CLI consumes the shared certificate preparation but owns explicit OS trust operations. Services, Native and native AI/Speech clients consume TLS transport; browser consumers use the canonical endpoints without pulling native TLS dependencies into WASM. Isolated certificate fixtures are feature-gated. See [local service TLS](local-service-tls.md).
 
 ## Practice Material ownership
 

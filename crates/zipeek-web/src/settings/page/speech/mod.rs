@@ -48,7 +48,7 @@ pub fn speech_settings() -> Html {
         on_cancel,
     } = use_speech_settings_controller();
     html! {
-        <section data-settings-speech="" class="rounded-2xl border border-line bg-surface p-5 space-y-4">
+        <section data-settings-speech="" class="min-w-0 space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
             <div class="space-y-2">
                 <h2 class={Typography::Subheading.class()}>{"Speech"}</h2>
             </div>
