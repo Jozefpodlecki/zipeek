@@ -1,4 +1,4 @@
-use super::fts;
+use super::{DatabaseError, DictionarySource, FtsProvider, fts, wal};
 use super::query::execute_json;
 use super::resources;
 use serde::Deserialize;
@@ -27,25 +27,20 @@ pub fn extract_storage_version(tags: &str) -> Option<&str> {
     (len > 1).then_some(&version[..len])
 }
 
-pub(super) fn dictionary_candidate(resource: Option<&Path>, staged: &Path) -> PathBuf {
-    var_os("ZIPEEK_NATIVE_DICTIONARY")
-        .map(PathBuf::from)
-        .or_else(|| {
-            resource
-                .filter(|path| path.is_file())
-                .map(Path::to_path_buf)
-        })
-        .unwrap_or_else(|| staged.to_path_buf())
+pub(super) fn dictionary_candidate(source: &DictionarySource) -> PathBuf {
+    match source {
+        DictionarySource::AppPrivate(path) => path.clone(),
+        DictionarySource::Desktop { resource, staged } => var_os("ZIPEEK_NATIVE_DICTIONARY")
+            .map(PathBuf::from)
+            .or_else(|| resource.as_ref().filter(|path| path.is_file()).cloned())
+            .unwrap_or_else(|| staged.clone()),
+    }
 }
 
-pub fn dictionary_path(resource: Option<&Path>, staged: &Path) -> Result<PathBuf, String> {
-    let path = path::absolute(dictionary_candidate(resource, staged))
-        .map_err(|error| error.to_string())?;
+pub fn dictionary_path(source: &DictionarySource) -> Result<PathBuf, String> {
+    let path = path::absolute(dictionary_candidate(source)).map_err(|error| error.to_string())?;
     if !path.is_file() {
-        return Err(format!(
-            "Native dictionary missing: {}. Run cargo make desktop-resources after installing the dictionary",
-            path.display()
-        ));
+        return Err(format!("Native dictionary missing: {}", path.display()));
     }
     Ok(path)
 }
@@ -76,13 +71,13 @@ pub fn personal_connection(connections: Option<&NativeConnections>) -> Result<&C
         .ok_or_else(|| "Native personal storage is unavailable".to_owned())
 }
 
-pub fn memory_connection() -> Result<Connection, String> {
+pub fn memory_connection(temporary_directory: Option<&Path>) -> Result<Connection, String> {
     let environment = Environment::new().map_err(|error| error.to_string())?;
     let database = environment
         .open(StorageLocation::InMemory)
         .map_err(|error| error.to_string())?;
     let connection = database.connect().map_err(|error| error.to_string())?;
-    resources::configure(&connection)?;
+    resources::configure(&connection, temporary_directory)?;
     Ok(connection)
 }
 
@@ -113,12 +108,18 @@ pub fn validate_dictionary_schema(connection: &Connection) -> Result<(), String>
 pub fn open_dictionary_connection(
     path: &Path,
     writable: bool,
-    extension: Option<&Path>,
+    extension: &FtsProvider,
+    temporary_directory: Option<&Path>,
 ) -> Result<(Connection, NativeFtsExtension), super::DatabaseError> {
-    let connection = memory_connection()?;
+    let connection = memory_connection(temporary_directory)?;
     let extension = fts::load(&connection, extension)?;
-    let connection =
-        attach_dictionary(connection, path, writable).map_err(super::DatabaseError::Operation)?;
+    let connection = attach_dictionary(connection, path, writable).map_err(|error| {
+        if wal::is_mismatch(&error) {
+            DatabaseError::DictionaryWalMismatch(error)
+        } else {
+            DatabaseError::Operation(error)
+        }
+    })?;
     connection
         .execute("SET lock_configuration = true", Parameters::None)
         .map_err(|error| super::DatabaseError::Operation(error.to_string()))?;
@@ -147,7 +148,7 @@ pub(super) fn attach_dictionary(
     Ok(connection)
 }
 
-pub fn open_personal_connection(path: &Path) -> Result<Connection, String> {
+pub fn open_personal_connection(path: &Path, temporary_directory: Option<&Path>) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
         create_dir_all(parent).map_err(|error| {
             format!(
@@ -156,7 +157,7 @@ pub fn open_personal_connection(path: &Path) -> Result<Connection, String> {
             )
         })?;
     }
-    let connection = memory_connection()?;
+    let connection = memory_connection(temporary_directory)?;
     let escaped = path.to_string_lossy().replace('\'', "''");
     connection
         .execute(&format!("ATTACH '{escaped}' AS personal"), Parameters::None)

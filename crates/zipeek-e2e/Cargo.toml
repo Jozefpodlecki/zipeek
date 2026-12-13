@@ -9,6 +9,7 @@ license.workspace = true
 
 [dependencies]
 thirtyfour = { version = "0.38.1", features = ["cdp-events"] }
+appium-client = "0.2.2"
 tokio = { workspace = true }
 serde_json = { workspace = true }
 serde = { workspace = true }

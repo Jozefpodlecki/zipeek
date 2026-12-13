@@ -1,3 +1,4 @@
+mod android;
 mod archive;
 mod cli;
 mod database;

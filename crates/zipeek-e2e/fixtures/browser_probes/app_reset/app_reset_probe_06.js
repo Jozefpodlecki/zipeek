@@ -1,5 +1,6 @@
 
         if (location.hash === '#/reset-app') {
+        window.__TAURI_OS_PLUGIN_INTERNALS__ = { platform: "windows" };
         window.__TAURI__ = {core: {
             isTauri: () => true,
             invoke: async (command, args) => {

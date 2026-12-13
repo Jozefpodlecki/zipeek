@@ -191,6 +191,7 @@ command!(RevealAiModel, "reveal_ai_model", (), ());
 command!(ImageHealth, "image_health", Value, String);
 command!(ImageGenerate, "image_generate", Value, Value);
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);
+command!(RemoveDictionaryWal, "dictionary_wal_remove", ResetConfirmation, String);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);
 command!(HistoryCommitCommand, "history_commit", HistoryCommit, ());
 #[derive(Serialize)]

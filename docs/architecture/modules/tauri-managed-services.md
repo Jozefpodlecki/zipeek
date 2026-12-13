@@ -1,5 +1,7 @@
 # Tauri-managed local services
 
+Host identity and local process ownership are separate from future remote connectivity. See [remote AI providers](remote-ai-providers.md). The native bridge now obtains an explicit host platform marker; Android is a native database consumer, not a desktop process owner. The legacy desktop adapters reject mobile calls. The Android native host and remote transport are not yet implemented.
+
 ## Containment ownership invariants
 
 The service registry retains the containment wrapper for the full child lifetime; never unwrap its native child or duplicate the Windows job handle. Keep the actual Linux spawning thread alive until the registered child is dropped, since Tokio blocking workers may retire earlier. Disconnecting that owner releases the thread and lets Linux signal a surviving child. Killing remains separate from the registry's bounded wait and reap policy, avoiding an indefinite wrapper wait. Host-resolved development database locations come from the Tauri composition boundary rather than the native library manifest directory.

@@ -43,7 +43,9 @@ jobs:
       - name: Prepare and verify browser vendor assets
         run: cargo run -p zipeek-cli --locked -- web prepare
       - name: Build isolated pedagogy Rust/WASM worker
-        run: cargo run --locked -p zipeek-cli -- build pedagogy-worker
+        run: |
+          cargo build --locked --release -p zipeek-cli
+          ./target/release/zipeek-cli build pedagogy-worker
       - name: Publish complete documentation
         run: cargo run --locked -p zipeek-cli -- build docs
       - name: Verify published application-owned assets

@@ -1,5 +1,5 @@
 use super::BUTTON;
-use yew::prelude::*;
+use yew::{Callback, Html, MouseEvent, Properties, classes, function_component, html};
 use yew_icons::{Icon, IconData};
 use zipeek_ui::navigation::Segment;
 
@@ -10,6 +10,7 @@ pub enum Tab {
     Providers,
     Queue,
     History,
+    Events,
     Errors,
 }
 
@@ -36,6 +37,7 @@ pub fn refinement_tabs(props: &Props) -> Html {
                 (Tab::Providers, IconData::LUCIDE_DATABASE, "Providers"),
                 (Tab::Queue, IconData::LUCIDE_LIST, "Queue"),
                 (Tab::History, IconData::LUCIDE_HISTORY, "History"),
+                (Tab::Events, IconData::LUCIDE_LIST, "Events"),
                 (Tab::Errors, IconData::LUCIDE_ALERT_TRIANGLE, "Errors"),
             ].into_iter().map(|(tab, icon, label)| {
                 let selected = props.selected == tab;

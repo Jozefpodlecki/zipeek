@@ -9,10 +9,11 @@ use std::{
     fs::{Metadata, metadata},
     io::ErrorKind,
     path::{Path, PathBuf},
-    process::Command,
     time::UNIX_EPOCH,
 };
 use zipeek_db::contracts::DatabaseStorageInfo;
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+use std::process::Command;
 
 fn file_metadata(path: &Path) -> Result<Option<Metadata>, DatabaseError> {
     match metadata(path) {
@@ -51,6 +52,7 @@ pub(super) fn inspect(path: &Path, writable: bool) -> Result<DatabaseStorageInfo
     })
 }
 
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 pub(super) fn reveal(path: &Path) -> Result<(), DatabaseError> {
     let path = path::absolute(path).map_err(|error| DatabaseError::Operation(error.to_string()))?;
     let directory = path
@@ -78,7 +80,7 @@ pub(super) fn reveal(path: &Path) -> Result<(), DatabaseError> {
     } else {
         Command::new("open").arg(directory).spawn()
     };
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(target_os = "linux")]
     let result = Command::new("xdg-open").arg(directory).spawn();
     result
         .map(|_| ())
@@ -157,4 +159,9 @@ mod tests {
         assert!(inspect(&directory, false).is_err());
         fs::remove_dir_all(directory).unwrap();
     }
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+pub(super) fn reveal(_path: &Path) -> Result<(), DatabaseError> {
+    Err(DatabaseError::Operation("Reveal is unavailable on this platform".into()))
 }

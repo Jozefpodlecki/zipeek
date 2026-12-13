@@ -77,6 +77,8 @@ Every required file is verified before staged publication. Selection and service
 
 Selections use a synchronized temporary file and atomic rename. An invalid selection file produces an error rather than silently discarding choices. Recovery: stop Zipeek, retain or rename the damaged model-selections.json for inspection, then select again. Learning data and weights need no reset/regeneration. Use existing model opens a native picker and validates current loader requirements; external files are not copied or deleted.
 
+The host uses `tauri-plugin-dialog` 2.9.0 through Rust `DialogExt` instead of depending directly on RFD. Preserve the XDG Desktop Portal backend on Linux. Register the plugin in the Tauri builder; the WebView continues to invoke the existing validated model-selection command, not the plugin's guest IPC. No new dialog or filesystem capability permissions are granted. The blocking picker runs on the existing blocking worker, not the main event loop. Cancellation leaves selection unchanged. File results must convert to a filesystem path before native model validation; image model selection still chooses a directory. Both local model selection and model reveal explicitly reject mobile targets. Android document import/export will require a separate content-URI-aware design; the plugin does not provide a mobile folder picker. This does not complete mobile host composition. The plugin requires Tauri 2.13 and Rust 1.94 or later; the host now declares Tauri 2.13.1, tauri-build 2.8.1 and serde_json 1.0.157. Cargo must reconcile those upgrades, the new plugin and its transitive desktop RFD and filesystem dependencies before locked builds.
+
 Selections map to `ZIPEEK_AI_MODEL_PATH`, `ZIPEEK_IMAGE_MODEL_DIR`, `ZIPEEK_QWEN_TTS_MODEL` and `ZIPEEK_CANDLE_STT_MODEL` in owned child environments. A selected image pack selects SDXL. Without selection, existing development/environment/default discovery remains in effect. No process-global environment mutation is used. Confirmed Reset app clears native model-selection preferences while preserving downloaded weights and partial downloads. The reset holds the shared operation lock, and service launch configuration removes cleared paths instead of retaining stale cached selections.
 
 ## Privacy and remaining acceptance
@@ -89,6 +91,7 @@ Before public release, verify a signed upgrade between two installed versions, b
 
 ## References
 
+- [Tauri dialog API and platform support](https://v2.tauri.app/plugin/dialog/)
 - [Tauri updater setup, signing and release manifests](https://v2.tauri.app/plugin/updater/)
 - [Hugging Face pinned downloads](https://huggingface.co/docs/huggingface_hub/en/guides/download)
 - [SDXL layout and auxiliary sources](../../build-deployment/services/sdxl-image-server.md)

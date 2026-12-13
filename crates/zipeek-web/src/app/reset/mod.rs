@@ -47,7 +47,7 @@ pub fn mount_if_requested(window: Window) -> Result<bool, String> {
     let root = document
         .get_element_by_id("root")
         .ok_or("Application root unavailable")?;
-    let native = AppEnvironment::detect_desktop(&window).map_err(|error| error.to_string())?;
+    let native = AppEnvironment::detect_native_storage(&window).map_err(|error| error.to_string())?;
     if !native
         && document
             .query_selector("meta[name=zipeek-platform][content=desktop]")

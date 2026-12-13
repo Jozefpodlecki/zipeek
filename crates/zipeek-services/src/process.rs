@@ -14,7 +14,7 @@ impl ProcessService {
         C: Command<Args = commands::Service, Output = ServiceStatus>,
     {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<C>(&commands::Service {
                 service: name.to_owned(),
             })

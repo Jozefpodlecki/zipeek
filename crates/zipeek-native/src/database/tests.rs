@@ -28,7 +28,7 @@ mod database_tests {
 
     #[test]
     fn parameters_are_bound_as_data_and_reject_mismatch() {
-        let connection = memory_connection().unwrap();
+        let connection = memory_connection(None).unwrap();
         let value = "a'b; -- ?";
         let rows = execute_json(
             &connection,
@@ -68,7 +68,7 @@ mod database_tests {
                 .as_nanos()
         ));
         {
-            let dictionary = attach_dictionary(memory_connection().unwrap(), &path, true).unwrap();
+            let dictionary = attach_dictionary(memory_connection(None).unwrap(), &path, true).unwrap();
             dictionary
                 .execute("CREATE TABLE access_probe(value INTEGER)", Parameters::None)
                 .unwrap();
@@ -79,7 +79,7 @@ mod database_tests {
             dictionary.execute("CHECKPOINT", Parameters::None).unwrap();
         }
         {
-            let dictionary = attach_dictionary(memory_connection().unwrap(), &path, false).unwrap();
+            let dictionary = attach_dictionary(memory_connection(None).unwrap(), &path, false).unwrap();
             let rows = execute_json(&dictionary, "SELECT value FROM access_probe", &[]).unwrap();
             assert_eq!(rows[0]["value"].as_u64(), Some(42));
             assert!(
@@ -102,7 +102,7 @@ mod database_tests {
                 .as_nanos()
         ));
         {
-            let personal = open_personal_connection(&path).unwrap();
+            let personal = open_personal_connection(&path, None).unwrap();
             personal
                 .execute(
                     "CREATE TABLE checkpoint_probe(value VARCHAR)",
@@ -119,7 +119,7 @@ mod database_tests {
             checkpoint_personal(&personal).unwrap();
         }
         {
-            let personal = open_personal_connection(&path).unwrap();
+            let personal = open_personal_connection(&path, None).unwrap();
             assert_eq!(
                 execute_json(&personal, "SELECT value FROM checkpoint_probe", &[]).unwrap(),
                 vec![serde_json::json!({"value":"saved"})]
@@ -130,8 +130,8 @@ mod database_tests {
 
     #[test]
     fn dictionary_query_connection_cannot_access_personal_history() {
-        let dictionary = memory_connection().expect("dictionary connection");
-        let personal = memory_connection().expect("personal connection");
+        let dictionary = memory_connection(None).expect("dictionary connection");
+        let personal = memory_connection(None).expect("personal connection");
         personal
             .execute(
                 "CREATE TABLE practice_sessions (session_id VARCHAR, evidence_json VARCHAR)",
@@ -165,7 +165,7 @@ mod database_tests {
         );
         let path = temp_dir().join(filename);
         {
-            let personal = open_personal_connection(&path).expect("create personal database");
+            let personal = open_personal_connection(&path, None).expect("create personal database");
             personal
                 .execute(
                     "INSERT INTO personal.practice_sessions VALUES ('test-session', 'persisted')",
@@ -174,7 +174,7 @@ mod database_tests {
                 .expect("store test session");
         }
         {
-            let personal = open_personal_connection(&path).expect("reopen personal database");
+            let personal = open_personal_connection(&path, None).expect("reopen personal database");
             let rows = execute_json(
                 &personal,
                 "SELECT evidence_json FROM personal.practice_sessions WHERE session_id = 'test-session'",
@@ -197,7 +197,7 @@ mod database_tests {
         let path = temp_dir().join(format!("zipeek-learning-{}-{stamp}.duckdb", id()));
         let snapshot = path.with_extension("snapshot.duckdb");
         {
-            let connection = open_personal_connection(&path).unwrap();
+            let connection = open_personal_connection(&path, None).unwrap();
             for sql in [
                 "INSERT INTO learning_events VALUES ('collection', 'study_set', NULL, 1, DATE '2026-01-01', 'test', NULL, '{}', '{}', 'collection')",
                 "INSERT INTO learning_study_sets VALUES ('collection', 'set-1', 'Test', 'hanzi', 1, '[]')",
@@ -223,7 +223,7 @@ mod database_tests {
             );
         }
         {
-            let backup = open_personal_connection(&snapshot).unwrap();
+            let backup = open_personal_connection(&snapshot, None).unwrap();
             assert_eq!(
                 execute_json(
                     &backup,
@@ -261,7 +261,7 @@ mod database_tests {
         ));
         {
             let (dictionary, _) =
-                open_dictionary_connection(&path, true, Some(&extension)).unwrap();
+                open_dictionary_connection(&path, true, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None).unwrap();
             for sql in [
                 "CREATE TABLE word_search_documents (word_id INTEGER PRIMARY KEY, english_text VARCHAR NOT NULL)",
                 "CREATE TABLE lexical_search_updates (word_id INTEGER PRIMARY KEY)",
@@ -274,7 +274,7 @@ mod database_tests {
         }
         {
             let (dictionary, extension_info) =
-                open_dictionary_connection(&path, false, Some(&extension)).unwrap();
+                open_dictionary_connection(&path, false, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None).unwrap();
             assert_eq!(
                 extension_info.path,
                 extension.to_string_lossy().into_owned()
@@ -311,10 +311,10 @@ mod database_tests {
                     .is_err()
             );
         }
-        #[cfg(debug_assertions)]
+        #[cfg(all(feature = "refinement", debug_assertions))]
         {
             let (dictionary, _) =
-                open_dictionary_connection(&path, true, Some(&extension)).unwrap();
+                open_dictionary_connection(&path, true, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None).unwrap();
             dictionary.execute("UPDATE word_search_documents SET english_text = 'mandarin vocabulary' WHERE word_id = 1", Parameters::None).unwrap();
             dictionary
                 .execute(
@@ -348,7 +348,7 @@ mod database_tests {
 
     #[test]
     fn lexical_gloss_separator_survives_native_json_query() {
-        let connection = memory_connection().unwrap();
+        let connection = memory_connection(None).unwrap();
         let rows = execute_json(
             &connection,
             "SELECT string_agg(gloss, '; ' ORDER BY ordinal) AS definition FROM (VALUES (1, 'first'), (2, 'second')) AS g(ordinal, gloss)",

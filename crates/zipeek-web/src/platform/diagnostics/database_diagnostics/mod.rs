@@ -1,5 +1,7 @@
 use crate::platform::browser::use_browser_document;
+#[cfg(debug_assertions)]
 use crate::platform::service_hooks::use_is_desktop;
+use crate::platform::service_hooks::use_native_storage;
 use crate::shared::ui::InlineError;
 use wasm_bindgen_futures::spawn_local;
 use zipeek_ui::typography::Typography;
@@ -32,16 +34,17 @@ struct DictionaryMetadata {
 pub fn database_diagnostics() -> Html {
     let debug_queries = use_database_debug_service();
     let cap_document = use_browser_document();
+    #[cfg(debug_assertions)]
     let cap_is_desktop = use_is_desktop();
+    let native_storage = use_native_storage();
     let probe = use_state(|| None::<Result<ProbeReport, String>>);
     let metadata = use_state(DictionaryMetadata::default);
     {
         let probe = probe.clone();
         let document = cap_document.clone();
-        let is_desktop = cap_is_desktop;
         use_effect_with((), move |_| {
             let active = Rc::new(Cell::new(true));
-            if !is_desktop {
+            if !native_storage {
                 let pending = active.clone();
                 spawn_local(async move {
                     let result = PersonalDbProbe::run(&document)
@@ -103,7 +106,7 @@ pub fn database_diagnostics() -> Html {
             <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <dt class="text-muted">{"DuckDB"}</dt>
                 <dd>{&info.engine}</dd>
-                if !cap_is_desktop {
+                if !native_storage {
                     <dt class="text-muted">{"Generator"}</dt>
                     <dd>{&info.native_engine}</dd>
                 }
@@ -113,7 +116,7 @@ pub fn database_diagnostics() -> Html {
                     Some(Err(_)) => "Unavailable",
                     None => "Loading...",
                 }}</dd>
-                if !cap_is_desktop {
+                if !native_storage {
                     <dt class="text-muted">{"Storage compatibility"}</dt>
                     <dd role="status">{match &*probe {
                         None => "Checking…",
@@ -170,7 +173,7 @@ pub fn database_diagnostics() -> Html {
                 <InlineError message="Storage compatibility check failed" code="DUCKDB_COMPATIBILITY" details={error.clone()} />
             }} else { Html::default() }}
             {fts_diagnostics}
-            if !cap_is_desktop { <PersistenceSimulator /> }
+            if !native_storage { <PersistenceSimulator /> }
         </section>
     }
 }

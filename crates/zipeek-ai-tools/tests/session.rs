@@ -327,35 +327,55 @@ async fn evidence_collection_requires_an_actual_tool_invocation() {
 }
 
 #[tokio::test]
-async fn schema_and_invocation_limits_fail_before_dispatch() {
-    for (reply, limits) in [
-        (calls(&[("a", 0)]), ToolExecutionLimits::default()),
-        (
-            calls(&[("a", 1), ("b", 2)]),
-            ToolExecutionLimits {
-                max_calls: 1,
-                ..ToolExecutionLimits::default()
-            },
-        ),
-    ] {
-        let (client, _requests, worker) = server(vec![reply]);
-        let counter = Rc::new(Cell::new(0));
-        let registry = registry(counter.clone());
-        let (_, cancellation) = ToolCancellation::new();
-        assert!(
-            ToolExecutor::new(client)
-                .run(
-                    request(&registry, limits),
-                    cancellation,
-                    tokio::time::sleep(Duration::from_secs(5)),
-                    parse_final
-                )
-                .await
-                .is_err()
-        );
-        assert_eq!(counter.get(), 0);
-        worker.join().unwrap();
-    }
+async fn invalid_schema_fails_before_dispatch() {
+    let (client, _requests, worker) = server(vec![calls(&[("a", 0)])]);
+    let counter = Rc::new(Cell::new(0));
+    let registry = registry(counter.clone());
+    let (_, cancellation) = ToolCancellation::new();
+    assert!(ToolExecutor::new(client)
+        .run(request(&registry, ToolExecutionLimits::default()), cancellation,
+            tokio::time::sleep(Duration::from_secs(5)), parse_final)
+        .await.is_err());
+    assert_eq!(counter.get(), 0);
+    worker.join().unwrap();
+}
+
+#[tokio::test]
+async fn excess_tool_batch_is_discarded_and_final_answer_requested() {
+    let (client, requests, worker) = server(vec![calls(&[("a", 1), ("b", 2)]), final_reply()]);
+    let counter = Rc::new(Cell::new(0));
+    let registry = registry(counter.clone());
+    let (_, cancellation) = ToolCancellation::new();
+    let limits = ToolExecutionLimits { max_calls: 1, ..Default::default() };
+    let result = ToolExecutor::new(client).run(request(&registry, limits), cancellation,
+        tokio::time::sleep(Duration::from_secs(5)), parse_final).await.unwrap();
+    assert_eq!(result.tool_calls, 0);
+    assert_eq!(counter.get(), 0);
+    assert_eq!(requests.recv().unwrap()["tool_choice"], "auto");
+    let final_request = requests.recv().unwrap();
+    assert_eq!(final_request["tool_choice"], "none");
+    assert_eq!(final_request["messages"].as_array().unwrap().len(), 2);
+    assert_eq!(result.value, json!({"ok":true}));
+    worker.join().unwrap();
+}
+
+#[tokio::test]
+async fn exhausted_budget_preserves_correlated_results_for_final_answer() {
+    let (client, requests, worker) = server(vec![calls(&[("a", 1)]), final_reply()]);
+    let counter = Rc::new(Cell::new(0));
+    let registry = registry(counter.clone());
+    let (_, cancellation) = ToolCancellation::new();
+    let limits = ToolExecutionLimits { max_calls: 1, ..Default::default() };
+    let result = ToolExecutor::new(client).run(request(&registry, limits), cancellation,
+        tokio::time::sleep(Duration::from_secs(5)), parse_final).await.unwrap();
+    assert_eq!(result.tool_calls, 1);
+    assert_eq!(counter.get(), 1);
+    let _ = requests.recv().unwrap();
+    let final_request = requests.recv().unwrap();
+    assert_eq!(final_request["tool_choice"], "none");
+    assert_eq!(final_request["messages"][2]["tool_call_id"], "a");
+    assert_eq!(final_request["messages"][3]["role"], "user");
+    worker.join().unwrap();
 }
 
 #[tokio::test]

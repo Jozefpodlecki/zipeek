@@ -27,7 +27,7 @@ impl WindowService {
         name: &'static str,
         argument: Option<JsValue>,
     ) -> Result<JsValue, ServiceError> {
-        let native = self.0.native()?;
+        let native = self.0.desktop_native()?;
         let module = Reflect::get(native.runtime(), &JsValue::from_str("window"))
             .map_err(|error| TauriError::JavaScript(message(error)))?;
         let window = Self::function(&module, "getCurrentWindow")?

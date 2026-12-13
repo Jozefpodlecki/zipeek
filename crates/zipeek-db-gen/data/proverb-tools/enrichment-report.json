@@ -1,0 +1,27 @@
+{
+  "rows": 3036,
+  "unique_nonempty_written_forms": 3031,
+  "status_counts": {
+    "phrase_inferred": 316,
+    "ambiguous_inferred": 2635,
+    "exact_dictionary_match": 36,
+    "character_inferred": 48,
+    "empty_placeholder": 1
+  },
+  "missing_nonempty_rows": 0,
+  "input_sha256": {
+    "cedict_ts.u8": "3d585623972e7fd89d0f56262a527ca5c865330c60a4d63d5048eafc6617b984",
+    "hsk-complete-a66fd30.json": "fc474be223d2196b13bfc7c13e10054f1793c2f840eb1287dfc9620fa0d507d2",
+    "Unihan.zip": "f7a48b2b545acfaa77b2d607ae28747404ce02baefee16396c5d2d7a8ef34b5e",
+    "chinese_proverbs.original.csv": "94b026d39616c9f10a3176b9b52f193531dea7965f35369c817e18a14db40d0a"
+  },
+  "output_sha256": "cc082f87170f18cf2d0b9f260b33ffcb2db857b0dd424fc2550d87e6c291e3b4",
+  "identity_ledger": {
+    "rekeyed_entry_keys": 2990,
+    "rekeyed_sense_keys": 2990,
+    "numeric_ids_preserved": true,
+    "target_key_collisions": 0,
+    "entry_144985_preserved": true,
+    "sense_217947_preserved": true
+  }
+}

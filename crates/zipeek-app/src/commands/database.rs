@@ -1,5 +1,7 @@
 use serde_json::Value;
-use tauri::{State, command};
+use tauri::{AppHandle, State, command};
+#[cfg(desktop)]
+use tauri::Manager;
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::learning::analysis::AnalysisCheckpoint;
@@ -10,6 +12,7 @@ use zipeek_db::sentence_bank::SentenceBankQuery;
 use zipeek_db::sentence_bank::SentenceBankResponse;
 use zipeek_db::word_sets::ReplaceWordSets;
 use zipeek_db::word_sets::UserWordSet;
+#[cfg(desktop)]
 use zipeek_native::downloads::NativeDownloads;
 
 use super::error::CommandError;
@@ -17,8 +20,24 @@ use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 use zipeek_native::database::{DatabaseError, NativeDatabase};
 
 #[command]
-pub async fn database_open(state: State<'_, NativeDatabase>) -> Result<DatabaseInfo, CommandError> {
+pub async fn database_open(_app: AppHandle, state: State<'_, NativeDatabase>) -> Result<DatabaseInfo, CommandError> {
+    #[cfg(target_os = "android")]
+    crate::android::prepare_dictionary(_app).await?;
     Ok(state.open().await?)
+}
+
+#[cfg(desktop)]
+#[command]
+pub async fn dictionary_wal_remove(
+    confirmed: bool,
+    state: State<'_, NativeDatabase>,
+) -> Result<String, CommandError> {
+    if !confirmed {
+        return Err(DatabaseError::Operation("WAL recovery must be explicitly confirmed".into()).into());
+    }
+    let removed = state.remove_dictionary_wal().await?;
+    tracing::warn!(path = %removed, "Removed mismatched dictionary WAL");
+    Ok(removed)
 }
 
 #[command]
@@ -75,16 +94,19 @@ pub async fn learning_database_export(
 pub async fn personal_data_reset(
     confirmed: bool,
     state: State<'_, NativeDatabase>,
-    downloads: State<'_, NativeDownloads>,
+    _app: AppHandle,
 ) -> Result<(), CommandError> {
     if !confirmed {
         return Err(DatabaseError::Operation("Reset must be explicitly confirmed".into()).into());
     }
-    let downloads = downloads.inner().clone();
-    let _operation = tauri::async_runtime::spawn_blocking(move || downloads.reset_preferences())
-        .await
-        .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
-        .map_err(|error| DatabaseError::Operation(error.to_string()))?;
+    #[cfg(desktop)]
+    {
+        let downloads = _app.state::<NativeDownloads>().inner().clone();
+        let _operation = tauri::async_runtime::spawn_blocking(move || downloads.reset_preferences())
+            .await
+            .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+            .map_err(|error| DatabaseError::Operation(error.to_string()))?;
+    }
     Ok(state.reset_personal_data().await?)
 }
 
@@ -95,6 +117,7 @@ pub fn personal_storage_info(
     Ok(state.personal_storage_info()?)
 }
 
+#[cfg(desktop)]
 #[command]
 pub fn personal_storage_reveal(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
     Ok(state.reveal_personal_storage()?)
@@ -106,6 +129,7 @@ pub async fn dictionary_storage_info(
     Ok(state.dictionary_storage_info().await?)
 }
 
+#[cfg(desktop)]
 #[command]
 pub async fn dictionary_storage_reveal(
     state: State<'_, NativeDatabase>,
@@ -168,7 +192,7 @@ pub async fn sentence_bank_mutate(
     Ok(state.sentence_bank_mutate(change).await?)
 }
 
-#[cfg(debug_assertions)]
+#[cfg(all(desktop, debug_assertions))]
 #[command]
 pub async fn database_rebuild_fts(state: State<'_, NativeDatabase>) -> Result<(), CommandError> {
     Ok(state.rebuild_fts().await?)

@@ -111,6 +111,9 @@ pub(super) fn history(
     connection: &Connection,
     request: HistoryRequest,
 ) -> Result<Value, RefinementError> {
+    if request.view == HistoryView::Events {
+        return event_history(connection, request);
+    }
     if let Some(target) = request.target {
         return job_details(connection, &target);
     }
@@ -129,6 +132,7 @@ pub(super) fn history(
             "CASE WHEN j.state = 'running' THEN 0 WHEN j.state = 'blocked' THEN 2 ELSE 1 END, j.priority DESC, j.target ASC",
             "j.error",
         ),
+        HistoryView::Events => return Err(invalid("event history must use event query")),
         HistoryView::Errors => (
             "(j.state IN ('failed','retry_scheduled') AND j.error IS NOT NULL) OR EXISTS (SELECT 1 FROM lexical_refinement_attempts AS a WHERE a.target = j.target AND a.state IN ('failed','retry_scheduled') AND a.error IS NOT NULL)",
             "coalesce((SELECT max(a.finished_at) FROM lexical_refinement_attempts AS a WHERE a.target = j.target AND a.state IN ('failed','retry_scheduled') AND a.error IS NOT NULL), j.updated_at) DESC, j.target ASC",
@@ -152,6 +156,20 @@ pub(super) fn history(
     Ok(json!({"jobs":jobs,"attempts":[],"changes":[],"events":[],"has_more":has_more}))
 }
 
+fn event_history(connection: &Connection, request: HistoryRequest) -> Result<Value, RefinementError> {
+    if request.query.len() > 120 || request.state.as_ref().is_some_and(|stage| stage.len() > 64)
+        || request.target.as_ref().is_some_and(|target| target.is_empty() || target.len() > 120) {
+        return Err(invalid("invalid refinement event filter"));
+    }
+    let limit = request.limit.clamp(1, MAX_HISTORY_PAGE_SIZE);
+    let mut events = rows(connection,
+        "SELECT v.id,v.target,v.attempt,v.stage,v.payload,epoch_ms(v.created_at)::UBIGINT AS timestamp_ms,e.simplified AS headword FROM lexical_refinement_events AS v LEFT JOIN lexical_refinement_jobs AS j ON j.target = v.target LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE ($1 IS NULL OR v.target = $1) AND ($2 = '' OR contains(v.target,$2) OR contains(e.simplified,$2) OR contains(e.traditional,$2)) AND ($3 IS NULL OR v.stage = $3) ORDER BY v.id DESC LIMIT $4 OFFSET $5",
+        &[&request.target, &request.query, &request.state, &(limit + 1), &request.offset])?;
+    let has_more = events.len() > limit as usize;
+    events.truncate(limit as usize);
+    Ok(json!({"jobs":[],"attempts":[],"changes":[],"events":events,"has_more":has_more}))
+}
+
 fn job_details(connection: &Connection, target: &str) -> Result<Value, RefinementError> {
     if target.is_empty() || target.len() > 120 {
         return Err(invalid("invalid refinement target"));
@@ -163,7 +181,7 @@ fn job_details(connection: &Connection, target: &str) -> Result<Value, Refinemen
     )?;
     let attempts = rows(
         connection,
-        "SELECT a.target,a.attempt,a.state,a.error,a.latency_ms FROM lexical_refinement_attempts AS a WHERE a.target = $1 ORDER BY a.attempt DESC LIMIT 64",
+        "SELECT a.target,a.attempt,a.state,a.error,a.latency_ms,epoch_ms(a.started_at)::UBIGINT AS started_at_ms FROM lexical_refinement_attempts AS a WHERE a.target = $1 ORDER BY a.attempt DESC LIMIT 64",
         &[&target],
     )?;
     let changes = rows(
@@ -173,7 +191,7 @@ fn job_details(connection: &Connection, target: &str) -> Result<Value, Refinemen
     )?;
     let events = rows(
         connection,
-        "SELECT v.target,v.attempt,v.stage,v.payload FROM lexical_refinement_events AS v WHERE v.target = $1 ORDER BY v.id DESC LIMIT 128",
+        "SELECT v.id,v.target,v.attempt,v.stage,v.payload,epoch_ms(v.created_at)::UBIGINT AS timestamp_ms,e.simplified AS headword FROM lexical_refinement_events AS v LEFT JOIN lexical_refinement_jobs AS j ON j.target = v.target LEFT JOIN lexical_entries AS e ON e.id = j.entry_id WHERE v.target = $1 ORDER BY v.id DESC LIMIT 128",
         &[&target],
     )?;
     Ok(json!({"jobs":jobs,"attempts":attempts,"changes":changes,"events":events,"has_more":false}))

@@ -1,4 +1,3 @@
-use zipeek_services::RuntimeKind;
 
 use std::error::Error as StdError;
 use std::fmt::Formatter;
@@ -170,7 +169,7 @@ pub async fn probe_personal_duckdb(
     database: &DatabaseService,
     document: &Document,
 ) -> Result<String, String> {
-    if database.runtime() == RuntimeKind::Desktop {
+    if database.runtime().uses_native_database() {
         let rows = database
             .history_rows()
             .await

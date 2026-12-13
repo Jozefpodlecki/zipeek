@@ -4,6 +4,7 @@
 /crates/zipeek-db-gen/data/cedict_ts.u8 -text
 /crates/zipeek-db-gen/data/CC-BY-SA-4.0.txt -text
 /crates/zipeek-db-gen/data/chinese_proverbs.csv -text
+/crates/zipeek-db-gen/data/chinese_proverbs.original.csv -text
 /crates/zipeek-db-gen/data/PROVERBS-NOTICE.md -text
 # Preserve checksum-identified fallback fixture bytes.
 /crates/zipeek-db-gen/tests/fixtures/fallback/hsk.json -text

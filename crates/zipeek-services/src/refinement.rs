@@ -150,27 +150,27 @@ impl RefinementService {
     pub async fn start(&self, config: WorkerConfig) -> Result<WorkerStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke("refinement_start", &StartArguments { config })
             .await?)
     }
     pub async fn stop(&self) -> Result<WorkerStatus, ServiceError> {
-        Ok(self.0.native()?.invoke("refinement_stop", &()).await?)
+        Ok(self.0.desktop_native()?.invoke("refinement_stop", &()).await?)
     }
     pub async fn worker_status(&self) -> Result<WorkerStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke("refinement_worker_status", &())
             .await?)
     }
     pub async fn status(&self) -> Result<RefinementStatus, ServiceError> {
-        Ok(self.0.native()?.invoke("refinement_status", &()).await?)
+        Ok(self.0.desktop_native()?.invoke("refinement_status", &()).await?)
     }
     pub async fn enqueue(&self, entry_id: u32) -> Result<EnqueueResult, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke(
                 "refinement_enqueue",
                 &RequestArguments {
@@ -185,21 +185,21 @@ impl RefinementService {
     ) -> Result<RefinementHistory, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke("refinement_history", &RequestArguments { request })
             .await?)
     }
     pub async fn sources(&self) -> Result<SourceStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke("lexical_sources_status", &())
             .await?)
     }
     pub async fn set_baidu_mode(&self, mode: BaiduMode) -> Result<BaiduMode, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke(
                 "lexical_sources_set_baidu_mode",
                 &BaiduModeArguments { mode },
@@ -213,7 +213,7 @@ impl RefinementService {
     ) -> Result<EvidenceLookup, LookupFailure> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke(
                 "lexical_sources_lookup",
                 &RequestArguments {
@@ -225,7 +225,7 @@ impl RefinementService {
     pub async fn prepare_kaikki(&self) -> Result<IndexSummary, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .invoke("lexical_sources_prepare_kaikki", &())
             .await?)
     }

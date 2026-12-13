@@ -1,4 +1,4 @@
-use super::{NativeRefinement, session};
+use super::{NativeRefinement, session, state::now_ms, tools::record_diagnostic_event};
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use tracing::{info, warn};
@@ -86,6 +86,9 @@ pub async fn run(
             let mut control = worker.control();
             control.status.target = Some(claim.target.clone());
             control.status.headword = None;
+            control.status.attempt = Some(claim.attempt);
+            control.status.attempt_started_at_ms = Some(now_ms());
+            control.status.attempt_tool_calls = 0;
         }
         worker.event("claimed", claim.target.clone());
         info!(target_id = %claim.target, attempt = claim.attempt, revision = claim.revision, event = "job_claimed");
@@ -169,10 +172,10 @@ pub async fn run(
             }
         };
         let (state, error) = outcome?;
-        let (stage, tool_calls) = {
+        let (stage, tool_calls, attempt_tool_calls) = {
             let mut control = worker.control();
             control.status.execution_started_at_ms = None;
-            (control.status.stage.clone(), control.status.tool_calls)
+            (control.status.stage.clone(), control.status.tool_calls, control.status.attempt_tool_calls)
         };
         if matches!(state, JobOutcome::RetryScheduled | JobOutcome::Failed) {
             let class = failure_class.map_or_else(|| "mutation_validation".to_owned(), |class| format!("{class:?}"));
@@ -185,11 +188,12 @@ pub async fn run(
             warn!(target_id = %claim.target, attempt = claim.attempt, revision = claim.revision,
                 failure_class = %class, stage = ?stage, elapsed_ms = elapsed_ms(started), deadline_seconds = config.deadline_seconds,
                 event = "job_failed");
-            database.record_refinement_event(&claim, "failure_context", json!({
+            record_diagnostic_event(worker, &claim, "failure_context", json!({
                 "class": class, "stage": stage, "elapsed_ms": elapsed_ms(started),
                 "deadline_seconds": config.deadline_seconds, "tool_calls_this_run": tool_calls,
+                "tool_calls_this_attempt": attempt_tool_calls,
                 "expected_revision": claim.revision, "attempt": claim.attempt
-            }).to_string()).await?;
+            })).await;
         }
         if !completed {
             worker.control().status.stage = Some("settling".into());
@@ -239,6 +243,9 @@ pub async fn run(
             );
             control.status.target = None;
             control.status.headword = None;
+            control.status.attempt = None;
+            control.status.attempt_started_at_ms = None;
+            control.status.attempt_tool_calls = 0;
         }
         drop(permit);
         if matches!(failure_class, Some(AiFailureClass::AuthenticationRequired | AiFailureClass::RequestRejected)) {

@@ -5,14 +5,14 @@ use zipeek_local_tls::IMAGE_URL;
 #[cfg(feature = "image-generation")]
 use zipeek_application::operations::RequestTicket;
 
-use crate::{AppServices, RuntimeKind, ServiceError, tauri::commands};
+use crate::{AppServices, ServiceError, tauri::commands};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImageService(pub(crate) AppServices);
 
 impl ImageService {
     pub fn desktop_mode(&self) -> bool {
-        self.0.runtime() == RuntimeKind::Desktop
+        self.0.runtime().supports_managed_services()
     }
 
     #[cfg(feature = "image-generation")]
@@ -38,7 +38,7 @@ impl ImageService {
     pub async fn health(&self) -> Result<String, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::ImageHealth>(&serde_json::json!({}))
             .await?)
     }
@@ -46,7 +46,7 @@ impl ImageService {
     pub async fn generate(&self, prompt: &str) -> Result<String, ServiceError> {
         let response = self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::ImageGenerate>(&serde_json::json!({ "prompt": prompt }))
             .await?;
         let identifier = response

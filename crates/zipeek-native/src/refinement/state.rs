@@ -49,6 +49,9 @@ impl Control {
         self.status.execution_started_at_ms = None;
         self.status.target = None;
         self.status.headword = None;
+        self.status.attempt = None;
+        self.status.attempt_started_at_ms = None;
+        self.status.attempt_tool_calls = 0;
         self.status.ended_at_ms = Some(now_ms());
         self.status.error = error;
         if let Some(error) = self.status.error.clone() {
@@ -56,6 +59,11 @@ impl Control {
         } else {
             self.event("stopped", "Worker exited".into());
         }
+    }
+
+    pub fn tool_called(&mut self) {
+        self.status.tool_calls = self.status.tool_calls.saturating_add(1);
+        self.status.attempt_tool_calls = self.status.attempt_tool_calls.saturating_add(1);
     }
 
     pub fn event(&mut self, stage: &str, detail: String) {

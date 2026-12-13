@@ -16,9 +16,9 @@ hanzi = ["dictionary"]
 materials = ["dictionary", "dep:zipeek-pedagogy", "dep:chrono"]
 practice = ["dictionary", "dep:zipeek-exercises"]
 simulation = ["dictionary", "materials", "dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue"]
-recorded-audio = ["dep:zipeek-application", "zipeek-application/speech", "zipeek-browser/audio", "dep:gloo", "dep:futures", "web-sys/Blob", "web-sys/Response"]
+recorded-audio = ["zipeek-application/speech", "zipeek-browser/audio", "dep:gloo", "dep:futures", "web-sys/Blob", "web-sys/Response"]
 browser-export = ["zipeek-browser/files", "web-sys/Blob"]
-image-generation = ["dep:gloo", "dep:futures", "dep:zipeek-application", "zipeek-application/operations"]
+image-generation = ["dep:gloo", "dep:futures", "zipeek-application/operations"]
 
 learning = ["dep:zipeek-pedagogy"]
 
@@ -29,7 +29,7 @@ zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing", optional = true }
 zipeek-pedagogy = { path = "../zipeek-pedagogy", optional = true }
 zipeek-exercises = { path = "../zipeek-exercises", optional = true }
-zipeek-application = { path = "../zipeek-application", default-features = false, optional = true }
+zipeek-application = { path = "../zipeek-application", default-features = false }
 chrono = { workspace = true, optional = true }
 zipeek-core = { path = "../zipeek-core", optional = true }
 zipeek-browser = { path = "../zipeek-browser", default-features = false, features = ["storage"] }

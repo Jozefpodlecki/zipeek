@@ -1,4 +1,4 @@
-use crate::{RuntimeKind, ServiceError, database::DatabaseService};
+use crate::{ServiceError, database::DatabaseService};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::rc::Rc;
 use web_sys::Document;
@@ -27,7 +27,7 @@ enum DatabaseHandle {
 
 impl Database {
     pub async fn open(document: &Document, native: &DatabaseService) -> Result<Self, DbError> {
-        if native.runtime() == RuntimeKind::Desktop {
+        if native.runtime().uses_native_database() {
             let native = native.clone();
             let info = native.open().await?;
             let database = Self {

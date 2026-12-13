@@ -1,0 +1,19 @@
+{
+  "build": {
+    "devUrl": null
+  },
+  "plugins": {
+    "updater": null
+  },
+  "bundle": {
+    "android": {
+      "minSdkVersion": 28
+    },
+    "resources": {
+      "binaries/dictionary/hanzi.duckdb": null,
+      "binaries/extensions/fts.duckdb_extension": null,
+      "binaries/android/dictionary/hanzi.duckdb": "dictionary/hanzi.duckdb",
+      "binaries/android/dictionary/manifest.json": "dictionary/manifest.json"
+    }
+  }
+}

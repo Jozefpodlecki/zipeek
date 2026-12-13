@@ -13,7 +13,7 @@ impl MultiplayerService {
     ) -> Result<RoomStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::MultiplayerPrepareRoom>(&commands::PrepareRoom {
                 title: title.to_owned(),
                 max_players,
@@ -24,7 +24,7 @@ impl MultiplayerService {
     pub async fn discover_rooms(&self) -> Result<Vec<DiscoveredRoom>, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::MultiplayerDiscoverRooms>(&())
             .await?)
     }
@@ -36,7 +36,7 @@ impl MultiplayerService {
     ) -> Result<RoomStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::MultiplayerJoinRoom>(&commands::JoinRoom {
                 room,
                 display_name: display_name.to_owned(),
@@ -47,7 +47,7 @@ impl MultiplayerService {
     pub async fn close_room(&self) -> Result<RoomStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::MultiplayerCloseRoom>(&())
             .await?)
     }
@@ -55,7 +55,7 @@ impl MultiplayerService {
     pub async fn room_status(&self) -> Result<RoomStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::MultiplayerRoomStatus>(&())
             .await?)
     }

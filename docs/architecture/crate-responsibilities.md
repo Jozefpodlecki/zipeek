@@ -123,7 +123,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** Native desktop; host resources, updater and command state.
 
-**Public consumer contract and placement:** Compose native services with host-resolved data and staged dictionary/extension paths; keep command permissions and updater plugin integration here. Native upkeep and shutdown composition remain candidates for narrower ownership.
+**Public consumer contract and placement:** Compose native services with host-resolved data and staged dictionary/extension paths; keep command permissions, Tauri dialog and updater plugin integration here. Model selection uses the host dialog plugin with validated filesystem paths and remains desktop-only. Mobile content-URI handling and host composition are pending. Native upkeep and shutdown composition remain candidates for narrower ownership.
 
 **Manifest-declared workspace dependencies:** `zipeek-native` (dependencies; no defaults; features: downloads, sidecars, ai, speech, image, multiplayer, database, refinement); `zipeek-db` (dependencies; features: native); `zipeek-lexical-sources` (dependencies).
 
@@ -133,7 +133,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-application` — Portable application use cases
 
-**Owns:** Portable onboarding desktop-download eligibility and official release destination; portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
+**Owns:** Portable runtime capability policy and validated AI provider/address values; portable onboarding desktop-download eligibility and official release destination; portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
 
 **Does not own:** Yew, Tauri, browser globals, CSS class selection, router mappings, concrete network/storage resources or committed database transactions.
 
@@ -518,15 +518,15 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-services` — Runtime-dependent service adapters
 
-**Owns:** Desktop bridge, typed repository execution, learning history and evidence lookups, Simulator catalogue loading, documents, image/audio retrieval, health, database and maintenance adapters.
+**Owns:** Native host bridge and host platform identification, typed repository execution, learning history and evidence lookups, Simulator catalogue loading, documents, image/audio retrieval, health, database and maintenance adapters.
 
 **Does not own:** Yew, native process ownership, pure application rules, duplicate SQL.
 
-**Platform and state:** Browser/desktop bridge; service handles and request/cache state, database owns transactions.
+**Platform and state:** Browser/native bridge with explicit desktop and Android identities; service handles and request/cache state, database owns transactions.
 
-**Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. Independent bridge and database feature profiles are outstanding.
+**Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. Native database selection and desktop-only adapters use separate runtime capability predicates. The application provider model is portable configuration policy, not proof of connection readiness. Independent bridge and database feature profiles are outstanding.
 
-**Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; optional; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
+**Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
 
 **Declared Cargo features:**
 
@@ -538,9 +538,9 @@ No explicit feature table (dependency defaults and target declarations still app
 - `materials`: `dictionary`, `dep:zipeek-pedagogy`, `dep:chrono`
 - `practice`: `dictionary`, `dep:zipeek-exercises`
 - `simulation`: `dictionary`, `materials`, `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`
-- `recorded-audio`: `dep:zipeek-application`, `zipeek-application/speech`, `zipeek-browser/audio`, `dep:gloo`, `dep:futures`, `web-sys/Blob`, `web-sys/Response`
+- `recorded-audio`: `zipeek-application/speech`, `zipeek-browser/audio`, `dep:gloo`, `dep:futures`, `web-sys/Blob`, `web-sys/Response`
 - `browser-export`: `zipeek-browser/files`, `web-sys/Blob`
-- `image-generation`: `dep:gloo`, `dep:futures`, `dep:zipeek-application`, `zipeek-application/operations`
+- `image-generation`: `dep:gloo`, `dep:futures`, `zipeek-application/operations`
 - `learning`: `dep:zipeek-pedagogy`
 
 ## `zipeek-simulator` — Portable simulation engine

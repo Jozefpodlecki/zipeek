@@ -13,6 +13,7 @@ pub enum DatabaseError {
     ExtensionUnavailable(String),
     SearchUnavailable(String),
     SchemaMismatch(String),
+    DictionaryWalMismatch(String),
 }
 
 impl Display for DatabaseError {
@@ -23,7 +24,8 @@ impl Display for DatabaseError {
             | Self::Operation(message)
             | Self::ExtensionUnavailable(message)
             | Self::SearchUnavailable(message)
-            | Self::SchemaMismatch(message) => formatter.write_str(message),
+            | Self::SchemaMismatch(message)
+            | Self::DictionaryWalMismatch(message) => formatter.write_str(message),
         }
     }
 }

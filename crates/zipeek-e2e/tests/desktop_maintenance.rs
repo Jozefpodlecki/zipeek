@@ -8,6 +8,7 @@ const NATIVE_FIXTURE: &str = r#"
 const status = {phase:'idle',current:'0.1.0',version:null,notes:null,received:0,total:null,error:null,failure_stage:null,failure_kind:null,http_status:null,server_origin:null,ready:false};
 const model = {id:'fixture-model',name:'Fixture model',slot:'ai',source:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',license:'Apache 2.0',license_url:'https://huggingface.co/Qwen/Qwen3-ASR-0.6B',hardware:'Fixture only',selected:false,status:{phase:'missing',received:0,total:1024,error:null}};
 window.maintenanceFixture = {checks:0,downloads:0,installs:0,modelStarts:0,serviceStarts:0,serviceFailure:null,status,model};
+window.__TAURI_OS_PLUGIN_INTERNALS__ = { platform: "windows" };
 window.__TAURI__ = {
  event:{listen:async()=>()=>{}},
  core:{isTauri:()=>true,invoke:async(command,args)=>{

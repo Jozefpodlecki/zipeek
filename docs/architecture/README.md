@@ -13,6 +13,7 @@ Understand ownership before implementing a feature. The crate register is the pl
 - [Practice session storage](modules/practice-session-storage.md)
 - [AI Tutor future architecture and implementation gates](../learning-practice/ai-tutor/implementation-roadmap.md)
 - [Native services](modules/tauri-managed-services.md)
+- [Remote AI providers and LAN gateway](modules/remote-ai-providers.md)
 - [Simulator orchestration](modules/simulator-orchestration.md)
 
 Use the Docs topic tree or search for additional articles in this section. Return to the [documentation index](../README.md).

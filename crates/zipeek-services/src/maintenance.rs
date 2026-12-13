@@ -201,7 +201,7 @@ impl MaintenanceService {
     pub async fn update_status(&self) -> Result<UpdateStatus, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::UpdateStatus>(&())
             .await?)
     }
@@ -209,21 +209,21 @@ impl MaintenanceService {
     pub async fn models(&self) -> Result<ModelOverview, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::ModelOverview>(&())
             .await?)
     }
 
     pub async fn reveal_ai_model(&self) -> Result<(), ServiceError> {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<commands::RevealAiModel>(&())
             .await
             .map_err(ServiceError::from)
     }
 
     pub async fn act(&self, action: MaintenanceAction) -> Result<(), ServiceError> {
-        let native = self.0.native()?;
+        let native = self.0.desktop_native()?;
         match action {
             MaintenanceAction::Check => native.execute::<commands::UpdateCheck>(&()).await?,
             MaintenanceAction::DownloadUpdate => {

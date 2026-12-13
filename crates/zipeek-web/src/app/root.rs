@@ -96,7 +96,10 @@ pub fn app(props: &AppEnvironment) -> Html {
                 <DesktopLifecycle>{application}</DesktopLifecycle>
             </WindowChromeProvider>
         },
-        RuntimeKind::Browser => application,
+        RuntimeKind::Browser | RuntimeKind::Android => application,
+        RuntimeKind::Unknown => html! {
+            <ErrorPage title={Some(AttrValue::from("Unsupported native platform"))} />
+        },
     };
 
     html! {

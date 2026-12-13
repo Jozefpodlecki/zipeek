@@ -2,18 +2,23 @@ use serde::Serialize;
 use thiserror::Error;
 
 use zipeek_native::database::DatabaseError;
+#[cfg(desktop)]
 use zipeek_native::services::{ServiceError, ai::AiError, image::ImageError, speech::SpeechError};
 
 #[derive(Debug, Error, Serialize)]
 #[serde(untagged)]
 pub enum CommandError {
+    #[cfg(desktop)]
     #[error(transparent)]
     Service(#[from] ServiceError),
 
+    #[cfg(desktop)]
     #[error(transparent)]
     Image(#[from] ImageError),
+    #[cfg(desktop)]
     #[error(transparent)]
     Speech(#[from] SpeechError),
+    #[cfg(desktop)]
     #[error(transparent)]
     Ai(#[from] AiError),
     #[error(transparent)]
@@ -24,6 +29,7 @@ pub enum CommandError {
 mod tests {
     use super::*;
 
+    #[cfg(desktop)]
     #[test]
     fn service_error_converts_and_retains_ipc_shape() {
         let error: CommandError = ServiceError::ExecutableMissing("missing".into()).into();
@@ -34,6 +40,7 @@ mod tests {
         );
     }
 
+    #[cfg(desktop)]
     #[test]
     fn ai_errors_preserve_structured_ipc_contract() {
         let ai: CommandError = AiError::OutputLimit.into();

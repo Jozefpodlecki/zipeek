@@ -146,6 +146,20 @@ pub fn stage(root: &Path, release: bool, resources_only: bool) -> io::Result<()>
     Ok(())
 }
 
+fn require_no_dictionary_wal(path: &Path) -> io::Result<()> {
+    let mut wal = path.as_os_str().to_os_string();
+    wal.push(".wal");
+    let wal = PathBuf::from(wal);
+    match fs::symlink_metadata(&wal) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+        Ok(_) => Err(io::Error::other(format!(
+            "Dictionary WAL exists at {}. Close Zipeek, checkpoint the matching database or preserve a rejected WAL before replacing dictionary files.",
+            wal.display()
+        ))),
+    }
+}
+
 fn stage_resources(root: &Path) -> io::Result<()> {
     stage_prepared_fts(root).map_err(|error| io::Error::other(error.to_string()))?;
     let dictionary =
@@ -154,7 +168,9 @@ fn stage_resources(root: &Path) -> io::Result<()> {
     let dictionary_dir = root.join("crates/zipeek-app/binaries/dictionary");
     fs::create_dir_all(&dictionary_dir)?;
     let installed_dictionary = dictionary_dir.join("hanzi.duckdb");
+    require_no_dictionary_wal(&dictionary.path)?;
     if !files_match(&dictionary.path, &installed_dictionary)? {
+        require_no_dictionary_wal(&installed_dictionary)?;
         let staged = dictionary_dir.join("hanzi.duckdb.staging");
         fs::copy(&dictionary.path, &staged)?;
         let staged_hash =
@@ -212,6 +228,25 @@ mod tests {
         fs::write(&source, b"updated executable").unwrap();
         assert!(stage_file(&source, &destination).unwrap());
         assert_eq!(fs::read(destination).unwrap(), b"updated executable");
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn dictionary_staging_refuses_existing_wal() {
+        let directory = temp_dir().join(format!(
+            "zipeek-stage-wal-{}-{}",
+            id(),
+            SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir(&directory).unwrap();
+        let dictionary = directory.join("hanzi.duckdb");
+        let wal = directory.join("hanzi.duckdb.wal");
+        fs::write(&dictionary, b"dictionary").unwrap();
+        assert!(require_no_dictionary_wal(&dictionary).is_ok());
+        fs::write(&wal, b"wal").unwrap();
+        assert!(require_no_dictionary_wal(&dictionary).is_err());
+        assert_eq!(fs::read(&wal).unwrap(), b"wal");
+        assert_eq!(fs::read(&dictionary).unwrap(), b"dictionary");
         fs::remove_dir_all(directory).unwrap();
     }
 

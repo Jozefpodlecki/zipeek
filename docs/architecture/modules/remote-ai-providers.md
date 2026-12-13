@@ -1,0 +1,25 @@
+# Remote AI providers and LAN gateway
+
+## Implemented foundation
+
+The shared application crate owns `RuntimeKind` (Browser, Desktop, Android, Unknown), native database selection, desktop capability policy and `AiProvider` (`Disabled`, `ManagedLocal`, `Remote { host }`). A remote host is an RFC 1918 private IPv4 address and nonzero TCP port. The constructor and serde decoding enforce the same rules. Its origin is always HTTPS. No credential is part of this model. IPv6, DNS hostnames and custom endpoints are intentionally deferred until identity and transport policy are defined. Desktop defaults to the managed-local profile concept; Android and browser default to disabled. Provider permission is a platform policy, not a connection or health assertion.
+
+The official Tauri OS plugin supplies the compiled platform identity. The bridge encapsulates access to its internal JavaScript object. Windows, macOS and Linux map to Desktop; Android maps to Android; all other strings map to Unknown. Unknown has no enabled capabilities and the services factory rejects it before storage initialization, rather than falling back to browser storage. Missing or malformed plugin data remains an interop error. Browser mode remains independent of native globals. An Android WebView selects native dictionary and personal database adapters, skips browser installation/reset generation, and does not mount desktop window controls. Desktop process, legacy AI/image, model maintenance, file export, refinement, multiplayer and shutdown adapters reject Android. Browser fixtures that simulate the native bridge provide the OS plugin platform object. The marker and adapter checks are not authorization: native IPC registration must independently enforce platform capabilities during mobile host integration.
+
+The new provider values are not yet persisted, selectable in Settings or used to route traffic. Existing desktop AI endpoint preferences and behavior remain unchanged. Android AI is not enabled by this checkpoint. The host composition, native FTS, dictionary extraction and Android database acceptance remain required before APK support.
+
+## Intended architecture
+
+The desktop host retains ownership of its three loopback inference services. An opt-in gateway binds to a selected private interface and exposes a single authenticated HTTPS/WSS origin (for example `https://192.168.1.123:8443`). It routes only approved inference operations, not arbitrary URLs, file access, database operations or process administration. Language AI, image generation, TTS, STT and live STT share capability discovery and authentication. The native client owns server identity verification, deadlines, cancellation, response limits and credential access; frontend adapters use typed IPC instead of direct WebView network requests. Generated image and audio retrieval must use authenticated transport without leaking credentials to URLs, logs or WebView local storage.
+
+Pairing must establish server identity independently of APK signing, validate the private host and port, authenticate requests with revocable per-device credentials, use secure native credential storage, and reject certificate mismatches. Do not weaken existing loopback TLS validation, enable unrestricted cleartext traffic, expose inference ports directly, or add an unauthenticated gateway. Sharing is off by default. Firewall configuration should be restricted to the intended private LAN; do not automatically enable public-network access. Offline dictionary and personal learning data remain local; unavailable AI does not block startup. Data synchronization is separate.
+
+## Implementation and acceptance gates
+
+1. Complete Android native host composition, built-in FTS, private storage and resource extraction; validate actual dictionary and personal database lifecycle.
+2. Consolidate native HTTP/TLS endpoint policy, typed failures, deadlines and cancellation. Separate loopback and paired remote trust; do not broaden existing endpoint allowlists as an interim shortcut.
+3. Implement an opt-in desktop gateway, per-device authentication/pairing, revocation, request limits and capability discovery. Test invalid credentials, wrong server identity, forbidden routes, disconnects and shutdown.
+4. Integrate persistent nonsecret provider profiles and native credential references, explicit host/port Settings, connection testing, and remote language AI. Preserve existing desktop behavior until remote selection is explicitly committed.
+5. Integrate authenticated image/audio retrieval and remote TTS, STT and live STT, including streaming cancellation, reconnect handling, and independent service availability. Test on a physical Android device and desktop.
+
+Source foundation only: no gateway listener, remote TLS trust, credentials, profile UI, remote requests or Android APK is implemented. Compiler, browser and device acceptance of the new host marker and adapter policies is pending. See [managed services](tauri-managed-services.md), [native TLS](../local-service-tls.md) and [Android native DuckDB](../../build-deployment/android-native-duckdb.md).

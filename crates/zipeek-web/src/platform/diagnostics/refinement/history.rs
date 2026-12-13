@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlSelectElement;
-use yew::prelude::*;
+use yew::prelude::{Callback, Event, Html, MouseEvent, Properties, SubmitEvent, TargetCast, classes, function_component, html, use_effect_with, use_state, use_state_eq};
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{
     DEFAULT_HISTORY_PAGE_SIZE, HistoryRequest, HistoryView, MAX_HISTORY_PAGE_SIZE,
@@ -207,6 +207,7 @@ pub fn job_list(props: &Props) -> Html {
         HistoryView::Queue => "Queued jobs",
         HistoryView::Attempted => "History",
         HistoryView::Errors => "Job failures",
+        HistoryView::Events => "Events",
     };
     let search_label = format!("{label} search");
     let filter_label = format!("{label} state");

@@ -1,16 +1,18 @@
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
+use gloo::timers::{callback::Interval, future::TimeoutFuture};
+use js_sys::Date;
 use yew::prelude::{function_component, html, classes, use_state, use_state_eq, use_effect_with, Callback, Html, MouseEvent, Properties};
 use zipeek_ui::display::duration_label;
 use zipeek_ui::button::Button;
 use yew_icons::{Icon, IconData};
-use serde_json::{Value, from_str, to_string_pretty};
+use serde_json::to_string_pretty;
 use zipeek_db::refinement::{HistoryRequest, HistoryView, RefinementHistory};
 use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::navigation::{PageStepper, Segment};
 
-use super::{BUTTON, ICON_BUTTON, errors::DiagnosticIssue, job_state::JobStateIndicator};
+use super::{BUTTON, ICON_BUTTON, errors::DiagnosticIssue, events::RecordedEvents, job_state::JobStateIndicator};
 use crate::{platform::service_hooks::use_refinement_service, shared::ui::{TechnicalDetails, use_scroller}};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -25,7 +27,7 @@ impl DetailTab {
         match self {
             Self::Attempts => history.attempts.len(),
             Self::Changes => history.changes.len(),
-            Self::Events => history.events.len(),
+            Self::Events => 0,
         }
     }
 }
@@ -47,6 +49,16 @@ pub fn job_details(props: &Props) -> Html {
     let failed = use_state_eq(|| false);
     let tab = use_state_eq(|| DetailTab::Attempts);
     let offset = use_state_eq(|| 0_usize);
+    let clock = use_state_eq(|| Date::now() as u64);
+    {
+        let clock = clock.clone();
+        let running = history.as_ref().and_then(|value| value.jobs.first()).is_some_and(|job| job.state == "running") && !*failed;
+        use_effect_with(running, move |running| {
+            clock.set(Date::now() as u64);
+            let interval = (*running).then(|| Interval::new(1000, move || clock.set(Date::now() as u64)));
+            move || drop(interval)
+        });
+    }
     {
         let history = history.clone();
         let failed = failed.clone();
@@ -65,20 +77,26 @@ pub fn job_details(props: &Props) -> Html {
             history.set(None);
             failed.set(false);
             spawn_local(async move {
-                let result = service.history(request).await;
+                let mut last_error = None::<String>;
+                while !active.get() {
+                let result = service.history(request.clone()).await;
                 if active.get() {
                     return;
                 }
                 match result {
-                    Ok(value) => history.set(Some(value)),
+                    Ok(value) => { history.set(Some(value)); failed.set(false); last_error = None; },
                     Err(error) => {
                         failed.set(true);
-                        on_error.emit(DiagnosticIssue::new(
-                            "REFINEMENT_DETAILS",
-                            "Could not load job details",
-                            error.to_string(),
-                        ));
+                        let detail = error.to_string();
+                        if last_error.as_ref() != Some(&detail) {
+                            on_error.emit(DiagnosticIssue::new(
+                                "REFINEMENT_DETAILS", "Could not load job details", detail.clone(),
+                            ).inline());
+                            last_error = Some(detail);
+                        }
                     }
+                }
+                TimeoutFuture::new(2500).await;
                 }
             });
             move || cancelled.set(true)
@@ -89,8 +107,8 @@ pub fn job_details(props: &Props) -> Html {
         .and_then(|data| data.jobs.first())
         .and_then(|job| job.simplified.as_ref())
         .map_or_else(
-            || props.target.clone(),
-            |word| format!("{word} · {}", props.target),
+            || "Refinement job".to_owned(),
+            |word| word.clone(),
         );
     const DETAIL_PAGE_SIZE: usize = 10;
     let page = |next: bool| {
@@ -106,19 +124,30 @@ pub fn job_details(props: &Props) -> Html {
     html! {
         <section class="min-w-0 space-y-3" aria-label="Refinement job details">
             <div class="flex flex-wrap items-center gap-3">
-                <Button class={BUTTON} label="Back to job list" on_click={{ let close = props.on_close.clone(); Callback::from(move |_: MouseEvent| close.emit(())) }}>
-                    <Icon data={IconData::LUCIDE_ARROW_LEFT} width="16" height="16" />{"Back"}
+                <Button class={ICON_BUTTON} label="Back to job overview" title="Back" on_click={{ let close = props.on_close.clone(); Callback::from(move |_: MouseEvent| close.emit(())) }}>
+                    <Icon data={IconData::LUCIDE_ARROW_LEFT} width="16" height="16" />
                 </Button>
                 <h3 class="text-lg font-semibold">{title}</h3>
+                if let Some(job) = history.as_ref().and_then(|data| data.jobs.first()) {
+                    <JobStateIndicator state={job.state.clone()} with_label=true />
+                }
             </div>
-            if *failed {
+            if *failed && history.is_none() {
                 <p role="status" class="text-sm text-muted">{"Could not load details. See Errors."}</p>
             } else if let Some(data) = &*history {
+                if *failed { <p role="status" class="text-sm text-warning">{"Refresh failed; showing last received details."}</p> }
                 if let Some(job) = data.jobs.first() {
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <JobStateIndicator state={job.state.clone()} with_label=true />
-                        <span class="text-muted">{format!("{} {}", job.attempts, if job.attempts == 1 { "attempt" } else { "attempts" })}</span>
+                        <span class="text-muted">{if job.state == "running" { format!("Current attempt: {}", job.attempts) } else { format!("Attempts recorded: {}", job.attempts) }}</span>
+                        if let Some(attempt) = data.attempts.first() {
+                            if job.state == "running" && attempt.attempt == job.attempts && attempt.latency_ms.is_none() && !*failed {
+                                <span class="text-muted">{format!("Elapsed: {}", duration_label((*clock).saturating_sub(attempt.started_at_ms)))}</span>
+                            } else if let Some(ms) = attempt.latency_ms {
+                                <span class="text-muted">{format!("Recorded duration: {}", duration_label(ms))}</span>
+                            }
+                        }
                     </div>
+                    <TechnicalDetails code="REFINEMENT_TARGET" details={props.target.clone()} />
                     if let Some(outcome) = data.events.iter().find(|event| event.stage == "unchanged" && event.attempt == job.attempts) {
                         <div class="rounded-lg border border-line p-3 space-y-1"><p class="font-medium">{"Completed without changes"}</p><p class="break-words text-sm text-muted">{&outcome.payload}</p></div>
                     }
@@ -129,18 +158,21 @@ pub fn job_details(props: &Props) -> Html {
                         </div>
                     }
                     <div class="mb-3 flex flex-wrap gap-2">
-                        {for [(DetailTab::Attempts, "Attempts"), (DetailTab::Changes, "Changes"), (DetailTab::Events, "Events")].into_iter().map(|(value, label)| {
+                        {for [(DetailTab::Attempts, IconData::LUCIDE_HISTORY, "Attempts"), (DetailTab::Changes, IconData::LUCIDE_LIST, "Changes"), (DetailTab::Events, IconData::LUCIDE_ACTIVITY, "Events")].into_iter().map(|(value, icon, label)| {
                             let selected = *tab == value;
                             let tab = tab.clone();
                             let offset = offset.clone();
                             html! {
                                 <Segment selected={selected} class={classes!(BUTTON, selected.then_some("bg-raised"))}
                                     on_select={Callback::from(move |_: MouseEvent| { offset.set(0); tab.set(value); })}>
-                                    <>{label}</>
+                                    <Icon data={icon} width="16" height="16" />{label}
                                 </Segment>
                             }
                         })}
                     </div>
+                    if *tab == DetailTab::Events {
+                        <RecordedEvents target={Some(props.target.clone())} />
+                    } else {
                     {if tab.count(data) == 0 {
                         html! { <p class="text-sm text-muted">{if *tab == DetailTab::Changes { "No dictionary changes recorded for this job." } else { "No records" }}</p> }
                     } else {
@@ -158,6 +190,7 @@ pub fn job_details(props: &Props) -> Html {
                             </>
                         }
                     }}
+                    }
                 } else {
                     <p class="text-sm text-muted">{"Job no longer available"}</p>
                 }
@@ -197,42 +230,6 @@ fn render_page(history: &RefinementHistory, tab: DetailTab, offset: usize, size:
                 </DisclosurePanel>
             })}
         },
-        DetailTab::Events => html! {
-            {for history.events.iter().skip(offset).take(size).map(|event| html! {
-                <DisclosurePanel class="rounded-lg border border-line p-2" summary_class="cursor-theme-pointer"
-                    summary={html! { {format!("Attempt {} · {}", event.attempt, event.stage.replace('_', " "))} }}>
-                    if event.stage == "failure_context" {
-                        {render_failure_context(&event.payload)}
-                    } else if event.stage == "unchanged" {
-                        <p class="mt-2 whitespace-pre-wrap break-words">{&event.payload}</p>
-                    } else {
-                        <pre class="mt-2 whitespace-pre-wrap break-all text-xs">{format_payload(&event.payload)}</pre>
-                    }
-                </DisclosurePanel>
-            })}
-        },
-    }
-}
-
-fn format_payload(payload: &str) -> String {
-    from_str::<Value>(payload).ok().and_then(|value| to_string_pretty(&value).ok()).unwrap_or_else(|| payload.to_owned())
-}
-
-fn render_failure_context(payload: &str) -> Html {
-    let Ok(value) = from_str::<Value>(payload) else { return html! { <p>{payload}</p> }; };
-    let class = value.get("class").and_then(Value::as_str).unwrap_or("Unknown");
-    let stage = value.get("stage").and_then(Value::as_str).unwrap_or("Unknown").replace('_', " ");
-    let elapsed = value.get("elapsed_ms").and_then(Value::as_u64).map(duration_label).unwrap_or_default();
-    let deadline = value.get("deadline_seconds").and_then(Value::as_u64).map(|seconds| duration_label(seconds.saturating_mul(1000))).unwrap_or_default();
-    html! {
-        <div class="mt-2 space-y-2">
-            <dl class="grid grid-cols-2 gap-2 text-sm">
-                <dt class="text-muted">{"Failure category"}</dt><dd>{class}</dd>
-                <dt class="text-muted">{"Stage"}</dt><dd>{stage}</dd>
-                <dt class="text-muted">{"Job elapsed"}</dt><dd>{elapsed}</dd>
-                <dt class="text-muted">{"AI session budget"}</dt><dd>{deadline}</dd>
-            </dl>
-            <TechnicalDetails code="REFINEMENT_FAILURE_CONTEXT" details={format_payload(payload)} />
-        </div>
+        DetailTab::Events => Html::default(),
     }
 }

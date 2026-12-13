@@ -1,6 +1,6 @@
 use std::{
     env, fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
 };
 use zipeek_db::native::{Connection, Parameters};
@@ -21,9 +21,9 @@ fn budget_mib(name: &str, minimum: u64) -> Result<Option<u64>, String> {
     }
 }
 
-pub fn configure(connection: &Connection) -> Result<(), String> {
-    let root = env::var_os("ZIPEEK_DUCKDB_TEMP_DIR")
-        .map(PathBuf::from)
+pub fn configure(connection: &Connection, temporary_directory: Option<&Path>) -> Result<(), String> {
+    let root = temporary_directory.map(Path::to_path_buf)
+        .or_else(|| env::var_os("ZIPEEK_DUCKDB_TEMP_DIR").map(PathBuf::from))
         .unwrap_or_else(|| env::temp_dir().join("zipeek").join("duckdb"));
     let root = if root.is_absolute() {
         root

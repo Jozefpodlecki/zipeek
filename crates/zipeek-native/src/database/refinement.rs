@@ -87,6 +87,8 @@ struct CategorySearchResult {
     slug: String,
     label: String,
     description: Option<String>,
+    parent_id: Option<u32>,
+    parent_label: Option<String>,
 }
 
 #[derive(Deserialize, Serialize)]

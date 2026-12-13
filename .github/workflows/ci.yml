@@ -75,7 +75,7 @@ jobs:
       - name: Install matching wasm-bindgen CLI
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - name: Build pedagogy worker assets
-        run: cargo run --locked -p zipeek-cli -- build pedagogy-worker
+        run: cargo make pedagogy-worker
       - name: Prepare and verify browser vendor assets
         run: cargo run -p zipeek-cli --locked -- web prepare
       - name: Prepare pinned native DuckDB libraries
@@ -164,7 +164,7 @@ jobs:
       - name: Install matching wasm-bindgen CLI
         run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - name: Build pedagogy worker assets
-        run: cargo run --locked -p zipeek-cli -- build pedagogy-worker
+        run: cargo make pedagogy-worker
       - name: Prepare and verify browser vendor assets
         run: cargo run -p zipeek-cli --locked -- web prepare
       - name: Verify browser tests do not compile inference engines

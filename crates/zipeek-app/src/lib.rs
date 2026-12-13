@@ -1,21 +1,40 @@
+#[cfg(desktop)]
 use commands::file_export::ExportRegistry;
+#[cfg(desktop)]
 use shutdown::Shutdown;
 use tauri::Builder;
+#[cfg(desktop)]
 use tauri_plugin_updater::Builder as TauriPluginUpdaterBuilder;
 mod commands;
+#[cfg(desktop)]
 mod downloads;
 mod setup;
+#[cfg(desktop)]
 mod shutdown;
+#[cfg(desktop)]
 mod updates;
+#[cfg(target_os = "android")]
+mod android;
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    Builder::default()
-        .plugin(TauriPluginUpdaterBuilder::new().build())
+    let builder = Builder::default()
+        .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_dialog::init());
+    #[cfg(desktop)]
+    let builder = builder.plugin(TauriPluginUpdaterBuilder::new().build())
         .manage(Shutdown::default())
-        .manage(ExportRegistry::default())
-        .setup(setup::setup)
+        .manage(ExportRegistry::default());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_fs::init());
+    let app = builder.setup(setup::setup)
         .invoke_handler(commands::generate_handlers())
         .build(tauri::generate_context!())
-        .expect("error while building zipeek")
-        .run(shutdown::handle_event);
+        .expect("error while building zipeek");
+    #[cfg(desktop)]
+    app.run(shutdown::handle_event);
+    #[cfg(target_os = "android")]
+    app.run(android::handle_event);
+    #[cfg(not(any(desktop, target_os = "android")))]
+    app.run(|_, _| {});
 }

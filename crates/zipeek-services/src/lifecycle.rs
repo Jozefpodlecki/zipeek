@@ -13,7 +13,7 @@ impl LifecycleService {
     where
         F: FnMut(Result<ShutdownPhase, ServiceError>) + 'static,
     {
-        let native = self.0.native()?;
+        let native = self.0.desktop_native()?;
         Ok(TauriEvents::new(&native)?
             .listen::<ShutdownPhase, _>("zipeek-shutdown", move |result| {
                 handler(result.map_err(ServiceError::from));
@@ -23,14 +23,14 @@ impl LifecycleService {
     pub async fn status(&self) -> Result<ShutdownPhase, ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::ShutdownStatus>(&())
             .await?)
     }
     pub async fn force_exit(&self) -> Result<(), ServiceError> {
         Ok(self
             .0
-            .native()?
+            .desktop_native()?
             .execute::<commands::ShutdownForceExit>(&())
             .await?)
     }

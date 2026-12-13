@@ -5,7 +5,7 @@ reproducibility = "logical-content-with-artifact-checksums"
 
 [[notices]]
 path = "PROVERBS-NOTICE.md"
-sha256 = "2c071276b3f2b41cb369c0a8b7e8ff476086be8b78ae401c6cdab2aeabfe773a"
+sha256 = "9fd8b8641e0c8b73cbbbce67b6e70257abf8686840a2bee857b270ed65115568"
 
 [[notices]]
 path = "hsk-complete/HSK-LICENSE.txt"

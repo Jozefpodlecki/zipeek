@@ -230,6 +230,12 @@ pub struct WorkerStatus {
     pub phase: WorkerPhase,
     pub target: Option<String>,
     pub headword: Option<String>,
+    #[serde(default)]
+    pub attempt: Option<u32>,
+    #[serde(default)]
+    pub attempt_started_at_ms: Option<u64>,
+    #[serde(default)]
+    pub attempt_tool_calls: u64,
     pub stage: Option<String>,
     pub error: Option<String>,
     pub completed: u64,
@@ -292,6 +298,7 @@ pub enum HistoryView {
     Attempted,
     Queue,
     Errors,
+    Events,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -321,6 +328,7 @@ pub struct HistoryJob {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HistoryAttempt {
+    pub started_at_ms: u64,
     pub target: String,
     pub attempt: u32,
     pub state: String,
@@ -341,6 +349,9 @@ pub struct HistoryChange {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct HistoryEvent {
+    pub id: u64,
+    pub timestamp_ms: u64,
+    pub headword: Option<String>,
     pub target: String,
     pub attempt: u32,
     pub stage: String,

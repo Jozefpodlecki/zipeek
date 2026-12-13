@@ -116,7 +116,7 @@ pub fn desktop_lifecycle(props: &Props) -> Html {
                 }
                 <p>{if failed { "Unable to finish closing" } else { "Closing Zipeek..." }}</p>
                 <p class="loading-detail">
-                    {if failed { "Some local services may still be running. You can close Zipeek now." } else { "Stopping local services" }}
+                    {if failed { "Local services or database saving may not have completed. Closing now may leave a recovery log." } else { "Stopping local services and saving databases" }}
                 </p>
                 if failed {
                     <Button class="rounded-lg bg-brand-action px-4 py-2 text-white focus-visible:outline-2 focus-visible:outline-offset-2" on_click={on_close_now}>

@@ -176,3 +176,20 @@ cargo make e2e-full
 ```
 
 Chrome is the default managed E2E browser. Detailed prerequisites and optional live-service tests are in the testing and E2E guides. Root `rust-toolchain.toml`, manifests, lockfiles and CI define actual tool versions.
+
+## Experimental Android database preparation
+
+See [Android native DuckDB](android-native-duckdb.md). Windows host, ARM64 target; application build automation is source-implemented, APK acceptance pending. Android tasks build the host release CLI as a prerequisite and execute its binary directly; the pedagogy worker follows the same pattern on Windows and Linux.
+
+| Task | Purpose |
+| --- | --- |
+| `android-check` | Check pinned SDK tools, Git, Python, patch and Rust target |
+| `android-duckdb` | Build or reuse verified native libraries |
+| `android-prepare` | Validate project and stage verified JNI libraries and dictionary |
+| `android-dev` | Build, verify, install and launch debug APK |
+| `android-build` | Build release ARM64 APK |
+| `android-bundle` | Build release ARM64 App Bundle |
+| `android-install` | Install selected APK without uninstalling |
+| `android-verify` | Verify APK inventory, identity and ZIP alignment |
+| `android-logs` | Retrieve running app logs |
+| `android-devices` | List ADB devices |

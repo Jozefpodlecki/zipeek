@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 
-use crate::{AppServices, RuntimeKind, ServiceError, TauriError, tauri::commands};
+use crate::{AppServices, ServiceError, TauriError, tauri::commands};
 
 #[derive(Clone, Debug, serde::Deserialize, PartialEq, Eq)]
 #[serde(tag = "state", rename_all = "snake_case")]
@@ -21,7 +21,7 @@ pub struct AiService(pub(crate) AppServices);
 
 impl AiService {
     pub fn enabled(&self) -> bool {
-        self.0.runtime() == RuntimeKind::Desktop
+        self.0.runtime().supports_managed_services()
     }
 
     pub async fn complete(
@@ -34,7 +34,7 @@ impl AiService {
         max_tokens: Option<u32>,
     ) -> Result<String, AiFailure> {
         self.0
-            .native()
+            .desktop_native()
             .map_err(ai_failure)?
             .execute::<commands::AiComplete>(&json!({
                 "endpoint": endpoint, "model": model, "messages": messages, "key": key,
@@ -46,7 +46,7 @@ impl AiService {
 
     pub async fn probe(&self, endpoint: &str, key: &str) -> Result<AiHealthReport, ServiceError> {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<commands::AiProbe>(&json!({"endpoint": endpoint, "key": key}))
             .await
             .map_err(ServiceError::from)
@@ -54,7 +54,7 @@ impl AiService {
 
     pub async fn models(&self, endpoint: &str, key: &str) -> Result<Vec<String>, AiFailure> {
         self.0
-            .native()
+            .desktop_native()
             .map_err(ai_failure)?
             .execute::<commands::AiModels>(&json!({"endpoint": endpoint, "key": key}))
             .await

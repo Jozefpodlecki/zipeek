@@ -10,7 +10,7 @@ pub struct NativeFileExportService(pub(crate) AppServices);
 impl NativeFileExportService {
     pub async fn export(&self, request: ExportRequest) -> Result<ExportReceipt, ServiceError> {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<commands::ExportFile>(&commands::ExportFileArgs { request })
             .await
             .map_err(ServiceError::from)
@@ -21,7 +21,7 @@ impl NativeFileExportService {
         request: QueryFileRequest,
     ) -> Result<ExportReceipt, ServiceError> {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<commands::ExportDictionaryQuery>(&commands::ExportDictionaryQueryArgs {
                 request,
             })
@@ -31,7 +31,7 @@ impl NativeFileExportService {
 
     pub async fn reveal(&self, path: &ExportPath) -> Result<(), ServiceError> {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<commands::RevealExport>(&commands::RevealExportArgs {
                 path: path.as_str().to_owned(),
             })

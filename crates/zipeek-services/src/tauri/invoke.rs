@@ -5,6 +5,7 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::Window;
 
 use super::{TauriError, commands::Command, error::message};
+use crate::RuntimeKind;
 
 pub struct TauriClient {
     runtime: JsValue,
@@ -45,6 +46,24 @@ impl TauriClient {
             .map_err(|error| TauriError::JavaScript(message(error)))?
             .as_bool()
             .ok_or(TauriError::InvalidResponse("core.isTauri"))
+    }
+
+    pub fn host_platform(&self, window: &Window) -> Result<RuntimeKind, TauriError> {
+        let internals = Reflect::get(
+            window.as_ref(),
+            &JsValue::from_str("__TAURI_OS_PLUGIN_INTERNALS__"),
+        )
+        .map_err(|error| TauriError::JavaScript(message(error)))?;
+
+        if !internals.is_object() || internals.is_null() {
+            return Err(TauriError::ApiUnavailable("OS plugin"));
+        }
+        let platform = Reflect::get(&internals, &JsValue::from_str("platform"))
+            .map_err(|error| TauriError::JavaScript(message(error)))?
+            .as_string()
+            .ok_or(TauriError::InvalidResponse("native host platform"))?;
+
+        Ok(RuntimeKind::from_native_platform(&platform))
     }
 
     pub fn runtime(&self) -> &JsValue {

@@ -10,8 +10,9 @@ use std::{
 use axum::serve::Listener;
 use rcgen::KeyPair;
 use rustls::{
-    ClientConfig, ClientConnection, RootCertStore, ServerConfig, ServerConnection, StreamOwned,
-    crypto::ring::default_provider,
+    ClientConfig, ClientConnection, RootCertStore,
+    ServerConfig, ServerConnection, StreamOwned,
+    crypto::aws_lc_rs::default_provider,
     pki_types::{CertificateDer, PrivatePkcs8KeyDer, ServerName},
 };
 use tokio::{net::{TcpListener, TcpStream as AsyncTcpStream}, task::JoinSet, time::{sleep, timeout}};

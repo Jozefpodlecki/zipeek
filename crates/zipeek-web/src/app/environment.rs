@@ -5,7 +5,7 @@ use crate::practice::{PracticeProfilesStore, PracticeSessionStore};
 use crate::settings::{PreferencesService, PreferencesStore};
 use zipeek_application::notifications::AppNotifications;
 use zipeek_browser::local_speech::configure_origin;
-use zipeek_services::{AppServices, RuntimeKind, ServiceFactory};
+use zipeek_services::{AppServices, ServiceFactory};
 
 use std::str::FromStr;
 
@@ -133,19 +133,19 @@ impl AppEnvironment {
         let notifications = AppNotifications::default();
         let services = ServiceFactory::create(&window)
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))?;
-        let is_desktop = services.runtime() == RuntimeKind::Desktop;
+        let native_storage = services.runtime().uses_native_database();
         let desktop_assets = document
             .query_selector("meta[name=zipeek-platform][content=desktop]")
             .ok()
             .flatten()
             .is_some();
-        if desktop_assets && !is_desktop {
+        if desktop_assets && !native_storage {
             return Err(AppEnvironmentError::DatabaseBackend(
-                "Desktop assets require native Tauri IPC".into(),
+                "Native assets require native Tauri IPC".into(),
             ));
         }
 
-        let storage_generation = if is_desktop {
+        let storage_generation = if native_storage {
             None
         } else {
             Some(StorageGeneration::initialize(
@@ -153,7 +153,7 @@ impl AppEnvironment {
                 "zipeek.installation.v1",
             )?)
         };
-        let reset_onboarding = !is_desktop && reset_onboarding_pending(&window)?;
+        let reset_onboarding = !native_storage && reset_onboarding_pending(&window)?;
         let preferences = PreferencesService::new(PreferencesStore::new(
             &local_storage,
             storage_generation.clone(),
@@ -182,9 +182,9 @@ impl AppEnvironment {
         })
     }
 
-    pub fn detect_desktop(window: &Window) -> Result<bool, AppEnvironmentError> {
+    pub fn detect_native_storage(window: &Window) -> Result<bool, AppEnvironmentError> {
         ServiceFactory::create(window)
-            .map(|services| services.runtime() == RuntimeKind::Desktop)
+            .map(|services| services.runtime().uses_native_database())
             .map_err(|error| AppEnvironmentError::CheckFailed(error.to_string()))
     }
 

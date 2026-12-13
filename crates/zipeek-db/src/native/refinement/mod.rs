@@ -186,7 +186,7 @@ pub fn handle(
         )?)),
         RefinementRequest::Categories { query } => Ok(json!(rows(
             connection,
-            "SELECT id,slug,label,description FROM categories WHERE status = 'active' AND (contains(lower(label),lower($1)) OR contains(lower(description),lower($1))) ORDER BY id LIMIT 12",
+            "SELECT c.id,c.slug,c.label,c.description,c.parent_id,p.label AS parent_label FROM categories AS c LEFT JOIN categories AS p ON p.id = c.parent_id WHERE c.status = 'active' AND (contains(lower(c.label),lower($1)) OR contains(lower(c.slug),lower($1)) OR contains(lower(c.description),lower($1))) ORDER BY CASE WHEN lower(c.label) = lower($1) OR lower(c.slug) = lower($1) THEN 0 WHEN contains(lower(c.label),lower($1)) THEN 1 ELSE 2 END,c.id LIMIT 12",
             &[&query]
         )?)),
         RefinementRequest::Grammar { query } => Ok(json!(rows(

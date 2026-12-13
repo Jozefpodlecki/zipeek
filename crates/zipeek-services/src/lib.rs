@@ -43,11 +43,7 @@ pub enum ServiceError {
     InvalidImageId,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RuntimeKind {
-    Browser,
-    Desktop,
-}
+pub use zipeek_application::runtime::RuntimeKind;
 
 #[derive(Clone)]
 pub struct AppServices {
@@ -94,17 +90,22 @@ impl ServiceFactory {
             Ok(_) | Err(TauriError::BridgeUnavailable | TauriError::ApiUnavailable(_)) => None,
             Err(error) => return Err(error),
         };
+        let runtime = match &native {
+            Some(client) => client.host_platform(window)?,
+            None => RuntimeKind::Browser,
+        };
+        if runtime == RuntimeKind::Unknown {
+            return Err(TauriError::ApiUnavailable("unsupported native host platform"));
+        }
         #[cfg(target_arch = "wasm32")]
-        let personal_database =
-            database::PersonalDatabaseAvailability::new(window, native.is_some());
+        let personal_database = database::PersonalDatabaseAvailability::new(
+            window,
+            runtime.uses_native_database(),
+        );
         Ok(AppServices {
             #[cfg(target_arch = "wasm32")]
             personal_database,
-            runtime: if native.is_some() {
-                RuntimeKind::Desktop
-            } else {
-                RuntimeKind::Browser
-            },
+            runtime,
             native,
             #[cfg(feature = "image-generation")]
             contextual_image_scope: Default::default(),
@@ -123,6 +124,15 @@ impl AppServices {
     }
     pub fn runtime(&self) -> RuntimeKind {
         self.runtime
+    }
+    fn desktop_native(&self) -> Result<Rc<tauri::TauriClient>, TauriError> {
+        if self.runtime == RuntimeKind::Browser {
+            return Err(TauriError::BridgeUnavailable);
+        }
+        if !self.runtime.supports_desktop_controls() {
+            return Err(TauriError::ApiUnavailable("desktop capability"));
+        }
+        self.native()
     }
     fn native(&self) -> Result<Rc<tauri::TauriClient>, TauriError> {
         self.native.clone().ok_or(TauriError::BridgeUnavailable)
@@ -185,6 +195,29 @@ mod tests {
         assert_eq!(services.database(), services.clone().database());
         assert!(!services.ai().enabled());
         assert!(!services.image().desktop_mode());
+    }
+
+    #[test]
+    fn android_cannot_use_desktop_adapters() {
+        let services = AppServices {
+            runtime: RuntimeKind::Android,
+            native: None,
+            #[cfg(feature = "image-generation")]
+            contextual_image_scope: Default::default(),
+            #[cfg(feature = "image-generation")]
+            vocabulary_images: Default::default(),
+            #[cfg(target_arch = "wasm32")]
+            personal_database: database::PersonalDatabaseAvailability::Disabled(
+                database::PersonalDatabaseUnavailable::NativeManaged,
+            ),
+        };
+        assert!(matches!(
+            services.desktop_native(),
+            Err(TauriError::ApiUnavailable("desktop capability"))
+        ));
+        assert!(!services.ai().enabled());
+        assert!(!services.image().desktop_mode());
+        assert!(services.runtime().uses_native_database());
     }
 
     #[test]

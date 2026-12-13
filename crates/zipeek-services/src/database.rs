@@ -28,7 +28,7 @@ pub use zipeek_db::contracts::DatabaseStorageInfo;
 
 #[derive(Clone, Copy, Debug, Error, PartialEq, Eq)]
 pub enum PersonalDatabaseUnavailable {
-    #[error("Personal storage is managed by the native desktop service")]
+    #[error("Personal storage is managed by the native host")]
     NativeManaged,
     #[error("Browser personal storage requires a document")]
     MissingDocument,
@@ -99,9 +99,16 @@ impl DatabaseService {
             .map_err(ServiceError::from)
     }
 
+    pub async fn remove_dictionary_wal(&self) -> Result<String, ServiceError> {
+        self.0.desktop_native()?
+            .execute::<commands::RemoveDictionaryWal>(&commands::ResetConfirmation { confirmed: true })
+            .await
+            .map_err(ServiceError::from)
+    }
+
     #[cfg(debug_assertions)]
     pub async fn rebuild_fts(&self) -> Result<(), ServiceError> {
-        Ok(self.0.native()?.invoke("database_rebuild_fts", &()).await?)
+        Ok(self.0.desktop_native()?.invoke("database_rebuild_fts", &()).await?)
     }
 
     pub async fn query<T: DeserializeOwned>(
@@ -130,7 +137,7 @@ impl DatabaseService {
         diagnostic: impl FnMut(SimulationWorkerEvent) + 'static,
     ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self
                 .personal_history()?
                 .import_simulation_batch(rows, progress, diagnostic)
@@ -153,7 +160,7 @@ impl DatabaseService {
         evidence: &str,
     ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self
                 .personal_history()?
                 .commit(session_id, evidence)
@@ -172,7 +179,7 @@ impl DatabaseService {
 
     pub async fn learning_query(&self, query: LearningQuery) -> Result<Vec<Value>, ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self.personal_history()?.query(query).await?);
         }
         self.0
@@ -186,7 +193,7 @@ impl DatabaseService {
         refresh: MaterialProgressRefresh,
     ) -> Result<bool, ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self
                 .personal_history()?
                 .refresh_material_progress(refresh)
@@ -206,7 +213,7 @@ impl DatabaseService {
         checkpoints: Vec<AnalysisCheckpoint>,
     ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self
                 .personal_history()?
                 .save_analysis_checkpoints(checkpoints)
@@ -231,7 +238,7 @@ impl DatabaseService {
 
     pub async fn erase_history(&self) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self.personal_history()?.erase().await?);
         }
         self.0
@@ -243,7 +250,7 @@ impl DatabaseService {
 
     pub async fn erase_learning_progress(&self) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self.personal_history()?.erase_progress().await?);
         }
         self.0
@@ -255,7 +262,7 @@ impl DatabaseService {
 
     pub async fn export_learning_database(&self) -> Result<Vec<u8>, ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self.personal_history()?.export_snapshot().await?);
         }
         self.0
@@ -267,7 +274,7 @@ impl DatabaseService {
 
     pub async fn read_word_sets(&self) -> Result<Option<Vec<UserWordSet>>, ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(self.personal_history()?.word_sets().await?);
         }
         self.0
@@ -295,7 +302,7 @@ impl DatabaseService {
         query: SentenceBankQuery,
     ) -> Result<SentenceBankResponse, ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(PersonalSentenceBank::new(self.personal_database()?)
                 .query(query)
                 .await?);
@@ -314,7 +321,7 @@ impl DatabaseService {
         change: SentenceBankMutation,
     ) -> Result<(), ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(PersonalSentenceBank::new(self.personal_database()?)
                 .mutate(change)
                 .await?);
@@ -333,7 +340,7 @@ impl DatabaseService {
         operation: AcquisitionOperation,
     ) -> Result<Vec<MaterialAcquisition>, ServiceError> {
         #[cfg(target_arch = "wasm32")]
-        if self.runtime() == RuntimeKind::Browser {
+        if !self.runtime().uses_native_database() {
             return Ok(PersonalMaterialAcquisitions::new(self.personal_database()?)
                 .execute(operation)
                 .await?);
@@ -375,7 +382,7 @@ impl DatabaseService {
 
     pub async fn dictionary_storage_reveal(&self) -> Result<(), ServiceError> {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<commands::DictionaryStorageReveal>(&())
             .await
             .map_err(ServiceError::from)
@@ -383,7 +390,7 @@ impl DatabaseService {
 
     pub async fn personal_storage_reveal(&self) -> Result<(), ServiceError> {
         self.0
-            .native()?
+            .desktop_native()?
             .execute::<commands::PersonalStorageReveal>(&())
             .await
             .map_err(ServiceError::from)

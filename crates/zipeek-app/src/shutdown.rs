@@ -8,6 +8,7 @@ use std::{
     thread,
     time::Duration,
 };
+use zipeek_native::database::NativeDatabase;
 use zipeek_native::downloads::NativeDownloads;
 #[cfg(debug_assertions)]
 use zipeek_native::refinement::NativeRefinement;
@@ -16,19 +17,19 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
 use zipeek_native::multiplayer::NativeMultiplayer;
-use zipeek_native::services::{NativeServices, ServiceError};
+use zipeek_native::services::NativeServices;
 
 const SHUTDOWN_EVENT: &str = "zipeek-shutdown";
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
 
 fn wait_for_cleanup(
-    receiver: Receiver<Result<(), ServiceError>>,
+    receiver: Receiver<Result<(), String>>,
     timeout: Duration,
 ) -> Result<(), String> {
     receiver
         .recv_timeout(timeout)
-        .map_err(|error| format!("Service shutdown did not complete: {error}"))?
-        .map_err(|error| format!("Service shutdown failed: {error}"))
+        .map_err(|error| format!("Application shutdown did not complete: {error}"))?
+        .map_err(|error| format!("Application shutdown failed: {error}"))
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Serialize)]
@@ -116,13 +117,17 @@ fn request(app: &AppHandle) {
         let (sender, receiver) = mpsc::sync_channel(1);
         #[cfg(debug_assertions)]
         let refinement = app.state::<NativeRefinement>().inner().clone();
+        let database = app.state::<NativeDatabase>().inner().clone();
         thread::spawn(move || {
             if let Err(error) = tauri::async_runtime::block_on(multiplayer.close_room()) {
                 eprintln!("Multiplayer shutdown failed: {error}");
             }
             #[cfg(debug_assertions)]
             refinement.wait_stopped();
-            let _ = sender.send(services.shutdown());
+            let services_result = services.shutdown().map_err(|error| error.to_string());
+            let database_result = tauri::async_runtime::block_on(database.close())
+                .map_err(|error| format!("Database checkpoint failed: {error}"));
+            let _ = sender.send(services_result.and(database_result));
         });
         match wait_for_cleanup(receiver, SHUTDOWN_TIMEOUT) {
             Ok(()) => {
@@ -205,7 +210,7 @@ mod tests {
     #[test]
     fn cleanup_reports_worker_failures_and_success() {
         let (sender, receiver) = mpsc::sync_channel(1);
-        sender.send(Err(ServiceError::RegistryUnavailable)).unwrap();
+        sender.send(Err("Service registry lock failed".into())).unwrap();
         assert!(
             wait_for_cleanup(receiver, Duration::ZERO)
                 .unwrap_err()

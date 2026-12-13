@@ -24,7 +24,7 @@ pub struct DiagnosticLogService(AppServices);
 
 impl DiagnosticLogService {
     pub async fn snapshot(&self) -> Result<LogSnapshot, ServiceError> {
-        Ok(self.0.native()?.invoke("diagnostic_logs", &()).await?)
+        Ok(self.0.desktop_native()?.invoke("diagnostic_logs", &()).await?)
     }
 }
 

@@ -306,7 +306,7 @@ impl NativeUpdates {
             };
             cleanup.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;
             tokio::time::timeout(Duration::from_secs(30), app.state::<NativeDatabase>().checkpoint()).await
-                .map_err(|_| "Saving learning data timed out. Installation was stopped.".to_owned())?
+                .map_err(|_| "Saving databases timed out. Installation was stopped.".to_owned())?
                 .map_err(|e| e.to_string())?;
             let (update, bytes) = {
                 let mut inner = self.0.lock().map_err(|_| "Update state unavailable")?;

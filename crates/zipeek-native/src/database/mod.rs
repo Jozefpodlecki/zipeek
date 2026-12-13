@@ -5,13 +5,14 @@ mod connections;
 mod error;
 mod fts;
 mod query;
-#[cfg(debug_assertions)]
+#[cfg(all(feature = "refinement", debug_assertions))]
 mod refinement;
-#[cfg(debug_assertions)]
+#[cfg(all(feature = "refinement", debug_assertions))]
 pub use refinement::{EntryEvidence, ResearchQuery};
 mod reset;
 mod resources;
 mod storage;
+mod wal;
 mod worker;
 
 pub use client::NativeDatabase;
@@ -30,10 +31,28 @@ use query::{execute_json, read_only_query};
 mod tests;
 
 #[derive(Clone, Debug)]
+pub enum DictionarySource {
+    Desktop { resource: Option<PathBuf>, staged: PathBuf },
+    AppPrivate(PathBuf),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DictionaryAccess {
+    ReadOnly,
+    DevelopmentWritable,
+}
+
+#[derive(Clone, Debug)]
+pub enum FtsProvider {
+    SignedExtension { resource: Option<PathBuf>, development_fallback: Option<PathBuf> },
+    BuiltIn,
+}
+
+#[derive(Clone, Debug)]
 pub struct DatabasePaths {
-    pub dictionary_resource: Option<PathBuf>,
+    pub dictionary: DictionarySource,
     pub personal: Option<PathBuf>,
-    pub extension_resource: Option<PathBuf>,
-    pub staged_dictionary: PathBuf,
-    pub staged_extension: PathBuf,
+    pub fts: FtsProvider,
+    pub access: DictionaryAccess,
+    pub temporary_directory: Option<PathBuf>,
 }

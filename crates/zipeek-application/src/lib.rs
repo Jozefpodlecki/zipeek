@@ -1,4 +1,6 @@
 pub mod onboarding;
+pub mod runtime;
+pub mod service_providers;
 #[cfg(feature = "notifications")]
 pub mod notifications;
 #[cfg(feature = "personal-data")]

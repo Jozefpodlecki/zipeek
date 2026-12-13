@@ -356,3 +356,30 @@ fn unresolved_sources_are_blocked_without_claims_and_old_deferrals_keep_history(
     assert_eq!(history.jobs.len(), 1);
     assert_eq!(history.jobs[0].target, "source:1:1");
 }
+
+#[test]
+fn recorded_event_history_filters_and_paginates_by_persistent_id() {
+    let database = fixture();
+    let connection = database.connection();
+    let job: Claim = serde_json::from_value(claim(connection, 3).unwrap()).unwrap();
+    for (stage, payload) in [("category_prefetch", "first"), ("search_lexical_categories", "second"), ("category_prefetch", "third")] {
+        handle(connection, RefinementRequest::Event { claim: job.clone(), stage: stage.into(), payload: payload.into() }).unwrap();
+    }
+    let mut request = HistoryRequest { view: HistoryView::Events, target: None, query: "字".into(), state: Some("category_prefetch".into()), limit: 1, offset: 0 };
+    let first: RefinementHistory = serde_json::from_value(queries::history(connection, request.clone()).unwrap()).unwrap();
+    assert!(first.has_more);
+    assert_eq!(first.events.len(), 1);
+    assert_eq!(first.events[0].payload, "third");
+    assert_eq!(first.events[0].headword.as_deref(), Some("字"));
+    assert!(first.events[0].timestamp_ms > 0);
+    request.target = Some(job.target.clone());
+    request.offset = 1;
+    let second: RefinementHistory = serde_json::from_value(queries::history(connection, request.clone()).unwrap()).unwrap();
+    assert!(!second.has_more);
+    assert_eq!(second.events.len(), 1);
+    assert_eq!(second.events[0].payload, "first");
+    assert!(second.events[0].id < first.events[0].id);
+    request.target = Some("entry:999999".into());
+    let missing: RefinementHistory = serde_json::from_value(queries::history(connection, request).unwrap()).unwrap();
+    assert!(missing.events.is_empty());
+}

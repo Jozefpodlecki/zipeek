@@ -37,3 +37,5 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .character-builder-reading { font-family: var(--font-ui); font-size: .875rem; line-height: 1.4; font-weight: 500; }
 :root[data-character-size="large"] .character-builder-hanzi { font-size: 2.75rem; }
 :root[data-character-size="extra-large"] .character-builder-hanzi { font-size: 3.25rem; }
+
+.disclosure-panel[open] > summary > .disclosure-chevron { transform: rotate(90deg); }

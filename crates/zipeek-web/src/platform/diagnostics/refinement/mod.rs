@@ -3,6 +3,7 @@ mod activity;
 mod configuration;
 mod controller;
 mod errors;
+mod events;
 mod history;
 mod job_details;
 mod job_state;
@@ -20,7 +21,7 @@ use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
-use yew::prelude::*;
+use yew::prelude::{Callback, Html, InputEvent, MouseEvent, TargetCast, UseStateHandle, classes, function_component, html, use_effect_with, use_reducer_eq, use_state, use_state_eq};
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{HistoryView, QueueStatus, WorkerConfig, WorkerPhase, DEFAULT_REFINEMENT_DEADLINE_SECONDS, MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS};
 use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
@@ -57,6 +58,7 @@ pub fn refinement_diagnostics() -> Html {
     let snapshot = use_state_eq(|| None::<QueueStatus>);
     let controller = use_worker_controller(service.clone());
     let tab = use_state_eq(|| Tab::Activity);
+    let activity_target = use_state_eq(|| None::<String>);
     let visited = use_state_eq(|| Tab::Activity.bit());
     let action_issues = use_reducer_eq(ActionIssues::default);
     let notifications = use_notification_service();
@@ -136,6 +138,7 @@ pub fn refinement_diagnostics() -> Html {
     let start = {
         let request = controller.request.clone();
         let tab = tab.clone();
+        let activity_target = activity_target.clone();
         let tokens = context_tokens.clone();
         let deadline = deadline_seconds.clone();
         let config = config.clone();
@@ -160,6 +163,7 @@ pub fn refinement_diagnostics() -> Html {
             }
             let Ok(deadline_seconds) = deadline.parse::<u32>() else { return; };
             if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&deadline_seconds) { return; }
+            activity_target.set(None);
             tab.set(Tab::Activity);
             request.emit(WorkerCommand::Start(WorkerConfig {
                 endpoint: config.url.clone(),
@@ -173,7 +177,9 @@ pub fn refinement_diagnostics() -> Html {
     let stop = {
         let request = controller.request.clone();
         let tab = tab.clone();
+        let activity_target = activity_target.clone();
         Callback::from(move |_: MouseEvent| {
+            activity_target.set(None);
             tab.set(Tab::Activity);
             request.emit(WorkerCommand::Stop);
         })
@@ -252,7 +258,9 @@ pub fn refinement_diagnostics() -> Html {
     let select_tab = {
         let tab = tab.clone();
         let visited = visited.clone();
+        let activity_target = activity_target.clone();
         Callback::from(move |value: Tab| {
+            if value == Tab::Activity { activity_target.set(None); }
             visited.set(*visited | value.bit());
             tab.set(value);
         })
@@ -322,10 +330,20 @@ pub fn refinement_diagnostics() -> Html {
                 </div>
             </div>
             <summary::QueueSummary queue={(*snapshot).clone()} stale={queue_poll_error.is_some()} />
-            <RefinementTabs selected={*tab} onselect={select_tab} {has_errors} />
+            <RefinementTabs selected={*tab} onselect={select_tab.clone()} {has_errors} />
             if *tab == Tab::Activity {
-                <activity::ActivityPanel worker={displayed_worker.cloned()} pending={pending}
-                    stale={poll_error.is_some()} source={live_source.cloned()} />
+                if let Some(target) = &*activity_target {
+                    <job_details::JobDetails key={target.clone()} target={target.clone()} view={HistoryView::Attempted}
+                        on_close={{ let activity_target = activity_target.clone(); Callback::from(move |_: ()| activity_target.set(None)) }} on_error={report_error.clone()} />
+                } else {
+                    <activity::ActivityPanel worker={displayed_worker.cloned()} pending={pending}
+                        stale={poll_error.is_some()} source={live_source.cloned()}
+                        on_events={select_tab.reform(|_: MouseEvent| Tab::Events)}
+                        on_job={{ let activity_target = activity_target.clone(); Callback::from(move |target: String| activity_target.set(Some(target))) }} />
+                }
+            }
+            if *tab == Tab::Events {
+                <events::EventsPanel worker={displayed_worker.cloned()} stale={poll_error.is_some()} />
             }
             if *tab == Tab::Configuration {
                 <configuration::ConfigurationPanel endpoint={config.url.clone()} model={config.model.clone()}

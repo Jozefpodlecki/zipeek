@@ -364,8 +364,12 @@ args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--locked", "--", "db
 # Run before creating or publishing a numbered source archive.
 [tasks.pedagogy-worker]
 description = "Build pinned isolated Rust/WASM pedagogy Worker bindings via zipeek-cli"
-command = "cargo"
-args = ["run", "--locked", "-p", "zipeek-cli", "--", "build", "pedagogy-worker"]
+dependencies = ["release-cli-build"]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["build", "pedagogy-worker"]
+
+[tasks.pedagogy-worker.linux]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli"
 
 [tasks.asset-integrity-source]
  description = "Validate Docs and source assets through Rust preflight"
@@ -537,3 +541,63 @@ description = "Fetch, build and install the Mandarin recording archive"
 dependencies = ["audio-build"]
 command = "cargo"
 args = ["run", "--quiet", "--release", "-p", "zipeek-cli", "--", "audio", "install"]
+
+[tasks.android-check]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "check"]
+
+[tasks.android-prepare]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "prepare"]
+
+[tasks.android-duckdb]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "duckdb", "build"]
+
+[tasks.android-devices]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "devices"]
+
+[tasks.android-dev]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "dev"]
+
+[tasks.android-build]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "build"]
+
+[tasks.android-bundle]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "bundle"]
+
+[tasks.android-install]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "install"]
+
+[tasks.android-logs]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "logs"]
+
+[tasks.android-verify]
+dependencies = ["release-cli-build"]
+condition = { platforms = ["windows"] }
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["android", "verify"]

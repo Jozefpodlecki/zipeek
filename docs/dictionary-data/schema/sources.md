@@ -15,6 +15,22 @@ All raw lexical inputs remain under `crates/zipeek-db-gen/data/` for editorial r
 
 CC-CEDICT data retains CC BY-SA 4.0 attribution. Preserve the HSK source licence and README, CC-CEDICT notice, proverb notice, and the source provenance recorded in the compiled dictionary. The retired deterministic classification export is excluded from generation and refinement evidence. Unverified redistribution rights must be resolved before final publication. See [Credits](../../CREDITS.md) and the original notices in the data directory.
 
+## Proverb pronunciation enrichment
+
+The active proverb snapshot retains all 3,036 source ordinals and original fields,
+including the empty historical placeholder. Its 3,035 nonempty records now contain
+numeric Pinyin, a marked display form, source/segment provenance and ambiguity
+flags, derived offline from the existing pinned CC-CEDICT, HSK and Unihan inputs.
+The original CSV remains unchanged as `chinese_proverbs.original.csv`; the
+active derived snapshot digest is updated in compiler metadata. The existing
+2,990 proverb entry IDs and 2,990 sense IDs are preserved by rekeying their
+pronunciation-bearing identity keys without changing numeric values. See the
+proverb notice and enrichment report under the generator data directory.
+Inferred readings remain pending editorial review, and existing Hanzi/translation
+OCR and alignment issues are not corrected by this enrichment. No new external
+source, generator dependency or AI request is required. A fresh dictionary
+artifact must be generated before the runtime can use the new readings.
+
 ## Nonlexical inputs
 
 `MANIFEST.toml` pins the Unicode 17.0.0 files, Hanzi Writer source index and licence, CJK Decomposition source and notices, grammar CSVs and categories CSV. The generator verifies these inputs. Hanzi Writer is acquired from a bare Git object cache and streamed without extracted character JSON files. The root-level Unicode directory is not required.

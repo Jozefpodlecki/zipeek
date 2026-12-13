@@ -44,6 +44,17 @@ fn excluded_review_directory(root: &Path, path: &Path) -> Result<bool> {
 pub(super) use crate::cli::STATIC_ROOT;
 
 pub(super) fn protected_generated_asset(relative: &Path) -> bool {
+    if let Ok(android) = relative.strip_prefix("crates/zipeek-app/gen/android") {
+        if [".gradle", ".tauri", ".cxx", "build", "app/build", "app/.cxx", "buildSrc/build", "buildSrc/.gradle", "app/src/main/jniLibs", "app/src/main/assets"]
+            .iter().any(|directory| android.starts_with(directory))
+            || android.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
+                matches!(name, "local.properties" | "key.properties" | "keystore.properties")
+                    || name.ends_with(".jks") || name.ends_with(".keystore")
+            })
+        {
+            return true;
+        }
+    }
     if relative == Path::new("crates/zipeek-db-gen/data/unicode/17.0.0/Unihan_IRGSources.txt")
         || relative == Path::new("crates/zipeek-web/index.web.html")
         || relative == Path::new("crates/zipeek-web/index.desktop.html")

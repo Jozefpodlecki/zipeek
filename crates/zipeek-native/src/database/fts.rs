@@ -1,8 +1,7 @@
-use super::{DatabaseError, query::execute_json};
+use super::{DatabaseError, FtsProvider, query::execute_json};
 use serde::Deserialize;
-use std::path::Path;
 use zipeek_db::contracts::NativeFtsExtension;
-#[cfg(debug_assertions)]
+#[cfg(all(feature = "refinement", debug_assertions))]
 use zipeek_db::native::DatabaseSession;
 use zipeek_db::native::{Connection, Parameters};
 
@@ -10,7 +9,7 @@ const FTS_SCHEMA: &str = "SELECT count(*) AS count FROM duckdb_schemas() WHERE d
 
 pub fn load(
     connection: &Connection,
-    resource: Option<&Path>,
+    provider: &FtsProvider,
 ) -> Result<NativeFtsExtension, DatabaseError> {
     #[derive(Deserialize)]
     struct LoadedExtension {
@@ -18,7 +17,6 @@ pub fn load(
         extension_version: Option<String>,
     }
     let failure = DatabaseError::ExtensionUnavailable;
-    let path = resource.filter(|path| path.is_file());
     for sql in [
         "SET autoinstall_known_extensions = false",
         "SET autoload_known_extensions = false",
@@ -27,11 +25,19 @@ pub fn load(
             .execute(sql, Parameters::None)
             .map_err(|error| failure(error.to_string()))?;
     }
-    let path = path.ok_or_else(|| failure("Packaged FTS extension is missing. Reinstall Zipeek or run cargo make prepare-native-duckdb in development.".into()))?;
-    let sql = format!("LOAD '{}'", path.to_string_lossy().replace('\'', "''"));
+    let (sql, location) = match provider {
+        FtsProvider::BuiltIn => ("LOAD fts".to_owned(), "built-in:fts".to_owned()),
+        FtsProvider::SignedExtension { resource, development_fallback } => {
+            let path = resource.as_ref().filter(|path| path.is_file())
+                .or_else(|| development_fallback.as_ref().filter(|path| path.is_file()))
+                .ok_or_else(|| failure("Packaged FTS extension is missing. Reinstall Zipeek or run cargo make prepare-native-duckdb in development.".into()))?;
+            let location = path.to_string_lossy().into_owned();
+            (format!("LOAD '{}'", location.replace('\'', "''")), location)
+        }
+    };
     connection
         .execute(&sql, Parameters::None)
-        .map_err(|error| failure(format!("Load signed FTS extension: {error}")))?;
+        .map_err(|error| failure(format!("Load FTS extension: {error}")))?;
     let mut rows = execute_json(
         connection,
         "SELECT loaded, extension_version FROM duckdb_extensions() WHERE extension_name = 'fts'",
@@ -47,7 +53,7 @@ pub fn load(
         return Err(failure("DuckDB did not report FTS as loaded".into()));
     }
     Ok(NativeFtsExtension {
-        path: path.to_string_lossy().into_owned(),
+        path: location,
         version: extension.extension_version,
     })
 }
@@ -67,7 +73,7 @@ pub fn validate(connection: &Connection) -> Result<(), DatabaseError> {
     Ok(())
 }
 
-#[cfg(debug_assertions)]
+#[cfg(all(feature = "refinement", debug_assertions))]
 pub fn rebuild(connection: &Connection) -> Result<(), String> {
     DatabaseSession::new(connection).with_transaction(|transaction| {
         transaction.execute("PRAGMA create_fts_index('word_search_documents', 'word_id', 'english_text', stemmer = 'english', stopwords = 'none', overwrite = 1)").map_err(|error| DatabaseError::Operation(error.to_string()))?;

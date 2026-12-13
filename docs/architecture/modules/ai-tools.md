@@ -45,3 +45,7 @@ AI core and the local adapter now carry native tool definitions, selection, assi
 ## Difficulty and learner grounding (next stage)
 
 The [Zipeek Difficulty Framework](../../learning-practice/pedagogy/difficulty-framework.md) defines canonical rubrics and deterministic scoring independently of personal proficiency. Future application-owned lookup handlers expose rubric metadata, difficulty filters and real permission-gated learner evidence. No such handlers or personalised generation are activated by the methodology files alone.
+
+## Bounded research finalization
+
+FinalText sessions reserve a tool-free final request when research rounds or invocation capacity are exhausted. Oversized unexecuted batches are discarded as a unit rather than producing unmatched tool responses. Tool definitions remain available for protocol consistency while tool choice is explicitly none. Completed calls retain their correlation. Required initial-tool and evidence-only policies remain distinct. Finalization remains subject to the session deadline, context capacity and provider compliance.

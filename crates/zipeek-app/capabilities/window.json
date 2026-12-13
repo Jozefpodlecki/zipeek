@@ -2,6 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-window-chrome",
   "description": "Allow the main window to integrate its native controls into the themed shell header.",
+  "platforms": ["windows", "macOS", "linux"],
   "windows": ["main"],
   "permissions": [
     "core:window:allow-is-decorated",

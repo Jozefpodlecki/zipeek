@@ -1,6 +1,6 @@
 use super::storage;
 use super::{
-    DatabaseError, DatabasePaths,
+    DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource,
     worker::{Request, worker},
 };
 use serde_json::Value;
@@ -12,7 +12,7 @@ use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::query_export::QueryFileRequest;
-#[cfg(debug_assertions)]
+#[cfg(all(feature = "refinement", debug_assertions))]
 use zipeek_db::refinement::{RefinementError, RefinementRequest};
 use zipeek_db::sentence_bank::{SentenceBankMutation, SentenceBankQuery, SentenceBankResponse};
 use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
@@ -39,7 +39,7 @@ impl NativeDatabase {
             .map_err(DatabaseError::Operation)
     }
 
-    #[cfg(debug_assertions)]
+    #[cfg(all(feature = "refinement", debug_assertions))]
     pub(super) async fn refinement(
         &self,
         request: RefinementRequest,
@@ -51,9 +51,17 @@ impl NativeDatabase {
             .map_err(|_| RefinementError::Unavailable)?;
         receiver.await.map_err(|_| RefinementError::Unavailable)?
     }
-    pub async fn checkpoint(&self) -> Result<(), DatabaseError> {
-        self.request(|tx| Request::Checkpoint(tx)).await
+    pub async fn remove_dictionary_wal(&self) -> Result<String, DatabaseError> {
+        self.request(Request::RemoveDictionaryWal).await
     }
+
+    pub async fn checkpoint(&self) -> Result<(), DatabaseError> {
+        self.request(|tx| Request::Checkpoint(false, tx)).await
+    }
+    pub async fn close(&self) -> Result<(), DatabaseError> {
+        self.request(|tx| Request::Checkpoint(true, tx)).await
+    }
+
     pub fn personal_storage_info(&self) -> Result<DatabaseStorageInfo, DatabaseError> {
         let path = self.personal_path.as_ref().ok_or_else(|| {
             DatabaseError::Operation("Native personal database directory unavailable".into())
@@ -77,6 +85,11 @@ impl NativeDatabase {
     }
 
     pub fn new(paths: DatabasePaths) -> Result<Self, DatabaseError> {
+        if matches!(&paths.dictionary, DictionarySource::AppPrivate(_))
+            && paths.access != DictionaryAccess::ReadOnly
+        {
+            return Err(DatabaseError::Operation("App-private dictionary must be read-only".into()));
+        }
         let personal_path = paths.personal.clone();
         let (tx, rx) = mpsc::channel(64);
         thread::Builder::new()
@@ -97,7 +110,7 @@ impl NativeDatabase {
             .map_err(|_| DatabaseError::WorkerUnavailable)?
     }
 
-    #[cfg(debug_assertions)]
+    #[cfg(all(feature = "refinement", debug_assertions))]
     pub async fn rebuild_fts(&self) -> Result<(), DatabaseError> {
         self.request(Request::RebuildFts).await
     }

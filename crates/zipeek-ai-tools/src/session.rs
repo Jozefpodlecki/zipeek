@@ -160,7 +160,7 @@ pub enum ToolSessionTermination {
 
 pub struct ToolSessionResult<T> {
     pub value: T,
-
+    pub inference_requests: usize,
     pub tool_calls: usize,
     pub rejected_calls: usize,
     pub history: Vec<ToolMessage>,
@@ -231,6 +231,7 @@ where
     let mut messages = request.messages;
     let initial_len = messages.len();
     let compact = policy != CompletionPolicy::FinalText && options.context_budget.is_some();
+    let mut inference_requests = 0;
     let mut calls = 0;
     let mut rejected = 0;
     let mut seen_ids: BTreeSet<_> = messages
@@ -238,6 +239,7 @@ where
         .flat_map(|message| message.tool_calls.iter().map(|call| call.id.clone()))
         .collect();
     let mut seen_requests = BTreeSet::new();
+    let mut force_final = false;
     for round in 0..=limits.max_rounds {
         if compact
             && calls > 0
@@ -249,12 +251,20 @@ where
                 "Evidence collection reached its configured invocation budget"
             );
             return Ok(ToolSessionResult {
+                inference_requests,
                 value: validate_final("")?,
                 tool_calls: calls,
                 rejected_calls: rejected,
                 history: messages,
                 termination: ToolSessionTermination::EvidenceBudgetReached,
             });
+        }
+        let finalizing = policy == CompletionPolicy::FinalText
+            && (force_final || round >= limits.max_rounds || calls + rejected >= limits.max_calls);
+        if finalizing {
+            messages.push(ToolMessage::text(ToolRole::User,
+                "The supplementary tool budget is closed. Do not request additional tools. Return the requested final answer using the available evidence and the original output contract."));
+            tracing::info!(round = round + 1, tool_calls = calls, rejected_calls = rejected, "Requesting final answer without tool calls");
         }
         let working = context::prepare(
             &messages,
@@ -272,6 +282,7 @@ where
                     "Evidence context budget reached; retaining completed lookups"
                 );
                 return Ok(ToolSessionResult {
+                    inference_requests,
                     value: validate_final("")?,
                     tool_calls: calls,
                     rejected_calls: rejected,
@@ -294,9 +305,12 @@ where
             turn_request.streaming = options.streaming;
             turn_request.max_completion_tokens = options.max_completion_tokens;
             turn_request.reasoning = options.reasoning;
-            if options.require_initial_tool && round == 0 {
+            if finalizing {
+                turn_request.tool_choice = ToolChoice::Mode(ToolMode::None);
+            } else if options.require_initial_tool && round == 0 {
                 turn_request.tool_choice = ToolChoice::Mode(ToolMode::Required);
             }
+            inference_requests += 1;
             let result = client
                 .complete_tool_turn_outcome(turn_request, request.api_key, |_| {})
                 .instrument(tracing::info_span!("tool_round", round = round + 1))
@@ -309,6 +323,7 @@ where
                         termination = ?ToolSessionTermination::EmptyStopAfterTools,
                         "Evidence collection completed without a prose conclusion; retaining correlated tool results");
                     return Ok(ToolSessionResult {
+                        inference_requests,
                         value: validate_final("")?,
                         tool_calls: calls,
                         rejected_calls: rejected,
@@ -324,6 +339,7 @@ where
                     tracing::warn!(rounds = round + 1, termination = ?ToolSessionTermination::NoSupplementaryEvidence,
                         "Provider stopped before supplementary lookup; proceeding with application-owned evidence only");
                     return Ok(ToolSessionResult {
+                        inference_requests,
                         value: validate_final("")?,
                         tool_calls: calls,
                         rejected_calls: rejected,
@@ -339,7 +355,11 @@ where
                 Err(error) if empty_retry_available && error.is_empty_tool_completion() => {
                     empty_retry_available = false;
                     working.messages.push(ToolMessage::text(ToolRole::User,
-                        "The previous completion was empty. Invoke a registered tool with valid arguments now, or provide the requested final answer as assistant content. Reasoning alone cannot complete this request."));
+                        if finalizing {
+                            "The previous completion was empty. Provide the requested final answer as assistant content. No further tool calls are allowed."
+                        } else {
+                            "The previous completion was empty. Invoke a registered tool with valid arguments now, or provide the requested final answer as assistant content. Reasoning alone cannot complete this request."
+                        }));
                     if serde_json::to_vec(&(&working.messages, &definitions))
                         .map_err(AiClientError::Json)?
                         .len()
@@ -375,6 +395,7 @@ where
                     tracing::warn!(round = round + 1, tool_calls = calls, rejected_calls = rejected,
                         error = %error, "Supplementary research exhausted; retaining completed evidence");
                     return Ok(ToolSessionResult {
+                        inference_requests,
                         value: validate_final("")?,
                         tool_calls: calls,
                         rejected_calls: rejected,
@@ -412,6 +433,7 @@ where
                 tracing::warn!(rounds = round + 1, termination = ?ToolSessionTermination::NoSupplementaryEvidence,
                     "Provider concluded without supplementary lookup; ignoring unverified prose");
                 return Ok(ToolSessionResult {
+                    inference_requests,
                     value: validate_final("")?,
                     tool_calls: calls,
                     rejected_calls: rejected,
@@ -437,6 +459,7 @@ where
                 termination = ?ToolSessionTermination::FinalText, "Tool session finished");
             messages.push(turn.message);
             return Ok(ToolSessionResult {
+                inference_requests,
                 value,
                 tool_calls: calls,
                 rejected_calls: rejected,
@@ -453,12 +476,21 @@ where
                     "Evidence invocation budget reached; retaining completed lookups"
                 );
                 return Ok(ToolSessionResult {
+                    inference_requests,
                     value: validate_final("")?,
                     tool_calls: calls,
                     rejected_calls: rejected,
                     history: messages,
                     termination: ToolSessionTermination::EvidenceBudgetReached,
                 });
+            }
+            if policy == CompletionPolicy::FinalText && !finalizing && round < limits.max_rounds
+                && (!options.require_initial_tool || calls > 0) {
+                tracing::warn!(round = round + 1, requested_calls = turn.message.tool_calls.len(),
+                    remaining_calls = limits.max_calls.saturating_sub(calls + rejected),
+                    "Discarding over-budget tool batch and requesting final answer");
+                force_final = true;
+                continue;
             }
             return Err(AiClientError::Message(
                 "AI exceeded tool-round or invocation limit".into(),

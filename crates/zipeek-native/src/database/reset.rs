@@ -64,7 +64,7 @@ mod tests {
         let path = root.join("zipeek-personal.duckdb");
         let dictionary = root.join("hanzi.duckdb");
         fs::write(&dictionary, b"dictionary fixture").unwrap();
-        let personal = open_personal_connection(&path).unwrap();
+        let personal = open_personal_connection(&path, None).unwrap();
         personal
             .execute(
                 "INSERT INTO personal.practice_sessions VALUES ('test', 'private')",
@@ -72,7 +72,7 @@ mod tests {
             )
             .unwrap();
         let mut connections = Some(NativeConnections {
-            dictionary: memory_connection().unwrap(),
+            dictionary: memory_connection(None).unwrap(),
             personal: Some(personal),
         });
         reset_personal_database(&mut connections, Some(&path)).unwrap();
@@ -81,7 +81,7 @@ mod tests {
         assert!(!root.join("zipeek-personal.duckdb.wal").exists());
         assert_eq!(fs::read(&dictionary).unwrap(), b"dictionary fixture");
         reset_personal_database(&mut connections, Some(&path)).unwrap();
-        let reopened = open_personal_connection(&path).unwrap();
+        let reopened = open_personal_connection(&path, None).unwrap();
         assert!(
             execute_json(&reopened, "SELECT * FROM personal.practice_sessions", &[])
                 .unwrap()
