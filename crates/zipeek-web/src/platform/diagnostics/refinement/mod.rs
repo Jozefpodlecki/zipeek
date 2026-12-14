@@ -21,9 +21,15 @@ use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
-use yew::prelude::{Callback, Html, InputEvent, MouseEvent, TargetCast, UseStateHandle, classes, function_component, html, use_effect_with, use_reducer_eq, use_state, use_state_eq};
+use yew::prelude::{
+    Callback, Html, InputEvent, MouseEvent, TargetCast, UseStateHandle, classes,
+    function_component, html, use_effect_with, use_reducer_eq, use_state, use_state_eq,
+};
 use yew_icons::{Icon, IconData};
-use zipeek_db::refinement::{HistoryView, QueueStatus, WorkerConfig, WorkerPhase, DEFAULT_REFINEMENT_DEADLINE_SECONDS, MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS};
+use zipeek_db::refinement::{
+    DEFAULT_REFINEMENT_DEADLINE_SECONDS, HistoryView, MAX_REFINEMENT_DEADLINE_SECONDS,
+    MIN_REFINEMENT_DEADLINE_SECONDS, QueueStatus, WorkerConfig, WorkerPhase,
+};
 use zipeek_services::refinement::{KaikkiStatus, SourceStatus};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, ButtonVariant};
@@ -73,7 +79,9 @@ pub fn refinement_diagnostics() -> Html {
     };
     let clear_issue = {
         let action_issues = action_issues.clone();
-        Callback::from(move |code: &'static str| action_issues.dispatch(ActionIssueUpdate::Clear(code)))
+        Callback::from(move |code: &'static str| {
+            action_issues.dispatch(ActionIssueUpdate::Clear(code))
+        })
     };
     let sources = use_state(|| None::<SourceStatus>);
     let queue_poll_error = use_state(|| None::<String>);
@@ -99,7 +107,11 @@ pub fn refinement_diagnostics() -> Html {
                                 snapshot.set(Some(queue));
                                 queue_poll_error.set(None);
                             }
-                            None => queue_poll_error.set(Some(value.queue_error.unwrap_or_else(|| "Native queue status unavailable".into()))),
+                            None => queue_poll_error.set(Some(
+                                value
+                                    .queue_error
+                                    .unwrap_or_else(|| "Native queue status unavailable".into()),
+                            )),
                         },
                         Err(error) => queue_poll_error.set(Some(error.to_string())),
                     }
@@ -161,8 +173,14 @@ pub fn refinement_diagnostics() -> Html {
                 ));
                 return;
             }
-            let Ok(deadline_seconds) = deadline.parse::<u32>() else { return; };
-            if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&deadline_seconds) { return; }
+            let Ok(deadline_seconds) = deadline.parse::<u32>() else {
+                return;
+            };
+            if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS)
+                .contains(&deadline_seconds)
+            {
+                return;
+            }
             activity_target.set(None);
             tab.set(Tab::Activity);
             request.emit(WorkerCommand::Start(WorkerConfig {
@@ -246,7 +264,9 @@ pub fn refinement_diagnostics() -> Html {
         .is_ok_and(|value| (4096..=131072).contains(&value))
     {
         Some("Set a context window between 4096 and 131072 tokens in Configuration.")
-    } else if !deadline_seconds.parse::<u32>().is_ok_and(|value| (MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&value)) {
+    } else if !deadline_seconds.parse::<u32>().is_ok_and(|value| {
+        (MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&value)
+    }) {
         Some("Set an AI execution deadline between 60 and 1800 seconds in Configuration.")
     } else {
         None
@@ -260,7 +280,9 @@ pub fn refinement_diagnostics() -> Html {
         let visited = visited.clone();
         let activity_target = activity_target.clone();
         Callback::from(move |value: Tab| {
-            if value == Tab::Activity { activity_target.set(None); }
+            if value == Tab::Activity {
+                activity_target.set(None);
+            }
             visited.set(*visited | value.bit());
             tab.set(value);
         })
@@ -336,7 +358,7 @@ pub fn refinement_diagnostics() -> Html {
                     <job_details::JobDetails key={target.clone()} target={target.clone()} view={HistoryView::Attempted}
                         on_close={{ let activity_target = activity_target.clone(); Callback::from(move |_: ()| activity_target.set(None)) }} on_error={report_error.clone()} />
                 } else {
-                    <activity::ActivityPanel worker={displayed_worker.cloned()} pending={pending}
+                    <activity::ActivityPanel worker={displayed_worker.cloned()} queue={(*snapshot).clone()} pending={pending}
                         stale={poll_error.is_some()} source={live_source.cloned()}
                         on_events={select_tab.reform(|_: MouseEvent| Tab::Events)}
                         on_job={{ let activity_target = activity_target.clone(); Callback::from(move |target: String| activity_target.set(Some(target))) }} />

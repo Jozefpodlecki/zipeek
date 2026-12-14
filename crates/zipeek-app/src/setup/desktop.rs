@@ -1,4 +1,4 @@
-use std::error::Error as StdError;
+use std::{error::Error as StdError, io::Error as IoError};
 use crate::updates::NativeUpdates;
 use tauri::path::BaseDirectory;
 use tauri::{App, Manager};
@@ -7,7 +7,7 @@ use zipeek_native::downloads::NativeDownloads;
 use zipeek_native::{lexical_sources::NativeLexicalSources, refinement::NativeRefinement};
 
 use std::path::PathBuf;
-use zipeek_native::database::{DatabasePaths, DictionaryAccess, DictionarySource, FtsProvider, NativeDatabase};
+use zipeek_native::database::{DatabasePaths, ResourceSettingsStore, DictionaryAccess, DictionarySource, FtsProvider, NativeDatabase};
 use zipeek_native::multiplayer::NativeMultiplayer;
 use zipeek_native::services::{
     NativeServices, ai::NativeAi, image::NativeImage, speech::NativeSpeech,
@@ -20,6 +20,9 @@ pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn Std
     app.manage(NativeMultiplayer::default());
     let paths = app.path();
     let staged = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries");
+    let resource_store = ResourceSettingsStore::open(&data_root).map_err(IoError::other)?;
+    let resources = resource_store.status().map_err(IoError::other)?.startup;
+    app.manage(resource_store);
     app.manage(NativeDatabase::new(DatabasePaths {
         dictionary: DictionarySource::Desktop {
             resource: paths.resolve("dictionary/hanzi.duckdb", BaseDirectory::Resource).ok(),
@@ -31,6 +34,8 @@ pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn Std
             development_fallback: cfg!(debug_assertions).then(|| staged.join("extensions/fts.duckdb_extension")),
         },
         access: if cfg!(debug_assertions) { DictionaryAccess::DevelopmentWritable } else { DictionaryAccess::ReadOnly },
+        resources,
+        diagnostics_directory: data_root.join("logs").join("duckdb"),
         temporary_directory: None,
     })?);
     app.manage(NativeAi::new());

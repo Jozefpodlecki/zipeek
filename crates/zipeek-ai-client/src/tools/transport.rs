@@ -2,7 +2,7 @@ use crate::diagnostics;
 use crate::diagnostics::StreamActivity;
 use crate::diagnostics::{Usage, log_usage};
 use crate::{
-    AiClientError, StreamUpdate,
+    AiClientError, ResponseFormat, StreamUpdate,
     config::chat_url,
     error::{http_failure, request_error},
     stream::SseDecoder,
@@ -28,6 +28,8 @@ struct ToolRequest<'a> {
     max_completion_tokens: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reasoning: Option<RealtimeReasoningMode>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    response_format: Option<&'a ResponseFormat>,
 }
 
 #[derive(Debug)]
@@ -46,6 +48,7 @@ impl ToolTurnOutcome {
 }
 
 pub struct ToolTurnRequest<'a> {
+    pub response_format: Option<&'a ResponseFormat>,
     pub messages: &'a [ToolMessage],
     pub tools: &'a [ToolDefinition],
     pub tool_choice: ToolChoice,
@@ -58,6 +61,7 @@ pub struct ToolTurnRequest<'a> {
 impl<'a> ToolTurnRequest<'a> {
     pub fn new(messages: &'a [ToolMessage], tools: &'a [ToolDefinition]) -> Self {
         Self {
+            response_format: None,
             messages,
             tools,
             tool_choice: ToolChoice::default(),
@@ -121,6 +125,7 @@ pub async fn request_turn<F: FnMut(StreamUpdate)>(
         .map_err(AiClientError::Contract)?;
     let url = chat_url(endpoint, api_key)?;
     let body = ToolRequest {
+        response_format: input.response_format,
         model,
         messages,
         tools,
@@ -306,6 +311,7 @@ mod budget_tests {
     fn omitted_budget_is_not_sent_to_provider() {
         let choice = ToolChoice::default();
         let mut request = ToolRequest {
+            response_format: None,
             model: "fixture",
             messages: &[],
             tools: &[],

@@ -69,6 +69,7 @@ pub(super) fn use_recording_search() -> RecordingSearch {
     let query = use_reducer_eq(Query::default);
     let response = use_state_eq(|| None::<SearchResult>);
     let requests = use_request_scope();
+    let search_scope = dictionary::use_dictionary_search_scope();
     {
         let response = response.clone();
         use_effect_with(
@@ -76,13 +77,12 @@ pub(super) fn use_recording_search() -> RecordingSearch {
             move |(query, speech, dictionary)| {
                 let ticket = requests.begin();
                 response.set(None);
-                let timeout = if query.text.trim().is_empty() {
-                    None
-                } else {
+                let operation = (!query.text.trim().is_empty()).then(|| search_scope.begin(dictionary));
+                let timeout = if let Some(operation) = &operation {
                     let query = query.clone();
                     let debounce = query.debounce;
                     let speech = speech.clone();
-                    let dictionary = dictionary.clone();
+                    let dictionary = operation.queries();
                     let run = move || {
                         spawn_local(async move {
                             let result = speech
@@ -104,10 +104,13 @@ pub(super) fn use_recording_search() -> RecordingSearch {
                         run();
                         None
                     }
+                } else {
+                    None
                 };
                 move || {
                     requests.invalidate();
                     drop(timeout);
+                    drop(operation);
                 }
             },
         );

@@ -33,6 +33,12 @@ async fn practice_preferences_and_character_builder(ctx: ScenarioContext) -> Har
     ctx.open_route("/practice").await?;
     driver.click(selectors::QUICK).await?;
 
+    for (width, height) in [(320, 568), (360, 640), (393, 852), (412, 915), (480, 960)] {
+        ctx.viewport().viewport(width, height, true).await?;
+        let fits = driver.execute(include_str!("../fixtures/browser_probes/practice/practice_responsive_setup_01.js"), vec![]).await?.convert::<bool>()?;
+        zipeek_e2e::e2e_ensure!(fits, "Practice categories overflow at {width} × {height}");
+    }
+    ctx.viewport().viewport(393, 852, true).await?;
     driver.click(selectors::CHARACTER_BUILDER).await?;
     let choices = driver.find_all_css(selectors::EXERCISE).await?;
     for choice in choices {
@@ -68,6 +74,12 @@ async fn practice_preferences_and_character_builder(ctx: ScenarioContext) -> Har
     driver.query_single(selectors::START).await?.click().await?;
     driver.query_single(selectors::EXERCISE_PAGE).await?;
     driver.query_single(selectors::AUDIO).await?;
+    for (width, height) in [(320, 568), (393, 852), (800, 360)] {
+        ctx.viewport().viewport(width, height, true).await?;
+        let fits = driver.execute(include_str!("../fixtures/browser_probes/practice/practice_responsive_builder_01.js"), vec![]).await?.convert::<bool>()?;
+        zipeek_e2e::e2e_ensure!(fits, "Character Builder must retain compact controls without horizontal overflow at {width} × {height}");
+    }
+    ctx.viewport().viewport(393, 852, true).await?;
 
     zipeek_e2e::e2e_ensure!(
         driver

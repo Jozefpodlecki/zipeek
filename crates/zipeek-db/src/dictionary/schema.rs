@@ -1,7 +1,7 @@
 use thiserror::Error;
 
 pub const SCHEMA_SQL: &str = include_str!("schema.sql");
-pub const DICTIONARY_SCHEMA_VERSION: u32 = 8;
+pub const DICTIONARY_SCHEMA_VERSION: u32 = 1;
 
 const REQUIRED_TABLES: &[&str] = &[
     "ambient_characters",
@@ -69,8 +69,10 @@ const REQUIRED_TABLES: &[&str] = &[
     "radical_forms",
     "radicals",
     "word_characters",
+    "word_english_glosses",
     "word_search_documents",
     "word_search_keys",
+    "word_summaries",
     "world_feature_sets",
     "world_features",
     "world_regions",
@@ -133,6 +135,12 @@ const REQUIRED_COLUMNS: &str = r#"
     ('lexical_sense_pos', 'code', 'VARCHAR', 'NO'),
     ('lexical_sense_categories', 'sense_id', 'UINTEGER', 'NO'),
     ('lexical_sense_categories', 'category_id', 'UINTEGER', 'NO'),
+    ('word_english_glosses', 'word_id', 'UINTEGER', 'NO'),
+    ('word_english_glosses', 'normalized_gloss', 'VARCHAR', 'NO'),
+    ('word_summaries', 'word_id', 'UINTEGER', 'NO'),
+    ('word_summaries', 'english', 'VARCHAR', 'YES'),
+    ('word_summaries', 'first_english', 'VARCHAR', 'YES'),
+    ('word_summaries', 'part_of_speech', 'VARCHAR', 'YES'),
     ('word_search_documents', 'word_id', 'UINTEGER', 'NO'),
     ('word_search_documents', 'english_text', 'VARCHAR', 'NO'),
     ('word_search_keys', 'word_id', 'UINTEGER', 'NO'),

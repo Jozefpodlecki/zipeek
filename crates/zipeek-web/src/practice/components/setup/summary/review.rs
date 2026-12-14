@@ -50,7 +50,7 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
     html! {
         <div class="grid gap-3 md:grid-cols-2">
             <section class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4" data-practice-summary-configuration="">
-            <MaterialPreview resolution={props.resolution.clone()} />
+
                 <div class="mb-3 flex items-center gap-2">
                     <h3 class="flex items-center gap-2 font-semibold">
                         <Icon data={IconData::LUCIDE_LAYOUT_GRID} width="18px" height="18px" />
@@ -108,10 +108,15 @@ pub fn practice_summary_review(props: &ReviewProps) -> Html {
                 </ul>
             </section>
             <section class="min-w-0 rounded-xl border border-line bg-raised p-3 sm:p-4" data-practice-vocabulary-validation="on-launch">
-                <h3 class="flex items-center gap-2 font-semibold">
-                    <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
-                    {"Learning material"}
-                </h3>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="flex items-center gap-2 font-semibold">
+                        <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
+                        {"Learning material"}
+                    </h3>
+                    if props.draft.requires_vocabulary() || (props.draft.has_exercise("sentence-builder") && props.draft.material.builder_sentences.saved().is_some()) {
+                        <MaterialPreview resolution={props.resolution.clone()} show_failures={false} />
+                    }
+                </div>
                 if props.draft.accepts_saved_sentences() {
                     <p class="mt-2 text-sm font-medium text-ink" data-practice-summary-sentence-source="">
                         {match &props.draft.material.sentences {

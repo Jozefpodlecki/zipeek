@@ -1,6 +1,5 @@
 use super::launch::use_launch;
 use crate::platform::ai::use_ai_runtime;
-use crate::platform::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_image;
 use crate::practice::session_controller::{
     MaterialInspection, SessionLaunchSpec, use_material_resolution,
@@ -17,7 +16,6 @@ use super::ai_readiness::use_ai_readiness;
 use super::image_readiness::use_image_readiness;
 use super::profiles::use_profile_controls;
 use super::sentence_sources::use_sentence_sources;
-use super::speech_readiness::start_gate_message;
 use super::speech_readiness::use_speech_readiness;
 use super::validation::evaluate;
 use crate::practice::components::setup::material::{BuilderSentenceMaterial, GrammarMaterial, MaterialPreview, PracticeSentenceMaterial};
@@ -31,16 +29,14 @@ use zipeek_exercises::material::MaterialPlan;
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{recovery_controller::RecoveryController, route_source};
-use crate::app::AnimationHandle;
-use crate::app::Route;
-use crate::app::StageAnimation;
-use crate::app::StageAnimator;
-use crate::app::use_query_params;
+use crate::app::{Route, StageAnimation, StageAnimator};
+use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
+use crate::app::use_query_params;
 
 use yew::{
-    Callback, Html, MouseEvent, classes, function_component, html, use_effect_with, use_mut_ref,
-    use_node_ref, use_reducer, use_reducer_eq,
+    Callback, Html, MouseEvent, classes, function_component, html, use_effect_with,
+    use_mut_ref, use_node_ref, use_reducer, use_reducer_eq,
 };
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
@@ -70,13 +66,9 @@ use crate::profile::use_saved_exclusions;
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
     let state = use_reducer_eq(SetupState::default);
-    let launch_region = use_node_ref();
-    let launch_animation = use_mut_ref(|| None::<AnimationHandle>);
-    let clock = use_performance_clock();
     let cap_ai = use_ai_runtime();
     let cap_native_image = use_native_image();
     let cap_preferences = use_preferences_service();
-    let cap_window = use_browser_window();
     let store = use_practice_session_store();
     let session_inventory = use_practice_session_inventory();
     let saved = use_saved_exclusions();
@@ -99,6 +91,24 @@ pub fn practice_setup() -> Html {
         let hsk_defaults = cap_preferences.read().hsk_defaults;
         use_reducer(move || route_source::initial_practice_flow(preselected_source, hsk_defaults))
     };
+    let panel_region = use_node_ref();
+    let initial_step = flow.navigation.step;
+    let previous_step = use_mut_ref(move || initial_step);
+    let window = use_browser_window();
+    let clock = use_performance_clock();
+    {
+        let region = panel_region.clone();
+        use_effect_with(flow.navigation.step, move |step| {
+            let changed = *previous_step.borrow() != *step;
+            *previous_step.borrow_mut() = *step;
+            let animation = changed.then(|| {
+                StageAnimator::new(clock, region, window).play(
+                    StageAnimation::FadeEntrance, 0.18, None, None,
+                )
+            });
+            move || drop(animation)
+        });
+    }
     let profiles = use_profile_controls(flow.clone());
     let draft = &flow.draft;
     let sentence_sources = use_sentence_sources(draft.accepts_saved_sentences() || draft.has_exercise("sentence-builder"));
@@ -225,37 +235,22 @@ pub fn practice_setup() -> Html {
         matches!(saved.status, SavedExclusions::Ready(_)),
         session_creation_blocked,
         &ai_readiness,
-    );
-    let speech_ready = !needs_tts || matches!(&**speech_status, Some(Ok(())));
-    let can_start = eligibility.can_start && speech_ready;
-    let start_gate_message = start_gate_message(
-        eligibility.can_start,
-        &eligibility.message,
-        needs_tts,
-        &**speech_status,
-    );
+    )
+    .with_speech(needs_tts, &**speech_status);
+    let can_start = eligibility.can_start();
     let on_retry_speech = speech_readiness.on_retry.clone();
     let on_session_ready = {
         let navigator = navigator.clone();
-        let region = launch_region.clone();
-        let animation = launch_animation.clone();
-        let window = cap_window.clone();
+        // The destination route already owns the Animato fade entrance.
+        // Do not animate the outgoing setup or delay the shell replacement.
         Callback::from(move |id: PracticeSessionId| {
-            let navigator = navigator.clone();
-            let animator = StageAnimator::new(clock.clone(), region.clone(), window.clone());
-            let handle = animator.play(
-                StageAnimation::Exit,
-                0.18,
-                None,
-                Some(Box::new(move || {
-                    navigator.push(&Route::LocalPracticeSession { id: id.into() })
-                })),
-            );
-            *animation.borrow_mut() = Some(handle);
+            navigator.push(&Route::LocalPracticeSession { id: id.into() });
         })
     };
     let launch = use_launch(on_session_ready);
     let launching = launch.busy();
+    let gate_message = if launching { None } else { eligibility.message().map(str::to_owned) };
+    let pending_label = if launching { None } else { eligibility.pending_label() };
     let debug_load_ms = flow.test_duration_ms();
     let matching_tolerance = cap_preferences.matching_mistake_tolerance();
     {
@@ -366,10 +361,9 @@ pub fn practice_setup() -> Html {
         PracticeStep::Summary => html! {
             <PracticeSetupSummary
                 launch={LaunchProps {
-                    can_start,
                     start_error: launch.error(),
-                    gate_message: start_gate_message.clone(),
-                    missing_service: eligibility.missing_service,
+                    gate_message: gate_message.clone(),
+                    missing_service: eligibility.missing_service(),
                     on_retry_image: on_retry_image.clone(),
                     image_checking: image_readiness == ServiceAvailability::Checking,
                 }}
@@ -420,8 +414,6 @@ pub fn practice_setup() -> Html {
 
     html! {
         <section
-            ref={launch_region}
-            data-stage-motion=""
             data-component="practice-setup-page"
             data-state={flow.navigation.step.id()}
             data-practice-setup=""
@@ -439,14 +431,18 @@ pub fn practice_setup() -> Html {
                 furthest={flow.navigation.furthest}
                 on_select={on_select_step.clone()}
                 can_continue={flow.navigation.can_continue(!draft.exercise_ids.is_empty())}
+                locked={launching}
                 on_back={on_back}
                 on_continue={on_continue}
                 start_action={html! {
-                    <PracticeStartButton draft={draft.clone()} can_start={can_start && !launching} launching={launching} on_start={on_start_any.clone()} />
+                    <PracticeStartButton draft={draft.clone()} can_start={can_start && !launching} launching={launching} pending_label={pending_label} gate_described={gate_message.is_some()} on_start={on_start_any.clone()} />
                 }}
             />
             if flow.navigation.step == PracticeStep::Exercises {
                 <div
+                    ref={panel_region.clone()}
+                    data-stage-motion="fade"
+                    inert={launching}
                     data-practice-exercise-workspace=""
                     class="flex min-h-0 flex-col rounded-xl border border-line bg-surface/95 md:h-0 md:flex-1 md:overflow-hidden"
                 >
@@ -455,9 +451,9 @@ pub fn practice_setup() -> Html {
                     </div>
                 </div>
             } else {
-                <div class="min-h-0">
+                <div ref={panel_region} data-stage-motion="fade" inert={launching} class="min-h-0">
                     {active_panel}
-                    if flow.navigation.step == PracticeStep::Summary && needs_tts && local_available && matches!(&**speech_status, Some(Err(_))) {
+                    if flow.navigation.step == PracticeStep::Summary && !launching && needs_tts && local_available && matches!(&**speech_status, Some(Err(_))) {
                         <Button class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" on_click={on_retry_speech} data={DataAttributes::default().with("data-speech-setup-retry", "")}>
                             {"Retry speech connection"}
                         </Button>

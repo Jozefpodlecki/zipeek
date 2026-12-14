@@ -1,26 +1,26 @@
 use thiserror::Error;
 
-use super::{Connection, DatabaseSession, Parameters, StatementError};
+use super::{Connection, DatabaseSession, Error as DuckDbError, Parameters, QueryParameters, StatementError};
 
 #[derive(Debug, Error)]
 pub enum TransactionFailure<E> {
     #[error("Beginning transaction failed: {0}")]
-    Begin(#[source] super::Error),
+    Begin(#[source] DuckDbError),
     #[error("Transaction operation failed: {0}")]
     Operation(#[source] E),
     #[error("Committing transaction failed: {0}")]
-    Commit(#[source] super::Error),
+    Commit(#[source] DuckDbError),
     #[error("Transaction operation failed: {operation}; rollback failed: {rollback}")]
     OperationAndRollback {
         #[source]
         operation: E,
-        rollback: super::Error,
+        rollback: DuckDbError,
     },
     #[error("Committing transaction failed: {commit}; rollback failed: {rollback}")]
     CommitAndRollback {
         #[source]
-        commit: super::Error,
-        rollback: super::Error,
+        commit: DuckDbError,
+        rollback: DuckDbError,
     },
 }
 
@@ -30,7 +30,7 @@ pub struct Transaction<'a> {
 }
 
 impl<'a> Transaction<'a> {
-    pub(super) fn begin(session: DatabaseSession<'a>) -> Result<Self, super::Error> {
+    pub(super) fn begin(session: DatabaseSession<'a>) -> Result<Self, DuckDbError> {
         session
             .connection()
             .execute("BEGIN TRANSACTION", Parameters::None)?;
@@ -48,7 +48,15 @@ impl<'a> Transaction<'a> {
         self.session.execute(query)
     }
 
-    pub fn commit(&mut self) -> Result<(), super::Error> {
+    pub fn execute_with(
+        &self,
+        query: &str,
+        parameters: QueryParameters<'_>,
+    ) -> Result<(), StatementError> {
+        self.session.execute_with(query, parameters)
+    }
+
+    pub fn commit(&mut self) -> Result<(), DuckDbError> {
         self.session
             .connection()
             .execute("COMMIT", Parameters::None)?;
@@ -56,7 +64,7 @@ impl<'a> Transaction<'a> {
         Ok(())
     }
 
-    pub fn rollback(&mut self) -> Result<(), super::Error> {
+    pub fn rollback(&mut self) -> Result<(), DuckDbError> {
         self.session
             .connection()
             .execute("ROLLBACK", Parameters::None)?;
@@ -105,8 +113,8 @@ mod tests {
             Parameters::None,
         )?;
         let result = DatabaseSession::new(connection).with_transaction(|transaction| {
-            transaction.execute("INSERT INTO transaction_test VALUES (1)")?;
-            transaction.execute("INSERT INTO missing_table VALUES (1)")
+            transaction.execute_with("INSERT INTO transaction_test VALUES (?)", QueryParameters::new(&[&1_i32]))?;
+            transaction.execute_with("INSERT INTO missing_table VALUES (?)", QueryParameters::new(&[&1_i32]))
         });
         assert!(matches!(result, Err(TransactionFailure::Operation(_))));
         assert_eq!(count(connection)?, 0);

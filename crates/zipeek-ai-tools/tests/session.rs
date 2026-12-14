@@ -2,7 +2,7 @@ use mpsc::Receiver;
 use serde_json::{Value, json};
 use std::future;
 use std::{
-    cell::Cell,
+    cell::{Cell, RefCell},
     io::{Read, Write},
     net::TcpListener,
     rc::Rc,
@@ -12,18 +12,73 @@ use std::{
 };
 use thread::JoinHandle;
 use zipeek_ai_client::ContextBudget;
-use zipeek_ai_client::{AiClient, AiClientError};
+use zipeek_ai_client::{AiClient, AiClientError, ResponseFormat};
 use zipeek_ai_protocol::tool_calling::{
     FunctionDefinition, ToolDefinition, ToolMessage, ToolRole, ToolType,
 };
 use zipeek_ai_tools::{
     ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolOutcome, ToolRegistry, ToolRejection,
-    ToolSessionRequest, ToolSessionTermination,
+    ToolSessionEvent, ToolSessionRequest, ToolSessionTermination,
 };
 
 struct Reply {
     body: String,
     content_type: &'static str,
+}
+
+#[tokio::test]
+async fn observer_captures_effective_turns_without_changing_validation() {
+    let (client, requests, worker) = server(vec![final_reply()]);
+    let registry = ToolRegistry::default();
+    let (_, cancellation) = ToolCancellation::new();
+    let observed = Rc::new(RefCell::new(Vec::new()));
+    let output = observed.clone();
+    let result = ToolExecutor::new(client)
+        .run_observed(
+            request(&registry, ToolExecutionLimits::default()),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+            parse_final,
+            Rc::new(move |event| match event {
+                ToolSessionEvent::Request { turn, payload } => {
+                    output.borrow_mut().push((turn, "request", payload))
+                }
+                ToolSessionEvent::Response { turn, payload } => {
+                    output.borrow_mut().push((turn, "response", payload))
+                }
+                ToolSessionEvent::Update(_) => {}
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(result.value, json!({"ok":true}));
+    let actual = requests.recv().unwrap();
+    let events = observed.borrow();
+    assert_eq!(events.len(), 2);
+    assert_eq!(events[0].0, 1);
+    assert_eq!(events[0].2["messages"], actual["messages"]);
+    assert_eq!(events[0].2["tools"], actual["tools"]);
+    assert_eq!(events[1].2["message"]["content"], "{\"ok\":true}");
+    worker.join().unwrap();
+}
+
+#[tokio::test]
+async fn malformed_final_json_requests_a_constrained_tool_free_turn() {
+    let malformed = Reply { body: json!({"choices":[{"message":{"role":"assistant","content":"{\"ok\":true"},"finish_reason":"stop"}]}).to_string(), content_type:"application/json" };
+    let (client, requests, worker) = server(vec![malformed, final_reply()]);
+    let registry = registry(Rc::new(Cell::new(0)));
+    let (_, cancellation) = ToolCancellation::new();
+    let mut input = request(&registry, ToolExecutionLimits::default());
+    input.options.final_response_format = Some(ResponseFormat::strict_schema("fixture", json!({"type":"object","additionalProperties":false,"required":["ok"],"properties":{"ok":{"type":"boolean"}}})));
+    let result = ToolExecutor::new(client).run(input, cancellation, tokio::time::sleep(Duration::from_secs(5)), parse_final).await.unwrap();
+    assert_eq!(result.inference_requests, 2);
+    assert_eq!(result.tool_calls, 0);
+    requests.recv().unwrap();
+    let final_request = requests.recv().unwrap();
+    assert_eq!(final_request["tool_choice"], "none");
+    assert_eq!(final_request["tools"], json!([]));
+    assert_eq!(final_request["response_format"]["type"], "json_schema");
+    worker.join().unwrap();
 }
 
 fn calls(ids: &[(&str, u32)]) -> Reply {
@@ -207,11 +262,26 @@ async fn empty_completion_retries_once_without_dispatching_a_handler() {
     assert_eq!(counter.get(), 1);
     let initial = requests.recv().unwrap();
     let retry = requests.recv().unwrap();
-    assert_eq!(initial, retry);
+    assert_eq!(initial["messages"][0], retry["messages"][0]);
+    assert_eq!(retry["messages"].as_array().unwrap().len(), 2);
+    assert!(
+        retry["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("previous completion was empty")
+    );
+    assert_eq!(initial["tools"], retry["tools"]);
+    assert_eq!(retry["tool_choice"], "required");
     assert_eq!(initial["tool_choice"], "required");
     let followup = requests.recv().unwrap();
     assert_eq!(followup["tool_choice"], "auto");
-    assert_eq!(followup["messages"][2]["tool_call_id"], "a");
+    assert!(
+        followup["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|message| message["role"] == "tool" && message["tool_call_id"] == "a")
+    );
     worker.join().unwrap();
 }
 
@@ -332,10 +402,17 @@ async fn invalid_schema_fails_before_dispatch() {
     let counter = Rc::new(Cell::new(0));
     let registry = registry(counter.clone());
     let (_, cancellation) = ToolCancellation::new();
-    assert!(ToolExecutor::new(client)
-        .run(request(&registry, ToolExecutionLimits::default()), cancellation,
-            tokio::time::sleep(Duration::from_secs(5)), parse_final)
-        .await.is_err());
+    assert!(
+        ToolExecutor::new(client)
+            .run(
+                request(&registry, ToolExecutionLimits::default()),
+                cancellation,
+                tokio::time::sleep(Duration::from_secs(5)),
+                parse_final
+            )
+            .await
+            .is_err()
+    );
     assert_eq!(counter.get(), 0);
     worker.join().unwrap();
 }
@@ -346,9 +423,19 @@ async fn excess_tool_batch_is_discarded_and_final_answer_requested() {
     let counter = Rc::new(Cell::new(0));
     let registry = registry(counter.clone());
     let (_, cancellation) = ToolCancellation::new();
-    let limits = ToolExecutionLimits { max_calls: 1, ..Default::default() };
-    let result = ToolExecutor::new(client).run(request(&registry, limits), cancellation,
-        tokio::time::sleep(Duration::from_secs(5)), parse_final).await.unwrap();
+    let limits = ToolExecutionLimits {
+        max_calls: 1,
+        ..Default::default()
+    };
+    let result = ToolExecutor::new(client)
+        .run(
+            request(&registry, limits),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+            parse_final,
+        )
+        .await
+        .unwrap();
     assert_eq!(result.tool_calls, 0);
     assert_eq!(counter.get(), 0);
     assert_eq!(requests.recv().unwrap()["tool_choice"], "auto");
@@ -365,9 +452,19 @@ async fn exhausted_budget_preserves_correlated_results_for_final_answer() {
     let counter = Rc::new(Cell::new(0));
     let registry = registry(counter.clone());
     let (_, cancellation) = ToolCancellation::new();
-    let limits = ToolExecutionLimits { max_calls: 1, ..Default::default() };
-    let result = ToolExecutor::new(client).run(request(&registry, limits), cancellation,
-        tokio::time::sleep(Duration::from_secs(5)), parse_final).await.unwrap();
+    let limits = ToolExecutionLimits {
+        max_calls: 1,
+        ..Default::default()
+    };
+    let result = ToolExecutor::new(client)
+        .run(
+            request(&registry, limits),
+            cancellation,
+            tokio::time::sleep(Duration::from_secs(5)),
+            parse_final,
+        )
+        .await
+        .unwrap();
     assert_eq!(result.tool_calls, 1);
     assert_eq!(counter.get(), 1);
     let _ = requests.recv().unwrap();
@@ -379,38 +476,16 @@ async fn exhausted_budget_preserves_correlated_results_for_final_answer() {
 }
 
 #[tokio::test]
-async fn repeated_lookups_and_oversized_results_stop_the_loop() {
-    for (replies, limits) in [
-        (
-            vec![calls(&[("a", 1)]), calls(&[("b", 1)])],
-            ToolExecutionLimits::default(),
-        ),
-        (
-            vec![calls(&[("a", 1)])],
-            ToolExecutionLimits {
-                max_result_bytes: 4,
-                ..ToolExecutionLimits::default()
-            },
-        ),
-    ] {
-        let (client, _requests, worker) = server(replies);
-        let counter = Rc::new(Cell::new(0));
-        let registry = registry(counter.clone());
-        let (_, cancellation) = ToolCancellation::new();
-        assert!(
-            ToolExecutor::new(client)
-                .run(
-                    request(&registry, limits),
-                    cancellation,
-                    tokio::time::sleep(Duration::from_secs(5)),
-                    parse_final
-                )
-                .await
-                .is_err()
-        );
-        assert_eq!(counter.get(), 1);
-        worker.join().unwrap();
-    }
+async fn oversized_result_stops_final_text_session() {
+    let (client, _requests, worker) = server(vec![calls(&[("a", 1)])]);
+    let counter = Rc::new(Cell::new(0));
+    let registry = registry(counter.clone());
+    let (_, cancellation) = ToolCancellation::new();
+    let limits = ToolExecutionLimits { max_result_bytes: 4, ..ToolExecutionLimits::default() };
+    assert!(ToolExecutor::new(client).run(request(&registry, limits), cancellation,
+        tokio::time::sleep(Duration::from_secs(5)), parse_final).await.is_err());
+    assert_eq!(counter.get(), 1);
+    worker.join().unwrap();
 }
 
 #[tokio::test]
@@ -587,6 +662,30 @@ async fn repeated_lookup_counts_against_budget_without_redispatch() {
     assert_eq!(result.rejected_calls, 1);
     let correction: Value =
         serde_json::from_str(result.history[4].content.as_deref().unwrap()).unwrap();
+    assert_eq!(correction["tool_error"]["code"], "repeated_lookup");
+    worker.join().unwrap();
+}
+
+#[tokio::test]
+async fn final_text_duplicate_lookup_uses_existing_evidence_without_restarting_attempt() {
+    let (client, requests, worker) = server(vec![calls(&[("a", 1)]), calls(&[("b", 1)]), final_reply()]);
+    let counter = Rc::new(Cell::new(0));
+    let registry = registry(counter.clone());
+    let (_, cancellation) = ToolCancellation::new();
+    let result = ToolExecutor::new(client).run(
+        request(&registry, ToolExecutionLimits::default()), cancellation,
+        tokio::time::sleep(Duration::from_secs(5)), parse_final,
+    ).await.unwrap();
+    assert_eq!(counter.get(), 1);
+    assert_eq!(result.tool_calls, 1);
+    assert_eq!(result.rejected_calls, 1);
+    assert_eq!(result.inference_requests, 3);
+    assert_eq!(result.value, json!({"ok":true}));
+    requests.recv().unwrap();
+    requests.recv().unwrap();
+    let final_request = requests.recv().unwrap();
+    assert_eq!(final_request["tool_choice"], "none");
+    let correction: Value = serde_json::from_str(final_request["messages"][4]["content"].as_str().unwrap()).unwrap();
     assert_eq!(correction["tool_error"]["code"], "repeated_lookup");
     worker.join().unwrap();
 }

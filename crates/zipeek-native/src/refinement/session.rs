@@ -1,16 +1,34 @@
-use super::{NativeRefinement, state::now_ms, tools::{category_candidates, gloss_queries, record_diagnostic_event, register_dictionary_tools}};
+use super::{
+    NativeRefinement, RunOptions, schema,
+    state::now_ms,
+    tools::{
+        category_candidates, gloss_queries, record_diagnostic_event, register_dictionary_tools,
+    },
+};
 use crate::database::EntryEvidence;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, from_str, from_value, json};
+use std::error::Error;
+use std::{
+    cell::{Cell, RefCell},
+    fs::{self, OpenOptions},
+    io::Write,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 use tracing::{info, warn};
-use std::{cell::RefCell, rc::Rc, time::Duration};
-use zipeek_ai_client::{AiClient, AiClientError, AiFailure, AiFailureClass, ContextBudget, ToolMessage, ToolRole};
+use zipeek_ai_client::{
+    AiClient, AiClientError, AiFailure, AiFailureClass, ContextBudget, RealtimeReasoningMode,
+    StreamUpdate, ToolMessage, ToolRole,
+};
 use zipeek_ai_tools::{
-    ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolRegistry, ToolSessionOptions,
-    ToolSessionRequest,
+    ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolRegistry, ToolSessionEvent,
+    ToolSessionObserver, ToolSessionOptions, ToolSessionRequest,
 };
 use zipeek_db::refinement::ExternalRecord;
-use zipeek_db::refinement::{Attribution, Claim, ExternalEvidence, LexicalChangeSet, RawKey, SenseRevision, WorkerConfig};
+use zipeek_db::refinement::{
+    Attribution, Claim, ExternalEvidence, LexicalChangeSet, RawKey, SenseRevision, WorkerConfig,
+};
 use zipeek_lexical_sources::{
     Evidence, EvidenceEntry, LexicalSources, LookupOrigin, LookupRequest, Provider,
     register_observed_lookup_tool,
@@ -54,9 +72,22 @@ pub struct Proposal {
 
 #[derive(Serialize)]
 struct ResearchInput<'a> {
+    primary_evidence_keys: &'a [RawKey],
     entry: &'a EntryEvidence,
-    local_evidence: Option<&'a Evidence>,
+    local_evidence: Option<Value>,
     category_candidates: &'a [Value],
+}
+
+fn prompt_evidence(evidence: &Evidence) -> Result<Value, AiClientError> {
+    let mut value = serde_json::to_value(evidence).map_err(AiClientError::Json)?;
+    if let Some(entries) = value["entries"].as_array_mut() {
+        for entry in entries {
+            if let Some(entry) = entry.as_object_mut() {
+                entry.remove("source_byte_offset");
+            }
+        }
+    }
+    Ok(value)
 }
 
 fn provider_name(provider: Provider) -> &'static str {
@@ -116,7 +147,10 @@ fn validate_decision(
     claim: &Claim,
 ) -> Result<Decision, AiClientError> {
     if Some(input.entry.id) != claim.entry_id || input.entry.revision != claim.revision {
-        return Err(invalid_proposal(format!("Claim context changed before proposal validation: entry {}, expected revision {}, loaded revision {}", input.entry.id, claim.revision, input.entry.revision)));
+        return Err(invalid_proposal(format!(
+            "Claim context changed before proposal validation: entry {}, expected revision {}, loaded revision {}",
+            input.entry.id, claim.revision, input.entry.revision
+        )));
     }
     let proposed: ModelDecision = from_str(text.trim()).map_err(AiClientError::Json)?;
     let decision = match proposed {
@@ -124,8 +158,16 @@ fn validate_decision(
             changes: LexicalChangeSet {
                 entry_id: input.entry.id,
                 expected_revision: claim.revision,
-                kind: changes.kind.map(from_value).transpose().map_err(AiClientError::Json)?,
-                expression_subtype: changes.expression_subtype.map(from_value).transpose().map_err(AiClientError::Json)?,
+                kind: changes
+                    .kind
+                    .map(from_value)
+                    .transpose()
+                    .map_err(AiClientError::Json)?,
+                expression_subtype: changes
+                    .expression_subtype
+                    .map(from_value)
+                    .transpose()
+                    .map_err(AiClientError::Json)?,
                 senses: changes.senses,
                 evidence: changes.evidence,
                 rationale: changes.rationale,
@@ -141,7 +183,9 @@ fn validate_decision(
                 || changes.expected_revision != claim.revision
                 || input.entry.revision != claim.revision
             {
-                return Err(invalid_proposal("Application-owned mutation context is inconsistent"));
+                return Err(invalid_proposal(
+                    "Application-owned mutation context is inconsistent",
+                ));
             }
             if changes.evidence.is_empty()
                 || changes.evidence.iter().any(|key| {
@@ -150,7 +194,9 @@ fn validate_decision(
                     })
                 })
             {
-                return Err(invalid_proposal("Proposal does not cite attached raw records"));
+                return Err(invalid_proposal(
+                    "Proposal does not cite attached raw records",
+                ));
             }
             if changes.senses.is_empty()
                 || changes.senses.iter().any(|sense| {
@@ -179,8 +225,9 @@ pub async fn research(
     config: &WorkerConfig,
     sources: &LexicalSources,
     claim: &Claim,
+    options: &RunOptions,
 ) -> Result<Proposal, AiClientError> {
-    worker.control().status.stage = Some("loading_entry".into());
+    worker.event("loading_entry", "Hydrating entry and attached raw evidence");
     let entry_id = claim
         .entry_id
         .ok_or_else(|| ai_error("Missing lexical entry"))?;
@@ -197,7 +244,7 @@ pub async fn research(
             decision: Decision::Defer {
                 reason: "No attached raw source evidence".into(),
             },
-            attribution: attribution(config, vec![]),
+            attribution: attribution(config, vec![], options),
         });
     }
     let observed = Rc::new(RefCell::new(Vec::<ExternalEvidence>::new()));
@@ -222,9 +269,17 @@ pub async fn research(
             None
         }
     };
-    let queries = gloss_queries(input.senses.iter().flat_map(|sense| sense.glosses.iter().map(String::as_str)));
+    let queries = gloss_queries(
+        input
+            .senses
+            .iter()
+            .flat_map(|sense| sense.glosses.iter().map(String::as_str)),
+    );
     let started = now_ms();
-    worker.event("category_prefetch", format!("Searching {} distinct glosses", queries.len()));
+    worker.event(
+        "category_prefetch",
+        format!("Searching {} distinct glosses", queries.len()),
+    );
     let (categories, prefetch_error) = match category_candidates(worker, queries.clone()).await {
         Ok(result) => (result, None),
         Err(error) => {
@@ -232,14 +287,27 @@ pub async fn research(
             (Default::default(), Some(error.to_string()))
         }
     };
-    worker.event("category_prefetch", format!("{} candidates from {} glosses", categories.candidates.len(), queries.len()));
-    record_diagnostic_event(worker, claim, "category_prefetch", json!({
-        "arguments":queries,
-        "elapsed_ms":now_ms().saturating_sub(started),
-        "result_count":categories.candidates.len(),
-        "result":&categories,
-        "error":prefetch_error
-    })).await;
+    worker.event(
+        "category_prefetch",
+        format!(
+            "{} candidates from {} glosses",
+            categories.candidates.len(),
+            queries.len()
+        ),
+    );
+    record_diagnostic_event(
+        worker,
+        claim,
+        "category_prefetch",
+        json!({
+            "arguments":queries,
+            "elapsed_ms":now_ms().saturating_sub(started),
+            "result_count":categories.candidates.len(),
+            "result":&categories,
+            "error":prefetch_error
+        }),
+    )
+    .await;
     let mut registry = ToolRegistry::default();
     let tool_observed = observed.clone();
     let tool_worker = worker.clone();
@@ -269,20 +337,42 @@ pub async fn research(
         }
     })?;
     register_dictionary_tools(&mut registry, worker, claim)?;
+    worker.event(
+        "constructing_request",
+        "Serializing evidence and tool definitions",
+    );
+    let primary_evidence_keys = input
+        .evidence
+        .iter()
+        .map(|record| RawKey {
+            snapshot_id: record.snapshot_id,
+            record_id: record.record_id,
+        })
+        .collect::<Vec<_>>();
+    let mut instructions = format!(
+        "{INSTRUCTIONS}\nFor changes.evidence, select only exact objects from primary_evidence_keys. Supplementary Kaikki sense IDs and byte offsets are not primary record IDs and must never be placed in changes.evidence. Preserve existing gloss arrays verbatim when they already express the primary source correctly, including when adding POS or other metadata. Supplementary dictionary wording must not replace valid existing glosses."
+    );
+    if local
+        .as_ref()
+        .is_some_and(|evidence| !evidence.truncated && !evidence.entries.is_empty())
+    {
+        instructions.push_str("\nThe complete Kaikki lookup for this entry's simplified headword is already attached in local_evidence. Do not repeat that same provider/query lookup. Research other evidence only when needed.");
+    }
     let messages = vec![
-        ToolMessage::text(ToolRole::System, INSTRUCTIONS),
+        ToolMessage::text(ToolRole::System, instructions),
         ToolMessage::text(
             ToolRole::User,
             serde_json::to_string(&ResearchInput {
+                primary_evidence_keys: &primary_evidence_keys,
                 entry: &input,
-                local_evidence: local.as_ref(),
+                local_evidence: local.as_ref().map(prompt_evidence).transpose()?,
                 category_candidates: &categories.candidates,
             })
             .map_err(AiClientError::Json)?,
         ),
     ];
     worker.event(
-        "reasoning",
+        "processing_prompt",
         format!("{} ({})", word, input.entry.traditional),
     );
     let ai_started = now_ms();
@@ -290,8 +380,97 @@ pub async fn research(
     info!(target_id = %claim.target, attempt = claim.attempt, revision = claim.revision,
         deadline_seconds = config.deadline_seconds, context_tokens = config.context_tokens, event = "ai_execution_started");
     let (_cancel, registration) = ToolCancellation::new();
+    let capture_error = Rc::new(RefCell::new(None));
+    let observer_worker = worker.clone();
+    let capture = options.capture_directory.clone();
+    if let Some(directory) = &capture {
+        fs::create_dir_all(directory).map_err(ai_error)?;
+    }
+    let observer_error = capture_error.clone();
+    let target = claim.target.clone();
+    let attempt = claim.attempt;
+    let model = config.model.clone();
+    let phase = Cell::new(0_u8);
+    let turn_started = Cell::new(Instant::now());
+    let first_output = Cell::new(true);
+    let captured_content = RefCell::new(String::new());
+    let observer: ToolSessionObserver = Rc::new(move |event| {
+        let captured = match event {
+            ToolSessionEvent::Request { turn, mut payload } => {
+                phase.set(0);
+                turn_started.set(Instant::now());
+                first_output.set(true);
+                captured_content.borrow_mut().clear();
+                {
+                    let mut control = observer_worker.control();
+                    control.status.inference_turn = turn as u32;
+                    control.status.time_to_first_visible_output_ms = None;
+                    control.status.reasoning_chars = 0;
+                    control.status.response_bytes = 0;
+                }
+                observer_worker.event(
+                    "processing_prompt",
+                    format!("Inference turn {turn}: awaiting first output"),
+                );
+                payload["model"] = json!(model);
+                Some((turn, "request", payload))
+            }
+            ToolSessionEvent::Update(update) => {
+                let (next, stage) = {
+                    let mut control = observer_worker.control();
+                    if first_output.replace(false) {
+                        control.status.time_to_first_visible_output_ms = Some(
+                            turn_started
+                                .get()
+                                .elapsed()
+                                .as_millis()
+                                .min(u64::MAX as u128) as u64,
+                        );
+                    }
+                    match update {
+                        StreamUpdate::Reasoning { received_chars } => {
+                            control.status.reasoning_chars = received_chars;
+                            (1, "generating_reasoning")
+                        }
+                        StreamUpdate::Content(text) => {
+                            if capture.is_some() {
+                                captured_content.borrow_mut().push_str(&text);
+                            }
+                            control.status.response_bytes =
+                                control.status.response_bytes.saturating_add(text.len());
+                            (2, "generating_response")
+                        }
+                    }
+                };
+                if phase.replace(next) != next {
+                    observer_worker.event(stage, "Receiving model output");
+                }
+                None
+            }
+            ToolSessionEvent::Response { turn, mut payload } => {
+                if payload.get("error_class").is_some() && capture.is_some() {
+                    payload["partial_content"] = json!(&*captured_content.borrow());
+                }
+                Some((turn, "response", payload))
+            }
+        };
+        if let (Some(directory), Some((turn, kind, payload))) = (&capture, captured) {
+            let path = directory.join(format!(
+                "{}-attempt-{attempt}-turn-{turn}-{kind}.json",
+                target.replace(':', "-")
+            ));
+            let result = (|| -> Result<(), Box<dyn Error>> {
+                let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
+                file.write_all(&serde_json::to_vec_pretty(&payload)?)?;
+                Ok(())
+            })();
+            if let Err(error) = result {
+                *observer_error.borrow_mut() = Some(error.to_string());
+            }
+        }
+    });
     let result = ToolExecutor::new(client.clone())
-        .run(
+        .run_observed(
             ToolSessionRequest {
                 messages,
                 registry: &registry,
@@ -303,6 +482,15 @@ pub async fn research(
                     max_total_bytes: 128 * 1024,
                 },
                 options: ToolSessionOptions {
+                    final_response_format: Some(schema::decision_format(&input)),
+                    final_reasoning: (config.model == "local-gguf").then_some(RealtimeReasoningMode::Disabled),
+                    reasoning: options.reasoning.map(|enabled| {
+                        if enabled {
+                            RealtimeReasoningMode::Enabled
+                        } else {
+                            RealtimeReasoningMode::Disabled
+                        }
+                    }),
                     max_completion_tokens: Some(4096.min(config.context_tokens / 3)),
                     context_budget: Some(ContextBudget {
                         window_tokens: config.context_tokens,
@@ -313,21 +501,46 @@ pub async fn research(
             },
             registration,
             tokio::time::sleep(Duration::from_secs(u64::from(config.deadline_seconds))),
-            |text| validate_decision(text, &input, claim),
+            |text| {
+                worker.event(
+                    "validating_result",
+                    "Parsing and validating semantic proposal",
+                );
+                validate_decision(text, &input, claim)
+            },
+            observer,
         )
         .await;
     worker.control().status.execution_started_at_ms = None;
+    if let Some(error) = capture_error.borrow_mut().take() {
+        return Err(ai_error(format!("Diagnostic capture failed: {error}")));
+    }
     if let Err(error) = &result {
         warn!(target_id = %claim.target, attempt = claim.attempt, failure_class = ?error.class(), event = "ai_execution_failed");
     } else if let Ok(completion) = &result {
-        worker.event("ai_result", format!("{} inference requests · {} successful tool calls", completion.inference_requests, completion.tool_calls));
-        record_diagnostic_event(worker, claim, "ai_result", json!({
-            "elapsed_ms":now_ms().saturating_sub(ai_started),
-            "inference_requests":completion.inference_requests,
-            "tool_calls":completion.tool_calls,
-            "rejected_calls":completion.rejected_calls
-        })).await;
-        worker.control().status.stage = Some("recording_evidence".into());
+        worker.event(
+            "ai_result",
+            format!(
+                "{} inference requests · {} successful tool calls",
+                completion.inference_requests, completion.tool_calls
+            ),
+        );
+        record_diagnostic_event(
+            worker,
+            claim,
+            "ai_result",
+            json!({
+                "elapsed_ms":now_ms().saturating_sub(ai_started),
+                "inference_requests":completion.inference_requests,
+                "tool_calls":completion.tool_calls,
+                "rejected_calls":completion.rejected_calls
+            }),
+        )
+        .await;
+        worker.event(
+            "recording_evidence",
+            "Recording supplementary source provenance",
+        );
     }
     let supplementary = observed.borrow().clone();
     for evidence in &supplementary {
@@ -345,15 +558,21 @@ pub async fn research(
     let result = result?;
     Ok(Proposal {
         decision: result.value,
-        attribution: attribution(config, supplementary),
+        attribution: attribution(config, supplementary, options),
     })
 }
 
-fn attribution(config: &WorkerConfig, supplementary: Vec<ExternalEvidence>) -> Attribution {
+fn attribution(
+    config: &WorkerConfig,
+    supplementary: Vec<ExternalEvidence>,
+    options: &RunOptions,
+) -> Attribution {
     Attribution {
         provider: "openai_compatible_native".into(),
         model: config.model.clone(),
-        reasoning: None,
+        reasoning: options
+            .reasoning
+            .map(|enabled| if enabled { "enabled" } else { "disabled" }.into()),
         contract: CONTRACT.into(),
         supplementary,
     }
@@ -362,6 +581,24 @@ fn attribution(config: &WorkerConfig, supplementary: Vec<ExternalEvidence>) -> A
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zipeek_ai_client::ResponseFormat;
+
+    #[test]
+    fn prompt_omits_source_offsets_but_preserves_linguistic_evidence_and_provenance() {
+        let evidence: Evidence = serde_json::from_value(json!({
+            "provider":"kaikki","query":"word","origin":"local_index","source_sha256":"digest",
+            "fetched_at_unix_seconds":null,"truncated":false,
+            "entries":[{"word":"word","match_kind":"headword","lang_code":"zh","pos":"noun",
+                "source_byte_offset":410265815,"readings":[],"senses":[],"projection_truncated":false}]
+        })).unwrap();
+        let before = provenance(&evidence);
+        let projected = prompt_evidence(&evidence).unwrap();
+        assert!(projected["entries"][0].get("source_byte_offset").is_none());
+        assert_eq!(projected["entries"][0]["pos"], "noun");
+        assert_eq!(projected["source_sha256"], "digest");
+        assert_eq!(provenance(&evidence), before);
+        assert_eq!(before.records[0].byte_offset, 410265815);
+    }
 
     #[test]
     fn malformed_or_unbounded_decisions_are_rejected() {
@@ -377,6 +614,9 @@ mod tests {
             attempt: 1,
             revision: 0,
         };
+        let ResponseFormat::JsonSchema { json_schema } = schema::decision_format(&input);
+        zipeek_ai_tools::validate_schema(&json_schema.schema).unwrap();
+        assert!(zipeek_ai_tools::validate_value(&json_schema.schema, &json!({"decision":"change","reason":"missing change set"})).is_err());
         assert!(
             validate_decision(
                 r#"{"decision":"unchanged","rationale":"supported"}"#,
@@ -400,12 +640,18 @@ mod tests {
         assert!(validate_decision("not JSON", &input, &claim).is_err());
         let semantic = r#"{"decision":"change","changes":{"kind":null,"expression_subtype":null,"senses":[{"id":7,"glosses":["character"],"parts_of_speech":[],"category_ids":[],"qualifiers":[],"regions":[]}],"evidence":[{"snapshot_id":1,"record_id":1}],"rationale":"source supported"}}"#;
         let decision = validate_decision(semantic, &input, &claim).unwrap();
-        let Decision::Change { changes } = decision else { panic!("expected a change decision") };
+        let Decision::Change { changes } = decision else {
+            panic!("expected a change decision")
+        };
         assert_eq!(changes.entry_id, 1);
         assert_eq!(changes.expected_revision, 0);
-        let supplied_identity = semantic.replace(r#""changes":{"kind"#, r#""changes":{"entry_id":123,"kind"#);
+        let supplied_identity =
+            semantic.replace(r#""changes":{"kind"#, r#""changes":{"entry_id":123,"kind"#);
         assert!(validate_decision(&supplied_identity, &input, &claim).is_err());
-        let stale = Claim { revision: 1, ..claim.clone() };
+        let stale = Claim {
+            revision: 1,
+            ..claim.clone()
+        };
         assert!(validate_decision(semantic, &input, &stale).is_err());
     }
 }

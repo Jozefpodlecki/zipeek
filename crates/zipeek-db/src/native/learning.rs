@@ -1,4 +1,3 @@
-use super::personal_parameters;
 use crate::contracts::HistoryRow;
 use crate::learning::simulation::SimulationBatch;
 use serde::de::DeserializeOwned;
@@ -20,16 +19,18 @@ use crate::word_sets::{
 };
 
 use super::{
-    Connection, DatabaseSession, Error as DuckDbError, Parameters, QueryParameter, QueryTimer,
-    TransactionFailure,
+    Connection, DatabaseSession, QueryParameters, QueryTimer, RowError, StatementError,
+    TransactionFailure, owned_parameters,
 };
 
 #[derive(Debug, Error)]
 pub enum LearningStorageError {
     #[error(transparent)]
     Validation(#[from] RecordingError),
-    #[error("Learning database operation failed: {0}")]
-    Database(#[from] DuckDbError),
+    #[error(transparent)]
+    Statement(#[from] StatementError),
+    #[error(transparent)]
+    Row(#[from] RowError),
     #[error("Learning projection failed: {0}")]
     Projection(String),
     #[error("Invalid learning data: {0}")]
@@ -38,8 +39,6 @@ pub enum LearningStorageError {
     WordSetMembership(#[from] MemberCheckError),
     #[error("Invalid database parameter")]
     InvalidParameter,
-    #[error("Null learning database row")]
-    NullRow,
     #[error("Learning JSON decoding failed: {0}")]
     Json(#[from] serde_json::Error),
     #[error("{0} read-back mismatch")]
@@ -67,11 +66,9 @@ impl<'a> NativeLearningRepository<'a> {
 
     fn execute(&self, sql: &str, values: &[Value]) -> Result<(), LearningStorageError> {
         let mut timer = QueryTimer::new("personal.learning.write", sql);
-        let owned = owned_parameters(values)?;
+        let owned = owned_parameters(values).map_err(|_| LearningStorageError::InvalidParameter)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
-        self.0
-            .connection()
-            .execute(sql, Parameters::Positional(&borrowed))?;
+        self.0.execute_with(sql, QueryParameters::new(&borrowed))?;
         timer.complete(0);
         Ok(())
     }
@@ -87,17 +84,9 @@ impl<'a> NativeLearningRepository<'a> {
         values: &[Value],
     ) -> Result<Vec<Value>, LearningStorageError> {
         let mut timer = QueryTimer::new(operation, sql);
-        let owned = owned_parameters(values)?;
+        let owned = owned_parameters(values).map_err(|_| LearningStorageError::InvalidParameter)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
-        let json_sql = format!("SELECT to_json(row_value)::VARCHAR FROM ({sql}) row_value");
-        let mut result = connection.query(json_sql.as_str(), Parameters::Positional(&borrowed))?;
-        let mut rows = Vec::new();
-        while let Some(chunk) = result.next_chunk()? {
-            for value in chunk.get_vector_at::<String>(0)?.reader()?.iter() {
-                let json = value.ok_or(LearningStorageError::NullRow)?;
-                rows.push(serde_json::from_str(json)?);
-            }
-        }
+        let rows = DatabaseSession::new(connection).read_rows(sql, QueryParameters::new(&borrowed), None)?;
         timer.complete(rows.len());
         Ok(rows)
     }
@@ -307,10 +296,4 @@ fn decode<T: DeserializeOwned>(rows: Vec<Value>) -> Result<Vec<T>, LearningStora
     rows.into_iter()
         .map(|row| serde_json::from_value(row).map_err(Into::into))
         .collect()
-}
-
-fn owned_parameters(
-    values: &[Value],
-) -> Result<Vec<Box<dyn QueryParameter>>, LearningStorageError> {
-    personal_parameters::owned_parameters(values).ok_or(LearningStorageError::InvalidParameter)
 }

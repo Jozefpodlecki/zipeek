@@ -14,6 +14,7 @@ use super::{
     ai::AiTranslationSettings,
     appearance::AppearanceSettings,
     characters::CharacterSettings,
+    database::DatabaseSettings,
     exercises::ExerciseSettings,
     image_server::ImageServerSettings,
     learning::LearningSettings,
@@ -82,6 +83,7 @@ pub fn settings_page() -> Html {
             </div>
         },
         SettingsSection::Learning => html! { <LearningSettings /> },
+        SettingsSection::Database => html! { <DatabaseSettings /> },
         SettingsSection::Speech => html! { <SpeechSettings /> },
         SettingsSection::Updates => html! { <AppUpdateSettings /> },
         SettingsSection::Services => html! { <ServicesSettings runtime={runtime} /> },

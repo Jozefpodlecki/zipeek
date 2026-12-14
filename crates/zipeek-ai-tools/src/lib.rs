@@ -7,8 +7,9 @@ mod session;
 pub use outcome::{ToolOutcome, ToolRejection};
 pub use schema::{validate_schema, validate_value};
 pub use session::{
-    ToolCancellation, ToolExecutionLimits, ToolRegistry, ToolRunRegistration, ToolSessionOptions,
-    ToolSessionRequest, ToolSessionResult, ToolSessionTermination,
+    ToolCancellation, ToolExecutionLimits, ToolRegistry, ToolRunRegistration, ToolSessionEvent,
+    ToolSessionObserver, ToolSessionOptions, ToolSessionRequest, ToolSessionResult,
+    ToolSessionTermination,
 };
 use std::future::Future;
 use zipeek_ai_client::{AiClient, AiClientError};
@@ -39,6 +40,31 @@ impl ToolExecutor {
             deadline,
             CompletionPolicy::FinalText,
             validate_final,
+            None,
+        )
+        .await
+    }
+
+    pub async fn run_observed<T, F, D>(
+        &self,
+        request: ToolSessionRequest<'_>,
+        cancellation: ToolRunRegistration,
+        deadline: D,
+        validate_final: F,
+        observer: ToolSessionObserver,
+    ) -> Result<ToolSessionResult<T>, AiClientError>
+    where
+        F: FnOnce(&str) -> Result<T, AiClientError>,
+        D: Future<Output = ()>,
+    {
+        session::run_session(
+            &self.0,
+            request,
+            cancellation,
+            deadline,
+            CompletionPolicy::FinalText,
+            validate_final,
+            Some(observer),
         )
         .await
     }
@@ -59,6 +85,7 @@ impl ToolExecutor {
             deadline,
             CompletionPolicy::Evidence,
             |_| Ok(()),
+            None,
         )
         .await
     }
@@ -79,6 +106,7 @@ impl ToolExecutor {
             deadline,
             CompletionPolicy::SupplementaryEvidence,
             |_| Ok(()),
+            None,
         )
         .await
     }

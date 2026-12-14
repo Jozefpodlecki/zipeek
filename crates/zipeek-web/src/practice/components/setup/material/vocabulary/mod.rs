@@ -12,7 +12,7 @@ use zipeek_exercises::practice_draft::{
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::CONFIG_CHOICE_CLASS;
-use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::layout::{DisclosurePanel, PanelStyle};
 use zipeek_ui::typography::Typography;
 
 use crate::settings::HskPreferencesSelector;
@@ -96,7 +96,7 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                 <MaterialPreview resolution={props.resolution.clone()} />
             </div>
             <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
-                <div class="min-w-0 space-y-3 rounded-xl border border-line p-3 sm:p-4">
+                <div class="min-w-0 space-y-2 rounded-xl border border-line p-2 sm:space-y-3 sm:p-4">
                     <Button class="flex w-full items-center gap-3 text-left min-h-11" label="Include dictionary vocabulary" pressed={dictionary.to_string()} on_click={toggle_dictionary} data={DataAttributes::default().with("data-vocabulary-dictionary", "")}>
                         <Icon data={IconData::LUCIDE_SLIDERS_HORIZONTAL} width="19px" class="shrink-0 text-muted" />
                         <span class="flex-1 text-sm font-semibold">{"Dictionary filters"}</span>
@@ -111,9 +111,17 @@ pub fn practice_vocabulary_panel(props: &PracticeVocabularyPanelProps) -> Html {
                         </div>
                     } else { <p class={Typography::Caption.class()}>{"Choose HSK levels and categories to include dictionary words or restrict collections."}</p> }
                 </div>
-                <div class="min-w-0 space-y-4 rounded-xl border border-line p-3 sm:p-4">
-                    <CollectionMaterial material={material.clone()} personal_sets={props.personal_sets.clone()} supports_acquired={props.supports_review} on_change={change.clone()} />
-                    <div class="border-t border-line pt-3"><IndividualWords material={material.clone()} on_change={change.clone()} /></div>
+                <div class="min-w-0 space-y-3 rounded-xl border border-line p-2 sm:space-y-4 sm:p-4">
+                    <DisclosurePanel class={classes!("min-w-0")} summary_class={classes!("min-h-12", "cursor-pointer", "font-semibold", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent")} data={DataAttributes::default().with("data-practice-material-section", "collections")} summary={html! {
+                        <><span class="min-w-0 flex-1">{"Vocabulary collections"}</span><span class={Typography::Caption.class()}>{material.collections.len()}</span></>
+                    }}>
+                        <CollectionMaterial material={material.clone()} personal_sets={props.personal_sets.clone()} supports_acquired={props.supports_review} on_change={change.clone()} />
+                    </DisclosurePanel>
+                    <DisclosurePanel class={classes!("min-w-0", "border-t", "border-line", "pt-2")} summary_class={classes!("min-h-12", "cursor-pointer", "font-semibold", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent")} data={DataAttributes::default().with("data-practice-material-section", "words")} summary={html! {
+                        <><span class="min-w-0 flex-1">{"Individual words"}</span><span class={Typography::Caption.class()}>{material.individual_words.len()}</span></>
+                    }}>
+                        <IndividualWords material={material.clone()} on_change={change.clone()} />
+                    </DisclosurePanel>
                     <div class="border-t border-line pt-2">
                         <Button class="flex w-full min-h-11 items-center gap-3 text-left disabled:opacity-50" label="Include recall vocabulary" pressed={material.include_recall.to_string()} disabled={!material.include_recall && (!props.supports_review || props.review_count.is_none_or(|count| count < 10))} on_click={toggle_review} data={DataAttributes::default().with("data-vocabulary-review", "")}>
                             <Icon data={IconData::LUCIDE_REFRESH_CW} width="19px" class="shrink-0 text-muted" />

@@ -23,5 +23,5 @@ pub use routing::{GameId, Route, use_required_navigator};
 pub use shell::navigation::{drawer_item_is_required, ordered_drawer_items};
 pub use shell::themed_background::ThemedBackground;
 pub use stage_transition::{
-    AnimationHandle, AppStageTransition, StageAnimation, StageAnimator, StageEntrance,
+    AppStageTransition, StageAnimation, StageAnimator, StageEntrance,
 };

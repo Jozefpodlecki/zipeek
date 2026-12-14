@@ -1,4 +1,5 @@
 use super::{DatabaseError, DictionarySource, FtsProvider, fts, wal};
+use super::profiling;
 use super::query::execute_json;
 use super::resources;
 use serde::Deserialize;
@@ -9,6 +10,7 @@ use std::{
     fs::{create_dir_all, metadata},
     path::{Path, PathBuf},
 };
+use zipeek_db::resource_settings::{DatabaseResourceSettings, ResourceBudget};
 use zipeek_db::contracts::{DatabaseInfo, NativeFtsExtension, validate_learning_snapshot_size};
 use zipeek_db::dictionary::DictionarySchema;
 use zipeek_db::learning::schema;
@@ -127,13 +129,18 @@ pub fn personal_connection(connections: Option<&NativeConnections>) -> Result<&C
         .ok_or_else(|| "Native personal storage is unavailable".to_owned())
 }
 
+#[cfg(test)]
 pub fn memory_connection(temporary_directory: Option<&Path>) -> Result<Connection, String> {
+    configured_connection(temporary_directory, DatabaseResourceSettings::defaults(false).dictionary)
+}
+
+fn configured_connection(temporary_directory: Option<&Path>, budget: ResourceBudget) -> Result<Connection, String> {
     let environment = Environment::new().map_err(|error| error.to_string())?;
     let database = environment
         .open(StorageLocation::InMemory)
         .map_err(|error| error.to_string())?;
     let connection = database.connect().map_err(|error| error.to_string())?;
-    resources::configure(&connection, temporary_directory)?;
+    resources::configure(&connection, temporary_directory, budget)?;
     Ok(connection)
 }
 
@@ -166,8 +173,9 @@ pub fn open_dictionary_connection(
     writable: bool,
     extension: &FtsProvider,
     temporary_directory: Option<&Path>,
-) -> Result<(Connection, NativeFtsExtension), super::DatabaseError> {
-    let connection = memory_connection(temporary_directory)?;
+    settings: DatabaseResourceSettings,
+) -> Result<(Connection, NativeFtsExtension), DatabaseError> {
+    let connection = configured_connection(temporary_directory, settings.dictionary)?;
     let extension = fts::load(&connection, extension)?;
     let connection = attach_dictionary(connection, path, writable).map_err(|error| {
         if wal::is_mismatch(&error) {
@@ -176,9 +184,10 @@ pub fn open_dictionary_connection(
             DatabaseError::Operation(error)
         }
     })?;
+    profiling::configure_dictionary(&connection, settings.profile);
     connection
         .execute("SET lock_configuration = true", Parameters::None)
-        .map_err(|error| super::DatabaseError::Operation(error.to_string()))?;
+        .map_err(|error| DatabaseError::Operation(error.to_string()))?;
     Ok((connection, extension))
 }
 
@@ -204,7 +213,7 @@ pub(super) fn attach_dictionary(
     Ok(connection)
 }
 
-pub fn open_personal_connection(path: &Path, temporary_directory: Option<&Path>) -> Result<Connection, String> {
+pub fn open_personal_connection(path: &Path, temporary_directory: Option<&Path>, budget: ResourceBudget) -> Result<Connection, String> {
     if let Some(parent) = path.parent() {
         create_dir_all(parent).map_err(|error| {
             format!(
@@ -213,7 +222,7 @@ pub fn open_personal_connection(path: &Path, temporary_directory: Option<&Path>)
             )
         })?;
     }
-    let connection = memory_connection(temporary_directory)?;
+    let connection = configured_connection(temporary_directory, budget)?;
     let escaped = path.to_string_lossy().replace('\'', "''");
     connection
         .execute(&format!("ATTACH '{escaped}' AS personal"), Parameters::None)

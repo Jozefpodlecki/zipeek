@@ -52,6 +52,8 @@ For individual diagnostic acquisition, the prebuilt CLI still accepts `dictionar
 
 ## Lexical refinement
 
+For bounded headless development execution through the desktop worker, use `cargo run -p zipeek-cli -- dictionary refine --dictionary FILE --entry 负担 --dry-run`. `--limit 10 --benchmark --json` runs against a detached copy; `--status` reads queue totals. See [headless refinement](../dictionary-data/editorial-workflow.md#headless-development-refinement) for provider selection, cancellation, capture, locking and diagnostics. This command does not start the AI server or implicitly process the full queue.
+
 Follow [editorial workflow](../dictionary-data/editorial-workflow.md) and [compiler ownership](../architecture/modules/data-compiler.md). `db-refine-reset` discards the configured detached workspace; stop active refinement and obtain approval before using it. Acceptance exports a detached candidate, not automatic publication.
 
 | Task | Purpose |
@@ -94,6 +96,10 @@ Tauri invokes the platform-specific frontend hooks from the repository root usin
 | `desktop-dev` | Start debug Tauri host with available optimised services; no implicit inference compilation |
 | `desktop-build` | Package the native host only; inference services distributed separately |
 | `desktop-bundle` | Repackage an already built host using current platform installer configuration |
+| `desktop-release-build` | Prepare the production host and embedded frontend without generating installers |
+| `desktop-services-stage` | Windows x64: stage the three existing release service executables and native resources |
+| `desktop-build-with-services` | Windows x64: compile all three services and the production host, then package both installers with services |
+| `desktop-bundle-with-services` | Windows x64: package an existing production host and compiled services without rebuilding either |
 
 | `image-server` | Run the loopback-only image service (placeholder backend by default) |
 | `image-server-sdxl` | Run local CUDA SDXL Base inference using files in ZIPEEK_IMAGE_MODEL_DIR (default workspace models/sdxl) |
@@ -114,7 +120,7 @@ See [web assets](../architecture/modules/web-assets.md). Recorded audio and geog
 
 ### Windows installer branding and packaging
 
-Windows builds produce both a WiX MSI and an NSIS executable. The desktop release workflow uploads both and requires both before creating its draft. The MSI uses Tauri's standard WiX template with maintained artwork in `crates/zipeek-app/installer/artwork/`; no custom template is needed. See [Tauri Windows installers](https://v2.tauri.app/distribute/windows-installer/) and [WiX configuration](https://v2.tauri.app/reference/config/#wixconfig).
+Windows builds produce both a WiX MSI and an NSIS executable. The desktop release workflow uploads both and requires both before creating its draft. The MSI uses Tauri's standard WiX template with maintained artwork in `crates/zipeek-app/installer/artwork/` and a source-owned WiX 3 localization overlay in `crates/zipeek-app/installer/en-US.wxl`; no template fork is needed. See [Tauri Windows installers](https://v2.tauri.app/distribute/windows-installer/) and [WiX configuration](https://v2.tauri.app/reference/config/#wixconfig).
 
 The visible product and shortcuts are **Zipeek**. The identifier remains `com.jozef.zipeek`, the binary remains `zipeek-app.exe`, and publisher `jozef` is retained from the previous MSI. The explicit MSI upgrade code `c6d95e5b-571b-5055-a1a4-690ee59887cb` was verified against the existing generated MSI source before changing capitalization. Keep this code stable. Windows paths and registry keys are case-insensitive; the capitalization change retains the same default installation location and publisher/product key. A previously selected location remains discoverable through Tauri's existing registry search. MSI version derives from the configured application version; the source checkpoint number is not an installer version.
 
@@ -131,6 +137,71 @@ Run from the repository root or `crates/zipeek-app`. Use `cargo make desktop-bui
 Run `powershell -NoProfile -File crates/zipeek-app/installer/verify-msi.ps1 -Path target/x86_64-pc-windows-msvc/release/bundle/msi/Zipeek_0.1.0_x64_en-US.msi` to check the MSI database without installing it; substitute the configured version in the filename. This checks product name, version, upgrade identity, icon reference, publisher, branded shortcuts, wizard bitmap entries and staged native resources. On a disposable Windows machine, review welcome, directory, progress, completion and cancellation pages at 100%, 125%, 150% and 200% scaling. Verify fresh installation, upgrade from the previous MSI, custom installation directory reuse, Start menu launch and removal. Do not install over a working personal-data environment merely to inspect the wizard.
 
 The MSI database check does not prove that its executable embeds the frontend. After generating the desktop frontend, run `cargo test --release --locked -p zipeek-app --target x86_64-pc-windows-msvc --features tauri/custom-protocol --test packaged_frontend -- --ignored --nocapture` to check production mode and embedded HTML, JavaScript and WASM assets. Smoke-test the packaged executable without the development server: the application must render through Tauri's internal asset protocol. An optimized build alone does not establish this.
+
+### Windows MSI presentation (R821)
+
+The Windows bundle configuration selects `en-US.wxl` using `wix.language.en-US.localePath`. Tauri CLI 2.13.0 passes the localization to WiX 3 Light and supplies missing Tauri-specific localization strings. Both standard and with-services packages inherit this presentation; NSIS is unaffected. The overlay customizes built-in dialog text and native dialog-unit geometry without modifying the underlying installer template, events, conditions, identity, resources or upgrade behavior. See [WiX 3 localization schema](https://github.com/wixtoolset/wix3/blob/develop/src/tools/wix/Xsd/wixloc.xsd) and [pinned Tauri bundler](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.13.0/crates/tauri-bundler/src/bundle/windows/msi/mod.rs).
+
+Welcome and maintenance welcome use product-specific copy and aligned title/body regions. The destination dialog uses an aligned wider path field and Browse button. Confirmation shows product/version and resolved `INSTALLDIR`, or a removal warning with a backup recommendation (not a promise of data retention). The maintenance options use aligned button/description rows and retain native enabled/disabled conditions; unavailable actions are not hidden by geometry hacks. Completion uses a short heading and a reduced-height launch checkbox; the success copy applies to installation and removal alike. Existing artwork, native fonts, buttons, keyboard behavior and window chrome remain unchanged. Hiding disabled actions, custom fonts and further theming require a separate native dialog/template investigation.
+
+Build using the existing `desktop-bundle` or full build workflow above, then run `verify-msi.ps1` for the appropriate profile. The verifier now checks every localized control rectangle and seven titles in the compiled Control table, in addition to prior identity/resource checks. Inspect the generated MSI in a disposable Windows environment at 100/125/150/200% scaling: verify no clipping, especially multiline welcome and long installation paths, confirmation summaries, maintenance action availability and focus order, launch checkbox, cancel/back navigation and completion after removal. No runtime layout has been observed in R821; the new layout and verifier require Windows acceptance. Existing R820 replacement and data-retention gates remain open.
+
+### Windows installer lifecycle inspection and acceptance (R820)
+
+Retain the standard WiX template and current product/upgrade identity until a pinned-bundler investigation demonstrates that a targeted customization is necessary. During development the application version stays 0.1.0; distinguish source checkpoints and package hashes from MSI ProductCode, PackageCode and UpgradeCode. Do not change the upgrade identity or bump the application version merely to bypass maintenance mode. Inspect the generated MSI Property, Upgrade, InstallExecuteSequence, Component, File and RemoveFile tables and verbose Windows Installer logs before choosing a same-version replacement strategy. Do not assume a same-version MSI invocation replaces its payload.
+
+R820 adds a read-only MSI inspection script, independent of the existing pass/fail verifier. Run from the repository root after packaging (no installation or elevation is requested):
+
+```powershell
+powershell -NoProfile -File crates/zipeek-app/installer/inspect-msi.ps1 -Path 'C:\packages\new.msi' -PreviousPath 'C:\packages\old.msi' | Set-Content -Encoding UTF8 target/msi-comparison.json
+```
+
+Omit `-PreviousPath` for a single-package report. The report includes SHA-256, ProductCode, UpgradeCode, ProductVersion and PackageCode (summary property 9), relevant database tables, missing optional tables and, when requested, identity equality and File-table differences. `-PreviousPath` is a previous package file, not an installed product. The script opens databases read-only and checks package hashes before and after reading. File-table metadata is not a payload byte comparison. Reports can contain local paths and package properties; review before sharing and keep generated reports outside source control. The existing verifier additionally rejects duplicate required resources and resources lacking a component directory. Both scripts require Windows PowerShell/Windows Installer COM; R820 source delivery has not executed them.
+
+Inspect the Upgrade rows and FindRelatedProducts/RemoveExistingProducts conditions and sequence, rather than inferring same-version support from ProductVersion alone. PackageCode must identify the particular package, independently of ProductCode and UpgradeCode. See Microsoft's [Upgrade table](https://learn.microsoft.com/en-us/windows/win32/msi/upgrade-table), [Package Codes](https://learn.microsoft.com/en-us/windows/win32/msi/package-codes) and [ControlCondition table](https://learn.microsoft.com/en-us/windows/win32/msi/controlcondition-table). The wizard Control, ControlCondition and ControlEvent rows establish what can actually be hidden, disabled or navigated; visual screenshots alone do not establish those contracts. Capture actual package reports from the local CLI and CI-pinned CLI 2.13.0 before forking a template. A package hash difference with an unchanged PackageCode requires investigation. Do not interpret an empty File-table diff as proof that the packaged bytes are identical.
+
+On disposable Windows installations, capture package identity and installed executable/dictionary hashes before and after each case:
+
+| Case | Required evidence |
+| --- | --- |
+| Fresh install and custom directory | Host starts with embedded frontend; expected resources and shortcuts exist |
+| Same-version standard replacement | Current host, dictionary and extension bytes installed; previous custom directory retained |
+| Standard to with-services and back | Correct sidecar inventory, obsolete installed components removed safely |
+| Running host or services | Clear shutdown/retry behaviour; no unsafe process termination |
+| Cancel or failed replacement | Previous installation recoverable; personal data unchanged |
+| Remove | Application-owned installed resources removed; personal stores and exports preserved |
+| Repair, if enabled | Missing packaged files restored without overwriting personal data |
+| Wizard at 100–200% DPI | No clipping, keyboard/focus navigation works, correct buttons and messaging |
+
+For controlled development fallback, explicitly uninstall the old product and install the new package only after backing up and verifying personal data separately; this is not an accepted same-version upgrade mechanism. Do not automate removal on a working learner environment. Verify the actual storage paths and uninstall behavior before promising preservation in installer text. Prefer concise product-specific welcome and confirmation text, remove unavailable maintenance actions where supported, and show installation location and clear data-retention messaging. Keep existing branding and native keyboard-accessible controls. A custom WiX template, if needed, must be derived from the pinned bundler and tested against both profiles, with MSI and NSIS acceptance remaining separate. No custom template or automatic reinstall behavior is implemented by R820; the inspection report is the input to that decision.
+
+### Optional Windows distribution with services
+
+The standard `desktop-build` and `desktop-bundle` tasks remain host-only. The optional Windows x64 MSVC profile adds exactly the three service executables through `crates/zipeek-app/tauri.windows-with-services.conf.json`. Tauri merges this overlay only when the with-services bundle task explicitly passes it through `--config`. Base product identity, WiX upgrade code, icons, branding, dictionary, FTS and DuckDB resources remain unchanged. No alternate host build or frontend protocol is introduced.
+
+```powershell
+# Prepare the production host and all three CUDA service binaries, then package MSI and NSIS.
+cargo make desktop-build-with-services
+
+# Reuse a matching production host and existing release service binaries.
+cargo make desktop-bundle-with-services
+```
+
+The second task invokes the prebuilt `zipeek-cli desktop-sidecars --release` staging operation through `desktop-services-stage` (which prepares native resources and the CLI as needed). The release service compilation task explicitly uses the cargo-make host target. All three target-suffixed staged executables must match their release inputs by SHA-256. Close any owned processes holding build artifacts before staging. Run packaging serially, not concurrently with service compilation, resource staging or standard packaging.
+
+The Windows installer orchestration script copies the prepared production host to an isolated Cargo target directory for the duration of `cargo tauri bundle`. Tauri's MSI and NSIS bundlers read the configured sidecar files directly during this operation; recompilation with the overlay is unnecessary. The original host and standard bundle directory are not replaced. The script requires the configured product name and version to match the executable's Windows metadata; this is a stale-input check, not proof that the executable embeds the frontend. Only package a current host built by `desktop-release-build` or `desktop-build`, retaining the production-protocol guard and the packaged frontend acceptance above. If any application configuration, embedded frontend or required resource compatibility changes, rebuild the production host first.
+
+Outputs are under a unique `target/installer-with-services/<run>/<target>/release/bundle/` directory. Its `msi/` and `nsis/` directories contain the installers; `with-services-manifest.json` is written after successful packaging and MSI inventory validation, recording the profile, input executable hashes, installer sizes and SHA-256 digests. Failed runs are retained for diagnostics without a completed manifest. The normal installer names and product identities are retained inside the separate directory. Do not flatten these directories into the standard distribution without deliberately distinguishing the artifact names and associated signing files. The profile is not a second installed product; switching same-version variants needs separate MSI/NSIS maintenance/upgrade acceptance and is not guaranteed to behave as a normal upgrade.
+
+The existing MSI verifier defaults to the Standard profile, requiring the service executables to be absent. For the optional variant it checks all three exist exactly once in the same MSI component directory as the host, retaining the branding and native-resource checks:
+
+```powershell
+powershell -NoProfile -File crates/zipeek-app/installer/verify-msi.ps1 -Path <with-services-msi-path> -Profile WithServices
+```
+
+The with-services bundle task calls this verification automatically. For explicitly unsigned local packaging, prepare the existing host and staged inputs, then run `powershell -NoProfile -File crates/zipeek-app/installer/bundle-with-services.ps1 -Target x86_64-pc-windows-msvc -NoSign`. The ordinary task does not disable signing or WiX validation.
+
+Only the three executable sidecars are included; their CUDA/runtime DLLs, drivers, model weights, eSpeak executable/data and personal data are not acquired or bundled by this profile. The existing independent service candidates declare an external runtime requirement. Audit actual PE dependencies using `dumpbin /DEPENDENTS` (including transitive/delay-load dependencies), provision only approved runtime components and notices, and verify inference with compatible GPU, driver and model assets. No clean-machine runtime closure or redistribution clearance is implied by successful packaging. The main offline application must remain usable with services stopped. Bundling does not enable automatic startup. See [managed service discovery](../architecture/modules/tauri-managed-services.md) and [independent inference service releases](ci.md#independent-inference-service-release-candidates). The standard CI release channel and updater remain unchanged.
 
 ## Documentation and asset preflight
 

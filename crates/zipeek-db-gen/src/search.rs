@@ -1,3 +1,4 @@
+use zipeek_db::dictionary::{word_english_gloss_rows, word_summary_rows};
 use zipeek_db::native::{Connection, Parameters};
 
 use crate::artifact::ArtifactError;
@@ -46,7 +47,7 @@ SELECT CAST(position AS UINTEGER), character
 FROM ranked WHERE position <= 256
 "#;
 
-fn execute(connection: &Connection, statement: &'static str) -> Result<(), ArtifactError> {
+fn execute(connection: &Connection, statement: &str) -> Result<(), ArtifactError> {
     connection
         .execute(statement, Parameters::None)
         .map_err(|source| ArtifactError::Query {
@@ -57,6 +58,15 @@ fn execute(connection: &Connection, statement: &'static str) -> Result<(), Artif
 }
 
 pub(crate) fn populate(connection: &Connection) -> Result<(), ArtifactError> {
+    tracing::info!("Building materialised word summaries");
+    execute(
+        connection,
+        &format!("INSERT INTO word_summaries {}", word_summary_rows("SELECT id FROM lexical_entries")),
+    )?;
+    execute(
+        connection,
+        &format!("INSERT INTO word_english_glosses {}", word_english_gloss_rows("SELECT id FROM lexical_entries")),
+    )?;
     execute(connection, POPULATE_DOCUMENTS)?;
     execute(connection, POPULATE_KEYS)?;
     tracing::info!("Building ambient Hanzi projection");
@@ -89,7 +99,24 @@ pub(crate) fn count(connection: &Connection, query: &str) -> Result<i64, Artifac
 }
 
 pub(crate) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
+    let expected_glosses = word_english_gloss_rows("SELECT id FROM lexical_entries");
+    let expected_summaries = word_summary_rows("SELECT id FROM lexical_entries");
+    for (table, expected) in [
+        ("word_summaries", expected_summaries),
+        ("word_english_glosses", expected_glosses),
+    ] {
+        let query = format!(
+            "WITH expected AS MATERIALIZED ({expected}) SELECT (SELECT count(*) FROM (SELECT * FROM expected EXCEPT SELECT * FROM {table})) + (SELECT count(*) FROM (SELECT * FROM {table} EXCEPT SELECT * FROM expected))"
+        );
+        if count(connection, &query)? != 0 {
+            return Err(ArtifactError::LogicalMismatch {
+                stage: "materialised dictionary retrieval projections",
+            });
+        }
+    }
     for query in [
+        "SELECT count(*) FROM lexical_entries AS w LEFT JOIN word_summaries AS s ON s.word_id = w.id WHERE s.word_id IS NULL",
+        "SELECT count(*) FROM word_summaries AS s LEFT JOIN lexical_entries AS w ON w.id = s.word_id WHERE w.id IS NULL",
         "SELECT (SELECT count(*) FROM ambient_characters) - (SELECT least(count(DISTINCT character), 256) FROM word_characters)",
         "SELECT (SELECT count(*) FROM lexical_entries) - (SELECT count(*) FROM word_search_documents)",
         "SELECT (SELECT count(*) FROM lexical_entries) + (SELECT count(*) FROM lexical_forms) - (SELECT count(*) FROM word_search_keys)",
@@ -127,7 +154,14 @@ mod tests {
             "INSERT INTO lexical_senses (id,entry_id,sense_order,definition) VALUES (1,5,1,'shop')",
             Parameters::None,
         )?;
+        connection.execute(
+            "INSERT INTO lexical_glosses VALUES (1,1,'Store'), (1,2,'store'), (1,3,'shop')",
+            Parameters::None,
+        )?;
         populate(connection)?;
+        assert_eq!(count(connection, "SELECT count(*) FROM word_summaries WHERE word_id = 5 AND english = 'Store; store; shop' AND first_english = english")?, 1);
+        assert_eq!(count(connection, "SELECT count(*) FROM word_summaries WHERE word_id = 6 AND english IS NULL AND first_english IS NULL AND part_of_speech IS NULL")?, 1);
+        assert_eq!(count(connection, "SELECT count(*) FROM word_english_glosses WHERE word_id = 5")?, 2);
         assert_eq!(
             count(
                 connection,
@@ -145,7 +179,7 @@ mod tests {
         assert_eq!(
             count(
                 connection,
-                "SELECT count(*) FROM word_search_documents WHERE word_id = 5 AND english_text = 'shop'"
+                "SELECT count(*) FROM word_search_documents WHERE word_id = 5 AND english_text = 'Store store shop shop'"
             )?,
             1
         );

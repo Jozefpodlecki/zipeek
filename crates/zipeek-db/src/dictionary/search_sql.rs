@@ -1,73 +1,91 @@
-pub const ENGLISH_FULL_TEXT: &str = r#"
-SELECT w.*
-FROM (
+pub const ENGLISH_RELEVANCE: &str = r#"
+WITH indexed_scores AS MATERIALIZED (
     SELECT
-        word_id AS id,
-        CASE WHEN word_id IN (SELECT word_id FROM lexical_search_updates)
-            THEN CASE WHEN list_has_any(regexp_split_to_array(lower(english_text), '[^a-z0-9]+'), regexp_split_to_array(lower(query.text), '[^a-z0-9]+')) THEN 1.0 ELSE NULL END
-            ELSE fts_main_word_search_documents.match_bm25(word_id, query.text)
-        END AS score
-    FROM word_search_documents
-    CROSS JOIN (SELECT ? AS text) AS query
-) AS matches
+        d.word_id AS id,
+        fts_main_word_search_documents.match_bm25(d.word_id, CAST(? AS VARCHAR)) AS score
+    FROM word_search_documents AS d
+)
+SELECT id, score
+FROM indexed_scores
+WHERE score IS NOT NULL
+  AND id NOT IN (SELECT word_id FROM lexical_search_updates)
+UNION ALL
+SELECT d.word_id AS id, 1.0::DOUBLE AS score
+FROM lexical_search_updates AS u
+JOIN word_search_documents AS d ON d.word_id = u.word_id
+WHERE list_has_any(
+    regexp_split_to_array(lower(d.english_text), '[^a-z0-9]+'),
+    regexp_split_to_array(lower(CAST(? AS VARCHAR)), '[^a-z0-9]+')
+)
+"#;
+
+pub fn english_full_text() -> String {
+    format!(
+        r#"
+SELECT w.id
+FROM ({ENGLISH_RELEVANCE}) AS matches
 JOIN lexical_entries AS w ON w.id = matches.id
-WHERE matches.score IS NOT NULL
 ORDER BY matches.score DESC, w.id ASC
 LIMIT ?
+"#
+    )
+}
+
+pub const HANZI_IDS: &str = r#"
+SELECT k.word_id AS id FROM word_search_keys AS k
+WHERE contains(k.simplified, ?) OR contains(k.traditional, ?)
 "#;
 
-pub const RELEVANCE: &str = r#"
-LEFT JOIN (
-    SELECT
-        word_id AS id,
-        CASE WHEN word_id IN (SELECT word_id FROM lexical_search_updates)
-            THEN CASE WHEN list_has_any(regexp_split_to_array(lower(english_text), '[^a-z0-9]+'), regexp_split_to_array(lower(query.text), '[^a-z0-9]+')) THEN 1.0 ELSE NULL END
-            ELSE fts_main_word_search_documents.match_bm25(word_id, query.text)
-        END AS score
-    FROM word_search_documents
-    CROSS JOIN (SELECT ? AS text) AS query
+pub const PINYIN_IDS: &str = r#"
+SELECT k.word_id AS id FROM word_search_keys AS k
+WHERE (
+      (? <> '' AND contains(k.pinyin_plain, ?))
+      OR (? <> '' AND contains(k.pinyin_numeric, ?))
+  )
+"#;
+
+pub const ENGLISH_GLOSS_IDS: &str = r#"
+SELECT word_id AS id
+FROM word_english_glosses
+WHERE contains(normalized_gloss, lower(?))
+"#;
+
+pub fn candidate_join(include_glosses: bool, include_written_forms: bool) -> String {
+    let mut branches = vec![format!("SELECT id, score FROM ({ENGLISH_RELEVANCE}) AS fts_matches")];
+    if include_glosses {
+        branches.push(unscored_candidates(ENGLISH_GLOSS_IDS));
+    }
+    if include_written_forms {
+        branches.push(unscored_candidates(HANZI_IDS));
+        branches.push(unscored_candidates(PINYIN_IDS));
+    }
+    let candidates = branches.join("\nUNION ALL\n");
+    format!(
+        r#"
+JOIN (
+    SELECT id, max(score) AS score
+    FROM ({candidates}) AS candidates
+    GROUP BY id
 ) AS relevance ON relevance.id = w.id
-"#;
+"#
+    )
+}
 
-pub const HANZI: &str = r#"
-w.id IN (
-    SELECT k.word_id FROM word_search_keys AS k
-    WHERE contains(k.simplified, ?) OR contains(k.traditional, ?)
-)
-"#;
-
-pub const PINYIN: &str = r#"
-w.id IN (
-    SELECT k.word_id FROM word_search_keys AS k
-    WHERE (
-          (? <> '' AND contains(k.pinyin_plain, ?))
-          OR (? <> '' AND contains(k.pinyin_numeric, ?))
-      )
-)
-"#;
-
-pub const ENGLISH: &str = r#"
-(relevance.score IS NOT NULL OR w.id IN (
-    SELECT s.entry_id
-    FROM lexical_senses AS s
-    JOIN lexical_glosses AS g ON g.sense_id = s.id
-    WHERE contains(lower(g.gloss), lower(?))
-))
-"#;
+fn unscored_candidates(ids: &str) -> String {
+    format!("SELECT id, NULL::DOUBLE AS score FROM ({ids}) AS matched_ids")
+}
 
 pub const ENGLISH_RANK: &str = r#"
 CASE
     WHEN w.id IN (
-        SELECT s.entry_id
-        FROM lexical_senses AS s
-        JOIN lexical_glosses AS g ON g.sense_id = s.id
-        WHERE lower(trim(g.gloss)) = lower(?)
+        SELECT word_id
+        FROM word_english_glosses
+        WHERE trim(normalized_gloss) = lower(?)
     ) THEN 0
     WHEN w.id IN (
-        SELECT s.entry_id
-        FROM lexical_senses AS s
-        JOIN lexical_glosses AS g ON g.sense_id = s.id
-        WHERE starts_with(lower(trim(g.gloss)), lower(?))
+        SELECT word_id
+        FROM word_english_glosses
+        WHERE starts_with(trim(normalized_gloss), lower(?))
     ) THEN 1
     ELSE 2
 END

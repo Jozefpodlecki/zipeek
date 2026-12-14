@@ -1,7 +1,5 @@
 use serde_json::Value;
-use tauri::{AppHandle, State, command};
-#[cfg(desktop)]
-use tauri::Manager;
+use tauri::{AppHandle, Manager, State, async_runtime::spawn_blocking, command};
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
 use zipeek_db::learning::analysis::AnalysisCheckpoint;
@@ -16,8 +14,8 @@ use zipeek_db::word_sets::UserWordSet;
 use zipeek_native::downloads::NativeDownloads;
 
 use super::error::CommandError;
-use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
-use zipeek_native::database::{DatabaseError, NativeDatabase};
+use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_native::database::{DatabaseError, NativeDatabase, ResourceSettingsStore};
 
 #[command]
 pub async fn database_open(_app: AppHandle, state: State<'_, NativeDatabase>) -> Result<DatabaseInfo, CommandError> {
@@ -44,9 +42,22 @@ pub async fn dictionary_wal_remove(
 pub async fn database_query(
     sql: String,
     parameters: Vec<Value>,
+    scope: Option<DictionaryRequestIdentity>,
     state: State<'_, NativeDatabase>,
 ) -> Result<Vec<Value>, CommandError> {
-    Ok(state.query(sql, parameters).await?)
+    Ok(match scope {
+        Some(identity) => state.interactive_query(sql, parameters, identity).await?,
+        None => state.query(sql, parameters).await?,
+    })
+}
+
+#[command]
+pub fn database_cancel_dictionary_query(
+    scope: DictionaryRequestIdentity,
+    state: State<'_, NativeDatabase>,
+) -> Result<(), CommandError> {
+    // This command must not enter the blocked database worker's FIFO.
+    Ok(state.cancel_dictionary_query(&scope)?)
 }
 
 #[command]
@@ -107,7 +118,12 @@ pub async fn personal_data_reset(
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
             .map_err(|error| DatabaseError::Operation(error.to_string()))?;
     }
-    Ok(state.reset_personal_data().await?)
+    state.reset_personal_data().await?;
+    spawn_blocking(move || _app.state::<ResourceSettingsStore>().restore_defaults())
+        .await
+        .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?
+        .map_err(DatabaseError::from)?;
+    Ok(())
 }
 
 #[command]

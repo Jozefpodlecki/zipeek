@@ -1,13 +1,20 @@
 use super::connections::{
     NativeConnections, checkpoint_personal, commit_history, dictionary_candidate, dictionary_path,
-    export_learning_snapshot, open_dictionary_connection,
-    open_personal_connection, personal_connection, validate_dictionary_schema,
+    export_learning_snapshot, open_dictionary_connection, open_personal_connection,
+    personal_connection, validate_dictionary_schema,
 };
-use super::query::{execute_json, export_query_file};
+use super::lifecycle::{QueryControl, QueryWorkerGuard};
+use super::profiling::QueryDiagnostics;
+use super::query::{
+    execute_interactive_json, execute_json, execute_queued_json, export_query_file,
+};
 use super::storage;
-use super::{DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource, fts, reset, wal::RecoveryCandidate};
-use serde_json::Value;
-use std::fs::File;
+use super::{
+    DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource, fts, reset,
+    wal::RecoveryCandidate,
+};
+use serde_json::{Value, json};
+use std::{fs::File, sync::Arc, time::Instant};
 use tokio::sync::{mpsc, oneshot};
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
@@ -18,7 +25,7 @@ use zipeek_db::native::Parameters;
 use zipeek_db::native::acquisition::NativeMaterialAcquisitions;
 use zipeek_db::native::learning::NativeLearningRepository;
 #[cfg(all(feature = "refinement", debug_assertions))]
-use zipeek_db::native::refinement;
+use zipeek_db::native::refinement::RefinementRepository;
 use zipeek_db::native::sentence_bank::NativeSentenceBank;
 use zipeek_db::query_export::QueryFileRequest;
 #[cfg(all(feature = "refinement", debug_assertions))]
@@ -42,7 +49,14 @@ pub enum Request {
     Query(
         String,
         Vec<Value>,
+        Instant,
         oneshot::Sender<Result<Vec<Value>, String>>,
+    ),
+    InteractiveQuery(
+        String,
+        Vec<Value>,
+        Arc<QueryControl>,
+        oneshot::Sender<Result<Vec<Value>, DatabaseError>>,
     ),
     ExportQuery(QueryFileRequest, File, oneshot::Sender<Result<(), String>>),
     CommitHistory(String, String, oneshot::Sender<Result<(), String>>),
@@ -72,7 +86,16 @@ pub enum Request {
 }
 
 pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
-    let DatabasePaths { dictionary: source, personal, fts: provider, access, temporary_directory } = paths;
+    let DatabasePaths {
+        dictionary: source,
+        personal,
+        fts: provider,
+        access,
+        temporary_directory,
+        resources,
+        diagnostics_directory,
+    } = paths;
+    let mut diagnostics = QueryDiagnostics::new(resources, &diagnostics_directory);
     let writable_dictionary = access == DictionaryAccess::DevelopmentWritable;
     let private_dictionary = matches!(&source, DictionarySource::AppPrivate(_));
     let mut connections: Option<NativeConnections> = None;
@@ -81,24 +104,37 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
     while let Some(request) = rx.blocking_recv() {
         match request {
             Request::DictionaryStorageInfo(reply) => {
-                let path = active_dictionary_path.clone().unwrap_or_else(|| {
-                    dictionary_candidate(&source)
-                });
-                let result = storage::inspect(&path, writable_dictionary)
-                    .map_err(|error| error.to_string());
+                let path = active_dictionary_path
+                    .clone()
+                    .unwrap_or_else(|| dictionary_candidate(&source));
+                let result =
+                    storage::inspect(&path, writable_dictionary).map_err(|error| error.to_string());
                 let _ = reply.send(result);
             }
             Request::DictionaryStorageReveal(reply) => {
-                let path = active_dictionary_path.clone().unwrap_or_else(|| {
-                    dictionary_candidate(&source)
-                });
+                let path = active_dictionary_path
+                    .clone()
+                    .unwrap_or_else(|| dictionary_candidate(&source));
                 let result = storage::reveal(&path).map_err(|error| error.to_string());
                 let _ = reply.send(result);
             }
             #[cfg(all(feature = "refinement", debug_assertions))]
             Request::Refinement(request, reply) => {
                 let result = connections
-                    .as_ref().filter(|_| writable_dictionary)
+                    .as_ref()
+                    .filter(|_| {
+                        writable_dictionary
+                            || matches!(
+                                &request,
+                                RefinementRequest::Status
+                                    | RefinementRequest::Entry { .. }
+                                    | RefinementRequest::Search { .. }
+                                    | RefinementRequest::History { .. }
+                                    | RefinementRequest::Categories { .. }
+                                    | RefinementRequest::Grammar { .. }
+                                    | RefinementRequest::Raw { .. }
+                            )
+                    })
                     .ok_or(RefinementError::Unavailable)
                     .and_then(|connections| {
                         if matches!(
@@ -108,19 +144,24 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                             validate_dictionary_schema(&connections.dictionary)
                                 .map_err(RefinementError::Database)?;
                         }
-                        refinement::handle(&connections.dictionary, request)
+                        RefinementRepository::new(&connections.dictionary)
+                            .handle(request)
+                            .map_err(RefinementError::from)
                     });
                 let _ = reply.send(result);
             }
             Request::RemoveDictionaryWal(reply) => {
                 let result = (|| {
                     if private_dictionary {
-                        return Err("Packaged Android dictionary WAL recovery is unavailable".into());
+                        return Err(
+                            "Packaged Android dictionary WAL recovery is unavailable".into()
+                        );
                     }
                     if connections.is_some() {
                         return Err("Cannot remove a WAL while the database is open".into());
                     }
-                    let candidate = recovery_candidate.as_ref()
+                    let candidate = recovery_candidate
+                        .as_ref()
                         .ok_or("No recoverable dictionary WAL mismatch from the last open")?;
                     let path = dictionary_path(&source)?;
                     let removed = candidate.remove(&path)?;
@@ -154,10 +195,15 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                                 writable_dictionary,
                                 &provider,
                                 temporary_directory.as_deref(),
+                                resources,
                             ) {
                                 Ok(opened) => opened,
-                                Err(DatabaseError::DictionaryWalMismatch(details)) if private_dictionary => {
-                                    return Err(DatabaseError::Operation(format!("Packaged Android dictionary WAL mismatch: {details}")));
+                                Err(DatabaseError::DictionaryWalMismatch(details))
+                                    if private_dictionary =>
+                                {
+                                    return Err(DatabaseError::Operation(format!(
+                                        "Packaged Android dictionary WAL mismatch: {details}"
+                                    )));
                                 }
                                 Err(DatabaseError::DictionaryWalMismatch(details)) => {
                                     match RecoveryCandidate::capture(&path, personal.as_deref()) {
@@ -172,11 +218,18 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                                 }
                                 Err(error) => return Err(error),
                             };
-                            validate_dictionary_schema(&dictionary).map_err(DatabaseError::SchemaMismatch)?;
+                            validate_dictionary_schema(&dictionary)
+                                .map_err(DatabaseError::SchemaMismatch)?;
                             fts::validate(&dictionary)?;
                             let personal = personal
                                 .as_deref()
-                                .map(|path| open_personal_connection(path, temporary_directory.as_deref()))
+                                .map(|path| {
+                                    open_personal_connection(
+                                        path,
+                                        temporary_directory.as_deref(),
+                                        resources.personal,
+                                    )
+                                })
                                 .transpose()?;
                             NativeConnections::new(dictionary, personal, extension_info)
                         }
@@ -190,20 +243,27 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
             #[cfg(all(feature = "refinement", debug_assertions))]
             Request::RebuildFts(reply) => {
                 let result = connections
-                    .as_ref().filter(|_| writable_dictionary)
+                    .as_ref()
+                    .filter(|_| writable_dictionary)
                     .ok_or_else(|| "Writable dictionary unavailable".to_owned())
                     .and_then(|connections| fts::rebuild(&connections.dictionary));
                 let _ = reply.send(result);
             }
             Request::Checkpoint(close, reply) => {
                 let result = if let Some(connections) = &connections {
-                    let personal_result = connections.personal.as_ref()
+                    let personal_result = connections
+                        .personal
+                        .as_ref()
                         .map_or(Ok(()), checkpoint_personal);
                     let dictionary_result = if writable_dictionary {
-                        connections.dictionary.execute("CHECKPOINT dictionary", Parameters::None)
+                        connections
+                            .dictionary
+                            .execute("CHECKPOINT dictionary", Parameters::None)
                             .map(|_| ())
                             .map_err(|error| format!("Checkpoint dictionary: {error}"))
-                    } else { Ok(()) };
+                    } else {
+                        Ok(())
+                    };
                     personal_result.and(dictionary_result)
                 } else {
                     Ok(())
@@ -215,11 +275,53 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                 }
                 let _ = reply.send(result);
             }
-            Request::Query(sql, params, reply) => {
+            Request::Query(sql, params, queued_at, reply) => {
                 let result = connections
                     .as_ref()
                     .ok_or_else(|| "Open native dictionary before querying".to_owned())
-                    .and_then(|connections| execute_json(&connections.dictionary, &sql, &params));
+                    .and_then(|connections| {
+                        execute_queued_json(
+                            &connections.dictionary,
+                            &sql,
+                            &params,
+                            queued_at,
+                            &mut diagnostics,
+                        )
+                    });
+                let _ = reply.send(result);
+            }
+            Request::InteractiveQuery(sql, params, control, reply) => {
+                let _lease = QueryWorkerGuard::new(&control);
+                let result = (|| {
+                    control.check()?;
+                    let connections = connections.as_ref().ok_or_else(|| {
+                        DatabaseError::Operation("Open native dictionary before querying".into())
+                    })?;
+                    control.admit(connections.dictionary.interrupt_handle())?;
+                    execute_interactive_json(
+                        &connections.dictionary,
+                        &sql,
+                        &params,
+                        &control,
+                        &mut diagnostics,
+                    )
+                    .map_err(DatabaseError::Operation)
+                })();
+                let result = control.finish(result);
+                let completed_at = Instant::now();
+                let started_at = control.started_at();
+                diagnostics.record_lifecycle(&json!({
+                    "event": "interactive_request_completion",
+                    "request_id": control.id(),
+                    "scope": control.identity().scope,
+                    "generation": control.identity().generation,
+                    "operation": "native.dictionary.interactive",
+                    "queue_ms": started_at.unwrap_or(completed_at).duration_since(control.queued_at()).as_millis(),
+                    "execution_ms": started_at.map(|started| completed_at.duration_since(started).as_millis()),
+                    "total_ms": completed_at.duration_since(control.queued_at()).as_millis(),
+                    "outcome": control.stop_reason().map_or_else(|| if result.is_ok() { "ok" } else { "failed" }, |reason| reason.label()),
+                    "returned_rows": result.as_ref().ok().map(Vec::len),
+                }));
                 let _ = reply.send(result);
             }
             Request::ExportQuery(request, file, reply) => {

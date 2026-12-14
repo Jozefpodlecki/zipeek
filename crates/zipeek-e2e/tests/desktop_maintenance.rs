@@ -2,6 +2,7 @@ use std::time::Duration;
 use thirtyfour::By;
 use thirtyfour::prelude::ElementQueryable;
 use thirtyfour::prelude::Key;
+use thirtyfour::components::SelectElement;
 use zipeek_e2e::{
     HarnessResult, ScenarioCase, ScenarioContext, SuiteKind, e2e_ensure,
     page_objects::{
@@ -498,6 +499,41 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         .await
 }
 
+async fn native_database_resource_preferences(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.add_init_script(NATIVE_FIXTURE).await?;
+    ctx.driver.refresh().await?;
+    ctx.open_route("/settings?section=database").await?;
+    let selector = "[data-database-settings] select[aria-label='Dictionary Memory limit']";
+    let save = "[aria-label='Save database settings']";
+    let memory = ctx.driver.query_single(selector).await?;
+    e2e_ensure!(!ctx.driver.query_single(save).await?.is_enabled().await?);
+    SelectElement::new(&memory).await?.select_by_value("2048").await?;
+    let mode_selector = "[data-database-settings] select[aria-label='Dictionary search plan']";
+    let mode = ctx.driver.query_single(mode_selector).await?;
+    SelectElement::new(&mode).await?.select_by_value("explain_only").await?;
+    ctx.driver.query_single(save).await?.click().await?;
+    ctx.driver.query(By::Css("[data-database-settings] [role='status']"))
+        .with_text("Saved settings differ from startup configuration")
+        .first().await?;
+    let values: Vec<u64> = ctx.driver.execute(
+        "return [maintenanceFixture.resources.saved.dictionary.memory_mib, maintenanceFixture.resources.saved.personal.memory_mib, maintenanceFixture.resources.startup.dictionary.memory_mib, maintenanceFixture.resourceSaves]",
+        vec![],
+    ).await?.convert()?;
+    e2e_ensure!(values == vec![2048, 4096, 4096, 1]);
+    let modes: Vec<String> = ctx.driver.execute(
+        "return [maintenanceFixture.resources.saved.search_plan_mode, maintenanceFixture.resources.startup.search_plan_mode]",
+        vec![],
+    ).await?.convert()?;
+    e2e_ensure!(modes == vec!["explain_only".to_owned(), "normal".to_owned()]);
+    settings::select_section(&ctx.driver, Section::Appearance).await?;
+    settings::select_section(&ctx.driver, Section::Database).await?;
+    let selected = ctx.driver.query_single(selector).await?.prop("value").await?;
+    e2e_ensure!(selected.as_deref() == Some("2048"));
+    let mode = ctx.driver.query_single(mode_selector).await?.prop("value").await?;
+    e2e_ensure!(mode.as_deref() == Some("explain_only"));
+    ctx.checkpoint("native-database-resource-preferences").await
+}
+
 fn scenarios() -> Vec<ScenarioCase> {
     vec![
         ScenarioCase::new(
@@ -510,6 +546,7 @@ fn scenarios() -> Vec<ScenarioCase> {
         ),
         ScenarioCase::new("maintenance_browser_absent", no_native_controls),
         ScenarioCase::new("maintenance_native_controls", native_controls),
+        ScenarioCase::new("native_database_resource_preferences", native_database_resource_preferences),
         ScenarioCase::new("native_service_start_failure", native_service_start_failure),
         ScenarioCase::new("browser_export_notifications", browser_export_notifications),
         ScenarioCase::new("native_exports_and_health", native_exports_and_health),

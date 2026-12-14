@@ -1,13 +1,11 @@
-use zipeek_db::native::{Connection, DatabaseSession, Parameters, QueryParameter, Transaction};
+use zipeek_db::native::{Connection, DatabaseSession, QueryParameter, QueryParameters, Transaction};
 
 use crate::bulk::{BULK_ROWS, bulk_sql};
 
 use super::{StrokeImportError, queries};
 use zipeek_assets::strokes::{StrokeRecord, StrokeSourceError};
 
-pub(super) struct StrokeRepository<'a> {
-    connection: &'a Connection,
-}
+pub struct StrokeRepository<'a>(&'a Connection);
 
 struct StrokeRow {
     character: String,
@@ -17,12 +15,12 @@ struct StrokeRow {
 }
 
 impl<'a> StrokeRepository<'a> {
-    pub(super) fn new(connection: &'a Connection) -> Self {
-        Self { connection }
+    pub fn new(connection: &'a Connection) -> Self {
+        Self(connection)
     }
 
     #[cfg(test)]
-    pub(super) fn insert(
+    pub fn insert(
         &self,
         source_id: &str,
         revision: &str,
@@ -30,7 +28,7 @@ impl<'a> StrokeRepository<'a> {
         provenance: &str,
         references: &[StrokeRecord],
     ) -> Result<(), StrokeImportError> {
-        let mut transaction = DatabaseSession::new(self.connection).transaction()?;
+        let mut transaction = DatabaseSession::new(self.0).transaction()?;
         let result = self
             .insert_source(source_id, revision, digest, provenance)
             .and_then(|()| self.insert_batch(source_id, references))
@@ -38,7 +36,7 @@ impl<'a> StrokeRepository<'a> {
         result.or_else(|error| rollback(&mut transaction, error))
     }
 
-    pub(super) fn insert_stream(
+    pub fn insert_stream(
         &self,
         source_id: &str,
         revision: &str,
@@ -47,7 +45,7 @@ impl<'a> StrokeRepository<'a> {
         records: impl Iterator<Item = Result<StrokeRecord, StrokeSourceError>>,
     ) -> Result<usize, StrokeImportError> {
         const STROKE_BATCH_ROWS: usize = BULK_ROWS;
-        let mut transaction = DatabaseSession::new(self.connection).transaction()?;
+        let mut transaction = DatabaseSession::new(self.0).transaction()?;
         let result = (|| {
             self.insert_source(source_id, revision, digest, provenance)?;
             let mut count = 0;
@@ -81,9 +79,9 @@ impl<'a> StrokeRepository<'a> {
         digest: &str,
         provenance: &str,
     ) -> Result<(), StrokeImportError> {
-        self.connection.execute(
+        self.0.execute(
             queries::INSERT_SOURCE,
-            Parameters::Positional(&[&source_id, &revision, &digest, &provenance]),
+            QueryParameters::new(&[&source_id, &revision, &digest, &provenance]).into_driver(),
         )?;
         Ok(())
     }
@@ -115,11 +113,10 @@ impl<'a> StrokeRepository<'a> {
                     &source_id,
                 ]);
             }
-            let statement = self
-                .connection
+            let statement = self.0
                 .prepare(&bulk_sql(queries::INSERT_REFERENCES, 5, chunk.len()), true)?;
             statement
-                .execute(Parameters::Positional(&parameters))?
+                .execute(QueryParameters::new(&parameters).into_driver())?
                 .drain()?;
         }
         Ok(())

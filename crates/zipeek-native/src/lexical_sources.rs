@@ -3,9 +3,7 @@ use tokio::runtime::Handle;
 use zipeek_lexical_sources::{BaiduMode, LexicalSources, SourceConfig};
 
 #[derive(Clone)]
-pub struct NativeLexicalSources {
-    configured: Result<ConfiguredSources, String>,
-}
+pub struct NativeLexicalSources(Result<ConfiguredSources, String>);
 
 #[derive(Clone)]
 struct ConfiguredSources {
@@ -52,18 +50,18 @@ impl NativeLexicalSources {
                 baidu_settings,
             })
         })();
-        Self { configured }
+        Self(configured)
     }
 
     pub fn sources(&self) -> Result<LexicalSources, String> {
-        self.configured
+        self.0
             .as_ref()
             .map(|value| value.sources.clone())
             .map_err(Clone::clone)
     }
 
     pub async fn set_baidu_mode(&self, mode: BaiduMode) -> Result<BaiduMode, String> {
-        let configured = self.configured.as_ref().map_err(Clone::clone)?;
+        let configured = self.0.as_ref().map_err(Clone::clone)?;
         configured
             .sources
             .set_baidu_mode(mode, configured.baidu_settings.clone())

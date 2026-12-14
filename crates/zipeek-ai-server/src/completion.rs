@@ -81,6 +81,7 @@ struct StreamWriter {
     has_content: bool,
     content_bytes: usize,
     reasoning_chars: usize,
+    reasoning_reported: usize,
     limit: Option<StreamLimit>,
     invalid_sequence: Option<&'static str>,
     tools: ToolOutput,
@@ -96,6 +97,7 @@ impl StreamWriter {
             has_content: false,
             content_bytes: 0,
             reasoning_chars: 0,
+            reasoning_reported: 0,
             limit: None,
             invalid_sequence: None,
             tools: ToolOutput::default(),
@@ -171,6 +173,20 @@ impl StreamWriter {
             }
             GenerationEvent::Reasoning(text) => {
                 self.reasoning_chars = self.reasoning_chars.saturating_add(text.chars().count());
+                if self.reasoning_reported == 0
+                    || self.reasoning_chars.saturating_sub(self.reasoning_reported) >= 2048
+                {
+                    self.reasoning_reported = self.reasoning_chars;
+                    let payload = json!({"choices":[{"index":0,"delta":{"reasoning_chars":self.reasoning_chars},"finish_reason":null}]});
+                    match self
+                        .sender
+                        .try_send(Event::default().data(payload.to_string()))
+                    {
+                        Ok(()) => {}
+                        Err(TrySendError::Full(_)) => self.stop(StreamLimit::Backpressure),
+                        Err(TrySendError::Closed(_)) => self.cancellation.cancel(),
+                    }
+                }
                 return;
             }
             GenerationEvent::Content(_) if self.completed => {
@@ -527,6 +543,26 @@ pub(super) async fn completions(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn streaming_reasoning_exposes_bounded_counts_without_private_text() {
+        let (sender, mut receiver) = mpsc::channel(SSE_BUFFER_EVENTS);
+        let mut writer = StreamWriter::new(sender, GenerationCancellation::default());
+        for _ in 0..100 {
+            writer.push(GenerationEvent::Reasoning("private".into()));
+        }
+        writer.push(GenerationEvent::Content("ok".into()));
+        writer.push(GenerationEvent::Complete);
+        writer.finish(Ok(())).await;
+        let mut output = Vec::new();
+        while let Some(event) = receiver.recv().await {
+            output.push(format!("{event:?}"));
+        }
+        let output = output.join("\n");
+        assert!(!output.contains("private"));
+        assert_eq!(output.matches("reasoning_chars").count(), 1);
+        assert!(output.contains("[DONE]"));
+    }
 
     #[tokio::test]
     async fn streaming_empty_content_returns_error_not_success() {

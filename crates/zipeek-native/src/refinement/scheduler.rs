@@ -1,10 +1,13 @@
-use super::{NativeRefinement, session, state::now_ms, tools::record_diagnostic_event};
+use super::{NativeRefinement, RunOptions, session, state::now_ms, tools::record_diagnostic_event};
+use serde_json::json;
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use tracing::{info, warn};
-use serde_json::json;
 use zipeek_ai_client::{AiClient, AiClientError, AiFailureClass};
-use zipeek_db::refinement::{JobOutcome, RefinementError, SOURCE_MUTATION_BLOCKED_REASON, WorkerConfig, WorkerPhase};
+use zipeek_db::refinement::{
+    AttemptTiming, JobOutcome, RefinementError, SOURCE_MUTATION_BLOCKED_REASON, WorkerConfig,
+    WorkerPhase,
+};
 
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 const FAILURE_LIMIT: u32 = 3;
@@ -19,6 +22,7 @@ pub async fn cancelled(receiver: &mut watch::Receiver<bool>) {
 pub async fn run(
     worker: &NativeRefinement,
     config: WorkerConfig,
+    options: RunOptions,
     mut cancel: watch::Receiver<bool>,
 ) -> Result<(), RefinementError> {
     let database = &worker.0.database;
@@ -60,20 +64,40 @@ pub async fn run(
     let mut consecutive_failures = 0;
     let mut last_failure_class = None::<String>;
     let mut same_class_failures = 0_u32;
+    let mut processed = 0_u32;
     loop {
+        if options.limit.is_some_and(|limit| processed >= limit) {
+            return Ok(());
+        }
         if *cancel.borrow() {
             return Ok(());
         }
         worker.control().status.stage = Some("waiting_for_inference".into());
+        let gate_started = Instant::now();
         let permit = tokio::select! {
             biased;
             _ = cancelled(&mut cancel) => return Ok(()),
             permit = worker.0.gate.background() => permit.map_err(|_| RefinementError::Unavailable)?,
         };
+        info!(
+            elapsed_ms = elapsed_ms(gate_started),
+            event = "refinement_capacity_wait"
+        );
         worker.control().status.stage = Some("claiming".into());
-        let claim = database.claim_refinement(3).await?;
+        let claim_started = Instant::now();
+        let claim = match options.entry_id {
+            Some(id) => database.claim_refinement_entry(3, id).await?,
+            None => database.claim_refinement(3).await?,
+        };
+        info!(
+            elapsed_ms = elapsed_ms(claim_started),
+            event = "refinement_claim_timing"
+        );
         let Some(claim) = claim else {
             drop(permit);
+            if options.limit.is_some() {
+                return Ok(());
+            }
             worker.event("idle", "No eligible job currently ready");
             tokio::select! {
                 _ = cancelled(&mut cancel) => return Ok(()),
@@ -109,7 +133,7 @@ pub async fn run(
                 biased;
                 _ = cancelled(&mut cancel) => Err(AiClientError::Cancelled),
                 _ = worker.0.gate.foreground_requested() => Err(AiClientError::Cancelled),
-                result = session::research(worker, &client, &config, &sources, &claim) => result,
+                result = session::research(worker, &client, &config, &sources, &claim, &options) => result,
             };
             match result {
                 Ok(_proposal) if *cancel.borrow() => Ok((
@@ -118,7 +142,10 @@ pub async fn run(
                 )),
                 Ok(proposal) => match proposal.decision {
                     session::Decision::Change { changes } => {
-                        worker.event("validation", "Applying revision-checked change set");
+                        worker.event(
+                            "persisting_refinement",
+                            "Validating and committing revision-checked change set",
+                        );
                         let latency_ms = elapsed_ms(started);
                         match database
                             .commit_refinement(&claim, changes, proposal.attribution, latency_ms)
@@ -149,7 +176,8 @@ pub async fn run(
                     failure_class = Some(error.class());
                     let state = match error.class() {
                         AiFailureClass::Cancelled => JobOutcome::Interrupted,
-                        AiFailureClass::AuthenticationRequired | AiFailureClass::RequestRejected => JobOutcome::RetryScheduled,
+                        AiFailureClass::AuthenticationRequired
+                        | AiFailureClass::RequestRejected => JobOutcome::RetryScheduled,
                         AiFailureClass::ContextBudget | AiFailureClass::OutputLimit => {
                             JobOutcome::Deferred
                         }
@@ -163,7 +191,12 @@ pub async fn run(
                         }
                     } else {
                         match error.class() {
-                            AiFailureClass::Deadline => format!("AI deadline exceeded (session budget {}s; elapsed {}ms; attempt {}): {error}", config.deadline_seconds, elapsed_ms(started), claim.attempt),
+                            AiFailureClass::Deadline => format!(
+                                "AI deadline exceeded (session budget {}s; elapsed {}ms; attempt {}): {error}",
+                                config.deadline_seconds,
+                                elapsed_ms(started),
+                                claim.attempt
+                            ),
                             class => format!("AI {class:?} (attempt {}): {error}", claim.attempt),
                         }
                     };
@@ -175,10 +208,17 @@ pub async fn run(
         let (stage, tool_calls, attempt_tool_calls) = {
             let mut control = worker.control();
             control.status.execution_started_at_ms = None;
-            (control.status.stage.clone(), control.status.tool_calls, control.status.attempt_tool_calls)
+            (
+                control.status.stage.clone(),
+                control.status.tool_calls,
+                control.status.attempt_tool_calls,
+            )
         };
         if matches!(state, JobOutcome::RetryScheduled | JobOutcome::Failed) {
-            let class = failure_class.map_or_else(|| "mutation_validation".to_owned(), |class| format!("{class:?}"));
+            let class = failure_class.map_or_else(
+                || "mutation_validation".to_owned(),
+                |class| format!("{class:?}"),
+            );
             if last_failure_class.as_ref() == Some(&class) {
                 same_class_failures += 1;
             } else {
@@ -188,12 +228,18 @@ pub async fn run(
             warn!(target_id = %claim.target, attempt = claim.attempt, revision = claim.revision,
                 failure_class = %class, stage = ?stage, elapsed_ms = elapsed_ms(started), deadline_seconds = config.deadline_seconds,
                 event = "job_failed");
-            record_diagnostic_event(worker, &claim, "failure_context", json!({
-                "class": class, "stage": stage, "elapsed_ms": elapsed_ms(started),
-                "deadline_seconds": config.deadline_seconds, "tool_calls_this_run": tool_calls,
-                "tool_calls_this_attempt": attempt_tool_calls,
-                "expected_revision": claim.revision, "attempt": claim.attempt
-            })).await;
+            record_diagnostic_event(
+                worker,
+                &claim,
+                "failure_context",
+                json!({
+                    "class": class, "stage": stage, "elapsed_ms": elapsed_ms(started),
+                    "deadline_seconds": config.deadline_seconds, "tool_calls_this_run": tool_calls,
+                    "tool_calls_this_attempt": attempt_tool_calls,
+                    "expected_revision": claim.revision, "attempt": claim.attempt
+                }),
+            )
+            .await;
         }
         if !completed {
             worker.control().status.stage = Some("settling".into());
@@ -205,7 +251,10 @@ pub async fn run(
                     if matches!(state, JobOutcome::RetryScheduled) {
                         match failure_class {
                             Some(AiFailureClass::Busy | AiFailureClass::Unavailable) => 60_000,
-                            Some(AiFailureClass::AuthenticationRequired | AiFailureClass::RequestRejected) => 300_000,
+                            Some(
+                                AiFailureClass::AuthenticationRequired
+                                | AiFailureClass::RequestRejected,
+                            ) => 300_000,
                             _ => 30_000,
                         }
                     } else {
@@ -218,6 +267,14 @@ pub async fn run(
         info!(target_id = %claim.target, attempt = claim.attempt, outcome = state.code(), elapsed_ms = elapsed_ms(started), event = "job_settled");
         {
             let mut control = worker.control();
+            control.status.attempt_timings.push(AttemptTiming {
+                target: claim.target.clone(),
+                outcome: state.code().into(),
+                elapsed_ms: elapsed_ms(started),
+            });
+            if control.status.attempt_timings.len() > 128 {
+                control.status.attempt_timings.remove(0);
+            }
             match state {
                 JobOutcome::Completed => {
                     control.status.completed += 1;
@@ -248,13 +305,25 @@ pub async fn run(
             control.status.attempt_tool_calls = 0;
         }
         drop(permit);
-        if matches!(failure_class, Some(AiFailureClass::AuthenticationRequired | AiFailureClass::RequestRejected)) {
-            return Err(RefinementError::WorkerPaused(format!("Provider rejected the request for {} (attempt {}): {}. Review AI endpoint, credentials or request configuration before restarting.", claim.target, claim.attempt, error.unwrap_or_default())));
+        processed = processed.saturating_add(1);
+        if matches!(
+            failure_class,
+            Some(AiFailureClass::AuthenticationRequired | AiFailureClass::RequestRejected)
+        ) {
+            return Err(RefinementError::WorkerPaused(format!(
+                "Provider rejected the request for {} (attempt {}): {}. Review AI endpoint, credentials or request configuration before restarting.",
+                claim.target,
+                claim.attempt,
+                error.unwrap_or_default()
+            )));
         }
         if consecutive_failures >= FAILURE_LIMIT {
             return Err(RefinementError::WorkerPaused(format!(
                 "Refinement paused after {FAILURE_LIMIT} consecutive failures. Last target: {} (attempt {}, class {}, same-class streak {}). {}",
-                claim.target, claim.attempt, last_failure_class.as_deref().unwrap_or("unknown"), same_class_failures,
+                claim.target,
+                claim.attempt,
+                last_failure_class.as_deref().unwrap_or("unknown"),
+                same_class_failures,
                 error.unwrap_or_default()
             )));
         }

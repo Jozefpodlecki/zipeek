@@ -109,7 +109,7 @@ pub fn character_builder(props: &CharacterBuilderProps) -> Html {
                         Some(html! { <p role="status" data-practice-retry-notice="">{"Try again"}</p> })
                     } else { None }}
                     actions={if !reviewed && !props.options.automatic_check {
-                        html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={auto_error || state.selection.len() != capacity} vocabulary=true /> }
+                        html! { <ExercisePrimaryAction label="Check answer" on_activate={on_check} disabled={auto_error || state.selection.len() != capacity} vocabulary=true >{"Check answer"}</ExercisePrimaryAction> }
                     } else { Html::default() }}>
                     if let BuilderPhase::Reviewed { correct } | BuilderPhase::Leaving { correct } = state.phase {
                         <ExerciseReview reserved=true verdict={if correct { FeedbackVerdict::Correct } else { FeedbackVerdict::Incorrect }} on_continue={on_continue} disabled={leaving} kind={ContinueExerciseKind::CharacterBuilder}>

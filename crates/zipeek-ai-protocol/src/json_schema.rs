@@ -2,6 +2,7 @@ use crate::tool_calling::{MAX_TOOL_ARGUMENT_BYTES, ToolContractError};
 use serde_json::Value;
 
 const KEYS: &[&str] = &[
+    "anyOf",
     "type",
     "description",
     "properties",
@@ -38,6 +39,13 @@ fn schema_node(schema: &Value, depth: usize, nodes: &mut usize) -> Result<(), To
         .ok_or(ToolContractError("JSON Schema must be an object"))?;
     if object.keys().any(|key| !KEYS.contains(&key.as_str())) {
         return Err(ToolContractError("unsupported JSON Schema keyword"));
+    }
+    if let Some(branches) = object.get("anyOf") {
+        let branches = branches.as_array().filter(|branches| !branches.is_empty() && branches.len() <= 8)
+            .ok_or(ToolContractError("schema anyOf requires 1 to 8 alternatives"))?;
+        for branch in branches {
+            schema_node(branch, depth + 1, nodes)?;
+        }
     }
     let kinds = match object.get("type") {
         Some(Value::String(kind)) => vec![kind.as_str()],
@@ -192,6 +200,10 @@ fn value_node(schema: &Value, value: &Value, depth: usize) -> Result<(), ToolCon
         return Err(ToolContractError(
             "JSON value does not match schema type or enum",
         ));
+    }
+    if let Some(branches) = schema.get("anyOf").and_then(Value::as_array)
+        && !branches.iter().any(|branch| value_node(branch, value, depth + 1).is_ok()) {
+        return Err(ToolContractError("JSON value does not match any schema alternative"));
     }
     if let Some(object) = value.as_object() {
         if schema

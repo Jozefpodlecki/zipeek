@@ -64,14 +64,14 @@ fn read(path: &Path) -> Result<Vec<u8>, LexicalImportError> {
     })
 }
 
-pub(super) fn identity(simplified: &str, traditional: &str, pinyin: &str) -> String {
+pub fn identity(simplified: &str, traditional: &str, pinyin: &str) -> String {
     format!(
         "{simplified}\t{traditional}\t{}",
         normalize_pronunciation(pinyin)
     )
 }
 
-pub(super) fn allocate(
+pub fn allocate(
     map: &mut BTreeMap<String, u32>,
     key: String,
     high: &mut u32,
@@ -87,7 +87,7 @@ pub(super) fn allocate(
     Ok(*high)
 }
 
-pub(super) fn reference(gloss: &str) -> Option<(&str, bool)> {
+pub fn reference(gloss: &str) -> Option<(&str, bool)> {
     for (prefix, abbreviation) in [
         ("old variant of ", false),
         ("variant of ", false),
@@ -115,12 +115,12 @@ fn independent(record: &Record) -> Vec<&str> {
         .collect()
 }
 
-pub(super) fn source(snapshot: u32, record: u32) -> Result<SourceReference, LexicalImportError> {
+pub fn source(snapshot: u32, record: u32) -> Result<SourceReference, LexicalImportError> {
     serde_json::from_value(serde_json::json!({"snapshot_id":snapshot,"record_id":record}))
         .map_err(Into::into)
 }
 
-pub(super) fn entry(
+pub fn entry(
     record: &Record,
     id: u32,
     senses: Vec<serde_json::Value>,

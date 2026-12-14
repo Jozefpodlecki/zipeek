@@ -209,6 +209,8 @@ async fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
     assert_eq!(report.diagnostics, 0);
     let snapshot = verify_database(&fixture.directory("empty/hanzi.duckdb"))?;
     assert!(snapshot.rows.is_empty());
+    assert!(snapshot.word_summaries.is_empty());
+    assert!(snapshot.word_english_glosses.is_empty());
     assert!(snapshot.search_documents.is_empty());
     assert!(snapshot.search_keys.is_empty());
     assert_eq!(snapshot.columns.len(), 16);

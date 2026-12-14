@@ -16,25 +16,21 @@ impl Clock for SystemClock {
     }
 }
 
-pub struct SimulatedClock {
-    now_utc_ms: i64,
-}
+pub struct SimulatedClock(i64);
 
 impl SimulatedClock {
     pub fn new(initial_utc_ms: i64) -> Result<Self, &'static str> {
         if initial_utc_ms < 0 {
             return Err("simulated clock must start after Unix epoch");
         }
-        Ok(Self {
-            now_utc_ms: initial_utc_ms,
-        })
+        Ok(Self(initial_utc_ms))
     }
 
     pub fn advance_to(&mut self, next_utc_ms: i64) -> Result<(), &'static str> {
-        if next_utc_ms <= self.now_utc_ms {
+        if next_utc_ms <= self.0 {
             return Err("simulated clock may only advance forward");
         }
-        self.now_utc_ms = next_utc_ms;
+        self.0 = next_utc_ms;
         Ok(())
     }
 
@@ -45,14 +41,14 @@ impl SimulatedClock {
         let delta = i64::from(days)
             .checked_mul(DAY_MS)
             .ok_or("clock day overflow")?;
-        let next = self.now_utc_ms.checked_add(delta).ok_or("clock overflow")?;
+        let next = self.0.checked_add(delta).ok_or("clock overflow")?;
         self.advance_to(next)
     }
 }
 
 impl Clock for SimulatedClock {
     fn now_utc_ms(&self) -> i64 {
-        self.now_utc_ms
+        self.0
     }
 }
 

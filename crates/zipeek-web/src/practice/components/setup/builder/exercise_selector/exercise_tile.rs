@@ -23,6 +23,7 @@ pub fn exercise_tile(props: &ExerciseTileProps) -> Html {
     let on_toggle_exercise = Callback::from(move |_| on_toggle.emit(id));
     let element_classes_1 = classes!(
         "flex",
+        "practice-exercise-tile",
         "min-h-20",
         "w-full",
         "flex-col",
@@ -46,6 +47,7 @@ pub fn exercise_tile(props: &ExerciseTileProps) -> Html {
     );
     let element_classes_2 = classes!(
         "flex",
+        "practice-tile-icon",
         "h-8",
         "w-8",
         "shrink-0",
@@ -80,7 +82,7 @@ pub fn exercise_tile(props: &ExerciseTileProps) -> Html {
             onclick={on_toggle_exercise}
         >
             <span
-                class="flex w-full items-center gap-3 text-sm font-semibold"
+                class="practice-tile-heading flex w-full items-center gap-3 text-sm font-semibold"
             >
                 <span
                     aria-hidden="true"
@@ -99,7 +101,7 @@ pub fn exercise_tile(props: &ExerciseTileProps) -> Html {
             </span>
             <span
                 id={format!("practice-exercise-description-{id}")}
-                class="text-sm text-ui-secondary"
+                class="practice-tile-description text-sm text-ui-secondary"
             >
                 {props.description}
             </span>

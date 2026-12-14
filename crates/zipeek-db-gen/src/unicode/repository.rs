@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use zipeek_db::native::{Connection, DatabaseSession, Parameters, QueryParameter, Transaction};
+use zipeek_db::native::{Connection, DatabaseSession, Parameters, QueryParameter, QueryParameters, Transaction};
 
 use crate::{
     bulk::{BULK_ROWS, bulk_sql},
@@ -12,21 +12,19 @@ use super::{
     queries,
 };
 
-pub(super) struct UnicodeRepository<'a> {
-    connection: &'a Connection,
-}
+pub struct UnicodeRepository<'a>(&'a Connection);
 
-pub(super) struct ImportedCounts {
+pub struct ImportedCounts {
     pub radicals: usize,
     pub strokes: usize,
 }
 
 impl<'a> UnicodeRepository<'a> {
-    pub(super) fn new(connection: &'a Connection) -> Self {
-        Self { connection }
+    pub fn new(connection: &'a Connection) -> Self {
+        Self(connection)
     }
 
-    pub(super) fn import(
+    pub fn import(
         &self,
         radical_bytes: &[u8],
         unihan_archive: &[u8],
@@ -34,7 +32,7 @@ impl<'a> UnicodeRepository<'a> {
         radicals: &[CharacterRadical],
         strokes: &[CharacterStrokes],
     ) -> Result<ImportedCounts, UnicodeImportError> {
-        let mut transaction = DatabaseSession::new(self.connection).transaction()?;
+        let mut transaction = DatabaseSession::new(self.0).transaction()?;
         let result = self
             .insert_sources(radical_bytes, unihan_archive)
             .and_then(|()| self.insert_radical_forms(forms))
@@ -70,16 +68,16 @@ impl<'a> UnicodeRepository<'a> {
             ),
         ] {
             let digest = sha256_hex(bytes);
-            self.connection.execute(
+            self.0.execute(
                 queries::INSERT_SOURCE,
-                Parameters::Positional(&[
+                QueryParameters::new(&[
                     &source_id,
                     &name,
                     &"17.0.0",
                     &digest,
                     &"Unicode License V3",
                     &uri,
-                ]),
+                ]).into_driver(),
             )?;
         }
         Ok(())
@@ -98,7 +96,7 @@ impl<'a> UnicodeRepository<'a> {
             for (number, glyph) in chunk {
                 parameters.extend_from_slice(&[number, glyph, &RADICAL_ID]);
             }
-            self.insert_batch(queries::INSERT_RADICAL, 3, chunk.len(), &parameters)?;
+            self.insert_batch(queries::INSERT_RADICAL, 3, chunk.len(), QueryParameters::new(&parameters))?;
         }
 
         for chunk in forms.chunks(BULK_ROWS) {
@@ -123,7 +121,7 @@ impl<'a> UnicodeRepository<'a> {
                     &RADICAL_ID,
                 ]);
             }
-            self.insert_batch(queries::INSERT_RADICAL_FORM, 6, chunk.len(), &parameters)?;
+            self.insert_batch(queries::INSERT_RADICAL_FORM, 6, chunk.len(), QueryParameters::new(&parameters))?;
         }
         Ok(())
     }
@@ -132,7 +130,7 @@ impl<'a> UnicodeRepository<'a> {
         &self,
         radicals: &[CharacterRadical],
     ) -> Result<(), UnicodeImportError> {
-        self.connection
+        self.0
             .execute(queries::CREATE_RADICAL_STAGE, Parameters::None)?;
         for chunk in radicals.chunks(BULK_ROWS) {
             let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 5);
@@ -145,13 +143,13 @@ impl<'a> UnicodeRepository<'a> {
                     &radical.kind,
                 ]);
             }
-            self.insert_batch(queries::INSERT_RADICAL_STAGE, 5, chunk.len(), &parameters)?;
+            self.insert_batch(queries::INSERT_RADICAL_STAGE, 5, chunk.len(), QueryParameters::new(&parameters))?;
         }
-        self.connection.execute(
+        self.0.execute(
             queries::INSERT_CHARACTER_RADICALS,
-            Parameters::Positional(&[&UNIHAN_ID]),
+            QueryParameters::new(&[&UNIHAN_ID]).into_driver(),
         )?;
-        self.connection
+        self.0
             .execute(queries::DROP_RADICAL_STAGE, Parameters::None)?;
         Ok(())
     }
@@ -160,20 +158,20 @@ impl<'a> UnicodeRepository<'a> {
         &self,
         strokes: &[CharacterStrokes],
     ) -> Result<(), UnicodeImportError> {
-        self.connection
+        self.0
             .execute(queries::CREATE_STROKE_STAGE, Parameters::None)?;
         for chunk in strokes.chunks(BULK_ROWS) {
             let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 2);
             for stroke in chunk {
                 parameters.extend_from_slice(&[&stroke.character, &stroke.strokes]);
             }
-            self.insert_batch(queries::INSERT_STROKE_STAGE, 2, chunk.len(), &parameters)?;
+            self.insert_batch(queries::INSERT_STROKE_STAGE, 2, chunk.len(), QueryParameters::new(&parameters))?;
         }
-        self.connection.execute(
+        self.0.execute(
             queries::INSERT_CHARACTER_STROKES,
-            Parameters::Positional(&[&UNIHAN_ID]),
+            QueryParameters::new(&[&UNIHAN_ID]).into_driver(),
         )?;
-        self.connection
+        self.0
             .execute(queries::DROP_STROKE_STAGE, Parameters::None)?;
         Ok(())
     }
@@ -183,13 +181,12 @@ impl<'a> UnicodeRepository<'a> {
         prefix: &str,
         columns: usize,
         rows: usize,
-        parameters: &[&dyn QueryParameter],
+        parameters: QueryParameters<'_>,
     ) -> Result<(), UnicodeImportError> {
-        let statement = self
-            .connection
+        let statement = self.0
             .prepare(&bulk_sql(prefix, columns, rows), true)?;
         statement
-            .execute(Parameters::Positional(parameters))?
+            .execute(parameters.into_driver())?
             .drain()?;
         Ok(())
     }

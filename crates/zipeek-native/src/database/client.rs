@@ -1,14 +1,15 @@
+use super::lifecycle::{DictionarySearchScopes, QueryControl, QueryDeadlines, QueryWaitGuard};
 use super::storage;
 use super::{
     DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource,
     worker::{Request, worker},
 };
 use serde_json::Value;
-use std::{fs::File, path::PathBuf, thread};
+use std::{fs::File, path::PathBuf, sync::Arc, thread, time::Instant};
 use tokio::sync::{mpsc, oneshot};
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
-use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{analysis::AnalysisCheckpoint, queries::LearningQuery};
 use zipeek_db::query_export::QueryFileRequest;
@@ -21,6 +22,8 @@ use zipeek_db::word_sets::{ReplaceWordSets, UserWordSet};
 pub struct NativeDatabase {
     tx: mpsc::Sender<Request>,
     personal_path: Option<PathBuf>,
+    search_scopes: Arc<DictionarySearchScopes>,
+    search_deadlines: QueryDeadlines,
 }
 
 impl NativeDatabase {
@@ -90,13 +93,19 @@ impl NativeDatabase {
         {
             return Err(DatabaseError::Operation("App-private dictionary must be read-only".into()));
         }
+        let search_deadlines = QueryDeadlines::from_environment()?;
         let personal_path = paths.personal.clone();
         let (tx, rx) = mpsc::channel(64);
         thread::Builder::new()
             .name("zipeek-native-duckdb".into())
             .spawn(move || worker(rx, paths))
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?;
-        Ok(Self { tx, personal_path })
+        Ok(Self {
+            tx,
+            personal_path,
+            search_scopes: Arc::new(DictionarySearchScopes::default()),
+            search_deadlines,
+        })
     }
 
     pub async fn open(&self) -> Result<DatabaseInfo, DatabaseError> {
@@ -219,6 +228,41 @@ impl NativeDatabase {
         sql: String,
         parameters: Vec<Value>,
     ) -> Result<Vec<Value>, DatabaseError> {
-        self.request(|tx| Request::Query(sql, parameters, tx)).await
+        let queued_at = Instant::now();
+        self.request(|tx| Request::Query(sql, parameters, queued_at, tx))
+            .await
+    }
+
+    pub fn cancel_dictionary_query(&self, identity: &DictionaryRequestIdentity) -> Result<(), DatabaseError> {
+        self.search_scopes.cancel(identity)
+    }
+
+    pub async fn interactive_query(
+        &self,
+        sql: String,
+        parameters: Vec<Value>,
+        identity: DictionaryRequestIdentity,
+    ) -> Result<Vec<Value>, DatabaseError> {
+        let operation = self.search_scopes.subscribe(&identity)?;
+        let control = QueryControl::new(identity, operation, self.search_deadlines);
+        let _wait = QueryWaitGuard::new(control.clone());
+        control.check()?;
+        // The supervisor must outlive an abandoned IPC future until the worker releases
+        // the interrupt lease. It does not own a database connection.
+        drop(tokio::spawn(control.clone().supervise()));
+        let (reply, receiver) = oneshot::channel();
+        let request = Request::InteractiveQuery(sql, parameters, control.clone(), reply);
+        tokio::select! {
+            biased;
+            reason = control.wait_stopped() => return Err(reason.into()),
+            sent = self.tx.send(request) => {
+                sent.map_err(|_| DatabaseError::WorkerUnavailable)?;
+            }
+        }
+        tokio::select! {
+            biased;
+            result = receiver => result.map_err(|_| DatabaseError::WorkerUnavailable)?,
+            reason = control.wait_stopped() => Err(reason.into()),
+        }
     }
 }

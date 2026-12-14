@@ -4,7 +4,7 @@ use crate::{database::DatabaseSession, search};
 
 use super::ArtifactError;
 
-pub(super) fn create(connection: &Connection) -> Result<(), ArtifactError> {
+pub fn create(connection: &Connection) -> Result<(), ArtifactError> {
     let session = DatabaseSession::new(connection);
     session.execute("INSTALL fts")?;
     session.execute("LOAD fts")?;
@@ -14,7 +14,7 @@ pub(super) fn create(connection: &Connection) -> Result<(), ArtifactError> {
     verify_loaded(connection)
 }
 
-pub(super) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
+pub fn verify(connection: &Connection) -> Result<(), ArtifactError> {
     DatabaseSession::new(connection).execute("LOAD fts")?;
     verify_loaded(connection)
 }

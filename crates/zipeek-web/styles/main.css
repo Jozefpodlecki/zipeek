@@ -13,6 +13,7 @@
 @import "./components/activity-visual.css";
 @import "./components/settings.css";
 @import "./components/hanzi-studio.css";
+@import "./components/practice-responsive.css";
 @import "./animations/ambient.css";
 @import "./animations/crossword.css";
 @import "./animations/hanzi.css";

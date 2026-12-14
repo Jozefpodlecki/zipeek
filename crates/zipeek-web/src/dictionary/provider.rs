@@ -6,7 +6,7 @@ use crate::app::use_query_params;
 use crate::dictionary::browse_controller::BrowseController;
 use crate::dictionary::state::BrowseAction;
 use crate::dictionary::state::BrowseState;
-use crate::dictionary::use_word_query_service;
+use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
 
 #[derive(Properties, PartialEq)]
 pub struct BrowseProviderProps {
@@ -19,6 +19,7 @@ pub fn browse_provider(props: &BrowseProviderProps) -> Html {
     let initial_query = params.get("query").cloned().unwrap_or_default();
     let state = use_reducer_eq(move || BrowseState::from_search_query(&initial_query));
     let words = use_word_query_service();
+    let scope = use_dictionary_search_scope();
 
     {
         let dispatch = state.dispatcher();
@@ -29,9 +30,10 @@ pub fn browse_provider(props: &BrowseProviderProps) -> Html {
             (request, generation, words, blocked),
             move |(request, generation, words, blocked)| {
                 let (abort, registration) = AbortHandle::new_pair();
-                if blocked.is_none() {
+                let operation = blocked.is_none().then(|| scope.begin(words));
+                if let Some(operation) = &operation {
                     let request = request.clone();
-                    let words = words.clone();
+                    let words = operation.queries();
                     let dispatch = dispatch.clone();
                     let generation = *generation;
                     spawn_local(async move {
@@ -42,7 +44,10 @@ pub fn browse_provider(props: &BrowseProviderProps) -> Html {
                         let _ = Abortable::new(future, registration).await;
                     });
                 }
-                move || abort.abort()
+                move || {
+                    abort.abort();
+                    drop(operation);
+                }
             },
         );
     }

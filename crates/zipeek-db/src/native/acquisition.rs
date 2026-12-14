@@ -1,13 +1,15 @@
 use thiserror::Error;
 use zipeek_core::material::MaterialAcquisition;
 
-use super::{Connection, DatabaseSession, Parameters};
+use super::{Connection, DatabaseSession, Error as DuckDbError, Parameters, QueryParameters, StatementError};
 use crate::acquisition::{self, AcquisitionBatchError, AcquisitionOperation};
 
 #[derive(Debug, Error)]
 pub enum AcquisitionStorageError {
     #[error(transparent)]
-    Database(#[from] super::Error),
+    Database(#[from] DuckDbError),
+    #[error(transparent)]
+    Statement(#[from] StatementError),
     #[error("Invalid material acquisition identity")]
     InvalidIdentity,
     #[error("Material ownership update was not verified")]
@@ -16,11 +18,11 @@ pub enum AcquisitionStorageError {
     Batch(#[from] AcquisitionBatchError),
 }
 
-pub struct NativeMaterialAcquisitions<'a>(&'a Connection);
+pub struct NativeMaterialAcquisitions<'a>(DatabaseSession<'a>);
 
 impl<'a> NativeMaterialAcquisitions<'a> {
     pub fn new(connection: &'a Connection) -> Self {
-        Self(connection)
+        Self(DatabaseSession::new(connection))
     }
 
     pub fn execute(
@@ -28,14 +30,11 @@ impl<'a> NativeMaterialAcquisitions<'a> {
         operation: AcquisitionOperation,
     ) -> Result<Vec<MaterialAcquisition>, AcquisitionStorageError> {
         operation.validate()?;
-        self.0.execute(acquisition::INITIALIZE, Parameters::None)?;
+        self.0.execute(acquisition::INITIALIZE)?;
         if !operation.requested_sets().is_empty() {
-            let mut transaction = DatabaseSession::new(self.0).transaction()?;
+            let mut transaction = self.0.transaction()?;
             for id in operation.requested_sets() {
-                self.0.execute(
-                    operation.mutation_sql(),
-                    Parameters::Positional(&[&id.as_str()]),
-                )?;
+                transaction.execute_with(operation.mutation_sql(), QueryParameters::new(&[&id.as_str()]))?;
             }
             if !operation.satisfied_by(&self.read()?) {
                 return Err(AcquisitionStorageError::NotRetained);
@@ -50,7 +49,7 @@ impl<'a> NativeMaterialAcquisitions<'a> {
     }
 
     fn read(&self) -> Result<Vec<MaterialAcquisition>, AcquisitionStorageError> {
-        let mut result = self.0.query(acquisition::READ, Parameters::None)?;
+        let mut result = self.0.connection().query(acquisition::READ, Parameters::None)?;
         let mut rows = Vec::new();
         while let Some(chunk) = result.next_chunk()? {
             let vector = chunk.get_vector_at::<String>(0)?;

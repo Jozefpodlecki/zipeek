@@ -1,15 +1,59 @@
-use zipeek_exercises::material::MaterialPlan;
-
 use super::ai_readiness::AiReadiness;
 use crate::platform::service_management::ServiceAvailability;
 use zipeek_application::practice::MaterialResolution;
 use zipeek_exercises::definition::ExternalService;
+use zipeek_exercises::material::MaterialPlan;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
-pub struct StartEligibility {
-    pub can_start: bool,
-    pub message: String,
-    pub missing_service: Option<ExternalService>,
+pub enum StartEligibility {
+    Ready,
+    Pending(&'static str),
+    Blocked {
+        message: String,
+        missing_service: Option<ExternalService>,
+    },
+}
+
+impl StartEligibility {
+    fn blocked(message: impl Into<String>, missing_service: Option<ExternalService>) -> Self {
+        Self::Blocked { message: message.into(), missing_service }
+    }
+
+    pub fn can_start(&self) -> bool {
+        matches!(self, Self::Ready)
+    }
+
+    pub fn pending_label(&self) -> Option<&'static str> {
+        match self {
+            Self::Pending(label) => Some(*label),
+            _ => None,
+        }
+    }
+
+    pub fn message(&self) -> Option<&str> {
+        match self {
+            Self::Blocked { message, .. } => Some(message),
+            _ => None,
+        }
+    }
+
+    pub fn missing_service(&self) -> Option<ExternalService> {
+        match self {
+            Self::Blocked { missing_service, .. } => *missing_service,
+            _ => None,
+        }
+    }
+
+    pub fn with_speech(self, required: bool, status: &Option<Result<(), String>>) -> Self {
+        if !self.can_start() || !required {
+            return self;
+        }
+        match status {
+            None => Self::Pending("Checking speech readiness"),
+            Some(Err(error)) => Self::blocked(error.clone(), None),
+            Some(Ok(())) => Self::Ready,
+        }
+    }
 }
 
 pub fn evaluate(
@@ -20,75 +64,55 @@ pub fn evaluate(
     session_blocked: bool,
     ai_readiness: &AiReadiness,
 ) -> StartEligibility {
-    let vocabulary_ready = resolution
-        .as_ref()
-        .is_some_and(|result| result.as_ref().is_ok_and(MaterialResolution::ready));
-    let material = MaterialPlan::from_draft(draft);
-    let missing_ai_model = !matches!(ai_readiness, AiReadiness::Ready)
-        && material.as_ref().is_ok_and(|plan| plan.requires_text_ai());
-    let needs_image = draft
-        .active_formats()
-        .iter()
-        .any(|variant| variant.needs_image())
-        || material
-            .as_ref()
-            .is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
-    let missing_image = needs_image && *image_readiness != ServiceAvailability::Available;
-    let supported = draft.supports_local_vocabulary_session();
-    let can_start = !session_blocked
-        && !missing_ai_model
-        && !missing_image
-        && supported
-        && (!draft.requires_vocabulary() || exclusions_ready)
-        && vocabulary_ready
-        && material.is_ok();
-    let (message, missing_service) = if session_blocked {
-        (
-            "Resolve the existing Practice session or saved-session error before starting another."
-                .to_owned(),
+    use StartEligibility::{Pending, Ready};
+
+    if session_blocked {
+        return StartEligibility::blocked(
+            "Resolve the existing Practice session or saved-session error before starting another.",
             None,
-        )
-    } else if !vocabulary_ready {
-        let message = match resolution {
-            None => "Resolving selected material...".to_owned(),
-            Some(Err(error)) => error.clone(),
-            Some(Ok(material)) => material
-                .failures
-                .first()
-                .map(ToString::to_string)
-                .unwrap_or_default(),
-        };
-        (message, None)
-    } else if missing_ai_model {
-        let message = match ai_readiness {
-            AiReadiness::Checking => "Discovering the available local AI model...".to_owned(),
-            AiReadiness::Unavailable(error) => {
-                format!("A text AI model is required for preparation or answer assessment. {error}")
-            }
-            AiReadiness::Ready => String::new(),
-        };
-        (message, Some(ExternalService::AiText))
-    } else if missing_image {
-        let message = match image_readiness {
-            ServiceAvailability::Checking => "Checking the image service for visual exercises...".to_owned(),
-            ServiceAvailability::Failed(error) => format!("Visual exercises need a ready image generation service. {error}"),
-            _ => "Visual exercises need a ready image generation service. Start it in Image Generation settings and retry.".to_owned(),
-        };
-        (message, Some(ExternalService::ImageGeneration))
-    } else if !supported {
-        (
-            "Choose a session length and exercises supported by the session host.".to_owned(),
-            None,
-        )
-    } else {
-        (
-            "Choose valid learning material and exercise settings before starting.".to_owned(),
-            None,
-        )
-    };
-    StartEligibility {
-        can_start,
-        message,
-        missing_service,
+        );
     }
+    match resolution {
+        None => return Pending("Resolving selected material"),
+        Some(Err(error)) => return StartEligibility::blocked(error.clone(), None),
+        Some(Ok(material)) => {
+            if let Some(error) = material.failures.first() {
+                return StartEligibility::blocked(error.to_string(), None);
+            }
+        }
+    }
+    let material = MaterialPlan::from_draft(draft);
+    if material.as_ref().is_ok_and(MaterialPlan::requires_text_ai) {
+        match ai_readiness {
+            AiReadiness::Checking => return Pending("Checking AI model readiness"),
+            AiReadiness::Unavailable(error) => return StartEligibility::blocked(
+                format!("A text AI model is required for preparation or answer assessment. {error}"),
+                Some(ExternalService::AiText),
+            ),
+            AiReadiness::Ready => {}
+        }
+    }
+    let needs_image = draft.active_formats().iter().any(|variant| variant.needs_image())
+        || material.as_ref().is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
+    if needs_image {
+        match image_readiness {
+            ServiceAvailability::Available => {}
+            ServiceAvailability::Checking => return Pending("Checking image service readiness"),
+            ServiceAvailability::Failed(error) => return StartEligibility::blocked(
+                format!("Visual exercises need a ready image generation service. {error}"),
+                Some(ExternalService::ImageGeneration),
+            ),
+            _ => return StartEligibility::blocked(
+                "Visual exercises need a ready image generation service. Start it in Image Generation settings and retry.",
+                Some(ExternalService::ImageGeneration),
+            ),
+        }
+    }
+    if !draft.supports_local_vocabulary_session() {
+        return StartEligibility::blocked("Choose a session length and exercises supported by the session host.", None);
+    }
+    if (draft.requires_vocabulary() && !exclusions_ready) || material.is_err() {
+        return StartEligibility::blocked("Choose valid learning material and exercise settings before starting.", None);
+    }
+    Ready
 }

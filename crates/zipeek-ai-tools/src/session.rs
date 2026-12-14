@@ -11,6 +11,8 @@ use std::{
 };
 use tracing::Instrument;
 use zipeek_ai_client::ContextBudget;
+use zipeek_ai_client::StreamUpdate;
+use zipeek_ai_client::ResponseFormat;
 use zipeek_ai_client::ToolRole;
 use zipeek_ai_client::{
     AiClient, AiClientError, AiFailureClass, RealtimeReasoningMode, ToolTurnOutcome,
@@ -22,6 +24,14 @@ use zipeek_ai_protocol::tool_calling::{
 };
 
 type Handler = Rc<dyn Fn(Value) -> LocalBoxFuture<'static, Result<ToolOutcome, AiClientError>>>;
+
+pub enum ToolSessionEvent {
+    Request { turn: usize, payload: Value },
+    Update(StreamUpdate),
+    Response { turn: usize, payload: Value },
+}
+
+pub type ToolSessionObserver = Rc<dyn Fn(ToolSessionEvent)>;
 
 #[derive(Default)]
 pub struct ToolRegistry {
@@ -97,8 +107,10 @@ impl Default for ToolExecutionLimits {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct ToolSessionOptions {
+    pub final_response_format: Option<ResponseFormat>,
+    pub final_reasoning: Option<RealtimeReasoningMode>,
     pub streaming: bool,
     pub max_completion_tokens: Option<u32>,
     pub reasoning: Option<RealtimeReasoningMode>,
@@ -108,7 +120,7 @@ pub struct ToolSessionOptions {
 }
 
 impl ToolSessionOptions {
-    pub fn reserved_output_tokens(self) -> u32 {
+    pub fn reserved_output_tokens(&self) -> u32 {
         self.max_completion_tokens.unwrap_or(2048)
     }
 }
@@ -116,6 +128,8 @@ impl ToolSessionOptions {
 impl Default for ToolSessionOptions {
     fn default() -> Self {
         Self {
+            final_response_format: None,
+            final_reasoning: None,
             streaming: true,
             max_completion_tokens: Some(2048),
             reasoning: None,
@@ -181,13 +195,14 @@ pub(super) async fn run_session<T, F, D>(
     deadline: D,
     policy: CompletionPolicy,
     validate_final: F,
+    observer: Option<ToolSessionObserver>,
 ) -> Result<ToolSessionResult<T>, AiClientError>
 where
     F: FnOnce(&str) -> Result<T, AiClientError>,
     D: Future<Output = ()>,
 {
     let execution = Abortable::new(
-        execute(client, request, policy, validate_final),
+        execute(client, request, policy, validate_final, observer),
         cancellation.0,
     );
     match select(Box::pin(execution), Box::pin(deadline)).await {
@@ -201,6 +216,7 @@ async fn execute<T, F>(
     request: ToolSessionRequest<'_>,
     policy: CompletionPolicy,
     validate_final: F,
+    observer: Option<ToolSessionObserver>,
 ) -> Result<ToolSessionResult<T>, AiClientError>
 where
     F: FnOnce(&str) -> Result<T, AiClientError>,
@@ -264,7 +280,12 @@ where
         if finalizing {
             messages.push(ToolMessage::text(ToolRole::User,
                 "The supplementary tool budget is closed. Do not request additional tools. Return the requested final answer using the available evidence and the original output contract."));
-            tracing::info!(round = round + 1, tool_calls = calls, rejected_calls = rejected, "Requesting final answer without tool calls");
+            tracing::info!(
+                round = round + 1,
+                tool_calls = calls,
+                rejected_calls = rejected,
+                "Requesting final answer without tool calls"
+            );
         }
         let working = context::prepare(
             &messages,
@@ -290,9 +311,7 @@ where
                     termination: ToolSessionTermination::EvidenceBudgetReached,
                 });
             }
-            return Err(AiClientError::Message(
-                "AI tool context exceeds configured input budget".into(),
-            ));
+            return Err(AiClientError::ContextBudget);
         };
         let context_bytes = working.bytes;
         tracing::info!(round = round + 1, calls_so_far = calls, rejected_calls = rejected,
@@ -307,14 +326,50 @@ where
             turn_request.reasoning = options.reasoning;
             if finalizing {
                 turn_request.tool_choice = ToolChoice::Mode(ToolMode::None);
+                if let Some(format) = &options.final_response_format {
+                    turn_request.tools = &[];
+                    turn_request.response_format = Some(format);
+                    turn_request.reasoning = options.final_reasoning.or(options.reasoning);
+                }
             } else if options.require_initial_tool && round == 0 {
                 turn_request.tool_choice = ToolChoice::Mode(ToolMode::Required);
             }
+            if let Some(format) = turn_request.response_format {
+                let input = (&working.messages, format);
+                if serde_json::to_vec(&input).map_err(AiClientError::Json)?.len() > limits.max_total_bytes {
+                    return Err(AiClientError::ContextBudget);
+                }
+                if let Some(budget) = options.context_budget
+                    && !budget.measure(&input, options.reserved_output_tokens())?.fits() {
+                    return Err(AiClientError::ContextBudget);
+                }
+            }
             inference_requests += 1;
+            if let Some(observer) = &observer {
+                observer(ToolSessionEvent::Request {
+                    turn: inference_requests,
+                    payload: serde_json::json!({
+                        "messages": turn_request.messages, "tools": turn_request.tools,
+                        "tool_choice": turn_request.tool_choice, "stream": turn_request.streaming,
+                        "temperature": turn_request.temperature, "max_completion_tokens": turn_request.max_completion_tokens,
+                    "reasoning": turn_request.reasoning, "response_format": turn_request.response_format
+                    }),
+                });
+            }
             let result = client
-                .complete_tool_turn_outcome(turn_request, request.api_key, |_| {})
+                .complete_tool_turn_outcome(turn_request, request.api_key, |update| {
+                    if let Some(observer) = &observer {
+                        observer(ToolSessionEvent::Update(update));
+                    }
+                })
                 .instrument(tracing::info_span!("tool_round", round = round + 1))
                 .await;
+            if let (Some(observer), Err(error)) = (&observer, &result) {
+                observer(ToolSessionEvent::Response {
+                    turn: inference_requests,
+                    payload: serde_json::json!({"error_class": error.class()}),
+                });
+            }
             let result = match result {
                 Ok(ToolTurnOutcome::EmptyStop)
                     if policy != CompletionPolicy::FinalText && calls > 0 =>
@@ -351,7 +406,15 @@ where
                 Err(error) => Err(error),
             };
             match result {
-                Ok(turn) => break turn,
+                Ok(turn) => {
+                    if let Some(observer) = &observer {
+                        observer(ToolSessionEvent::Response {
+                            turn: inference_requests,
+                            payload: serde_json::json!({"message": turn.message, "finish_reason": turn.finish_reason}),
+                        });
+                    }
+                    break turn;
+                }
                 Err(error) if empty_retry_available && error.is_empty_tool_completion() => {
                     empty_retry_available = false;
                     working.messages.push(ToolMessage::text(ToolRole::User,
@@ -367,16 +430,15 @@ where
                     {
                         return Err(AiClientError::ContextBudget);
                     }
-                    if let Some(budget) = options.context_budget {
-                        if !budget
+                    if let Some(budget) = options.context_budget
+                        && !budget
                             .measure(
                                 &(&working.messages, &definitions),
                                 options.reserved_output_tokens(),
                             )?
                             .fits()
-                        {
-                            return Err(AiClientError::ContextBudget);
-                        }
+                    {
+                        return Err(AiClientError::ContextBudget);
                     }
                     tracing::warn!(
                         round = round + 1,
@@ -454,6 +516,12 @@ where
                     "AI final output exceeded its byte budget".into(),
                 ));
             }
+            if policy == CompletionPolicy::FinalText && !finalizing && options.final_response_format.is_some()
+                && serde_json::from_str::<Value>(content).is_err() && round < limits.max_rounds {
+                force_final = true;
+                tracing::warn!("Malformed final JSON; requesting one constrained final answer");
+                continue;
+            }
             let value = validate_final(content)?;
             tracing::info!(rounds = round + 1, tool_calls = calls, rejected_calls = rejected,
                 termination = ?ToolSessionTermination::FinalText, "Tool session finished");
@@ -484,11 +552,17 @@ where
                     termination: ToolSessionTermination::EvidenceBudgetReached,
                 });
             }
-            if policy == CompletionPolicy::FinalText && !finalizing && round < limits.max_rounds
-                && (!options.require_initial_tool || calls > 0) {
-                tracing::warn!(round = round + 1, requested_calls = turn.message.tool_calls.len(),
+            if policy == CompletionPolicy::FinalText
+                && !finalizing
+                && round < limits.max_rounds
+                && (!options.require_initial_tool || calls > 0)
+            {
+                tracing::warn!(
+                    round = round + 1,
+                    requested_calls = turn.message.tool_calls.len(),
                     remaining_calls = limits.max_calls.saturating_sub(calls + rejected),
-                    "Discarding over-budget tool batch and requesting final answer");
+                    "Discarding over-budget tool batch and requesting final answer"
+                );
                 force_final = true;
                 continue;
             }
@@ -525,11 +599,15 @@ where
             if policy == CompletionPolicy::FinalText
                 && let Err(error) = &dispatch
             {
-                return Err(AiClientError::Message(format!(
-                    "tool {}: {}",
-                    call.function.name,
-                    error.message()
-                )));
+                if matches!(error, ToolRejection::RepeatedLookup) {
+                    force_final = true;
+                } else {
+                    return Err(AiClientError::Message(format!(
+                        "tool {}: {}",
+                        call.function.name,
+                        error.message()
+                    )));
+                }
             }
             pending.push((
                 call.id.clone(),
@@ -574,7 +652,7 @@ where
             let (value, success) = match outcome {
                 ToolOutcome::Success(value) => (value, true),
                 ToolOutcome::Rejected(error) => {
-                    if policy == CompletionPolicy::FinalText {
+                    if policy == CompletionPolicy::FinalText && !matches!(error, ToolRejection::RepeatedLookup) {
                         return Err(AiClientError::Message(format!(
                             "tool {name}: {}",
                             error.message()

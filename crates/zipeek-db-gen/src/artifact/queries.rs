@@ -1,4 +1,4 @@
-pub(super) const TABLES: &str = r#"
+pub const TABLES: &str = r#"
 SELECT
     table_name
 FROM duckdb_tables()
@@ -8,132 +8,144 @@ WHERE database_name = current_database()
 ORDER BY table_name
 "#;
 
-pub(super) const ROWS: &str = r#"
+pub const ROWS: &str = r#"
 SELECT
     to_json(lexical_entries)::VARCHAR
 FROM lexical_entries
 ORDER BY id
 "#;
 
-pub(super) const DATA_SOURCES: &str = r#"
+pub const DATA_SOURCES: &str = r#"
 SELECT
     to_json(data_sources)::VARCHAR
 FROM data_sources
 ORDER BY source_id
 "#;
 
-pub(super) const CHARACTER_DECOMPOSITIONS: &str = r#"
+pub const CHARACTER_DECOMPOSITIONS: &str = r#"
 SELECT to_json(character_decompositions)::VARCHAR
 FROM character_decompositions
 ORDER BY token
 "#;
 
-pub(super) const CHARACTER_COMPONENTS: &str = r#"
+pub const CHARACTER_COMPONENTS: &str = r#"
 SELECT to_json(character_components)::VARCHAR
 FROM character_components
 ORDER BY token, component_order
 "#;
 
-pub(super) const HANZI_BUILD_LAYOUTS: &str = r#"
+pub const HANZI_BUILD_LAYOUTS: &str = r#"
 SELECT to_json(hanzi_build_layouts)::VARCHAR
 FROM hanzi_build_layouts
 ORDER BY character
 "#;
 
-pub(super) const STROKE_REFERENCES: &str = r#"
+pub const STROKE_REFERENCES: &str = r#"
 SELECT
     to_json(character_stroke_references)::VARCHAR
 FROM character_stroke_references
 ORDER BY character
 "#;
 
-pub(super) const RADICALS: &str = r#"
+pub const RADICALS: &str = r#"
 SELECT
     to_json(radicals)::VARCHAR
 FROM radicals
 ORDER BY radical_number
 "#;
-pub(super) const RADICAL_FORMS: &str = r#"
+pub const RADICAL_FORMS: &str = r#"
 SELECT
     to_json(radical_forms)::VARCHAR
 FROM radical_forms
 ORDER BY radical_number, source_radical_key, source_id
 "#;
-pub(super) const CHARACTER_RADICALS: &str = r#"
+pub const CHARACTER_RADICALS: &str = r#"
 SELECT
     to_json(character_radicals)::VARCHAR
 FROM character_radicals
 ORDER BY character, radical_number, source_radical_key, relation_kind, source_id
 "#;
-pub(super) const STROKE_COUNTS: &str = r#"
+pub const STROKE_COUNTS: &str = r#"
 SELECT
     to_json(character_stroke_counts)::VARCHAR
 FROM character_stroke_counts
 ORDER BY character, source_id
 "#;
 
-pub(super) const PROVERBS: &str = r#"
+pub const PROVERBS: &str = r#"
 SELECT to_json(lexical_entries)::VARCHAR FROM lexical_entries
 WHERE kind = 'proverb' AND review_status = 'reviewed' ORDER BY id
 "#;
 
-pub(super) const SEARCH_DOCUMENTS: &str = r#"
+pub const WORD_ENGLISH_GLOSSES: &str = r#"
+SELECT to_json(word_english_glosses)::VARCHAR
+FROM word_english_glosses
+ORDER BY word_id, normalized_gloss
+"#;
+
+pub const WORD_SUMMARIES: &str = r#"
+SELECT to_json(word_summaries)::VARCHAR
+FROM word_summaries
+ORDER BY word_id
+"#;
+
+pub const SEARCH_DOCUMENTS: &str = r#"
 SELECT
     to_json(word_search_documents)::VARCHAR
 FROM word_search_documents
 ORDER BY word_id
 "#;
 
-pub(super) const SEARCH_KEYS: &str = r#"
+pub const SEARCH_KEYS: &str = r#"
 SELECT
     to_json(word_search_keys)::VARCHAR
 FROM word_search_keys
 ORDER BY word_id, form_order
 "#;
 
-pub(super) const CHARACTERS: &str = r#"
+pub const CHARACTERS: &str = r#"
 SELECT
     to_json(characters)::VARCHAR
 FROM characters
 ORDER BY unicode_scalar
 "#;
 
-pub(super) const PINYIN_SYLLABLE_CANDIDATES: &str = r#"
+pub const PINYIN_SYLLABLE_CANDIDATES: &str = r#"
 SELECT
     to_json(pinyin_syllable_candidates)::VARCHAR
 FROM pinyin_syllable_candidates
 ORDER BY pinyin_numeric
 "#;
 
-pub(super) const CHARACTER_GLOSS_CANDIDATES: &str = r#"
+pub const CHARACTER_GLOSS_CANDIDATES: &str = r#"
 SELECT
     to_json(character_gloss_candidates)::VARCHAR
 FROM character_gloss_candidates
 ORDER BY character, source_word_id, sense_order
 "#;
 
-pub(super) const CHARACTER_READINGS: &str = r#"
+pub const CHARACTER_READINGS: &str = r#"
 SELECT
     to_json(character_readings)::VARCHAR
 FROM character_readings
 ORDER BY character, pinyin_numeric
 "#;
 
-pub(super) const WORD_CHARACTERS: &str = r#"
+pub const WORD_CHARACTERS: &str = r#"
 SELECT
     to_json(word_characters)::VARCHAR
 FROM word_characters
 ORDER BY word_id, character_position
 "#;
 
-pub(super) const CATEGORIES: &str = r#"
+pub const CATEGORIES: &str = r#"
 SELECT
     to_json(categories)::VARCHAR
 FROM categories
 ORDER BY slug
 "#;
 
-pub(super) const COLUMNS: &str = r#"
+pub const COLUMNS: &str = r#"
 SELECT
     to_json(
         struct_pack(name := column_name, type := data_type, nullable := is_nullable, position := ordinal_position))::VARCHAR
@@ -143,7 +155,7 @@ WHERE table_catalog = current_database()
 ORDER BY ordinal_position
 "#;
 
-pub(super) const CONSTRAINTS: &str = r#"
+pub const CONSTRAINTS: &str = r#"
 SELECT
     to_json(
         struct_pack(kind := constraint_type, definition := constraint_text, columns := constraint_column_names))::VARCHAR
@@ -153,7 +165,7 @@ WHERE database_name = current_database()
 ORDER BY constraint_type, constraint_text
 "#;
 
-pub(super) const INDEXES: &str = r#"
+pub const INDEXES: &str = r#"
 SELECT
     to_json(
         struct_pack(name := index_name, unique_index := is_unique, primary_index := is_primary, expressions := expressions))::VARCHAR
@@ -163,23 +175,23 @@ WHERE database_name = current_database()
 ORDER BY index_name
 "#;
 
-pub(super) const GRAMMAR_CATEGORIES: &str =
+pub const GRAMMAR_CATEGORIES: &str =
     "SELECT to_json(grammar_categories)::VARCHAR FROM grammar_categories ORDER BY id";
 
-pub(super) const GRAMMAR_PATTERNS: &str =
+pub const GRAMMAR_PATTERNS: &str =
     "SELECT to_json(grammar_patterns)::VARCHAR FROM grammar_patterns ORDER BY id";
 
-pub(super) const GRAMMAR_PATTERN_CATEGORIES: &str = "SELECT to_json(grammar_pattern_categories)::VARCHAR FROM grammar_pattern_categories ORDER BY pattern_id, category_id";
+pub const GRAMMAR_PATTERN_CATEGORIES: &str = "SELECT to_json(grammar_pattern_categories)::VARCHAR FROM grammar_pattern_categories ORDER BY pattern_id, category_id";
 
-pub(super) const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY pattern_id, related_pattern_id, relation";
+pub const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_relations)::VARCHAR FROM grammar_pattern_relations ORDER BY pattern_id, related_pattern_id, relation";
 
-pub(super) const PARTS_OF_SPEECH: &str =
+pub const PARTS_OF_SPEECH: &str =
     "SELECT to_json(parts_of_speech)::VARCHAR FROM parts_of_speech ORDER BY code";
 
 macro_rules! lexical_queries {
     ($($table:literal),+ $(,)?) => { &[$(($table, concat!("SELECT to_json(t)::VARCHAR FROM ", $table, " AS t ORDER BY 1"))),+] };
 }
-pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
+pub const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
     "lexical_metadata",
     "lexical_source_snapshots",
     "lexical_search_updates",
@@ -213,7 +225,7 @@ pub(super) const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
     "lexical_source_references"
 );
 
-pub(super) const WORLD_TABLES: &[(&str, &str)] = &[
+pub const WORLD_TABLES: &[(&str, &str)] = &[
     (
         "world_regions",
         "SELECT to_json(world_regions)::VARCHAR FROM world_regions ORDER BY display_order",

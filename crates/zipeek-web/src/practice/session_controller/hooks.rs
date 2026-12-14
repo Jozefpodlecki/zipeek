@@ -13,7 +13,7 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::{hook, use_effect_with, use_state_eq};
 use zipeek_application::practice::{MaterialResolution, PracticeExerciseOptions};
-use zipeek_exercises::practice_draft::PracticeDraft;
+use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength};
 use zipeek_services::image_generation::DEFAULT_URL;
 
 use super::SessionLauncher;
@@ -81,6 +81,14 @@ pub struct MaterialInspection {
 pub fn use_material_resolution(
     input: MaterialInspection,
 ) -> Option<Result<MaterialResolution, String>> {
+    let mut input = input;
+    // Inspection uses neither the round count nor the fixed/endless schedule.
+    // Do not normalize invalid lengths. Launch still validates the real draft.
+    let valid_endless = matches!(&input.draft.length, SessionLength::Endless)
+        && (input.draft.supports_endless_session() || input.draft.translation_session_only());
+    if input.draft.length.resumable_rounds().is_some() || valid_endless {
+        input.draft.length = SessionLength::Fixed(5);
+    }
     let resolver = use_material_resolver();
     let state = use_state_eq(|| None::<(MaterialInspection, Result<MaterialResolution, String>)>);
     {

@@ -3,7 +3,8 @@ use crate::file_export::QueryFileRequest;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use zipeek_db::acquisition::AcquisitionOperation;
-use zipeek_db::contracts::{DatabaseInfo, DatabaseStorageInfo, HistoryRow};
+use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
+use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, DatabaseStorageInfo, HistoryRow};
 use zipeek_db::learning::analysis::AnalysisCheckpoint;
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::queries::LearningQuery;
@@ -31,6 +32,13 @@ pub trait Command {
 pub struct DatabaseQuery {
     pub sql: String,
     pub parameters: Vec<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scope: Option<DictionaryRequestIdentity>,
+}
+
+#[derive(Serialize)]
+pub struct CancelDictionaryQuery {
+    pub scope: DictionaryRequestIdentity,
 }
 
 #[derive(Serialize)]
@@ -192,8 +200,17 @@ command!(ImageHealth, "image_health", Value, String);
 command!(ImageGenerate, "image_generate", Value, Value);
 command!(Load, "load", (), ());
 command!(DatabaseOpen, "database_open", (), DatabaseInfo);
+
+#[derive(Serialize)]
+pub struct SaveDatabaseResources {
+    pub settings: DatabaseResourceSettings,
+}
+
+command!(ReadDatabaseResources, "database_resource_settings", (), DatabaseResourceStatus);
+command!(WriteDatabaseResources, "save_database_resource_settings", SaveDatabaseResources, DatabaseResourceStatus);
 command!(RemoveDictionaryWal, "dictionary_wal_remove", ResetConfirmation, String);
 command!(DatabaseQueryCommand, "database_query", DatabaseQuery, Value);
+command!(CancelDictionaryQueryCommand, "database_cancel_dictionary_query", CancelDictionaryQuery, ());
 command!(HistoryCommitCommand, "history_commit", HistoryCommit, ());
 #[derive(Serialize)]
 pub struct ImportSimulationBatch {
@@ -352,11 +369,27 @@ mod tests {
         let args = DatabaseQuery {
             sql: "select ?".into(),
             parameters: vec![serde_json::json!("æœ‹å‹")],
+            scope: None,
         };
         assert_eq!(
             serde_json::to_value(args).expect("request"),
             serde_json::json!({"sql":"select ?","parameters":["æœ‹å‹"]})
         );
+    }
+
+    #[test]
+    fn browse_identity_is_shared_by_query_and_cancellation_commands() {
+        let scope = DictionaryRequestIdentity {
+            scope: "00000000-0000-0000-0000-000000000001".into(),
+            generation: 9,
+        };
+        let query = DatabaseQuery { sql: "SELECT 1".into(), parameters: vec![], scope: Some(scope.clone()) };
+        let cancel = CancelDictionaryQuery { scope };
+        let query = serde_json::to_value(query).unwrap();
+        let cancel = serde_json::to_value(cancel).unwrap();
+        assert_eq!(query["scope"], cancel["scope"]);
+        assert_eq!(cancel["scope"]["generation"], 9);
+        assert_eq!(CancelDictionaryQueryCommand::NAME, "database_cancel_dictionary_query");
     }
 
     #[test]

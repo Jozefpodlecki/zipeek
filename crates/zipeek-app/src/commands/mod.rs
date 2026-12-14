@@ -6,6 +6,7 @@ use tauri::ipc::Invoke;
 #[cfg(desktop)]
 mod ai;
 mod database;
+mod database_resources;
 #[cfg(all(desktop, debug_assertions))]
 mod diagnostic_logs;
 mod error;
@@ -32,9 +33,12 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
                 $($module::$command,)*
                 host::load,
                 database::database_open,
+                database_resources::database_resource_settings,
+                database_resources::save_database_resource_settings,
                 database::personal_storage_info,
                 database::dictionary_storage_info,
                 database::database_query,
+                database::database_cancel_dictionary_query,
                 database::history_commit,
                 database::import_simulation_batch,
                 database::history_rows,

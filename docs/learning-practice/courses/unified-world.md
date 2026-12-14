@@ -32,7 +32,7 @@ A material set has one material kind and ordered, unique members. A feature can 
 
 ## Dictionary schema
 
-The current dictionary schema version is 8. The DDL in `zipeek-db/src/dictionary/schema.sql` is authoritative.
+The development dictionary schema version is always 1. The DDL in `zipeek-db/src/dictionary/schema.sql` is authoritative.
 
 | Table | Responsibility |
 | --- | --- |

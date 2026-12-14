@@ -31,6 +31,7 @@ const KAIKKI_LIMIT: u64 = 4 * 1024 * 1024 * 1024;
 
 #[derive(Debug, Subcommand)]
 pub enum DictionaryCommand {
+    Refine(crate::refinement::RefineArgs),
     Prepare {
         #[arg(long, conflicts_with = "reference_only")]
         required_only: bool,
@@ -102,6 +103,7 @@ async fn prepare_kaikki(root: &Path) -> Result<()> {
 
 pub async fn run(root: &Path, command: DictionaryCommand) -> Result<()> {
     match command {
+        DictionaryCommand::Refine(args) => crate::refinement::run(root, args).await,
         DictionaryCommand::Prepare {
             required_only,
             reference_only,

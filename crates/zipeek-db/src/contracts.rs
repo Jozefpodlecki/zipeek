@@ -1,5 +1,32 @@
 use serde::{Deserialize, Serialize};
 
+/// One interactive dictionary workflow, shared by all its constituent SQL queries.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DictionaryRequestIdentity {
+    pub scope: String,
+    pub generation: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum QueryStopReason {
+    Superseded,
+    Cancelled,
+    QueueDeadlineExceeded,
+    ExecutionDeadlineExceeded,
+}
+
+impl QueryStopReason {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Superseded => "superseded",
+            Self::Cancelled => "cancelled",
+            Self::QueueDeadlineExceeded => "queue_deadline_exceeded",
+            Self::ExecutionDeadlineExceeded => "execution_deadline_exceeded",
+        }
+    }
+}
+
 pub const MAX_LEARNING_SNAPSHOT_BYTES: u64 = 64 * 1024 * 1024;
 
 pub fn validate_learning_snapshot_size(size: u64) -> Result<(), String> {

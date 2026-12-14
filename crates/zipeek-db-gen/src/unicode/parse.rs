@@ -18,7 +18,7 @@ fn invalid(
     }
 }
 
-pub(super) fn radical_number(key: &str) -> Option<i32> {
+pub fn radical_number(key: &str) -> Option<i32> {
     let numeric = key.trim_end_matches('\'');
     if key.is_empty() || key.len() - numeric.len() > 3 || numeric.starts_with('0') {
         return None;

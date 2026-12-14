@@ -10,6 +10,8 @@ Preserve CC-CEDICT attribution and CC BY-SA 4.0 terms, the HSK notice and applic
 
 ## D07 Physical schema
 
+During development the physical dictionary schema version is always `1`. Structural changes require regeneration and installation, not version increments, migration or legacy readers. Validate the actual required tables and columns even for version-1 artifacts. Personal storage and interchange protocol versions are independent.
+
 The canonical schema uses `lexical_entries`, stable numeric senses, structured glosses, forms, POS, categories, classifiers, grammar links, examples and provenance. Derived search and character tables are generated, not edited. No flattened compatibility dictionary, legacy fallback or new practice-specific views. See [schema](../../dictionary-data/schema/schema.md).
 
 ## D08 DuckDB WASM version

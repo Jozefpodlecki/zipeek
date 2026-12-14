@@ -153,7 +153,7 @@ impl DictionaryRepository<'_> {
         };
         let total = count.count;
         let page = query.page();
-        let words = self.0.words(&page.sql, page.parameters).await?;
+        let words = self.0.ranked_words(&page.sql, page.parameters).await?;
         Ok(BrowsePage {
             words: self.entry_summaries(words).await?,
             total,
@@ -208,7 +208,10 @@ impl DictionaryRepository<'_> {
             ));
         }
         self.0
-            .words(sql::ENGLISH_FULL_TEXT, vec![json!(text), json!(limit)])
+            .ranked_words(
+                &sql::english_full_text(),
+                vec![json!(text), json!(text), json!(limit)],
+            )
             .await
     }
 
@@ -250,6 +253,6 @@ impl DictionaryRepository<'_> {
             ..Default::default()
         })?
         .page();
-        self.0.words(&page.sql, page.parameters).await
+        self.0.ranked_words(&page.sql, page.parameters).await
     }
 }

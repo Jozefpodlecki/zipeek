@@ -23,6 +23,19 @@ CREATE TABLE lexical_entries (
 CREATE INDEX idx_words_hsk3 ON lexical_entries (hsk3_level);
 CREATE INDEX idx_words_hsk2 ON lexical_entries (hsk2_level);
 
+CREATE TABLE word_summaries (
+    word_id UINTEGER PRIMARY KEY REFERENCES lexical_entries(id),
+    english VARCHAR,
+    first_english VARCHAR,
+    part_of_speech VARCHAR
+);
+
+CREATE TABLE word_english_glosses (
+    word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
+    normalized_gloss VARCHAR NOT NULL,
+    PRIMARY KEY (word_id, normalized_gloss)
+);
+
 CREATE TABLE word_search_documents (
     word_id UINTEGER PRIMARY KEY REFERENCES lexical_entries(id),
     english_text VARCHAR NOT NULL

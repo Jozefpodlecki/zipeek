@@ -62,6 +62,10 @@ pub enum RefinementRequest {
     Claim {
         max_attempts: u32,
     },
+    ClaimEntry {
+        max_attempts: u32,
+        entry_id: u32,
+    },
     Entry {
         entry_id: u32,
     },
@@ -114,8 +118,7 @@ pub enum RefinementRequest {
     },
 }
 
-pub const SOURCE_MUTATION_BLOCKED_REASON: &str =
-    "Unresolved source record requires source reconciliation or entry creation, which this worker does not support";
+pub const SOURCE_MUTATION_BLOCKED_REASON: &str = "Unresolved source record requires source reconciliation or entry creation, which this worker does not support";
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -219,6 +222,20 @@ pub struct WorkerEvent {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorkerStatus {
+    #[serde(default)]
+    pub inference_turn: u32,
+    #[serde(default)]
+    pub time_to_first_visible_output_ms: Option<u64>,
+    #[serde(default)]
+    pub reasoning_chars: usize,
+    #[serde(default)]
+    pub response_bytes: usize,
+    #[serde(default)]
+    pub attempt_timings: Vec<AttemptTiming>,
+    #[serde(default)]
+    pub stage_started_at_ms: Option<u64>,
+    #[serde(default)]
+    pub stage_timings: Vec<StageTiming>,
     pub model: Option<String>,
     pub context_tokens: Option<u32>,
     #[serde(default)]
@@ -243,6 +260,19 @@ pub struct WorkerStatus {
     pub failed: u64,
     pub tool_calls: u64,
     pub events: Vec<WorkerEvent>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StageTiming {
+    pub stage: String,
+    pub elapsed_ms: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttemptTiming {
+    pub target: String,
+    pub outcome: String,
+    pub elapsed_ms: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -73,7 +73,7 @@ async fn check(client: &AiClient, config: &ModelConfig) -> Result<Value> {
         messages: vec![ToolMessage::text(ToolRole::User,
             "Call readiness_probe exactly once, then stop. No final prose is required; the compiler retains the tool result for a separate structured request.")],
         registry: &registry, api_key: &config.api_key,
-        limits: config.tool_limits, options: config.tool_options,
+        limits: config.tool_limits, options: config.tool_options.clone(),
     }, registration, tokio::time::sleep(DEADLINE)).await?;
     if outcome.tool_calls != 1 {
         return Err(invalid(

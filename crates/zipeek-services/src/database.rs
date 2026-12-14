@@ -7,7 +7,8 @@ use zipeek_browser::storage::{
 };
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::acquisition::MaterialAcquisition;
-use zipeek_db::contracts::{DatabaseInfo, HistoryRow};
+use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
+use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, HistoryRow};
 use zipeek_db::learning::material_progress::MaterialProgressRefresh;
 use zipeek_db::learning::{
     analysis::AnalysisCheckpoint, queries::LearningQuery, simulation::SimulationWorkerEvent,
@@ -91,6 +92,14 @@ impl DatabaseService {
         Ok(PersonalLearningHistory::new(self.personal_database()?))
     }
 
+    pub async fn resource_settings(&self) -> Result<DatabaseResourceStatus, ServiceError> {
+        Ok(self.0.native()?.execute::<commands::ReadDatabaseResources>(&()).await?)
+    }
+
+    pub async fn save_resource_settings(&self, settings: DatabaseResourceSettings) -> Result<DatabaseResourceStatus, ServiceError> {
+        Ok(self.0.native()?.execute::<commands::WriteDatabaseResources>(&commands::SaveDatabaseResources { settings }).await?)
+    }
+
     pub async fn open(&self) -> Result<DatabaseInfo, ServiceError> {
         self.0
             .native()?
@@ -116,9 +125,19 @@ impl DatabaseService {
         sql: &str,
         parameters: Vec<Value>,
     ) -> Result<T, ServiceError> {
+        self.query_with_scope(sql, parameters, None).await
+    }
+
+    pub async fn query_with_scope<T: DeserializeOwned>(
+        &self,
+        sql: &str,
+        parameters: Vec<Value>,
+        scope: Option<DictionaryRequestIdentity>,
+    ) -> Result<T, ServiceError> {
         let arguments = commands::DatabaseQuery {
             sql: sql.to_owned(),
             parameters,
+            scope,
         };
         self.0
             .native()?
@@ -128,6 +147,12 @@ impl DatabaseService {
             )
             .await
             .map_err(ServiceError::from)
+    }
+
+    pub async fn cancel_dictionary_query(&self, scope: DictionaryRequestIdentity) -> Result<(), ServiceError> {
+        Ok(self.0.native()?
+            .execute::<commands::CancelDictionaryQueryCommand>(&commands::CancelDictionaryQuery { scope })
+            .await?)
     }
 
     pub async fn import_simulation_batch(

@@ -1,7 +1,7 @@
 use super::super::model::{TargetVocabulary, TargetWord, display_meaning};
 use super::card::VocabularyCard;
 use super::state::{SearchAction, SearchResult, VocabularySearch};
-use crate::dictionary::use_word_query_service;
+use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
@@ -26,18 +26,20 @@ pub struct VocabularyCatalogueProps {
 #[function_component(VocabularyCatalogue)]
 pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
     let words = use_word_query_service();
+    let search_scope = use_dictionary_search_scope();
     let state = use_reducer_eq(VocabularySearch::default);
     {
         let dispatch = state.dispatcher();
         use_effect_with(
             (words.clone(), state.query.clone(), state.revision),
             move |(words, query, revision)| {
-                let words = words.clone();
                 let live = Rc::new(Cell::new(true));
                 let pending = live.clone();
                 let query = query.clone();
                 let revision = *revision;
-                let timer = (!query.trim().is_empty()).then(|| {
+                let operation = (!query.trim().is_empty()).then(|| search_scope.begin(words));
+                let timer = operation.as_ref().map(|operation| {
+                    let words = operation.queries();
                     Timeout::new(200, move || {
                         spawn_local(async move {
                             let result = words
@@ -53,6 +55,7 @@ pub fn vocabulary_catalogue(props: &VocabularyCatalogueProps) -> Html {
                 move || {
                     live.set(false);
                     drop(timer);
+                    drop(operation);
                 }
             },
         );

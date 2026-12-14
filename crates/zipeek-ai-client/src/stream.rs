@@ -38,6 +38,7 @@ struct StreamChoice {
 
 #[derive(Deserialize, Default)]
 struct StreamDelta {
+    reasoning_chars: Option<usize>,
     content: Option<String>,
     reasoning_content: Option<String>,
     reasoning: Option<String>,
@@ -179,6 +180,15 @@ impl SseDecoder {
             }
         }
         let delta = choice.delta.or(choice.message).unwrap_or_default();
+        if let Some(count) = delta
+            .reasoning_chars
+            .filter(|count| *count > self.reasoning_chars)
+        {
+            self.reasoning_chars = count;
+            on_delta(StreamUpdate::Reasoning {
+                received_chars: count,
+            });
+        }
         if let Some(calls) = delta.tool_calls {
             if !self.tool_mode && !calls.is_empty() {
                 return Err(AiClientError::Message("AI returned tool calls to a text-only request; use the tool-capable client API".into()));
@@ -448,6 +458,21 @@ mod tests {
         let mut reader = SseDecoder::default();
         reader.push(b"data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n", &mut |_| {}).unwrap();
         assert_eq!(reader.finish(&mut |_| {}).unwrap(), "ok");
+    }
+
+    #[test]
+    fn accepts_count_only_reasoning_progress_without_returning_reasoning_text() {
+        let mut reader = SseDecoder::default();
+        let mut updates = Vec::new();
+        reader.push(b"data: {\"choices\":[{\"delta\":{\"reasoning_chars\":42}}]}\n\ndata: {\"choices\":[{\"delta\":{\"reasoning_chars\":40}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"ok\"},\"finish_reason\":\"stop\"}]}\n\n", &mut |update| updates.push(update)).unwrap();
+        assert_eq!(reader.finish(&mut |_| {}).unwrap(), "ok");
+        assert_eq!(
+            updates,
+            vec![
+                StreamUpdate::Reasoning { received_chars: 42 },
+                StreamUpdate::Content("ok".into())
+            ]
+        );
     }
 
     #[test]

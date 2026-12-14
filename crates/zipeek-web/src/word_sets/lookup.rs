@@ -14,7 +14,7 @@ use yew_icons::IconData;
 use zipeek_db::word_sets::MAX_WORDS;
 use zipeek_hanzi_writing::is_hanzi_character;
 
-use crate::dictionary::{BrowseField, BrowsePage, BrowseSearch, use_word_query_service};
+use crate::dictionary::{BrowseField, BrowsePage, BrowseSearch, use_dictionary_search_scope, use_word_query_service};
 use crate::shared::ui::SearchActions;
 use crate::speech::ListenButton;
 
@@ -77,6 +77,7 @@ pub struct WordSetLookupProps {
 pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
     let sets = use_word_sets();
     let words = use_word_query_service();
+    let search_scope = use_dictionary_search_scope();
     let request = use_reducer_eq(LookupRequest::default);
     let response = use_state_eq(|| None::<LookupResponse>);
     let input = use_node_ref();
@@ -84,10 +85,9 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
         let response = response.clone();
         use_effect_with((words, (*request).clone()), move |(words, request)| {
             let active = Rc::new(Cell::new(true));
-            let timeout = if request.text.trim().is_empty() {
-                None
-            } else {
-                let words = words.clone();
+            let operation = (!request.text.trim().is_empty()).then(|| search_scope.begin(words));
+            let timeout = if let Some(operation) = &operation {
+                let words = operation.queries();
                 let request = request.clone();
                 let active = active.clone();
                 Some(Timeout::new(DEBOUNCE_MS, move || {
@@ -113,10 +113,13 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
                         }
                     });
                 }))
+            } else {
+                None
             };
             move || {
                 active.set(false);
                 drop(timeout);
+                drop(operation);
             }
         });
     }

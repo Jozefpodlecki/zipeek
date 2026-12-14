@@ -2,7 +2,7 @@ use std::path::Path;
 
 use super::ArtifactError;
 
-pub(super) fn sql_path(path: &Path) -> Result<String, ArtifactError> {
+pub fn sql_path(path: &Path) -> Result<String, ArtifactError> {
     let path = path.to_str().ok_or_else(|| ArtifactError::InvalidPath {
         path: path.to_owned(),
     })?;

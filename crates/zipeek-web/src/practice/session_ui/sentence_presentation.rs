@@ -72,7 +72,7 @@ pub fn sentence_actions(props: &SentenceActionsProps) -> Html {
         "Reset"
     };
     html! {
-        <div class="flex justify-end gap-3" data-sentence-builder-actions={builder.then_some("")}>
+        <div class="flex flex-wrap justify-end gap-3" data-practice-action-row="" data-sentence-builder-actions={builder.then_some("")}>
             if let Some(undo) = &props.undo {
                 <IconButton class={secondary} disabled={!props.has_selection} on_click={undo.clone()} label="Undo" title="Undo" data={DataAttributes::default().with("data-transformation-undo", transformation.then_some(""))} icon={IconData::LUCIDE_UNDO_2} width="20" height="20" />
             }
@@ -80,7 +80,7 @@ pub fn sentence_actions(props: &SentenceActionsProps) -> Html {
                 <IconButton class={secondary} disabled={!translation && !props.has_selection && !props.evaluating} on_click={reset.clone()} label={reset_label} title={reset_label} data={DataAttributes::default().with("data-transformation-reset", transformation.then_some(""))} icon={if props.evaluating { IconData::LUCIDE_X } else { IconData::LUCIDE_ROTATE_CCW }} width="20" height="20" />
             }
             if let Some(check) = &props.check {
-                <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white transition-colors hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none" disabled={!props.can_check || props.evaluating} on_click={check.clone()} label="Check answer" title="Check answer" data={DataAttributes::default().with("data-sentence-transformation-check", transformation.then_some("")).with("data-practice-primary-action", transformation.then_some("")).with("data-generated-translation-submit", translation.then_some("")).with("data-sentence-builder-check", builder.then_some(""))} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
+                <IconButton class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white transition-colors hover:bg-brand-hover disabled:cursor-theme-disabled disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none" disabled={!props.can_check || props.evaluating} on_click={check.clone()} label="Check answer" title="Check answer" data={DataAttributes::default().with("data-sentence-transformation-check", transformation.then_some("")).with("data-practice-primary-action", "").with("data-generated-translation-submit", translation.then_some("")).with("data-sentence-builder-check", builder.then_some(""))} icon={IconData::LUCIDE_CHECK} width="20" height="20" />
             }
         </div>
     }

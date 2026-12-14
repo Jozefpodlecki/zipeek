@@ -37,14 +37,6 @@ pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
             <div
                 class="rounded-2xl border border-line bg-surface p-3 space-y-3 sm:p-4"
             >
-                <PracticeLaunchNotice
-                    can_start={props.launch.can_start}
-                    start_error={props.launch.start_error.clone()}
-                    gate_message={props.launch.gate_message.clone()}
-                    missing_service={props.launch.missing_service}
-                    on_retry_image={props.launch.on_retry_image.clone()}
-                    image_checking={props.launch.image_checking}
-                />
                 <PracticeSummaryReview
                     draft={props.review.draft.clone()}
                     personal_sets={props.review.personal_sets.clone()}
@@ -69,6 +61,13 @@ pub fn summary(props: &PracticeSetupSummaryProps) -> Html {
                     profile_options={props.profile.profile_options}
                     on_profile_name={props.profile.on_profile_name.clone()}
                     on_save_profile={props.profile.on_save_profile.clone()}
+                />
+                <PracticeLaunchNotice
+                    start_error={props.launch.start_error.clone()}
+                    gate_message={props.launch.gate_message.clone()}
+                    missing_service={props.launch.missing_service}
+                    on_retry_image={props.launch.on_retry_image.clone()}
+                    image_checking={props.launch.image_checking}
                 />
             </div>
         </section>

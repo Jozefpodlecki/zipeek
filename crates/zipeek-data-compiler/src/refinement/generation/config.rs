@@ -177,6 +177,8 @@ impl ModelConfig {
                 max_total_bytes,
             },
             tool_options: ToolSessionOptions {
+                final_response_format: None,
+                final_reasoning: None,
                 streaming,
                 reasoning,
                 require_initial_tool,

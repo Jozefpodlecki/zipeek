@@ -10,6 +10,7 @@ mod geo;
 mod integrity;
 mod native;
 mod pedagogy;
+mod refinement;
 mod resources;
 mod web;
 

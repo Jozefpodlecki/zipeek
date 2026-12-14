@@ -16,15 +16,15 @@ use sha2::{Digest, Sha256};
 
 static NEXT_STAGE: AtomicU64 = AtomicU64::new(0);
 
-pub(super) fn hash(bytes: &[u8]) -> String {
+pub fn hash(bytes: &[u8]) -> String {
     sha256_hex(bytes)
 }
 
-pub(super) fn write(path: &Path, bytes: &[u8]) -> Result<(), ArtifactError> {
+pub fn write(path: &Path, bytes: &[u8]) -> Result<(), ArtifactError> {
     fs::write(path, bytes).map_err(|source| io("write", path, source))
 }
 
-pub(super) fn hash_file(path: &Path) -> Result<(usize, String), ArtifactError> {
+pub fn hash_file(path: &Path) -> Result<(usize, String), ArtifactError> {
     let file = fs::File::open(path).map_err(|source| io("open for checksum", path, source))?;
     let mut reader = BufReader::with_capacity(256 * 1024, file);
     let mut digest = Sha256::new();
@@ -47,7 +47,7 @@ pub(super) fn hash_file(path: &Path) -> Result<(usize, String), ArtifactError> {
     Ok((length, hex::encode(digest.finalize())))
 }
 
-pub(super) fn io(operation: &'static str, path: &Path, source: IoError) -> ArtifactError {
+pub fn io(operation: &'static str, path: &Path, source: IoError) -> ArtifactError {
     ArtifactError::Io {
         operation,
         path: path.to_owned(),
@@ -55,14 +55,14 @@ pub(super) fn io(operation: &'static str, path: &Path, source: IoError) -> Artif
     }
 }
 
-pub(super) struct StagedArtifact {
+pub struct StagedArtifact {
     stage: PathBuf,
     output: PathBuf,
     published: bool,
 }
 
 impl StagedArtifact {
-    pub(super) fn create(output: &Path) -> Result<Self, ArtifactError> {
+    pub fn create(output: &Path) -> Result<Self, ArtifactError> {
         let (stage, output) = staging(output)?;
         Ok(Self {
             stage,
@@ -71,11 +71,11 @@ impl StagedArtifact {
         })
     }
 
-    pub(super) fn path(&self) -> &Path {
+    pub fn path(&self) -> &Path {
         &self.stage
     }
 
-    pub(super) fn publish(&mut self) -> Result<(), ArtifactError> {
+    pub fn publish(&mut self) -> Result<(), ArtifactError> {
         if self.output.exists() {
             return Err(ArtifactError::ExistingOutput {
                 path: self.output.clone(),
@@ -96,7 +96,7 @@ impl Drop for StagedArtifact {
     }
 }
 
-pub(super) fn staging(output: &Path) -> Result<(PathBuf, PathBuf), ArtifactError> {
+pub fn staging(output: &Path) -> Result<(PathBuf, PathBuf), ArtifactError> {
     if output.exists() {
         return Err(ArtifactError::ExistingOutput {
             path: output.to_owned(),
@@ -125,7 +125,7 @@ pub(super) fn staging(output: &Path) -> Result<(PathBuf, PathBuf), ArtifactError
     Ok((stage, parent.join(name)))
 }
 
-pub(super) fn cleanup(stage: &Path) {
+pub fn cleanup(stage: &Path) {
     if let Err(error) = fs::remove_dir_all(stage)
         && error.kind() != ErrorKind::NotFound
     {

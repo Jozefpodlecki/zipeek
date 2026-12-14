@@ -140,7 +140,7 @@ fn publication_lock(store: &ImageStore) -> Result<File> {
         .write(true)
         .create(true)
         .truncate(false)
-        .open(store.root.join(".publication.lock"))?;
+        .open(store.0.join(".publication.lock"))?;
     file.lock()?;
     Ok(file)
 }
@@ -203,7 +203,7 @@ pub fn put(store: &ImageStore, image: &StoredImage, data: &[u8]) -> Result<()> {
             return Err(conflict());
         }
     }
-    let directory = store.root.join(format!("{PENDING_PREFIX}{}", image.id));
+    let directory = store.0.join(format!("{PENDING_PREFIX}{}", image.id));
     fs::create_dir(&directory)?;
     let staged = StagedImage::new(directory);
     let result = staged
@@ -215,7 +215,7 @@ pub fn put(store: &ImageStore, image: &StoredImage, data: &[u8]) -> Result<()> {
 
 pub fn recover(store: &ImageStore) -> Result<()> {
     let _lock = publication_lock(store)?;
-    for entry in fs::read_dir(store.root.as_ref())? {
+    for entry in fs::read_dir(store.0.as_ref())? {
         let entry = entry?;
         if !entry.file_type()?.is_dir() {
             continue;

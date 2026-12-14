@@ -8,7 +8,7 @@ mod state;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 
-use crate::dictionary::use_word_query_service;
+use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
 use crate::profile::exclusions;
 use web_sys::{HtmlInputElement, KeyboardEvent};
 use yew::prelude::*;
@@ -21,6 +21,7 @@ use self::state::{Action, ExcludedWordsState, ListState, QueryState};
 pub fn excluded_words() -> Html {
     let cap_local_storage = use_local_storage();
     let words = use_word_query_service();
+    let search_scope = use_dictionary_search_scope();
     let storage = cap_local_storage.clone();
     let state = use_reducer_eq(move || ExcludedWordsState::new(exclusions::read_saved(&storage)));
 
@@ -51,14 +52,13 @@ pub fn excluded_words() -> Html {
         use_effect_with(
             (words.clone(), state.query.clone()),
             move |(words, query)| {
-                let words = words.clone();
                 let live = Rc::new(Cell::new(true));
                 let pending = live.clone();
                 let query = query.trim().to_owned();
-                let timer = if query.is_empty() {
-                    None
-                } else {
-                    Some(Timeout::new(220, move || {
+                let operation = (!query.is_empty()).then(|| search_scope.begin(words));
+                let timer = operation.as_ref().map(|operation| {
+                    let words = operation.queries();
+                    Timeout::new(220, move || {
                         spawn_local(async move {
                             let result = words
                                 .suggest_words(&query, 12)
@@ -68,11 +68,12 @@ pub fn excluded_words() -> Html {
                                 state.dispatch(Action::SuggestionsLoaded { query, result });
                             }
                         });
-                    }))
-                };
+                    })
+                });
                 move || {
                     live.set(false);
                     drop(timer);
+                    drop(operation);
                 }
             },
         );

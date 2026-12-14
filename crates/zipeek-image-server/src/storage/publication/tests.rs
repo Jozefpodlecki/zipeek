@@ -15,7 +15,7 @@ async fn store() -> (PathBuf, ImageStore, StoredImage) {
 }
 
 fn stage(store: &ImageStore, image: &StoredImage) -> StagedImage {
-    let directory = store.root.join(format!("{PENDING_PREFIX}{}", image.id));
+    let directory = store.0.join(format!("{PENDING_PREFIX}{}", image.id));
     fs::create_dir(&directory).unwrap();
     let staged = StagedImage::new(directory);
     staged.prepare(image, b"image bytes").unwrap();

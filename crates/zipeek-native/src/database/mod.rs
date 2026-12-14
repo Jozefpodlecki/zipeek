@@ -1,9 +1,13 @@
 use std::path::PathBuf;
+use zipeek_db::resource_settings::DatabaseResourceSettings;
 
 mod client;
 mod connections;
+mod diagnostics_log;
 mod error;
 mod fts;
+mod lifecycle;
+mod profiling;
 mod query;
 #[cfg(all(feature = "refinement", debug_assertions))]
 mod refinement;
@@ -11,6 +15,8 @@ mod refinement;
 pub use refinement::{EntryEvidence, ResearchQuery};
 mod reset;
 mod resources;
+mod settings;
+pub use settings::ResourceSettingsStore;
 mod storage;
 mod wal;
 mod worker;
@@ -55,4 +61,6 @@ pub struct DatabasePaths {
     pub fts: FtsProvider,
     pub access: DictionaryAccess,
     pub temporary_directory: Option<PathBuf>,
+    pub resources: DatabaseResourceSettings,
+    pub diagnostics_directory: PathBuf,
 }

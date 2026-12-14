@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use tauri::{App, AppHandle, Manager, RunEvent, path::BaseDirectory};
 use tauri_plugin_fs::FsExt;
 use zipeek_native::database::{
-    DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource, FtsProvider, NativeDatabase,
+    DatabaseError, DatabasePaths, ResourceSettingsStore, DictionaryAccess, DictionarySource, FtsProvider, NativeDatabase,
 };
 
 struct DictionaryAssets {
@@ -69,11 +69,16 @@ impl DictionaryManifest {
 
 pub(super) fn setup(app: &mut App, data_root: PathBuf) -> Result<(), Box<dyn StdError>> {
     let dictionary = data_root.join("dictionary/hanzi.duckdb");
+    let resource_store = ResourceSettingsStore::open(&data_root).map_err(io::Error::other)?;
+    let resources = resource_store.status().map_err(io::Error::other)?.startup;
+    app.manage(resource_store);
     app.manage(NativeDatabase::new(DatabasePaths {
         dictionary: DictionarySource::AppPrivate(dictionary.clone()),
         personal: Some(data_root.join("zipeek-personal.duckdb")),
         fts: FtsProvider::BuiltIn,
         access: DictionaryAccess::ReadOnly,
+        resources,
+        diagnostics_directory: data_root.join("logs").join("duckdb"),
         temporary_directory: Some(app.path().app_cache_dir()?.join("duckdb")),
     })?);
     app.manage(DictionaryAssets { path: dictionary, prepared: Mutex::new(false) });

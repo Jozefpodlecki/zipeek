@@ -3,7 +3,10 @@ use crate::tool_output::ToolOutput;
 use mistralrs::ToolChoice as MistralrsToolChoice;
 use serde_json::Value;
 use std::mem;
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use tokio::runtime::Handle;
 use zipeek_ai_core::ToolCall;
 
@@ -26,6 +29,14 @@ pub struct LocalModel(Arc<Model>);
 
 impl LocalModel {
     pub async fn load(config: LocalModelConfig) -> Result<Self, String> {
+        let started = Instant::now();
+        tracing::info!(
+            gpu_layers = config.gpu_layers,
+            context_tokens = config.context_tokens,
+            max_sequences = 1,
+            force_cpu = config.gpu_layers == 0,
+            event = "local_model_loading"
+        );
         let path = ModelPath::new(config.path)
             .map_err(|error| error.to_string())?
             .into_path();
@@ -39,7 +50,7 @@ impl LocalModel {
             .and_then(|name| name.to_str())
             .ok_or("Model filename must be valid UTF-8")?
             .to_owned();
-        tokio::task::spawn_blocking(move || {
+        let model = tokio::task::spawn_blocking(move || {
             let mut builder = GgufModelBuilder::new(directory, vec![filename])
                 .with_token_source(TokenSource::None)
                 .with_max_model_len(config.context_tokens as usize)
@@ -61,7 +72,13 @@ impl LocalModel {
                 .map_err(|error| error.to_string())
         })
         .await
-        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())?;
+        tracing::info!(
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            success = model.is_ok(),
+            event = "local_model_loaded"
+        );
+        model
     }
 }
 
@@ -236,6 +253,8 @@ impl GenerationBackend for LocalModel {
         on_event: &'a mut (dyn FnMut(GenerationEvent) + Send),
     ) -> GenerationFuture<'a> {
         Box::pin(async move {
+            let started = Instant::now();
+            let mut first_output = true;
             let mut output = Output {
                 splitter: ReasoningSplitter::default(),
                 structured: StructuredOutput::new(request.format.clone()),
@@ -256,7 +275,38 @@ impl GenerationBackend for LocalModel {
                 };
                 match response {
                     Some(Response::Chunk(chunk)) => {
+                        if let Some(usage) = &chunk.usage {
+                            tracing::info!(prompt_tokens = usage.prompt_tokens, generated_tokens = usage.completion_tokens,
+                                reasoning_tokens = ?usage.completion_tokens_details.as_ref().map(|details| details.reasoning_tokens),
+                                prompt_seconds = usage.total_prompt_time_sec, generation_seconds = usage.total_completion_time_sec,
+                                prompt_tokens_per_second = usage.avg_prompt_tok_per_sec, generation_tokens_per_second = usage.avg_compl_tok_per_sec,
+                                cached_prompt_tokens = ?usage.prompt_tokens_details.as_ref().map(|details| details.cached_tokens),
+                                event = "local_inference_usage");
+                        }
                         for choice in chunk.choices {
+                            if first_output
+                                && (choice
+                                    .delta
+                                    .content
+                                    .as_ref()
+                                    .is_some_and(|text| !text.is_empty())
+                                    || choice
+                                        .delta
+                                        .reasoning_content
+                                        .as_ref()
+                                        .is_some_and(|text| !text.is_empty())
+                                    || choice
+                                        .delta
+                                        .tool_calls
+                                        .as_ref()
+                                        .is_some_and(|calls| !calls.is_empty()))
+                            {
+                                first_output = false;
+                                tracing::info!(
+                                    elapsed_ms = started.elapsed().as_millis() as u64,
+                                    event = "local_inference_first_output"
+                                );
+                            }
                             if choice.index != 0 {
                                 return Err(GenerationError::InvalidResponse(
                                     "Unexpected model response choice".into(),

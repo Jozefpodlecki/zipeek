@@ -1,4 +1,4 @@
-use serde_json::json;
+use serde_json::{Value, json};
 use zipeek_ai_protocol::starter_set;
 use zipeek_core::{HskSystem, WordId, normalize_for_comparison};
 
@@ -37,7 +37,7 @@ impl BrowseQuery {
     }
 
     pub fn page(&self) -> SqlStatement {
-        self.0.select("w.*")
+        self.0.select("w.id")
     }
 
     pub fn random(
@@ -147,32 +147,35 @@ impl BrowseQuery {
     }
 
     fn search(query: &mut SelectQuery, field: BrowseField, text: &str) {
-        if matches!(
-            field,
-            BrowseField::All | BrowseField::English | BrowseField::EnglishFts
-        ) {
-            query.join(SqlFragment::new(sql::RELEVANCE, [json!(text)]));
-        }
         match field {
-            BrowseField::All => query.filter(SqlFragment::any([
-                Self::hanzi(text),
-                Self::pinyin(text),
-                Self::english(text),
-            ])),
-            BrowseField::Hanzi => query.filter(Self::hanzi(text)),
-            BrowseField::Pinyin => query.filter(Self::pinyin(text)),
-            BrowseField::English => query.filter(Self::english(text)),
-            BrowseField::EnglishFts => {
-                query.filter(SqlFragment::new("relevance.score IS NOT NULL", []))
+            BrowseField::All | BrowseField::English | BrowseField::EnglishFts => {
+                let include_glosses = field != BrowseField::EnglishFts;
+                let include_written_forms = field == BrowseField::All;
+                let mut parameters = vec![json!(text), json!(text)];
+                if include_glosses {
+                    parameters.push(json!(text));
+                }
+                if include_written_forms {
+                    parameters.extend([json!(text), json!(text)]);
+                    parameters.extend(Self::pinyin_parameters(text));
+                }
+                query.join(SqlFragment::new(
+                    sql::candidate_join(include_glosses, include_written_forms),
+                    parameters,
+                ));
             }
+            BrowseField::Hanzi => query.filter(SqlFragment::new(
+                format!("w.id IN ({})", sql::HANZI_IDS),
+                [json!(text), json!(text)],
+            )),
+            BrowseField::Pinyin => query.filter(SqlFragment::new(
+                format!("w.id IN ({})", sql::PINYIN_IDS),
+                Self::pinyin_parameters(text),
+            )),
         }
     }
 
-    fn hanzi(text: &str) -> SqlFragment {
-        SqlFragment::new(sql::HANZI, [json!(text), json!(text)])
-    }
-
-    fn pinyin(text: &str) -> SqlFragment {
+    fn pinyin_parameters(text: &str) -> [Value; 4] {
         let numeric: String = if text.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)) {
             String::new()
         } else {
@@ -185,14 +188,7 @@ impl BrowseQuery {
             .chars()
             .filter(|c| c.is_ascii_alphabetic())
             .collect();
-        SqlFragment::new(
-            sql::PINYIN,
-            [json!(plain), json!(plain), json!(numeric), json!(numeric)],
-        )
-    }
-
-    fn english(text: &str) -> SqlFragment {
-        SqlFragment::new(sql::ENGLISH, [json!(text)])
+        [json!(plain), json!(plain), json!(numeric), json!(numeric)]
     }
 
     fn entry_type(query: &mut SelectQuery, entry_type: BrowseEntryType) {
@@ -257,5 +253,48 @@ impl BrowseQuery {
             query.order_by(SqlFragment::new(sql::DEFAULT_HEADWORD_RANK, []));
         }
         query.order_by(LexicalEntries::BROWSE_ID.asc());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{BrowseField, BrowseQuery, BrowseSearch};
+
+    #[test]
+    fn browse_search_binds_each_candidate_branch_in_sql_order() {
+        let text = "to speak";
+        for (field, expected_count, expected_page) in [
+            (BrowseField::All, 9, 15),
+            (BrowseField::English, 3, 7),
+            (BrowseField::EnglishFts, 2, 4),
+            (BrowseField::Hanzi, 2, 8),
+            (BrowseField::Pinyin, 4, 6),
+        ] {
+            let query = BrowseQuery::new(&BrowseSearch {
+                text: text.to_owned(),
+                field,
+                limit: 60,
+                offset: 10,
+                ..Default::default()
+            }).unwrap();
+            let count = query.count();
+            let page = query.page();
+            assert_eq!(count.parameters.len(), expected_count);
+            assert_eq!(page.parameters.len(), expected_page);
+            assert_eq!(count.sql.matches('?').count(), expected_count);
+            assert_eq!(page.sql.matches('?').count(), expected_page);
+            assert_eq!(&page.parameters[..expected_count], count.parameters.as_slice());
+            assert_eq!(&page.parameters[expected_page - 2..], &[json!(60), json!(10)]);
+            if field == BrowseField::All {
+                assert_eq!(count.parameters, vec![
+                    json!(text), json!(text), json!(text), json!(text), json!(text),
+                    json!("tospeak"), json!("tospeak"), json!("tospeak"), json!("tospeak"),
+                ]);
+                assert!(count.sql.contains("GROUP BY id"));
+                assert!(!count.sql.contains("CROSS JOIN (SELECT"));
+            }
+        }
     }
 }

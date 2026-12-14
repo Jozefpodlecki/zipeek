@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::{
     env,
     net::TcpStream,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::atomic::Ordering,
     thread,
@@ -20,6 +20,32 @@ use std::{
 };
 
 const STARTUP_INTERVAL: Duration = Duration::from_millis(200);
+
+fn binary_candidates(
+    host_directory: Option<&Path>,
+    installed: Option<PathBuf>,
+    filename: &str,
+    development: bool,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::with_capacity(3);
+    if let Some(directory) = host_directory {
+        candidates.push(directory.join(filename));
+        if development
+            && directory.file_name().is_some_and(|name| name == "debug")
+            && let Some(target) = directory.parent()
+        {
+            candidates.push(target.join("release").join(filename));
+        }
+    }
+    if let Some(path) = installed {
+        if development {
+            candidates.push(path);
+        } else {
+            candidates.insert(0, path);
+        }
+    }
+    candidates
+}
 
 impl NativeServices {
     pub fn binary_path(&self, kind: ServiceKey) -> Result<PathBuf, ServiceError> {
@@ -42,29 +68,29 @@ impl NativeServices {
         }
 
         let filename = format!("{}{}", kind.binary(), env::consts::EXE_SUFFIX);
-        let mut candidates = Vec::new();
         let mut searched = Vec::new();
-        match env::current_exe() {
-            Ok(executable) => {
-                if let Some(directory) = executable.parent() {
-                    candidates.push(directory.join(&filename));
-                    #[cfg(debug_assertions)]
-                    if directory.file_name().is_some_and(|name| name == "debug") {
-                        if let Some(target) = directory.parent() {
-                            candidates.push(target.join("release").join(&filename));
-                        }
-                    }
-                } else {
-                    searched.push("Application executable has no parent directory".to_owned());
-                }
-            }
+        let executable = match env::current_exe() {
+            Ok(executable) => Some(executable),
             Err(error) => {
                 searched.push(format!("Cannot locate application executable: {error}"));
+                None
             }
+        };
+        let host_directory = executable.as_deref().and_then(Path::parent);
+        if executable.is_some() && host_directory.is_none() {
+            searched.push("Application executable has no parent directory".to_owned());
         }
-        if let Some(root) = &self.0.service_root {
-            candidates.push(root.join(kind.name()).join(&filename));
-        }
+        let installed = self
+            .0
+            .service_root
+            .as_ref()
+            .map(|root| root.join(kind.name()).join(&filename));
+        let candidates = binary_candidates(
+            host_directory,
+            installed,
+            &filename,
+            cfg!(debug_assertions),
+        );
         for path in candidates {
             if path.is_file() {
                 return Ok(path);
@@ -311,5 +337,61 @@ impl NativeServices {
         } else {
             Err(ServiceError::ProcessFailure(failures.join("; ")))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::binary_candidates;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn release_prefers_explicit_service_installation_to_bundled_binary() {
+        let directory = Path::new("application");
+        let installed = PathBuf::from("data/services/ai/zipeek-ai-server.exe");
+        assert_eq!(
+            binary_candidates(
+                Some(directory),
+                Some(installed.clone()),
+                "zipeek-ai-server.exe",
+                false,
+            ),
+            vec![installed, directory.join("zipeek-ai-server.exe")],
+        );
+    }
+
+    #[test]
+    fn development_preserves_checkout_binary_precedence() {
+        let directory = Path::new("target/triple/debug");
+        let installed = PathBuf::from("data/services/image/zipeek-image-server.exe");
+        assert_eq!(
+            binary_candidates(
+                Some(directory),
+                Some(installed.clone()),
+                "zipeek-image-server.exe",
+                true,
+            ),
+            vec![
+                directory.join("zipeek-image-server.exe"),
+                PathBuf::from("target/triple/release").join("zipeek-image-server.exe"),
+                installed,
+            ],
+        );
+    }
+
+    #[test]
+    fn release_falls_back_to_available_directory() {
+        let directory = Path::new("application");
+        let filename = "zipeek-tts-stt.exe";
+        let installed = PathBuf::from("data/services/speech").join(filename);
+        assert_eq!(
+            binary_candidates(Some(directory), None, filename, false),
+            vec![directory.join(filename)],
+        );
+        assert_eq!(
+            binary_candidates(None, Some(installed.clone()), filename, false),
+            vec![installed],
+        );
+        assert!(binary_candidates(None, None, filename, false).is_empty());
     }
 }

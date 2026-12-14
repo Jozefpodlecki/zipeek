@@ -52,9 +52,7 @@ impl FixtureScenario {
 }
 
 #[derive(Clone)]
-pub struct FixtureClient {
-    address: SocketAddr,
-}
+pub struct FixtureClient(SocketAddr);
 
 impl FixtureClient {
     pub fn from_ai_url(url: &str) -> HarnessResult<Self> {
@@ -69,9 +67,7 @@ impl FixtureClient {
         if port == 0 {
             return Err("AI fixture port must be nonzero".into());
         }
-        Ok(Self {
-            address: SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
-        })
+        Ok(Self(SocketAddr::from((Ipv4Addr::LOCALHOST, port))))
     }
 
     pub async fn reset(&self, scenario: FixtureScenario) -> HarnessResult<()> {
@@ -108,7 +104,7 @@ impl FixtureClient {
         path: &'static str,
         body: Option<Value>,
     ) -> HarnessResult<Value> {
-        let address = self.address;
+        let address = self.0;
         tokio::task::spawn_blocking(move || request_blocking(address, method, path, body)).await?
     }
 }

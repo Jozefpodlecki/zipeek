@@ -2,7 +2,7 @@ use std::iter::once;
 
 use std::collections::BTreeSet;
 
-use zipeek_core::Word;
+use zipeek_core::{Word, cedict::normalize_pronunciation, display_pinyin};
 
 pub fn builder_bank(word: &Word, words: &[Word], seed: u64) -> Vec<char> {
     let target: Vec<char> = word.simplified.chars().collect();
@@ -38,14 +38,20 @@ pub fn reading_for_character(character: char, preferred: &Word, vocabulary: &[Wo
         .chain(vocabulary.iter())
         .find_map(|word| {
             let characters: Vec<char> = word.simplified.chars().collect();
-            let syllables: Vec<&str> = word.pinyin.split_whitespace().collect();
-            if characters.len() != syllables.len() {
-                return None;
+            let index = characters.iter().position(|candidate| *candidate == character)?;
+            if let Some(numeric) = &word.pinyin_numeric {
+                let normalized = normalize_pronunciation(numeric);
+                let syllables: Vec<_> = normalized.split_whitespace().collect();
+                if syllables.len() == characters.len()
+                    && syllables.iter().all(|syllable| {
+                        syllable.ends_with(|c: char| matches!(c, '1'..='5'))
+                    })
+                {
+                    return Some(display_pinyin(syllables[index]));
+                }
             }
-            characters
-                .iter()
-                .position(|candidate| *candidate == character)
-                .map(|index| syllables[index].to_owned())
+            let syllables: Vec<_> = word.pinyin.split_whitespace().collect();
+            (characters.len() == syllables.len()).then(|| syllables[index].to_owned())
         })
         .unwrap_or_default()
 }
@@ -97,4 +103,42 @@ pub fn remove_tile(selected: &[usize], slot: usize) -> Vec<usize> {
         next.remove(slot);
     }
     next
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use zipeek_core::WordId;
+
+    fn word(hanzi: &str, display: &str, numeric: Option<&str>) -> Word {
+        Word {
+            id: WordId::try_from(1_i64).unwrap(),
+            simplified: hanzi.to_owned(),
+            traditional: None,
+            pinyin: display.to_owned(),
+            pinyin_numeric: numeric.map(str::to_owned),
+            english: None,
+            part_of_speech: Vec::new(),
+            hsk2_level: None,
+            hsk3_level: None,
+            frequency: None,
+        }
+    }
+
+    #[test]
+    fn joined_display_readings_use_numeric_syllable_boundaries() {
+        let boss = word("上司", "shàngsi", Some("shang4si5"));
+        let child = word("儿子", "érzi", Some("er2zi5"));
+        assert_eq!(reading_for_character('上', &boss, &[]), "shàng");
+        assert_eq!(reading_for_character('司', &boss, &[]), "si");
+        assert_eq!(reading_for_character('儿', &boss, &[child]), "ér");
+    }
+
+    #[test]
+    fn unaligned_reading_does_not_guess_a_character_mapping() {
+        let preferred = word("上司", "shàngsi", Some("shang4"));
+        let fallback = word("司", "sī", None);
+        assert_eq!(reading_for_character('司', &preferred, &[]), "");
+        assert_eq!(reading_for_character('司', &preferred, &[fallback]), "sī");
+    }
 }

@@ -12,13 +12,14 @@ pub enum SettingsSection {
     Exercises,
     Speech,
     Learning,
+    Database,
     Reset,
     Services,
     Updates,
 }
 
 impl SettingsSection {
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 11] = [
         Self::Appearance,
         Self::Characters,
         Self::Ai,
@@ -26,6 +27,7 @@ impl SettingsSection {
         Self::Exercises,
         Self::Speech,
         Self::Learning,
+        Self::Database,
         Self::Reset,
         Self::Services,
         Self::Updates,
@@ -46,6 +48,7 @@ impl SettingsSection {
             Self::Exercises => "exercises",
             Self::Speech => "speech",
             Self::Learning => "learning",
+            Self::Database => "database",
             Self::Reset => "reset",
             Self::Services => "services",
             Self::Updates => "updates",
@@ -55,6 +58,7 @@ impl SettingsSection {
     const fn available_on(self, runtime: RuntimeKind) -> bool {
         match self {
             Self::Services => runtime.permits_remote_ai(),
+            Self::Database => runtime.uses_native_database(),
             Self::Updates => runtime.supports_desktop_controls(),
             _ => true,
         }
@@ -69,6 +73,7 @@ impl SettingsSection {
             Self::Exercises => "Exercises",
             Self::Speech => "Speech",
             Self::Learning => "Learning",
+            Self::Database => "Database",
             Self::Reset => "Reset app",
             Self::Services => "Services",
             Self::Updates => "App updates",
@@ -84,6 +89,7 @@ impl SettingsSection {
             Self::Exercises => IconData::LUCIDE_PENCIL,
             Self::Speech => IconData::LUCIDE_MIC,
             Self::Learning => IconData::LUCIDE_BOOKMARK,
+            Self::Database => IconData::LUCIDE_DATABASE,
             Self::Reset => IconData::LUCIDE_TRASH_2,
             Self::Services => IconData::LUCIDE_SERVER,
             Self::Updates => IconData::LUCIDE_DOWNLOAD,

@@ -1,8 +1,10 @@
 use std::panic;
 use std::panic::AssertUnwindSafe;
+use std::path::PathBuf;
 use std::sync::MutexGuard;
 use tokio::runtime::Builder;
 mod scheduler;
+mod schema;
 mod session;
 mod state;
 mod tools;
@@ -13,13 +15,22 @@ use std::{
 };
 use tokio::{runtime::Handle, sync::watch};
 use zipeek_db::refinement::{
-    EnqueueResult, HistoryRequest, RefinementError, RefinementHistory, RefinementStatus,
-    WorkerConfig, WorkerPhase, WorkerStatus, MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS,
+    EnqueueResult, HistoryRequest, MAX_REFINEMENT_DEADLINE_SECONDS,
+    MIN_REFINEMENT_DEADLINE_SECONDS, RefinementError, RefinementHistory, RefinementStatus,
+    WorkerConfig, WorkerPhase, WorkerStatus,
 };
 
 use crate::services::ai::{InferenceGate, NativeAi};
 use crate::{database::NativeDatabase, lexical_sources::NativeLexicalSources};
 use state::Control;
+
+#[derive(Clone, Default)]
+pub struct RunOptions {
+    pub limit: Option<u32>,
+    pub entry_id: Option<u32>,
+    pub reasoning: Option<bool>,
+    pub capture_directory: Option<PathBuf>,
+}
 
 #[derive(Clone)]
 pub struct NativeRefinement(Arc<Inner>);
@@ -58,6 +69,19 @@ impl NativeRefinement {
     }
 
     pub fn start(&self, config: WorkerConfig) -> Result<WorkerStatus, RefinementError> {
+        self.start_with_options(config, RunOptions::default())
+    }
+
+    pub fn start_with_options(
+        &self,
+        config: WorkerConfig,
+        options: RunOptions,
+    ) -> Result<WorkerStatus, RefinementError> {
+        if options.limit == Some(0) {
+            return Err(RefinementError::Invalid(
+                "Item limit must be positive".into(),
+            ));
+        }
         let mut control = self.control();
         if control.closing {
             return Err(RefinementError::Unavailable);
@@ -75,8 +99,12 @@ impl NativeRefinement {
                 "Configure an AI model and a context window between 4096 and 131072 tokens".into(),
             ));
         }
-        if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS).contains(&config.deadline_seconds) {
-            return Err(RefinementError::Invalid("AI execution deadline must be between 60 and 1800 seconds".into()));
+        if !(MIN_REFINEMENT_DEADLINE_SECONDS..=MAX_REFINEMENT_DEADLINE_SECONDS)
+            .contains(&config.deadline_seconds)
+        {
+            return Err(RefinementError::Invalid(
+                "AI execution deadline must be between 60 and 1800 seconds".into(),
+            ));
         }
         let (cancel, receiver) = watch::channel(false);
         control.status = WorkerStatus {
@@ -88,12 +116,13 @@ impl NativeRefinement {
             ..Default::default()
         };
         control.cancel = Some(cancel);
+        control.reset_timing();
         control.event("starting", "Worker accepted start request".into());
         let worker = self.clone();
         if let Err(error) = thread::Builder::new().name("zipeek-refinement".into()).spawn(move || {
             let result = panic::catch_unwind(AssertUnwindSafe(|| {
                 let runtime = Builder::new_current_thread().enable_all().build().map_err(|error| RefinementError::Database(error.to_string()))?;
-                runtime.block_on(scheduler::run(&worker, config, receiver))
+                runtime.block_on(scheduler::run(&worker, config, options, receiver))
             })).unwrap_or_else(|_| Err(RefinementError::Database("Refinement worker panicked; interrupted claims will be recovered on restart".into())));
             let mut control = worker.control();
             control.finish(result.err().map(|error| error.to_string()));

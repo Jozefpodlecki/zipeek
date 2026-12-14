@@ -139,6 +139,8 @@ const BULK_COPY_TABLES: &[&str] = &[
     "character_stroke_counts",
     "character_readings",
     "pinyin_syllable_candidates",
+    "word_summaries",
+    "word_english_glosses",
     "word_search_documents",
     "word_search_keys",
     "word_characters",
@@ -259,7 +261,9 @@ mod tests {
             session.execute("INSERT INTO example_sentence_sources VALUES (1,1,1,1,'Synthetic source fixture only')")?;
             session.execute("INSERT INTO entry_example_sentences VALUES (1,1,1,1,1)")?;
             session.execute("INSERT INTO character_stroke_references VALUES ('⺀', 1, '[\"M 0 0\"]', '[[[0,0],[1,1]]]', 'test')")?;
+            search::populate(connection)?;
             let expected = read_snapshot(connection)?;
+            assert_eq!(expected.word_summaries.len(), 1);
             assert_eq!(expected.lexical["example_sentences"].len(), 1);
             assert_eq!(expected.lexical["example_sentence_sources"].len(), 1);
             assert_eq!(expected.lexical["entry_example_sentences"].len(), 1);

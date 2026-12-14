@@ -56,27 +56,23 @@ async fn cleanup_step(
     result
 }
 
-struct WorkerGuard {
-    worker: Option<Worker>,
-}
+struct WorkerGuard(Option<Worker>);
 
 impl WorkerGuard {
     fn new(url: &str) -> Result<Self, DbError> {
         Worker::new(url)
-            .map(|worker| Self {
-                worker: Some(worker),
-            })
+            .map(|worker| Self(Some(worker)))
             .map_err(|error| js_error("Creating DuckDB worker", error))
     }
 
     fn worker(&self) -> &Worker {
-        self.worker
+        self.0
             .as_ref()
             .expect("Worker guard must own its worker")
     }
 
     fn release(mut self) -> Worker {
-        self.worker
+        self.0
             .take()
             .expect("Worker guard must own its worker")
     }
@@ -84,7 +80,7 @@ impl WorkerGuard {
 
 impl Drop for WorkerGuard {
     fn drop(&mut self) {
-        if let Some(worker) = self.worker.take() {
+        if let Some(worker) = self.0.take() {
             worker.terminate();
         }
     }

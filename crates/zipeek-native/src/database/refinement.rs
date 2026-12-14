@@ -137,6 +137,18 @@ impl NativeDatabase {
             .await
     }
 
+    pub async fn claim_refinement_entry(
+        &self,
+        max_attempts: u32,
+        entry_id: u32,
+    ) -> Result<Option<Claim>, RefinementError> {
+        self.refinement_result(RefinementRequest::ClaimEntry {
+            max_attempts,
+            entry_id,
+        })
+        .await
+    }
+
     pub async fn enqueue_refinement(
         &self,
         entry_id: u32,

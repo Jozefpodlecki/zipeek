@@ -2,7 +2,7 @@ use super::super::value::{Cell, Row};
 use crate::bulk::{BULK_ROWS, bulk_sql};
 use crate::lexical::LexicalImportError;
 use std::time::Instant;
-use zipeek_db::native::{Connection, Parameters, QueryParameter};
+use zipeek_db::native::{Connection, QueryParameter, QueryParameters};
 
 const PROGRESS_ROWS: usize = 10_000;
 
@@ -61,7 +61,7 @@ pub fn insert_stream(
                     batch.iter().flatten().map(Cell::parameter).collect();
                 if batch.len() == prepared_rows {
                     statement
-                        .execute(Parameters::Positional(&parameters))
+                        .execute(QueryParameters::new(&parameters).into_driver())
                         .map_err(error)?
                         .drain()
                         .map_err(error)?;
@@ -70,7 +70,7 @@ pub fn insert_stream(
                     connection
                         .prepare(&tail_sql, true)
                         .map_err(error)?
-                        .execute(Parameters::Positional(&parameters))
+                        .execute(QueryParameters::new(&parameters).into_driver())
                         .map_err(error)?
                         .drain()
                         .map_err(error)?;

@@ -111,7 +111,7 @@ async fn browser_service_availability_is_read_only(ctx: ScenarioContext) -> Harn
     zipeek_e2e::e2e_ensure!(
         driver
             .find_all_css(
-                "[data-settings-tab-button='services'],[data-settings-tab-button='updates']"
+                "[data-settings-tab-button='database'],[data-settings-tab-button='services'],[data-settings-tab-button='updates']"
             )
             .await?
             .is_empty()

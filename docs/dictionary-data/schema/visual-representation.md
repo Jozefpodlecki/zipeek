@@ -1,6 +1,6 @@
 # Sense-level visual representation
 
-**Status: approved design direction; proposed schema and implementation contract.** The current physical dictionary schema remains version 8. The tables, interchange fields, query policy and enrichment stage described here are not yet implemented. Do not change the physical schema version until the complete compiler, protocol, generator, artifact and runtime contract is ready.
+**Status: approved design direction; proposed schema and implementation contract.** The physical dictionary schema version is always 1 during development. The tables, interchange fields, query policy and enrichment stage described here are not yet implemented. Do not activate the proposed DDL until the complete compiler, protocol, generator, artifact and runtime contract is ready.
 
 ## Purpose and ownership
 

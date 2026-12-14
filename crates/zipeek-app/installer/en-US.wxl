@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Presentation overrides for WiX 3 WixUI_InstallDir. Keep native actions and conditions. -->
+<WixLocalization Culture="en-us" Codepage="1252" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+    <String Id="WelcomeDlgTitle">{\WixUI_Font_Bigger}Welcome to Zipeek</String>
+    <String Id="WelcomeDlgDescription">Your offline-first Mandarin learning workspace.&#13;&#10;&#13;&#10;Explore the dictionary, study characters and practise your Mandarin.&#13;&#10;&#13;&#10;Select Next to choose where to install Zipeek.</String>
+    <String Id="MaintenanceWelcomeDlgTitle">{\WixUI_Font_Bigger}Manage Zipeek</String>
+    <String Id="MaintenanceWelcomeDlgDescription">Zipeek is already installed on this computer.&#13;&#10;&#13;&#10;Select Next to view the available maintenance options.</String>
+    <String Id="MaintenanceTypeDlgTitle">{\WixUI_Font_Title}Manage your installation</String>
+    <String Id="MaintenanceTypeDlgDescription">Choose an available maintenance action.</String>
+    <String Id="MaintenanceTypeDlgChangeDisabledText">No optional features to configure.</String>
+    <String Id="MaintenanceTypeDlgRepairDisabledText">Repair is unavailable for this package.</String>
+    <String Id="MaintenanceTypeDlgRemoveText">Uninstall the application and its installed resources.</String>
+    <String Id="InstallDirDlgTitle">{\WixUI_Font_Title}Installation folder</String>
+    <String Id="InstallDirDlgDescription">Choose where Zipeek will be installed.</String>
+    <String Id="InstallDirDlgFolderLabel">Application and dictionary resources will be installed in this folder.</String>
+    <String Id="InstallDirDlgChange">&amp;Browse...</String>
+    <String Id="VerifyReadyDlgInstallTitle">{\WixUI_Font_Title}Review your installation</String>
+    <String Id="VerifyReadyDlgInstallText">Product: [ProductName] [ProductVersion]&#13;&#10;&#13;&#10;Installation folder:&#13;&#10;[INSTALLDIR]&#13;&#10;&#13;&#10;Select Install to continue. Windows may request administrator approval.</String>
+    <String Id="VerifyReadyDlgRemoveTitle">{\WixUI_Font_Title}Uninstall Zipeek</String>
+    <String Id="VerifyReadyDlgRemoveText">This removes Zipeek and its installed resources.&#13;&#10;&#13;&#10;Back up your personal learning data before continuing.&#13;&#10;&#13;&#10;Select Remove to uninstall or Cancel to keep the application.</String>
+    <String Id="ExitDialogTitle">{\WixUI_Font_Bigger}Setup complete</String>
+    <String Id="ExitDialogDescription">Zipeek setup has finished successfully.&#13;&#10;&#13;&#10;Select Finish to close this window.</String>
+    <String Id="LaunchApp">Launch Zipeek</String>
+
+    <!-- Native dialog units, not pixels. Maintain the existing artwork and button order. -->
+    <UI Dialog="WelcomeDlg" Control="Title" X="136" Y="24" Width="214" Height="34" />
+    <UI Dialog="WelcomeDlg" Control="Description" X="136" Y="66" Width="214" Height="142" />
+    <UI Dialog="WelcomeDlg" Control="PatchDescription" X="136" Y="66" Width="214" Height="142" />
+    <UI Dialog="MaintenanceWelcomeDlg" Control="Title" X="136" Y="24" Width="214" Height="34" />
+    <UI Dialog="MaintenanceWelcomeDlg" Control="Description" X="136" Y="66" Width="214" Height="142" />
+    <UI Dialog="InstallDirDlg" Control="FolderLabel" X="24" Y="68" Width="322" Height="28" />
+    <UI Dialog="InstallDirDlg" Control="Folder" X="24" Y="102" Width="322" Height="18" />
+    <UI Dialog="InstallDirDlg" Control="ChangeFolder" X="24" Y="128" Width="76" Height="18" />
+    <UI Dialog="MaintenanceTypeDlg" Control="ChangeButton" X="24" Y="65" Width="82" Height="18" />
+    <UI Dialog="MaintenanceTypeDlg" Control="ChangeText" X="118" Y="65" Width="228" Height="36" />
+    <UI Dialog="MaintenanceTypeDlg" Control="ChangeDisabledText" X="118" Y="65" Width="228" Height="36" />
+    <UI Dialog="MaintenanceTypeDlg" Control="RepairButton" X="24" Y="116" Width="82" Height="18" />
+    <UI Dialog="MaintenanceTypeDlg" Control="RepairText" X="118" Y="116" Width="228" Height="42" />
+    <UI Dialog="MaintenanceTypeDlg" Control="RepairDisabledText" X="118" Y="116" Width="228" Height="42" />
+    <UI Dialog="MaintenanceTypeDlg" Control="RemoveButton" X="24" Y="172" Width="82" Height="18" />
+    <UI Dialog="MaintenanceTypeDlg" Control="RemoveText" X="118" Y="172" Width="228" Height="36" />
+    <UI Dialog="MaintenanceTypeDlg" Control="RemoveDisabledText" X="118" Y="172" Width="228" Height="36" />
+    <UI Dialog="VerifyReadyDlg" Control="InstallText" X="24" Y="65" Width="322" Height="146" />
+    <UI Dialog="VerifyReadyDlg" Control="RemoveText" X="24" Y="65" Width="322" Height="146" />
+    <UI Dialog="ExitDialog" Control="Title" X="136" Y="24" Width="214" Height="34" />
+    <UI Dialog="ExitDialog" Control="Description" X="136" Y="66" Width="214" Height="80" />
+    <UI Dialog="ExitDialog" Control="OptionalText" X="136" Y="150" Width="214" Height="42" />
+    <UI Dialog="ExitDialog" Control="OptionalCheckBox" X="136" Y="200" Width="214" Height="18" />
+</WixLocalization>

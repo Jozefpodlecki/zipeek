@@ -1,7 +1,7 @@
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery};
 use zipeek_db::dictionary::DictionarySchemaError;
 use zipeek_db::wasm::DbError as BrowserDbError;
-use zipeek_services::dictionary::DbError;
+use zipeek_services::{ServiceError, TauriError, dictionary::DbError};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BrowseFailure {
@@ -9,6 +9,8 @@ pub enum BrowseFailure {
     Response(String),
     Unavailable(String),
     Query(String),
+    QueueTimeout(String),
+    ExecutionTimeout(String),
     Blocked(String),
     InvalidRequest(String),
 }
@@ -24,6 +26,10 @@ impl From<DbError> for BrowseFailure {
             | DbError::Browser(BrowserDbError::Decode(_)) => Self::Response(details),
             DbError::NotReady => Self::Unavailable(details),
             DbError::InvalidRequest(_) => Self::InvalidRequest(details),
+            DbError::Native(ServiceError::Native(TauriError::Rejected { kind, .. }))
+                if kind == "queue_deadline_exceeded" => Self::QueueTimeout(details),
+            DbError::Native(ServiceError::Native(TauriError::Rejected { kind, .. }))
+                if kind == "execution_deadline_exceeded" => Self::ExecutionTimeout(details),
             _ => Self::Query(details),
         }
     }
@@ -57,6 +63,20 @@ impl BrowseFailure {
                 "Unable to load dictionary",
                 "The search could not be completed. Try again or open diagnostics.",
                 "BROWSE_QUERY",
+                details,
+                ErrorRecovery::RetryAndDiagnostics,
+            ),
+            Self::QueueTimeout(details) => (
+                "Dictionary busy",
+                "The search waited too long to start. Try again or open diagnostics.",
+                "BROWSE_QUEUE_TIMEOUT",
+                details,
+                ErrorRecovery::RetryAndDiagnostics,
+            ),
+            Self::ExecutionTimeout(details) => (
+                "Search timed out",
+                "The search exceeded its execution deadline. Try a narrower search or open diagnostics.",
+                "BROWSE_EXECUTION_TIMEOUT",
                 details,
                 ErrorRecovery::RetryAndDiagnostics,
             ),

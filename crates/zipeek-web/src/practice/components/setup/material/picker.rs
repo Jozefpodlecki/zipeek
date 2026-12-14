@@ -44,6 +44,8 @@ pub struct MaterialPickerProps {
     pub error: Option<String>,
     #[prop_or_default]
     pub hint: Option<AttrValue>,
+    #[prop_or_default]
+    pub embedded_heading: bool,
 }
 
 #[function_component(MaterialPicker)]
@@ -160,7 +162,7 @@ pub fn material_picker(props: &MaterialPickerProps) -> Html {
     };
     html! {
         <div ref={root} class="min-w-0 space-y-2" data-material-picker={props.id.clone()}>
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class={classes!("flex", "flex-wrap", "items-center", "justify-between", "gap-2", props.embedded_heading.then_some("sr-only"))}>
                 <label for={props.id.clone()} class={Typography::SmallHeading.class()}>{props.label.clone()}</label>
                 if props.multiple && !props.selected.is_empty() {
                     <span class={Typography::Caption.class()}>{format!("{} selected", props.selected.len())}</span>

@@ -1,34 +1,49 @@
 use yew::{Html, Properties, function_component, html};
 use yew_icons::{Icon, IconData};
 use zipeek_application::practice::MaterialResolution;
-use zipeek_ui::typography::Typography;
+use zipeek_ui::feedback::{Spinner, SpinnerSize};
 
 #[derive(Properties, PartialEq)]
 pub struct MaterialPreviewProps {
     pub resolution: Option<Result<MaterialResolution, String>>,
+    #[prop_or(true)]
+    pub show_failures: bool,
 }
 
 #[function_component(MaterialPreview)]
 pub fn material_preview(props: &MaterialPreviewProps) -> Html {
+    let pending = props.resolution.is_none();
+    let count = props.resolution.as_ref().and_then(|result| result.as_ref().ok())
+        .and_then(|resolution| {
+            if resolution.minimum_vocabulary > 0 {
+                Some((resolution.eligible_vocabulary, "Eligible words"))
+            } else {
+                resolution.matching_builder_sentences.map(|_| (
+                    resolution.builder_sentences.as_ref().map_or(0, |snapshot| snapshot.len()),
+                    "Compatible saved sentences",
+                ))
+            }
+        });
     html! {
-        <div class="min-w-0 max-w-full text-right" aria-live="polite" data-material-preview="">
-            {match &props.resolution {
-                None => html! { <span class="inline-flex items-center gap-2 text-sm text-muted"><Icon data={IconData::LUCIDE_REFRESH_CW} width="15px" class="animate-spin motion-reduce:animate-none" />{"Resolving material..."}</span> },
-                Some(Ok(resolution)) => html! {
-                    <div>
-                        if resolution.minimum_vocabulary > 0 {
-                            <span class="inline-flex items-center gap-2 text-sm font-semibold"><Icon data={IconData::LUCIDE_LAYERS} width="17px" />{format!("{} matching words; {} eligible", resolution.matching_vocabulary, resolution.eligible_vocabulary)}</span>
-                            <p class={Typography::Caption.class()}>{format!("Minimum eligible vocabulary: {}. Preparation pools may be bounded; candidates vary by round.", resolution.minimum_vocabulary)}</p>
-                        }
-                        if let Some(matching) = resolution.matching_builder_sentences {
-                            <p class="text-sm font-semibold">{format!("Sentence Builder: {matching} saved sentences; {} compatible", resolution.builder_sentences.as_ref().map_or(0, |snapshot| snapshot.len()))}</p>
-                        }
-                        {for resolution.candidates.iter().filter(|candidate| candidate.exercise_id != "sentence-builder" || resolution.matching_builder_sentences.is_none()).map(|candidate| html! { <p class={Typography::Caption.class()}>{match candidate.available { Some(available) => format!("{}: {available} compatible candidates in the preparation pool (minimum {})", candidate.exercise_id, candidate.minimum), None => format!("{}: candidate availability checked during exercise preparation", candidate.exercise_id) }}</p> })}
-                        {for resolution.failures.iter().map(|error| html! { <p class="text-sm text-danger break-words" role="alert">{error.to_string()}</p> })}
-                    </div>
-                },
-                Some(Err(error)) => html! { <p class="text-sm text-danger break-words" role="alert">{error}</p> },
-            }}
+        <div class="min-w-0 max-w-full text-left sm:text-right" aria-live="polite" aria-busy={pending.to_string()} data-material-preview="">
+            <span class="inline-flex min-h-6 min-w-24 items-center justify-end gap-2 text-sm font-semibold tabular-nums" data-material-count="">
+                <span class="inline-flex size-5 shrink-0 items-center justify-center text-muted" aria-hidden="true">
+                    if pending { <Spinner size={SpinnerSize::Small} /> }
+                    else { <Icon data={IconData::LUCIDE_LAYERS} width="17px" /> }
+                </span>
+                if let Some((value, label)) = count {
+                    <span title={label}><span class="sr-only">{format!("{label}: ")}</span><span data-material-count-value="">{value}</span></span>
+                } else {
+                    <span class="text-muted"><span aria-hidden="true">{"—"}</span><span class="sr-only">{if pending { "Resolving selected material" } else { "Material count unavailable" }}</span></span>
+                }
+            </span>
+            if props.show_failures {
+                {match &props.resolution {
+                    Some(Ok(resolution)) => html! { <>{for resolution.failures.iter().map(|error| html! { <p class="text-sm text-danger break-words" role="alert">{error.to_string()}</p> })}</> },
+                    Some(Err(error)) => html! { <p class="text-sm text-danger break-words" role="alert">{error}</p> },
+                    None => Html::default(),
+                }}
+            }
         </div>
     }
 }

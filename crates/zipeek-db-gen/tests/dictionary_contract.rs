@@ -3,7 +3,7 @@ use std::error::Error;
 use zipeek_db::{
     dictionary::{
         DICTIONARY_SCHEMA_VERSION, DictionarySchema, DictionarySchemaError, MeaningSelection,
-        WordProjection, WordProjectionRow,
+        WordProjection, WordProjectionRow, word_summary_rows,
     },
     native::{Connection, DatabaseSession, GeneratorDatabase, Parameters},
 };
@@ -29,6 +29,7 @@ fn generated_schema_matches_the_shared_contract() -> Result<(), Box<dyn Error>> 
     let connection = database.connection();
     let session = DatabaseSession::new(connection);
     create_schema(connection)?;
+    assert_eq!(DICTIONARY_SCHEMA_VERSION, 1);
 
     DictionarySchema::validate(mismatches(
         connection,
@@ -36,15 +37,17 @@ fn generated_schema_matches_the_shared_contract() -> Result<(), Box<dyn Error>> 
     )?)?;
     DictionarySchema::validate(mismatches(connection, &DictionarySchema::version_query())?)?;
 
-    session.execute(&format!(
-        "UPDATE dictionary_schema SET version = {}",
-        DICTIONARY_SCHEMA_VERSION + 1
-    ))?;
+    session.execute("UPDATE dictionary_schema SET version = 8")?;
     let count = mismatches(connection, &DictionarySchema::version_query())?;
     assert!(matches!(
         DictionarySchema::validate(count),
         Err(DictionarySchemaError::Incompatible { .. })
     ));
+
+    session.execute(&format!("UPDATE dictionary_schema SET version = {DICTIONARY_SCHEMA_VERSION}"))?;
+    session.execute("DROP TABLE word_summaries")?;
+    assert_eq!(mismatches(connection, &DictionarySchema::version_query())?, 0);
+    assert!(mismatches(connection, &DictionarySchema::structure_query())? > 0);
 
     session.execute("DROP VIEW category_ancestry")?;
     assert!(mismatches(connection, &DictionarySchema::structure_query())? > 0);
@@ -67,6 +70,10 @@ fn web_projection_decodes_the_generated_unsigned_and_nullable_fields() -> Result
     session.execute(
         "INSERT INTO lexical_senses (id, entry_id, sense_order, definition) VALUES (1, 1, 1, 'study')",
     )?;
+    session.execute(&format!(
+        "INSERT INTO word_summaries {}",
+        word_summary_rows("SELECT id FROM lexical_entries")
+    ))?;
     let projection = WordProjection::select(
         "SELECT * FROM lexical_entries ORDER BY id",
         MeaningSelection::All,
@@ -95,6 +102,34 @@ fn web_projection_decodes_the_generated_unsigned_and_nullable_fields() -> Result
 }
 
 use zipeek_db::dictionary::detail_sql;
+
+#[test]
+fn ranked_projection_preserves_candidate_order_and_materialised_meanings() -> Result<(), Box<dyn Error>> {
+    let database = GeneratorDatabase::open()?;
+    let connection = database.connection();
+    let session = DatabaseSession::new(connection);
+    create_schema(connection)?;
+    session.execute("INSERT INTO lexical_entries (id,simplified,traditional,pinyin,pinyin_numeric,kind,review_status,hanzi_count,character_count) VALUES (1,'学','學','xué','xue2','word','reviewed',1,1),(2,'字','字','zì','zi4','word','reviewed',1,1),(3,'水','水','shuǐ','shui3','word','reviewed',1,1)")?;
+    session.execute("INSERT INTO lexical_senses (id,entry_id,sense_order,definition,definition_zh) VALUES (1,1,1,NULL,NULL),(2,1,2,'fallback',NULL),(3,1,3,NULL,'学习'),(4,2,1,'character',NULL)")?;
+    session.execute("INSERT INTO lexical_glosses VALUES (2,2,'learn'),(2,1,'study')")?;
+    session.execute("INSERT INTO parts_of_speech VALUES ('verb','Verb'),('noun','Noun')")?;
+    session.execute("INSERT INTO lexical_sense_pos VALUES (2,'verb'),(2,'noun'),(3,'verb')")?;
+    session.execute(&format!("INSERT INTO word_summaries {}", word_summary_rows("SELECT id FROM lexical_entries")))?;
+    let ranked = json_rows(
+        connection,
+        &WordProjection::ranked(3),
+        Parameters::Positional(&[&2_u32, &3_u32, &1_u32]),
+    )?;
+    assert_eq!(ranked.iter().map(|row| row["id"].as_u64().unwrap()).collect::<Vec<_>>(), [2, 3, 1]);
+    assert_eq!(ranked[0]["english"], "character");
+    assert!(ranked[1]["english"].is_null());
+    assert_eq!(ranked[2]["english"], "study; learn|学习");
+    assert_eq!(ranked[2]["part_of_speech"], "noun,verb");
+    let first = json_rows(connection, &WordProjection::select("SELECT * FROM lexical_entries WHERE id = 1", MeaningSelection::First), Parameters::None)?;
+    assert_eq!(first[0]["english"], "study; learn");
+    Ok(())
+}
+
 
 fn json_rows(
     connection: &Connection,

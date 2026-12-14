@@ -12,6 +12,7 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::{HskLevel, Word, WordId, WordIdError};
+use zipeek_db::contracts::DictionaryRequestIdentity;
 
 use zipeek_services::dictionary::{Database, DbError, LexicalGloss};
 
@@ -141,6 +142,17 @@ impl WordQueryService {
 
     pub async fn browse_search(&self, query: &BrowseSearch) -> Result<BrowsePage, DbError> {
         self.repository().browse_search(query).await
+    }
+
+    pub(super) fn with_search_scope(&self, identity: DictionaryRequestIdentity) -> Self {
+        Self {
+            database: Rc::new(self.database.with_search_scope(identity)),
+            catalogue: self.catalogue.clone(),
+        }
+    }
+
+    pub(super) async fn cancel_dictionary_query(&self, identity: DictionaryRequestIdentity) -> Result<(), DbError> {
+        self.database.cancel_dictionary_query(identity).await
     }
 
     pub async fn english_recording_spellings(

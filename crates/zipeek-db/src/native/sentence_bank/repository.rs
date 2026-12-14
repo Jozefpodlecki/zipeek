@@ -1,10 +1,8 @@
 use serde_json::Value;
 use thiserror::Error;
 
-use super::super::personal_parameters::owned_parameters;
-use super::super::{
-    Connection, DatabaseSession, Error as DuckDbError, Parameters, TransactionFailure,
-};
+use crate::native::owned_parameters;
+use crate::native::{Connection, DatabaseSession, QueryParameters, RowError, StatementError, TransactionFailure};
 use crate::sentence_bank::{
     INITIALIZE, MutationPlan, SentenceBankError, SentenceBankMutation, SentenceBankQuery,
     SentenceBankResponse, Statement,
@@ -14,14 +12,12 @@ use crate::sentence_bank::{
 pub enum SentenceBankStorageError {
     #[error(transparent)]
     Data(#[from] SentenceBankError),
-    #[error("Sentence Bank database operation failed: {0}")]
-    Database(#[from] DuckDbError),
+    #[error(transparent)]
+    Statement(#[from] StatementError),
+    #[error(transparent)]
+    Row(#[from] RowError),
     #[error("Invalid Sentence Bank SQL parameter")]
     InvalidParameter,
-    #[error("Null Sentence Bank result row")]
-    NullRow,
-    #[error("Sentence Bank database row decoding failed: {0}")]
-    Json(#[from] serde_json::Error),
     #[error(transparent)]
     Transaction(#[from] Box<TransactionFailure<SentenceBankStorageError>>),
 }
@@ -35,7 +31,7 @@ impl<'a> NativeSentenceBank<'a> {
 
     pub fn initialize(&self) -> Result<(), SentenceBankStorageError> {
         for sql in INITIALIZE.split(';').filter(|sql| !sql.trim().is_empty()) {
-            self.0.connection().execute(sql, Parameters::None)?;
+            self.0.execute(sql)?;
         }
         Ok(())
     }
@@ -79,33 +75,16 @@ impl<'a> NativeSentenceBank<'a> {
 
     fn execute(&self, statement: &Statement) -> Result<(), SentenceBankStorageError> {
         let owned = owned_parameters(&statement.parameters)
-            .ok_or(SentenceBankStorageError::InvalidParameter)?;
+            .map_err(|_| SentenceBankStorageError::InvalidParameter)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
-        self.0
-            .connection()
-            .execute(&statement.sql, Parameters::Positional(&borrowed))?;
+        self.0.execute_with(&statement.sql, QueryParameters::new(&borrowed))?;
         Ok(())
     }
 
     fn read(&self, statement: &Statement) -> Result<Vec<Value>, SentenceBankStorageError> {
         let owned = owned_parameters(&statement.parameters)
-            .ok_or(SentenceBankStorageError::InvalidParameter)?;
+            .map_err(|_| SentenceBankStorageError::InvalidParameter)?;
         let borrowed = owned.iter().map(|value| value.as_ref()).collect::<Vec<_>>();
-        let sql = format!(
-            "SELECT to_json(row_value)::VARCHAR FROM ({}) row_value",
-            statement.sql
-        );
-        let mut result = self
-            .0
-            .connection()
-            .query(sql.as_str(), Parameters::Positional(&borrowed))?;
-        let mut rows = Vec::new();
-        while let Some(chunk) = result.next_chunk()? {
-            for value in chunk.get_vector_at::<String>(0)?.reader()?.iter() {
-                let json = value.ok_or(SentenceBankStorageError::NullRow)?;
-                rows.push(serde_json::from_str(json)?);
-            }
-        }
-        Ok(rows)
+        Ok(self.0.read_rows(&statement.sql, QueryParameters::new(&borrowed), None)?)
     }
 }

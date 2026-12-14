@@ -20,6 +20,7 @@ pub enum Section {
     Exercises,
     Speech,
     Learning,
+    Database,
     Reset,
     Services,
     Updates,
@@ -37,7 +38,7 @@ impl Section {
         Self::Reset,
     ];
 
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Appearance,
         Self::Characters,
         Self::Ai,
@@ -45,6 +46,7 @@ impl Section {
         Self::Exercises,
         Self::Speech,
         Self::Learning,
+        Self::Database,
         Self::Reset,
         Self::Services,
         Self::Updates,
@@ -59,6 +61,7 @@ impl Section {
             Self::Exercises => "exercises",
             Self::Speech => "speech",
             Self::Learning => "learning",
+            Self::Database => "database",
             Self::Reset => "reset",
             Self::Services => "services",
             Self::Updates => "updates",

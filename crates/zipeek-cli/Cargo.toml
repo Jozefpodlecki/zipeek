@@ -10,6 +10,8 @@ publish = false
 
 [dependencies]
 zipeek-logging = { path = "../zipeek-logging" }
+zipeek-native = { path = "../zipeek-native", default-features = false, features = ["refinement"] }
+zipeek-db = { path = "../zipeek-db", features = ["native"] }
 async_zip = { version = "=0.0.19", default-features = false, features = ["tokio", "deflate"] }
 tokio-util = { version = "0.7", features = ["compat"] }
 clap.workspace = true

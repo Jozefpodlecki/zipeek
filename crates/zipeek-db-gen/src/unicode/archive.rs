@@ -3,7 +3,7 @@ use futures_util::io::{AsyncReadExt, Cursor};
 
 use super::{UNIHAN_MEMBER_NAME, UNIHAN_MEMBER_SHA256, UNIHAN_MEMBER_SIZE, UnicodeImportError};
 
-pub(super) async fn read_unihan_member(
+pub async fn read_unihan_member(
     archive_bytes: &[u8],
 ) -> Result<Vec<u8>, UnicodeImportError> {
     let mut archive = ZipArchiveReader::open(Cursor::new(archive_bytes)).await?;

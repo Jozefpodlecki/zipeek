@@ -52,7 +52,7 @@ pub fn character_bank_tile(props: &CharacterBankTileProps) -> Html {
             ondragstart={on_drag_start}
             ondragend={on_drag_end}
             onpointerdown={on_pointer_start}
-            class="touch-none min-h-20 min-w-20 flex flex-col items-center justify-center rounded-xl border border-line bg-raised disabled:opacity-30"
+            class="practice-character-tile touch-none min-h-20 min-w-20 flex flex-col items-center justify-center rounded-xl border border-line bg-raised disabled:opacity-30"
             lang="zh-Hans"
         >
             <span class="character-builder-hanzi" lang="zh-Hans">{props.character}</span>

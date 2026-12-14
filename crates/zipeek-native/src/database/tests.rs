@@ -1,4 +1,6 @@
 mod database_tests {
+    use zipeek_db::dictionary::search_sql;
+    use zipeek_db::resource_settings::DatabaseResourceSettings;
     use std::fs;
 
     use super::super::{connections::open_dictionary_connection, fts};
@@ -102,7 +104,7 @@ mod database_tests {
                 .as_nanos()
         ));
         {
-            let personal = open_personal_connection(&path, None).unwrap();
+            let personal = open_personal_connection(&path, None, DatabaseResourceSettings::defaults(false).personal).unwrap();
             personal
                 .execute(
                     "CREATE TABLE checkpoint_probe(value VARCHAR)",
@@ -119,7 +121,7 @@ mod database_tests {
             checkpoint_personal(&personal).unwrap();
         }
         {
-            let personal = open_personal_connection(&path, None).unwrap();
+            let personal = open_personal_connection(&path, None, DatabaseResourceSettings::defaults(false).personal).unwrap();
             assert_eq!(
                 execute_json(&personal, "SELECT value FROM checkpoint_probe", &[]).unwrap(),
                 vec![serde_json::json!({"value":"saved"})]
@@ -165,7 +167,7 @@ mod database_tests {
         );
         let path = temp_dir().join(filename);
         {
-            let personal = open_personal_connection(&path, None).expect("create personal database");
+            let personal = open_personal_connection(&path, None, DatabaseResourceSettings::defaults(false).personal).expect("create personal database");
             personal
                 .execute(
                     "INSERT INTO personal.practice_sessions VALUES ('test-session', 'persisted')",
@@ -174,7 +176,7 @@ mod database_tests {
                 .expect("store test session");
         }
         {
-            let personal = open_personal_connection(&path, None).expect("reopen personal database");
+            let personal = open_personal_connection(&path, None, DatabaseResourceSettings::defaults(false).personal).expect("reopen personal database");
             let rows = execute_json(
                 &personal,
                 "SELECT evidence_json FROM personal.practice_sessions WHERE session_id = 'test-session'",
@@ -197,7 +199,7 @@ mod database_tests {
         let path = temp_dir().join(format!("zipeek-learning-{}-{stamp}.duckdb", id()));
         let snapshot = path.with_extension("snapshot.duckdb");
         {
-            let connection = open_personal_connection(&path, None).unwrap();
+            let connection = open_personal_connection(&path, None, DatabaseResourceSettings::defaults(false).personal).unwrap();
             for sql in [
                 "INSERT INTO learning_events VALUES ('collection', 'study_set', NULL, 1, DATE '2026-01-01', 'test', NULL, '{}', '{}', 'collection')",
                 "INSERT INTO learning_study_sets VALUES ('collection', 'set-1', 'Test', 'hanzi', 1, '[]')",
@@ -223,7 +225,7 @@ mod database_tests {
             );
         }
         {
-            let backup = open_personal_connection(&snapshot, None).unwrap();
+            let backup = open_personal_connection(&snapshot, None, DatabaseResourceSettings::defaults(false).personal).unwrap();
             assert_eq!(
                 execute_json(
                     &backup,
@@ -261,11 +263,21 @@ mod database_tests {
         ));
         {
             let (dictionary, _) =
-                open_dictionary_connection(&path, true, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None).unwrap();
+                open_dictionary_connection(&path, true, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None, DatabaseResourceSettings::defaults(false)).unwrap();
             for sql in [
                 "CREATE TABLE word_search_documents (word_id INTEGER PRIMARY KEY, english_text VARCHAR NOT NULL)",
                 "CREATE TABLE lexical_search_updates (word_id INTEGER PRIMARY KEY)",
-                "INSERT INTO word_search_documents VALUES (1, 'language learning'), (2, 'blood pressure')",
+                "CREATE TABLE lexical_entries (id INTEGER PRIMARY KEY)",
+                "CREATE TABLE word_search_keys (word_id INTEGER, simplified VARCHAR, traditional VARCHAR, pinyin_plain VARCHAR, pinyin_numeric VARCHAR)",
+                "CREATE TABLE lexical_senses (id INTEGER PRIMARY KEY, entry_id INTEGER)",
+                "CREATE TABLE lexical_glosses (sense_id INTEGER, gloss VARCHAR)",
+                "CREATE TABLE word_english_glosses (word_id INTEGER, normalized_gloss VARCHAR)",
+                "INSERT INTO lexical_entries VALUES (1), (2), (3), (4)",
+                "INSERT INTO word_search_documents VALUES (1, 'language learning'), (2, 'blood pressure'), (3, 'unrelated'), (4, 'different')",
+                "INSERT INTO word_search_keys VALUES (1, '语言', '語言', 'yuyan', 'yu3yan2'), (2, 'language', 'language', 'other', 'other'), (3, '其他', '其他', 'language', 'language'), (3, '另一', '另一', 'language', 'language')",
+                "INSERT INTO lexical_senses VALUES (1, 1), (4, 4)",
+                "INSERT INTO lexical_glosses VALUES (1, 'language'), (4, 'language'), (4, 'language skills')",
+                "INSERT INTO word_english_glosses VALUES (1, 'language'), (4, 'language'), (4, 'language skills')",
                 "PRAGMA create_fts_index('word_search_documents', 'word_id', 'english_text', stemmer = 'english', stopwords = 'none')",
                 "CHECKPOINT",
             ] {
@@ -274,7 +286,7 @@ mod database_tests {
         }
         {
             let (dictionary, extension_info) =
-                open_dictionary_connection(&path, false, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None).unwrap();
+                open_dictionary_connection(&path, false, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None, DatabaseResourceSettings::defaults(false)).unwrap();
             assert_eq!(
                 extension_info.path,
                 extension.to_string_lossy().into_owned()
@@ -287,6 +299,38 @@ mod database_tests {
             fts::validate(&dictionary).unwrap();
             let rows = execute_json(&dictionary, "SELECT fts_main_word_search_documents.match_bm25(1, 'language') IS NOT NULL AS matched", &[]).unwrap();
             assert_eq!(rows[0]["matched"].as_bool(), Some(true));
+            let term = Value::String("language".to_owned());
+            let parameters = [term.clone(), term.clone()];
+            let direct = execute_json(&dictionary, search_sql::ENGLISH_RELEVANCE, &parameters).unwrap();
+            assert_eq!(direct.len(), 1);
+            assert_eq!(direct[0]["id"].as_u64(), Some(1));
+            assert!(direct[0]["score"].as_f64().is_some());
+            let full_text = execute_json(
+                &dictionary,
+                &search_sql::english_full_text(),
+                &[term.clone(), term.clone(), Value::from(60)],
+            ).unwrap();
+            assert_eq!(full_text, vec![serde_json::json!({"id": 1})]);
+            for (include_glosses, include_written_forms, expected) in [
+                (false, false, vec![1]),
+                (true, false, vec![1, 4]),
+                (true, true, vec![1, 2, 3, 4]),
+            ] {
+                let mut parameters = vec![term.clone(), term.clone()];
+                if include_glosses {
+                    parameters.push(term.clone());
+                }
+                if include_written_forms {
+                    parameters.extend([term.clone(), term.clone(), term.clone(), term.clone(), term.clone(), term.clone()]);
+                }
+                let join = search_sql::candidate_join(include_glosses, include_written_forms);
+                let statement = format!("SELECT w.id, relevance.score FROM lexical_entries AS w {join} ORDER BY w.id");
+                let rows = execute_json(&dictionary, &statement, &parameters).unwrap();
+                let ids: Vec<_> = rows.iter().map(|row| row["id"].as_u64().unwrap()).collect();
+                assert_eq!(ids, expected);
+                assert_eq!(rows[0]["score"], direct[0]["score"]);
+                assert!(rows.iter().skip(1).all(|row| row["score"].is_null()));
+            }
             let settings = execute_json(&dictionary, "SELECT current_setting('enable_external_access') AS external_access, current_setting('autoinstall_known_extensions') AS autoinstall, current_setting('autoload_known_extensions') AS autoload", &[]).unwrap();
             for key in ["external_access", "autoinstall", "autoload"] {
                 assert_eq!(settings[0][key].as_bool(), Some(false));
@@ -314,7 +358,7 @@ mod database_tests {
         #[cfg(all(feature = "refinement", debug_assertions))]
         {
             let (dictionary, _) =
-                open_dictionary_connection(&path, true, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None).unwrap();
+                open_dictionary_connection(&path, true, &crate::database::FtsProvider::SignedExtension { resource: Some(extension.clone()), development_fallback: None }, None, DatabaseResourceSettings::defaults(false)).unwrap();
             dictionary.execute("UPDATE word_search_documents SET english_text = 'mandarin vocabulary' WHERE word_id = 1", Parameters::None).unwrap();
             dictionary
                 .execute(
@@ -322,6 +366,13 @@ mod database_tests {
                     Parameters::None,
                 )
                 .unwrap();
+            let old_term = Value::String("language".to_owned());
+            assert!(execute_json(&dictionary, search_sql::ENGLISH_RELEVANCE, &[old_term.clone(), old_term]).unwrap().is_empty());
+            let new_term = Value::String("mandarin".to_owned());
+            let dirty_matches = execute_json(&dictionary, search_sql::ENGLISH_RELEVANCE, &[new_term.clone(), new_term]).unwrap();
+            assert_eq!(dirty_matches.len(), 1);
+            assert_eq!(dirty_matches[0]["id"].as_u64(), Some(1));
+            assert_eq!(dirty_matches[0]["score"].as_f64(), Some(1.0));
             fts::rebuild(&dictionary).unwrap();
             let rows = execute_json(&dictionary, "SELECT fts_main_word_search_documents.match_bm25(1, 'mandarin') IS NOT NULL AS matched, (SELECT count(*) FROM lexical_search_updates) AS dirty", &[]).unwrap();
             assert_eq!(rows[0]["matched"].as_bool(), Some(true));

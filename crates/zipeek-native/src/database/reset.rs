@@ -38,6 +38,7 @@ pub fn reset_personal_database(
 mod tests {
     use super::super::execute_json;
     use super::*;
+    use zipeek_db::resource_settings::DatabaseResourceSettings;
     use crate::database::{memory_connection, open_personal_connection};
     use std::env::temp_dir;
     use std::path::PathBuf;
@@ -65,7 +66,7 @@ mod tests {
         let path = root.join("zipeek-personal.duckdb");
         let dictionary = root.join("hanzi.duckdb");
         fs::write(&dictionary, b"dictionary fixture").unwrap();
-        let personal = open_personal_connection(&path, None).unwrap();
+        let personal = open_personal_connection(&path, None, DatabaseResourceSettings::defaults(false).personal).unwrap();
         personal
             .execute(
                 "INSERT INTO personal.practice_sessions VALUES ('test', 'private')",
@@ -86,7 +87,7 @@ mod tests {
         assert!(!root.join("zipeek-personal.duckdb.wal").exists());
         assert_eq!(fs::read(&dictionary).unwrap(), b"dictionary fixture");
         reset_personal_database(&mut connections, Some(&path)).unwrap();
-        let reopened = open_personal_connection(&path, None).unwrap();
+        let reopened = open_personal_connection(&path, None, DatabaseResourceSettings::defaults(false).personal).unwrap();
         assert!(
             execute_json(&reopened, "SELECT * FROM personal.practice_sessions", &[])
                 .unwrap()

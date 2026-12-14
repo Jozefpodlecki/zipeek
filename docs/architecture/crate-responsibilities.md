@@ -226,7 +226,9 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Public consumer contract and placement:** Keep tool-specific operations in owning libraries and call them here.
 
-**Manifest-declared workspace dependencies:** `zipeek-logging` (dependencies); `zipeek-geo-assets` (dependencies); `zipeek-assets` (dependencies); `zipeek-core` (dependencies); `zipeek-docs` (dependencies).
+**Manifest-declared workspace dependencies:** `zipeek-logging` (dependencies); `zipeek-geo-assets` (dependencies); `zipeek-assets` (dependencies); `zipeek-core` (dependencies); `zipeek-docs` (dependencies); `zipeek-native` (dependencies; refinement capability only); `zipeek-db` (dependencies; native capability).
+
+Headless dictionary refinement owns CLI admission, explicit source selection, detached dry-run copies and report presentation. Native owns the shared scheduler, evidence and provider orchestration; DB owns selected-entry transactional claims and mutation validation. Release CLI builds retain the development-only refinement restriction.
 
 **Declared Cargo features:**
 

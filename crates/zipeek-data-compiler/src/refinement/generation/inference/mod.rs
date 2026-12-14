@@ -163,7 +163,7 @@ impl Inference {
                         registry: &self.registry,
                         api_key: &self.config.api_key,
                         limits: self.config.tool_limits,
-                        options: self.config.tool_options,
+                        options: self.config.tool_options.clone(),
                     },
                     registration,
                     tokio::time::sleep(STAGE_TIMEOUT),

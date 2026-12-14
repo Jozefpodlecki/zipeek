@@ -1,9 +1,5 @@
-#![allow(dead_code)]
-#![allow(unused)]
-#![allow(private_interfaces)]
-#![allow(unused_imports)]
-
 pub mod contracts;
+pub mod resource_settings;
 pub mod dictionary;
 mod evidence_summary;
 pub mod query_export;

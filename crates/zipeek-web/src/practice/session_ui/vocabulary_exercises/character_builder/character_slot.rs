@@ -78,7 +78,7 @@ pub fn character_slot(props: &CharacterSlotProps) -> Html {
             ondragend={on_drag_end}
             ondragover={Callback::from(|event: DragEvent| event.prevent_default())}
             ondrop={on_drop}
-            class={classes!(class, "touch-none")}
+            class={classes!(class, "touch-none", "practice-character-tile")}
             data-character-slot={index.to_string()}
             onpointerdown={on_pointer_start}
             aria-label={label}

@@ -113,7 +113,7 @@ pub async fn setup_progress_mode_and_responsive_layout(ctx: ScenarioContext) -> 
     continue_setup(driver).await?;
     current(driver, "summary").await?;
     driver
-        .query_single("[data-mode-picker] [data-setup-choice='Fixed 5'][aria-pressed='true']")
+        .query_single("[data-mode-picker] [data-setup-choice='5'][aria-pressed='true']")
         .await?;
 
     driver
@@ -136,19 +136,18 @@ pub async fn setup_progress_mode_and_responsive_layout(ctx: ScenarioContext) -> 
         .click()
         .await?;
     current(driver, "summary").await?;
-    driver
-        .find_css("[data-mode-picker] [data-setup-choice='Fixed 10']")
-        .await?
-        .click()
-        .await?;
-    driver
-        .query_single("[data-mode-picker] [data-setup-choice='Fixed 10'][aria-pressed='true']")
-        .await?;
-    driver
-        .find_css("[data-mode-picker] [data-setup-choice='Fixed 5']")
-        .await?
-        .click()
-        .await?;
+    driver.query_single("[data-practice-start]:not([disabled])").await?;
+    let trace = include_str!("../../../fixtures/browser_probes/practice/setup_material_stability_trace.js");
+    zipeek_e2e::e2e_ensure!(driver.execute(trace, vec![serde_json::json!("begin")]).await?.convert::<bool>()?,
+        "Practice preview must show the count without preparation diagnostics");
+    for length in ["10", "20", "∞", "5"] {
+        driver.find_css(format!("[data-mode-picker] [data-setup-choice='{length}']")).await?.click().await?;
+        driver.query_single(format!("[data-mode-picker] [data-setup-choice='{length}'][aria-pressed='true']")).await?;
+    }
+    // Sample across the old 250 ms material debounce boundary as well.
+    tokio::time::sleep(std::time::Duration::from_millis(350)).await;
+    zipeek_e2e::e2e_ensure!(driver.execute(trace, vec![serde_json::json!("end")]).await?.convert::<bool>()?,
+        "Changing valid lengths must not disable Start, show a warning, change the count or move the summary");
 
     for (width, name) in [(390, "mobile"), (1280, "desktop")] {
         ctx.viewport().responsive(width, 850, width < 600).await?;
@@ -294,6 +293,8 @@ pub async fn standalone_practice_playlist_selection(ctx: ScenarioContext) -> Har
     driver
         .query_single("[data-practice-start]:not([disabled])")
         .await?;
+    let trace = include_str!("../../../fixtures/browser_probes/practice/setup_launch_trace.js");
+    zipeek_e2e::e2e_ensure!(driver.execute(trace, vec![serde_json::json!("begin")]).await?.convert::<bool>()?);
     driver
         .find_css("[data-practice-start]")
         .await?
@@ -302,6 +303,8 @@ pub async fn standalone_practice_playlist_selection(ctx: ScenarioContext) -> Har
     driver
         .query_single("[data-component='vocabulary-exercise']")
         .await?;
+    zipeek_e2e::e2e_ensure!(driver.execute(trace, vec![serde_json::json!("end")]).await?.convert::<bool>()?,
+        "Successful launch must not show a recovery warning or fade the outgoing setup");
     Ok(())
 }
 

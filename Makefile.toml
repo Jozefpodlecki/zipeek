@@ -269,7 +269,7 @@ args = ["serve", "index.web.html", "--html-output", "index.html", "--open"]
 [tasks.desktop-servers-build-release]
 description = "Compile release AI, image and speech server executables"
 command = "cargo"
-args = ["build", "--release", "--locked", "-p", "zipeek-ai-server", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
+args = ["build", "--release", "--locked", "--target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}", "-p", "zipeek-ai-server", "-p", "zipeek-image-server", "-p", "zipeek-tts-stt"]
 
 [tasks.release-cli-build]
 description = "Explicitly rebuild the release CLI before verified packaging"
@@ -330,6 +330,25 @@ args = [
     "--target",
     "${CARGO_MAKE_RUST_TARGET_TRIPLE}"
 ]
+
+[tasks.desktop-services-stage]
+description = "Stage already compiled release inference executables and verified native resources"
+condition = { platforms = ["windows"] }
+dependencies = ["prepare-native-duckdb", "release-cli-build"]
+command = "target/${CARGO_MAKE_RUST_TARGET_TRIPLE}/release/zipeek-cli.exe"
+args = ["desktop-sidecars", "--release"]
+
+[tasks.desktop-bundle-with-services]
+description = "Package the prepared production host and three release inference executables without recompiling them"
+condition = { platforms = ["windows"] }
+dependencies = ["desktop-services-stage"]
+command = "powershell"
+args = ["-NoProfile", "-File", "crates/zipeek-app/installer/bundle-with-services.ps1", "-Target", "${CARGO_MAKE_RUST_TARGET_TRIPLE}"]
+
+[tasks.desktop-build-with-services]
+description = "Build the production host and inference executables, then package the Windows with-services distribution"
+condition = { platforms = ["windows"] }
+dependencies = ["desktop-servers-build-release", "desktop-release-build", "desktop-bundle-with-services"]
 
 [tasks.image-server]
 description = "Run the loopback-only image service (placeholder backend by default)"

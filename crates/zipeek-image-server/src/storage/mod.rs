@@ -9,9 +9,7 @@ mod publication;
 mod tests;
 
 #[derive(Clone)]
-pub struct ImageStore {
-    root: Arc<PathBuf>,
-}
+pub struct ImageStore(Arc<PathBuf>);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StoredImage {
@@ -25,9 +23,7 @@ pub struct StoredImage {
 impl ImageStore {
     pub async fn new(root: PathBuf) -> Result<Self, IoError> {
         tokio::fs::create_dir_all(&root).await?;
-        let store = Self {
-            root: Arc::new(root),
-        };
+        let store = Self(Arc::new(root));
         let recovery_store = store.clone();
         tokio::task::spawn_blocking(move || publication::recover(&recovery_store))
             .await
@@ -47,7 +43,7 @@ impl ImageStore {
     }
 
     fn path(&self, id: Uuid, extension: &str) -> PathBuf {
-        self.root.join(format!("{id}.{extension}"))
+        self.0.join(format!("{id}.{extension}"))
     }
 
     pub async fn put(&self, image: &StoredImage, data: &[u8]) -> IoResult<()> {

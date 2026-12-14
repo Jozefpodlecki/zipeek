@@ -1,7 +1,7 @@
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
 use tracing::{error, info, warn};
-use zipeek_db::refinement::{WorkerEvent, WorkerPhase, WorkerStatus};
+use zipeek_db::refinement::{StageTiming, WorkerEvent, WorkerPhase, WorkerStatus};
 
 pub fn now_ms() -> u64 {
     SystemTime::now()
@@ -13,12 +13,16 @@ pub fn now_ms() -> u64 {
 
 #[derive(Default)]
 pub struct Control {
+    stage_clock: Option<(String, Instant)>,
     pub status: WorkerStatus,
     pub cancel: Option<watch::Sender<bool>>,
     pub closing: bool,
 }
 
 impl Control {
+    pub fn reset_timing(&mut self) {
+        self.stage_clock = None;
+    }
     pub fn active(&self) -> bool {
         matches!(
             self.status.phase,
@@ -67,6 +71,25 @@ impl Control {
     }
 
     pub fn event(&mut self, stage: &str, detail: String) {
+        if self
+            .stage_clock
+            .as_ref()
+            .is_none_or(|(previous, _)| previous != stage)
+        {
+            if let Some((previous, started)) = self.stage_clock.take() {
+                let elapsed_ms = started.elapsed().as_millis().min(u64::MAX as u128) as u64;
+                info!(stage = %previous, elapsed_ms, target_id = ?self.status.target, event = "refinement_stage_timing");
+                self.status.stage_timings.push(StageTiming {
+                    stage: previous,
+                    elapsed_ms,
+                });
+                if self.status.stage_timings.len() > 128 {
+                    self.status.stage_timings.remove(0);
+                }
+            }
+            self.stage_clock = Some((stage.into(), Instant::now()));
+            self.status.stage_started_at_ms = Some(now_ms());
+        }
         self.status.stage = Some(stage.into());
         let detail: String = detail.chars().take(2048).collect();
         if self
@@ -79,7 +102,10 @@ impl Control {
         }
         if stage == "failed" {
             error!(stage, target_id = ?self.status.target, event = "refinement_worker_failed");
-        } else if matches!(stage, "retry_scheduled" | "index_unavailable" | "kaikki_unavailable" | "source_unavailable") {
+        } else if matches!(
+            stage,
+            "retry_scheduled" | "index_unavailable" | "kaikki_unavailable" | "source_unavailable"
+        ) {
             warn!(stage, target_id = ?self.status.target, event = "refinement_stage");
         } else if stage != "idle" {
             info!(stage, target_id = ?self.status.target, event = "refinement_stage");

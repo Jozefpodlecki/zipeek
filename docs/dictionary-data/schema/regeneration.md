@@ -36,6 +36,8 @@ cargo make db-browse-check
 
 `db-generate` and `db-check` depend on `db-compile`; the initial `install` task also reaches it through `db-generate`. No manual Protobuf prerequisite is necessary. Compilation always validates and encodes the current authored inputs before checking byte equality; it does not skip validation based on timestamps. A failed compilation prevents generation. A failed generation does not install a new bundle.
 
+The current retrieval read model adds generated `word_summaries` and `word_english_glosses` tables in place under the fixed development schema version 1. Regeneration and installation are required before running the new host/frontend; an artifact with a different version or without these tables fails validation. Generation checks their exact derived contents and preserves the canonical lexical identity ledger. No personal storage migration or reset is needed.
+
 The separate stages remain available:
 
 ```powershell

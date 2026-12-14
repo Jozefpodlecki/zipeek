@@ -53,21 +53,3 @@ pub fn use_speech_readiness(required: bool) -> SpeechReadiness {
     }
 }
 
-pub fn start_gate_message(
-    eligibility_ready: bool,
-    eligibility_message: &str,
-    needs_tts: bool,
-    speech_status: &Option<Result<(), String>>,
-) -> String {
-    if !eligibility_ready {
-        return eligibility_message.to_owned();
-    }
-    if !needs_tts {
-        return String::new();
-    }
-    match speech_status {
-        None => "Checking local speech readiness...".to_owned(),
-        Some(Err(error)) => error.clone(),
-        Some(Ok(())) => String::new(),
-    }
-}

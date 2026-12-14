@@ -1,13 +1,11 @@
 use serde_json::json;
-use zipeek_db::native::{Connection, DatabaseSession, Parameters, QueryParameter};
+use zipeek_db::native::{Connection, DatabaseSession, QueryParameter, QueryParameters};
 
 use crate::bulk::{BULK_ROWS, bulk_sql};
 
 use super::{DecompositionImportError, DecompositionSourceIndex, Projection};
 
-pub(super) struct DecompositionRepository<'a> {
-    connection: &'a Connection,
-}
+pub struct DecompositionRepository<'a>(&'a Connection);
 
 struct RecordRow {
     token: String,
@@ -27,16 +25,16 @@ struct LayoutRow {
 }
 
 impl<'a> DecompositionRepository<'a> {
-    pub(super) fn new(connection: &'a Connection) -> Self {
-        Self { connection }
+    pub fn new(connection: &'a Connection) -> Self {
+        Self(connection)
     }
 
-    pub(super) fn insert(
+    pub fn insert(
         &self,
         index: &DecompositionSourceIndex,
         projection: &Projection,
     ) -> Result<(), DecompositionImportError> {
-        let mut transaction = DatabaseSession::new(self.connection).transaction()?;
+        let mut transaction = DatabaseSession::new(self.0).transaction()?;
         let result = self
             .insert_records(index, projection)
             .and_then(|()| transaction.commit().map_err(Into::into));
@@ -59,9 +57,9 @@ impl<'a> DecompositionRepository<'a> {
     ) -> Result<(), DecompositionImportError> {
         let source_id = index.source_id();
         let provenance = index.provenance_url();
-        self.connection.execute(
+        self.0.execute(
             "INSERT INTO data_sources (source_id, source_name, source_version, source_sha256, license_id, provenance_uri) VALUES ($1, 'CJK Decomposition', $2, $3, 'Apache-2.0', $4)",
-            Parameters::Positional(&[&source_id, &index.revision, &index.files[0].sha256, &provenance]),
+            QueryParameters::new(&[&source_id, &index.revision, &index.files[0].sha256, &provenance]).into_driver(),
         )?;
         let records: Vec<_> = projection
             .corpus
@@ -83,7 +81,7 @@ impl<'a> DecompositionRepository<'a> {
                     &source_id,
                 ]);
             }
-            self.insert_batch("INSERT INTO character_decompositions (token, composition_kind, component_count, source_id)", 4, chunk.len(), &parameters)?;
+            self.insert_batch("INSERT INTO character_decompositions (token, composition_kind, component_count, source_id)", 4, chunk.len(), QueryParameters::new(&parameters))?;
         }
         let components: Vec<_> = projection
             .corpus
@@ -110,7 +108,7 @@ impl<'a> DecompositionRepository<'a> {
                 "INSERT INTO character_components (token, component_order, component_token)",
                 3,
                 chunk.len(),
-                &parameters,
+                QueryParameters::new(&parameters),
             )?;
         }
         let layouts: Vec<_> = projection
@@ -135,7 +133,7 @@ impl<'a> DecompositionRepository<'a> {
                 "INSERT INTO hanzi_build_layouts (character, slots_json)",
                 2,
                 chunk.len(),
-                &parameters,
+                QueryParameters::new(&parameters),
             )?;
         }
         Ok(())
@@ -146,13 +144,12 @@ impl<'a> DecompositionRepository<'a> {
         prefix: &str,
         columns: usize,
         count: usize,
-        parameters: &[&dyn QueryParameter],
+        parameters: QueryParameters<'_>,
     ) -> Result<(), DecompositionImportError> {
-        let statement = self
-            .connection
+        let statement = self.0
             .prepare(&bulk_sql(prefix, columns, count), true)?;
         statement
-            .execute(Parameters::Positional(parameters))?
+            .execute(parameters.into_driver())?
             .drain()?;
         Ok(())
     }

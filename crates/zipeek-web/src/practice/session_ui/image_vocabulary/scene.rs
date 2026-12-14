@@ -26,6 +26,7 @@ pub fn image_scene(props: &ImageSceneProps) -> Html {
                 key={url.clone()}
                 src={url.clone()}
                 alt="AI-generated visual vocabulary scene"
+                data-practice-scene-image=""
                 class="mx-auto max-h-[34rem] w-full rounded-xl object-contain"
                 onload={props.on_image_load.clone()}
                 onerror={props.on_image_error.clone()}

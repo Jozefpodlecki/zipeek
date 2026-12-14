@@ -3,6 +3,7 @@ use serde::{Deserialize, de::DeserializeOwned};
 use std::rc::Rc;
 use web_sys::Document;
 use zipeek_db::{
+    contracts::DictionaryRequestIdentity,
     dictionary::{DictionarySchema, DictionarySchemaError},
     wasm::{BaseBundle, DuckDb, PersonalLearningHistory},
     word_sets::{ReplaceWordSets, UserWordSet, member_checks},
@@ -16,6 +17,7 @@ pub use zipeek_db::contracts::DatabaseInfo;
 pub struct Database {
     session: Rc<()>,
     handle: DatabaseHandle,
+    scope: Option<DictionaryRequestIdentity>,
     pub info: DatabaseInfo,
 }
 
@@ -33,6 +35,7 @@ impl Database {
             let database = Self {
                 session: Rc::new(()),
                 handle: DatabaseHandle::Native(native),
+                scope: None,
                 info,
             };
             database.validate_contract().await?;
@@ -44,6 +47,7 @@ impl Database {
         let database = Self {
             session: Rc::new(()),
             handle: DatabaseHandle::Browser(handle),
+            scope: None,
             info: DatabaseInfo {
                 engine: db_info.engine,
                 native_engine: db_info.native_engine,
@@ -135,6 +139,20 @@ impl Database {
         Ok(())
     }
 
+    /// A request-local clone; all queries in this repository workflow inherit the same identity.
+    pub fn with_search_scope(&self, scope: DictionaryRequestIdentity) -> Self {
+        let mut database = self.clone();
+        database.scope = Some(scope);
+        database
+    }
+
+    pub async fn cancel_dictionary_query(&self, scope: DictionaryRequestIdentity) -> Result<(), DbError> {
+        if let DatabaseHandle::Native(native) = &self.handle {
+            native.cancel_dictionary_query(scope).await?;
+        }
+        Ok(())
+    }
+
     pub async fn query<T: DeserializeOwned>(
         &self,
         sql: &str,
@@ -145,7 +163,7 @@ impl Database {
                 handle.query(sql, parameters).await.map_err(DbError::from)
             }
             DatabaseHandle::Native(native) => {
-                native.query(sql, parameters).await.map_err(DbError::from)
+                native.query_with_scope(sql, parameters, self.scope.clone()).await.map_err(DbError::from)
             }
         }
     }

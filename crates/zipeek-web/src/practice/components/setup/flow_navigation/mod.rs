@@ -14,6 +14,7 @@ pub struct PracticeFlowNavigationProps {
     pub furthest: PracticeStep,
     pub on_select: Callback<PracticeStep>,
     pub can_continue: bool,
+    pub locked: bool,
     pub on_back: Callback<()>,
     pub on_continue: Callback<()>,
     pub start_action: Html,
@@ -47,14 +48,14 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
     };
     html! {
         <div
-            class="shrink-0 space-y-4"
+            class="shrink-0 space-y-4" data-practice-navigation=""
         >
             <nav
                 aria-label="Practice setup progress"
                 data-practice-progress=""
                 class="flex items-center gap-2 rounded-xl border border-line bg-surface/95 px-2 py-3 sm:gap-4 sm:px-4"
             >
-                <Button label={back_label} title={back_label} disabled={props.current == PracticeStep::Path} on_click={on_back} class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" data={DataAttributes::default().with("data-practice-back", "").with("data-practice-summary-back", (props.current == PracticeStep::Summary).then_some(""))}>
+                <Button label={back_label} title={back_label} disabled={props.locked || props.current == PracticeStep::Path} on_click={on_back} class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-line bg-raised text-ink hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" data={DataAttributes::default().with("data-practice-back", "").with("data-practice-summary-back", (props.current == PracticeStep::Summary).then_some(""))}>
                     <span aria-hidden="true"><Icon data={IconData::LUCIDE_ARROW_LEFT} width="20px" height="20px" /></span>
                 </Button>
                 <div class="relative min-w-0 flex-1">
@@ -120,7 +121,7 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                                             else {"border-line bg-surface text-muted"},
                                                 );
                             let element_classes_3 = classes!(
-                                                    "text-[10px]", "sm:text-sm", "break-words",
+                                                    "practice-step-label", "text-[10px]", "sm:text-sm", "break-words",
                                                     "font-semibold",
                                                     if active {"text-ink"} else if available {"text-ink"} else {"text-muted"},
                                                 );
@@ -135,7 +136,7 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                                         data-progress-state={if active {"current"} else if completed {"visited"} else {"upcoming"}}
                                         aria-current={if active {"step"} else {"false"}}
                                         aria-label={format!("{}{}", step.label(), if completed {" (visited)"} else {""})}
-                                        disabled={!available}
+                                        disabled={props.locked || !available}
                                         onclick={on_choose_step}
                                         class={element_classes_1}
                                     >
@@ -159,11 +160,12 @@ pub fn flow_navigation(props: &PracticeFlowNavigationProps) -> Html {
                             }
                         })}
                     </ol>
+                    <p class="practice-compact-step hidden text-center text-xs font-semibold" aria-hidden="true">{format!("{} · {} of 4", props.current.label(), props.current.index() + 1)}</p>
                 </div>
                 if props.current == PracticeStep::Summary {
                     {props.start_action.clone()}
                 } else {
-                    <Button label={continue_label} title={continue_label} disabled={props.current == PracticeStep::Path || !props.can_continue} on_click={on_continue} class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" data={DataAttributes::default().with("data-practice-continue", (props.current != PracticeStep::Path).then_some(""))}>
+                    <Button label={continue_label} title={continue_label} disabled={props.locked || props.current == PracticeStep::Path || !props.can_continue} on_click={on_continue} class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-theme-disabled disabled:opacity-40" data={DataAttributes::default().with("data-practice-continue", (props.current != PracticeStep::Path).then_some(""))}>
                         <span aria-hidden="true"><Icon data={IconData::LUCIDE_ARROW_RIGHT} width="20px" height="20px" /></span>
                     </Button>
                 }

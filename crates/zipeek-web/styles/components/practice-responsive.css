@@ -1,0 +1,81 @@
+/* Practice-specific presentation; existing shared controls retain semantics. */
+.practice-category-bar { flex-wrap: wrap; }
+@media (max-width: 767px) {
+    .practice-category-bar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .practice-category-bar > button { position: relative; min-width: 0; min-height: 48px; padding-inline: 0; }
+    .practice-category-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .practice-category-bar > [data-practice-exercise-stage="configure"] { grid-column: 1; }
+    .practice-category-actions { grid-column: 2 / 4; margin-inline: 0; }
+    .practice-category-actions > button { min-width: 44px; min-height: 48px; }
+    .practice-category-current { display: block; grid-column: 1 / -1; text-align: center; order: 2; overflow-wrap: anywhere; }
+    .practice-category-bar > [data-practice-selected-count] { grid-column: 4 / -1; justify-content: flex-end; order: 1; margin-inline: 0; }
+    .practice-step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .practice-compact-step { display: block; }
+    [data-practice-progress] ol button { min-height: 44px; }
+    [data-practice-progress] ol button > span:last-child { display: none; }
+    [data-practice-exercise-scroll] { padding-inline-end: 0; }
+    .practice-exercise-tile { display: grid; grid-template-columns: 1fr; gap: .25rem; min-height: 0; padding: .625rem; }
+    .practice-tile-description { padding-inline-start: 2.75rem; }
+    [data-component="practice-vocabulary-source"] { padding: .75rem; }
+    [data-component="practice-vocabulary-source"] [data-material-preview] { flex-basis: 100%; }
+    [data-component="local-practice-session-page"] { padding: .5rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+    [data-component="local-practice-session-page"] [data-practice-exercise-surface] { padding: .75rem; }
+    [data-component="practice-session-exercise"][data-state="ready"] { padding: 3.5rem .5rem .75rem; }
+    [data-practice-setup] [data-practice-exercise-workspace] > div { padding: .5rem; }
+    [data-practice-setup] [data-practice-progress] { padding-block: .5rem; }
+    .practice-character-tile { min-width: 48px; min-height: 56px; width: clamp(48px, 15vw, 76px); }
+    .practice-character-bank { gap: .375rem; padding-top: .5rem; }
+    [aria-label="Selected characters"] { gap: .375rem; }
+}
+@media (max-width: 767px), (max-height: 600px) {
+    [data-practice-session-toolbar] { min-height: 0; }
+    [data-practice-session-toolbar] [data-creature-progress] { display: none; }
+    .practice-compact-progress { display: flex; }
+    .practice-compact-progress progress { accent-color: var(--color-brand-action); }
+}
+@media (max-width: 767px) {
+    .practice-character-tile .character-builder-hanzi { font-size: 2rem; }
+    :root[data-character-size="large"] .practice-character-tile .character-builder-hanzi { font-size: 2.25rem; }
+    :root[data-character-size="extra-large"] .practice-character-tile .character-builder-hanzi { font-size: 2.5rem; }
+}
+
+[data-exercise-review-slot][data-review-mode="local"] { min-height: 4rem; }
+[data-exercise-review-slot][data-review-mode="local"][data-review-phase="awaiting"] [data-exercise-review-body]:has([data-review-placeholder="local"]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-exercise-review-slot][data-review-mode="local"] [data-exercise-review-actions] { justify-content: stretch; }
+[data-exercise-review-slot][data-review-mode="local"] [data-practice-primary-action],
+[data-exercise-review-slot][data-review-mode="local"] [data-practice-continue] { flex: 1 1 auto; min-width: 48px; min-height: 48px; height: auto; padding: .5rem; }
+[data-exercise-review-slot][data-review-mode="local"] [data-exercise-review-actions] > div:has([data-practice-primary-action]) { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
+[data-exercise-review-slot][data-review-mode="local"] [data-practice-primary-action]:only-child,
+[data-exercise-review-slot][data-review-mode="local"] [data-practice-continue] { width: 100%; }
+@media (min-width: 768px) and (min-height: 601px) {
+    [data-exercise-review-slot][data-review-mode="ai"] { height: 13rem; }
+    [data-exercise-review-slot][data-review-mode="ai"] > section { height: 100%; }
+    [data-exercise-review-slot][data-review-mode="ai"] [data-exercise-review-body] { overflow-y: auto; }
+}
+@media (max-width: 767px) {
+    [data-practice-setup] [data-practice-navigation] { position: sticky; top: var(--topbar-height); z-index: 10; background: var(--color-surface); border-radius: .75rem; }
+    [data-practice-setup] { scroll-margin-top: var(--topbar-height); }
+}
+@media (max-width: 767px), (max-height: 600px) {
+    [data-component="local-practice-session-page"] [data-practice-exercise-surface] { padding: .5rem; overflow-wrap: anywhere; }
+    [data-component="local-practice-session-page"] [data-practice-exercise-surface]:not([data-writing-practice-workspace]) { border-color: transparent; box-shadow: none; }
+    [data-component="practice-session-exercise"][data-state="ready"] { padding: 3.5rem .5rem .75rem; }
+    [data-exercise-review-slot] > section { padding: .5rem; }
+    [data-exercise-review-slot] [data-review-bot] { width: 2.5rem; height: 2.5rem; }
+    [data-exercise-review-slot] [data-review-bot] svg { width: 1.5rem; height: 1.5rem; }
+    [data-practice-primary-action], [data-practice-continue] { min-height: 48px; min-width: 48px; }
+    [data-exercise-review-actions], [data-practice-action-row] { flex-wrap: wrap; }
+    [data-practice-action-row] { width: 100%; }
+    [data-practice-action-row] > [data-practice-primary-action] { flex: 1 1 auto; }
+    [data-practice-scene-image] { max-height: min(34rem, 45dvh); }
+    [data-matching-board] { overflow-wrap: anywhere; }
+    [data-matching-board] button { padding-inline: .5rem; }
+    [data-writing-practice-workspace] .practice-writing-board-size { max-width: min(100%, max(160px, 65dvh)); }
+}
+
+@media (max-width: 479px) {
+    .practice-category-bar > [data-practice-exercise-skill],
+    .practice-category-bar > [data-practice-exercise-stage="configure"] { grid-column: span 2; }
+    .practice-category-actions { grid-column: span 4; justify-content: center; flex-wrap: wrap; }
+    .practice-category-bar > [data-practice-selected-count] { grid-column: 1 / -1; justify-content: center; }
+}

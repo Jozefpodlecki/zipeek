@@ -1,6 +1,7 @@
 mod ai;
 mod appearance;
 mod characters;
+mod database;
 mod exercises;
 mod external_service;
 mod image_server;

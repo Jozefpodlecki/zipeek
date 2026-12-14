@@ -5,7 +5,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_router::prelude::use_location;
 
-use crate::dictionary::use_word_query_service;
+use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
 use crate::word_sets::{UserWordSet, use_word_sets};
 
 use super::{
@@ -17,6 +17,7 @@ use super::{
 pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<UserWordSet>>) {
     let location = use_location();
     let word_queries = use_word_query_service();
+    let search_scope = use_dictionary_search_scope();
     let sets = use_word_sets();
     let available_sets = sets.available_sets().cloned();
     let has_sets = available_sets
@@ -107,7 +108,9 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                 state.retry_generation,
             ),
             move |(word_queries, mode, selected_set, ids, submitted, source_ready, _)| {
-                let word_queries = word_queries.clone();
+                let operation = (*source_ready && *mode == VocabularyMode::Search && !submitted.is_empty())
+                    .then(|| search_scope.begin(word_queries));
+                let word_queries = operation.as_ref().map_or_else(|| word_queries.clone(), |operation| operation.queries());
                 let alive = Rc::new(Cell::new(true));
                 let pending = alive.clone();
                 let source_mode = *mode;
@@ -141,7 +144,10 @@ pub fn use_write_hanzi_data() -> (UseReducerHandle<WriteHanziState>, Option<Vec<
                         }
                     });
                 }
-                move || alive.set(false)
+                move || {
+                    alive.set(false);
+                    drop(operation);
+                }
             },
         );
     }

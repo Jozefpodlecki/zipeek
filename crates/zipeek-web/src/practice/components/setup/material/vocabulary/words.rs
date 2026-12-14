@@ -6,7 +6,7 @@ use yew::functional::{use_effect_with, use_state_eq};
 use yew_icons::IconData;
 use zipeek_core::{Word, WordId};
 use zipeek_exercises::practice_draft::{VocabularyCombination, VocabularyMaterial};
-use crate::dictionary::use_word_query_service;
+use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
 use super::super::picker::{MaterialPicker, PickerRow};
 
 #[derive(Properties, PartialEq)]
@@ -23,6 +23,7 @@ fn row(word: &Word, selected: bool, disabled: bool) -> PickerRow {
 #[function_component(IndividualWords)]
 pub fn individual_words(props: &IndividualWordsProps) -> Html {
     let service = use_word_query_service();
+    let search_scope = use_dictionary_search_scope();
     let query = use_state_eq(String::new);
     let result = use_state_eq(|| None::<Result<Vec<Word>, String>>);
     let selected_words = use_state_eq(|| Vec::<Word>::new());
@@ -32,16 +33,23 @@ pub fn individual_words(props: &IndividualWordsProps) -> Html {
         use_effect_with((service.clone(), (*query).clone()), move |(service, query)| {
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
-            let service = service.clone();
             let query = query.trim().to_owned();
+            let operation = (!query.is_empty()).then(|| search_scope.begin(service));
             result.set(None);
-            let timer = (!query.is_empty()).then(|| Timeout::new(200, move || {
-                spawn_local(async move {
-                    let items = service.suggest_words(&query, 20).await.map_err(|error| error.to_string());
-                    if pending.get() { result.set(Some(items)); }
-                });
-            }));
-            move || { live.set(false); drop(timer); }
+            let timer = operation.as_ref().map(|operation| {
+                let service = operation.queries();
+                Timeout::new(200, move || {
+                    spawn_local(async move {
+                        let items = service.suggest_words(&query, 20).await.map_err(|error| error.to_string());
+                        if pending.get() { result.set(Some(items)); }
+                    });
+                })
+            });
+            move || {
+                live.set(false);
+                drop(timer);
+                drop(operation);
+            }
         });
     }
     {
@@ -79,5 +87,5 @@ pub fn individual_words(props: &IndividualWordsProps) -> Html {
     };
     let on_query = { let query = query.clone(); Callback::from(move |value| query.set(value)) };
     let error = result.as_ref().and_then(|result| result.as_ref().err()).cloned().or_else(|| (*selection_error).clone());
-    html! { <MaterialPicker id="practice-individual-words" label="Individual words" placeholder="Search Hanzi, pinyin or English…" {rows} {selected} query={(*query).clone()} {on_query} {on_select} local_filter=false loading={!query.trim().is_empty() && result.is_none()} {error} /> }
+    html! { <MaterialPicker embedded_heading=true id="practice-individual-words" label="Individual words" placeholder="Search Hanzi, pinyin or English…" {rows} {selected} query={(*query).clone()} {on_query} {on_select} local_filter=false loading={!query.trim().is_empty() && result.is_none()} {error} /> }
 }

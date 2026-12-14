@@ -52,6 +52,14 @@ LM Studio uses the configured HTTP-compatible endpoint and model discovered thro
 
 ## Acceptance still required
 
+### Refinement inference measurements
+
+`local_model_loading` and `local_model_loaded` log configured GPU layers, context capacity, sequence capacity and startup duration. A `LocalModel` owns one shared SDK `Model`; HTTP requests do not reload GGUF weights. The SDK owns context/KV lifecycle and prefix reuse. Its actual startup mapping/cache logs are authoritative for device placement: `ZIPEEK_AI_GPU_LAYERS` defaults to zero, which explicitly forces CPU despite a CUDA-capable build. Set an explicit measured layer count for the selected model when evaluating offloading. Do not infer GPU execution from GPU availability or the model's quantized filename.
+
+`local_inference_first_output` measures backend time to the first nonempty answer, reasoning or tool chunk. `local_inference_usage` logs SDK-reported prompt, generated, reasoning and cached token counts, prompt/generation durations and throughput when present. These are provider measurements, distinct from the client budget's conservative token estimate. The adapter does not invent usage for incomplete/cancelled requests or claim to separate tokenization and KV allocation when the SDK does not expose those substage timings. The HTTP completion's `first_output_ms` includes dispatch/admission as well as backend work.
+
+HTTP streams expose reasoning activity through cumulative `delta.reasoning_chars`, emitted at first activity and then after at least 2048 additional characters. Hidden reasoning text remains excluded. The shared client translates those counters into its existing count-only reasoning updates; native refinement exposes separate reasoning/answer phases and first visible output latency. Normal logs never record each generated token. Explicit CLI capture is described in [editorial workflow](../../dictionary-data/editorial-workflow.md#headless-development-refinement).
+
 The Rust and WASM builds, native DLL linkage, model loading, true GGUF inference and SSE with an installed model have not been run in the packaging environment. On Windows, use `cargo check -p zipeek-ai-server -p zipeek-app`, `cargo test -p zipeek-ai-server -p zipeek-ai-client`, and `cargo check -p zipeek-web --target wasm32-unknown-unknown`. Rebuild the sidecar explicitly with `cargo make desktop-servers-build-release`; the development host reuses existing optimised executables. Then start AI from Settings > Services and test both Local AI and LM Studio in Settings > AI. Test the external model list with GET `/v1/models` and a short translation; verify SSE and model failure recovery.
 
 ## Reasoning control request contract
