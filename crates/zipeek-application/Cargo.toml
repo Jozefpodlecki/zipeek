@@ -9,14 +9,15 @@ license.workspace = true
 
 [features]
 operations = []
-default = ["operations", "preferences", "speech", "simulation", "practice", "statistics", "personal-data", "notifications"]
+dictionary = ["dep:zipeek-core"]
+default = ["dictionary", "operations", "preferences", "speech", "simulation", "practice", "statistics", "personal-data", "notifications"]
 preferences = ["speech", "dep:zipeek-exercises", "dep:zipeek-pedagogy", "dep:serde_json"]
 speech = ["dep:zipeek-core"]
 simulation = ["dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue", "dep:zipeek-pedagogy", "dep:zipeek-db", "dep:chrono", "dep:thiserror"]
 practice = ["preferences", "dep:zipeek-pedagogy", "dep:zipeek-core", "dep:zipeek-exercises", "dep:zipeek-db", "dep:zipeek-ai-protocol", "dep:thiserror", "dep:serde_json", "dep:chrono", "dep:uuid"]
 
-statistics = ["dep:zipeek-db", "dep:zipeek-pedagogy", "dep:chrono", "dep:thiserror"]
-personal-data = ["dep:zipeek-db", "dep:serde_json", "dep:thiserror"]
+statistics = ["dep:zipeek-core", "dep:zipeek-db", "dep:zipeek-pedagogy", "dep:chrono", "dep:thiserror"]
+personal-data = ["dep:zipeek-core", "dep:zipeek-db", "dep:serde_json", "dep:thiserror"]
 notifications = ["dep:zipeek-db"]
 
 [dependencies]

@@ -59,7 +59,7 @@ pub fn courses_page() -> Html {
         <div data-component="courses-world" data-state={world.inventory().label()} data-progress-state={material_progress.label()}
             class="relative h-full min-h-0 w-full overflow-hidden bg-canvas" aria-label="Courses">
             {content}
-            if material_progress.error().is_some() {
+            if material_progress.failed() {
                 <Button label="Retry material progress" title="Retry material progress" class="absolute top-3 left-3 grid size-9 place-items-center rounded-lg border border-line bg-surface text-accent cursor-theme-pointer hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" on_click={retry_progress} data={DataAttributes::default().with("data-component", "world-progress-retry")}>
                     <Icon data={IconData::LUCIDE_REFRESH_CW} width="18px" />
                 </Button>

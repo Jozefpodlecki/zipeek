@@ -36,11 +36,11 @@ pub fn foundation_examples() -> Html {
     };
     let first_tab = {
         let tab = tab.clone();
-        Callback::from(move |_: MouseEvent| tab.set(0))
+        Callback::from(move |_: ()| tab.set(0))
     };
     let second_tab = {
         let tab = tab.clone();
-        Callback::from(move |_: MouseEvent| tab.set(1))
+        Callback::from(move |_: ()| tab.set(1))
     };
     let on_retry = {
         let result = result.clone();

@@ -89,3 +89,6 @@ mod tests {
 
 mod search;
 pub use search::SearchIndex;
+
+mod catalogue;
+pub use catalogue::*;

@@ -7,7 +7,9 @@ pub struct SelectOption {
     pub value: AttrValue,
     pub label: AttrValue,
     pub description: Option<AttrValue>,
+    pub group: Option<AttrValue>,
     pub icon: Option<IconData>,
+    pub trailing_icon: Option<IconData>,
     pub disabled: bool,
 }
 
@@ -17,7 +19,9 @@ impl SelectOption {
             value: value.to_string().into(),
             label: label.to_string().into(),
             description: None,
+            group: None,
             icon: None,
+            trailing_icon: None,
             disabled: false,
         }
     }

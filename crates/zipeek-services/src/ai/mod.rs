@@ -93,3 +93,8 @@ mod tests {
         assert!(failure.retryable());
     }
 }
+
+#[cfg(feature = "ai-execution")]
+mod execution;
+#[cfg(feature = "ai-execution")]
+pub use execution::{AiRuntime, AiConfiguration, AiConnectionTrace, AiTraceMessage, TranslationOutcome, TranslationTask};

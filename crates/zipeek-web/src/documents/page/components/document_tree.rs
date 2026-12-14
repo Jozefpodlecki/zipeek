@@ -7,7 +7,8 @@ use yew_icons::{Icon, IconData};
 use zipeek_docs::DocumentEntry;
 
 use super::super::explorer_state::TopicKey;
-use super::super::model::{group_entries, ordered_categories, ordered_topics};
+use zipeek_docs::{group_entries, ordered_categories, ordered_topics};
+
 use super::document_link::DocumentLink;
 
 #[derive(Properties, PartialEq)]

@@ -29,6 +29,7 @@ pub fn dropdown_examples() -> Html {
             <SelectField label="Long option list" options={(1..=40).map(|n| SelectOption::new(n, format!("Option {n}"))).collect::<Vec<_>>()} on_change={on_change} />
             <Autocomplete label="Language" placeholder="Search languages…" suggestions={AutocompleteOptions::Local(vec![SelectOption::new("zh", "Mandarin"), SelectOption::new("ja", "Japanese"), SelectOption::new("ko", "Korean")])} query={local.0.clone()} value={local.1.clone()} {on_query_change} {on_select} min_chars={1} data={DataAttributes::default().with("data-gallery-autocomplete", "local")} />
             <RemoteAutocompleteExample />
+            <GroupedAutocompleteExample />
         </section>
     }
 }
@@ -36,7 +37,7 @@ pub fn dropdown_examples() -> Html {
 #[function_component(RemoteAutocompleteExample)]
 fn remote_autocomplete_example() -> Html {
     let selection = use_state_eq(|| (AttrValue::default(), None::<AttrValue>));
-    let suggestions = use_state_eq(|| AutocompleteOptions::Pending { query: AttrValue::default() });
+    let suggestions = use_state_eq(|| AutocompleteOptions::Pending { query: AttrValue::default(), options: Vec::new() });
     let on_query_change = { let selection = selection.clone(); Callback::from(move |query: AttrValue| selection.set((query, None))) };
     let on_select = { let selection = selection.clone(); Callback::from(move |option: SelectOption| selection.set((option.label, Some(option.value)))) };
     let publish_current = {
@@ -56,7 +57,7 @@ fn remote_autocomplete_example() -> Html {
         let query = selection.0.clone();
         let suggestions = suggestions.clone();
         Callback::from(move |_| suggestions.set(AutocompleteOptions::Failed {
-            query: query.clone(), message: "Suggestions unavailable".into(),
+            query: query.clone(), options: Vec::new(), message: "Suggestions unavailable".into(),
         }))
     };
     html! {
@@ -70,5 +71,35 @@ fn remote_autocomplete_example() -> Html {
                 <Button variant={ButtonVariant::SmallOutline} on_click={publish_error} data={DataAttributes::default().with("data-gallery-publish", "error")}>{"Publish error"}</Button>
             </div>
         </div>
+    }
+}
+
+#[function_component(GroupedAutocompleteExample)]
+fn grouped_autocomplete_example() -> Html {
+    let query = use_state_eq(|| AttrValue::from("学"));
+    let included = use_state_eq(|| vec![AttrValue::from("study")]);
+    let mut options = [("study", "学习", "study"), ("student", "学生", "student"), ("school", "学校", "school")]
+        .into_iter().map(|(id, label, meaning)| {
+            let mut option = SelectOption::new(id, label);
+            let member = included.iter().any(|value| value == &AttrValue::from(id));
+            option.disabled = member;
+            option.group = Some(if member { "In this set" } else { "Add from dictionary" }.into());
+            option.description = Some(meaning.into());
+            option.trailing_icon = Some(if member { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS });
+            option
+        }).collect::<Vec<_>>();
+    options.sort_by_key(|option| !option.disabled);
+    let on_query_change = { let query = query.clone(); Callback::from(move |value: AttrValue| query.set(value)) };
+    let on_select = { let included = included.clone(); Callback::from(move |option: SelectOption| {
+        if !included.contains(&option.value) {
+            let mut next = (*included).clone();
+            next.push(option.value);
+            included.set(next);
+        }
+    }) };
+    html! {
+        <Autocomplete label="Grouped persistent suggestions" query={(*query).clone()} suggestions={AutocompleteOptions::Local(options)}
+            {on_query_change} {on_select} keep_open_on_select=true open_on_focus=true min_chars={1}
+            data={DataAttributes::default().with("data-gallery-autocomplete", "grouped")} />
     }
 }

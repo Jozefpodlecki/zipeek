@@ -53,7 +53,6 @@ pub fn discovery_settings(props: &DiscoverySettingsProps) -> Html {
                     on_change.emit(service.read().discovery);
                 }
                 Err(message) => {
-                    input.set_checked(checked);
                     error.set(Some(message));
                 }
             }

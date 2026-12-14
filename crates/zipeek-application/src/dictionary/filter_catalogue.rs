@@ -1,7 +1,7 @@
-use crate::dictionary::{BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata};
+use super::{BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata};
 use std::iter::once;
 use zipeek_core::HskSystem;
-use zipeek_services::dictionary::{BrowseFilter, LexicalFilter};
+use super::{BrowseFilter, LexicalFilter};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FilterChoice {

@@ -1,7 +1,8 @@
 use std::{net::SocketAddr, time::Duration};
 
 use super::ServiceError;
-use zipeek_local_tls::{AI_PORT, AI_URL, IMAGE_PORT, IMAGE_URL, SPEECH_PORT, SPEECH_URL};
+use zipeek_local_tls::service::ServiceKind;
+use zipeek_local_tls::{AI_URL, IMAGE_URL, SPEECH_URL};
 
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(20);
 const SPEECH_STARTUP_TIMEOUT: Duration = Duration::from_secs(120);
@@ -17,7 +18,6 @@ struct ServiceDefinition {
     label: &'static str,
     binary: &'static str,
     override_variable: &'static str,
-    port: u16,
 }
 
 impl ServiceKey {
@@ -37,22 +37,19 @@ impl ServiceKey {
     const fn definition(self) -> ServiceDefinition {
         match self {
             Self::Ai => ServiceDefinition {
-                label: "AI (local Llama.cpp)",
+                label: "Language AI (mistral.rs)",
                 binary: "zipeek-ai-server",
                 override_variable: "ZIPEEK_TAURI_AI_SERVER_EXE",
-                port: AI_PORT,
             },
             Self::Image => ServiceDefinition {
                 label: "Image generation server",
                 binary: "zipeek-image-server",
                 override_variable: "ZIPEEK_TAURI_IMAGE_SERVER_EXE",
-                port: IMAGE_PORT,
             },
             Self::Speech => ServiceDefinition {
                 label: "Speech (TTS, STT and Live STT)",
                 binary: "zipeek-tts-stt",
                 override_variable: "ZIPEEK_TAURI_SPEECH_SERVER_EXE",
-                port: SPEECH_PORT,
             },
         }
     }
@@ -65,12 +62,16 @@ impl ServiceKey {
         }
     }
 
-    pub const fn name(self) -> &'static str {
+    pub const fn kind(self) -> ServiceKind {
         match self {
-            Self::Ai => "ai",
-            Self::Image => "image",
-            Self::Speech => "speech",
+            Self::Ai => ServiceKind::Ai,
+            Self::Image => ServiceKind::Image,
+            Self::Speech => ServiceKind::Speech,
         }
+    }
+
+    pub const fn name(self) -> &'static str {
+        self.kind().name()
     }
 
     pub const fn label(self) -> &'static str {
@@ -86,7 +87,7 @@ impl ServiceKey {
     }
 
     pub fn address(self) -> SocketAddr {
-        SocketAddr::from(([127, 0, 0, 1], self.definition().port))
+        SocketAddr::from(([127, 0, 0, 1], self.kind().port()))
     }
 
     pub const fn endpoint(self) -> &'static str {

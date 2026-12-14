@@ -45,6 +45,9 @@ impl PracticeSession {
     }
 
     fn pending_step_index(&self, step_id: &str) -> Result<usize, SessionStateError> {
+        if self.is_completed() || self.completed_at.is_some() {
+            return Err(SessionStateError::AlreadyFinished);
+        }
         let index = self
             .steps
             .iter()

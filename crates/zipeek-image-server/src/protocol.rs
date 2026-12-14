@@ -19,12 +19,6 @@ impl GenerateRequest {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct ImageHealth {
-    pub status: String,
-    pub backend: String,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ImageErrorCode {

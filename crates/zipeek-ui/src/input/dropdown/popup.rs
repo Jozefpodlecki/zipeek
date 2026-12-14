@@ -247,8 +247,7 @@ impl Dropdown {
 }
 
 #[hook]
-pub fn use_dropdown(disabled: bool) -> Dropdown {
-    let anchor = use_node_ref();
+pub fn use_dropdown(disabled: bool, anchor: NodeRef) -> Dropdown {
     let popup = use_node_ref();
     let id = use_state(|| AttrValue::from(format!("zipeek-dropdown-{}", NEXT_ID.fetch_add(1, Ordering::Relaxed))));
     let interaction = use_reducer_eq(DropdownState::default);
@@ -279,15 +278,14 @@ pub fn use_dropdown(disabled: bool) -> Dropdown {
 #[derive(Clone, PartialEq)]
 pub enum DropdownContents {
     Options(Vec<SelectOption>),
-    Pending,
-    Failed(AttrValue),
+    Pending(Vec<SelectOption>),
+    Failed { options: Vec<SelectOption>, message: AttrValue },
 }
 
 impl DropdownContents {
     pub fn options(&self) -> &[SelectOption] {
         match self {
-            Self::Options(options) => options,
-            Self::Pending | Self::Failed(_) => &[],
+            Self::Options(options) | Self::Pending(options) | Self::Failed { options, .. } => options,
         }
     }
 
@@ -295,8 +293,8 @@ impl DropdownContents {
         match self {
             Self::Options(options) if options.is_empty() => "empty",
             Self::Options(_) => "ready",
-            Self::Pending => "pending",
-            Self::Failed(_) => "failed",
+            Self::Pending(_) => "pending",
+            Self::Failed { .. } => "failed",
         }
     }
 }
@@ -330,57 +328,85 @@ pub fn dropdown_popup(props: &DropdownPopupProps) -> Html {
             dropdown.scroll_highlight_into_view();
         });
     }
+    {
+        let dropdown = dropdown.clone();
+        use_effect_with((dropdown.expanded(), props.contents.clone()), move |(expanded, _)| {
+            if *expanded {
+                dropdown.refresh_position();
+            }
+        });
+    }
     let on_toggle = {
         let dropdown = dropdown.clone();
         Callback::from(move |_: Event| dropdown.sync_toggle())
     };
     let active = dropdown.active(options);
+    let render_option = |index: usize, option: &SelectOption| {
+        let selected = props.selected.as_ref() == Some(&option.value);
+        let highlighted = active == Some(&option.value);
+        let on_select = {
+            let value = option.value.clone();
+            let commit = props.on_select.clone();
+            let disabled = option.disabled;
+            Callback::from(move |event: MouseEvent| {
+                event.prevent_default();
+                if !disabled {
+                    commit.emit(value.clone());
+                }
+            })
+        };
+        html! {
+            <ListOption key={option.value.to_string()} id={dropdown.option_id(index)} class=""
+                kind={ListOptionKind::Block} {selected} {highlighted} disabled={option.disabled}
+                preserve_focus=true {on_select} data={DataAttributes::default().with("data-value", option.value.clone())}>
+                if let Some(icon) = option.icon {
+                    <Icon data={icon} width="18px" height="18px" class="shrink-0 text-muted" />
+                }
+                <span data-part="option-content">
+                    <span data-part="option-label">{option.label.clone()}</span>
+                    if let Some(description) = &option.description {
+                        <span data-part="option-description">{description.clone()}</span>
+                    }
+                </span>
+                if let Some(icon) = option.trailing_icon {
+                    <Icon data={icon} width="18px" height="18px" class="shrink-0 text-muted" />
+                }
+                if selected {
+                    <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" class="shrink-0" />
+                }
+            </ListOption>
+        }
+    };
+    let mut offset = 0;
+    let groups = options.chunk_by(|left, right| left.group == right.group).map(|group| {
+        let start = offset;
+        offset += group.len();
+        let children = group.iter().enumerate().map(|(index, option)| render_option(start + index, option));
+        if let Some(label) = &group[0].group {
+            html! {
+                <div key={start.to_string()} role="group" aria-label={label.clone()} data-part="option-group" class="min-w-0">
+                    <div aria-hidden="true" data-part="group-label" class="px-2 py-2 text-xs font-semibold text-muted">{label.clone()}</div>
+                    {for children}
+                </div>
+            }
+        } else {
+            html! { <>{for children}</> }
+        }
+    }).collect::<Vec<_>>();
     html! {
         <div ref={dropdown.popup.clone()} id={dropdown.popup_id()} popover="auto"
             data-ui="dropdown-popup" data-part="popup" data-state={dropdown.state()}
             data-status={props.contents.status()}
             ontoggle={on_toggle}>
             <OptionList id={dropdown.list_id()} class="" kind={OptionListKind::Block} label={props.label.clone()}
-                busy={matches!(&props.contents, DropdownContents::Pending)}>
-                {for options.iter().enumerate().map(|(index, option)| {
-                    let selected = props.selected.as_ref() == Some(&option.value);
-                    let highlighted = active == Some(&option.value);
-                    let on_select = {
-                        let value = option.value.clone();
-                        let commit = props.on_select.clone();
-                        let disabled = option.disabled;
-                        Callback::from(move |event: MouseEvent| {
-                            event.prevent_default();
-                            if !disabled {
-                                commit.emit(value.clone());
-                            }
-                        })
-                    };
-                    html! {
-                        <ListOption key={option.value.clone()} id={dropdown.option_id(index)} class=""
-                            kind={ListOptionKind::Block} {selected} {highlighted} disabled={option.disabled}
-                            preserve_focus=true {on_select} data={DataAttributes::default().with("data-value", option.value.clone())}>
-                            if let Some(icon) = option.icon {
-                                <Icon data={icon} width="18px" height="18px" class="shrink-0 text-muted" />
-                            }
-                            <span data-part="option-content">
-                                <span data-part="option-label">{option.label.clone()}</span>
-                                if let Some(description) = &option.description {
-                                    <span data-part="option-description">{description.clone()}</span>
-                                }
-                            </span>
-                            if selected {
-                                <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" class="shrink-0" />
-                            }
-                        </ListOption>
-                    }
-                })}
+                busy={matches!(&props.contents, DropdownContents::Pending(_))}>
+                {for groups}
             </OptionList>
             {match &props.contents {
-                DropdownContents::Pending => html! {
+                DropdownContents::Pending(_) => html! {
                     <p data-part="status" role="status"><Spinner size={SpinnerSize::Small} /><span>{"Loading options…"}</span></p>
                 },
-                DropdownContents::Failed(message) => html! {
+                DropdownContents::Failed { message, .. } => html! {
                     <p data-part="status" role="status">{message.clone()}</p>
                 },
                 DropdownContents::Options(options) if options.is_empty() => html! {

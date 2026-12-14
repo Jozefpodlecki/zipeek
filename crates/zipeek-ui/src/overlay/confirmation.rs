@@ -72,7 +72,7 @@ pub fn confirmation_surface(props: &ConfirmationSurfaceProps) -> Html {
     let destructive = props.intent == ConfirmationIntent::Destructive;
     let confirm_icon = props.confirm_icon.unwrap_or(if destructive { IconData::LUCIDE_TRASH_2 } else { IconData::LUCIDE_CHECK });
     let cancel_class = if icon_actions { ButtonVariant::ModalSecondary.class() } else { "min-h-10 rounded-lg border border-line px-4 text-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" };
-    let confirm_class = classes!("inline-flex min-h-10 items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50",
+    let confirm_class = classes!("inline-flex", "min-h-10", "items-center", "justify-center", "gap-2", "rounded-lg", "text-sm", "font-semibold", "text-white", "focus-visible:outline-2", "focus-visible:outline-accent", "disabled:opacity-50",
         if destructive { "bg-red-700 hover:bg-red-800" } else { "bg-brand-action hover:bg-brand-hover" },
         if icon_actions { "size-10 max-sm:size-12" } else { "px-4" });
     html! {

@@ -2,6 +2,7 @@ use crate::file_export::ExportRequest;
 use crate::file_export::QueryFileRequest;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
+use zipeek_local_tls::service::ServiceStatus;
 use zipeek_db::acquisition::AcquisitionOperation;
 use zipeek_db::resource_settings::{DatabaseResourceSettings, DatabaseResourceStatus};
 use zipeek_db::contracts::{DictionaryRequestIdentity, DatabaseInfo, DatabaseStorageInfo, HistoryRow};
@@ -56,36 +57,6 @@ pub struct Service {
 #[derive(Serialize)]
 pub struct ResetConfirmation {
     pub confirmed: bool,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum ServiceFailureKind {
-    Start,
-    Stop,
-    Exit,
-}
-
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct ServiceFailure {
-    pub kind: ServiceFailureKind,
-    pub details: String,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct ServiceStatus {
-    pub service: String,
-    pub label: String,
-    pub phase: String,
-    pub running: bool,
-    pub healthy: bool,
-    pub owned: bool,
-    pub pid: Option<u32>,
-    pub model_path: Option<String>,
-    pub message: String,
-    pub failure: Option<ServiceFailure>,
 }
 
 #[derive(Serialize)]

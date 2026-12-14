@@ -1,4 +1,4 @@
-use crate::dictionary::filter_catalogue::{FilterChoice, FilterChoices};
+use zipeek_application::dictionary::{FilterChoice, FilterChoices};
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;

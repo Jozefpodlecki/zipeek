@@ -1,76 +1,64 @@
 use std::{cell::Cell, rc::Rc};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::feedback::LoadingState;
-use zipeek_ui::input::{FieldStyle, SearchFrame, TextField};
+use zipeek_ui::input::{Autocomplete, AutocompleteOptions, FieldStyle, SearchFrame, SelectOption};
 use zipeek_ui::navigation::PageStepper;
-use zipeek_ui::typography::Typography;
 
 use gloo::timers::callback::Timeout;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_application::personal_data::{WORD_SET_LOOKUP_PAGE_SIZE, WordSetLookupAction, WordSetLookupRequest};
 use zipeek_db::word_sets::MAX_WORDS;
+use zipeek_services::dictionary::DbError;
 use zipeek_hanzi_writing::is_hanzi_character;
 
-use crate::dictionary::{BrowseField, BrowsePage, BrowseSearch, use_dictionary_search_scope, use_word_query_service};
+use crate::dictionary::{
+    BrowseField, BrowsePage, BrowseSearch, WordQueryService, use_dictionary_search_scope,
+    use_word_query_service,
+};
 use crate::shared::ui::SearchActions;
-use crate::speech::ListenButton;
+use zipeek_core::{Word, WordId};
 
 use super::{UserWordSet, use_word_sets};
 
-const PAGE_SIZE: u32 = 5;
 const DEBOUNCE_MS: u32 = 250;
-const QUERY_LIMIT: usize = 128;
 
 #[derive(Clone, Default, PartialEq, Eq)]
-struct LookupRequest {
-    text: String,
-    offset: u32,
-    revision: u64,
+pub struct LookupReducer(WordSetLookupRequest);
+
+impl LookupReducer {
+    pub fn request(&self) -> &WordSetLookupRequest {
+        &self.0
+    }
 }
 
-enum LookupAction {
-    Search(String),
-    Page(u32),
-    Retry,
-}
-
-impl Reducible for LookupRequest {
-    type Action = LookupAction;
+impl Reducible for LookupReducer {
+    type Action = WordSetLookupAction;
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        let mut next = (*self).clone();
-        match action {
-            LookupAction::Search(text) => {
-                next.text = text.chars().take(QUERY_LIMIT).collect();
-                next.offset = 0;
-            }
-            LookupAction::Page(offset) => next.offset = offset,
-            LookupAction::Retry => {
-                next.revision = next.revision.wrapping_add(1);
-                return Rc::new(next);
-            }
-        }
-        if next == *self {
-            self
-        } else {
-            next.revision = next.revision.wrapping_add(1);
+        let mut next = self.as_ref().clone();
+        if next.0.apply(action) {
             Rc::new(next)
+        } else {
+            self
         }
     }
 }
 
-#[derive(Clone, PartialEq)]
 struct LookupResponse {
-    request: LookupRequest,
-    page: Result<BrowsePage, String>,
+    source: WordQueryService,
+    request: WordSetLookupRequest,
+    page: Result<BrowsePage, DbError>,
 }
 
 #[derive(Properties, PartialEq)]
 pub struct WordSetLookupProps {
     pub set: UserWordSet,
+    pub request: UseReducerHandle<LookupReducer>,
+    pub input: NodeRef,
+    pub members: Rc<Vec<Word>>,
 }
 
 #[function_component(WordSetLookup)]
@@ -78,21 +66,22 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
     let sets = use_word_sets();
     let words = use_word_query_service();
     let search_scope = use_dictionary_search_scope();
-    let request = use_reducer_eq(LookupRequest::default);
-    let response = use_state_eq(|| None::<LookupResponse>);
-    let input = use_node_ref();
+    let request = props.request.clone();
+    let response = use_state(|| None::<LookupResponse>);
+    let input = props.input.clone();
     {
         let response = response.clone();
-        use_effect_with((words, (*request).clone()), move |(words, request)| {
+        use_effect_with((words.clone(), request.request().clone()), move |(words, request)| {
             let active = Rc::new(Cell::new(true));
-            let operation = (!request.text.trim().is_empty()).then(|| search_scope.begin(words));
+            let operation = (!request.text().trim().is_empty()).then(|| search_scope.begin(words));
             let timeout = if let Some(operation) = &operation {
+                let source = words.clone();
                 let words = operation.queries();
                 let request = request.clone();
                 let active = active.clone();
                 Some(Timeout::new(DEBOUNCE_MS, move || {
                     spawn_local(async move {
-                        let text = request.text.trim().to_owned();
+                        let text = request.text().trim().to_owned();
                         let field = if text.chars().any(is_hanzi_character) {
                             BrowseField::Hanzi
                         } else {
@@ -102,14 +91,13 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
                             .browse_search(&BrowseSearch {
                                 text,
                                 field,
-                                offset: request.offset,
-                                limit: PAGE_SIZE,
+                                offset: request.offset(),
+                                limit: WORD_SET_LOOKUP_PAGE_SIZE,
                                 ..Default::default()
                             })
-                            .await
-                            .map_err(|error| error.to_string());
+                            .await;
                         if active.get() {
-                            response.set(Some(LookupResponse { request, page }));
+                            response.set(Some(LookupResponse { source, request, page }));
                         }
                     });
                 }))
@@ -125,107 +113,122 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
     }
     let on_change = {
         let request = request.clone();
-        Callback::from(move |text: String| request.dispatch(LookupAction::Search(text)))
+        Callback::from(move |text: String| request.dispatch(WordSetLookupAction::Search(text)))
     };
-    let oninput = on_change
-        .reform(|event: InputEvent| event.target_unchecked_into::<HtmlInputElement>().value());
     let previous = {
         let request = request.clone();
+        let input = input.clone();
         Callback::from(move |_| {
-            request.dispatch(LookupAction::Page(request.offset.saturating_sub(PAGE_SIZE)))
+            request.dispatch(WordSetLookupAction::Previous);
+            focus_search(&input);
         })
     };
     let next = {
         let request = request.clone();
+        let input = input.clone();
         Callback::from(move |_| {
-            request.dispatch(LookupAction::Page(request.offset.saturating_add(PAGE_SIZE)))
+            request.dispatch(WordSetLookupAction::Next);
+            focus_search(&input);
         })
     };
     let retry = {
         let request = request.clone();
-        Callback::from(move |_| request.dispatch(LookupAction::Retry))
+        let input = input.clone();
+        Callback::from(move |_| {
+            request.dispatch(WordSetLookupAction::Retry);
+            focus_search(&input);
+        })
     };
     let current = response
         .as_ref()
-        .filter(|result| result.request == *request);
-    let action_class = "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+        .filter(|result| result.source == words && request.request().accepts(&result.request));
+    let page = current.and_then(|result| result.page.as_ref().ok());
+    let groups = request.request().group_suggestions(
+        &props.set.word_ids,
+        props.members.as_slice(),
+        page.into_iter().flat_map(|page| page.words.iter().map(|entry| &entry.word)),
+        8,
+    );
+    let busy = sets.busy();
+    let full = props.set.word_ids.len() >= MAX_WORDS;
+    let pending = sets.pending_membership(&props.set.id);
+    let options: Vec<_> = groups.included.iter().map(|word| suggestion(word, true, false, pending))
+        .chain(groups.available.iter().map(|word| suggestion(word, false, busy || full, pending)))
+        .collect();
+    let query = AttrValue::from(request.request().text().to_owned());
+    let suggestions = match current.map(|result| &result.page) {
+        None => AutocompleteOptions::Pending { query: query.clone(), options },
+        Some(Err(error)) => AutocompleteOptions::Failed { query: query.clone(), options, message: error.to_string().into() },
+        Some(Ok(_)) => AutocompleteOptions::Remote { query: query.clone(), options },
+    };
+    let on_select = {
+        let sets = sets.clone();
+        let set = props.set.id.clone();
+        let available: Vec<WordId> = groups.available.iter().map(|word| word.id).collect();
+        Callback::from(move |option: SelectOption| {
+            if busy || full || option.disabled || sets.target().as_ref() != Some(&set) {
+                return;
+            }
+            if let Some(id) = available.iter().copied().find(|id| id.to_string() == option.value.as_str()) {
+                sets.set_membership(set.clone(), id, true);
+            }
+        })
+    };
+    let action_class = "grid size-9 max-sm:size-12 shrink-0 place-items-center rounded-lg border border-line text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+    let has_query = !request.request().text().trim().is_empty();
+    let total = response.as_ref()
+        .filter(|result| result.source == words && result.request.text() == request.request().text())
+        .and_then(|result| result.page.as_ref().ok()).map_or(0, |page| page.total);
+    let pages = total.div_ceil(WORD_SET_LOOKUP_PAGE_SIZE);
+    let number = request.request().offset() / WORD_SET_LOOKUP_PAGE_SIZE + 1;
     html! {
-        <section class="mb-3 space-y-2" data-word-set-lookup="" aria-label="Find dictionary words to add">
-            <SearchFrame
-                class="flex items-center gap-2 rounded-lg border border-line bg-raised px-2 focus-within:border-accent/60"
-                show_icon={true}
-            >
-                <TextField
-                    node_ref={input.clone()}
-                    label="Find words to add"
-                    placeholder="Find words to add: Hanzi, Pinyin or meaning"
-                    maxlength="128"
-                    autocomplete="off"
-                    style={FieldStyle::SearchInline}
-                    value={request.text.clone()}
-                    on_input={oninput}
-                    data={DataAttributes::default().with("data-word-set-lookup-input", "")}
-                />
-                <SearchActions value={request.text.clone()} {input} {on_change} />
+        <section class="mb-3 min-w-0 space-y-2" data-word-set-lookup="" aria-label="Find or add words">
+            if has_query && pages > 1 {
+                <nav aria-label="Dictionary lookup pages" class="flex items-center justify-between gap-2 text-xs text-muted">
+                    <PageStepper button_class={action_class} previous_disabled={number <= 1 || current.is_none()} next_disabled={number >= pages || current.is_none()} previous_label="Previous dictionary page" next_label="Next dictionary page" on_previous={previous} on_next={next}>
+                        <span data-word-set-lookup-page="" class="text-center tabular-nums" aria-live="polite">{format!("Dictionary · {number} / {pages}")}</span>
+                    </PageStepper>
+                </nav>
+            }
+            <SearchFrame class="flex min-w-0 items-center gap-1 rounded-lg border border-line bg-raised px-2 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent max-lg:[&_button]:min-h-12 max-lg:[&_button]:min-w-12" show_icon={true}>
+                <Autocomplete node_ref={Some(input.clone())} label="Find or add words" placeholder="Find or add words…"
+                    maxlength="128" min_chars={1} style={FieldStyle::SearchInline} root_class="min-w-0 flex-1"
+                    {query} {suggestions} on_query_change={on_change.reform(|value: AttrValue| value.to_string())} {on_select}
+                    keep_open_on_select=true open_on_focus=true empty_text="No matching dictionary words"
+                    data={DataAttributes::default().with("data-word-set-search", "").with("data-word-set-lookup-input", "")} />
+                <SearchActions value={request.request().text().to_owned()} {input} {on_change} />
             </SearchFrame>
-            if !request.text.trim().is_empty() {
-                {match current.map(|result| &result.page) {
-                    None => html! { <LoadingState label="Searching dictionary" class="grid place-items-center py-3" /> },
-                    Some(Err(error)) => html! {
-                        <div class="flex items-center gap-2 text-sm text-danger" role="alert">
-                            <span class="flex-1">{error}</span>
-                            <IconButton class={action_class} title="Retry lookup" label="Retry lookup" on_click={retry} icon={IconData::LUCIDE_REFRESH_CW} width="18px" height="18px" />
-                        </div>
-                    },
-                    Some(Ok(page)) if page.total == 0 => html! {
-                        <p class="py-2 text-sm text-muted" role="status">{"No dictionary matches. Unverified words cannot be added."}</p>
-                    },
-                    Some(Ok(page)) => {
-                        let pages = page.total.div_ceil(PAGE_SIZE);
-                        let number = request.offset / PAGE_SIZE + 1;
-                        html! {
-                            <div class="rounded-lg border border-line bg-surface p-2">
-                                <ul class="divide-y divide-line" aria-label="Dictionary matches">
-                                    {for page.words.iter().map(|entry| {
-                                        let word = &entry.word;
-                                        let id = word.id;
-                                        let included = props.set.word_ids.binary_search(&id.as_i32()).is_ok();
-                                        let full = props.set.word_ids.len() >= MAX_WORDS;
-                                        let sets = sets.clone();
-                                        let set = props.set.id.clone();
-                                        let busy = sets.busy();
-                                        let add = Callback::from(move |_| sets.set_membership(set.clone(), id, true));
-                                        let label = if included { "Already in set" } else if full { "Word Set is full" } else { "Add to Word Set" };
-                                        html! {
-                                            <li key={id.as_i32()} data-word-set-lookup-result={id.to_string()} class="flex items-center gap-2 py-2">
-                                                <div class="min-w-0 flex-1">
-                                                    <div class="flex flex-wrap items-baseline gap-x-2">
-                                                        <strong lang="zh-Hans" class="text-lg">{&word.simplified}</strong>
-                                                        <span class="text-sm text-accent">{&word.pinyin}</span>
-                                                        if let Some(traditional) = word.traditional.as_ref().filter(|value| *value != &word.simplified) {
-                                                            <span lang="zh-Hant" class={Typography::Caption.class()}>{traditional}</span>
-                                                        }
-                                                    </div>
-                                                    <p class={Typography::BodyMuted.class()}>{word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ")}</p>
-                                                </div>
-                                                <ListenButton hanzi={word.simplified.clone()} pinyin={Some(AttrValue::from(word.pinyin.clone()))} compact={true} />
-                                                <IconButton class={action_class} title={label} label={format!("{label}: {}", word.simplified)} disabled={included || full || busy} on_click={add} data={DataAttributes::default().with("data-word-set-lookup-add", id.to_string())} icon={if included { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS }} width="18px" height="18px" />
-                                            </li>
-                                        }
-                                    })}
-                                </ul>
-                                if pages > 1 {
-                                    <nav aria-label="Dictionary lookup pages" class="flex items-center justify-center gap-3 pt-2 text-sm text-muted">
-                                        <PageStepper button_class={action_class} previous_disabled={number <= 1} next_disabled={number >= pages} previous_label="Previous dictionary page" next_label="Next dictionary page" on_previous={previous} on_next={next}>
-                            <span data-word-set-lookup-page="" class="tabular-nums" aria-live="polite">{format!("{number} / {pages}")}</span>
-                        </PageStepper>
-                                    </nav>
-                                }
-                            </div>
-                        }
-                    }
-                }}
+            if busy {
+                <p class="text-xs text-muted" role="status">{"Saving collection changes…"}</p>
+            } else if full {
+                <p class="text-xs text-muted">{"This Word Set is full."}</p>
+            }
+            if has_query && current.is_some_and(|result| result.page.is_err()) {
+                <div class="flex items-center gap-2 text-xs text-danger" role="alert">
+                    <span class="min-w-0 flex-1">{"Dictionary lookup failed. Existing words remain searchable."}</span>
+                    <IconButton class={action_class} title="Retry lookup" label="Retry lookup" on_click={retry} icon={IconData::LUCIDE_REFRESH_CW} />
+                </div>
             }
         </section>
     }
+}
+
+pub fn focus_search(input: &NodeRef) {
+    if let Some(input) = input.cast::<HtmlInputElement>() {
+        let _ = input.focus();
+    }
+}
+
+fn suggestion(word: &Word, included: bool, unavailable: bool, pending: Option<(WordId, bool)>) -> SelectOption {
+    let mut option = SelectOption::new(word.id, format!("{}  {}", word.simplified, word.pinyin));
+    let meaning = word.english.as_deref().unwrap_or("Meaning unavailable").replace('|', " · ");
+    option.description = Some(match pending {
+        Some((id, true)) if id == word.id => format!("Adding… · {meaning}"),
+        Some((id, false)) if id == word.id => format!("Removing… · {meaning}"),
+        _ => meaning,
+    }.into());
+    option.group = Some(if included { "In this set" } else { "Add from dictionary" }.into());
+    option.trailing_icon = Some(if included { IconData::LUCIDE_CHECK } else { IconData::LUCIDE_PLUS });
+    option.disabled = included || unavailable;
+    option
 }

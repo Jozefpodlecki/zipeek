@@ -10,7 +10,10 @@ license.workspace = true
 [features]
 default = []
 fixtures = ["native"]
-native = ["dep:axum", "dep:tokio", "dep:rustls", "dep:tokio-rustls", "dep:rcgen", "dep:x509-parser", "dep:time", "dep:fs2"]
+native = ["dep:axum", "dep:tokio", "dep:rustls", "dep:tokio-rustls", "dep:rcgen", "dep:x509-parser", "dep:time", "dep:fs2", "dep:uuid", "dep:serde_json", "dep:thiserror"]
+
+[dependencies]
+serde.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 axum = { workspace = true, optional = true }
@@ -21,3 +24,6 @@ rcgen = { version = "=0.14.10", features = ["x509-parser"], optional = true }
 x509-parser = { version = "=0.18.1", features = ["verify"], optional = true }
 time = { version = "=0.3.55", optional = true }
 fs2 = { version = "=0.4.3", optional = true }
+uuid = { workspace = true, features = ["v4"], optional = true }
+serde_json = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }

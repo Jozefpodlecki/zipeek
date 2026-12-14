@@ -216,7 +216,7 @@ pub fn profile_page() -> Html {
         .map(ProfileTab::item)
         .collect::<Vec<_>>();
     html! {
-        <section data-component="profile-page" class="mx-auto flex w-full max-w-7xl flex-col gap-4 py-4">
+        <section data-component="profile-page" class="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-3 py-3 sm:gap-4 sm:py-4">
             <header>
                 <h1 class={Typography::PageTitleCompact.class()}>{"Profile"}</h1>
             </header>

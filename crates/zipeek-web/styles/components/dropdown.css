@@ -20,6 +20,14 @@
         font: inherit;
     }
 
+    [data-ui="autocomplete"][data-variant="search-inline"] > [data-part="input"] {
+        @apply border-0 bg-transparent px-1;
+    }
+
+    [data-ui="autocomplete"][data-variant="search-inline"] > [data-part="input"]:focus-visible {
+        outline: none;
+    }
+
     [data-ui="select"] > [data-part="trigger"] {
         display: flex;
         align-items: center;
@@ -115,6 +123,10 @@
 [data-ui="dropdown-popup"] [data-part="listbox"] {
     display: grid;
     gap: .125rem;
+}
+
+[data-ui="dropdown-popup"] [data-part="option-group"] + [data-part="option-group"] {
+    @apply mt-1 border-t border-line pt-1;
 }
 
 [data-ui="dropdown-popup"] [data-part="option"] {

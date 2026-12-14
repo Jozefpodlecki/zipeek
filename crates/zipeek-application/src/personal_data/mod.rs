@@ -7,3 +7,8 @@ pub enum BackupError {
     #[error("Unsupported personal-data category: {0}")]
     UnknownCategory(String),
 }
+
+pub mod word_sets;
+
+mod word_set_lookup;
+pub use word_set_lookup::{WordSetLookupAction, WordSetLookupRequest, WordSetLookupSuggestions, WORD_SET_LOOKUP_PAGE_SIZE};

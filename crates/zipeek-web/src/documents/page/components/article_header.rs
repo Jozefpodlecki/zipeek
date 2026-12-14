@@ -4,7 +4,8 @@ use yew_router::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 
-use super::super::model::{category, topic};
+use zipeek_docs::{category, topic};
+
 use crate::app::Route;
 
 #[derive(Properties, PartialEq)]

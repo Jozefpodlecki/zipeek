@@ -1,7 +1,25 @@
 # Current state
 
+## Active checkpoint: R834 WIP
 
-## Active checkpoint — R829 WIP
+Responsive vocabulary collections: unified grouped Find or add words autocomplete, typed pending membership, incremental member rows, compact list/detail navigation, scrollable Profile tabs and responsive word rows. Existing personal persistence, acquired-set restrictions and bounded dictionary paging retained. Gallery, portable regression and browser E2E source updated; compilation and Android/browser acceptance pending.
+
+## Inherited R833 WIP
+
+Service lifecycle hardening: managed-service protocol 2, cross-process transaction fencing, blocking-worker control handlers, typed supervision and failure contracts, per-service registry operation guards, conservative acquired-process termination and bounded shutdown waits. Rebuild host, frontend and all managed servers together after stopping old binaries. Source regression tests added but not executed; compiler, platform acquisition and concurrent shutdown acceptance outstanding.
+
+## Inherited R832 WIP
+
+Shared managed-service health identity, authenticated ownership lease/control endpoints and automatic verified Windows/Linux acquisition are source-implemented. All three service binaries must be rebuilt. Unknown listeners remain external; no legacy managed-health fallback. Source tests added, not executed. Native process identity, concurrent shutdown, compiler and runtime acceptance outstanding. See root RELEASE_NOTES.md.
+
+## Inherited R831 WIP
+
+Continues Codex snapshot `zipeek-source-0.1.0-20261214-155841.zip`, including portable Practice preparation, generation admission and profiles, AI execution in Services, dictionary criteria/query extraction, learning targets, offline recognition/workflow and Docs catalogue models. Source audit found the foreign inherent Spotlight implementation after query-service extraction; method and types now live in Services, and unused frontend reexports are removed. Additional Application extractions: typed Word Set mutation and lookup policy, analysis scheduling/identity, evidence batching/checkpoint validation, and material-progress lifecycle. Portable regression source added. Browser handles, SQL, storage reconciliation, persistence formats and dictionary schema 1 retained. Full compiler, lint, browser, Android, feature-matrix, Docs and native unpack acceptance are outstanding. Remaining architectural backlog includes narrative generation, speech, statistics repository, Word Set repository, writing workflow, simulator and shared animation/text controls. See root RELEASE_NOTES.md.
+
+R830 portable Practice setup, Listening Choice and legacy round-session extraction remain present; the Codex snapshot added further workflow regression sources. R829 and earlier unresolved runtime acceptance is retained.
+
+
+## Inherited R829 WIP
 
 Partial navigation and overlay source refactor: controlled TabList and SegmentedControl, shared keyboard destination logic, native modal lifecycle and shared Animato transitions, typed confirmation intent/state and drawer layout. Tailwind-first presentation retained. Gallery and E2E additions, owning-documentation review and runtime acceptance remain outstanding. See root RELEASE_NOTES.md.
 

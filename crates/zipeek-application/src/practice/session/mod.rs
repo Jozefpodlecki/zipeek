@@ -9,6 +9,8 @@ use zipeek_exercises::practice_queue::{Preparation, schedule};
 mod error;
 mod evidence;
 mod generation;
+mod generation_request;
+pub use generation_request::{GenerationIdentity, SessionGenerationRequest};
 pub use evidence::PendingEvidenceBatch;
 mod identity;
 pub use identity::{PracticeRoundId, PracticeSessionId};

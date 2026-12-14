@@ -25,6 +25,7 @@ use jobs::JobCoordinator;
 use storage::ImageStore;
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
 use zipeek_local_tls::ServerTls;
+use zipeek_local_tls::service::{ServiceControl, ServiceKind};
 
 pub struct ImageServerOptions {
     pub address: SocketAddr,
@@ -99,6 +100,7 @@ enum ImageTransport {
 }
 
 pub struct ImageServer {
+    control: ServiceControl,
     address: SocketAddr,
     secure: bool,
     shutdown: Option<oneshot::Sender<()>>,
@@ -167,23 +169,36 @@ impl ImageServer {
         let listener = TcpListener::bind(options.address).await?;
         let address = listener.local_addr()?;
         let (shutdown, receiver) = oneshot::channel();
-        let router = api::router(coordinator, origins);
         let secure = tls.is_some();
+        let control = ServiceControl::new(ServiceKind::Image, backend_name)?;
+        let router = api::router(coordinator, origins, &control, secure && ServiceKind::Image.is_managed_address(address));
+        let server_control = control.clone();
         let task = if let Some(tls) = tls {
             let listener = tls.listener(listener)?;
             tokio::spawn(async move {
                 axum::serve(listener, router)
-                    .with_graceful_shutdown(async { let _ = receiver.await; })
+                    .with_graceful_shutdown(async move {
+                        tokio::select! {
+                            _ = receiver => {},
+                            _ = server_control.wait_for_shutdown() => {},
+                        }
+                    })
                     .await
             })
         } else {
             tokio::spawn(async move {
                 axum::serve(listener, router)
-                    .with_graceful_shutdown(async { let _ = receiver.await; })
+                    .with_graceful_shutdown(async move {
+                        tokio::select! {
+                            _ = receiver => {},
+                            _ = server_control.wait_for_shutdown() => {},
+                        }
+                    })
                     .await
             })
         };
         Ok(Self {
+            control,
             address,
             secure,
             shutdown: Some(shutdown),
@@ -201,6 +216,10 @@ impl ImageServer {
         } else {
             format!("http://{}", self.address)
         }
+    }
+
+    pub async fn wait_for_shutdown(&self) {
+        self.control.wait_for_shutdown().await;
     }
 
     pub async fn stop(mut self) -> Result<(), Box<dyn StdError>> {

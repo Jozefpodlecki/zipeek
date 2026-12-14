@@ -13687,9 +13687,13 @@ dependencies = [
  "fs2",
  "rcgen",
  "rustls",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
  "time",
  "tokio",
  "tokio-rustls",
+ "uuid 1.29.3",
  "x509-parser",
 ]
 
@@ -13708,6 +13712,7 @@ version = "0.1.0"
 dependencies = [
  "fs2",
  "iroh",
+ "libc",
  "mdns-sd",
  "process-wrap",
  "rand 0.10.4",
@@ -13763,9 +13768,11 @@ dependencies = [
  "serde-wasm-bindgen",
  "serde_json",
  "thiserror 2.0.21",
+ "uuid 1.29.3",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "zipeek-ai-client",
  "zipeek-ai-protocol",
  "zipeek-application",
  "zipeek-browser",
@@ -13832,6 +13839,7 @@ version = "0.1.0"
 dependencies = [
  "postcard",
  "serde",
+ "serde_json",
  "zipeek-local-tls",
 ]
 

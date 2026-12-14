@@ -98,8 +98,10 @@ impl SpeechClient {
     }
 
     pub fn health(&self) -> Result<(), SpeechClientError> {
-        let body = self.request("GET", "/health", None, &[], 64, "text/plain")?;
-        if body != b"ok" {
+        let body = self.request("GET", "/health", None, &[], 16 * 1024, "application/json")?;
+        let health: zipeek_local_tls::service::ServiceHealth = serde_json::from_slice(&body)
+            .map_err(|_| SpeechClientError::Protocol("invalid health response"))?;
+        if !health.is_ready_for(zipeek_local_tls::service::ServiceKind::Speech) {
             return Err(SpeechClientError::Protocol("unexpected health response"));
         }
         Ok(())
@@ -612,12 +614,17 @@ mod tests {
             let request = from_utf8(&bytes[..size]).unwrap();
             assert!(request.starts_with("GET /health HTTP/1.1\r\n"));
             assert!(request.contains(&format!("Host: localhost:{port}")));
-            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nok").unwrap();
+            let health = zipeek_local_tls::service::ServiceControl::new(zipeek_local_tls::service::ServiceKind::Speech, "fixture").unwrap().health();
+            let body = serde_json::to_vec(&health).unwrap();
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+            stream.write_all(&body).unwrap();
             stream.flush().unwrap();
             stream.conn.send_close_notify();
             stream.flush().unwrap();
         });
-        assert_eq!(SpeechClient::new(port).unwrap().request_with_tls(Some(&fixture.client), "GET", "/health", None, &[], 64, "text/plain").unwrap(), b"ok");
+        let body = SpeechClient::new(port).unwrap().request_with_tls(Some(&fixture.client), "GET", "/health", None, &[], 16 * 1024, "application/json").unwrap();
+        let health: zipeek_local_tls::service::ServiceHealth = serde_json::from_slice(&body).unwrap();
+        assert!(health.is_ready_for(zipeek_local_tls::service::ServiceKind::Speech));
         server.join().unwrap();
     }
 

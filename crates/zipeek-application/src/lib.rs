@@ -18,3 +18,6 @@ pub mod statistics;
 
 #[cfg(feature = "operations")]
 pub mod operations;
+
+#[cfg(feature = "dictionary")]
+pub mod dictionary;

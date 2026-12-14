@@ -8,13 +8,13 @@ repository.workspace = true
 license.workspace = true
 
 [features]
-default = ["dictionary", "documents", "monitoring", "hanzi", "materials", "practice", "simulation", "recorded-audio", "browser-export", "image-generation", "learning"]
-dictionary = ["dep:zipeek-core", "dep:log", "dep:zipeek-hanzi-writing"]
+default = ["ai-execution", "dictionary", "documents", "monitoring", "hanzi", "materials", "practice", "simulation", "recorded-audio", "browser-export", "image-generation", "learning"]
+dictionary = ["zipeek-application/dictionary", "dep:futures", "dep:zipeek-core", "dep:log", "dep:zipeek-hanzi-writing"]
 documents = ["zipeek-browser/static-assets", "dep:zipeek-docs"]
 monitoring = ["dep:futures", "dep:gloo"]
 hanzi = ["dictionary"]
 materials = ["dictionary", "dep:zipeek-pedagogy", "dep:chrono"]
-practice = ["dictionary", "dep:zipeek-exercises"]
+practice = ["dictionary", "dep:zipeek-exercises", "zipeek-application/practice"]
 simulation = ["dictionary", "materials", "dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue"]
 recorded-audio = ["zipeek-application/speech", "zipeek-browser/audio", "dep:gloo", "dep:futures", "web-sys/Blob", "web-sys/Response"]
 browser-export = ["zipeek-browser/files", "web-sys/Blob"]
@@ -22,7 +22,11 @@ image-generation = ["dep:gloo", "dep:futures", "zipeek-application/operations"]
 
 learning = ["dep:zipeek-pedagogy"]
 
+ai-execution = ["practice", "dep:zipeek-ai-client", "dep:uuid", "dep:futures", "dep:gloo", "dep:log", "zipeek-browser/ai-configuration", "zipeek-browser/websocket", "web-sys/console"]
+
 [dependencies]
+zipeek-ai-client = { path = "../zipeek-ai-client", optional = true }
+uuid = { workspace = true, features = ["v7", "js"], optional = true }
 zipeek-local-tls = { path = "../zipeek-local-tls" }
 zipeek-simulator = { path = "../zipeek-simulator", default-features = false, optional = true }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
@@ -55,4 +59,5 @@ features = [
     "Url",
     "Navigator",
     "StorageManager",
+    "Storage",
 ]

@@ -13,8 +13,6 @@ use crate::practice::generated as practice_generated;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::use_practice_repository;
-use zipeek_application::practice::ExerciseConfiguration;
-use zipeek_application::practice::session::ExerciseReadiness;
 
 use super::{
     generation,
@@ -72,20 +70,12 @@ pub fn use_exercise_generation(
                 task.abort();
             }
             if let Some(Ok(saved)) = snapshot {
-                let already_generating = saved
-                    .steps
-                    .iter()
-                    .any(|step| matches!(&step.readiness, ExerciseReadiness::Generating));
-                if !already_generating
-                    && active_task.borrow().is_none()
-                    && saved.completed_at.is_none()
-                    && let Some(next) = saved.pending_generation().next()
-                {
-                    let mut started = saved.clone();
-                    let step_id = next.id.clone();
-                    let exercise_id = next.exercise_id.clone();
-                    let seed = next.instance_seed;
-                    if let Ok(attempt) = started.start_generation(&step_id) {
+                if active_task.borrow().is_none() {
+                    let admitted = saved.admit_generation();
+                    if let Ok(Some(request)) = admitted {
+                        let started = request.started.clone();
+                        let exercise_id = request.exercise_id.clone();
+                        let seed = request.seed;
                         let start_identity = state.operation(saved);
                         let completion_identity = state.operation(&started);
                         let state = state.clone();
@@ -140,39 +130,6 @@ pub fn use_exercise_generation(
                                     });
                                 }
                             }
-                            let translation_ordinal = started
-                                .steps
-                                .iter()
-                                .take_while(|step| step.id != step_id)
-                                .filter(|step| step.exercise_id == "sentence-translation")
-                                .count();
-                            let narrative = started
-                                .exercise_configurations
-                                .get(&exercise_id)
-                                .and_then(|config| match config {
-                                    ExerciseConfiguration::StoryBuilder(settings) => {
-                                        Some(settings.0)
-                                    }
-                                    ExerciseConfiguration::ReadingComprehension(settings) => {
-                                        Some(settings.0)
-                                    }
-                                    ExerciseConfiguration::ConversationPractice(settings)
-                                    | ExerciseConfiguration::DialogueResponse(settings) => {
-                                        Some(settings.0)
-                                    }
-                                    _ => None,
-                                })
-                                .unwrap_or_default();
-                            let image_options = started
-                                .exercise_configurations
-                                .get("image-vocabulary")
-                                .and_then(|config| match config {
-                                    ExerciseConfiguration::ImageVocabulary(options) => {
-                                        Some(*options)
-                                    }
-                                    _ => None,
-                                })
-                                .unwrap_or_default();
                             let result = practice_generated::prepare(
                                 practice_generated::GenerationRequest {
                                     exercise_id: &exercise_id,
@@ -183,36 +140,12 @@ pub fn use_exercise_generation(
                                         .map(|snapshot| snapshot.records()),
                                     seed,
                                     translation_direction: started.translation_direction(),
-                                    translation_ordinal,
-                                    transformation_pattern: started.material.transformation_for(
-                                        started
-                                            .steps
-                                            .iter()
-                                            .find(|step| step.id == step_id)
-                                            .map_or(exercise_id.as_str(), |step| {
-                                                step.configuration_id.as_str()
-                                            }),
-                                    ),
-                                    narrative,
-                                    narrative_patterns: started.material.narrative_for(
-                                        started
-                                            .steps
-                                            .iter()
-                                            .find(|step| step.id == step_id)
-                                            .map_or(exercise_id.as_str(), |step| {
-                                                step.configuration_id.as_str()
-                                            }),
-                                    ),
-                                    image_options,
-                                    phrase_options: match started
-                                        .exercise_configurations
-                                        .get(&exercise_id)
-                                    {
-                                        Some(ExerciseConfiguration::PhraseBuilder(options)) => {
-                                            *options
-                                        }
-                                        _ => Default::default(),
-                                    },
+                                    translation_ordinal: request.translation_ordinal,
+                                    transformation_pattern: started.material.transformation_for(&request.configuration_id),
+                                    narrative: request.narrative,
+                                    narrative_patterns: started.material.narrative_for(&request.configuration_id),
+                                    image_options: request.image_options,
+                                    phrase_options: request.phrase_options,
                                 },
                                 practice_generated::GenerationServices {
                                     practice: &word_queries,
@@ -233,8 +166,7 @@ pub fn use_exercise_generation(
                             let result = generation::reconcile_generation(
                                 &store,
                                 started.id.as_str(),
-                                &step_id,
-                                attempt,
+                                request.identity,
                                 result,
                             )
                             .await;

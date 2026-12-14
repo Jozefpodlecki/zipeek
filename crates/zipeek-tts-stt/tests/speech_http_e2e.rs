@@ -1,6 +1,7 @@
 mod common;
 
 use common::{Server, voiced_wav};
+use zipeek_local_tls::service::{ServiceHealth, ServiceKind};
 use zipeek_tts_stt_client::acoustic_protocol::{
     ANALYSIS_CONTENT_TYPE, ANALYSIS_PATH, AcousticMeasurements,
 };
@@ -10,7 +11,8 @@ fn real_server_health_capabilities_and_api_contracts() {
     let server = Server::start_without_stt_model();
     let health = server.request("GET", "/health", &[], &[]);
     assert_eq!(health.status, 200);
-    assert_eq!(health.body, b"ok");
+    let health: ServiceHealth = serde_json::from_slice(&health.body).unwrap();
+    assert!(health.is_ready_for(ServiceKind::Speech));
     let capabilities = server.request("GET", "/v1/capabilities", &[], &[]);
     assert_eq!(capabilities.status, 200);
     let text = capabilities.text();

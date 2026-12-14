@@ -3,7 +3,7 @@ use crate::{
     tauri::{Command, commands},
 };
 
-pub use crate::tauri::commands::{ServiceFailure, ServiceFailureKind, ServiceStatus};
+pub use zipeek_local_tls::service::{ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus};
 
 #[derive(Clone, PartialEq)]
 pub struct ProcessService(pub(crate) AppServices);

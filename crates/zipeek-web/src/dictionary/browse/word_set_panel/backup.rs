@@ -22,7 +22,7 @@ pub fn word_sets_backup_page() -> Html {
                         backup_text.set(raw);
                         sets.report_feedback(WordSetsFeedback::Success("Backup generated".into()));
                     }
-                    Err(error) => sets.report_feedback(WordSetsFeedback::Error(error)),
+                    Err(error) => sets.report_feedback(WordSetsFeedback::Error(error.to_string())),
                 }
             }
         })

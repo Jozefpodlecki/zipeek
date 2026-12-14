@@ -1,21 +1,16 @@
-#[cfg(windows)]
-use super::ownership::RecoveredProcess;
-use std::io::Error as IoError;
-use std::io::ErrorKind;
-use std::io::Result as IoResult;
 use std::sync::MutexGuard;
 use std::thread;
-use std::time::Instant;
 
-use super::{
-    ServiceError, health::health_ready, managed_child::ContainedChild, output::OutputTail,
-    ownership,
-};
-use serde::Serialize;
-use std::process::ExitStatus;
+use super::{ServiceError, health::{self, HealthProbeError}};
+#[cfg(any(windows, target_os = "linux"))]
+use super::ownership;
+use zipeek_local_tls::service::ServiceHealth;
+#[cfg(any(windows, target_os = "linux"))]
+use zipeek_local_tls::service::ServiceLease;
 use std::{
     collections::HashMap,
     path::PathBuf,
+    net::TcpStream,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -26,133 +21,16 @@ use std::{
 #[cfg(test)]
 use zipeek_local_tls::ClientTls;
 #[cfg(test)]
-use super::health::health_ready_with_tls;
+use super::health::observe_with_tls;
 
 mod definition;
+mod managed;
 pub use definition::ServiceKey;
+pub use managed::ManagedProcess;
+#[cfg(test)]
+pub use managed::{ManagedChild, ProcessExit};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ServicePhase {
-    Stopped,
-    Starting,
-    Running,
-    Stopping,
-    Failed,
-    External,
-    Reconnected,
-    Unreachable,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ServiceFailureKind {
-    Start,
-    Stop,
-    Exit,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServiceFailure {
-    pub kind: ServiceFailureKind,
-    pub details: String,
-}
-
-impl ServiceFailure {
-    fn new(kind: ServiceFailureKind, details: String) -> Self {
-        Self { kind, details }
-    }
-
-    fn summary(&self) -> &str {
-        self.details.lines().next().unwrap_or_default()
-    }
-}
-
-#[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ServiceStatus {
-    pub service: &'static str,
-    pub label: &'static str,
-    pub phase: ServicePhase,
-    pub running: bool,
-    pub healthy: bool,
-    pub owned: bool,
-    pub pid: Option<u32>,
-    pub model_path: Option<String>,
-    pub message: String,
-    pub failure: Option<ServiceFailure>,
-}
-
-pub(super) struct ManagedProcess {
-    pub(super) child: ManagedChild,
-    pub(super) model_path: Option<PathBuf>,
-    pub(super) executable: Option<PathBuf>,
-    pub(super) output: OutputTail,
-}
-
-impl ManagedProcess {
-    fn diagnostic_context(&self, kind: ServiceKey, message: String) -> String {
-        let executable = self.executable.as_ref().map_or_else(
-            || kind.binary().to_owned(),
-            |path| path.display().to_string(),
-        );
-        format!(
-            "{message}\nExecutable: {executable}\nEndpoint: {}",
-            kind.endpoint()
-        )
-    }
-
-    fn exit_failure(&self, kind: ServiceKey, exit: ExitStatus) -> ServiceFailure {
-        let message = self.diagnostic_context(kind, format!("Service exited unexpectedly: {exit}"));
-        ServiceFailure::new(ServiceFailureKind::Exit, self.output.describe_exit(message))
-    }
-}
-
-pub(super) enum ManagedChild {
-    Spawned(ContainedChild),
-    #[cfg(windows)]
-    Recovered(RecoveredProcess),
-}
-
-impl ManagedChild {
-    pub fn id(&self) -> u32 {
-        match self {
-            Self::Spawned(child) => child.id(),
-            #[cfg(windows)]
-            Self::Recovered(child) => child.id(),
-        }
-    }
-    pub fn try_wait(&mut self) -> IoResult<Option<ExitStatus>> {
-        match self {
-            Self::Spawned(child) => child.try_wait(),
-            #[cfg(windows)]
-            Self::Recovered(child) => child.try_wait(),
-        }
-    }
-    pub fn kill(&mut self) -> IoResult<()> {
-        match self {
-            Self::Spawned(child) => child.start_kill(),
-            #[cfg(windows)]
-            Self::Recovered(child) => child.kill(),
-        }
-    }
-    pub fn wait(&mut self) -> IoResult<ExitStatus> {
-        let deadline = Instant::now() + Duration::from_secs(5);
-        loop {
-            if let Some(status) = self.try_wait()? {
-                return Ok(status);
-            }
-            if Instant::now() >= deadline {
-                return Err(IoError::new(
-                    ErrorKind::TimedOut,
-                    "Owned process did not terminate within five seconds",
-                ));
-            }
-            thread::sleep(Duration::from_millis(25));
-        }
-    }
-}
+pub use zipeek_local_tls::service::{ServiceFailure, ServiceFailureKind, ServicePhase, ServiceStatus};
 
 #[derive(Default)]
 pub(super) struct Registry {
@@ -212,7 +90,7 @@ pub(super) struct ServicesInner {
     pub(super) service_root: Option<PathBuf>,
     pub(super) registry: Mutex<Registry>,
     pub(super) closing: AtomicBool,
-    probes: [Mutex<()>; 3],
+    operations: [Mutex<()>; 3],
 }
 
 impl ServicesInner {
@@ -224,7 +102,7 @@ impl ServicesInner {
             service_root,
             registry: Mutex::new(Registry::default()),
             closing: AtomicBool::new(false),
-            probes: Default::default(),
+            operations: Default::default(),
         }
     }
 }
@@ -239,12 +117,12 @@ impl Default for NativeServices {
 }
 
 impl NativeServices {
-    pub(super) fn health_ready(&self, kind: ServiceKey) -> bool {
+    pub(super) fn observe_health(&self, kind: ServiceKey) -> Result<ServiceHealth, HealthProbeError> {
         #[cfg(test)]
         if let Some(tls) = self.0.test_tls.lock().ok().and_then(|tls| tls.clone()) {
-            return health_ready_with_tls(kind, kind.address(), tls);
+            return observe_with_tls(kind, kind.address(), tls);
         }
-        health_ready(kind)
+        health::observe_health(kind)
     }
 
     pub(super) fn lock(&self) -> Result<MutexGuard<'_, Registry>, ServiceError> {
@@ -254,12 +132,16 @@ impl NativeServices {
             .map_err(|_| ServiceError::RegistryUnavailable)
     }
 
+    pub fn operation_guard(&self, kind: ServiceKey) -> Result<MutexGuard<'_, ()>, ServiceError> {
+        self.0.operations[kind.index()].lock().map_err(|_| ServiceError::RegistryUnavailable)
+    }
+
     pub fn probe_health(&self) {
         for kind in ServiceKey::ALL {
             if self.0.closing.load(Ordering::Acquire) {
                 break;
             }
-            if let Err(error) = self.observe_status(kind, false) {
+            if let Err(error) = self.observe_status(kind, true) {
                 eprintln!("Unable to observe {} service: {error}", kind.name());
             }
         }
@@ -296,6 +178,7 @@ impl NativeServices {
             return Ok(existing);
         }
         let epoch = {
+            let operation = self.operation_guard(kind)?;
             let mut registry = self.lock()?;
             if self.0.closing.load(Ordering::Acquire) {
                 return Err(ServiceError::StateTransition("Zipeek is closing".into()));
@@ -308,16 +191,15 @@ impl NativeServices {
             }
             if let Some(process) = registry.processes.get_mut(&kind) {
                 if process
-                    .child
                     .try_wait()
                     .map_err(|error| ServiceError::ProcessFailure(error.to_string()))?
                     .is_none()
                 {
                     drop(registry);
+                    drop(operation);
                     return self.status_blocking(service);
                 }
                 registry.processes.remove(&kind);
-                ownership::forget(kind);
             }
             registry.failures.remove(&kind);
             registry.begin_transition(kind, Transition::Starting)
@@ -342,9 +224,16 @@ impl NativeServices {
 
     pub fn stop_blocking(&self, service: &str) -> Result<ServiceStatus, ServiceError> {
         let kind = ServiceKey::parse(service)?;
+        if self.0.closing.load(Ordering::Acquire) {
+            return Err(ServiceError::StateTransition("Zipeek is closing".into()));
+        }
         let _ = self.status_blocking(service)?;
         let epoch = {
+            let _operation = self.operation_guard(kind)?;
             let mut registry = self.lock()?;
+            if self.0.closing.load(Ordering::Acquire) {
+                return Err(ServiceError::StateTransition("Zipeek is closing".into()));
+            }
             if registry.transitioning(kind) {
                 return Err(ServiceError::StateTransition(format!(
                     "{} is already changing state",
@@ -390,14 +279,67 @@ impl NativeServices {
         self.observe_status(ServiceKey::parse(service)?, true)
     }
 
+    #[cfg(any(windows, target_os = "linux"))]
+    fn acquire_existing(&self, kind: ServiceKey, health: &ServiceHealth) -> Result<(ManagedProcess, ServiceHealth), ServiceError> {
+        let executable = self.binary_path(kind)?;
+        let mut process = ownership::recover(kind, &health.identity, &executable)
+            .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
+        let lease = ServiceLease::acquire(kind.kind())
+            .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
+        process.verify(kind, &executable)
+            .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
+        let verified = health::claim(kind, &health.identity, &lease)
+            .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
+        process.verify(kind, &executable)
+            .map_err(|error| ServiceError::NotOwned(error.to_string()))?;
+        eprintln!("Acquired verified {} service (PID {})", kind.name(), process.id());
+        Ok((ManagedProcess::recovered(process, executable, verified.identity.clone(), lease), verified))
+    }
+
+    #[cfg(not(any(windows, target_os = "linux")))]
+    fn acquire_existing(&self, _: ServiceKey, _: &ServiceHealth) -> Result<(ManagedProcess, ServiceHealth), ServiceError> {
+        Err(ServiceError::NotOwned("Automatic service acquisition is unsupported on this platform".into()))
+    }
+
     fn observe_status(&self, kind: ServiceKey, recover: bool) -> Result<ServiceStatus, ServiceError> {
-        let _probe = self.0.probes[kind.index()].lock()
-            .map_err(|_| ServiceError::RegistryUnavailable)?;
-        let (epoch, should_probe) = {
+        let _operation = self.operation_guard(kind)?;
+        let (epoch, should_probe, can_acquire) = {
             let registry = self.lock()?;
-            (registry.epoch(kind), !registry.transitioning(kind) && !self.0.closing.load(Ordering::Acquire))
+            (
+                registry.epoch(kind),
+                !registry.transitioning(kind) && !self.0.closing.load(Ordering::Acquire),
+                recover && !registry.processes.contains_key(&kind),
+            )
         };
-        let observed = should_probe && self.health_ready(kind);
+        let (mut observed, probe_error) = match should_probe.then(|| self.observe_health(kind)) {
+            Some(Ok(health)) => (Some(health), None),
+            Some(Err(error)) => (None, Some(error)),
+            None => (None, None),
+        };
+        let occupied_unverified = should_probe && observed.is_none()
+            && TcpStream::connect_timeout(&kind.address(), health::HEALTH_TIMEOUT).is_ok();
+        let mut acquisition_error = if occupied_unverified {
+            probe_error.as_ref().map(ToString::to_string)
+        } else {
+            None
+        };
+        let candidate = if should_probe && can_acquire {
+            match observed.as_ref().filter(|health| health.is_ready_for(kind.kind())) {
+                Some(health) => match self.acquire_existing(kind, health) {
+                    Ok((process, verified)) => {
+                        observed = Some(verified);
+                        Some(process)
+                    }
+                    Err(error) => {
+                        acquisition_error = Some(error.to_string());
+                        None
+                    }
+                },
+                None => None,
+            }
+        } else {
+            None
+        };
         let mut registry = self.lock()?;
         let transitioning = registry.transitioning(kind);
         let current = should_probe && !transitioning && registry.epoch(kind) == epoch
@@ -405,33 +347,26 @@ impl NativeServices {
         if registry.epoch(kind) != epoch && !transitioning {
             return Err(ServiceError::StateTransition("Service status changed during readiness observation".into()));
         }
-        let mut healthy = current && observed;
-        if current && recover && !registry.processes.contains_key(&kind) {
-            let candidate = self.binary_path(kind).ok()
-                .and_then(|path| ownership::recover(kind, &path).map(|process| (path, process)));
-            #[cfg(not(windows))]
-            let _ = candidate;
-            #[cfg(windows)]
-            if let Some((path, process)) = candidate {
-                registry.processes.insert(kind, ManagedProcess {
-                    child: ManagedChild::Recovered(process),
-                    model_path: None,
-                    executable: Some(path),
-                    output: Default::default(),
-                });
+        if current && !registry.processes.contains_key(&kind) {
+            if let Some(process) = candidate {
+                registry.processes.insert(kind, process);
+                registry.failures.remove(&kind);
             }
         }
+        let mut healthy = current && observed.as_ref().is_some_and(|health| {
+            health.is_ready_for(kind.kind()) && registry.processes.get(&kind)
+                .is_none_or(|process| process.matches_health(health))
+        });
         let mut exit = None;
         let pid = if let Some(process) = registry.processes.get_mut(&kind) {
             if transitioning {
-                Some(process.child.id())
+                Some(process.id())
             } else {
                 match process
-                    .child
                     .try_wait()
                     .map_err(|error| ServiceError::ProcessFailure(error.to_string()))?
                 {
-                    None => Some(process.child.id()),
+                    None => Some(process.id()),
                     Some(code) => {
                         exit = Some(code);
                         None
@@ -449,7 +384,6 @@ impl NativeServices {
                     .failures
                     .insert(kind, process.exit_failure(kind, exit));
             }
-            ownership::forget(kind);
         }
         let phase = if registry.transition(kind) == Some(Transition::Stopping) {
             ServicePhase::Stopping
@@ -459,7 +393,7 @@ impl NativeServices {
             if registry
                 .processes
                 .get(&kind)
-                .is_some_and(|p| matches!(&p.child, ManagedChild::Spawned(_)))
+                .is_some_and(|p| p.is_spawned())
             {
                 ServicePhase::Running
             } else {
@@ -467,7 +401,7 @@ impl NativeServices {
             }
         } else if pid.is_some() {
             ServicePhase::Unreachable
-        } else if healthy {
+        } else if healthy || (current && (occupied_unverified || observed.is_some())) {
             ServicePhase::External
         } else if registry.failures.contains_key(&kind) {
             ServicePhase::Failed
@@ -476,15 +410,17 @@ impl NativeServices {
         };
         let message = match phase {
             ServicePhase::Running => "Running and healthy".into(),
-            ServicePhase::Reconnected => "Reconnected to a previously managed process".into(),
+            ServicePhase::Reconnected => "Automatically acquired a verified Zipeek service".into(),
             ServicePhase::Starting => "Starting; waiting for the health endpoint".into(),
             ServicePhase::Stopping => "Stopping service".into(),
-            ServicePhase::External => {
-                "An external service is healthy; Zipeek does not own it".into()
-            }
+            ServicePhase::External if !healthy => "An unverified or non-ready listener occupies this endpoint".into(),
+            ServicePhase::External => "A service is responding, but this Zipeek instance does not own it".into(),
             ServicePhase::Stopped => "Stopped".into(),
             ServicePhase::Unreachable => {
-                format!("Owned process is not responding at {}", kind.endpoint())
+                match &probe_error {
+                    Some(error) => format!("Owned process is not responding at {}: {error}", kind.endpoint()),
+                    None => format!("Owned process does not match ready service identity at {}", kind.endpoint()),
+                }
             }
             ServicePhase::Failed => registry
                 .failures
@@ -494,8 +430,8 @@ impl NativeServices {
                 .to_owned(),
         };
         Ok(ServiceStatus {
-            service: kind.name(),
-            label: kind.label(),
+            service: kind.kind(),
+            label: kind.label().to_owned(),
             phase,
             running: pid.is_some(),
             healthy,
@@ -508,6 +444,10 @@ impl NativeServices {
                 .map(|path| path.display().to_string()),
             message,
             failure: registry.failures.get(&kind).cloned(),
+            health: if current { observed } else { None },
+            acquisition_error: if current { acquisition_error } else { None },
+            executable: registry.processes.get(&kind).and_then(|process| process.executable.as_ref())
+                .map(|path| path.display().to_string()),
         })
     }
 }
@@ -516,14 +456,8 @@ impl Drop for ServicesInner {
     fn drop(&mut self) {
         if let Ok(mut registry) = self.registry.lock() {
             for (kind, mut process) in registry.processes.drain() {
-                if process
-                    .child
-                    .kill()
-                    .and_then(|_| process.child.wait())
-                    .is_ok()
-                    || matches!(process.child.try_wait(), Ok(Some(_)))
-                {
-                    ownership::forget(kind);
+                if let Err(error) = process.terminate(kind) {
+                    eprintln!("Unable to stop owned {} service: {error}", kind.name());
                 }
             }
         }
@@ -536,11 +470,11 @@ impl NativeServices {
         let weak = Arc::downgrade(&services.0);
         thread::spawn(move || {
             loop {
-                thread::sleep(Duration::from_secs(5));
                 let Some(registry) = weak.upgrade() else {
                     break;
                 };
                 NativeServices(registry).probe_health();
+                thread::sleep(Duration::from_secs(5));
             }
         });
         services

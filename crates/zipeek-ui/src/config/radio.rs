@@ -83,7 +83,7 @@ pub fn radio_group(props: &RadioGroupProps) -> Html {
                 let selected = props.value.as_ref() == Some(&option.value);
                 let disabled = props.disabled || option.disabled;
                 html! {
-                    <label key={option.value.clone()} data-part="option" data-selected={selected.to_string()}
+                    <label key={option.value.to_string()} data-part="option" data-selected={selected.to_string()}
                         data-disabled={disabled.to_string()} title={choice.title.clone()}>
                         {choice.data.apply(html! {
                             <input type="radio" data-part="input" data-selected={selected.to_string()}

@@ -2,7 +2,7 @@
 
 use std::f64::consts::PI;
 use std::{env, fs, path::PathBuf, sync::atomic::{AtomicU64, Ordering}};
-use zipeek_local_tls::{CertificateDirectory, ClientTls};
+use zipeek_local_tls::{CertificateDirectory, ClientTls, service::{ServiceHealth, ServiceKind}};
 
 static SEQUENCE: AtomicU64 = AtomicU64::new(0);
 use std::io::Error as IoError;
@@ -87,7 +87,8 @@ impl Server {
             if let Ok(reply) =
                 server.request_timeout("GET", "/health", &[], &[], Duration::from_millis(700))
             {
-                if reply.status == 200 && reply.body == b"ok" {
+                if reply.status == 200 && serde_json::from_slice::<ServiceHealth>(&reply.body)
+                    .is_ok_and(|health| health.is_ready_for(ServiceKind::Speech)) {
                     return server;
                 }
             }

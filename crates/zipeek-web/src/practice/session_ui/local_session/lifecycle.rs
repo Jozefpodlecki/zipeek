@@ -10,56 +10,11 @@ use crate::practice::session_ui::preparation::{
 use crate::practice::{PracticeRepository, use_practice_repository};
 use crate::speech::{SpeechService, use_speech_service};
 use zipeek_application::practice::session::PracticeSession;
-use zipeek_application::practice::session::{ExerciseReadiness, PracticeStep};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub struct TransitionTicket(u64);
-
-impl TransitionTicket {
-    fn next(self) -> Self {
-        Self(self.0.wrapping_add(1))
-    }
-}
-
-fn active_step(saved: &PracticeSession) -> Option<&PracticeStep> {
-    saved.current_step().filter(|_| !saved.is_completed())
-}
-
-fn same_preparation(current: &PracticeSession, desired: &PracticeSession) -> bool {
-    if current.id != desired.id {
-        return false;
-    }
-    match (active_step(current), active_step(desired)) {
-        (None, None) => true,
-        (Some(left), Some(right)) => {
-            left.id == right.id
-                && left.exercise_id == right.exercise_id
-                && left.configuration_id == right.configuration_id
-                && left.instance_seed == right.instance_seed
-                && left.readiness == right.readiness
-                && left.generated_instance == right.generated_instance
-                && left.generation_attempt == right.generation_attempt
-                && left.quiz_format == right.quiz_format
-                && left.reverse_matching == right.reverse_matching
-                && current.vocabulary == desired.vocabulary
-                && current.sentences == desired.sentences
-                && current.exercise_configurations.get(&left.configuration_id)
-                    == desired.exercise_configurations.get(&right.configuration_id)
-        }
-        _ => false,
-    }
-}
-
-fn waiting_for_generation(saved: &PracticeSession) -> bool {
-    active_step(saved).is_some_and(|step| {
-        matches!(
-            step.readiness,
-            ExerciseReadiness::NeedsGeneration
-                | ExerciseReadiness::Queued
-                | ExerciseReadiness::Generating
-        )
-    })
-}
+pub use zipeek_application::practice::TransitionTicket;
+use zipeek_application::practice::{
+    ExercisePreparation, active_step, same_preparation, waiting_for_generation,
+};
 
 #[derive(Clone, PartialEq)]
 pub struct SessionPresentation {
@@ -70,7 +25,7 @@ pub struct SessionPresentation {
 
 impl SessionPresentation {
     pub fn key(&self) -> String {
-        format!("{}:{}:{}", self.saved.id, self.saved.current, self.ticket.0)
+        format!("{}:{}:{}", self.saved.id, self.saved.current, self.ticket)
     }
 
     fn refresh(&mut self, saved: &Rc<PracticeSession>) {
@@ -123,17 +78,6 @@ enum Phase {
 }
 
 impl Phase {
-    fn desired(&self) -> Option<&PracticeSession> {
-        match self {
-            Self::Empty => None,
-            Self::Displaying(view) | Self::WaitingForGeneration(view) | Self::FadingIn(view) => {
-                Some(&view.saved)
-            }
-            Self::Preparing { task, .. } | Self::Failed { task, .. } => Some(&task.saved),
-            Self::FadingOut { incoming, .. } => Some(&incoming.saved),
-        }
-    }
-
     fn displayed(&self) -> Option<&SessionPresentation> {
         match self {
             Self::Empty => None,
@@ -203,7 +147,7 @@ impl TransitionState {
 
 #[derive(Clone, PartialEq, Default)]
 pub struct ExerciseLifecycle {
-    sequence: TransitionTicket,
+    preparation: ExercisePreparation,
     phase: Phase,
 }
 
@@ -229,7 +173,7 @@ impl ExerciseLifecycle {
 
     pub fn state(&self, desired: &PracticeSession) -> TransitionState {
         if !self
-            .phase
+            .preparation
             .desired()
             .is_some_and(|current| same_preparation(current, desired))
         {
@@ -259,11 +203,7 @@ impl ExerciseLifecycle {
     }
 
     fn request(&mut self, saved: Rc<PracticeSession>) {
-        if self
-            .phase
-            .desired()
-            .is_some_and(|current| same_preparation(current, &saved))
-        {
+        if !self.preparation.request(Rc::clone(&saved)) {
             self.phase.refresh(&saved);
             return;
         }
@@ -271,7 +211,6 @@ impl ExerciseLifecycle {
     }
 
     fn begin(&mut self, saved: Rc<PracticeSession>) {
-        self.sequence = self.sequence.next();
         let outgoing = self.presentation(Some(&saved));
         if waiting_for_generation(&saved) {
             let ticket = match &self.phase {
@@ -282,7 +221,7 @@ impl ExerciseLifecycle {
                 {
                     view.ticket
                 }
-                _ => self.sequence,
+                _ => self.preparation.ticket(),
             };
             self.phase = Phase::WaitingForGeneration(SessionPresentation {
                 saved,
@@ -292,7 +231,7 @@ impl ExerciseLifecycle {
         } else {
             self.phase = Phase::Preparing {
                 task: PreparationTask {
-                    ticket: self.sequence,
+                    ticket: self.preparation.ticket(),
                     saved,
                 },
                 outgoing,
@@ -316,14 +255,14 @@ impl Reducible for ExerciseLifecycle {
         match action {
             LifecycleAction::Request(Some(saved)) => next.request(saved),
             LifecycleAction::Request(None) => {
-                next.sequence = next.sequence.next();
+                next.preparation.cancel();
                 next.phase = Phase::Empty;
             }
             LifecycleAction::Resolved { ticket, result } => {
                 let Phase::Preparing { task, outgoing } = &next.phase else {
                     return self;
                 };
-                if task.ticket != ticket {
+                if !next.preparation.resolve(ticket, result.is_ok()) {
                     return self;
                 }
                 next.phase = match result {
@@ -373,7 +312,10 @@ impl Reducible for ExerciseLifecycle {
                 if !failure.error().can_retry() {
                     return self;
                 }
-                next.begin(Rc::clone(&task.saved));
+                let saved = Rc::clone(&task.saved);
+                if next.preparation.retry() {
+                    next.begin(saved);
+                }
             }
         }
         Rc::new(next)

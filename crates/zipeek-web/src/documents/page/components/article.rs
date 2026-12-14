@@ -3,7 +3,8 @@ use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_docs::DocumentEntry;
 
-use super::super::model::{DocumentToc, reading_neighbours};
+use zipeek_docs::{reading_neighbours};
+use super::super::model::DocumentToc;
 use super::article_header::ArticleHeader;
 use super::article_navigation::ArticleNavigation;
 use super::docs_landing::DocsLanding;

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 use yew::Reducible;
+use zipeek_core::WordId;
 
 use crate::word_sets::model::UserWordSet;
 use crate::word_sets::model::WordSetId;
@@ -12,18 +13,24 @@ pub enum WordSetsFeedback {
 }
 
 #[derive(Clone, PartialEq)]
+pub enum WordSetMutation {
+    Membership { set: WordSetId, word: WordId, included: bool },
+    Other,
+}
+
+#[derive(Clone, PartialEq)]
 pub struct WordSetsState {
     pub sets: Result<Vec<UserWordSet>, String>,
     pub target: Option<WordSetId>,
     pub feedback: Option<WordSetsFeedback>,
-    pub busy: bool,
+    pub mutation: Option<WordSetMutation>,
 }
 
 pub enum WordSetsAction {
     Loaded(Result<Vec<UserWordSet>, String>),
     Select(Option<WordSetId>),
     Feedback(WordSetsFeedback),
-    Busy(bool),
+    Mutation(Option<WordSetMutation>),
     Committed(Vec<UserWordSet>, String),
     Removed(Vec<UserWordSet>, String),
 }
@@ -41,7 +48,7 @@ impl WordSetsState {
             sets: Err("Loading Word Sets".into()),
             target,
             feedback: None,
-            busy: false,
+            mutation: None,
         }
     }
 }
@@ -77,9 +84,9 @@ impl Reducible for WordSetsState {
                     next.target = target;
                 }
             }
-            WordSetsAction::Busy(busy) => {
-                next.busy = busy;
-                if busy {
+            WordSetsAction::Mutation(mutation) => {
+                next.mutation = mutation;
+                if next.mutation.is_some() {
                     next.feedback = None;
                 }
             }

@@ -5,7 +5,6 @@ mod strokes;
 
 pub use composition::*;
 pub use stroke_model::GlyphReference;
-pub use strokes::RecognitionStrokeReference;
 
 use crate::dictionary::Database;
 

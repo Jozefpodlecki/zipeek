@@ -1,3 +1,4 @@
+use zipeek_services::process::ServicePhase;
 use crate::shared::ui::ConfirmationIntent;
 use crate::platform::{
     browser::use_browser_navigator,
@@ -155,16 +156,16 @@ pub fn speech_cache() -> Html {
             <div aria-live="polite" class="text-sm">
                 if !allowed {
                     <p class="text-muted" role="status" data-speech-cache-disabled="">{failure_message(CacheFailure::Disabled)}</p>
-                } else if service.operation == Some(ServiceOperation::Starting) || service.status.as_ref().is_some_and(|status| status.phase == "starting") {
+                } else if service.operation == Some(ServiceOperation::Starting) || service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Starting) {
                     <LoadingState label="Starting speech service" inline={true}/>
-                } else if service.operation == Some(ServiceOperation::Stopping) || service.status.as_ref().is_some_and(|status| status.phase == "stopping") {
+                } else if service.operation == Some(ServiceOperation::Stopping) || service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopping) {
                     <LoadingState label="Stopping speech service" inline={true}/>
                 } else if checking {
                     <LoadingState label="Checking speech service" inline={true}/>
                 } else if !available {
                     <div class="flex flex-col items-center gap-2 py-6 text-center" role="status" data-speech-cache-offline="">
                         <Icon data={IconData::LUCIDE_SERVER_OFF} width="28px" height="28px" class="text-muted"/>
-                        <p class="font-semibold">{if service.status.as_ref().is_some_and(|status| status.phase == "stopped") {"Speech service is not running"} else if matches!(&service.availability, ServiceAvailability::Failed(_)) {"Unable to check speech service"} else {"Speech service is unavailable"}}</p>
+                        <p class="font-semibold">{if service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopped) {"Speech service is not running"} else if matches!(&service.availability, ServiceAvailability::Failed(_)) {"Unable to check speech service"} else {"Speech service is unavailable"}}</p>
                         <p class="text-muted">{if service.managed {"Check the speech service in Settings → Services."} else {"Start the local speech service and refresh."}}</p>
                     </div>
                 } else {

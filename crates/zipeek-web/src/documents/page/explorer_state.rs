@@ -3,7 +3,8 @@ use std::rc::Rc;
 
 use yew::prelude::Reducible;
 
-use super::model::{category, topic};
+use zipeek_docs::{category, topic};
+
 
 pub type TopicKey = (String, String);
 

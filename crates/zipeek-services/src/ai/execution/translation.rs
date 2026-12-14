@@ -1,58 +1,24 @@
-use zipeek_ai_client::{ResponseFormat, discover_models as discover_provider_models};
+use super::CompletionOptions;
+use zipeek_ai_client::ResponseFormat;
 
 use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
 use zipeek_ai_protocol::sentence_analysis::{
     json_schema as sentence_analysis_schema, messages, parse, repair_messages,
 };
 
-use super::{AiConfiguration, AiConnectionTrace, AiRuntime, AiTraceMessage, TranslationOutcome};
-use super::{log_ai_failure, native_ai};
+use super::{AiConfiguration, AiRuntime, TranslationOutcome};
+use super::log_ai_failure;
 use zipeek_ai_client::{
-    AiClient, StreamUpdate, TranslationDirection, translation_messages, validate_source,
+    StreamUpdate, TranslationDirection, translation_messages, validate_source,
 };
 use zipeek_application::practice::{MAX_SENTENCE_TARGETS, SentenceComplexity, SentenceTarget};
 
 impl AiRuntime {
     pub async fn translate(&self, source: &str, direction: &str) -> Result<String, AiFailure> {
         let configured = self.configuration();
-        let direction =
-            TranslationDirection::try_from(direction).map_err(|error| error.failure())?;
-        if self.capability.enabled() {
-            let source = validate_source(source).map_err(|error| error.failure())?;
-            return self
-                .native_or_web_complete(
-                    &configured.url,
-                    &configured.model,
-                    translation_messages(source, direction),
-                )
-                .await;
-        }
-        let client =
-            AiClient::new(&configured.url, &configured.model).map_err(|error| error.failure())?;
-        client
-            .translate(source, direction, &self.api_key_for_request())
-            .await
-            .map_err(|error| error.failure())
-    }
-
-    pub async fn test_connection(&self, url: &str, model: &str) -> Result<String, AiFailure> {
-        if self.capability.enabled() {
-            let text = self.native_or_web_complete(
-            url,
-            model,
-            vec![serde_json::json!({"role":"user","content":"Respond with one short greeting."})],
-        )
-        .await?;
-            return Ok(format!(
-                "Model responded ({} characters)",
-                text.chars().count()
-            ));
-        }
-        let client = AiClient::new(url, model).map_err(|error| error.failure())?;
-        client
-            .test_connection(&self.api_key_for_request())
-            .await
-            .map_err(|error| error.failure())
+        let direction = TranslationDirection::try_from(direction).map_err(|error| error.failure())?;
+        let source = validate_source(source).map_err(|error| error.failure())?;
+        self.complete(&configured.url, &configured.model, translation_messages(source, direction)).await
     }
 
     pub async fn plain_translation_with_progress<F>(
@@ -72,19 +38,10 @@ impl AiRuntime {
         let mut chars = 0_usize;
         let mut previous = 0_usize;
         let mut reasoning_report = 0_usize;
-        if self.capability.enabled() {
-            let text = self
-                .native_or_web_complete(&configured.url, &configured.model, messages)
-                .await?;
-            on_progress("Generating plain translation", text.chars().count());
-            return Ok(text);
-        }
-        let client =
-            AiClient::new(&configured.url, &configured.model).map_err(|error| error.failure())?;
-        client
-            .complete_with_updates(
+        self.complete_with_updates(
+                &configured.url,
+                &configured.model,
                 messages,
-                &self.api_key_for_request(),
                 |update| match update {
                     StreamUpdate::Content(delta) => {
                         chars += delta.chars().count();
@@ -102,7 +59,6 @@ impl AiRuntime {
                 },
             )
             .await
-            .map_err(|error| error.failure())
     }
 
     pub async fn translate_and_analyze_with_progress<F>(
@@ -139,39 +95,12 @@ impl AiRuntime {
         let mut last_report = 0_usize;
         let mut last_reasoning_report = 0_usize;
         on_progress("Generating translation and analysis", 0);
-        let client =
-            AiClient::new(&configured.url, &configured.model).map_err(|error| error.failure())?;
         let schema = ResponseFormat::strict_schema("sentence_analysis", sentence_analysis_schema());
-        let native_result = if self.capability.enabled() {
-            Some(
-                native_ai::complete(
-                    &self.capability,
+        let raw = match self.execute_completion(
                     &configured.url,
                     &configured.model,
                     messages.clone(),
-                    &self.api_key_for_request(),
-                    Some(serde_json::to_value(&schema).map_err(|_| {
-                        AiFailure::new(
-                            AiFailureClass::Permanent,
-                            "Cannot encode sentence analysis schema",
-                        )
-                    })?),
-                    None,
-                )
-                .await,
-            )
-        } else {
-            None
-        };
-        let raw = match async {
-            if let Some(result) = native_result {
-                return result;
-            }
-            client
-                .complete_with_format(
-                    messages.clone(),
-                    &self.api_key_for_request(),
-                    Some(&schema),
+                    CompletionOptions { key: &self.key_for_endpoint(&configured.url), format: Some(&schema), max_tokens: None },
                     |update| match update {
                         StreamUpdate::Content(delta) => {
                             count += delta.chars().count();
@@ -191,16 +120,13 @@ impl AiRuntime {
                     },
                 )
                 .await
-                .map_err(|error| error.failure())
-        }
-        .await
         {
             Ok(raw) => raw,
             Err(error) if error.structured_request_rejected() => {
                 log_ai_failure(&error);
                 on_progress("Retrying analysis without provider-enforced schema", 0);
                 match self
-                    .native_or_web_complete(&configured.url, &configured.model, messages.clone())
+                    .complete(&configured.url, &configured.model, messages.clone())
                     .await
                 {
                     Ok(raw) => raw,
@@ -359,55 +285,4 @@ impl AiRuntime {
         Ok(sentence.to_owned())
     }
 
-    pub async fn test_connection_details_with_key(
-        &self,
-        url: &str,
-        model: &str,
-        key: &str,
-    ) -> Result<AiConnectionTrace, AiFailure> {
-        if self.capability.enabled() {
-            let messages = vec![serde_json::json!({"role":"user","content":"Say hello briefly."})];
-            let reply =
-                native_ai::complete(&self.capability, url, model, messages, key, None, None)
-                    .await?;
-            return Ok(AiConnectionTrace {
-                model: model.to_owned(),
-                messages: vec![AiTraceMessage {
-                    role: "user".into(),
-                    content: "Say hello briefly.".into(),
-                }],
-                truncated: reply.chars().count() > 600,
-                reply: reply.chars().take(600).collect(),
-            });
-        }
-        let client = AiClient::new(url, model).map_err(|error| error.failure())?;
-        let text = client
-            .connection_details(key)
-            .await
-            .map_err(|error| error.failure())?;
-        serde_json::from_str(&text).map_err(|_| {
-            AiFailure::new(
-                AiFailureClass::InvalidResponse,
-                "Invalid connection-test diagnostics",
-            )
-        })
-    }
-
-    pub async fn discover_models(&self, url: &str) -> Result<Vec<String>, AiFailure> {
-        self.discover_models_with_key(url, &self.key_for_endpoint(url))
-            .await
-    }
-
-    pub async fn discover_models_with_key(
-        &self,
-        url: &str,
-        key: &str,
-    ) -> Result<Vec<String>, AiFailure> {
-        if self.capability.enabled() {
-            return native_ai::models(&self.capability, url, key).await;
-        }
-        discover_provider_models(url, key)
-            .await
-            .map_err(|error| error.failure())
-    }
 }

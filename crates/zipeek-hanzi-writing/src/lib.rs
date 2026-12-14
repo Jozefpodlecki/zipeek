@@ -7,6 +7,8 @@ pub mod characters;
 pub mod comparison;
 pub mod geometry;
 pub mod input;
+mod recognition;
+pub use recognition::{RecognitionError, RecognitionReference, rank_recognition, recognition_strokes};
 
 pub use characters::{hanzi_characters, is_hanzi_character};
 pub use comparison::{ComparisonError, StrokeComparison, compare_strokes};

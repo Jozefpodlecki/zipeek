@@ -5,7 +5,7 @@ use yew::prelude::*;
 use zipeek_docs::{DocumentEntry, SearchIndex};
 
 use super::super::hooks::LoadState;
-use super::super::model::rank_search_entries;
+use zipeek_docs::rank_search_entries;
 use super::document_link::DocumentLink;
 
 #[derive(Properties, PartialEq)]

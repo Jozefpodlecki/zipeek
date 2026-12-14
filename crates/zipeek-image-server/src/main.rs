@@ -11,6 +11,9 @@ async fn main() -> Result<(), Box<dyn StdError>> {
         .init();
     let server = ImageServer::run(options_from_env()?).await?;
     tracing::info!(address = %server.address(), "image server listening");
-    tokio::signal::ctrl_c().await?;
+    tokio::select! {
+        result = tokio::signal::ctrl_c() => result?,
+        _ = server.wait_for_shutdown() => {},
+    }
     server.stop().await
 }

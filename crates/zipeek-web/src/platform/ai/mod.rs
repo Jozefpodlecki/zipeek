@@ -1,20 +1,8 @@
-mod completion;
-mod models;
-mod native_ai;
-mod realtime;
-mod runtime;
-mod scene;
-mod sentence_assessment;
-mod translation;
+pub use zipeek_services::ai::{AiRuntime, AiConfiguration, AiConnectionTrace, TranslationOutcome, TranslationTask};
+mod hooks;
+pub use hooks::use_ai_runtime;
 
 use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
-
-pub use models::TranslationTask;
-pub use models::{AiConfiguration, AiConnectionTrace, AiTraceMessage, TranslationOutcome};
-pub use runtime::AiRuntime;
-mod hooks;
-
-pub use hooks::use_ai_runtime;
 
 fn log_ai_failure(error: &AiFailure) {
     log::warn!(

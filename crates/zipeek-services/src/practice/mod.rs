@@ -1,5 +1,7 @@
 use crate::dictionary::{DictionaryRepository, TextReadingCandidates};
 mod filters;
+mod profiles;
+pub use profiles::{PracticeProfilesStore, PracticeProfilesStoreError};
 pub use filters::PracticeCategoryChoice;
 mod quiz_vocabulary;
 

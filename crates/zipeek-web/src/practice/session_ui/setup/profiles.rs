@@ -1,4 +1,4 @@
-use crate::practice::profiles::PracticeProfile;
+use zipeek_application::practice::PracticeProfile;
 use crate::practice::session_hooks::use_practice_profiles_store;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
@@ -102,7 +102,7 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
     let state = {
         let store = store.clone();
         use_reducer_eq(move || ProfileState {
-            profiles: store.read(),
+            profiles: store.read().map_err(|error| error.to_string()),
             name: String::new(),
             error: None,
             loaded: None,
@@ -129,14 +129,15 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
                 &flow.draft,
                 flow.exercise_options,
             )
+            .map_err(|error| error.to_string())
             .and_then(|profile| {
-                store.save(profile.clone())?;
+                store.save(profile.clone()).map_err(|error| error.to_string())?;
                 Ok(profile)
             });
             match result {
                 Ok(profile) => state.dispatch(ProfileAction::Saved {
                     profile,
-                    profiles: store.read(),
+                    profiles: store.read().map_err(|error| error.to_string()),
                 }),
                 Err(message) => state.dispatch(ProfileAction::Failed(message)),
             }
@@ -153,7 +154,7 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
                     .find(|profile| profile.name == selected)
                     .ok_or_else(|| "Saved profile was not found".to_owned())
                     .and_then(|profile| {
-                        let restored = PracticeProfile::restore(profile)?;
+                        let restored = PracticeProfile::restore(profile).map_err(|error| error.to_string())?;
                         Ok((restored, profile.clone()))
                     }),
                 Err(message) => Err(message.clone()),
@@ -192,9 +193,9 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
             match store.remove(name) {
                 Ok(()) => state.dispatch(ProfileAction::Removed {
                     name: name.clone(),
-                    profiles: store.read(),
+                    profiles: store.read().map_err(|error| error.to_string()),
                 }),
-                Err(message) => state.dispatch(ProfileAction::Failed(message)),
+                Err(message) => state.dispatch(ProfileAction::Failed(message.to_string())),
             }
         })
     };

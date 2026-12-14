@@ -20,7 +20,7 @@ pub struct ProfileProps {
     pub on_save_profile: Callback<MouseEvent>,
 }
 
-use crate::practice::profiles::PracticeProfile;
+use zipeek_application::practice::PracticeProfile;
 
 #[function_component(PracticeSummaryProfile)]
 pub fn practice_summary_profile(props: &ProfileProps) -> Html {

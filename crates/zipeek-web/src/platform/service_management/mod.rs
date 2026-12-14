@@ -60,25 +60,11 @@ impl ServiceHandle {
     }
 
     pub fn can_start(&self) -> bool {
-        self.managed
-            && !self.busy
-            && self.status.as_ref().is_some_and(|status| {
-                matches!(status.phase.as_str(), "stopped" | "failed")
-                    && !status.owned
-                    && !status.healthy
-            })
+        self.managed && !self.busy && self.status.as_ref().is_some_and(ServiceStatus::can_start)
     }
 
     pub fn can_stop(&self) -> bool {
-        self.managed
-            && !self.busy
-            && self.status.as_ref().is_some_and(|status| {
-                status.owned
-                    && matches!(
-                        status.phase.as_str(),
-                        "running" | "reconnected" | "unreachable"
-                    )
-            })
+        self.managed && !self.busy && self.status.as_ref().is_some_and(ServiceStatus::can_stop)
     }
 }
 

@@ -151,7 +151,7 @@ pub fn listening_choice_page() -> Html {
                     value={selected_set.as_ref().map(ToString::to_string)
                         .or_else(|| saved_sets.and_then(|sets| sets.first()).map(|set| set.id.to_string()))
                         .unwrap_or_default()}
-                    options={saved_sets.into_iter().flatten().map(|set| SelectOption::new(set.id, format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()}
+                    options={saved_sets.into_iter().flatten().map(|set| SelectOption::new(set.id.clone(), format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()}
                 />
             </label>
             {if saved_sets.is_some_and(|items| items.is_empty()) {

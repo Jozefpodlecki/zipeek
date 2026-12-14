@@ -3,7 +3,6 @@ mod browse_controller;
 mod browse_failure;
 mod browse_page;
 mod discover;
-mod filter_catalogue;
 mod hooks;
 mod lexical_filter_picker;
 mod provider;
@@ -12,11 +11,10 @@ pub use readings::{
     ReadingGlyph, aligned_syllables, complete_pinyin, resolve as resolve_text_readings,
     resolve_segment_readings,
 };
-mod word_query_service;
 
 pub use hooks::*;
 pub use lexical_filter_picker::LexicalFilterPicker;
-pub use word_query_service::*;
+pub use zipeek_services::dictionary::{WordQueryService, WordLookupError, DictionaryMatch, RecognitionHit};
 pub use zipeek_services::dictionary::{LexicalCriteria, PronunciationEligibility};
 mod state;
 
@@ -27,17 +25,16 @@ pub use discover::Discover;
 pub use provider::BrowseProvider;
 
 pub use zipeek_services::dictionary::{
-    BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata, BrowsePage,
+    BrowseField, BrowsePage,
     BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryEntrySummary, DictionaryMeaning,
     DictionaryRelation, DictionaryRepository, RelationDirection, SenseItemKind,
     TextReadingCandidates, VerifiedVocabulary,
 };
 
-mod spotlight;
 mod spotlight_view;
 pub(crate) use spotlight_view::WordSpotlight;
 
-pub use spotlight::*;
+pub use zipeek_services::dictionary::{WordSpotlightData, WordSpotlightError, WordSpotlightSelection};
 
 mod part_of_speech_badge;
 pub use part_of_speech_badge::*;

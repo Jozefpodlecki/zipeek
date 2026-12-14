@@ -4,7 +4,7 @@ use crate::shared::notifications::use_notification_bus;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_core::material::Revision;
+use zipeek_application::statistics::{MaterialProgressAction, MaterialProgressLifecycle, MaterialProgressStatus};
 use zipeek_db::learning::material_progress::MaterialProgress;
 use zipeek_services::dictionary::DbError;
 
@@ -17,125 +17,19 @@ impl PartialEq for ProgressFailure {
     }
 }
 
-type ProgressRows = Rc<[MaterialProgress]>;
-
-#[derive(Clone, PartialEq)]
-enum ProgressState {
-    Idle,
-    Loading {
-        revision: Revision,
-        previous: Option<ProgressRows>,
-        rerun: bool,
-    },
-    Ready(ProgressRows),
-    Failed {
-        previous: Option<ProgressRows>,
-        error: ProgressFailure,
-    },
-}
-
-impl ProgressState {
-    fn rows(&self) -> Option<&ProgressRows> {
-        match self {
-            Self::Ready(rows) => Some(rows),
-            Self::Loading { previous, .. } | Self::Failed { previous, .. } => previous.as_ref(),
-            Self::Idle => None,
-        }
-    }
-
-    fn request(&self) -> Option<Revision> {
-        match self {
-            Self::Loading { revision, .. } => Some(*revision),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Clone, PartialEq)]
-struct ProgressLifecycle {
-    revision: Revision,
-    state: ProgressState,
-}
-
-impl Default for ProgressLifecycle {
-    fn default() -> Self {
-        Self {
-            revision: Revision::INITIAL,
-            state: ProgressState::Idle,
-        }
-    }
-}
-
-enum ProgressAction {
-    Initialize,
-    Refresh,
-    Completed(Revision, Result<Vec<MaterialProgress>, DbError>),
-}
-
-impl ProgressLifecycle {
-    fn begin(&mut self, previous: Option<ProgressRows>) {
-        if let Some(revision) = self.revision.next() {
-            self.revision = revision;
-            self.state = ProgressState::Loading {
-                revision,
-                previous,
-                rerun: false,
-            };
-        } else {
-            self.state = ProgressState::Failed {
-                previous,
-                error: ProgressFailure(Rc::new(DbError::Operation {
-                    operation: "Refreshing material progress",
-                    message: "Projection revision exhausted".into(),
-                })),
-            };
-        }
-    }
-}
+#[derive(Clone, Default, PartialEq)]
+struct ProgressLifecycle(MaterialProgressLifecycle<ProgressFailure>);
 
 impl Reducible for ProgressLifecycle {
-    type Action = ProgressAction;
+    type Action = MaterialProgressAction<ProgressFailure>;
 
     fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
-        let mut next = (*self).clone();
-        match action {
-            ProgressAction::Initialize => next.begin(None),
-            ProgressAction::Refresh => {
-                if let ProgressState::Loading { rerun, .. } = &mut next.state {
-                    if *rerun {
-                        return self;
-                    }
-                    *rerun = true;
-                } else {
-                    next.begin(self.state.rows().cloned());
-                }
-            }
-            ProgressAction::Completed(revision, result) => {
-                let ProgressState::Loading {
-                    revision: current,
-                    previous,
-                    rerun,
-                } = &self.state
-                else {
-                    return self;
-                };
-                if revision != *current {
-                    return self;
-                }
-                next.state = match result {
-                    Ok(rows) => ProgressState::Ready(rows.into()),
-                    Err(error) => ProgressState::Failed {
-                        previous: previous.clone(),
-                        error: ProgressFailure(Rc::new(error)),
-                    },
-                };
-                if *rerun {
-                    let previous = next.state.rows().cloned();
-                    next.begin(previous);
-                }
-            }
+        let mut next = self.as_ref().clone();
+        if next.0.apply(action) {
+            Rc::new(next)
+        } else {
+            self
         }
-        Rc::new(next)
     }
 }
 
@@ -144,26 +38,23 @@ pub struct MaterialProgressContext(UseReducerHandle<ProgressLifecycle>);
 
 impl MaterialProgressContext {
     pub fn rows(&self) -> Option<&[MaterialProgress]> {
-        self.0.state.rows().map(|rows| rows.as_ref())
+        (*self.0).0.rows()
     }
 
-    pub fn error(&self) -> Option<&DbError> {
-        match &self.0.state {
-            ProgressState::Failed { error, .. } => Some(error.0.as_ref()),
-            _ => None,
-        }
+    pub fn failed(&self) -> bool {
+        (*self.0).0.failure().is_some()
     }
 
     pub fn label(&self) -> &'static str {
-        match &self.0.state {
-            ProgressState::Idle | ProgressState::Loading { .. } => "loading",
-            ProgressState::Ready(_) => "ready",
-            ProgressState::Failed { .. } => "failed",
+        match (*self.0).0.status() {
+            MaterialProgressStatus::Loading => "loading",
+            MaterialProgressStatus::Ready => "ready",
+            MaterialProgressStatus::Failed => "failed",
         }
     }
 
     pub fn refresh(&self) {
-        self.0.dispatch(ProgressAction::Refresh);
+        self.0.dispatch(MaterialProgressAction::Refresh);
     }
 }
 
@@ -187,15 +78,15 @@ pub fn material_progress_provider(props: &MaterialProgressProviderProps) -> Html
                 notifications.learning.clone(),
             ),
             move |(_, _, learning)| {
-                lifecycle.dispatch(ProgressAction::Initialize);
+                lifecycle.dispatch(MaterialProgressAction::Initialize);
                 let subscription =
-                    learning.subscribe(move || lifecycle.dispatch(ProgressAction::Refresh));
+                    learning.subscribe(move || lifecycle.dispatch(MaterialProgressAction::Refresh));
                 move || drop(subscription)
             },
         );
     }
     {
-        let request = lifecycle.state.request();
+        let request = (*lifecycle).0.request();
         let lifecycle = lifecycle.clone();
         use_effect_with(
             (repository, personal, request),
@@ -211,7 +102,7 @@ pub fn material_progress_provider(props: &MaterialProgressProviderProps) -> Html
                             log::warn!("Material progress refresh failed: {error}");
                         }
                         if task_active.get() {
-                            lifecycle.dispatch(ProgressAction::Completed(revision, result));
+                            lifecycle.dispatch(MaterialProgressAction::Completed(revision, result.map_err(|error| ProgressFailure(Rc::new(error)))));
                         }
                     });
                 }

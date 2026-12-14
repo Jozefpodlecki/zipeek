@@ -5,7 +5,8 @@ use crate::platform::service_management::ServiceOperation;
 use crate::shared::ui::TechnicalDetails;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_services::process::ServiceFailureKind;
+use zipeek_services::process::{ServiceFailureKind, ServicePhase};
+use zipeek_local_tls::service::ServiceOwnership as ProcessOwnership;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{ButtonVariant, IconButton};
 
@@ -45,11 +46,11 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     let checking = matches!(&service.availability, ServiceAvailability::Checking);
     let starting = service.operation == Some(ServiceOperation::Starting);
     let stopping = service.operation == Some(ServiceOperation::Stopping);
-    let phase = service.status.as_ref().map(|status| status.phase.as_str());
-    let running = matches!(phase, Some("running" | "reconnected"))
+    let phase = service.status.as_ref().map(|status| status.phase);
+    let running = matches!(phase, Some(ServicePhase::Running | ServicePhase::Reconnected))
         && service.status.as_ref().is_some_and(|status| status.healthy);
-    let external = phase == Some("external");
-    let failure = if service.busy || matches!(phase, Some("starting" | "stopping")) {
+    let external = phase == Some(ServicePhase::External);
+    let failure = if service.busy || matches!(phase, Some(ServicePhase::Starting | ServicePhase::Stopping)) {
         None
     } else {
         service.error.as_ref().or_else(|| {
@@ -68,14 +69,14 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         ServiceAvailability::Failed(message) => Some(message.as_str()),
         _ => None,
     };
-    let (phase_label, phase_color, phase_icon) = if starting || phase == Some("starting") {
+    let (phase_label, phase_color, phase_icon) = if starting || phase == Some(ServicePhase::Starting) {
         ("Starting", "text-accent", IconData::LUCIDE_REFRESH_CW)
-    } else if stopping || phase == Some("stopping") {
+    } else if stopping || phase == Some(ServicePhase::Stopping) {
         ("Stopping", "text-accent", IconData::LUCIDE_REFRESH_CW)
     } else if running {
         (
-            if phase == Some("reconnected") {
-                "Reconnected"
+            if phase == Some(ServicePhase::Reconnected) {
+                "Acquired"
             } else {
                 "Running"
             },
@@ -83,14 +84,14 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             IconData::LUCIDE_CHECK,
         )
     } else if external {
-        ("External", "text-accent", IconData::LUCIDE_ALERT_TRIANGLE)
-    } else if phase == Some("unreachable") {
+        ("External", "text-muted", IconData::LUCIDE_ALERT_TRIANGLE)
+    } else if phase == Some(ServicePhase::Unreachable) {
         (
             "Unreachable",
             "text-danger",
             IconData::LUCIDE_ALERT_TRIANGLE,
         )
-    } else if failure.is_some() || phase == Some("failed") {
+    } else if failure.is_some() || phase == Some(ServicePhase::Failed) {
         (
             failure_label.unwrap_or("Failed"),
             "text-danger",
@@ -102,7 +103,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
             "text-danger",
             IconData::LUCIDE_ALERT_TRIANGLE,
         )
-    } else if phase == Some("stopped") {
+    } else if phase == Some(ServicePhase::Stopped) {
         ("Stopped", "text-muted", IconData::LUCIDE_SQUARE)
     } else {
         let icon = match service.availability {
@@ -112,6 +113,28 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
         };
         (service.availability.label(), "text-muted", icon)
     };
+    let acquisition_error = service.status.as_ref().and_then(|status| status.acquisition_error.as_deref());
+    let identity_details = service.status.as_ref().and_then(|status| {
+        let health = status.health.as_ref()?;
+        let ownership = match &health.ownership {
+            ProcessOwnership::Unmanaged => "Unmanaged".to_owned(),
+            ProcessOwnership::Managed { owner_id } => {
+                format!("Managed ({})", owner_id.as_str())
+            }
+            ProcessOwnership::Unavailable => "Unavailable".to_owned(),
+        };
+        Some(format!(
+            "Backend: {}\nPID: {}\nVersion: {}\nProtocol: {}\nInstance: {}\nService initialized (Unix ms): {}\nExecutable: {}\nOwnership: {}",
+            health.backend,
+            health.identity.process_id,
+            health.identity.version,
+            health.identity.protocol_version,
+            health.identity.instance_id.as_str(),
+            health.identity.started_at_unix_ms,
+            status.executable.as_deref().unwrap_or("Unverified"),
+            ownership,
+        ))
+    });
     let details = failure
         .map(|failure| failure.details.as_str())
         .or(probe_error);
@@ -125,7 +148,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
     } else {
         "rounded-xl border border-line bg-surface p-3 sm:p-4"
     };
-    let start_label = if failure.is_some() || phase == Some("failed") {
+    let start_label = if failure.is_some() || phase == Some(ServicePhase::Failed) {
         "Retry start"
     } else {
         "Start service"
@@ -143,7 +166,7 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                         if !props.compact { <h3 class="font-semibold text-ink">{label}</h3> }
                         <div class="flex flex-wrap items-center gap-2 pt-1" role="status" aria-live="polite">
                             <span class={classes!("inline-flex", "items-center", "gap-1.5", "text-xs", "font-medium", phase_color)}>
-                                <Icon data={phase_icon} width="14px" height="14px" class={if starting || stopping || phase == Some("starting") || phase == Some("stopping") {"animate-spin motion-reduce:animate-none"} else {""}} />
+                                <Icon data={phase_icon} width="14px" height="14px" class={if starting || stopping || phase == Some(ServicePhase::Starting) || phase == Some(ServicePhase::Stopping) {"animate-spin motion-reduce:animate-none"} else {""}} />
                                 {phase_label}
                             </span>
                         </div>
@@ -171,10 +194,19 @@ pub fn native_service_panel(props: &NativeServicePanelProps) -> Html {
                     </p>
                     <TechnicalDetails code="SERVICE_LIFECYCLE" details={message.to_owned()} />
                 </div>
-            } else if phase == Some("unreachable") {
+            } else if external {
+                if let Some(message) = acquisition_error {
+                    <p class="mt-3 break-words text-sm text-muted" data-service-acquisition-error={service.name}>{message}</p>
+                }
+            } else if phase == Some(ServicePhase::Unreachable) {
                 if let Some(status) = &service.status {
                     <p class="mt-3 text-sm text-muted">{status.message.clone()}</p>
                 }
+            }
+            if let Some(details) = identity_details {
+                <div class="mt-2" data-service-identity={service.name}>
+                    <TechnicalDetails code="SERVICE_IDENTITY" details={details} />
+                </div>
             }
         </section>
     }

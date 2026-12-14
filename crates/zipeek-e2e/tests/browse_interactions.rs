@@ -3,7 +3,7 @@ mod detail;
 #[path = "browse_interactions/metadata.rs"]
 mod metadata;
 
-use thirtyfour::WebElement;
+use thirtyfour::{Key, WebElement};
 use zipeek_e2e::page_objects;
 use zipeek_e2e::page_objects::{WebDriverActions, WebElementQueryActions};
 
@@ -88,6 +88,7 @@ async fn browse_without_selected_set_links_to_word_sets(ctx: ScenarioContext) ->
 async fn profile_word_set_lookup_round_trip(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
     ctx.open_route("/profile").await?;
+    ctx.viewport().responsive(1280, 850, false).await?;
     page_objects::word_sets::create(driver, "Profile lookup E2E").await?;
     driver
         .query_single("[data-word-set-add-words]")
@@ -97,21 +98,13 @@ async fn profile_word_set_lookup_round_trip(ctx: ScenarioContext) -> HarnessResu
     let input = driver.query_single("[data-word-set-lookup-input]").await?;
     input.send_keys(FIXTURE_WORD).await?;
     let row = driver
-        .query_first_named("[data-word-set-lookup-result]", "Profile dictionary lookup")
+        .query_first_named("[data-word-set-lookup] [role='group'][aria-label='Add from dictionary'] [role='option'][aria-disabled='false']", "Profile dictionary lookup")
         .await?;
-    let id = row
-        .attr("data-word-set-lookup-result")
-        .await?
-        .ok_or("Missing dictionary identity")?;
-    row.query_single("[data-word-set-lookup-add]")
-        .await?
-        .click()
-        .await?;
-    driver
-        .query_single("[data-context-drawer] button[aria-label='Close']")
-        .await?
-        .click()
-        .await?;
+    let id = row.attr("data-value").await?.ok_or("Missing dictionary identity")?;
+    row.click().await?;
+    driver.query_single("[data-word-set-count='1']").await?;
+    driver.query_single(&format!("[data-word-set-lookup] [role='group'][aria-label='In this set'] [role='option'][data-value='{id}'][aria-disabled='true']")).await?;
+    input.send_keys(Key::Escape).await?;
     driver
         .query_single(&format!("[data-word-set-word-id='{id}']"))
         .await?;
@@ -127,6 +120,27 @@ async fn profile_word_set_lookup_round_trip(ctx: ScenarioContext) -> HarnessResu
         .await?;
     driver.query_single("[data-word-set-count='0']").await?;
     ctx.checkpoint("profile-word-set-lookup").await?;
+    Ok(())
+}
+
+async fn profile_word_set_compact_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.viewport().responsive(390, 844, true).await?;
+    ctx.open_route("/profile").await?;
+    driver.query_single("[data-ui='collection-workspace'][data-mode='sidebar']").await?;
+    page_objects::word_sets::create(driver, "Compact lookup E2E").await?;
+    driver.query_with_text("[data-word-set-option]", "Compact lookup E2E").await?.click().await?;
+    driver.query_single("[data-ui='collection-workspace'][data-mode='content']").await?;
+    let input = driver.query_single("[data-word-set-lookup-input]").await?;
+    input.send_keys(FIXTURE_WORD).await?;
+    let option = driver.query_first_named("[data-word-set-lookup] [role='group'][aria-label='Add from dictionary'] [role='option'][aria-disabled='false']", "Compact dictionary lookup").await?;
+    option.click().await?;
+    driver.query_single("[data-word-set-count='1']").await?;
+    input.send_keys(Key::Escape).await?;
+    driver.query_single("[data-word-set-back]").await?.click().await?;
+    driver.query_single("[data-ui='collection-workspace'][data-mode='sidebar']").await?;
+    zipeek_e2e::e2e_ensure!(!page_objects::navigation::has_horizontal_overflow(driver).await?);
+    ctx.checkpoint("profile-word-set-compact").await?;
     Ok(())
 }
 
@@ -489,6 +503,7 @@ async fn browse_interactions() -> HarnessResult<()> {
             profile_word_set_lookup_round_trip,
         )
         .await?;
+    harness.run("profile_word_set_compact_navigation", profile_word_set_compact_navigation).await?;
     harness
         .run("browse_listen_accessibility", browse_audio_is_accessible)
         .await?;

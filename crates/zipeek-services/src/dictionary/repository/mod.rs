@@ -1,3 +1,4 @@
+use zipeek_application::dictionary::BrowseField;
 use zipeek_db::dictionary::SENSE_TEXT;
 mod detail;
 mod glosses;
@@ -322,7 +323,7 @@ impl<'a> DictionaryRepository<'a> {
 }
 
 pub use search::{
-    BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata, BrowsePage, BrowseSearch,
+    BrowsePage, BrowseSearch,
     DictionaryEntrySummary,
 };
 

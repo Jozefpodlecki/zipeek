@@ -1,5 +1,4 @@
 use zipeek_browser::storage::BrowserLockError;
-use zipeek_core::WordId;
 mod coordinator;
 mod evidence;
 mod material_progress;
@@ -13,7 +12,7 @@ use std::rc::Rc;
 use thiserror::Error;
 use yew::prelude::*;
 use zipeek_browser::pedagogy_worker::WorkerClientError;
-use zipeek_pedagogy::learning::{LearningItem, analysis::ItemAnalysis};
+use zipeek_application::statistics::{AnalysisEvidenceError, AnalysisMode, AnalysisResult};
 
 use crate::platform::{
     browser::{use_browser_document, use_browser_window},
@@ -22,7 +21,7 @@ use crate::platform::{
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
-use coordinator::{AnalysisCoordinator, AnalysisMode};
+use coordinator::AnalysisCoordinator;
 use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
 
 #[derive(Debug, Error)]
@@ -35,43 +34,12 @@ pub enum AnalysisError {
     Lock(#[from] BrowserLockError),
     #[error("Learning preferences unavailable: {0}")]
     Preference(String),
-    #[error("Invalid committed recognition evidence: {0}")]
-    InvalidEvidence(String),
-    #[error("Committed recognition evidence changed during analysis; refresh to retry")]
-    EvidenceChanged,
+    #[error(transparent)]
+    Evidence(#[from] AnalysisEvidenceError),
     #[error("Recognition analysis failed: {0}")]
     Execution(String),
     #[error("Recognition analysis cancelled")]
     Cancelled,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AnalysisResult {
-    pub items: Vec<ItemAnalysis>,
-}
-
-impl AnalysisResult {
-    pub fn accepted_attempts(&self) -> usize {
-        self.items.iter().map(|item| item.accepted_attempts).sum()
-    }
-
-    pub fn supporting_attempts(&self) -> usize {
-        self.items.iter().map(|item| item.supporting_attempts).sum()
-    }
-
-    pub fn review_word_ids(&self) -> impl Iterator<Item = WordId> + '_ {
-        self.review_items().filter_map(|item| match item {
-            LearningItem::Vocabulary(id) => WordId::try_from(i64::from(*id)).ok(),
-            _ => None,
-        })
-    }
-
-    pub fn review_items(&self) -> impl Iterator<Item = &LearningItem> {
-        self.items
-            .iter()
-            .filter(|item| item.needs_review)
-            .map(|item| &item.item)
-    }
 }
 
 #[derive(Clone)]

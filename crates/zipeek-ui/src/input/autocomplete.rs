@@ -11,9 +11,9 @@ use yew::prelude::*;
 #[derive(Clone, PartialEq)]
 pub enum AutocompleteOptions {
     Local(Vec<SelectOption>),
-    Pending { query: AttrValue },
+    Pending { query: AttrValue, options: Vec<SelectOption> },
     Remote { query: AttrValue, options: Vec<SelectOption> },
-    Failed { query: AttrValue, message: AttrValue },
+    Failed { query: AttrValue, options: Vec<SelectOption>, message: AttrValue },
 }
 
 impl AutocompleteOptions {
@@ -27,12 +27,15 @@ impl AutocompleteOptions {
             Self::Remote { query: resolved, options } if resolved == query => {
                 DropdownContents::Options(options.clone())
             }
-            Self::Failed { query: resolved, message } if resolved == query => {
-                DropdownContents::Failed(message.clone())
+            Self::Pending { query: resolved, options } if resolved == query => {
+                DropdownContents::Pending(options.clone())
+            }
+            Self::Failed { query: resolved, options, message } if resolved == query => {
+                DropdownContents::Failed { options: options.clone(), message: message.clone() }
             }
             // Pending, obsolete successes and obsolete errors must not expose
             // options belonging to a different query.
-            _ => DropdownContents::Pending,
+            _ => DropdownContents::Pending(Vec::new()),
         }
     }
 }
@@ -57,6 +60,20 @@ pub struct AutocompleteProps {
     pub on_select: Callback<SelectOption>,
     pub label: AttrValue,
     #[prop_or_default]
+    pub node_ref: Option<NodeRef>,
+    #[prop_or_default]
+    pub maxlength: Option<AttrValue>,
+    #[prop_or_default]
+    pub keep_open_on_select: bool,
+    #[prop_or_default]
+    pub open_on_focus: bool,
+    #[prop_or_default]
+    pub root_class: Classes,
+    #[prop_or_default]
+    pub search: bool,
+    #[prop_or_else(|| AttrValue::from("No matching options"))]
+    pub empty_text: AttrValue,
+    #[prop_or_default]
     pub value: Option<AttrValue>,
     #[prop_or_default]
     pub id: Option<AttrValue>,
@@ -78,7 +95,8 @@ pub struct AutocompleteProps {
 
 #[function_component(Autocomplete)]
 pub fn autocomplete(props: &AutocompleteProps) -> Html {
-    let dropdown = use_dropdown(props.disabled);
+    let anchor = use_node_ref();
+    let dropdown = use_dropdown(props.disabled, props.node_ref.clone().unwrap_or(anchor));
     let composition = use_mut_ref(Composition::default);
     // Only uncommitted IME input is local; the caller still owns the query.
     let composition_draft = use_state_eq(|| None::<AttrValue>);
@@ -110,6 +128,7 @@ pub fn autocomplete(props: &AutocompleteProps) -> Html {
         let disabled = props.disabled;
         let query = props.query.clone();
         let composition = composition.clone();
+        let keep_open = props.keep_open_on_select;
         Callback::from(move |value: AttrValue| {
             let current_query = dropdown.anchor.cast::<HtmlInputElement>()
                 .is_some_and(|input| input.value() == query.as_str());
@@ -117,7 +136,11 @@ pub fn autocomplete(props: &AutocompleteProps) -> Html {
                 return;
             }
             if let Some(option) = options.iter().find(|option| !option.disabled && option.value == value) {
-                dropdown.close();
+                if !keep_open {
+                    dropdown.close();
+                } else {
+                    dropdown.highlight(None);
+                }
                 on_select.emit(option.clone());
             }
         })
@@ -190,6 +213,15 @@ pub fn autocomplete(props: &AutocompleteProps) -> Html {
             }
         });
     }
+    {
+        let dropdown = dropdown.clone();
+        let composition = composition.clone();
+        use_effect_with((props.query.clone(), props.open_on_focus, props.disabled, enough_input), move |(_, open_on_focus, disabled, enough)| {
+            if *open_on_focus && !*disabled && *enough && !composition.borrow().active && dropdown.anchor_focused() && !dropdown.is_open() {
+                dropdown.open(None);
+            }
+        });
+    }
     let on_input = {
         let dropdown = dropdown.clone();
         let composition = composition.clone();
@@ -223,6 +255,15 @@ pub fn autocomplete(props: &AutocompleteProps) -> Html {
             }
         })
     };
+    let on_focus = props.open_on_focus.then(|| {
+        let dropdown = dropdown.clone();
+        let composition = composition.clone();
+        Callback::from(move |_: FocusEvent| {
+            if enough_input && !composition.borrow().active && !dropdown.is_open() {
+                dropdown.open(None);
+            }
+        })
+    });
     let on_keydown = {
         let dropdown = dropdown.clone();
         let options = options.to_vec();
@@ -263,16 +304,16 @@ pub fn autocomplete(props: &AutocompleteProps) -> Html {
         })
     };
     html! {
-        <div data-ui="autocomplete" data-state={dropdown.state()} data-disabled={props.disabled.to_string()}
+        <div class={props.root_class.clone()} data-ui="autocomplete" data-variant={if props.style == FieldStyle::SearchInline { "search-inline" } else { "default" }} data-state={dropdown.state()} data-disabled={props.disabled.to_string()}
             data-invalid={props.invalid.to_string()} data-composing={composition_draft.is_some().to_string()}>
             <Combobox class={classes!(props.style.class(), props.class.clone())} node_ref={dropdown.anchor.clone()}
-                id={props.id.clone()} label={props.label.clone()}
+                id={props.id.clone()} label={props.label.clone()} search={props.search} maxlength={props.maxlength.clone()}
                 value={composition_draft.as_ref().unwrap_or(&props.query).clone()} placeholder={props.placeholder.clone()}
                 disabled={props.disabled} invalid={props.invalid} expanded={dropdown.expanded()}
                 controls={dropdown.list_id()} active_id={dropdown.active_id(options)} autocomplete="off"
-                on_input={on_input} on_keydown={on_keydown} on_click={on_click} on_blur={dropdown.on_blur()} data={props.data.clone()} />
+                on_input={on_input} on_keydown={on_keydown} on_click={on_click} {on_focus} on_blur={dropdown.on_blur()} data={props.data.clone()} />
             <DropdownPopup dropdown={dropdown} {contents} selected={props.value.clone()} label={Some(props.label.clone())}
-                on_select={commit} empty_text="No matching options" />
+                on_select={commit} empty_text={props.empty_text.clone()} />
         </div>
     }
 }
@@ -287,17 +328,20 @@ mod tests {
             query: "han".into(),
             options: vec![SelectOption::new("han", "Hanzi")],
         };
-        assert!(matches!(options.contents(&"hanyu".into()), DropdownContents::Pending));
+        assert!(matches!(options.contents(&"hanyu".into()), DropdownContents::Pending(_)));
         assert_eq!(options.contents(&"han".into()).options().len(), 1);
     }
 
     #[test]
-    fn obsolete_failures_and_pending_results_expose_no_selectable_options() {
-        let failure = AutocompleteOptions::Failed { query: "han".into(), message: "Unavailable".into() };
-        assert!(matches!(failure.contents(&"hanyu".into()), DropdownContents::Pending));
-        assert!(matches!(failure.contents(&"han".into()), DropdownContents::Failed(_)));
-        let pending = AutocompleteOptions::Pending { query: "han".into() };
-        assert!(pending.contents(&"han".into()).options().is_empty());
+    fn obsolete_results_hide_options_and_current_pending_preserves_local_options() {
+        let failure = AutocompleteOptions::Failed { query: "han".into(), options: vec![SelectOption::new("known", "Known")], message: "Unavailable".into() };
+        assert!(matches!(failure.contents(&"hanyu".into()), DropdownContents::Pending(_)));
+        assert!(matches!(failure.contents(&"han".into()), DropdownContents::Failed { .. }));
+        let pending = AutocompleteOptions::Pending { query: "han".into(), options: vec![SelectOption::new("known", "Known")] };
+        assert_eq!(pending.contents(&"han".into()).options().len(), 1);
+        assert!(pending.contents(&"other".into()).options().is_empty());
+        assert_eq!(failure.contents(&"han".into()).options().len(), 1);
+        assert!(failure.contents(&"other".into()).options().is_empty());
     }
 
     #[test]

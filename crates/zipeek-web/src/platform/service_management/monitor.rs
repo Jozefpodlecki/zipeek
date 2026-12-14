@@ -10,7 +10,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::shared::notifications::use_notification_service;
-use zipeek_services::process::ProcessService;
+use zipeek_services::process::{ProcessService, ServicePhase};
 
 use super::{
     ServiceHandle, ServiceOperation, probe,
@@ -213,7 +213,7 @@ pub fn use_service_handle(
                     process.stop(name).await
                 }
                 .map_err(|error| error.to_string());
-                if result.is_err() || result.as_ref().is_ok_and(|status| status.phase == "failed") {
+                if result.is_err() || result.as_ref().is_ok_and(|status| status.phase == ServicePhase::Failed) {
                     let label = match name {
                         "ai" => "Language AI",
                         "image" => "Image generation",

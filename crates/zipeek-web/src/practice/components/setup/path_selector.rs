@@ -1,4 +1,4 @@
-use crate::practice::profiles::PracticeProfile;
+use zipeek_application::practice::PracticeProfile;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;

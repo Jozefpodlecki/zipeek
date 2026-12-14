@@ -11,20 +11,22 @@ use axum::{
 };
 use std::sync::Arc;
 use uuid::Uuid;
+use zipeek_local_tls::service::ServiceControl;
 
 use crate::{
     error::ApiError,
     jobs::JobCoordinator,
-    protocol::{GenerateRequest, ImageHealth, ImageJob},
+    protocol::{GenerateRequest, ImageJob},
 };
 
-pub fn router(coordinator: Arc<JobCoordinator>, allowed_origins: Vec<String>) -> Router {
+pub fn router(coordinator: Arc<JobCoordinator>, allowed_origins: Vec<String>, control: &ServiceControl, allow_control: bool) -> Router {
     let allowed_origins = Arc::new(allowed_origins);
     Router::new()
-        .route("/health", get(health))
         .route("/v1/images", post(generate))
         .route("/v1/jobs/{id}", get(job))
         .route("/v1/images/{id}", get(image))
+        .with_state(coordinator)
+        .merge(control.router(allow_control))
         .layer(DefaultBodyLimit::max(16 * 1024))
         .layer(middleware::from_fn(
             move |request: Request<Body>, next: Next| {
@@ -32,14 +34,6 @@ pub fn router(coordinator: Arc<JobCoordinator>, allowed_origins: Vec<String>) ->
                 async move { local_browser_cors(request, next, &allowed_origins).await }
             },
         ))
-        .with_state(coordinator)
-}
-
-async fn health(State(coordinator): State<Arc<JobCoordinator>>) -> Json<ImageHealth> {
-    Json(ImageHealth {
-        status: "ok".to_owned(),
-        backend: coordinator.backend_name().to_owned(),
-    })
 }
 
 async fn generate(

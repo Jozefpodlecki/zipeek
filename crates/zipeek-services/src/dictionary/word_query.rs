@@ -1,5 +1,6 @@
-use super::filter_catalogue::FilterCatalogue;
-use crate::dictionary::{
+pub use zipeek_application::dictionary::{RecognitionHit, DictionaryMatch};
+use zipeek_application::dictionary::FilterCatalogue;
+use super::{
     BrowsePage, BrowseRelation, BrowseSearch, DictionaryEntryDetail, DictionaryEntrySummary,
     DictionaryMeaning, DictionaryRepository, LexicalCriteria, PronunciationEligibility,
     TextReadingCandidates, VerifiedVocabulary,
@@ -14,7 +15,7 @@ use zipeek_ai_protocol::sentence_analysis::VocabularyObservation;
 use zipeek_core::{HskLevel, Word, WordId, WordIdError};
 use zipeek_db::contracts::DictionaryRequestIdentity;
 
-use zipeek_services::dictionary::{Database, DbError, LexicalGloss};
+use super::{Database, DbError, LexicalGloss};
 
 #[derive(Debug, thiserror::Error)]
 pub enum WordLookupError {
@@ -31,19 +32,6 @@ pub struct WordQueryService {
 }
 
 type CatalogueRequest = Shared<LocalBoxFuture<'static, Result<Rc<FilterCatalogue>, Rc<DbError>>>>;
-
-#[derive(Clone, PartialEq)]
-pub struct RecognitionHit {
-    pub candidate: String,
-    pub dictionary: Option<DictionaryMatch>,
-}
-
-#[derive(Clone, PartialEq)]
-pub struct DictionaryMatch {
-    pub id: i32,
-    pub pinyin: String,
-    pub english: String,
-}
 
 impl WordQueryService {
     fn repository(&self) -> DictionaryRepository<'_> {
@@ -144,14 +132,14 @@ impl WordQueryService {
         self.repository().browse_search(query).await
     }
 
-    pub(super) fn with_search_scope(&self, identity: DictionaryRequestIdentity) -> Self {
+    pub fn with_search_scope(&self, identity: DictionaryRequestIdentity) -> Self {
         Self {
             database: Rc::new(self.database.with_search_scope(identity)),
             catalogue: self.catalogue.clone(),
         }
     }
 
-    pub(super) async fn cancel_dictionary_query(&self, identity: DictionaryRequestIdentity) -> Result<(), DbError> {
+    pub async fn cancel_dictionary_query(&self, identity: DictionaryRequestIdentity) -> Result<(), DbError> {
         self.database.cancel_dictionary_query(identity).await
     }
 

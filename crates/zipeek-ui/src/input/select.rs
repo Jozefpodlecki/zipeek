@@ -53,7 +53,8 @@ pub struct SelectFieldProps {
 
 #[function_component(SelectField)]
 pub fn select_field(props: &SelectFieldProps) -> Html {
-    let dropdown = use_dropdown(props.disabled);
+    let anchor = use_node_ref();
+    let dropdown = use_dropdown(props.disabled, anchor);
     let typeahead = use_mut_ref(TypeAhead::default);
     let selected = props.value.as_ref().and_then(|value| {
         props.options.iter().find(|option| &option.value == value)

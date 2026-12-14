@@ -133,7 +133,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-application` — Portable application use cases
 
-**Owns:** Portable runtime capability policy and validated AI provider/address values; portable onboarding desktop-download eligibility and official release destination; portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections; personal backup format and validation; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
+**Owns:** Portable runtime capability policy and validated AI provider/address values; portable onboarding desktop-download eligibility and official release destination; portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, setup transitions, portable profiles, preparation and generation admission, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections, recognition analysis scheduling and evidence batching, material progress request lifecycle, learning targets; dictionary criteria and filter catalogue policy, recognition workflow; personal backup format and validation, Word Set mutation and lookup request policy; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
 
 **Does not own:** Yew, Tauri, browser globals, CSS class selection, router mappings, concrete network/storage resources or committed database transactions.
 
@@ -145,14 +145,15 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Declared Cargo features:**
 
-- `default`: `operations`, `preferences`, `speech`, `simulation`, `practice`, `statistics`, `personal-data`, `notifications`
+- `default`: `dictionary`, `operations`, `preferences`, `speech`, `simulation`, `practice`, `statistics`, `personal-data`, `notifications`
+- `dictionary`: `dep:zipeek-core`
 - `operations`: no additional dependencies
 - `preferences`: `speech`, `dep:zipeek-exercises`, `dep:zipeek-pedagogy`, `dep:serde_json`
 - `speech`: `dep:zipeek-core`
 - `simulation`: `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`, `dep:zipeek-pedagogy`, `dep:zipeek-db`, `dep:chrono`, `dep:thiserror`
 - `practice`: `preferences`, `dep:zipeek-pedagogy`, `dep:zipeek-core`, `dep:zipeek-exercises`, `dep:zipeek-db`, `dep:zipeek-ai-protocol`, `dep:thiserror`, `dep:serde_json`, `dep:chrono`, `dep:uuid`
-- `statistics`: `dep:zipeek-db`, `dep:zipeek-pedagogy`, `dep:chrono`, `dep:thiserror`
-- `personal-data`: `dep:zipeek-db`, `dep:serde_json`, `dep:thiserror`
+- `statistics`: `dep:zipeek-core`, `dep:zipeek-db`, `dep:zipeek-pedagogy`, `dep:chrono`, `dep:thiserror`
+- `personal-data`: `dep:zipeek-core`, `dep:zipeek-db`, `dep:serde_json`, `dep:thiserror`
 - `notifications`: `dep:zipeek-db`
 
 
@@ -318,7 +319,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-docs` — Documentation parsing and search
 
-**Owns:** Markdown and link handling, search/index data contracts.
+**Owns:** Markdown and link handling, search/index data contracts, document catalogue metadata, grouping, search ranking and reading neighbours.
 
 **Does not own:** Page rendering, network retrieval, agent policy execution.
 
@@ -399,7 +400,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-hanzi-writing` — Handwriting geometry and evaluation
 
-**Owns:** Stroke reference, geometry, comparison, elastic matching, handwriting session algorithms and portable `practice` state transitions, validated study construction, assistance and logical animation phases.
+**Owns:** Stroke reference, geometry, comparison, elastic matching, offline recognition descriptors and ranking, handwriting session algorithms and portable `practice` state transitions, validated study construction, assistance and logical animation phases.
 
 **Does not own:** Canvas lifecycle, DOM pointer events, database and route policy.
 
@@ -522,7 +523,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-services` — Runtime-dependent service adapters
 
-**Owns:** Native host bridge and host platform identification, typed repository execution, learning history and evidence lookups, Simulator catalogue loading, documents, image/audio retrieval, health, database and maintenance adapters.
+**Owns:** Native host bridge and host platform identification, typed repository execution, dictionary query service and Spotlight retrieval, AI completion/translation/provider execution, browser Practice profile storage, learning history and evidence lookups, Simulator catalogue loading, documents, image/audio retrieval, health, database and maintenance adapters.
 
 **Does not own:** Yew, native process ownership, pure application rules, duplicate SQL.
 
@@ -530,17 +531,18 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. The asynchronous service factory awaits native host readiness before creating adapters; browser detection performs no load IPC. Native database selection and desktop-only adapters use separate runtime capability predicates. The application provider model is portable configuration policy, not proof of connection readiness. Independent bridge and database feature profiles are outstanding.
 
-**Manifest-declared workspace dependencies:** `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
+**Manifest-declared workspace dependencies:** `zipeek-ai-client` (dependencies; optional); `zipeek-local-tls` (dependencies); `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
 
 **Declared Cargo features:**
 
-- `default`: `dictionary`, `documents`, `monitoring`, `hanzi`, `materials`, `practice`, `simulation`, `recorded-audio`, `browser-export`, `image-generation`, `learning`
-- `dictionary`: `dep:zipeek-core`, `dep:log`, `dep:zipeek-hanzi-writing`
+- `default`: `ai-execution`, `dictionary`, `documents`, `monitoring`, `hanzi`, `materials`, `practice`, `simulation`, `recorded-audio`, `browser-export`, `image-generation`, `learning`
+- `ai-execution`: `practice`, `dep:zipeek-ai-client`, `dep:uuid`, `dep:futures`, `dep:gloo`, `dep:log`, `zipeek-browser/ai-configuration`, `zipeek-browser/websocket`, `web-sys/console`
+- `dictionary`: `zipeek-application/dictionary`, `dep:futures`, `dep:zipeek-core`, `dep:log`, `dep:zipeek-hanzi-writing`
 - `documents`: `zipeek-browser/static-assets`, `dep:zipeek-docs`
 - `monitoring`: `dep:futures`, `dep:gloo`
 - `hanzi`: `dictionary`
 - `materials`: `dictionary`, `dep:zipeek-pedagogy`, `dep:chrono`
-- `practice`: `dictionary`, `dep:zipeek-exercises`
+- `practice`: `dictionary`, `dep:zipeek-exercises`, `zipeek-application/practice`
 - `simulation`: `dictionary`, `materials`, `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`
 - `recorded-audio`: `zipeek-application/speech`, `zipeek-browser/audio`, `dep:gloo`, `dep:futures`, `web-sys/Blob`, `web-sys/Response`
 - `browser-export`: `zipeek-browser/files`, `web-sys/Blob`
@@ -668,7 +670,9 @@ Core owns directional modality taxonomy and stable format tokens; Exercises owns
 
 Application owns persisted discovery mode preferences, seeded policy and exploratory contextual `DiscoveryScene` prompts, distinct from assessed stimuli. Services owns reviewed lexical gloss retrieval and bounded shared vocabulary image URL reuse. Exercises owns the existing strict assessed visual-gloss eligibility/prompt policy. Web dictionary owns spotlight history, media admission/publication and reveal state; Web speech owns prepared playback and optional recording. UI owns generic visual decoding/presentation. No duplicate Discover inference backend or assessment lifecycle is introduced.
 
-## `zipeek-local-tls` — Verified service TLS
+## `zipeek-local-tls` — Verified service TLS and identity
+
+Owns the shared portable managed ServiceHealth and ServiceStatus supervision protocols and native-only authenticated lifecycle control and transactional per-user ownership leases. Native owns OS process identity verification and acquisition policy; each server owns its inference and graceful shutdown implementation.
 
 Owns portable canonical managed endpoint constants and native-only certificate preparation, constrained CA validation, verified client transport and endpoint-scoped Axum TLS listener primitives. Paired LAN trust is separate from the constrained local CA; the native endpoint-bound client uses an explicitly trusted CA and exact IP identity. The separate LAN server CA is constrained to one selected private IPv4 address and issues in-memory IP-SAN leaves; the LAN listener requires that exact socket and private IPv4 peers. Shared lock, server configuration, handshake and client connection primitives do not relax the local listener or client loopback policy. Native owns credential admission and future HTTP routing; TLS owns no inference or pairing workflow. The CLI consumes the shared certificate preparation but owns explicit OS trust operations. Services, Native and native AI/Speech clients consume TLS transport; browser consumers use the canonical endpoints without pulling native TLS dependencies into WASM. Isolated certificate fixtures are feature-gated. See [local service TLS](local-service-tls.md).
 

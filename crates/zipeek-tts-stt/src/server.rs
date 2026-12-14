@@ -3,10 +3,12 @@ use std::{io, net::SocketAddr};
 
 use tokio::{net::TcpListener, sync::oneshot, task::JoinHandle};
 use zipeek_local_tls::ServerTls;
+use zipeek_local_tls::service::{ServiceControl, ServiceKind};
 
 use crate::{speech::Speech, web};
 
 pub struct SpeechServer {
+    control: ServiceControl,
     address: SocketAddr,
     speech: Speech,
     shutdown: Option<oneshot::Sender<()>>,
@@ -39,14 +41,20 @@ impl SpeechServer {
             .map_err(io::Error::other)?;
         let (shutdown, receiver) = oneshot::channel();
         let server_speech = speech.clone();
+        let control = ServiceControl::new(ServiceKind::Speech, "local-speech")?;
+        let server_control = control.clone();
         let task = tokio::spawn(async move {
-            axum::serve(listener, web::router(server_speech))
+            axum::serve(listener, web::router(server_speech, &server_control, ServiceKind::Speech.is_managed_address(address)))
                 .with_graceful_shutdown(async move {
-                    let _ = receiver.await;
+                    tokio::select! {
+                        _ = receiver => {},
+                        _ = server_control.wait_for_shutdown() => {},
+                    }
                 })
                 .await
         });
         Ok(Self {
+            control,
             address,
             speech,
             shutdown: Some(shutdown),
@@ -60,6 +68,10 @@ impl SpeechServer {
 
     pub fn url(&self) -> String {
         format!("https://localhost:{}", self.address.port())
+    }
+
+    pub async fn wait_for_shutdown(&self) {
+        self.control.wait_for_shutdown().await;
     }
 
     pub async fn shutdown(mut self) -> io::Result<()> {

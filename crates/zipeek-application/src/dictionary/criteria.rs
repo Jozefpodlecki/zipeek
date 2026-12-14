@@ -1,7 +1,8 @@
+use serde::Deserialize;
 use std::collections::BTreeSet;
 use zipeek_core::HskLevel;
 
-use super::{BrowseEntryType, BrowseField};
+
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LexicalFilter {
@@ -113,3 +114,66 @@ pub struct PronunciationEligibility {
     pub include_single_character: bool,
     pub include_classifier_only: bool,
 }
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BrowseField {
+    #[default]
+    All,
+    Hanzi,
+    Pinyin,
+    English,
+    EnglishFts,
+}
+
+impl BrowseField {
+    pub const OPTIONS: [(Self, &'static str); 5] = [
+        (Self::All, "All fields"),
+        (Self::Hanzi, "Search Hanzi"),
+        (Self::Pinyin, "Search Pinyin"),
+        (Self::English, "English meanings"),
+        (Self::EnglishFts, "English relevance"),
+    ];
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BrowseEntryType {
+    #[default]
+    All,
+    Word,
+    Idiom,
+    Proverb,
+    OtherExpression,
+}
+
+impl BrowseEntryType {
+    pub const OPTIONS: [(Self, &'static str); 5] = [
+        (Self::All, "All entry types"),
+        (Self::Word, "Words"),
+        (Self::Idiom, "Idioms"),
+        (Self::Proverb, "Proverbs"),
+        (Self::OtherExpression, "Other expressions"),
+    ];
+
+    pub fn label(self) -> &'static str {
+        Self::OPTIONS
+            .iter()
+            .find(|(value, _)| *value == self)
+            .map_or("All entry types", |(_, label)| *label)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum BrowseFilterKind {
+    PartOfSpeech,
+    Category,
+    ExpressionSubtype,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct BrowseFilterMetadata {
+    pub kind: BrowseFilterKind,
+    pub value: String,
+    pub label: String,
+}
+

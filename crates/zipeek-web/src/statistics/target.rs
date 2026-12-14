@@ -3,7 +3,6 @@ use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::{Revision, use_notification_bus, use_notification_service};
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
-use serde::Deserialize;
 use std::{cell::Cell, iter::once, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -14,26 +13,8 @@ use zipeek_services::learning::LearningHistoryRepository;
 use zipeek_ui::input::{SelectField, SelectOption};
 use zipeek_ui::typography::Typography;
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-pub struct TargetProgress {
-    pub total: usize,
-    pub recognized: usize,
-}
-
-impl TargetProgress {
-    pub fn percentage(&self) -> Option<f64> {
-        (self.total > 0 && self.recognized <= self.total)
-            .then(|| self.recognized as f64 * 100.0 / self.total as f64)
-    }
-}
-
-#[derive(Clone, PartialEq)]
-pub enum TargetState {
-    Unselected,
-    Loading,
-    Ready(TargetProgress),
-    Failed(String),
-}
+pub use zipeek_application::statistics::TargetProgress;
+pub type TargetState = zipeek_application::statistics::TargetState<String>;
 
 #[derive(Clone, PartialEq)]
 pub struct LearningTargetContext {

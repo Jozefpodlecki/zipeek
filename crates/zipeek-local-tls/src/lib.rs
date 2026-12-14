@@ -1,3 +1,5 @@
+pub mod service;
+
 pub const AI_PORT: u16 = 1430;
 pub const IMAGE_PORT: u16 = 1431;
 pub const SPEECH_PORT: u16 = 8799;

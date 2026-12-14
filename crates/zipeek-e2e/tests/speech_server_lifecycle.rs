@@ -8,7 +8,7 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
 };
-use zipeek_local_tls::{ClientTls, TlsFixture};
+use zipeek_local_tls::{ClientTls, TlsFixture, service::{ServiceHealth, ServiceKind}};
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
 
 async fn request(tls: &ClientTls, address: SocketAddr, path: &str) -> io::Result<String> {
@@ -41,7 +41,9 @@ async fn e2e_owns_speech_server_lifecycle() -> io::Result<()> {
         .await
         .map_err(io::Error::other)??;
     assert!(health.starts_with("HTTP/1.1 200"), "{health}");
-    assert!(health.ends_with("ok"), "{health}");
+    let (_, body) = health.split_once("\r\n\r\n").ok_or_else(|| io::Error::other("Missing health body"))?;
+    let health: ServiceHealth = serde_json::from_str(body).map_err(io::Error::other)?;
+    assert!(health.is_ready_for(ServiceKind::Speech));
 
     let capabilities = request(&fixture.client, address, "/v1/capabilities").await?;
     assert!(capabilities.starts_with("HTTP/1.1 200"), "{capabilities}");

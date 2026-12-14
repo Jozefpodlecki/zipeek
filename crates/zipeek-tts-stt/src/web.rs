@@ -1,4 +1,5 @@
 use zipeek_local_tls::SPEECH_PORT;
+use zipeek_local_tls::service::ServiceControl;
 use crate::audio_codec::wav_to_mp3;
 use crate::audio_codec::wav_to_ogg_opus;
 use crate::live_stt::upgrade;
@@ -29,9 +30,8 @@ use axum::{
 
 use crate::speech::{MAX_AUDIO_BYTES, MAX_TEXT_BYTES, Speech, SpeechError};
 
-pub fn router(speech: Speech) -> Router {
+pub fn router(speech: Speech, control: &ServiceControl, allow_control: bool) -> Router {
     Router::new()
-        .route("/health", get(health))
         .route("/v1/capabilities", get(capabilities))
         .route("/v1/tts", post(synthesize).options(preflight))
         .route("/v1/stt", post(transcribe).options(preflight))
@@ -39,9 +39,10 @@ pub fn router(speech: Speech) -> Router {
         .route(CACHE_PATH, post(maintain_tts_cache).options(preflight))
         .route(CACHE_AUDIO_PATH, post(cached_tts_audio).options(preflight))
         .route("/v1/stt/live", get(upgrade))
+        .with_state(Arc::new(speech))
+        .merge(control.router(allow_control))
         .layer(DefaultBodyLimit::max(MAX_AUDIO_BYTES.max(MAX_TEXT_BYTES)))
         .layer(middleware::from_fn(browser_bridge))
-        .with_state(Arc::new(speech))
 }
 
 pub fn bind_address() -> Result<SocketAddr, String> {
@@ -53,20 +54,6 @@ pub fn bind_address() -> Result<SocketAddr, String> {
         return Err("ZIPEEK_SPEECH_PORT must not be zero".into());
     }
     Ok(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port))
-}
-
-async fn health(headers: HeaderMap) -> Response {
-    if let Err(error) = validate_request(&headers) {
-        return error_response(error);
-    }
-    (
-        [
-            (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
-            (header::CACHE_CONTROL, "no-store"),
-        ],
-        "ok",
-    )
-        .into_response()
 }
 
 async fn capabilities(State(speech): State<Arc<Speech>>, headers: HeaderMap) -> Response {
@@ -687,9 +674,7 @@ mod tests {
         ));
         let mut headers = HeaderMap::new();
         headers.insert(header::HOST, "127.0.0.1:8799".parse().unwrap());
-        let response = health(headers.clone()).await;
-        assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        assert!(validate_request(&headers).is_ok());
         assert_eq!(
             capabilities(State(speech.clone()), headers.clone())
                 .await
@@ -697,17 +682,14 @@ mod tests {
             StatusCode::OK
         );
         headers.insert(header::ORIGIN, "https://example.org".parse().unwrap());
-        assert_eq!(
-            health(headers.clone()).await.status(),
-            StatusCode::BAD_REQUEST
-        );
+        assert!(validate_request(&headers).is_err());
         assert_eq!(
             capabilities(State(speech.clone()), headers).await.status(),
             StatusCode::BAD_REQUEST
         );
         let mut remote = HeaderMap::new();
         remote.insert(header::HOST, "remote.example".parse().unwrap());
-        assert_eq!(health(remote).await.status(), StatusCode::BAD_REQUEST);
+        assert!(validate_request(&remote).is_err());
     }
 
     #[test]

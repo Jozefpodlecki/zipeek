@@ -77,7 +77,7 @@ pub fn vocabulary_source(props: &VocabularySourceProps) -> Html {
                         <SelectField id="cloud-match-word-set" label="Word Set" style={FieldStyle::RaisedPadded}
                             value={if setup.selected_set.is_empty() { props.sets.first().map(|set| AttrValue::from(set.id.to_string())) } else { Some(AttrValue::from(setup.selected_set.clone())) }}
                             on_change={on_word_set}
-                            options={props.sets.iter().map(|set| SelectOption::new(set.id, format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()} />
+                            options={props.sets.iter().map(|set| SelectOption::new(set.id.clone(), format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()} />
                     </div>
                 }
             }}

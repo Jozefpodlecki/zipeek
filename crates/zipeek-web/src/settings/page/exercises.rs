@@ -57,7 +57,6 @@ pub fn exercise_settings() -> Html {
                     error.set(None);
                 }
                 Err(message) => {
-                    input.set_checked(*ambient);
                     error.set(Some(message));
                 }
             }

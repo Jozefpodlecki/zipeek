@@ -3,7 +3,7 @@ use uuid::Uuid;
 use wasm_bindgen_futures::spawn_local;
 
 use super::WordQueryService;
-use super::filter_catalogue::FilterCatalogue;
+use zipeek_application::dictionary::FilterCatalogue;
 use yew::prelude::*;
 use zipeek_db::contracts::DictionaryRequestIdentity;
 use zipeek_services::dictionary::DbError;

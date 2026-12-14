@@ -7,7 +7,7 @@ use super::controller::{WordSetsBindings, use_word_sets_controller};
 use crate::word_sets::model as word_sets;
 use crate::word_sets::state::WordSetsAction;
 use crate::word_sets::state::WordSetsFeedback;
-use crate::word_sets::state::WordSetsState;
+use crate::word_sets::state::{WordSetMutation, WordSetsState};
 
 #[derive(Clone)]
 pub enum WordSetsCommand {
@@ -98,7 +98,16 @@ impl WordSetsContext {
     }
 
     pub fn busy(&self) -> bool {
-        self.state.busy
+        self.state.mutation.is_some()
+    }
+
+    pub fn pending_membership(&self, set: &word_sets::WordSetId) -> Option<(WordId, bool)> {
+        match self.state.mutation.as_ref() {
+            Some(WordSetMutation::Membership { set: pending, word, included }) if pending == set => {
+                Some((*word, *included))
+            }
+            _ => None,
+        }
     }
 
     pub fn emit(&self, command: WordSetsCommand) {

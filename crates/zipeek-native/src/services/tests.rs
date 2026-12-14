@@ -4,10 +4,10 @@ use super::{
     health::{HEALTH_TIMEOUT, health_ready_with_tls},
     managed_child::ContainedChild,
     output::OutputTail,
-    registry::{ManagedChild, ManagedProcess, ServiceKey},
+    registry::{ManagedChild, ManagedProcess, ProcessExit, ServiceKey},
 };
 use std::collections::HashMap;
-use zipeek_local_tls::TlsFixture;
+use zipeek_local_tls::{TlsFixture, service::{ServiceControl, ServiceKind}};
 use std::path::PathBuf;
 use std::{
     io::{Read, Write},
@@ -76,7 +76,7 @@ fn clones_share_one_registry_owner() {
     let services = NativeServices::default();
     let clone = services.clone();
     assert!(Arc::ptr_eq(&services.0, &clone.0));
-    assert_eq!(clone.status_blocking("speech").unwrap().service, "speech");
+    assert_eq!(clone.status_blocking("speech").unwrap().service, ServiceKind::Speech);
 }
 
 #[test]
@@ -130,7 +130,7 @@ fn non_health_http_response_is_not_readiness() {
 }
 
 #[test]
-fn speech_tls_health_body_is_accepted() {
+fn speech_tls_health_identity_is_accepted() {
     let listener = TcpListener::bind("127.0.0.1:0").expect("loopback listener");
     let address = listener.local_addr().expect("listener address");
     let fixture = TlsFixture::new().expect("isolated TLS");
@@ -142,9 +142,7 @@ fn speech_tls_health_body_is_accepted() {
         let mut stream = tls.wrap(socket).unwrap();
         let mut request = [0; 256];
         let _ = stream.read(&mut request);
-        stream
-            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
-            .expect("respond");
+        write_health(&mut stream, ServiceKind::Speech);
         stream.flush().unwrap();
         stream.conn.send_close_notify();
         stream.flush().unwrap();
@@ -178,12 +176,7 @@ fn shutdown_reaps_only_owned_children() {
     let services = NativeServices::default();
     services.lock().expect("registry").processes.insert(
         ServiceKey::parse("image").unwrap(),
-        ManagedProcess {
-            child: ManagedChild::Spawned(child),
-            model_path: None,
-            executable: None,
-            output: Default::default(),
-        },
+        ManagedProcess::test_child(child),
     );
     services.shutdown().expect("shutdown owned children");
     assert!(services.lock().expect("registry").processes.is_empty());
@@ -218,9 +211,7 @@ fn valid_health_response_is_readiness() {
         let mut stream = tls.wrap(socket).unwrap();
         let mut request = [0; 256];
         let _ = stream.read(&mut request);
-        stream
-            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 15\r\n\r\n{\"status\":\"ok\"}")
-            .expect("write response");
+        write_health(&mut stream, ServiceKind::Image);
         stream.flush().unwrap();
         stream.conn.send_close_notify();
         stream.flush().unwrap();
@@ -247,7 +238,7 @@ fn healthy_external_service_is_reused_without_claiming_ownership() {
         let mut stream = tls.wrap(socket).unwrap();
         let mut request = [0; 256];
         let _ = stream.read(&mut request);
-        stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 15\r\nConnection: close\r\n\r\n{\"status\":\"ok\"}").expect("response");
+        write_health(&mut stream, ServiceKind::Image);
         stream.flush().unwrap();
         stream.conn.send_close_notify();
         stream.flush().unwrap();
@@ -285,7 +276,8 @@ fn contained_child_captures_both_output_streams() {
     let output = OutputTail::attach(&mut command).expect("attach output capture");
     let mut child =
         ManagedChild::Spawned(ContainedChild::spawn(command).expect("spawn contained child"));
-    assert_eq!(child.wait().expect("wait for child").code(), Some(7));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    assert!(matches!(child.wait_until(deadline).expect("wait for child"), ProcessExit::Known(status) if status.code() == Some(7)));
     let details = output.describe_exit("fixture failure".into());
     assert!(details.contains("output-marker"), "{details}");
     assert!(details.contains("error-marker"), "{details}");
@@ -304,5 +296,38 @@ fn start_preflight_failure_is_retained_in_status() {
         let failure = services.status_blocking("speech").unwrap().failure.unwrap();
         assert_eq!(failure.kind, ServiceFailureKind::Start);
         assert_eq!(failure.details, "fixture model resolution failed");
+    }
+}
+
+fn write_health(stream: &mut impl Write, kind: ServiceKind) {
+    let health = ServiceControl::new(kind, "fixture").unwrap().health();
+    let body = serde_json::to_vec(&health).unwrap();
+    write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+    stream.write_all(&body).unwrap();
+}
+
+#[test]
+fn legacy_and_wrong_service_health_are_rejected() {
+    for body in [b"ok".to_vec(), br#"{"status":"ok"}"#.to_vec(),
+        serde_json::to_vec(&ServiceControl::new(ServiceKind::Ai, "fixture").unwrap().health()).unwrap()] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let fixture = TlsFixture::new().unwrap();
+        let tls = fixture.server.clone();
+        let worker = thread::spawn(move || {
+            let (socket, _) = listener.accept().unwrap();
+            socket.set_read_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+            socket.set_write_timeout(Some(HEALTH_TIMEOUT)).unwrap();
+            let mut stream = tls.wrap(socket).unwrap();
+            let mut request = [0; 512];
+            let _ = stream.read(&mut request);
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).unwrap();
+            stream.write_all(&body).unwrap();
+            stream.flush().unwrap();
+            stream.conn.send_close_notify();
+            stream.flush().unwrap();
+        });
+        assert!(!health_ready_with_tls(ServiceKey::Image, address, fixture.client.clone()));
+        worker.join().unwrap();
     }
 }

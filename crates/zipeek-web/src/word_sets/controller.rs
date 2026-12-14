@@ -7,9 +7,10 @@ use crate::dictionary::BrowseController;
 use crate::shared::notifications::{NotificationService, use_notification_service};
 
 use super::model as word_sets;
+use zipeek_application::personal_data::word_sets as mutations;
 use super::provider::WordSetsCommand;
 use super::repository::WordSetRepository;
-use super::state::{WordSetsAction, WordSetsFeedback, WordSetsState};
+use super::state::{WordSetMutation, WordSetsAction, WordSetsFeedback, WordSetsState};
 
 struct OperationState {
     busy: bool,
@@ -80,43 +81,53 @@ impl WordSetsController {
                 return;
             };
             let mut next = existing.clone();
-            let membership = matches!(&command, WordSetsCommand::SetMembership { .. });
+            let pending = match &command {
+                WordSetsCommand::SetMembership { set, word, included } => WordSetMutation::Membership {
+                    set: set.clone(), word: *word, included: *included,
+                },
+                _ => WordSetMutation::Other,
+            };
+            let membership = matches!(&pending, WordSetMutation::Membership { .. });
             let created = matches!(&command, WordSetsCommand::Create(_));
             let mutation = match command {
-                WordSetsCommand::Create(name) => word_sets::create(&mut next, &name)
+                WordSetsCommand::Create(name) => word_sets::generate_id()
+                    .and_then(|id| {
+                        mutations::create(&mut next, id, &name).map_err(|error| error.to_string())
+                    })
                     .map(|_| ("Word Set created".to_owned(), false, None)),
-                WordSetsCommand::Rename { set, name } => word_sets::rename(&mut next, &set, &name)
+                WordSetsCommand::Rename { set, name } => mutations::rename(&mut next, &set, &name)
+                    .map_err(|error| error.to_string())
                     .map(|_| ("Word Set renamed".to_owned(), false, None)),
-                WordSetsCommand::Delete { set } => word_sets::delete(&mut next, &set).map(|_| {
-                    (
-                        "Word Set deleted".to_owned(),
-                        state.target.as_ref() == Some(&set),
-                        None,
-                    )
-                }),
-                WordSetsCommand::SetMembership {
-                    set,
-                    word,
-                    included,
-                } => word_sets::set_membership(&mut next, &set, word, included).map(|()| {
-                    let message = if included {
-                        "Word added to set"
-                    } else {
-                        "Word removed from set"
-                    };
-                    (message.to_owned(), false, Some(set))
-                }),
-                WordSetsCommand::Import(raw) => {
-                    word_sets::merge_import(&mut next, &raw).map(|added| {
+                WordSetsCommand::Delete { set } => mutations::delete(&mut next, &set)
+                    .map_err(|error| error.to_string())
+                    .map(|_| {
                         (
-                            format!(
-                                "Word Sets imported: {added} new set(s); matching names merged"
-                            ),
+                            "Word Set deleted".to_owned(),
+                            state.target.as_ref() == Some(&set),
+                            None,
+                        )
+                    }),
+                WordSetsCommand::SetMembership { set, word, included } => {
+                    mutations::set_membership(&mut next, &set, word, included)
+                        .map_err(|error| error.to_string())
+                        .map(|()| {
+                            let message = if included {
+                                "Word added to set"
+                            } else {
+                                "Word removed from set"
+                            };
+                            (message.to_owned(), false, Some(set))
+                        })
+                }
+                WordSetsCommand::Import(raw) => mutations::merge_import(&mut next, &raw)
+                    .map_err(|error| error.to_string())
+                    .map(|added| {
+                        (
+                            format!("Word Sets imported: {added} new set(s); matching names merged"),
                             false,
                             state.target.clone(),
                         )
-                    })
-                }
+                    }),
             };
             let expected = existing.clone();
             let (message, invalidate, changed_id) = match mutation {
@@ -133,7 +144,7 @@ impl WordSetsController {
                 return;
             }
             operations.borrow_mut().begin_mutation();
-            state.dispatch(WordSetsAction::Busy(true));
+            state.dispatch(WordSetsAction::Mutation(Some(pending)));
             let state = state.clone();
             let storage = storage.clone();
             let browse = browse.clone();
@@ -195,7 +206,7 @@ impl WordSetsController {
                     }
                 }
                 operations.borrow_mut().finish_mutation();
-                state.dispatch(WordSetsAction::Busy(false));
+                state.dispatch(WordSetsAction::Mutation(None));
             });
         })
     }

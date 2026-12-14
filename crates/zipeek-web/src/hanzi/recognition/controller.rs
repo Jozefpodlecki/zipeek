@@ -15,10 +15,10 @@ use crate::platform::browser::{use_browser_window, use_document_root};
 use crate::shared::ui::use_scroller;
 
 use super::controls::RecognitionControlsProps;
-use super::offline::rank;
+use zipeek_hanzi_writing::{rank_recognition, recognition_strokes};
 use super::response::parse_candidates;
 use super::results::{RECOGNITION_RESULTS_ID, RecognitionResultsProps};
-use super::state::{InputKind, RecognitionAction, RecognitionEngine, RecognitionState};
+use super::state::{input_kind, InputKind, RecognitionAction, RecognitionEngine, RecognitionState};
 
 pub struct RecognitionWorkspaceView {
     pub canvas: NodeRef,
@@ -127,7 +127,7 @@ pub fn use_recognition_controller() -> RecognitionController {
                     match event {
                         RecognitionWorkspaceEvent::InputChanged(input) => {
                             state_events.dispatch(RecognitionAction::InputChanged {
-                                input: InputKind::from_browser(input.kind),
+                                input: input_kind(input.kind),
                                 can_undo: input.can_undo,
                             });
                         }
@@ -240,7 +240,8 @@ pub fn use_recognition_controller() -> RecognitionController {
                         .recognition_stroke_references(input.len())
                         .await
                         .map_err(|error| error.to_string())?;
-                    let candidates = rank(&input, references).map_err(str::to_owned)?;
+                    let strokes = recognition_strokes(&input).map_err(|error| format!("Invalid drawing: {error:?}"))?;
+                    let candidates = rank_recognition(&strokes, &references).map_err(|error| error.to_string())?;
                     word_queries
                         .resolve_recognition_hits(candidates)
                         .await

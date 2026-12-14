@@ -21,8 +21,9 @@ use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
+use yew::{InputEvent, TargetCast};
 use yew::prelude::{
-    Callback, Html, InputEvent, MouseEvent, TargetCast, UseStateHandle, classes,
+    Callback, Html, MouseEvent, UseStateHandle, classes,
     function_component, html, use_effect_with, use_reducer_eq, use_state, use_state_eq,
 };
 use yew_icons::{Icon, IconData};
@@ -43,6 +44,12 @@ use tabs::{RefinementTabs, Tab};
 fn field_change(value: UseStateHandle<String>) -> Callback<InputEvent> {
     Callback::from(move |event: InputEvent| {
         value.set(event.target_unchecked_into::<HtmlInputElement>().value())
+    })
+}
+
+fn number_change(value: UseStateHandle<String>) -> Callback<Option<u32>> {
+    Callback::from(move |next: Option<u32>| {
+        value.set(next.map(|number| number.to_string()).unwrap_or_default())
     })
 }
 
@@ -369,8 +376,8 @@ pub fn refinement_diagnostics() -> Html {
             }
             if *tab == Tab::Configuration {
                 <configuration::ConfigurationPanel endpoint={config.url.clone()} model={config.model.clone()}
-                    tokens={(*context_tokens).clone()} oninput={field_change(context_tokens.clone())}
-                    deadline={(*deadline_seconds).clone()} on_deadline={field_change(deadline_seconds.clone())}
+                    tokens={context_tokens.parse::<u32>().ok()} oninput={number_change(context_tokens.clone())}
+                    deadline={deadline_seconds.parse::<u32>().ok()} on_deadline={number_change(deadline_seconds.clone())}
                     disabled={active || pending.is_some() || poll_error.is_some()} />
                 if let Some(reason) = blocker.filter(|_| !active && pending.is_none()) {
                     <p role="status" class="text-sm text-muted">{reason}</p>

@@ -6,7 +6,8 @@ use std::{
     net::{Ipv4Addr, SocketAddr, SocketAddrV4},
     time::Duration,
 };
-use zipeek_image_server::protocol::{GenerateRequest, ImageHealth, ImageJob};
+use zipeek_image_server::protocol::{GenerateRequest, ImageJob};
+use zipeek_local_tls::service::{ServiceHealth, ServiceKind};
 
 use super::error::ImageError;
 use crate::services::native_http::{HttpRequest, HttpResponse, Method, Transport, request};
@@ -18,9 +19,9 @@ const CONTROL_TIMEOUT: Duration = Duration::from_secs(10);
 pub(super) struct ImageClient;
 
 impl ImageClient {
-    pub fn health(&self) -> Result<ImageHealth, ImageError> {
-        let health: ImageHealth = self.request(Method::Get, "/health", &[], 200)?;
-        if health.status != "ok" {
+    pub fn health(&self) -> Result<ServiceHealth, ImageError> {
+        let health: ServiceHealth = self.request(Method::Get, "/health", &[], 200)?;
+        if !health.is_ready_for(ServiceKind::Image) {
             return Err(ImageError::NotReady);
         }
         Ok(health)

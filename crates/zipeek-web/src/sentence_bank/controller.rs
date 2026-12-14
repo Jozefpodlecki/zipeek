@@ -1,3 +1,4 @@
+use crate::platform::ai::ai_failure_message;
 use thiserror::Error;
 use uuid::Uuid;
 use zipeek_ai_protocol::sentence_assessment::SentenceAssessment;
@@ -157,6 +158,7 @@ impl BankController {
                 .ai
                 .assess_sentence(&draft)
                 .await
+                .map_err(ai_failure_message)
                 .map(Review::Assessed)
                 .map_err(BankError::Assessment),
             1 => {

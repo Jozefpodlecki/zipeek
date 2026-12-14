@@ -13,7 +13,7 @@ database = ["dep:zipeek-db", "dep:serde", "dep:serde_json", "dep:tokio"]
 remote-ai = ["dep:zipeek-local-tls"]
 lan-gateway = ["dep:zipeek-local-tls", "dep:rand", "dep:sha2", "dep:thiserror"]
 refinement = ["dep:tracing", "database", "ai", "dep:zipeek-ai-client", "dep:zipeek-ai-tools", "dep:zipeek-lexical-sources"]
-sidecars = ["dep:zipeek-local-tls", "downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap"]
+sidecars = ["dep:zipeek-local-tls", "downloads", "dep:serde", "dep:serde_json", "dep:tokio", "dep:process-wrap", "dep:libc"]
 ai = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-ai-protocol"]
 speech = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio"]
 image = ["dep:zipeek-local-tls", "dep:serde", "dep:serde_json", "dep:thiserror", "dep:tokio", "dep:zipeek-image-server"]
@@ -54,6 +54,9 @@ features = [
     "process-group",
     "propagate-thread-death",
 ]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = { version = "=0.2.191", optional = true }
 
 [dev-dependencies]
 zipeek-local-tls = { path = "../zipeek-local-tls", features = ["fixtures"] }

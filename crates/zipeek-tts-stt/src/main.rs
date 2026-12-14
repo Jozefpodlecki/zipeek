@@ -16,7 +16,10 @@ async fn main() -> Result<(), Box<dyn StdError>> {
     let speech = Speech::new()?;
     let server = SpeechServer::start(listener, speech).await?;
     tracing::info!(endpoint = %server.url(), "local Mandarin speech HTTPS service listening");
-    tokio::signal::ctrl_c().await?;
+    tokio::select! {
+        result = tokio::signal::ctrl_c() => result?,
+        _ = server.wait_for_shutdown() => {},
+    }
     server.shutdown().await?;
     Ok(())
 }

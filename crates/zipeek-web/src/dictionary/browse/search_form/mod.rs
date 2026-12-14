@@ -3,7 +3,7 @@ use zipeek_ui::input::{Combobox, OptionDirection, wrapped_option};
 use zipeek_ui::typography::Typography;
 mod suggestions;
 use self::suggestions::BrowseFilterSuggestions;
-use crate::dictionary::filter_catalogue::FilterChoice;
+use zipeek_application::dictionary::FilterChoice;
 use crate::dictionary::hooks::{use_browse, use_filter_catalogue};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, IconButton};

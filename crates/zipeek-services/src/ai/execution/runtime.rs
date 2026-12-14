@@ -1,16 +1,10 @@
 use zipeek_ai_protocol::failure::AiFailure;
 use zipeek_local_tls::is_managed_ai_url;
 use zipeek_browser::ai_configuration::{AiConfigurationStore, ExternalAiEndpoint};
+use super::AiRuntime;
 
 use web_sys::Storage;
-use zipeek_services::ai::AiService;
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct AiRuntime {
-    pub(super) capability: AiService,
-    pub(super) store: AiConfigurationStore,
-    pub(super) scene_json_debug: bool,
-}
+use super::super::AiService;
 
 use super::AiConfiguration;
 

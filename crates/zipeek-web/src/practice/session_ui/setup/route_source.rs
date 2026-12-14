@@ -8,8 +8,8 @@ pub fn initial_practice_flow(source: String, choice: HskPreferences) -> Practice
     let mut flow = PracticeSetupFlow::with_source(parse_source(&source));
     if let VocabularySource::Dictionary(filters) = &mut flow.draft.material.vocabulary {
         let choice = choice.normalized();
-        flow.hsk_standard = choice.standard;
         filters.hsk = choice.selected_bands();
+        flow.hsk_standard = choice.standard;
     }
     flow
 }

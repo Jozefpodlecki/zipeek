@@ -1,3 +1,4 @@
+use zipeek_hanzi_writing::{RecognitionReference, recognition_strokes};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -27,7 +28,7 @@ ORDER BY character
 "#;
 
 #[derive(Deserialize)]
-pub struct RecognitionStrokeReference {
+struct RecognitionStrokeReference {
     pub character: String,
     pub medians_json: String,
 }
@@ -47,11 +48,16 @@ impl HanziRepository {
     pub async fn recognition_stroke_references(
         &self,
         stroke_count: usize,
-    ) -> Result<Vec<RecognitionStrokeReference>, DbError> {
+    ) -> Result<Vec<RecognitionReference>, DbError> {
         let minimum = stroke_count.saturating_sub(1);
         let maximum = stroke_count.saturating_add(1).min(32);
-        self.0
+        let rows: Vec<RecognitionStrokeReference> = self.0
             .query(RECOGNITION_REFERENCES, vec![json!(minimum), json!(maximum)])
-            .await
+            .await?;
+        Ok(rows.into_iter().filter_map(|row| {
+            let points = serde_json::from_str::<Vec<Vec<[f64; 2]>>>(&row.medians_json).ok()?;
+            let strokes = recognition_strokes(&points).ok()?;
+            Some(RecognitionReference { character: row.character, strokes })
+        }).collect())
     }
 }

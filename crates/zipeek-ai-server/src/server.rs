@@ -5,6 +5,7 @@ use tokio::net::TcpListener;
 use tokio::sync::oneshot::Sender;
 use tokio::task::JoinHandle;
 use zipeek_ai_core::ToolSupport;
+use zipeek_local_tls::service::{ServiceControl, ServiceKind};
 
 use std::{net::SocketAddr, sync::Arc};
 
@@ -22,6 +23,7 @@ use zipeek_ai_core::GenerationBackend;
 
 #[derive(Clone)]
 pub struct AiServer {
+    control: ServiceControl,
     pub(crate) backend: Arc<dyn GenerationBackend>,
     pub(crate) model: String,
     pub(crate) slots: Arc<Semaphore>,
@@ -38,7 +40,10 @@ impl AiServer {
         if model.trim().is_empty() || max_requests == 0 {
             return Err("server needs a model identifier and a positive concurrency limit".into());
         }
+        let control = ServiceControl::new(ServiceKind::Ai, if model == "local-gguf" { "mistral.rs" } else { "custom" })
+            .map_err(|error| error.to_string())?;
         Ok(Self {
+            control,
             backend,
             model,
             slots: Arc::new(Semaphore::new(max_requests)),
@@ -86,14 +91,24 @@ impl AiServer {
         })
     }
 
+    pub fn control(&self) -> ServiceControl {
+        self.control.clone()
+    }
+
     pub fn router(self) -> Router {
+        self.router_with_control(false)
+    }
+
+    pub fn router_with_control(self, allow_control: bool) -> Router {
+        let control = self.control.router(allow_control);
+        let cors_state = self.clone();
         Router::new()
-            .route("/health", get(health))
             .route("/v1/models", get(models))
             .route("/v1/chat/completions", post(completions))
             .route("/v1/realtime", get(upgrade))
-            .layer(middleware::from_fn_with_state(self.clone(), cors))
             .with_state(self)
+            .merge(control)
+            .layer(middleware::from_fn_with_state(cors_state, cors))
     }
 }
 
@@ -129,10 +144,6 @@ impl Drop for RunningAiServer {
             let _ = shutdown.send(());
         }
     }
-}
-
-async fn health() -> Json<Value> {
-    Json(json!({"status": "ok"}))
 }
 
 async fn models(State(state): State<AiServer>) -> Json<Value> {

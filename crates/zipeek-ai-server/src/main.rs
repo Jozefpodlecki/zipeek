@@ -4,7 +4,7 @@ use io::Result as IoResult;
 use std::env::args;
 use std::error::Error as StdError;
 use tokio::net::TcpListener;
-use zipeek_local_tls::ServerTls;
+use zipeek_local_tls::{ServerTls, service::ServiceKind};
 
 use std::{io, net::SocketAddr, sync::Arc};
 
@@ -53,7 +53,19 @@ async fn run() -> Result<(), Box<dyn StdError>> {
     let server = AiServer::new(Arc::new(backend), "local-gguf", 1)?;
     let listener = tls.listener(TcpListener::bind(address).await?)?;
     tracing::info!(%address, "AI HTTPS server listening");
-    axum::serve(listener, server.router()).await?;
+    let control = server.control();
+    axum::serve(listener, server.router_with_control(ServiceKind::Ai.is_managed_address(address)))
+        .with_graceful_shutdown(async move {
+            tokio::select! {
+                _ = control.wait_for_shutdown() => {},
+                result = tokio::signal::ctrl_c() => {
+                    if let Err(error) = result {
+                        tracing::error!(%error, "AI server shutdown signal failed");
+                    }
+                },
+            }
+        })
+        .await?;
     Ok(())
 }
 
