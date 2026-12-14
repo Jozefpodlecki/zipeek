@@ -1,9 +1,8 @@
 use super::state::{CloudSetupState, SetupAction};
 use crate::word_sets::UserWordSet;
-use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use zipeek_ui::button::Button;
-use zipeek_ui::input::SelectField;
+use zipeek_ui::input::{FieldStyle, SelectField, SelectOption};
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
@@ -27,9 +26,8 @@ pub fn vocabulary_source(props: &VocabularySourceProps) -> Html {
     };
     let on_word_set = {
         let setup = setup.clone();
-        Callback::from(move |event: Event| {
-            let select: HtmlSelectElement = event.target_unchecked_into();
-            setup.dispatch(SetupAction::WordSet(select.value()));
+        Callback::from(move |value: AttrValue| {
+            setup.dispatch(SetupAction::WordSet(value.to_string()));
         })
     };
     let hsk_classes = classes!(
@@ -76,11 +74,10 @@ pub fn vocabulary_source(props: &VocabularySourceProps) -> Html {
                 html! {
                     <div class="space-y-2">
                         <label for="cloud-match-word-set" class="font-semibold">{"Word Set"}</label>
-                        <SelectField id="cloud-match-word-set" class="w-full rounded-lg border border-line bg-raised px-4 py-3" on_change={on_word_set}>
-                            {for props.sets.iter().map(|set| html! {
-                                <option value={set.id.to_string()} selected={setup.selected_set == set.id.to_string()}>{format!("{} ({} words)", set.name, set.word_ids.len())}</option>
-                            })}
-                        </SelectField>
+                        <SelectField id="cloud-match-word-set" label="Word Set" style={FieldStyle::RaisedPadded}
+                            value={if setup.selected_set.is_empty() { props.sets.first().map(|set| AttrValue::from(set.id.to_string())) } else { Some(AttrValue::from(setup.selected_set.clone())) }}
+                            on_change={on_word_set}
+                            options={props.sets.iter().map(|set| SelectOption::new(set.id, format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()} />
                     </div>
                 }
             }}

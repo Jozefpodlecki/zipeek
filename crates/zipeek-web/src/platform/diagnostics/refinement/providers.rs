@@ -1,9 +1,8 @@
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_services::refinement::{BaiduMode, EvidenceProvider, KaikkiStatus, SourceStatus};
-use zipeek_ui::{button::Button, input::Checkbox, layout::PanelStyle, typography::Typography};
+use zipeek_ui::{button::Button, input::{CheckState, Checkbox}, layout::PanelStyle, typography::Typography};
 
 use super::{BUTTON, errors::DiagnosticIssue, lookup_test::LookupTest};
 use crate::platform::service_hooks::use_refinement_service;
@@ -115,11 +114,10 @@ fn baidu_controls(props: &BaiduProps) -> Html {
         let in_flight = in_flight.clone();
         let acknowledged = acknowledged.clone();
         let on_error = props.on_error.clone();
-        Callback::from(move |event: Event| {
+        Callback::from(move |checked: bool| {
             if disabled || *in_flight.borrow() {
                 return;
             }
-            let checked = event.target_unchecked_into::<HtmlInputElement>().checked();
             let requested = if remote {
                 mode.with_remote(checked)
             } else {
@@ -166,13 +164,13 @@ fn baidu_controls(props: &BaiduProps) -> Html {
                 </div>
                 <div class="flex flex-wrap items-center gap-4 text-sm">
                     <label class="flex items-center gap-2 cursor-theme-pointer">
-                        <Checkbox checked={mode.remote_enabled()} disabled={disabled} on_change={change(true)}
-                            label="Remote lookups" class="size-4 accent-accent" />
+                        <Checkbox state={CheckState::from(mode.remote_enabled())} disabled={disabled} on_change={change(true)}
+                            label="Remote lookups" />
                         {"Remote lookups"}
                     </label>
                     <label class="flex items-center gap-2 cursor-theme-pointer">
-                        <Checkbox checked={mode.cache_enabled()} disabled={disabled} on_change={change(false)}
-                            label="Use local cache" class="size-4 accent-accent" />
+                        <Checkbox state={CheckState::from(mode.cache_enabled())} disabled={disabled} on_change={change(false)}
+                            label="Use local cache" />
                         {"Use local cache"}
                     </label>
                     if *busy {

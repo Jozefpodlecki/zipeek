@@ -16,6 +16,7 @@ pub use refinement::{EntryEvidence, ResearchQuery};
 mod reset;
 mod resources;
 mod settings;
+mod schema_validation;
 pub use settings::ResourceSettingsStore;
 mod storage;
 mod wal;

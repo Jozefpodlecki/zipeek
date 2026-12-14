@@ -1,4 +1,4 @@
-use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::input::{FieldStyle, SelectField, SelectOption};
 use zipeek_ui::typography::Typography;
 mod question;
 mod state;
@@ -9,7 +9,6 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::WordId;
@@ -70,9 +69,8 @@ pub fn listening_choice_page() -> Html {
 
     let change_set = {
         let selected_set = selected_set.clone();
-        Callback::from(move |event: Event| {
-            let input: HtmlSelectElement = event.target_unchecked_into();
-            if let Ok(id) = input.value().parse() {
+        Callback::from(move |value: AttrValue| {
+            if let Ok(id) = value.parse() {
                 selected_set.set(Some(id));
             }
         })
@@ -148,17 +146,13 @@ pub fn listening_choice_page() -> Html {
                 {"Word Set"}
                 <SelectField
                     style={FieldStyle::RaisedSmall}
+                    label="Word Set"
                     on_change={change_set}
                     value={selected_set.as_ref().map(ToString::to_string)
                         .or_else(|| saved_sets.and_then(|sets| sets.first()).map(|set| set.id.to_string()))
                         .unwrap_or_default()}
-                >
-                    {for saved_sets.into_iter().flatten().map(|set| html! {
-                        <option value={set.id.to_string()} key={set.id.to_string()}>
-                            {format!("{} ({} words)", set.name, set.word_ids.len())}
-                        </option>
-                    })}
-                </SelectField>
+                    options={saved_sets.into_iter().flatten().map(|set| SelectOption::new(set.id, format!("{} ({} words)", set.name, set.word_ids.len()))).collect::<Vec<_>>()}
+                />
             </label>
             {if saved_sets.is_some_and(|items| items.is_empty()) {
                 html! { <p role="status" class={Typography::BodyMuted.class()}>

@@ -1,3 +1,4 @@
+use crate::shared::ui::ConfirmationIntent;
 use crate::app::request_app_reset;
 use crate::platform::browser::use_browser_window;
 use crate::shared::ui::ConfirmationDialog;
@@ -54,7 +55,7 @@ pub fn reset_settings() -> Html {
             </ResponsiveGrid>
             <div class="flex justify-end border-t border-line pt-3"><Button on_click={on_open} disabled={*busy} class="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50" data={DataAttributes::default().with("data-reset-app", "")}><Icon data={IconData::LUCIDE_TRASH_2} width="18px"/>{"Reset app"}</Button></div>
             if let Some(message) = &*error { <StatusNotice kind={StatusKind::Error} message={message.clone()}/> }
-            if *open { <ConfirmationDialog title="Reset Zipeek?" description="Permanently remove personal data and return to onboarding? Close other Zipeek windows first. Dictionary files, models and exported backups are kept. This cannot be undone." confirm_label="Reset" on_cancel={on_cancel} on_confirm={on_reset} busy={*busy} confirm_test_id={Some(AttrValue::from("reset-app"))}/> }
+            if *open { <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Reset Zipeek?" description="Permanently remove personal data and return to onboarding? Close other Zipeek windows first. Dictionary files, models and exported backups are kept. This cannot be undone." confirm_label="Reset" on_cancel={on_cancel} on_confirm={on_reset} busy={*busy} confirm_test_id={Some(AttrValue::from("reset-app"))}/> }
         </section>
     }
 }

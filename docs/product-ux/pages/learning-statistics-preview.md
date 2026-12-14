@@ -283,7 +283,7 @@ The current dashboard groups existing sections under Overview, Recognition, Skil
 
 ## Current dashboard refinement
 
-The implemented five primary destinations are Overview, Recognition, Skills, Review and History, with icon and text labels. Summary and Performance distinguish their secondary destinations from the parent tabs. Reporting period uses the native select control. Refresh retains existing data and indicates the request in progress. Overview metrics carry contextual icons. Activity defaults to daily, weekly or monthly grouping according to the number of daily points, fits the chart width, labels the endpoints, and retains exact values in an accessible table. Recognition retains all eight stages and omits redundant visible zero counts. The selected HSK vocabulary target reads existing evidence independently of recording consent.
+The implemented five primary destinations are Overview, Recognition, Skills, Review and History, with icon and text labels. Summary and Performance distinguish their secondary destinations from the parent tabs. Reporting period uses the shared custom SelectField control. Refresh retains existing data and indicates the request in progress. Overview metrics carry contextual icons. Activity defaults to daily, weekly or monthly grouping according to the number of daily points, fits the chart width, labels the endpoints, and retains exact values in an accessible table. Recognition retains all eight stages and omits redundant visible zero counts. The selected HSK vocabulary target reads existing evidence independently of recording consent.
 
 
 ## R816 WIP production History

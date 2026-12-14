@@ -2,8 +2,7 @@ use std::{cell::Cell, rc::Rc};
 
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlSelectElement;
-use yew::prelude::{Callback, Event, Html, MouseEvent, Properties, SubmitEvent, TargetCast, classes, function_component, html, use_effect_with, use_state, use_state_eq};
+use yew::prelude::{AttrValue, Callback, Html, MouseEvent, Properties, SubmitEvent, classes, function_component, html, use_effect_with, use_state, use_state_eq};
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{
     DEFAULT_HISTORY_PAGE_SIZE, HistoryRequest, HistoryView, MAX_HISTORY_PAGE_SIZE,
@@ -11,7 +10,7 @@ use zipeek_db::refinement::{
 };
 use zipeek_ui::button::{Button, ButtonKind, IconButton};
 use zipeek_ui::display::DataTable;
-use zipeek_ui::input::{SelectField, TextField};
+use zipeek_ui::input::{SelectField, SelectOption, TextField};
 use zipeek_ui::layout::PanelStyle;
 use zipeek_ui::navigation::PageStepper;
 
@@ -149,10 +148,9 @@ pub fn job_list(props: &Props) -> Html {
     };
     let onfilter = {
         let search = search.clone();
-        Callback::from(move |event: Event| {
-            let state = event.target_unchecked_into::<HtmlSelectElement>().value();
+        Callback::from(move |value: AttrValue| {
             search.set(Search {
-                state,
+                state: value.to_string(),
                 offset: 0,
                 ..(*search).clone()
             });
@@ -160,8 +158,7 @@ pub fn job_list(props: &Props) -> Html {
     };
     let on_page_size = {
         let search = search.clone();
-        Callback::from(move |event: Event| {
-            let value = event.target_unchecked_into::<HtmlSelectElement>().value();
+        Callback::from(move |value: AttrValue| {
             if let Ok(page_size) = value.parse::<u32>()
                 && [DEFAULT_HISTORY_PAGE_SIZE, 20, MAX_HISTORY_PAGE_SIZE].contains(&page_size)
             {
@@ -219,24 +216,18 @@ pub fn job_list(props: &Props) -> Html {
                 <form class="flex min-w-0 flex-wrap items-center gap-2" onsubmit={submit}>
                     <TextField class={FIELD} label={search_label} placeholder="Headword or entry:ID"
                         value={(*query).clone()} on_input={field_change(query.clone())} />
-                    <SelectField class={FIELD} label={filter_label} on_change={onfilter} value={search.state.clone()}>
-                        {for states.iter().map(|&value| html! {
-                            <option value={value} selected={search.state == value}>{if value.is_empty() { "All states" } else { state_label(value) }}</option>
-                        })}
-                    </SelectField>
+                    <SelectField class={FIELD} label={filter_label} on_change={onfilter} value={search.state.clone()}
+                        options={states.iter().map(|&value| SelectOption::new(value, if value.is_empty() { "All states" } else { state_label(value) })).collect::<Vec<_>>()} />
                     <Button class={ICON_BUTTON} kind={ButtonKind::Submit} label="Search or refresh jobs" title="Search or refresh jobs"
                         disabled={*busy || query.trim().len() > 120}>
                         <Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" />
                     </Button>
                 </form>
                 <nav class="flex items-center gap-1.5" aria-label="Job pagination">
-                    <SelectField class="min-h-9 rounded-lg border border-line bg-surface px-2 text-sm text-ink"
+                    <SelectField class="text-sm"
                         label={page_size_label} title="Rows per page" on_change={on_page_size}
-                        value={search.page_size.to_string()} disabled={*busy}>
-                        {for [DEFAULT_HISTORY_PAGE_SIZE, 20, MAX_HISTORY_PAGE_SIZE].into_iter().map(|size| html! {
-                            <option value={size.to_string()} selected={search.page_size == size}>{size}</option>
-                        })}
-                    </SelectField>
+                        value={search.page_size.to_string()} disabled={*busy}
+                        options={[DEFAULT_HISTORY_PAGE_SIZE, 20, MAX_HISTORY_PAGE_SIZE].into_iter().map(|size| SelectOption::new(size, size)).collect::<Vec<_>>()} />
                     <IconButton class={ICON_BUTTON} icon={IconData::LUCIDE_CHEVRONS_LEFT} label="First page" title="First page"
                         disabled={*busy || search.offset == 0} on_click={first_page} />
                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)}

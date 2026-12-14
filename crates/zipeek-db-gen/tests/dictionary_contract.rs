@@ -5,7 +5,7 @@ use zipeek_db::{
         DICTIONARY_SCHEMA_VERSION, DictionarySchema, DictionarySchemaError, MeaningSelection,
         WordProjection, WordProjectionRow, word_summary_rows,
     },
-    native::{Connection, DatabaseSession, GeneratorDatabase, Parameters},
+    native::{Connection, DatabaseSession, GeneratorDatabase, Parameters, inspect_dictionary_schema},
 };
 use zipeek_db_gen::schema::create_schema;
 
@@ -37,7 +37,13 @@ fn generated_schema_matches_the_shared_contract() -> Result<(), Box<dyn Error>> 
     )?)?;
     DictionarySchema::validate(mismatches(connection, &DictionarySchema::version_query())?)?;
 
+    assert!(inspect_dictionary_schema(connection)?.validate().is_ok());
     session.execute("UPDATE dictionary_schema SET version = 8")?;
+    let report = inspect_dictionary_schema(connection)?;
+    assert!(report.structure.is_empty());
+    assert_eq!(report.mismatches(), 1);
+    assert_eq!(report.version.as_ref().and_then(|version| version.minimum_version.as_deref()), Some("8"));
+    assert!(report.validate().is_err());
     let count = mismatches(connection, &DictionarySchema::version_query())?;
     assert!(matches!(
         DictionarySchema::validate(count),
@@ -51,6 +57,21 @@ fn generated_schema_matches_the_shared_contract() -> Result<(), Box<dyn Error>> 
 
     session.execute("DROP VIEW category_ancestry")?;
     assert!(mismatches(connection, &DictionarySchema::structure_query())? > 0);
+    let report = inspect_dictionary_schema(connection)?;
+    assert_eq!(report.mismatches(), mismatches(connection, &DictionarySchema::structure_query())?);
+    assert!(report.structure.iter().any(|row| row.table_name == "word_summaries" && row.kind == "table" && row.actual.is_none()));
+    assert!(report.structure.iter().any(|row| row.table_name == "category_ancestry" && row.kind == "view"));
+    session.execute("DROP TABLE dictionary_schema")?;
+    let report = inspect_dictionary_schema(connection)?;
+    assert!(report.version.is_none());
+    assert!(report.validate().is_err());
+    session.execute("CREATE TABLE dictionary_schema (version BIGINT)")?;
+    let report = inspect_dictionary_schema(connection)?;
+    assert!(report.structure.iter().any(|row| row.table_name == "dictionary_schema"
+        && row.column_name.as_deref() == Some("version")
+        && row.expected == "UINTEGER NOT NULL"
+        && row.actual.as_deref() == Some("BIGINT NULL")));
+    assert!(report.version.is_none());
     Ok(())
 }
 

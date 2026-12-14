@@ -1,5 +1,4 @@
 use std::rc::Rc;
-use yew::Reducible;
 use zipeek_core::{
     WordId,
     practice::{ExerciseVariant, FixedProgress, NormalizedPracticeQuery, PracticeMode},
@@ -52,10 +51,8 @@ pub enum McqAction {
     Restart(McqKey),
 }
 
-impl Reducible for McqState {
-    type Action = McqAction;
-
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+impl McqState {
+    pub fn reduce(self: Rc<Self>, action: McqAction) -> Rc<Self> {
         match action {
             McqAction::Ready(question, now) => {
                 if self.question.as_ref() == Some(&question) && self.expected.is_none() {

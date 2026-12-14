@@ -1,3 +1,4 @@
+use crate::shared::ui::ConfirmationIntent;
 use crate::platform::{
     browser::use_browser_navigator,
     service_management::{ServiceAvailability, ServiceOperation, use_monitored_service},
@@ -214,7 +215,7 @@ pub fn speech_cache() -> Html {
                 }
             </div>
             if *confirm && available {
-                <ConfirmationDialog title="Clear generated audio?" description="Delete generated FLAC files and clear memory? Future requests regenerate audio. Recorded assets, models and microphone recordings are kept. This cannot be undone." confirm_label="Clear all" on_cancel={cancel} on_confirm={clear_all} busy={busy} confirm_test_id={Some(AttrValue::from("speech-cache-clear-all"))}/>
+                <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Clear generated audio?" description="Delete generated FLAC files and clear memory? Future requests regenerate audio. Recorded assets, models and microphone recordings are kept. This cannot be undone." confirm_label="Clear all" on_cancel={cancel} on_confirm={clear_all} busy={busy} confirm_test_id={Some(AttrValue::from("speech-cache-clear-all"))}/>
             }
         </div>
     }

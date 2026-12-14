@@ -1,10 +1,11 @@
+use std::iter::once;
 use crate::courses::use_grammar_catalogue;
 use std::collections::BTreeMap;
-use web_sys::{HtmlInputElement, HtmlSelectElement};
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::input::{SearchField, SelectField};
+use zipeek_ui::input::{SearchField, SelectField, SelectOption};
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
 
@@ -26,12 +27,8 @@ pub fn grammar_catalogue_explorer() -> Html {
     };
     let onchange = {
         let (category, page) = (category.clone(), page.clone());
-        Callback::from(move |event: Event| {
-            if let Ok(value) = event
-                .target_unchecked_into::<HtmlSelectElement>()
-                .value()
-                .parse()
-            {
+        Callback::from(move |value: AttrValue| {
+            if let Ok(value) = value.parse() {
                 category.set(value);
                 page.set(0);
             }
@@ -63,7 +60,8 @@ pub fn grammar_catalogue_explorer() -> Html {
                     let pages = total.div_ceil(PAGE_SIZE).max(1);
                     let current = (*page).min(pages - 1);
                     html!{<>
-                        <div class={FlowStyle::WrappingRow.class()}><SearchField class={classes!(CONTROL,"flex-1","min-w-40")} label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English" value={(*query).clone()} on_input={oninput} /><SelectField class={CONTROL} label="Grammar category" on_change={onchange}><option value="0" selected={*category == 0}>{"All categories"}</option>{for categories.iter().map(|(id,name)|html!{<option value={id.to_string()} selected={*category == *id}>{*name}</option>})}</SelectField></div>
+                        <div class={FlowStyle::WrappingRow.class()}><SearchField class={classes!(CONTROL,"flex-1","min-w-40")} label="Search grammar patterns" placeholder="Search Hanzi, pinyin or English" value={(*query).clone()} on_input={oninput} /><SelectField class={CONTROL} label="Grammar category" value={category.to_string()} on_change={onchange}
+                            options={once(SelectOption::new(0, "All categories")).chain(categories.iter().map(|(id,name)| SelectOption::new(id,name))).collect::<Vec<_>>()} /></div>
                         <p class={Typography::Caption.class()} role="status">{format!("{} of {} grammar patterns",total,rows.len())}</p>
                         if total == 0 {<p class={Typography::BodyMuted.class()}>{"No matching grammar patterns."}</p>}
                         <div class="divide-y divide-line">{for matches.into_iter().skip(current*PAGE_SIZE).take(PAGE_SIZE).map(|row|html!{

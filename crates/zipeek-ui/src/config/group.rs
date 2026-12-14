@@ -4,6 +4,7 @@ use yew::prelude::*;
 pub enum ConfigLayout {
     Segments,
     Cards,
+    List,
 }
 
 #[derive(Properties, PartialEq)]
@@ -20,6 +21,7 @@ pub fn config_option_group(props: &ConfigOptionGroupProps) -> Html {
             "flex flex-wrap gap-1.5 rounded-xl border border-line bg-raised p-1"
         }
         ConfigLayout::Cards => "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-2",
+        ConfigLayout::List => "grid min-w-0 gap-2",
     };
     html! { <div {class}>{for props.children.iter()}</div> }
 }

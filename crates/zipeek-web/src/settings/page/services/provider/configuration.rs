@@ -59,11 +59,11 @@ impl ProviderConfiguration {
         self.draft.provider().err()
     }
 
-    pub fn on_select(&self, choice: ProviderChoice) -> Callback<()> {
+    pub fn on_select(&self) -> Callback<AttrValue> {
         let draft = self.draft.clone();
         let runtime = self.runtime;
-        Callback::from(move |()| {
-            if choice.permitted_on(runtime) {
+        Callback::from(move |value: AttrValue| {
+            if let Some(choice) = ProviderChoice::ALL.into_iter().find(|choice| choice.key() == value.as_str() && choice.permitted_on(runtime)) {
                 draft.dispatch(ProviderAction::Choose(choice));
             }
         })

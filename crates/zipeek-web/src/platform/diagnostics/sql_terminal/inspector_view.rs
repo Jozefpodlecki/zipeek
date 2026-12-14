@@ -2,7 +2,7 @@ use super::query_editor::SqlQueryEditor;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::button::IconButton;
-use zipeek_ui::navigation::TabButton;
+use zipeek_ui::navigation::{NavigationOption, NavigationStyle, SegmentedControl};
 use zipeek_ui::typography::Typography;
 
 use crate::platform::diagnostics::TablePageSize;
@@ -72,28 +72,17 @@ pub fn inspector_view(props: &InspectorViewProps) -> Html {
                                 }}
                             </h3>
                         </div>
-                        <div role="tablist" aria-label="Table display" class="flex items-center gap-1">
-                            {for [
+                        <SegmentedControl label="Table display" style={NavigationStyle::Outline} item_class="text-xs"
+                            options={[
                                 (InspectorMode::Data, "Data", IconData::LUCIDE_TABLE),
                                 (InspectorMode::Structure, "Structure", IconData::LUCIDE_LAYERS),
                                 (InspectorMode::Sql, "SQL", IconData::LUCIDE_TERMINAL),
-                            ].into_iter().map(|(choice, label, icon)| {
-                                let selected_mode = inspector.clone();
-                                let onclick = Callback::from(move |_: MouseEvent| {
-                                    selected_mode.dispatch(InspectorAction::Mode(choice));
-                                });
-                                html! {
-                                    <TabButton key={label} selected={inspector.mode == choice} label={label} title={label} on_select={onclick} class={classes!(
-                                            "inline-flex", "min-h-9", "items-center", "gap-2",
-                                            "rounded-lg", "border", "px-3", "text-xs", "font-medium",
-                                            "focus-visible:outline-2", "focus-visible:outline-accent",
-                                            if inspector.mode == choice { "border-accent bg-accent-soft" } else { "border-line hover:bg-surface" },
-                                        )}>
-                                        <Icon data={icon} width="15" height="15" />
-                                    </TabButton>
-                                }
-                            })}
-                        </div>
+                            ].into_iter().map(|(_, label, icon)| NavigationOption { content: Some(html! { <Icon data={icon} width="15px" height="15px" /> }), ..NavigationOption::new(label, label) }).collect::<Vec<_>>()}
+                            value={match inspector.mode { InspectorMode::Data => "Data", InspectorMode::Structure => "Structure", InspectorMode::Sql => "SQL" }}
+                            on_change={{ let inspector = inspector.clone(); Callback::from(move |value: AttrValue| {
+                                let mode = match value.as_str() { "Data" => InspectorMode::Data, "Structure" => InspectorMode::Structure, "SQL" => InspectorMode::Sql, _ => return };
+                                inspector.dispatch(InspectorAction::Mode(mode));
+                            }) }} />
                     </div>
                     <SqlQueryEditor workspace={props.workspace.clone()} visible={inspector.mode == InspectorMode::Sql} />
                     <div class={if inspector.mode == InspectorMode::Sql { "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" } else { "hidden" }}>

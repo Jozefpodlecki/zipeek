@@ -1,4 +1,5 @@
 mod controls;
+mod dropdowns;
 mod exercise_interaction;
 mod foundations;
 mod interaction;
@@ -25,6 +26,7 @@ pub fn ui_gallery() -> Html {
             </header>
             <FoundationExamples />
             <ControlExamples />
+            <dropdowns::DropdownExamples />
             <InteractionExamples />
             <exercise_interaction::ExerciseInteractionExamples />
             <PresentationExamples />

@@ -2,7 +2,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{ButtonVariant, IconButton};
-use zipeek_ui::input::{SelectField, TextField, TextFieldKind};
+use zipeek_ui::input::{SelectField, SelectOption, TextField, TextFieldKind};
 use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::typography::Typography;
 
@@ -56,14 +56,13 @@ pub(super) fn external_fields(controller: &AiSettingsController) -> Html {
                     {model_field}
                 } else {
                     <SelectField
-                        value={if discovered_model {state.model.clone()} else {String::new()}}
+                        value={if discovered_model {Some(AttrValue::from(state.model.clone()))} else {None}}
                         on_change={controller.on_model_selected.clone()}
                         label="Available models"
+                        placeholder="Select a model"
                         class={FIELD}
-                    >
-                        <option value="" disabled={true}>{"Select a model"}</option>
-                        {for state.models.iter().map(|name| html! {<option value={name.clone()}>{name}</option>})}
-                    </SelectField>
+                        options={state.models.iter().map(|name| SelectOption::new(name, name)).collect::<Vec<_>>()}
+                    />
                     <DisclosurePanel class="space-y-2" summary_class="cursor-theme-pointer text-xs text-muted hover:text-ink" summary={html! {{"Enter a model ID manually"}}}>
                         {model_field}
                     </DisclosurePanel>

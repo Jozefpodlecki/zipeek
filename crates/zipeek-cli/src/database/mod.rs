@@ -6,12 +6,14 @@ mod generate;
 mod install;
 mod manifest;
 mod preload;
+mod schema;
 
 use crate::error::Result;
 pub use approved::install_approved;
 pub use compress::compress_latest;
 pub use generate::{check, generate};
 pub use install::install;
+pub use schema::check as check_dictionary_schema;
 use manifest::validate;
 pub use manifest::{installed_native_dictionary, is_dictionary_bundle_path};
 pub use preload::{installed_web_asset, update_html};

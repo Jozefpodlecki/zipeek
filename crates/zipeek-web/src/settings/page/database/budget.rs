@@ -1,8 +1,7 @@
-use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::resource_settings::ResourceBudget;
-use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::input::{FieldStyle, SelectField, SelectOption};
 use zipeek_ui::typography::Typography;
 
 use super::state::BudgetEdit;
@@ -92,9 +91,8 @@ pub fn budget_card(props: &BudgetProps) -> Html {
             options.sort_unstable();
         }
         let callback = props.on_change.clone();
-        let on_change = Callback::from(move |event: Event| {
-            let input = event.target_unchecked_into::<HtmlSelectElement>();
-            if let Ok(value) = input.value().parse() {
+        let on_change = Callback::from(move |value: AttrValue| {
+            if let Ok(value) = value.parse() {
                 callback.emit(field.edit(value));
             }
         });
@@ -106,9 +104,8 @@ pub fn budget_card(props: &BudgetProps) -> Html {
                     <span>{field.label()}</span>
                 </div>
                 <SelectField style={FieldStyle::RaisedSelect} value={value.to_string()} {on_change}
-                    {label} disabled={props.disabled} class="max-w-full text-sm">
-                    {for options.into_iter().map(|option| html! { <option value={option.to_string()}>{field.display(option)}</option> })}
-                </SelectField>
+                    {label} disabled={props.disabled} class="max-w-full text-sm"
+                    options={options.into_iter().map(|option| SelectOption::new(option, field.display(option))).collect::<Vec<_>>()} />
             </div>
         }
     });

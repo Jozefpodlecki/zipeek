@@ -37,6 +37,8 @@ pub struct ComboboxProps {
     #[prop_or_default]
     pub disabled: bool,
     #[prop_or_default]
+    pub invalid: bool,
+    #[prop_or_default]
     pub lang: Option<AttrValue>,
     #[prop_or_default]
     pub autocapitalize: Option<AttrValue>,
@@ -55,6 +57,9 @@ pub fn combobox(props: &ComboboxProps) -> Html {
             class={props.class.clone()} value={props.value.clone()} placeholder={props.placeholder.clone()}
             autocomplete={props.autocomplete.clone()} maxlength={props.maxlength.clone()} ref={props.node_ref.clone()}
             lang={props.lang.clone()} autocapitalize={props.autocapitalize.clone()} spellcheck={props.spellcheck.clone()}
+            aria-invalid={props.invalid.then_some("true")}
+            data-ui="combobox" data-part="input" data-state={if props.expanded { "open" } else { "closed" }}
+            data-disabled={props.disabled.to_string()} data-invalid={props.invalid.to_string()}
             disabled={props.disabled} oninput={props.on_input.clone()} onkeydown={props.on_keydown.clone()}
             onkeyup={props.on_keyup.clone()} onclick={props.on_click.clone()} onfocus={props.on_focus.clone()} onblur={props.on_blur.clone()} />
     })

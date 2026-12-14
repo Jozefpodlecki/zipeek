@@ -1,3 +1,4 @@
+use crate::shared::ui::ConfirmationIntent;
 use std::cell::Cell;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
@@ -233,7 +234,7 @@ pub fn custom_set_content() -> Html {
                     </Drawer>
                 }
                 if *deleting {
-                    <ConfirmationDialog title="Delete Word Set?" description={format!("Delete '{}' from your Word Sets? This cannot be undone.", set.name)} confirm_label="Delete Word Set" on_cancel={cancel_delete} on_confirm={confirm_delete} confirm_test_id={Some(AttrValue::from("delete-word-set"))} cancel_test_id={Some(AttrValue::from("delete-word-set"))} />
+                    <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Delete Word Set?" description={format!("Delete '{}' from your Word Sets? This cannot be undone.", set.name)} confirm_label="Delete Word Set" on_cancel={cancel_delete} on_confirm={confirm_delete} confirm_test_id={Some(AttrValue::from("delete-word-set"))} cancel_test_id={Some(AttrValue::from("delete-word-set"))} />
                 }
             }
             if !ids.is_empty() {

@@ -1,5 +1,6 @@
 use super::lifecycle::{DictionarySearchScopes, QueryControl, QueryDeadlines, QueryWaitGuard};
 use super::storage;
+use super::schema_validation::SchemaValidation;
 use super::{
     DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource,
     worker::{Request, worker},
@@ -94,11 +95,12 @@ impl NativeDatabase {
             return Err(DatabaseError::Operation("App-private dictionary must be read-only".into()));
         }
         let search_deadlines = QueryDeadlines::from_environment()?;
+        let schema_validation = SchemaValidation::from_environment()?;
         let personal_path = paths.personal.clone();
         let (tx, rx) = mpsc::channel(64);
         thread::Builder::new()
             .name("zipeek-native-duckdb".into())
-            .spawn(move || worker(rx, paths))
+            .spawn(move || worker(rx, paths, schema_validation))
             .map_err(|error| DatabaseError::TaskFailure(error.to_string()))?;
         Ok(Self {
             tx,

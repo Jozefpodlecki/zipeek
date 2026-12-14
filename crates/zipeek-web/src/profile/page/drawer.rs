@@ -1,12 +1,11 @@
 use crate::app::{drawer_item_is_required, ordered_drawer_items};
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::Routable;
 use zipeek_ui::button::Button;
-use zipeek_ui::input::Checkbox;
+use zipeek_ui::input::{CheckState, Checkbox};
 use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Copy)]
@@ -56,9 +55,8 @@ pub fn drawer_preferences() -> Html {
                         let notifications = notifications.navigation.clone();
                         let settings = settings.clone();
                         let error = error.clone();
-                        Callback::from(move |event: Event| {
+                        Callback::from(move |visible: bool| {
                             if required { return; }
-                            let visible = event.target_unchecked_into::<HtmlInputElement>().checked();
                             match preferences.update(|value| {
                                 value.hidden_drawer_items.retain(|value| value != &path);
                                 if !visible { value.hidden_drawer_items.push(path.clone()); }
@@ -94,7 +92,7 @@ pub fn drawer_preferences() -> Html {
                     html! {
                         <li key={item.label} class="flex items-center gap-2 py-1.5 text-sm">
                             <span class="w-6 text-center text-xs tabular-nums text-muted">{index + 1}</span>
-                            <label class="flex min-w-0 flex-1 cursor-theme-pointer items-center gap-3 py-2"><Icon data={item.icon} width="18px" height="18px" /><span class="flex-1">{item.label}</span><Checkbox class="size-5 accent-[var(--color-brand-action)]" checked={checked} disabled={required} on_change={onchange} label={format!("Show {} in drawer", item.label)} /></label>
+                            <label class="flex min-w-0 flex-1 cursor-theme-pointer items-center gap-3 py-2"><Icon data={item.icon} width="18px" height="18px" /><span class="flex-1">{item.label}</span><Checkbox state={CheckState::from(checked)} disabled={required} on_change={onchange} label={format!("Show {} in drawer", item.label)} /></label>
                             {move_button(Movement::Up)}{move_button(Movement::Down)}
                         </li>
                     }

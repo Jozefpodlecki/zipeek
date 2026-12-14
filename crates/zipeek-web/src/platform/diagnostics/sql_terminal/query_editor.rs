@@ -177,7 +177,7 @@ pub fn sql_query_editor(props: &SqlQueryEditorProps) -> Html {
                     })
                 };
                 html! {
-                    <div key={id} class="flex shrink-0 flex-col">
+                    <div key={id} id="sql-query-panel" role="tabpanel" aria-labelledby={format!("sql-query-tab-{id}")} class="flex shrink-0 flex-col">
                         <TextArea
                             node_ref={input_ref.clone()}
                             id="debug-sql-input"

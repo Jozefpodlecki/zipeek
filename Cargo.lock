@@ -13365,6 +13365,7 @@ dependencies = [
  "postcard",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
  "zipeek-ai-core",

@@ -8,7 +8,7 @@ use zipeek_exercises::{
     practice_draft::PracticeDraft,
 };
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::Checkbox;
+use zipeek_ui::input::{CheckState, Checkbox};
 
 #[derive(Properties, PartialEq)]
 pub struct SelectionSettingsProps {
@@ -46,10 +46,9 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                                         <td class="py-2">
                                             if let Some(variant) = variant {
                                                 <Checkbox
-                                                    checked={props.draft.multiple_choice_formats.contains(&variant)}
-                                                    class="size-4 accent-accent"
+                                                    state={CheckState::from(props.draft.multiple_choice_formats.contains(&variant))}
                                                     label={variant.label()}
-                                                    on_change={props.on_action.reform(move |_: Event| PracticeSetupAction::ToggleFormat(variant))}
+                                                    on_change={props.on_action.reform(move |_: bool| PracticeSetupAction::ToggleFormat(variant))}
                                                     data={DataAttributes::default().with("data-setup-choice", variant.seed_token())}
                                                 />
                                             } else {

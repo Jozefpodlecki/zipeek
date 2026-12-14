@@ -3,12 +3,11 @@ use super::{
     mcq::{McqAction, McqKey, McqQuestion, McqState},
 };
 use std::rc::Rc;
-use yew::Reducible;
 use zipeek_core::{
     practice::{ExerciseVariant, FixedProgress, NormalizedPracticeQuery},
     round::RoundContent,
 };
-use zipeek_exercises::session::{ExerciseInstance, ExerciseResult, QuizSession};
+use crate::session::{ExerciseInstance, ExerciseResult, QuizSession};
 
 mod reducer;
 mod round;
@@ -16,3 +15,5 @@ mod types;
 
 pub use round::ActiveRound;
 pub use types::{SessionKey, SessionStats};
+
+pub use reducer::{SessionAction, SessionState};

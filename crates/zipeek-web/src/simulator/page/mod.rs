@@ -1,3 +1,5 @@
+use crate::shared::ui::{DrawerScroll, DrawerWidth};
+use crate::shared::ui::ConfirmationIntent;
 use crate::shared::ui::{ConfirmationActionPresentation, ConfirmationDialog, Drawer};
 use web_sys::HtmlInputElement;
 use zipeek_exercises::definition::exercise_title;
@@ -316,15 +318,15 @@ pub fn learning_simulator() -> Html {
             {match *drawer {
                 SimulatorDrawer::Closed => Html::default(),
                 SimulatorDrawer::Execution => html! {
-                    <Drawer key="execution" title="Execution report" wide={true} on_close={on_close.clone()}
-                        independent_content_scroll={true} title_suffix={report_state_icon(&task.state)} header_actions={report_stop_action(&task.state, on_stop.clone())}>
+                    <Drawer key="execution" title="Execution report" width={DrawerWidth::Wide} on_close={on_close.clone()}
+                        scroll={DrawerScroll::Content} title_suffix={report_state_icon(&task.state)} header_actions={report_stop_action(&task.state, on_stop.clone())}>
                         <ExecutionReport configuration={run_configuration} task={task.state.clone()} />
                     </Drawer>
                 },
                 SimulatorDrawer::ConfirmRun => html! {
-                    <ConfirmationDialog title="Replace learning history?"
+                    <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Replace learning history?"
                         description="Existing learning history will be erased after preflight and generation succeed."
-                        confirm_label="Start simulation" action_presentation={ConfirmationActionPresentation::Simulation}
+                        confirm_label="Start simulation" action_presentation={ConfirmationActionPresentation::Icons} wide=true icon={IconData::LUCIDE_GAMEPAD_2} confirm_icon={IconData::LUCIDE_GAMEPAD_2}
                         on_confirm={on_generate} on_cancel={on_close} confirm_test_id={Some(AttrValue::from("simulator-run"))}>
                         <div data-simulator-confirm-summary="" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
                             {for [

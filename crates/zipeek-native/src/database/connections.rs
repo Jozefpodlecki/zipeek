@@ -12,7 +12,6 @@ use std::{
 };
 use zipeek_db::resource_settings::{DatabaseResourceSettings, ResourceBudget};
 use zipeek_db::contracts::{DatabaseInfo, NativeFtsExtension, validate_learning_snapshot_size};
-use zipeek_db::dictionary::DictionarySchema;
 use zipeek_db::learning::schema;
 use zipeek_db::native::learning::NativeLearningRepository;
 use zipeek_db::native::{Connection, Environment, Parameters, StorageLocation};
@@ -144,28 +143,10 @@ fn configured_connection(temporary_directory: Option<&Path>, budget: ResourceBud
     Ok(connection)
 }
 
-#[derive(Deserialize)]
-struct SchemaCheck {
-    mismatches: u32,
-}
-
 pub fn validate_dictionary_schema(connection: &Connection) -> Result<(), String> {
-    for sql in [
-        DictionarySchema::structure_query(),
-        DictionarySchema::version_query(),
-    ] {
-        let mut rows = execute_json(connection, &sql, &[])?;
-        if rows.len() != 1 {
-            return Err("Expected one dictionary schema validation result".into());
-        }
-        let result: SchemaCheck = serde_json::from_value(
-            rows.pop()
-                .ok_or("Dictionary schema validation result is missing")?,
-        )
+    let report = zipeek_db::native::inspect_dictionary_schema(connection)
         .map_err(|error| error.to_string())?;
-        DictionarySchema::validate(result.mismatches).map_err(|error| error.to_string())?;
-    }
-    Ok(())
+    report.validate().map_err(|error| format!("{error}\n{report}"))
 }
 
 pub fn open_dictionary_connection(

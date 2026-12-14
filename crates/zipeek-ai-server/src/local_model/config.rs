@@ -1,221 +1,192 @@
-use std::env::current_exe;
-use std::env::var;
-use std::env::{current_dir, var_os};
-use std::error::Error as StdError;
-use std::fmt::Display;
-use std::fmt::Formatter;
-use std::fmt::Result as FmtResult;
-use std::fs;
-use std::fs::File;
-use std::fs::read_dir;
-use std::io::Read;
-use std::path::Path;
+use std::env::{VarError, var};
+use std::num::NonZeroU32;
 
-use std::path::PathBuf;
+use super::{ModelConfigError, ModelPath, ModelResolver};
 
+const GPU_LAYERS: &str = "ZIPEEK_AI_GPU_LAYERS";
+const CONTEXT: &str = "ZIPEEK_AI_CONTEXT";
+const DEFAULT_CONTEXT_TOKENS: u32 = 8192;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DevicePlacement {
+    #[default]
+    Automatic,
+    Cpu,
+    Manual(NonZeroU32),
+}
+
+impl DevicePlacement {
+    fn parse(value: &str) -> Result<Self, ModelConfigError> {
+        if value.eq_ignore_ascii_case("auto") {
+            return Ok(Self::Automatic);
+        }
+        let layers = value
+            .parse::<u32>()
+            .map_err(|source| ModelConfigError::InvalidGpuLayers {
+                value: value.to_owned(),
+                source,
+            })?;
+        Ok(match NonZeroU32::new(layers) {
+            None => Self::Cpu,
+            Some(layers) => Self::Manual(layers),
+        })
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Automatic => "auto",
+            Self::Cpu => "cpu",
+            Self::Manual(_) => "manual",
+        }
+    }
+
+    pub const fn requested_gpu_layers(self) -> Option<u32> {
+        match self {
+            Self::Automatic => None,
+            Self::Cpu => Some(0),
+            Self::Manual(layers) => Some(layers.get()),
+        }
+    }
+}
+
+#[derive(Debug)]
 pub struct LocalModelConfig {
-    pub path: PathBuf,
-    pub gpu_layers: u32,
-    pub context_tokens: u32,
+    path: ModelPath,
+    placement: DevicePlacement,
+    context_tokens: u32,
 }
 
 impl LocalModelConfig {
-    pub fn from_environment() -> Result<Self, String> {
-        let path = ModelResolver::resolve(None)?.path.into_path();
-        let gpu_layers = number_from_env("ZIPEEK_AI_GPU_LAYERS", 0)?;
-        let context_tokens = number_from_env("ZIPEEK_AI_CONTEXT", 8192)?;
-        if !(512..=131_072).contains(&context_tokens) {
-            return Err("ZIPEEK_AI_CONTEXT must be between 512 and 131072".into());
-        }
+    pub fn new(
+        path: ModelPath,
+        placement: DevicePlacement,
+        context_tokens: u32,
+    ) -> Result<Self, ModelConfigError> {
         Ok(Self {
             path,
-            gpu_layers,
-            context_tokens,
+            placement,
+            context_tokens: validate_context_tokens(context_tokens)?,
         })
     }
-}
 
-fn number_from_env(name: &str, default: u32) -> Result<u32, String> {
-    var(name)
-        .map(|text| text.parse::<u32>().map_err(|_| format!("Invalid {name}")))
-        .unwrap_or(Ok(default))
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ModelPath(PathBuf);
-
-impl ModelPath {
-    pub fn new(path: PathBuf) -> Result<Self, ModelResolutionError> {
-        let path =
-            fs::canonicalize(&path).map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
-        if !path.is_file()
-            || !path
-                .extension()
-                .and_then(|ext| ext.to_str())
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("gguf"))
-        {
-            return Err(ModelResolutionError::InvalidPath(path));
-        }
-        let mut magic = [0u8; 4];
-
-        let mut file =
-            File::open(&path).map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
-        file.read_exact(&mut magic)
-            .map_err(|_| ModelResolutionError::InvalidPath(path.clone()))?;
-        if &magic != b"GGUF" {
-            return Err(ModelResolutionError::InvalidPath(path));
-        }
-        Ok(Self(path))
+    pub fn from_environment() -> Result<Self, ModelConfigError> {
+        let path = ModelResolver::resolve(None)?.path;
+        let placement = placement_from_env(var(GPU_LAYERS))?;
+        let context_tokens = context_from_env(var(CONTEXT))?;
+        Self::new(path, placement, context_tokens)
     }
-    pub fn as_path(&self) -> &Path {
-        &self.0
+
+    pub fn path(&self) -> &ModelPath {
+        &self.path
     }
-    pub fn into_path(self) -> PathBuf {
-        self.0
+
+    pub const fn placement(&self) -> DevicePlacement {
+        self.placement
+    }
+
+    pub const fn context_tokens(&self) -> u32 {
+        self.context_tokens
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ModelOrigin {
-    Managed,
-    External,
-    EnvironmentVariable,
-    DefaultDirectory,
-}
-
-impl ModelOrigin {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Managed => "Managed model",
-            Self::External => "External model",
-            Self::EnvironmentVariable => "ZIPEEK_AI_MODEL_PATH",
-            Self::DefaultDirectory => "Default model directory",
-        }
+fn optional_env(
+    name: &'static str,
+    value: Result<String, VarError>,
+) -> Result<Option<String>, ModelConfigError> {
+    match value {
+        Ok(value) => Ok(Some(value)),
+        Err(VarError::NotPresent) => Ok(None),
+        Err(source) => Err(ModelConfigError::Environment { name, source }),
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ResolvedModel {
-    pub path: ModelPath,
-    pub origin: ModelOrigin,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ModelResolutionError {
-    InvalidPath(PathBuf),
-    Missing,
-    Ambiguous(PathBuf),
-    Directory(String),
-}
-
-impl Display for ModelResolutionError {
-    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
-        match self {
-            Self::InvalidPath(path) => {
-                write!(f, "Invalid or missing GGUF model: {}", path.display())
-            }
-            Self::Missing => write!(f, "No GGUF model configured"),
-            Self::Ambiguous(path) => write!(
-                f,
-                "Multiple GGUF files in {}; select a model explicitly",
-                path.display()
-            ),
-            Self::Directory(error) => write!(f, "Cannot inspect model directory: {error}"),
-        }
-    }
-}
-impl StdError for ModelResolutionError {}
-impl From<ModelResolutionError> for String {
-    fn from(error: ModelResolutionError) -> Self {
-        error.to_string()
+fn placement_from_env(value: Result<String, VarError>) -> Result<DevicePlacement, ModelConfigError> {
+    match optional_env(GPU_LAYERS, value)? {
+        Some(value) => DevicePlacement::parse(&value),
+        None => Ok(DevicePlacement::default()),
     }
 }
 
-pub struct ModelResolver;
-impl ModelResolver {
-    pub fn resolve(
-        selection: Option<(PathBuf, ModelOrigin)>,
-    ) -> Result<ResolvedModel, ModelResolutionError> {
-        if let Some((path, origin)) = selection.or_else(|| {
-            var_os("ZIPEEK_AI_MODEL_PATH")
-                .map(|path| (PathBuf::from(path), ModelOrigin::EnvironmentVariable))
-        }) {
-            return Ok(ResolvedModel {
-                path: ModelPath::new(path)?,
-                origin,
-            });
-        }
-        let cwd =
-            current_dir().map_err(|error| ModelResolutionError::Directory(error.to_string()))?;
-        let executable_directory = current_exe()
-            .ok()
-            .and_then(|path| path.parent().map(PathBuf::from));
-        let directories = [
-            Some(cwd.join("models/ai")),
-            executable_directory.map(|path| path.join("models/ai")),
-        ];
-        for directory in directories
-            .into_iter()
-            .flatten()
-            .filter(|path| path.is_dir())
-        {
-            let mut candidates = read_dir(&directory)
-                .map_err(|error| ModelResolutionError::Directory(error.to_string()))?
-                .filter_map(Result::ok)
-                .map(|entry| entry.path())
-                .filter(|path| {
-                    path.is_file()
-                        && path
-                            .extension()
-                            .and_then(|ext| ext.to_str())
-                            .is_some_and(|ext| ext.eq_ignore_ascii_case("gguf"))
-                });
-            if let Some(path) = candidates.next() {
-                if candidates.next().is_some() {
-                    return Err(ModelResolutionError::Ambiguous(directory));
-                }
-                return Ok(ResolvedModel {
-                    path: ModelPath::new(path)?,
-                    origin: ModelOrigin::DefaultDirectory,
-                });
-            }
-        }
-        Err(ModelResolutionError::Missing)
+fn context_from_env(value: Result<String, VarError>) -> Result<u32, ModelConfigError> {
+    match optional_env(CONTEXT, value)? {
+        Some(value) => value
+            .parse::<u32>()
+            .map_err(|source| ModelConfigError::InvalidContext { value, source }),
+        None => Ok(DEFAULT_CONTEXT_TOKENS),
+    }
+}
+
+fn validate_context_tokens(value: u32) -> Result<u32, ModelConfigError> {
+    if (512..=131_072).contains(&value) {
+        Ok(value)
+    } else {
+        Err(ModelConfigError::ContextOutOfRange(value))
     }
 }
 
 #[cfg(test)]
-mod resolver_tests {
-    use std::env;
-    use std::fs;
-
+mod tests {
     use super::*;
+    use std::error::Error as StdError;
+    use std::ffi::OsString;
 
     #[test]
-    fn explicit_selection_validates_the_file_header() {
-        let directory = env::temp_dir().join(format!(
-            "zipeek-gguf-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        fs::create_dir(&directory).unwrap();
-        let path = directory.join("fixture.gguf");
-        fs::write(&path, b"GGUF").unwrap();
-        let resolved = ModelResolver::resolve(Some((path.clone(), ModelOrigin::External))).unwrap();
-        assert_eq!(resolved.origin, ModelOrigin::External);
+    fn gpu_layer_configuration_preserves_automatic_and_explicit_modes() {
         assert_eq!(
-            resolved.path.as_path(),
-            std::fs::canonicalize(&path).unwrap()
+            placement_from_env(Err(VarError::NotPresent)).unwrap(),
+            DevicePlacement::Automatic
         );
-        fs::write(&path, b"bad!").unwrap();
-        assert!(matches!(
-            ModelResolver::resolve(Some((path, ModelOrigin::External))),
-            Err(ModelResolutionError::InvalidPath(_))
-        ));
-        fs::remove_dir_all(directory).unwrap();
+        for (input, expected, requested) in [
+            ("auto", DevicePlacement::Automatic, None),
+            ("AUTO", DevicePlacement::Automatic, None),
+            ("0", DevicePlacement::Cpu, Some(0)),
+            (
+                "32",
+                DevicePlacement::Manual(NonZeroU32::new(32).unwrap()),
+                Some(32),
+            ),
+        ] {
+            let placement = placement_from_env(Ok(input.into())).unwrap();
+            assert_eq!(placement, expected);
+            assert_eq!(placement.requested_gpu_layers(), requested);
+        }
+        for input in ["", "-1", "gpu", "1.5", "4294967296"] {
+            let error = placement_from_env(Ok(input.into())).unwrap_err();
+            assert!(matches!(&error, ModelConfigError::InvalidGpuLayers { .. }));
+            assert!(error.source().is_some());
+        }
+    }
+
+    #[test]
+    fn context_capacity_defaults_only_when_absent_and_preserves_parse_errors() {
+        assert_eq!(context_from_env(Err(VarError::NotPresent)).unwrap(), 8192);
+        for value in [512, 8192, 131_072] {
+            let parsed = context_from_env(Ok(value.to_string())).unwrap();
+            assert_eq!(validate_context_tokens(parsed).unwrap(), value);
+        }
+        for value in [0, 511, 131_073] {
+            assert!(matches!(
+                validate_context_tokens(value),
+                Err(ModelConfigError::ContextOutOfRange(actual)) if actual == value
+            ));
+        }
+        for value in ["", "abc", "-1", "4294967296"] {
+            let error = context_from_env(Ok(value.into())).unwrap_err();
+            assert!(matches!(&error, ModelConfigError::InvalidContext { .. }));
+            assert!(error.source().is_some());
+        }
+    }
+
+    #[test]
+    fn unreadable_environment_is_not_treated_as_an_absent_override() {
+        for name in [GPU_LAYERS, CONTEXT] {
+            let error = optional_env(name, Err(VarError::NotUnicode(OsString::from("invalid"))))
+                .unwrap_err();
+            assert!(matches!(
+                &error,
+                ModelConfigError::Environment { name: actual, .. } if *actual == name
+            ));
+            assert!(error.source().is_some());
+        }
     }
 }

@@ -48,6 +48,17 @@ See [dictionary regeneration](../dictionary-data/schema/regeneration.md). `db-fu
 | `db-full` | Compile, generate, compress and install the curated dictionary |
 | `db-full-dev` | Generate and install the curated dictionary, then start Trunk |
 
+### Physical dictionary inspection
+
+`db-check` remains the compiler/generator input check. To inspect the native dictionary actually opened by the application, close the application/writer and use the dedicated read-only command:
+
+```powershell
+cargo run -p zipeek-cli -- dictionary check --dictionary "crates/zipeek-app/binaries/dictionary/hanzi.duckdb"
+cargo run -p zipeek-cli -- dictionary check --dictionary "C:\path\to\hanzi.duckdb" --json
+```
+
+Without an explicit path it uses `ZIPEEK_NATIVE_DICTIONARY` or the verified workspace bundle. Always pass the actual resource path when diagnosing an installed MSI or a refined/staged copy. The native startup override is `ZIPEEK_DICTIONARY_SCHEMA_VALIDATION=auto|strict|disabled` (set in the launching environment before startup); see [schema inspection and startup policy](../dictionary-data/schema/db.md#dictionary-schema-inspection-and-startup-policy-r827). No dictionary mutation, regeneration, inference or personal data operation is performed by inspection.
+
 For individual diagnostic acquisition, the prebuilt CLI still accepts `dictionary cedict`, `dictionary hsk`, `dictionary unicode` and `dictionary kaikki`. `dictionary prepare --reference-only` is used by CI when an approved database is already installed; it prepares HSK, Unicode, Hanzi Writer and CJK Decomposition without requesting the private CC-CEDICT snapshot or optional Kaikki. The CLI `db-install-approved --run-id ... --manifest-sha256 ...` is the release/CI artifact installation entry point, not a normal local setup requirement.
 
 ## Lexical refinement

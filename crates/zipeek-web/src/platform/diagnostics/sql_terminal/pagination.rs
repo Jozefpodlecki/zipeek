@@ -1,9 +1,8 @@
-use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::input::SelectField;
+use zipeek_ui::input::{SelectField, SelectOption};
 
 use crate::platform::diagnostics::TablePageSize;
 
@@ -33,14 +32,12 @@ pub fn pagination(props: &PaginationProps) -> Html {
     };
     let on_size = {
         let on_size = props.on_size.clone();
-        Callback::from(move |event: Event| {
-            if let Some(select) = event.target_dyn_into::<HtmlSelectElement>() {
-                if let Some(size) = TablePageSize::ALL
-                    .into_iter()
-                    .find(|size| size.rows().to_string() == select.value())
-                {
-                    on_size.emit(size);
-                }
+        Callback::from(move |value: AttrValue| {
+            if let Some(size) = TablePageSize::ALL
+                .into_iter()
+                .find(|size| size.rows().to_string() == value.as_str())
+            {
+                on_size.emit(size);
             }
         })
     };
@@ -52,13 +49,10 @@ pub fn pagination(props: &PaginationProps) -> Html {
                 disabled={props.busy}
                 on_change={on_size}
                 value={props.size.rows().to_string()}
-                class="h-8 rounded-md border border-line bg-surface px-2 focus-visible:outline-2 focus-visible:outline-accent"
+                class="text-xs"
                 data={DataAttributes::default().with("data-debug-page-size", "")}
-            >
-                {for TablePageSize::ALL.into_iter().map(|size| html! {
-                    <option value={size.rows().to_string()} selected={props.size == size}>{size.rows()}</option>
-                })}
-            </SelectField>
+                options={TablePageSize::ALL.into_iter().map(|size| SelectOption::new(size.rows(), size.rows())).collect::<Vec<_>>()}
+            />
             <span role="status" data-debug-table-page="">{range}</span>
             <div class="flex items-center gap-1">
                 {props.children.clone()}

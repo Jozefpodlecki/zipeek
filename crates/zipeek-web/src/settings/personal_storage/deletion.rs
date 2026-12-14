@@ -4,12 +4,11 @@ use crate::platform::storage::use_local_storage;
 use crate::platform::storage::use_opfs_store;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlInputElement;
 use web_sys::HtmlTextAreaElement;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use zipeek_ui::input::{Checkbox, FieldStyle, TextArea};
+use zipeek_ui::input::{CheckState, Checkbox, FieldStyle, TextArea};
 use zipeek_ui::typography::Typography;
 
 use super::personal_storage_categories::CATEGORIES;
@@ -117,8 +116,7 @@ pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
                     let checked = selected.contains(&value);
                     let selected = selected.clone();
                     let confirmation = confirmation.clone();
-                    let on_toggle_category = Callback::from(move |event: Event| {
-                        let checked = event.target_unchecked_into::<HtmlInputElement>().checked();
+                    let on_toggle_category = Callback::from(move |checked: bool| {
                         let mut next = (*selected).clone();
                         next.retain(|item| item != &value);
                         if checked { next.push(value.clone()); }
@@ -129,7 +127,7 @@ pub fn deletion_panel(props: &DeletionPanelProps) -> Html {
                         <label
                             class="flex items-center gap-2 text-sm"
                         >
-                            <Checkbox checked={checked} on_change={on_toggle_category} />{*label}
+                            <Checkbox state={CheckState::from(checked)} on_change={on_toggle_category} />{*label}
                             </label>}
                 })}
                 <label

@@ -1,5 +1,5 @@
 use super::widgets::{
-    ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSection, ConfigSwitch,
+    ConfigLayout, ConfigPanel, ConfigSection, ConfigSwitch, config_radio_group,
     PanelMarker, RadioMarker,
 };
 use yew::prelude::*;
@@ -30,13 +30,10 @@ pub fn listening_settings(props: &ListeningSettingsProps) -> Html {
             <p class={Typography::BodyMuted.class()}>{"Choose when to reveal learning aids. Hints apply to every answer choice."}</p>
             {for [("pinyin", "Show pinyin", props.options.pinyin, on_pinyin), ("meaning", "Show meanings", props.options.meaning, on_meaning)].into_iter().map(|(id, title, selected, on_change)| html! {
                 <ConfigSection key={id} label={title}>
-                    <ConfigOptionGroup layout={ConfigLayout::Segments}>
-                        {for [("never", ListeningHintVisibility::Never, "Never"), ("after", ListeningHintVisibility::AfterAnswer, "After answering"), ("always", ListeningHintVisibility::Always, "Always")].into_iter().map(|(key, value, label)| {
-                            let on_select = on_change.reform(move |()| value);
-                            html! { <ConfigRadio key={key} name={format!("listening-{id}")} id={format!("{id}-{key}")}
-                                label={label} checked={selected == value} marker={RadioMarker::Listening} compact={true} {on_select} /> }
-                        })}
-                    </ConfigOptionGroup>
+                    {config_radio_group(format!("listening-{id}"), title, ConfigLayout::Segments, RadioMarker::Listening,
+                        [("never", ListeningHintVisibility::Never, "Never"), ("after", ListeningHintVisibility::AfterAnswer, "After answering"),
+                         ("always", ListeningHintVisibility::Always, "Always")].into_iter().map(|(key, value, label)| (format!("{id}-{key}"), value, label, "")),
+                        selected, on_change)}
                 </ConfigSection>
             })}
             <div data-listening-autoplay=""><ConfigSwitch label="Play audio automatically" description="Attempt playback when the question loads. The speaker remains available for replay." checked={props.options.autoplay} on_change={on_autoplay} /></div>

@@ -1,5 +1,4 @@
-use super::ExerciseStage;
-use crate::practice::components::setup::flow_navigation::PracticeStep;
+use super::{ExerciseStage, PracticeStep};
 
 #[derive(Clone, PartialEq)]
 pub struct SetupNavigation {

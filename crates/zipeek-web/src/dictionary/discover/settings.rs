@@ -1,8 +1,7 @@
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_application::preferences::DiscoveryPreferences;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::Checkbox;
+use zipeek_ui::input::{CheckState, Checkbox};
 use zipeek_ui::typography::Typography;
 
 use crate::settings::use_preferences_service;
@@ -46,9 +45,7 @@ pub fn discovery_settings(props: &DiscoverySettingsProps) -> Html {
         let service = service.clone();
         let on_change = props.on_change.clone();
         let error = error.clone();
-        let change = Callback::from(move |event: Event| {
-            let input = event.target_unchecked_into::<HtmlInputElement>();
-            let checked_now = input.checked();
+        let change = Callback::from(move |checked_now: bool| {
             match service.update(|preferences| setting.set(&mut preferences.discovery, checked_now))
             {
                 Ok(()) => {
@@ -64,7 +61,7 @@ pub fn discovery_settings(props: &DiscoverySettingsProps) -> Html {
         html! {
             <label class="flex items-center justify-between gap-3 py-1.5 text-sm">
                 <span>{label}</span>
-                <Checkbox {checked} on_change={change} class="size-4 accent-accent" data={DataAttributes::default().with("data-discover-preference", marker)} />
+                <Checkbox state={CheckState::from(checked)} on_change={change} data={DataAttributes::default().with("data-discover-preference", marker)} />
             </label>
         }
     };

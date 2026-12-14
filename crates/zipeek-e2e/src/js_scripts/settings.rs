@@ -23,3 +23,8 @@ pub const REMOTE_PROVIDER_STATE: &str =
     include_str!("../../fixtures/browser_probes/settings/remote_provider_state.js");
 pub const THEME_GRID_STATE: &str =
     include_str!("../../fixtures/browser_probes/settings/theme_grid_state.js");
+
+pub const CUSTOM_DROPDOWN_PUBLISH: &str =
+    include_str!("../../fixtures/browser_probes/settings/custom_dropdown_publish.js");
+pub const CUSTOM_DROPDOWN_COMPOSITION: &str =
+    include_str!("../../fixtures/browser_probes/settings/custom_dropdown_composition.js");

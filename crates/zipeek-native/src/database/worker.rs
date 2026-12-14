@@ -9,6 +9,7 @@ use super::query::{
     execute_interactive_json, execute_json, execute_queued_json, export_query_file,
 };
 use super::storage;
+use super::schema_validation::SchemaValidation;
 use super::{
     DatabaseError, DatabasePaths, DictionaryAccess, DictionarySource, fts, reset,
     wal::RecoveryCandidate,
@@ -85,7 +86,7 @@ pub enum Request {
     ResetPersonal(oneshot::Sender<Result<(), String>>),
 }
 
-pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
+pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths, schema_validation: SchemaValidation) {
     let DatabasePaths {
         dictionary: source,
         personal,
@@ -99,6 +100,11 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
     let writable_dictionary = access == DictionaryAccess::DevelopmentWritable;
     let private_dictionary = matches!(&source, DictionarySource::AppPrivate(_));
     let mut connections: Option<NativeConnections> = None;
+    #[cfg(all(feature = "refinement", debug_assertions))]
+    let mut refinement_schema_validated = false;
+    if schema_validation == SchemaValidation::Operational {
+        eprintln!("WARN Exhaustive dictionary schema validation skipped at native startup; use zipeek-cli dictionary check. Refinement writes still require the full contract.");
+    }
     let mut active_dictionary_path = None;
     let mut recovery_candidate: Option<RecoveryCandidate> = None;
     while let Some(request) = rx.blocking_recv() {
@@ -120,29 +126,25 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
             }
             #[cfg(all(feature = "refinement", debug_assertions))]
             Request::Refinement(request, reply) => {
+                let read_only = matches!(
+                    &request,
+                    RefinementRequest::Status
+                        | RefinementRequest::Entry { .. }
+                        | RefinementRequest::Search { .. }
+                        | RefinementRequest::History { .. }
+                        | RefinementRequest::Categories { .. }
+                        | RefinementRequest::Grammar { .. }
+                        | RefinementRequest::Raw { .. }
+                );
                 let result = connections
                     .as_ref()
-                    .filter(|_| {
-                        writable_dictionary
-                            || matches!(
-                                &request,
-                                RefinementRequest::Status
-                                    | RefinementRequest::Entry { .. }
-                                    | RefinementRequest::Search { .. }
-                                    | RefinementRequest::History { .. }
-                                    | RefinementRequest::Categories { .. }
-                                    | RefinementRequest::Grammar { .. }
-                                    | RefinementRequest::Raw { .. }
-                            )
-                    })
+                    .filter(|_| writable_dictionary || read_only)
                     .ok_or(RefinementError::Unavailable)
                     .and_then(|connections| {
-                        if matches!(
-                            request,
-                            RefinementRequest::Initialize | RefinementRequest::Prepare
-                        ) {
+                        if !read_only && !refinement_schema_validated {
                             validate_dictionary_schema(&connections.dictionary)
                                 .map_err(RefinementError::Database)?;
+                            refinement_schema_validated = true;
                         }
                         RefinementRepository::new(&connections.dictionary)
                             .handle(request)
@@ -174,9 +176,7 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                 recovery_candidate = None;
                 let result = (|| -> Result<DatabaseInfo, DatabaseError> {
                     let existing = connections.take().filter(|existing| {
-                        match validate_dictionary_schema(&existing.dictionary).and_then(|_| {
-                            fts::validate(&existing.dictionary).map_err(|error| error.to_string())
-                        }) {
+                        match fts::validate(&existing.dictionary) {
                             Ok(()) => true,
                             Err(error) => {
                                 eprintln!("Reopening incompatible native dictionary: {error}");
@@ -188,6 +188,8 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                         Some(existing) => existing,
                         None => {
                             active_dictionary_path = None;
+                            #[cfg(all(feature = "refinement", debug_assertions))]
+                            { refinement_schema_validated = false; }
                             let path = dictionary_path(&source)?;
                             active_dictionary_path = Some(path.clone());
                             let (dictionary, extension_info) = match open_dictionary_connection(
@@ -218,8 +220,12 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                                 }
                                 Err(error) => return Err(error),
                             };
-                            validate_dictionary_schema(&dictionary)
-                                .map_err(DatabaseError::SchemaMismatch)?;
+                            if schema_validation == SchemaValidation::Strict {
+                                validate_dictionary_schema(&dictionary)
+                                    .map_err(DatabaseError::SchemaMismatch)?;
+                                #[cfg(all(feature = "refinement", debug_assertions))]
+                                { refinement_schema_validated = true; }
+                            }
                             fts::validate(&dictionary)?;
                             let personal = personal
                                 .as_deref()
@@ -246,7 +252,13 @@ pub fn worker(mut rx: mpsc::Receiver<Request>, paths: DatabasePaths) {
                     .as_ref()
                     .filter(|_| writable_dictionary)
                     .ok_or_else(|| "Writable dictionary unavailable".to_owned())
-                    .and_then(|connections| fts::rebuild(&connections.dictionary));
+                    .and_then(|connections| {
+                        if !refinement_schema_validated {
+                            validate_dictionary_schema(&connections.dictionary)?;
+                            refinement_schema_validated = true;
+                        }
+                        fts::rebuild(&connections.dictionary)
+                    });
                 let _ = reply.send(result);
             }
             Request::Checkpoint(close, reply) => {

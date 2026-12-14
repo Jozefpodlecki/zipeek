@@ -5,13 +5,13 @@ use super::{
     },
 };
 use std::rc::Rc;
-use web_sys::{HtmlInputElement, HtmlSelectElement};
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_application::statistics::SectionPayload;
 use zipeek_db::learning::queries::{HistoryCategory, HistoryOrigin, HistoryPageSize};
 use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::input::SelectField;
+use zipeek_ui::input::{SelectField, SelectOption};
 use zipeek_ui::layout::ActionToolbar;
 use zipeek_ui::navigation::Segment;
 
@@ -51,9 +51,14 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         html! { <Segment class={classes!("inline-flex", "items-center", "gap-1.5", "rounded-md", "px-2.5", "py-2", "text-sm", "focus-visible:outline-2", "focus-visible:outline-accent", if selected { classes!("bg-raised", "text-ink", "font-semibold") } else { classes!("text-muted", "hover:text-ink") })} selected={selected} on_select={select}><>{tab.secondary_label()}</></Segment> }
                     })}
                 </div>
-                <label class="flex items-center text-sm text-muted"><SelectField label="Reporting period" class="appearance-auto rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent" value={state.days.to_string()} on_change={{let state = state.clone(); Callback::from(move |event: Event| { if let Ok(days) = event.target_unchecked_into::<HtmlSelectElement>().value().parse::<u16>() { state.dispatch(DashboardAction::Period(days)); } })}}>
-                    <option value="30">{"30 days"}</option><option value="90">{"90 days"}</option><option value="0">{"All time"}</option>
-                </SelectField></label>
+                <label class="flex items-center text-sm text-muted"><SelectField label="Reporting period" class="text-sm" value={state.days.to_string()} on_change={{
+                    let state = state.clone();
+                    Callback::from(move |value: AttrValue| {
+                        if let Ok(days) = value.parse::<u16>() {
+                            state.dispatch(DashboardAction::Period(days));
+                        }
+                    })
+                }} options={vec![SelectOption::new("30", "30 days"), SelectOption::new("90", "90 days"), SelectOption::new("0", "All time")]} /></label>
             </div>
             if state.tab == DashboardTab::History {
                 <ActionToolbar label="History filters">
@@ -67,26 +72,23 @@ pub fn dashboard_toolbar(props: &DashboardToolbarProps) -> Html {
                         label="History source"
                         class={CONTROL}
                         value={match state.history_filter.origin {
-                        HistoryOrigin::All => "all",
-                        HistoryOrigin::Learner => "learner",
-                        HistoryOrigin::Simulator => "simulator",
-                    }}
+                            HistoryOrigin::All => "all",
+                            HistoryOrigin::Learner => "learner",
+                            HistoryOrigin::Simulator => "simulator",
+                        }}
                         on_change={{
-                        let state = state.clone();
-                        Callback::from(move |event: Event| {
-                            let origin = match event.target_unchecked_into::<HtmlSelectElement>().value().as_str() {
-                                "learner" => HistoryOrigin::Learner,
-                                "simulator" => HistoryOrigin::Simulator,
-                                _ => HistoryOrigin::All,
-                            };
-                            state.dispatch(DashboardAction::HistoryOrigin(origin));
-                        })
-                    }}
-                    >
-                        <option value="all">{"All sources"}</option>
-                        <option value="learner">{"Learner"}</option>
-                        <option value="simulator">{"Simulated"}</option>
-                    </SelectField>
+                            let state = state.clone();
+                            Callback::from(move |value: AttrValue| {
+                                let origin = match value.as_str() {
+                                    "learner" => HistoryOrigin::Learner,
+                                    "simulator" => HistoryOrigin::Simulator,
+                                    _ => HistoryOrigin::All,
+                                };
+                                state.dispatch(DashboardAction::HistoryOrigin(origin));
+                            })
+                        }}
+                        options={vec![SelectOption::new("all", "All sources"), SelectOption::new("learner", "Learner"), SelectOption::new("simulator", "Simulated")]}
+                    />
                     <input type="search" aria-label="Search history" placeholder="Search saved evidence" class={CONTROL} maxlength="256" value={state.history_filter.search.clone()}
                         onchange={{let state = state.clone(); Callback::from(move |event: Event| {
                             let value = event.target_unchecked_into::<HtmlInputElement>().value();
@@ -188,8 +190,7 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
     let disabled = props.busy;
     let on_page_size = {
         let state = state.clone();
-        Callback::from(move |event: Event| {
-            let value = event.target_unchecked_into::<HtmlSelectElement>().value();
+        Callback::from(move |value: AttrValue| {
             let size = match value.as_str() {
                 "25" => HistoryPageSize::TwentyFive,
                 "50" => HistoryPageSize::Fifty,
@@ -204,11 +205,8 @@ pub fn page_controls(props: &PageControlsProps) -> Html {
             <p class="text-xs tabular-nums text-muted" role="status">{format!("Page {} · {range}", page + 1)}</p>
             <ActionToolbar>
                 if state.tab == DashboardTab::History {
-                    <SelectField label="History page size" class={CONTROL} value={state.history_page_size.limit().to_string()} on_change={on_page_size}>
-                        <option value="25">{"25 / page"}</option>
-                        <option value="50">{"50 / page"}</option>
-                        <option value="100">{"100 / page"}</option>
-                    </SelectField>
+                    <SelectField label="History page size" class={CONTROL} value={state.history_page_size.limit().to_string()} on_change={on_page_size}
+                        options={vec![SelectOption::new("25", "25 / page"), SelectOption::new("50", "50 / page"), SelectOption::new("100", "100 / page")]} />
                 }
                 <IconButton class={CONTROL} on_click={first} disabled={disabled || page == 0} label="First page" title="First page" icon={IconData::LUCIDE_CHEVRONS_LEFT} width="18px" height="18px" />
                 <IconButton class={CONTROL} on_click={previous} disabled={disabled || page == 0} label="Previous page" title="Previous page" icon={IconData::LUCIDE_CHEVRON_LEFT} width="18px" height="18px" />

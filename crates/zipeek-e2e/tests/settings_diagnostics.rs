@@ -558,6 +558,117 @@ async fn simulator_small_run_completes_without_audit(ctx: ScenarioContext) -> Ha
     Ok(())
 }
 
+async fn custom_dropdowns(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.viewport().responsive(320, 640, true).await?;
+    ctx.open_route("/debug").await?;
+    let driver = &ctx.driver;
+    driver.click("[data-debug-tab='UI gallery']").await?;
+    let selector = "[data-gallery-select='standard']";
+    let trigger = driver.query_single(selector).await?;
+    trigger.click().await?;
+    driver.query_single("[data-gallery-select='standard'][aria-expanded='true']").await?;
+    trigger.send_keys(Key::Down).await?;
+    trigger.send_keys(Key::Enter).await?;
+    driver.query_single("[data-gallery-select='standard'][data-value='manual']").await?;
+    trigger.click().await?;
+    trigger.send_keys(Key::Home).await?;
+    trigger.send_keys(Key::Escape).await?;
+    driver.query_single("[data-gallery-select='standard'][data-value='manual'][aria-expanded='false']").await?;
+    // Opening a second popup must clear the first popup's projected state.
+    trigger.click().await?;
+    driver.query_single("[data-gallery-select='standard'][aria-expanded='true']").await?;
+    let required = driver.query_single("[data-gallery-select='required']").await?;
+    required.click().await?;
+    driver.query_single("[data-gallery-select='required'][aria-expanded='true']").await?;
+    driver.query_single("[data-gallery-select='standard'][aria-expanded='false']:not([aria-activedescendant])").await?;
+    required.send_keys(Key::Escape).await?;
+    driver.query_single("[data-gallery-select='required'][aria-expanded='false']").await?;
+    let input = driver.query_single("[data-gallery-autocomplete='local']").await?;
+    input.send_keys("man").await?;
+    driver.query_single("[data-ui='dropdown-popup']:popover-open [data-value='zh']").await?;
+    input.send_keys(Key::Down).await?;
+    input.send_keys(Key::Enter).await?;
+    zipeek_e2e::e2e_ensure_eq!(input.prop("value").await?.as_deref(), Some("Mandarin"));
+    driver.query_single("[data-gallery-local-query='Mandarin']").await?;
+    driver.execute(zipeek_e2e_js_scripts_settings::CUSTOM_DROPDOWN_COMPOSITION,
+        vec![serde_json::json!("start"), serde_json::json!("Jap")]).await?;
+    driver.query_single("[data-gallery-local-query='Mandarin'] [data-ui='autocomplete'][data-composing='true'] [data-gallery-autocomplete='local'][aria-expanded='false']").await?;
+    driver.execute(zipeek_e2e_js_scripts_settings::CUSTOM_DROPDOWN_COMPOSITION,
+        vec![serde_json::json!("end"), serde_json::json!("Jap")]).await?;
+    driver.query_single("[data-gallery-local-query='Jap']").await?;
+    driver.query_single("[data-ui='dropdown-popup']:popover-open [data-value='ja']").await?;
+    input.send_keys(Key::Escape).await?;
+    let remote = driver.query_single("[data-gallery-autocomplete='remote']").await?;
+    remote.send_keys("han").await?;
+    driver.query_single("[data-ui='dropdown-popup']:popover-open[data-status='pending']").await?;
+    driver.execute(zipeek_e2e_js_scripts_settings::CUSTOM_DROPDOWN_PUBLISH,
+        vec![serde_json::json!("stale")]).await?;
+    driver.query_single("[data-ui='dropdown-popup']:popover-open[data-status='pending']").await?;
+    zipeek_e2e::e2e_ensure!(!driver.is_present("[data-ui='dropdown-popup']:popover-open [data-value='stale']").await?);
+    driver.execute(zipeek_e2e_js_scripts_settings::CUSTOM_DROPDOWN_PUBLISH,
+        vec![serde_json::json!("current")]).await?;
+    driver.query_single("[data-ui='dropdown-popup']:popover-open[data-status='ready'] [data-value='hanzi']").await?;
+    remote.send_keys(Key::Down).await?;
+    remote.send_keys(Key::Enter).await?;
+    driver.query_single("[data-gallery-remote-query='Hanzi'] [data-gallery-autocomplete='remote'][aria-expanded='false']").await?;
+    ctx.checkpoint("custom-dropdown-keyboard-and-mobile").await?;
+    Ok(())
+}
+
+async fn custom_input_controls(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.viewport().responsive(320, 640, true).await?;
+    ctx.open_route("/debug").await?;
+    let driver = &ctx.driver;
+    driver.click("[data-debug-tab='UI gallery']").await?;
+    let checkbox = driver.query_single("[data-gallery-checkbox='standard']:checked").await?;
+    checkbox.send_keys(" ").await?;
+    driver.query_single("[data-gallery-checkbox='standard']:not(:checked)").await?;
+    driver.query_single("[data-gallery-switch='standard'][aria-checked='false']").await?.click().await?;
+    driver.query_single("[data-gallery-checkbox='standard']:checked").await?;
+    driver.query_single("[data-gallery-checkbox='mixed']:indeterminate").await?.click().await?;
+    driver.query_single("[data-gallery-checkbox='mixed']:checked:not(:indeterminate)").await?;
+    driver.query_single("[data-gallery-checkbox='rejected']").await?.click().await?;
+    driver.query_single("[data-gallery-checkbox='rejected']:checked").await?;
+    driver.query_single("[data-gallery-checkbox='disabled']:disabled").await?;
+    driver.query_single("[data-gallery-switch='disabled']:disabled").await?;
+    driver.query_single("[data-gallery-radio='2']:checked").await?.send_keys(Key::Right).await?;
+    driver.query_single("[data-gallery-radio='3']:checked").await?.send_keys(Key::Right).await?;
+    driver.query_single("[data-gallery-radio='1']:checked").await?;
+    driver.query_single("[data-gallery-radio='4']:disabled").await?;
+    driver.query_single("[data-gallery-radio-disabled-group='1']:disabled:checked").await?;
+    let slider = driver.query_single("#gallery-range").await?;
+    slider.send_keys(Key::Right).await?;
+    driver.query_single("[data-gallery-numeric-value='50']").await?;
+    let exact = driver.query_single("input[aria-label='Example range exact value']").await?;
+    exact.clear().await?;
+    exact.send_keys("27").await?;
+    exact.send_keys(Key::Tab).await?;
+    driver.query_single("[data-gallery-numeric-value='30']").await?;
+    let number = driver.query_single("[data-gallery-number='commit']").await?;
+    number.clear().await?;
+    number.send_keys("37").await?;
+    number.send_keys(Key::Escape).await?;
+    zipeek_e2e::e2e_ensure_eq!(number.prop("value").await?.as_deref(), Some("30"));
+    number.clear().await?;
+    number.send_keys("70").await?;
+    number.send_keys(Key::Tab).await?;
+    driver.query_single("[data-gallery-numeric-value='70']").await?;
+    let live = driver.query_single("[data-gallery-number='live']").await?;
+    live.clear().await?;
+    live.send_keys("23").await?;
+    driver.query_single("[data-gallery-live-value='']").await?;
+    live.clear().await?;
+    live.send_keys("25").await?;
+    driver.query_single("[data-gallery-live-value='25']").await?;
+    driver.query_single("[data-gallery-number='disabled']:disabled").await?;
+    driver.query_single("[data-gallery-slider='disabled']:disabled").await?;
+    let layout = driver.execute(include_str!("../fixtures/browser_probes/settings/custom_input_controls_layout.js"), vec![]).await?.convert::<serde_json::Value>()?;
+    zipeek_e2e::e2e_ensure_eq!(layout["touchTargets"].as_bool(), Some(true), "Control target geometry: {layout}");
+    zipeek_e2e::e2e_ensure_eq!(layout["noOverflow"].as_bool(), Some(true), "Control overflow: {layout}");
+    ctx.checkpoint("custom-input-controls-keyboard-and-mobile").await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn settings_and_diagnostics() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
@@ -594,5 +705,7 @@ async fn settings_and_diagnostics() -> HarnessResult<()> {
             simulator_small_run_completes_without_audit,
         )
         .await?;
+    harness.run("custom_dropdowns", custom_dropdowns).await?;
+    harness.run("custom_input_controls", custom_input_controls).await?;
     harness.finish().await
 }

@@ -1,4 +1,3 @@
-use thirtyfour::components::SelectElement;
 use zipeek_e2e::{
     Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::WebDriverActions,
 };
@@ -60,12 +59,10 @@ async fn complete_game(ctx: ScenarioContext, difficulty: usize) -> HarnessResult
                     !available_provinces.is_empty(),
                     "Hard mode must render an overview before choosing a province"
                 );
-                let province = driver.query_single("[data-province-quest] select").await?;
+                let province = driver.query_single("[data-province-quest] [data-part='trigger']").await?;
 
-                SelectElement::new(&province)
-                    .await?
-                    .select_by_value("44")
-                    .await?;
+                province.click().await?;
+                driver.query_single("[data-ui='dropdown-popup']:popover-open [data-value='44']").await?.click().await?;
             }
             driver.query_first(REGIONS).await?;
             let regions = driver.find_all_css(REGIONS).await?;

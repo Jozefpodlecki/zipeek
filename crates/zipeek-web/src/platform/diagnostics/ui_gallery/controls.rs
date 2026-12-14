@@ -1,17 +1,24 @@
-use web_sys::{HtmlInputElement, HtmlSelectElement, HtmlTextAreaElement};
+use web_sys::{HtmlInputElement, HtmlTextAreaElement};
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{BusyButton, Button, ButtonVariant, IconButton};
 use zipeek_ui::config::{
-    ChoiceCard, ConfigLayout, ConfigOptionGroup, NumberPicker, RadioCard, Switch,
+    ChoiceCard, ConfigLayout, ConfigOptionGroup, NumberPicker, RadioGroup, RadioOption, Switch,
 };
-use zipeek_ui::input::{Checkbox, FieldStyle, FormField, SelectField, TextArea, TextField};
+use zipeek_ui::input::{CheckState, Checkbox, FieldStyle, FormField, SelectField, SelectOption, TextArea, TextField};
 use zipeek_ui::layout::{ActionToolbar, Panel, PanelStyle};
 use zipeek_ui::typography::Typography;
 
 #[function_component(ControlExamples)]
 pub fn control_examples() -> Html {
     let enabled = use_state(|| true);
+    let mixed = use_state_eq(|| CheckState::Indeterminate);
+    let on_mixed = {
+        let mixed = mixed.clone();
+        Callback::from(move |checked: bool| mixed.set(CheckState::from(checked)))
+    };
+    let reject_toggle = Callback::from(|_: bool| ());
     let busy = use_state(|| false);
     let text = use_state(String::new);
     let choice = use_state(|| 2u8);
@@ -34,9 +41,7 @@ pub fn control_examples() -> Html {
     };
     let on_change = {
         let enabled = enabled.clone();
-        Callback::from(move |event: Event| {
-            enabled.set(event.target_unchecked_into::<HtmlInputElement>().checked())
-        })
+        Callback::from(move |checked: bool| enabled.set(checked))
     };
     let on_number = {
         let choice = choice.clone();
@@ -54,9 +59,7 @@ pub fn control_examples() -> Html {
     };
     let on_select = {
         let selected = selected.clone();
-        Callback::from(move |event: Event| {
-            selected.set(event.target_unchecked_into::<HtmlSelectElement>().value())
-        })
+        Callback::from(move |value: AttrValue| selected.set(value.to_string()))
     };
     html! {
         <Panel style={PanelStyle::Standard}>
@@ -73,24 +76,48 @@ pub fn control_examples() -> Html {
             <FormField label="Example text" description="Local gallery input" error={if text.len() > 24 { "Use 24 characters or fewer" } else { "" }}>
                 <TextField style={FieldStyle::RaisedBlockInk} value={(*text).clone()} {on_input} invalid={(text.len() > 24).then_some("true")} />
             </FormField>
-            <label class="flex items-center gap-2 text-sm"><Checkbox checked={*enabled} {on_change} />{"Enable example"}</label>
-            <Switch label="Example switch" checked={*enabled} on_change={on_switch} />
+            <div data-gallery-toggle-examples="" class="grid min-w-0 gap-2">
+                <label class="flex items-center gap-2 text-sm"><Checkbox state={CheckState::from(*enabled)} {on_change}
+                    data={DataAttributes::default().with("data-gallery-checkbox", "standard")} />{"Enable example"}</label>
+                <label class="flex items-center gap-2 text-sm"><Checkbox state={*mixed} on_change={on_mixed}
+                    data={DataAttributes::default().with("data-gallery-checkbox", "mixed")} />{"Partially selected example"}</label>
+                <label class="flex items-center gap-2 text-sm"><Checkbox state={CheckState::Checked} disabled=true on_change={reject_toggle.clone()}
+                    data={DataAttributes::default().with("data-gallery-checkbox", "disabled")} />{"Disabled checked option"}</label>
+                <label class="flex items-center gap-2 text-sm"><Checkbox state={CheckState::Checked} on_change={reject_toggle.clone()}
+                    data={DataAttributes::default().with("data-gallery-checkbox", "rejected")} />{"Owner declines change (controlled example)"}</label>
+                <Switch label="Example switch" checked={*enabled} on_change={on_switch}
+                    data={DataAttributes::default().with("data-gallery-switch", "standard")} />
+                <Switch label="Disabled switch" checked=false disabled=true on_change={reject_toggle}
+                    data={DataAttributes::default().with("data-gallery-switch", "disabled")} />
+            </div>
             <FormField label="Example notes">
                 <TextArea value={(*notes).clone()} on_input={on_notes} rows="2" style={FieldStyle::RaisedBlock} />
             </FormField>
             <FormField label="Example selection">
-                <SelectField value={(*selected).clone()} on_change={on_select} style={FieldStyle::RaisedBlock}>
-                    <option value="basic">{"Basic"}</option><option value="advanced">{"Advanced"}</option>
-                </SelectField>
+                <SelectField value={(*selected).clone()} label="Example selection" on_change={on_select} style={FieldStyle::RaisedBlock}
+                    options={vec![SelectOption::new("basic", "Basic"), SelectOption::new("advanced", "Advanced")]} />
             </FormField>
-            <ConfigOptionGroup layout={ConfigLayout::Cards}>
-                {for [1u8, 2, 3].into_iter().map(|number| {
-                    let on_select = on_number.reform(move |()| number);
-                    html! { <RadioCard key={number} name="gallery-radio" id={number.to_string()} label={format!("Radio {number}")}
-                        icon={IconData::LUCIDE_SERVER} title="Icon-led native radio choice" show_check=true
-                        checked={*choice == number} {on_select} /> }
-                })}
-            </ConfigOptionGroup>
+            <RadioGroup name="gallery-radio" label="Example radio group" layout={ConfigLayout::Cards} show_check=true
+                value={Some(AttrValue::from((*choice).to_string()))}
+                options={[1u8, 2, 3, 4].into_iter().map(|number| {
+                    let mut option = RadioOption::new(number, format!("Radio {number}"));
+                    option.option.icon = Some(IconData::LUCIDE_SERVER);
+                    option.option.disabled = number == 4;
+                    option.title = Some("Icon-led radio choice".into());
+                    option.data = option.data.with("data-gallery-radio", number.to_string());
+                    option
+                }).collect::<Vec<_>>()}
+                on_change={{ let choice = choice.clone(); Callback::from(move |value: AttrValue| {
+                    if let Ok(value) = value.parse::<u8>() { choice.set(value); }
+                }) }} />
+            <RadioGroup name="gallery-radio" label="Disabled radio group" layout={ConfigLayout::Segments} disabled=true
+                value={Some(AttrValue::from("1"))}
+                options={[1u8, 2].into_iter().map(|number| {
+                    let mut option = RadioOption::new(number, format!("Disabled {number}"));
+                    option.data = option.data.with("data-gallery-radio-disabled-group", number.to_string());
+                    option
+                }).collect::<Vec<_>>()}
+                on_change={Callback::from(|_: AttrValue| ())} />
             <ConfigOptionGroup layout={ConfigLayout::Cards}>
                 {for [1u8, 2, 3].into_iter().map(|number| {
                     let on_select = on_number.reform(move |()| number);

@@ -48,9 +48,8 @@ async fn main() -> Result<(), Box<dyn StdError>> {
 async fn run() -> Result<(), Box<dyn StdError>> {
     let address = bind_address(args().skip(1))?;
     let tls = ServerTls::local()?;
-    let config = LocalModelConfig::from_environment()
-        .map_err(|error| IoError::new(ErrorKind::InvalidInput, error))?;
-    let backend = LocalModel::load(config).await.map_err(IoError::other)?;
+    let config = LocalModelConfig::from_environment()?;
+    let backend = LocalModel::load(config).await?;
     let server = AiServer::new(Arc::new(backend), "local-gguf", 1)?;
     let listener = tls.listener(TcpListener::bind(address).await?)?;
     tracing::info!(%address, "AI HTTPS server listening");

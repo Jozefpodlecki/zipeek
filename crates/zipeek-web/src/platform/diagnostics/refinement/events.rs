@@ -4,13 +4,12 @@ use gloo::timers::future::TimeoutFuture;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
 use serde_json::{Value, from_str, to_string_pretty};
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, iter::once, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlSelectElement;
-use yew::prelude::{Callback, Event, Html, MouseEvent, Properties, SubmitEvent, TargetCast, classes, function_component, html, use_effect_with, use_state, use_state_eq};
+use yew::prelude::{AttrValue, Callback, Html, MouseEvent, Properties, SubmitEvent, classes, function_component, html, use_effect_with, use_state, use_state_eq};
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::{DEFAULT_HISTORY_PAGE_SIZE, HistoryEvent, HistoryRequest, HistoryView, RefinementHistory, WorkerStatus};
-use zipeek_ui::{button::{Button, ButtonKind}, display::duration_label, input::{SelectField, TextField}, layout::{DisclosurePanel, PanelStyle}, navigation::{PageStepper, Segment}, typography::Typography};
+use zipeek_ui::{button::{Button, ButtonKind}, display::duration_label, input::{SelectField, SelectOption, TextField}, layout::{DisclosurePanel, PanelStyle}, navigation::{PageStepper, Segment}, typography::Typography};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Scope {
@@ -169,7 +168,7 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
     };
     let filter = {
         let search = search.clone();
-        Callback::from(move |event: Event| search.set(Search { stage: event.target_unchecked_into::<HtmlSelectElement>().value(), offset: 0, ..(*search).clone() }))
+        Callback::from(move |value: AttrValue| search.set(Search { stage: value.to_string(), offset: 0, ..(*search).clone() }))
     };
     let page = |forward: bool| {
         let search = search.clone();
@@ -183,10 +182,8 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
                     if props.target.is_none() {
                         <TextField class={FIELD} label="Search event entries" placeholder="Headword or entry ID" value={(*query).clone()} on_input={field_change(query.clone())} />
                     }
-                    <SelectField class={FIELD} label="Filter event stage" value={search.stage.clone()} on_change={filter}>
-                        <option value="">{"All stages"}</option>
-                        {for ["category_prefetch", "search_lexical_categories", "search_lexical_entries", "search_grammar_patterns", "source_provenance", "ai_result", "unchanged", "failure_context"].into_iter().map(|stage| html! { <option value={stage}>{stage_label(stage)}</option> })}
-                    </SelectField>
+                    <SelectField class={FIELD} label="Filter event stage" value={search.stage.clone()} on_change={filter}
+                        options={once(SelectOption::new("", "All stages")).chain(["category_prefetch", "search_lexical_categories", "search_lexical_entries", "search_grammar_patterns", "source_provenance", "ai_result", "unchanged", "failure_context"].into_iter().map(|stage| SelectOption::new(stage, stage_label(stage)))).collect::<Vec<_>>()} />
                     <Button class={ICON_BUTTON} kind={ButtonKind::Submit} title="Search or refresh events" label="Search or refresh events" disabled={*busy || query.trim().len() > 120}><Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" /></Button>
                 </form>
                 <nav class="flex items-center gap-1.5" aria-label="Event pagination">

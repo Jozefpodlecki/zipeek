@@ -19,7 +19,7 @@ use crate::simulator::LearningSimulator;
 pub use hooks::*;
 pub use repository::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::navigation::TabButton;
+use zipeek_ui::navigation::{NavigationOption, NavigationStyle, TabList};
 mod native_storage;
 mod opfs;
 mod runtime;
@@ -149,29 +149,18 @@ pub fn debug_page() -> Html {
             >
                 {"Development diagnostics"}
             </h2>
-            <nav aria-label="Debug sections" role="tablist" data-debug-tabs="" class="flex shrink-0 flex-wrap gap-2 border-b border-line">
-                {for DEBUG_TABS.iter().copied().filter(|choice| match choice {
+            <TabList label="Debug sections" id_prefix="debug-section" panel_id="debug-section-panel" style={NavigationStyle::Underline}
+                class="shrink-0 gap-2 border-b border-line" data={DataAttributes::default().with("data-debug-tabs", "")}
+                options={DEBUG_TABS.iter().copied().filter(|choice| match choice {
                     #[cfg(debug_assertions)]
                     DebugTab::Refinement | DebugTab::Logs => desktop,
                     _ => true,
-                }).map(|choice| {
-                    let label = choice.label();
-                    let active = *tab == choice;
-                    let tab = tab.clone();
-                    let onclick = Callback::from(move |_: MouseEvent| tab.set(choice));
-                    let tab_classes = classes!(
-                        "inline-flex", "items-center", "min-h-10", "border-b-2",
-                        "px-3", "text-sm", "font-medium", "focus-visible:outline-2",
-                        "focus-visible:outline-accent",
-                        if active { "border-accent text-ink" } else { "border-transparent text-muted hover:text-ink" },
-                    );
-                    html! {
-                        <TabButton key={label} selected={active} on_select={onclick} class={tab_classes} data={DataAttributes::default().with("data-debug-tab", label)}>
-                            <>{label}</>
-                        </TabButton>
-                    }
-                })}
-            </nav>
+                }).map(|choice| NavigationOption { data: DataAttributes::default().with("data-debug-tab", choice.label()), ..NavigationOption::new((choice as u8).to_string(), choice.label()) }).collect::<Vec<_>>()}
+                value={(*tab as u8).to_string()} on_change={{ let tab = tab.clone(); Callback::from(move |value: AttrValue| {
+                    if let Some(choice) = DEBUG_TABS.iter().copied().find(|choice| (*choice as u8).to_string() == value.as_str()) { tab.set(choice); }
+                }) }} />
+            <div id="debug-section-panel" role="tabpanel" aria-labelledby={format!("debug-section-{}", *tab as u8)} tabindex="0"
+                class={classes!("min-w-0", "flex", "flex-col", "gap-3", (*tab == DebugTab::Sql).then_some("min-h-0 flex-1 overflow-hidden"))}>
             {if *tab == DebugTab::Overview { html! {
             <>
             <section class="space-y-2">
@@ -222,6 +211,7 @@ pub fn debug_page() -> Html {
                     </>
                 }
             } else { Html::default() }}
+            </div>
         </section>
     }
 }

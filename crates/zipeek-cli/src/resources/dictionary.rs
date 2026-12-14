@@ -1,7 +1,7 @@
 use std::{
     fs,
     io::ErrorKind,
-    path::Path,
+    path::{Path, PathBuf},
     process,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -32,6 +32,13 @@ const KAIKKI_LIMIT: u64 = 4 * 1024 * 1024 * 1024;
 #[derive(Debug, Subcommand)]
 pub enum DictionaryCommand {
     Refine(crate::refinement::RefineArgs),
+    /// Inspect the physical dictionary schema in read-only mode.
+    Check {
+        #[arg(long, value_name = "FILE")]
+        dictionary: Option<PathBuf>,
+        #[arg(long)]
+        json: bool,
+    },
     Prepare {
         #[arg(long, conflicts_with = "reference_only")]
         required_only: bool,
@@ -104,6 +111,7 @@ async fn prepare_kaikki(root: &Path) -> Result<()> {
 pub async fn run(root: &Path, command: DictionaryCommand) -> Result<()> {
     match command {
         DictionaryCommand::Refine(args) => crate::refinement::run(root, args).await,
+        DictionaryCommand::Check { dictionary, json } => crate::database::check_dictionary_schema(root, dictionary, json),
         DictionaryCommand::Prepare {
             required_only,
             reference_only,

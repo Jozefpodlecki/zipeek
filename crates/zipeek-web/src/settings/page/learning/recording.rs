@@ -2,10 +2,9 @@ use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::input::Checkbox;
+use zipeek_ui::input::SwitchControl;
 use zipeek_ui::typography::Typography;
 
 #[function_component(RecordingControl)]
@@ -35,11 +34,10 @@ pub fn recording_control() -> Html {
         let feedback = feedback.clone();
         let busy = busy.clone();
         let in_flight = in_flight.clone();
-        Callback::from(move |event: Event| {
+        Callback::from(move |enabled: bool| {
             if *in_flight.borrow() {
                 return;
             }
-            let enabled = event.target_unchecked_into::<HtmlInputElement>().checked();
             *in_flight.borrow_mut() = true;
             busy.set(true);
             feedback.set(None);
@@ -66,14 +64,12 @@ pub fn recording_control() -> Html {
                     <span class="block text-sm font-semibold">{"Enable learning"}</span>
                     <span class="block text-xs text-muted">{"Record Practice and game outcomes and show the learning animal."}</span>
                 </span>
-                <Checkbox
+                <SwitchControl
                     label="Enable learning"
                     checked={enabled}
                     disabled={*busy}
                     on_change={on_change}
-                    class="relative h-6 w-10 shrink-0 cursor-theme-pointer appearance-none rounded-full border border-line bg-surface after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-muted after:transition-transform checked:border-accent checked:bg-accent-soft checked:after:translate-x-4 checked:after:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:after:transition-none"
                     data={DataAttributes::default().with("data-personal-learning-history-toggle", "")}
-                    as_switch={true}
                 />
             </label>
             <p class={Typography::Caption.class()} data-learning-recording-status="">

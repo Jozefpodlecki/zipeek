@@ -1,13 +1,12 @@
 use crate::settings::preferences::ExerciseTypography;
 use crate::settings::use_preferences_service;
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_application::preferences::MAX_GENERATION_RETRIES;
 use zipeek_application::preferences::{ExerciseHanziSize, ExerciseHanziSpacing};
 use zipeek_ui::button::Button;
 use zipeek_ui::config::NumberPicker;
-use zipeek_ui::input::{Checkbox, ConfigRangeField};
+use zipeek_ui::input::{CheckState, Checkbox, ConfigRangeField};
 use zipeek_ui::typography::Typography;
 
 #[function_component(ExerciseSettings)]
@@ -51,9 +50,7 @@ pub fn exercise_settings() -> Html {
         let preferences = cap_preferences.clone();
         let ambient = ambient.clone();
         let error = error.clone();
-        Callback::from(move |event: Event| {
-            let input = event.target_unchecked_into::<HtmlInputElement>();
-            let value = input.checked();
+        Callback::from(move |value: bool| {
             match preferences.update(|settings| settings.ambient_practice_vocabulary = value) {
                 Ok(()) => {
                     ambient.set(value);
@@ -107,9 +104,8 @@ pub fn exercise_settings() -> Html {
     };
     let toggle_illustrations = {
         let update = update_illustrations.clone();
-        Callback::from(move |event: Event| {
-            let input = event.target_unchecked_into::<HtmlInputElement>();
-            update.emit(IllustrationChange::Enabled(input.checked()));
+        Callback::from(move |checked: bool| {
+            update.emit(IllustrationChange::Enabled(checked));
         })
     };
     let frequency = {
@@ -120,9 +116,8 @@ pub fn exercise_settings() -> Html {
     };
     let prefetch = {
         let update = update_illustrations.clone();
-        Callback::from(move |event: Event| {
-            let input = event.target_unchecked_into::<HtmlInputElement>();
-            update.emit(IllustrationChange::Prefetch(input.checked()));
+        Callback::from(move |checked: bool| {
+            update.emit(IllustrationChange::Prefetch(checked));
         })
     };
     let typography = ExerciseTypography {
@@ -157,21 +152,21 @@ pub fn exercise_settings() -> Html {
             </div>
             <label class="flex items-center justify-between gap-3 rounded-lg border border-line px-3 py-2 text-sm">
                 <span>{"Ambient Hanzi during Practice"}</span>
-                <Checkbox checked={*ambient} on_change={toggle_ambient} class="size-4 accent-accent" />
+                <Checkbox state={CheckState::from(*ambient)} on_change={toggle_ambient} />
             </label>
             <NumberPicker label="AI generation retries" description="Retry invalid generated content before showing an error. Zero disables retries." min={0} max={MAX_GENERATION_RETRIES} selected={*retries} on_change={choose_retries} marker={Some("data-ai-generation-retries")} />
             <fieldset class="space-y-3 border-t border-line pt-3" data-contextual-illustration-settings="">
                 <legend class="font-semibold">{"Contextual illustrations"}</legend>
                 <label class="flex items-center justify-between gap-3 text-sm">
                     <span>{"AI illustrations in Sentence Translation"}</span>
-                    <Checkbox checked={illustrations.enabled} on_change={toggle_illustrations} class="size-4 accent-accent" />
+                    <Checkbox state={CheckState::from(illustrations.enabled)} on_change={toggle_illustrations} />
                 </label>
                 <p class={Typography::BodyMuted.class()}>{"Enable only if the image service has sufficient independent resources for concurrent AI and speech. Running image jobs cannot be preempted. Saved personal sentences are not sent for illustration."}</p>
                 if illustrations.enabled {
                     <ConfigRangeField label="Illustration frequency (%)" icon={IconData::LUCIDE_IMAGE} min={0} max={100} step={5} value={usize::from(illustrations.frequency())} on_change={frequency} slider_id="contextual-illustration-frequency" />
                     <label class="flex items-center justify-between gap-3 text-sm">
                         <span>{"Prepare next illustration"}</span>
-                        <Checkbox checked={illustrations.prefetch} on_change={prefetch} class="size-4 accent-accent" />
+                        <Checkbox state={CheckState::from(illustrations.prefetch)} on_change={prefetch} />
                     </label>
                 }
             </fieldset>

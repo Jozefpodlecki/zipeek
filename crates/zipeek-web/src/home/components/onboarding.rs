@@ -5,15 +5,15 @@ use crate::settings::use_preferences_service;
 use crate::shared::request_lifecycle::use_request_scope;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{Element, Event, HtmlInputElement, MouseEvent};
+use web_sys::{Element, MouseEvent};
 use yew::prelude::{
-    Callback, Html, Properties, TargetCast, UseStateHandle, classes, function_component, hook, html,
+    Callback, Html, Properties, UseStateHandle, classes, function_component, hook, html,
     use_state, use_state_eq,
 };
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
-use zipeek_ui::input::Checkbox;
+use zipeek_ui::input::SwitchControl;
 use zipeek_ui::typography::Typography;
 
 use super::welcome_panel::WelcomePanel;
@@ -37,7 +37,7 @@ struct OnboardingController {
     recording_enabled: UseStateHandle<bool>,
     submission: UseStateHandle<Submission>,
     existing_consent: Result<bool, String>,
-    on_recording_change: Callback<Event>,
+    on_recording_change: Callback<bool>,
     on_save: Callback<MouseEvent>,
     preview_preset: Callback<Preset>,
 }
@@ -59,9 +59,9 @@ fn use_onboarding_controller(on_enter: Callback<MouseEvent>) -> OnboardingContro
     let on_recording_change = {
         let recording_enabled = recording_enabled.clone();
         let submission = submission.clone();
-        Callback::from(move |event: Event| {
+        Callback::from(move |checked: bool| {
             submission.set(Submission::Idle);
-            recording_enabled.set(event.target_unchecked_into::<HtmlInputElement>().checked());
+            recording_enabled.set(checked);
         })
     };
 
@@ -191,18 +191,12 @@ pub fn onboarding_form(props: &Props) -> Html {
                         <span class={Typography::Heading.class()}>{"Track my learning"}</span>
                         <span class="text-sm leading-relaxed text-white/85">{"Save your progress and get personalised review recommendations. You can pause recording in Settings."}</span>
                     </span>
-                    <span class="relative block h-6 w-11 shrink-0">
-                        <Checkbox
+                        <SwitchControl
                             checked={*recording_enabled}
                             disabled={saving}
                             on_change={on_recording_change}
-                            class="peer absolute inset-0 z-10 size-full cursor-theme-pointer opacity-0"
                             data={DataAttributes::default().with("data-onboarding-recording", "")}
-                            as_switch={true}
                         />
-                        <span aria-hidden="true" class="block h-6 w-11 rounded-full border border-white/35 bg-black/40 transition-colors peer-checked:bg-emerald-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-white peer-disabled:opacity-50 motion-reduce:transition-none" />
-                        <span aria-hidden="true" class="pointer-events-none absolute top-1 left-1 size-4 rounded-full bg-white transition-transform peer-checked:translate-x-5 motion-reduce:transition-none" />
-                    </span>
                 </label>
                 {if let Err(message) = &existing_consent {
                     html! { <p role="alert" class="rounded-lg bg-black/40 p-3 text-sm text-red-100">{format!("Existing learning-history preference could not be read: {message}. Recording will remain off until you save a valid choice.")}</p> }

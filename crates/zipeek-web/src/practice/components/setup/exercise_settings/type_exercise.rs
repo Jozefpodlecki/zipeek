@@ -1,5 +1,5 @@
 use super::widgets::{
-    ConfigLayout, ConfigOptionGroup, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker,
+    ConfigLayout, ConfigPanel, ConfigSwitch, PanelMarker, config_radio_group,
     RadioMarker, SwitchMarker,
 };
 use yew::prelude::*;
@@ -45,37 +45,16 @@ pub fn type_settings(props: &TypeSettingsProps) -> Html {
         <ConfigPanel marker={PanelMarker::Typing}>
             <fieldset class="space-y-2" data-type-answer-options="">
                 <legend class="font-semibold">{"Required answer"}</legend>
-                <ConfigOptionGroup layout={ConfigLayout::Segments}>{for answer_kinds.into_iter().map(|kind| {
-                    let on_action = props.on_action.clone();
-                    let on_select = Callback::from(move |_| on_action.emit(ExerciseOptionEdit::SetTypeAnswerKind(kind)));
-                    html! {
-                        <ConfigRadio
-                            key={kind.id()}
-                            name="type-answer-kind"
-                            id={kind.id()} marker={RadioMarker::TypedChoice} compact={true}
-                            label={kind.label()}
-                            checked={props.options.answer_kind == kind}
-                            {on_select}
-                        />
-                    }
-                })}</ConfigOptionGroup>
+                {config_radio_group("type-answer-kind", "Required answer", ConfigLayout::Segments, RadioMarker::TypedChoice,
+                    answer_kinds.into_iter().map(|kind| (kind.id(), kind, kind.label(), "")), props.options.answer_kind,
+                    props.on_action.reform(ExerciseOptionEdit::SetTypeAnswerKind))}
             </fieldset>
             <fieldset class="space-y-2" data-type-prompt-options="">
                 <legend class="font-semibold">{"Question cue"}</legend>
-                <ConfigOptionGroup layout={ConfigLayout::Segments}>{for prompt_kinds.into_iter().filter(|kind| (TypeExerciseOptions { prompt_kind: *kind, ..props.options }).valid()).map(|kind| {
-                    let on_action = props.on_action.clone();
-                    let on_select = Callback::from(move |_| on_action.emit(ExerciseOptionEdit::SetTypePromptKind(kind)));
-                    html! {
-                        <ConfigRadio
-                            key={kind.id()}
-                            name="type-prompt-kind"
-                            id={kind.id()} marker={RadioMarker::TypedChoice} compact={true}
-                            label={kind.label()}
-                            checked={props.options.prompt_kind == kind}
-                            {on_select}
-                        />
-                    }
-                })}</ConfigOptionGroup>
+                {config_radio_group("type-prompt-kind", "Question cue", ConfigLayout::Segments, RadioMarker::TypedChoice,
+                    prompt_kinds.into_iter().filter(|kind| (TypeExerciseOptions { prompt_kind: *kind, ..props.options }).valid())
+                        .map(|kind| (kind.id(), kind, kind.label(), "")), props.options.prompt_kind,
+                    props.on_action.reform(ExerciseOptionEdit::SetTypePromptKind))}
             </fieldset>
             <fieldset class="space-y-3" data-practice-answer-options="">
                 <legend class="font-semibold">{"Answer options"}</legend>

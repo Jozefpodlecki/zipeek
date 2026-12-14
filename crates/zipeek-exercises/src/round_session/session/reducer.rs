@@ -91,9 +91,8 @@ impl SessionState {
     }
 }
 
-impl Reducible for SessionState {
-    type Action = SessionAction;
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+impl SessionState {
+    pub fn reduce(self: Rc<Self>, action: SessionAction) -> Rc<Self> {
         let mut next = (*self).clone();
         match action {
             SessionAction::Ready(key, content, now) => {

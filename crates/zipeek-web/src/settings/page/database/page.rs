@@ -1,20 +1,13 @@
-use web_sys::{HtmlInputElement, HtmlSelectElement};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_db::resource_settings::SearchPlanMode;
-use zipeek_ui::input::{Checkbox, FieldStyle, SelectField};
+use zipeek_ui::input::{CheckState, Checkbox, FieldStyle, SelectField, SelectOption};
 use zipeek_ui::typography::Typography;
 
 use super::budget::BudgetCard;
 use super::configuration::use_configuration;
 use super::state::{DatabaseKind, View};
-
-fn checked(callback: Callback<bool>) -> Callback<Event> {
-    Callback::from(move |event: Event| {
-        callback.emit(event.target_unchecked_into::<HtmlInputElement>().checked());
-    })
-}
 
 #[function_component(DatabaseSettings)]
 pub fn database_settings() -> Html {
@@ -31,9 +24,8 @@ pub fn database_settings() -> Html {
             let settings = draft.settings();
             let status = draft.status();
             let plan_mode = configuration.plan_mode();
-            let on_plan_mode = Callback::from(move |event: Event| {
-                let input = event.target_unchecked_into::<HtmlSelectElement>();
-                if let Ok(mode) = SearchPlanMode::parse(&input.value()) {
+            let on_plan_mode = Callback::from(move |value: AttrValue| {
+                if let Ok(mode) = SearchPlanMode::parse(value.as_str()) {
                     plan_mode.emit(mode);
                 }
             });
@@ -45,13 +37,12 @@ pub fn database_settings() -> Html {
                     <p class="text-xs text-muted">{format!("Combined buffer memory budget: {} GiB. Other allocations may exceed these limits.", combined as f64 / 1024.0)}</p>
                     <section class="min-w-0 space-y-3 rounded-xl border border-line p-3 sm:p-4">
                         <h3 class={classes!(Typography::SmallHeading.class(), "flex", "items-center", "gap-2")}><Icon data={IconData::LUCIDE_ACTIVITY} width="20px" height="20px" />{"Diagnostics"}</h3>
-                        <label class="flex min-h-11 items-center justify-between gap-3 text-sm"><span>{"Dictionary query profiling"}</span><Checkbox checked={settings.profile} disabled={draft.saving()} on_change={checked(configuration.profile())} /></label>
-                        <label class="flex min-h-11 items-center justify-between gap-3 text-sm"><span>{"Dictionary timing trace"}</span><Checkbox checked={settings.trace} disabled={draft.saving()} on_change={checked(configuration.trace())} /></label>
+                        <label class="flex min-h-11 items-center justify-between gap-3 text-sm"><span>{"Dictionary query profiling"}</span><Checkbox state={CheckState::from(settings.profile)} disabled={draft.saving()} on_change={configuration.profile()} /></label>
+                        <label class="flex min-h-11 items-center justify-between gap-3 text-sm"><span>{"Dictionary timing trace"}</span><Checkbox state={CheckState::from(settings.trace)} disabled={draft.saving()} on_change={configuration.trace()} /></label>
                         <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 text-sm">
                             <span>{"Dictionary search plan"}</span>
-                            <SelectField style={FieldStyle::RaisedSelect} value={settings.search_plan_mode.value()} on_change={on_plan_mode} label="Dictionary search plan" disabled={draft.saving()} class="max-w-full text-sm">
-                                {for [SearchPlanMode::Normal, SearchPlanMode::ExplainThenExecute, SearchPlanMode::ExplainOnly].into_iter().map(|mode| html! { <option value={mode.value()}>{mode.label()}</option> })}
-                            </SelectField>
+                            <SelectField style={FieldStyle::RaisedSelect} value={settings.search_plan_mode.value()} on_change={on_plan_mode} label="Dictionary search plan" disabled={draft.saving()} class="max-w-full text-sm"
+                                options={[SearchPlanMode::Normal, SearchPlanMode::ExplainThenExecute, SearchPlanMode::ExplainOnly].into_iter().map(|mode| SelectOption::new(mode.value(), mode.label())).collect::<Vec<_>>()} />
                         </div>
                         if settings.search_plan_mode == SearchPlanMode::ExplainOnly || status.startup.search_plan_mode == SearchPlanMode::ExplainOnly {
                             <p role="status" class="text-sm text-muted">{"Explain only saves estimated plans without executing dictionary text searches. Ordinary lookups and personal data operations continue normally."}</p>

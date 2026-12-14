@@ -3,7 +3,6 @@ use crate::shared::notifications::use_notification_bus;
 use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
-use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 
 use super::state::{AiSettingsAction, AiSettingsState, LOCAL_URL};
@@ -15,7 +14,7 @@ pub struct AiSettingsController {
     pub on_lmstudio: Callback<MouseEvent>,
     pub on_model: Callback<InputEvent>,
     pub on_discover: Callback<MouseEvent>,
-    pub on_model_selected: Callback<Event>,
+    pub on_model_selected: Callback<AttrValue>,
     pub on_key: Callback<InputEvent>,
     pub on_url_commit: Callback<FocusEvent>,
     pub on_model_commit: Callback<FocusEvent>,
@@ -137,9 +136,9 @@ pub fn use_ai_settings_controller() -> AiSettingsController {
     };
     let on_model_selected = {
         let endpoint = state.url.clone();
-        persist.reform(move |event: Event| ConfigurationEdit::Model {
+        persist.reform(move |value: AttrValue| ConfigurationEdit::Model {
             endpoint: endpoint.clone(),
-            value: event.target_unchecked_into::<HtmlSelectElement>().value(),
+            value: value.to_string(),
         })
     };
     let on_discover = {

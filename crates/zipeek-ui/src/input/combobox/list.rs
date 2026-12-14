@@ -21,6 +21,8 @@ pub struct OptionListProps {
     #[prop_or_default]
     pub multiple: bool,
     #[prop_or_default]
+    pub busy: bool,
+    #[prop_or_default]
     pub on_click: Option<Callback<MouseEvent>>,
     pub children: Children,
 }
@@ -33,7 +35,8 @@ pub fn option_list(props: &OptionListProps) -> Html {
     };
     props.data.apply(html! {
         <@{tag} id={props.id.clone()} role="listbox" aria-label={props.label.clone()}
-            aria-multiselectable={props.multiple.then_some("true")}
+            data-ui="option-list" data-part="listbox"
+            aria-multiselectable={props.multiple.then_some("true")} aria-busy={props.busy.then_some("true")}
             onclick={props.on_click.clone()} class={props.class.clone()}>
             {for props.children.iter()}
         </@>

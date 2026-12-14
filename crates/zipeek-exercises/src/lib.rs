@@ -68,3 +68,5 @@ pub mod vocabulary_round;
 pub mod word_mosaics;
 
 pub mod authored;
+
+pub mod round_session;

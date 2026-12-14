@@ -1,7 +1,9 @@
 mod checkbox;
 mod inline_title;
 pub use inline_title::*;
+mod autocomplete;
 mod combobox;
+mod dropdown;
 mod form_field;
 mod number_field;
 mod range_field;
@@ -13,7 +15,9 @@ mod style;
 mod text_area;
 mod text_field;
 
+pub use autocomplete::*;
 pub use checkbox::*;
+pub use dropdown::SelectOption;
 pub use combobox::*;
 pub use form_field::*;
 pub use number_field::*;

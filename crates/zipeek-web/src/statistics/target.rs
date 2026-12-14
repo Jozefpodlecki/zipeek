@@ -4,15 +4,14 @@ use crate::settings::use_preferences_service;
 use crate::shared::notifications::{Revision, use_notification_bus, use_notification_service};
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
 use serde::Deserialize;
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, iter::once, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_db::learning::queries::LearningQuery;
 use zipeek_pedagogy::learning::LearningItem;
 use zipeek_services::learning::LearningHistoryRepository;
-use zipeek_ui::input::SelectField;
+use zipeek_ui::input::{SelectField, SelectOption};
 use zipeek_ui::typography::Typography;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -168,8 +167,7 @@ pub fn target_selector() -> Html {
         .unwrap_or_default();
     let onchange = {
         let select = context.select.clone();
-        Callback::from(move |event: Event| {
-            let value = event.target_unchecked_into::<HtmlSelectElement>().value();
+        Callback::from(move |value: AttrValue| {
             let target = value
                 .split_once(':')
                 .and_then(|(system, level)| {
@@ -181,10 +179,8 @@ pub fn target_selector() -> Html {
     };
     html! {
         <div class="space-y-2" data-learning-target="">
-            <label class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{"HSK vocabulary target"}</span><SelectField class="appearance-auto min-h-9 rounded-md border border-line bg-canvas px-2 text-sm" value={selected} on_change={onchange}>
-                <option value="">{"No target"}</option>
-                {for HskSystem::ALL.into_iter().flat_map(|system| system.levels().iter().copied()).map(|level| html! {<option value={format!("{}:{}", level.system().number(), level.as_i32())}>{level.badge_label()}</option>})}
-            </SelectField></label>
+            <label class="flex flex-wrap items-center justify-between gap-2 text-sm"><span>{"HSK vocabulary target"}</span><SelectField label="HSK vocabulary target" class="text-sm" value={selected} on_change={onchange}
+                options={once(SelectOption::new("", "No target")).chain(HskSystem::ALL.into_iter().flat_map(|system| system.levels().iter().copied()).map(|level| SelectOption::new(format!("{}:{}", level.system().number(), level.as_i32()), level.badge_label()))).collect::<Vec<_>>()} /></label>
             {match context.state {
                 TargetState::Unselected => Html::default(),
                 TargetState::Loading => html! {<p class={Typography::Caption.class()} role="status">{"Loading target progress…"}</p>},

@@ -1,3 +1,4 @@
+use crate::shared::ui::ConfirmationIntent;
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::{use_app_storage_session, use_local_storage};
@@ -138,7 +139,7 @@ pub fn personal_learning_history_panel() -> Html {
                 </div>
                 <IconButton label="Wipe learning progress" title="Wipe learning progress" on_click={on_wipe} disabled={disabled} class={ACTION_CLASS} data={DataAttributes::default().with("data-personal-history-delete", "")} icon={IconData::LUCIDE_TRASH_2} width="18px" height="18px" />
             </div>
-            if *confirm_wipe { <ConfirmationDialog title="Wipe learning progress?" description="Permanently clear recorded activity and course progress. Word Sets, character collections, preferences and dictionary data are kept." confirm_label="Wipe progress" on_cancel={on_cancel_wipe} on_confirm={on_confirm_wipe} /> }
+            if *confirm_wipe { <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Wipe learning progress?" description="Permanently clear recorded activity and course progress. Word Sets, character collections, preferences and dictionary data are kept." confirm_label="Wipe progress" on_cancel={on_cancel_wipe} on_confirm={on_confirm_wipe} /> }
             if simulator_busy { <p role="status" class="p-3 text-xs text-muted">{"Stop the Learning Simulator before managing learning data."}</p> }
             if let Some(operation) = *busy {
                 <p role="status" class="p-3 text-sm text-muted">{match operation { Operation::Export => "Preparing database snapshot...", Operation::Wipe => "Clearing learning progress..." }}</p>

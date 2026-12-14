@@ -1,8 +1,7 @@
 use super::state::{CloudSetupState, SetupAction};
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use zipeek_exercises::cloud_match::SpawnMode;
-use zipeek_ui::input::Checkbox;
+use zipeek_ui::input::{CheckState, Checkbox};
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 
@@ -16,9 +15,8 @@ pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
     let setup = props.setup.clone();
     let on_hint = {
         let setup = setup.clone();
-        Callback::from(move |event: Event| {
-            let input: HtmlInputElement = event.target_unchecked_into();
-            setup.dispatch(SetupAction::HighlightPartner(input.checked()));
+        Callback::from(move |checked: bool| {
+            setup.dispatch(SetupAction::HighlightPartner(checked));
         })
     };
     html! {
@@ -46,7 +44,7 @@ pub fn spawn_selector(props: &SpawnSelectorProps) -> Html {
             </div>
             <div class="space-y-2" data-cloud-match-hint-option="">
                 <label class="flex cursor-theme-pointer items-start gap-3 rounded-lg border border-line bg-raised px-4 py-3">
-                    <Checkbox class="mt-1 size-4 accent-blue-500" checked={setup.highlight_partner} on_change={on_hint} />
+                    <Checkbox state={CheckState::from(setup.highlight_partner)} on_change={on_hint} />
                     <span class="space-y-1">
                         <span class="block font-semibold">{"Highlight matching cloud"}</span>
                         <span class="block text-xs text-muted">{"When you select a cloud, its matching partner glows until your next choice. A learner aid; no automatic match."}</span>

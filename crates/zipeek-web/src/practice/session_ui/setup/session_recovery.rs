@@ -1,3 +1,4 @@
+use crate::shared::ui::ConfirmationIntent;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -87,7 +88,7 @@ pub fn practice_session_recovery(props: &PracticeSessionRecoveryProps) -> Html {
                 {session_overview(session)}
             }
             if *pending_discard {
-                <ConfirmationDialog title="Discard practice?" description="This saved session and its recorded progress will be removed." confirm_label="Discard saved session" action_presentation={ConfirmationActionPresentation::Icons} on_cancel={cancel} on_confirm={confirm} />
+                <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Discard practice?" description="This saved session and its recorded progress will be removed." confirm_label="Discard saved session" action_presentation={ConfirmationActionPresentation::Icons} on_cancel={cancel} on_confirm={confirm} />
             }
         </section>
     }

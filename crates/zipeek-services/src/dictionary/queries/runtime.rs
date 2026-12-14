@@ -38,7 +38,9 @@ impl Database {
                 scope: None,
                 info,
             };
-            database.validate_contract().await?;
+            // Native connection admission owns its schema policy. Retain the
+            // actual typed word projection probe, not a duplicate catalogue scan.
+            database.validate_word_projection().await?;
             return Ok(database);
         }
         let bundle = BaseBundle::browser_default(document)?;
@@ -83,6 +85,10 @@ impl Database {
             };
             DictionarySchema::validate(check.mismatches)?;
         }
+        self.validate_word_projection().await
+    }
+
+    async fn validate_word_projection(&self) -> Result<(), DbError> {
         self.words(
             "SELECT * FROM lexical_entries ORDER BY id ASC LIMIT 1",
             vec![],

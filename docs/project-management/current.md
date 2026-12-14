@@ -1,7 +1,29 @@
 # Current state
 
 
-## Active checkpoint — R824 WIP
+## Active checkpoint — R829 WIP
+
+Partial navigation and overlay source refactor: controlled TabList and SegmentedControl, shared keyboard destination logic, native modal lifecycle and shared Animato transitions, typed confirmation intent/state and drawer layout. Tailwind-first presentation retained. Gallery and E2E additions, owning-documentation review and runtime acceptance remain outstanding. See root RELEASE_NOTES.md.
+
+## Inherited R828 WIP
+
+Custom input controls: Checkbox CheckState and typed bool activation, shared Switch/SwitchCard primitive, controlled RadioGroup with unique native group names, shared IntegerRange/Slider and commit/live NumberField editing. Migrated existing consumers and retained native semantic inputs/diagnostic markers. Theme-token/data-attribute CSS, compact touch geometry, reduced motion, forced colors, gallery examples and browser scenario source added. Integer-only existing field requirements retained; unrelated waveform controls unchanged. Rust/WASM compilation, lint, browser/Android, accessibility and Docs acceptance pending. See [custom input controls](../architecture/ui-architecture.md#custom-input-controls-r828).
+
+## Inherited R827 WIP acceptance
+
+Shared dropdown state hardening: one local reducer couples visibility/highlight, native toggle reconciles actual visibility, disabled/removed options lose highlight, scoped viewport/focus listeners detach, and query-identified remote results cannot expose obsolete options. Autocomplete uses a local IME draft, suppresses intermediate query events, and commits through one typed selection callback. Gallery remote publication and browser probes added; runtime acceptance pending. See [dropdown lifecycle](../architecture/ui-architecture.md#dropdown-state-and-lifecycle-r827).
+
+Dictionary schema investigation: strict read-only `dictionary check` CLI with exact discrepancies and version report; native startup policy defaults to operational checks for debug, strict for release, explicit `strict`/`disabled` overrides. Native duplicate frontend catalogue check removed; FTS/typed word probe retained, strict before first refinement mutation/FTS rebuild per connection. Generator/browser validation and physical schema version 1 unchanged. Installed dictionary file not supplied, actual mismatch unconfirmed; native/CLI/engine and Docs acceptance pending. See [schema inspection](../dictionary-data/schema/db.md#dictionary-schema-inspection-and-startup-policy-r827).
+
+## Inherited R826 WIP acceptance
+
+Custom SelectField and Autocomplete share SelectOption, keyboard navigation, semantic option rendering and browser top-layer popup ownership. All existing application native-select callers migrated to typed value callbacks. Existing specialized Combobox consumers remain intact. Theme-token/data-attribute CSS, viewport-aware positioning, local/external autocomplete filtering, gallery variants and browser scenario sources added. Existing web-sys feature set extended without new package/version; compile, browser, mobile/IME and accessibility acceptance pending. See [UI architecture](../architecture/ui-architecture.md#custom-select-and-autocomplete-r826).
+
+## Inherited R825 WIP
+
+Codex snapshot `zipeek-source-0.1.0-20261214-105739.zip` retains headless refinement CLI, isolated benchmark execution, inference timing/reasoning progress, duplicate lookup recovery and initial conditional JSON Schema finalization. Reported GPU first output improved from 47.19 s to 0.88 s; reported ten-attempt benchmark completed five attempts and failed five before latest schema changes. Runtime artifacts are not included. Automatic GGUF device mapping now defaults to the pinned SDK planner; explicit CPU/manual overrides remain. Requested mode logging and parser regression source added. Local GGUF configuration, resolution and loading now return typed `thiserror` errors with retained underlying sources. Validated `ModelPath` is retained in private configuration fields; `DevicePlacement` makes automatic, CPU and nonzero manual layers explicit. Discovery and SDK request conversion are separate private implementation modules. Only absent environment overrides default; invalid context/GPU values and model discovery failures are explicit. Existing generation and serialized download/HTTP contracts are unchanged. The AI server now directly uses the existing workspace-pinned `thiserror` version; Cargo resolution and both inference-enabled/disabled compilation are pending. Actual total/offloaded layer counts remain in SDK diagnostics, not a new application metadata API. Hardware and compile acceptance pending. Remaining R825 work: structured finalization coverage, exact evidence pairing, bounded semantic correction, prefetch deduplication, truncation recovery and comparable reliability benchmarks. See [AI server](../architecture/modules/ai-server.md).
+
+## Inherited R824 WIP acceptance
 
 Responsive Practice continuation: shared local content-height review replaces Character Builder-only CSS; AI desktop reservation retained, compact/short review and action geometry, narrower nested surfaces, viewport-relative image/writing sizing and matching padding. Narrow setup navigation sticky; collection and individual-word sections use native shared disclosure with retained draft selections and counts. Gallery local/AI switch and updated browser probes authored. R823 readiness, motion, grading and persistence unchanged. Compile, browser/Android, actual sticky behavior, all-exercise and keyboard acceptance pending; persistent viewport-docked primary actions remain outstanding. See [responsive setup](../learning-practice/practice/practice-session-builder.md#responsive-setup-continuation-r824) and [responsive exercise foundation](../learning-practice/practice/shared-exercise-foundation.md#responsive-activity-foundation-r824).
 

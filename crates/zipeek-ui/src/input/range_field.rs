@@ -1,7 +1,66 @@
-use crate::input::NumberField;
+use super::{IntegerRange, NumberField, NumberUpdate};
+use crate::attributes::DataAttributes;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
+
+#[derive(Properties, PartialEq)]
+pub struct SliderProps {
+    pub label: AttrValue,
+    pub range: IntegerRange,
+    pub value: u64,
+    pub on_input: Callback<u64>,
+    #[prop_or_default]
+    pub on_change: Option<Callback<u64>>,
+    #[prop_or_default]
+    pub disabled: bool,
+    #[prop_or_default]
+    pub id: Option<AttrValue>,
+    #[prop_or_default]
+    pub data: DataAttributes,
+}
+
+#[function_component(Slider)]
+pub fn slider(props: &SliderProps) -> Html {
+    let range = props.range;
+    let value = range.normalize(props.value);
+    let disabled = props.disabled || range.min() == range.max();
+    let fill = if range.max() > range.min() {
+        100.0 * (value - range.min()) as f64 / (range.max() - range.min()) as f64
+    } else { 100.0 };
+    let oninput = {
+        let on_input = props.on_input.clone();
+        Callback::from(move |event: InputEvent| {
+            if disabled { return; }
+            if let Some(input) = event.target_dyn_into::<HtmlInputElement>() {
+                if let Ok(next) = input.value().parse::<u64>() {
+                    on_input.emit(range.normalize(next));
+                }
+            }
+        })
+    };
+    let onchange = {
+        let on_change = props.on_change.clone();
+        Callback::from(move |event: Event| {
+            if disabled { return; }
+            if let (Some(on_change), Some(input)) = (&on_change, event.target_dyn_into::<HtmlInputElement>()) {
+                if let Ok(next) = input.value().parse::<u64>() {
+                    on_change.emit(range.normalize(next));
+                }
+            }
+        })
+    };
+    html! {
+        <span data-ui="slider" data-disabled={disabled.to_string()} data-value={value.to_string()}
+            style={format!("--slider-fill: {fill:.3}%")}>
+            {props.data.apply(html! {
+                <input id={props.id.clone()} type="range" data-part="input"
+                    min={range.min().to_string()} max={range.max().to_string()} step={range.step().to_string()}
+                    value={value.to_string()} aria-label={props.label.clone()} {disabled} {oninput} {onchange} />
+            })}
+        </span>
+    }
+}
 
 #[derive(Properties, PartialEq)]
 pub struct ConfigRangeFieldProps {
@@ -19,68 +78,21 @@ pub struct ConfigRangeFieldProps {
 
 #[function_component(ConfigRangeField)]
 pub fn config_range_field(props: &ConfigRangeFieldProps) -> Html {
-    let min = props.min;
-    let max = props.max.max(min);
-    let step = props.step.max(1);
-    let value = props.value.clamp(min, max);
-    let fill = if max > min {
-        100.0 * (value - min) as f64 / (max - min) as f64
-    } else {
-        100.0
-    };
-    let slider_id = props.slider_id.clone();
-    let on_slider_input = {
-        let on_change = props.on_change.clone();
-        Callback::from(move |event: InputEvent| {
-            let element: HtmlInputElement = event.target_unchecked_into();
-            if let Ok(value) = element.value().parse::<usize>() {
-                on_change.emit(value.clamp(min, max));
-            }
-        })
-    };
-    let on_number_change = {
-        let on_change = props.on_change.clone();
-        Callback::from(move |event: Event| {
-            let element: HtmlInputElement = event.target_unchecked_into();
-            if let Ok(next) = element.value().parse::<i64>() {
-                let next = next.clamp(min as i64, max as i64) as usize;
-                element.set_value(&next.to_string());
-                on_change.emit(next);
-            } else {
-                element.set_value(&value.to_string());
-            }
-        })
-    };
-
+    let range = IntegerRange::new(props.min as u64, props.max as u64, props.step as u64);
+    let value = range.normalize(props.value as u64);
+    let on_change = props.on_change.reform(|value: u64| value as usize);
     html! {
-        <div class={classes!("min-w-0", if props.compact { "p-1.5" } else { "p-2" })}>
-            <div class="flex items-center justify-between gap-3">
-                <label for={slider_id.clone()} class="inline-flex min-w-0 items-center gap-2 text-sm font-medium text-ink">
+        <div data-ui="config-range" data-variant={if props.compact { "compact" } else { "standard" }}>
+            <div data-part="header">
+                <label for={props.slider_id.clone()} data-part="label">
                     <Icon data={props.icon} width="16px" height="16px" />
-                    <span class="truncate">{&props.label}</span>
+                    <span>{&props.label}</span>
                 </label>
-                <NumberField
-                    inputmode="numeric"
-                    value={value.to_string()}
-                    min={min.to_string()}
-                    max={max.to_string()}
-                    step={step.to_string()}
-                    on_change={on_number_change}
-                    label={format!("{} exact value", props.label)}
-                    class="w-20 shrink-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-ink [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-outer-spin-button]:m-0 focus-visible:outline-2 focus-visible:outline-accent"
-                />
+                <NumberField value={Some(value)} {range} normalize=true
+                    update={NumberUpdate::Commit(on_change.clone())}
+                    label={format!("{} exact value", props.label)} class="config-range-exact" />
             </div>
-            <div class="relative mt-1 flex h-5 items-center">
-                <div class="pointer-events-none absolute inset-x-0 h-1.5 overflow-hidden rounded-full bg-raised">
-                    <div class="h-full rounded-full bg-accent transition-[width] duration-100 motion-reduce:transition-none"
-                        style={format!("width: {fill:.2}%")} />
-                </div>
-                <input id={slider_id} type="range"
-                    min={min.to_string()} max={max.to_string()} step={step.to_string()}
-                    value={value.to_string()} oninput={on_slider_input}
-                    aria-label={props.label.clone()}
-                    class="relative z-10 h-5 w-full cursor-theme-pointer appearance-none bg-transparent focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-slider-runnable-track]:h-5 [&::-webkit-slider-runnable-track]:bg-transparent [&::-moz-range-track]:h-5 [&::-moz-range-track]:bg-transparent [&::-webkit-slider-thumb]:mt-0.5 [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-accent [&::-webkit-slider-thumb]:bg-surface [&::-webkit-slider-thumb]:shadow-sm [&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-accent [&::-moz-range-thumb]:bg-surface" />
-            </div>
+            <Slider id={props.slider_id.clone()} label={props.label.clone()} {range} {value} on_input={on_change} />
         </div>
     }
 }

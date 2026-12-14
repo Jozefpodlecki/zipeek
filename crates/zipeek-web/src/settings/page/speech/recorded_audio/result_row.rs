@@ -1,12 +1,12 @@
+use std::iter::once;
 use super::recording_controller::{MetadataState, RecordingController, use_recording_controller};
 use crate::speech::RecordingAsset;
-use web_sys::HtmlSelectElement;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::feedback::{LoadingState, SpinnerSize};
-use zipeek_ui::input::SelectField;
+use zipeek_ui::input::{SelectField, SelectOption};
 use zipeek_ui::layout::FlowStyle;
 
 #[derive(Properties, PartialEq)]
@@ -21,8 +21,8 @@ pub fn recording_row(props: &RecordingRowProps) -> Html {
     let controller = use_recording_controller(&props.asset);
     let select_reading = {
         let controller = controller.clone();
-        Callback::from(move |event: Event| {
-            controller.select_reading(event.target_unchecked_into::<HtmlSelectElement>().value())
+        Callback::from(move |value: AttrValue| {
+            controller.select_reading(value.to_string());
         })
     };
     let busy = controller.busy();
@@ -39,11 +39,10 @@ pub fn recording_row(props: &RecordingRowProps) -> Html {
                     value={controller.reading().to_owned()}
                     on_change={select_reading}
                     disabled={busy}
-                    class="rounded-lg border border-line bg-raised px-2 py-1 text-sm"
-                >
-                    <option value="">{"Unspecified reading"}</option>
-                    {for asset.readings().iter().map(|value| html! { <option value={value.clone()}>{RecordingAsset::display_reading(value)}</option> })}
-                </SelectField>
+                    class="text-sm"
+                    options={once(SelectOption::new("", "Unspecified reading"))
+                        .chain(asset.readings().iter().map(|value| SelectOption::new(value, RecordingAsset::display_reading(value)))).collect::<Vec<_>>()}
+                />
             }
             if let Some(report) = controller.report() { <p role="alert" data-recording-playback-report="" class="break-words text-xs text-danger">{report}</p> }
             {recording_details(asset, &controller)}

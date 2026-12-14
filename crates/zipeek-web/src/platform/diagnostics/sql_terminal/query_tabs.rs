@@ -27,14 +27,14 @@ pub fn query_tabs(props: &QueryTabsProps) -> Html {
                 let active = props.selected == id;
                 let on_select = props.on_select.clone();
                 let on_close = props.on_close.clone();
-                let select = Callback::from(move |_: MouseEvent| on_select.emit(id));
+                let select = Callback::from(move |()| on_select.emit(id));
                 let close = Callback::from(move |_: MouseEvent| on_close.emit(id));
                 html! {
                     <div key={id} class={classes!(
                         "flex", "shrink-0", "items-center", "rounded-md",
                         if active { "bg-accent-soft" } else { "hover:bg-surface" }
                     )}>
-                        <TabButton selected={active} on_select={select} class="flex min-h-9 items-center gap-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent">
+                        <TabButton id={format!("sql-query-tab-{id}")} controls="sql-query-panel" selected={active} on_select={select} class="flex min-h-9 items-center gap-2 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent">
                             <Icon data={IconData::LUCIDE_FILE_CODE} width="16" height="16" />
                             {format!("Query {id}")}
                             {if matches!(&tab.result, Some(QueryResult::Running)) {

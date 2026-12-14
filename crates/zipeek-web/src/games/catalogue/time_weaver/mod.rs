@@ -87,9 +87,9 @@ pub fn time_weaver_page() -> Html {
         let on_pinyin = {
             let options = options.clone();
             let storage = cap_local_storage.clone();
-            Callback::from(move |_: MouseEvent| {
+            Callback::from(move |checked: bool| {
                 let next = GameOptions {
-                    show_pinyin: !options.show_pinyin,
+                    show_pinyin: checked,
                     ..*options
                 };
                 next.save(&storage);
@@ -99,9 +99,9 @@ pub fn time_weaver_page() -> Html {
         let on_audio = {
             let options = options.clone();
             let storage = cap_local_storage.clone();
-            Callback::from(move |_: MouseEvent| {
+            Callback::from(move |checked: bool| {
                 let next = GameOptions {
-                    audio_on_click: !options.audio_on_click,
+                    audio_on_click: checked,
                     ..*options
                 };
                 next.save(&storage);
@@ -151,9 +151,9 @@ pub fn time_weaver_page() -> Html {
                     />
                     <ResponsiveGrid style={GridStyle::TwoColumns}>
                         <SwitchCard label="Show pinyin" description="Reading beneath Chinese tiles" checked={options.show_pinyin}
-                            on_toggle={on_pinyin} data={DataAttributes::default().with("data-time-weaver-pinyin-setting", "")} />
+                            on_change={on_pinyin} data={DataAttributes::default().with("data-time-weaver-pinyin-setting", "")} />
                         <SwitchCard label="Speak on tap" description="Play Mandarin when choosing a tile" checked={options.audio_on_click}
-                            on_toggle={on_audio} data={DataAttributes::default().with("data-time-weaver-audio-setting", "")} />
+                            on_change={on_audio} data={DataAttributes::default().with("data-time-weaver-audio-setting", "")} />
                     </ResponsiveGrid>
                     <fieldset class="space-y-2">
                         <legend class="mb-2 text-sm font-semibold text-ink">{"Chinese tile size"}</legend>

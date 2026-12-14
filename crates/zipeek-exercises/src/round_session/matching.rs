@@ -1,5 +1,4 @@
 use std::{collections::BTreeSet, rc::Rc};
-use yew::Reducible;
 use zipeek_core::{
     WordId,
     practice::{ExerciseVariant, FixedProgress, NormalizedPracticeQuery, PracticeMode},
@@ -112,9 +111,8 @@ impl MatchState {
     }
 }
 
-impl Reducible for MatchState {
-    type Action = MatchAction;
-    fn reduce(self: Rc<Self>, action: Self::Action) -> Rc<Self> {
+impl MatchState {
+    pub fn reduce(self: Rc<Self>, action: MatchAction) -> Rc<Self> {
         match action {
             MatchAction::Ready(question, now) => {
                 if self.question.as_ref() == Some(&question) && self.expected.is_none() {

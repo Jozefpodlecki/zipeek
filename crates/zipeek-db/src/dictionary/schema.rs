@@ -200,7 +200,8 @@ pub enum DictionarySchemaError {
 pub struct DictionarySchema;
 
 impl DictionarySchema {
-    pub fn structure_query() -> String {
+    /// One authoritative query for both the strict mismatch count and diagnostics.
+    pub fn structure_details_query() -> String {
         let tables = REQUIRED_TABLES
             .iter()
             .map(|table| format!("('{table}')"))
@@ -208,55 +209,64 @@ impl DictionarySchema {
             .join(",\n            ");
         format!(
             r#"
-SELECT CAST(
-    (SELECT count(*)
-     FROM (VALUES {tables}) AS expected(table_name)
-     WHERE NOT EXISTS (
-         SELECT 1
-         FROM information_schema.tables AS actual
-         WHERE actual.table_catalog = current_database()
-           AND actual.table_schema = 'main'
-           AND actual.table_type = 'BASE TABLE'
-           AND actual.table_name = expected.table_name
-     ))
-    + (SELECT count(*)
-       FROM (VALUES {REQUIRED_COLUMNS}) AS expected(table_name, column_name, data_type, is_nullable)
-       WHERE NOT EXISTS (
-           SELECT 1
-           FROM information_schema.columns AS actual
-           WHERE actual.table_catalog = current_database()
-             AND actual.table_schema = 'main'
-             AND actual.table_name = expected.table_name
-             AND actual.column_name = expected.column_name
-             AND actual.data_type = expected.data_type
-             AND actual.is_nullable = expected.is_nullable
-       ))
-    + CASE WHEN EXISTS (
-        SELECT 1
-        FROM information_schema.views
-        WHERE table_catalog = current_database()
-          AND table_schema = 'main'
-          AND table_name = 'category_ancestry'
-    ) THEN 0 ELSE 1 END
-    AS INTEGER
-) AS mismatches
+WITH expected_tables AS (
+    SELECT * FROM (VALUES {tables}) AS expected(table_name)
+), expected_columns AS (
+    SELECT * FROM (VALUES {REQUIRED_COLUMNS})
+        AS expected(table_name, column_name, data_type, is_nullable)
+), actual_tables AS (
+    SELECT table_name, table_type FROM information_schema.tables
+    WHERE table_catalog = current_database() AND table_schema = 'main'
+), actual_columns AS (
+    SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+    WHERE table_catalog = current_database() AND table_schema = 'main'
+)
+SELECT 'table' AS kind, expected.table_name, CAST(NULL AS VARCHAR) AS column_name,
+       'BASE TABLE' AS expected, actual.table_type AS actual
+FROM expected_tables AS expected
+LEFT JOIN actual_tables AS actual ON actual.table_name = expected.table_name
+WHERE actual.table_type IS DISTINCT FROM 'BASE TABLE'
+UNION ALL
+SELECT 'column', expected.table_name, expected.column_name,
+       expected.data_type || CASE WHEN expected.is_nullable = 'NO' THEN ' NOT NULL' ELSE ' NULL' END,
+       actual.data_type || CASE WHEN actual.is_nullable = 'NO' THEN ' NOT NULL' ELSE ' NULL' END
+FROM expected_columns AS expected
+LEFT JOIN actual_columns AS actual
+    ON actual.table_name = expected.table_name AND actual.column_name = expected.column_name
+WHERE actual.data_type IS DISTINCT FROM expected.data_type
+   OR actual.is_nullable IS DISTINCT FROM expected.is_nullable
+UNION ALL
+SELECT 'view', 'category_ancestry', NULL, 'VIEW', NULL
+WHERE NOT EXISTS (
+    SELECT 1 FROM information_schema.views
+    WHERE table_catalog = current_database()
+      AND table_schema = 'main' AND table_name = 'category_ancestry'
+)
+"#
+        )
+    }
+
+    pub fn structure_query() -> String {
+        format!("SELECT CAST(count(*) AS INTEGER) AS mismatches FROM ({}) AS contract",
+            Self::structure_details_query())
+    }
+
+    pub fn version_details_query() -> String {
+        let version = DICTIONARY_SCHEMA_VERSION;
+        format!(
+            r#"
+SELECT count(*) AS row_count,
+       count(*) FILTER (WHERE version = {version}) AS matching_rows,
+       CAST(min(version) AS VARCHAR) AS minimum_version,
+       CAST(max(version) AS VARCHAR) AS maximum_version
+FROM dictionary_schema
 "#
         )
     }
 
     pub fn version_query() -> String {
-        let version = DICTIONARY_SCHEMA_VERSION;
-        format!(
-            r#"
-SELECT CAST(
-    CASE WHEN count(*) = 1
-              AND count(*) FILTER (WHERE version = {version}) = 1
-         THEN 0 ELSE 1 END
-    AS INTEGER
-) AS mismatches
-FROM dictionary_schema
-"#
-        )
+        format!("SELECT CAST(CASE WHEN row_count = 1 AND matching_rows = 1 THEN 0 ELSE 1 END AS INTEGER) AS mismatches FROM ({}) AS contract",
+            Self::version_details_query())
     }
 
     pub fn validate(mismatches: u32) -> Result<(), DictionarySchemaError> {

@@ -27,7 +27,7 @@ Zipeek must not expose unstyled browser-default selects, checkboxes, radios or p
 
 - Prefer semantic native input elements with theme-integrated appearance where their behavior is sufficient. For application-specific selection patterns, reusable Yew button-based checkbox or switch controls may be used only with complete accessible state and keyboard operation.
 - Put reusable controls in the relevant shared UI layer when multiple features need them; avoid independently inventing one-off toggles and dropdowns per route. For prototypes that do not yet have consumers outside a feature, a focused feature-local reusable component is acceptable.
-- For custom listboxes or select menus, support Escape, arrow keys, Enter/Space, focus restoration, selection announcement, click-away behavior and mobile touch before replacing a native select. Prefer a styled native select if that full interaction contract is not justified.
+- For custom listboxes or select menus, support Escape, arrow keys, Enter/Space, focus restoration, selection announcement, click-away behavior and mobile touch before replacing a native select. Use the shared custom SelectField for non-editable selection and Autocomplete for editable suggestions; verify that full interaction contract before accepting a replacement.
 - Keep filter values, pagination selection and checkbox state in typed reducer state when they affect multiple panels. Users should never need to infer a persistent selection from hover color alone.
 - Test in Light, Dark, System, reduced motion, keyboard-only and narrow viewport states. Use design tokens rather than hard-coded colors.
 

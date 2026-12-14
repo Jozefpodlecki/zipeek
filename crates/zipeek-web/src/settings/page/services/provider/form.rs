@@ -4,7 +4,7 @@ use zipeek_application::service_providers::RemoteHostError;
 use zipeek_services::RuntimeKind;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, ButtonKind, ButtonVariant};
-use zipeek_ui::config::RadioCard;
+use zipeek_ui::config::{ConfigLayout, RadioGroup, RadioOption};
 use zipeek_ui::input::{FieldStyle, FormField, TextField};
 use zipeek_ui::typography::Typography;
 
@@ -23,15 +23,13 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
     let configuration = use_provider_configuration(props.runtime);
     let choice = configuration.choice();
     let validation = configuration.validation_error();
-    let choices = configuration.choices().map(|option| {
-        let on_select = configuration.on_select(option);
-        html! {
-            <RadioCard key={option.key()} name="ai-provider-preference" id={option.key()}
-                label={option.label()} checked={choice == option} {on_select}
-                icon={option.icon()} title={option.description()} compact=true show_check=true
-                data={DataAttributes::default().with("data-ai-provider-preference-option", option.key())} />
-        }
-    });
+    let choices = configuration.choices().map(|choice| {
+        let mut option = RadioOption::new(choice.key(), choice.label());
+        option.option.icon = Some(choice.icon());
+        option.title = Some(choice.description().into());
+        option.data = option.data.with("data-ai-provider-preference-option", choice.key());
+        option
+    }).collect::<Vec<_>>();
     let on_save = configuration.on_submit();
     let feedback = configuration
         .feedback()
@@ -44,7 +42,10 @@ pub fn remote_provider_settings(props: &RemoteProviderSettingsProps) -> Html {
             <h3 class={Typography::SmallHeading.class()}>{"AI service provider preference"}</h3>
             <fieldset class="min-w-0">
                 <legend class="sr-only">{"Preferred provider"}</legend>
-                <div data-provider-options="" class="grid min-w-0 gap-2">{for choices}</div>
+                <div data-provider-options="">
+                    <RadioGroup name="ai-provider-preference" label="Preferred provider" layout={ConfigLayout::List}
+                        value={Some(AttrValue::from(choice.key()))} options={choices} on_change={configuration.on_select()} show_check=true />
+                </div>
             </fieldset>
             if choice == ProviderChoice::Remote {
                 <p data-provider-availability="" class="flex items-start gap-2 text-xs text-muted">

@@ -18,7 +18,7 @@ pub struct SegmentProps {
 pub fn segment(props: &SegmentProps) -> Html {
     html! {
         <Button class={props.class.clone()} pressed={props.selected.to_string()}
-            disabled={props.disabled} data={props.data.clone()} on_click={props.on_select.clone()}>
+            disabled={props.disabled} data={props.data.clone().with("data-ui", "segment").with("data-selected", props.selected.to_string()).with("data-disabled", props.disabled.to_string())} on_click={props.on_select.clone()}>
             {for props.children.iter()}
         </Button>
     }

@@ -1,7 +1,6 @@
-use super::BUTTON;
-use yew::{Callback, Html, MouseEvent, Properties, classes, function_component, html};
+use yew::{Callback, Html, Properties, classes, function_component, html};
 use yew_icons::{Icon, IconData};
-use zipeek_ui::navigation::Segment;
+use zipeek_ui::navigation::{NavigationOption, NavigationStyle, SegmentedControl};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -29,25 +28,22 @@ pub struct Props {
 
 #[function_component(RefinementTabs)]
 pub fn refinement_tabs(props: &Props) -> Html {
-    html! {
-        <nav aria-label="Dictionary refinement views" class="flex flex-wrap gap-2 border-b border-line pb-2">
-            {for [
-                (Tab::Activity, IconData::LUCIDE_ACTIVITY, "Activity"),
-                (Tab::Configuration, IconData::LUCIDE_SETTINGS, "Configuration"),
-                (Tab::Providers, IconData::LUCIDE_DATABASE, "Providers"),
-                (Tab::Queue, IconData::LUCIDE_LIST, "Queue"),
-                (Tab::History, IconData::LUCIDE_HISTORY, "History"),
-                (Tab::Events, IconData::LUCIDE_LIST, "Events"),
-                (Tab::Errors, IconData::LUCIDE_ALERT_TRIANGLE, "Errors"),
-            ].into_iter().map(|(tab, icon, label)| {
-                let selected = props.selected == tab;
-                let onselect = props.onselect.clone();
-                html! {
-                    <Segment selected={selected} class={classes!(BUTTON, selected.then_some("bg-raised"), selected.then_some("text-accent"))} on_select={Callback::from(move |_: MouseEvent| onselect.emit(tab))}>
-                        <Icon data={icon} width="18" height="18" class={classes!((tab == Tab::Errors && props.has_errors).then_some("text-danger"))} />{label}
-                    </Segment>
-                }
-            })}
-        </nav>
-    }
+    let tabs = [
+        (Tab::Activity, IconData::LUCIDE_ACTIVITY, "Activity"),
+        (Tab::Configuration, IconData::LUCIDE_SETTINGS, "Configuration"),
+        (Tab::Providers, IconData::LUCIDE_DATABASE, "Providers"),
+        (Tab::Queue, IconData::LUCIDE_LIST, "Queue"),
+        (Tab::History, IconData::LUCIDE_HISTORY, "History"),
+        (Tab::Events, IconData::LUCIDE_LIST, "Events"),
+        (Tab::Errors, IconData::LUCIDE_ALERT_TRIANGLE, "Errors"),
+    ];
+    let options = tabs.iter().map(|(tab, icon, label)| NavigationOption {
+        content: Some(html! { <><Icon data={*icon} width="18px" height="18px" class={classes!((*tab == Tab::Errors && props.has_errors).then_some("text-danger"))} />{*label}</> }),
+        ..NavigationOption::new((*tab as u8).to_string(), *label)
+    }).collect::<Vec<_>>();
+    let on_change = { let onselect = props.onselect.clone(); Callback::from(move |value: yew::AttrValue| {
+        if let Some((tab, _, _)) = tabs.iter().find(|(tab, _, _)| (*tab as u8).to_string() == value.as_str()) { onselect.emit(*tab); }
+    }) };
+    html! { <SegmentedControl label="Dictionary refinement views" style={NavigationStyle::Outline} class="gap-2 border-b border-line pb-2"
+        options={options} value={(props.selected as u8).to_string()} {on_change} /> }
 }

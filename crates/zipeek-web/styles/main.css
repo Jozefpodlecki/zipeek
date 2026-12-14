@@ -9,6 +9,8 @@
 @import "./accessibility.css";
 @import "./layout.css";
 @import "./components/suggestions.css";
+@import "./components/dropdown.css";
+@import "./components/input-controls.css";
 @import "./components/pointer-sort.css";
 @import "./components/activity-visual.css";
 @import "./components/settings.css";

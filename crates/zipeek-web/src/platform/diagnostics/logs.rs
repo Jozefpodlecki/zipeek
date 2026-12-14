@@ -2,11 +2,11 @@ use crate::platform::service_hooks::use_diagnostic_logs;
 use gloo::timers::future::TimeoutFuture;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
-use web_sys::{HtmlInputElement, HtmlSelectElement};
-use yew::prelude::{function_component, html, use_state_eq, use_effect_with, Callback, Html, InputEvent, Event, TargetCast};
+use web_sys::HtmlInputElement;
+use yew::prelude::{function_component, html, use_state_eq, use_effect_with, Callback, Html, InputEvent, AttrValue, TargetCast};
 use crate::shared::ui::TechnicalDetails;
 use zipeek_services::diagnostic_logs::LogSnapshot;
-use zipeek_ui::{input::{TextField, SelectField}, layout::{PanelStyle, DisclosurePanel}};
+use zipeek_ui::{input::{TextField, SelectField, SelectOption}, layout::{PanelStyle, DisclosurePanel}};
 
 const FIELD: &str = "min-h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink";
 
@@ -38,7 +38,7 @@ pub fn application_logs() -> Html {
         });
     }
     let on_search = { let search = search.clone(); Callback::from(move |event: InputEvent| search.set(event.target_unchecked_into::<HtmlInputElement>().value())) };
-    let on_severity = { let severity = severity.clone(); Callback::from(move |event: Event| severity.set(event.target_unchecked_into::<HtmlSelectElement>().value())) };
+    let on_severity = { let severity = severity.clone(); Callback::from(move |value: AttrValue| severity.set(value.to_string())) };
     let needle = search.trim().to_lowercase();
     html! {
         <section class={PanelStyle::Standard.class()} aria-label="Application logs">
@@ -46,9 +46,8 @@ pub fn application_logs() -> Html {
             <p class="text-xs text-muted">{"Latest desktop log · Refreshes every 3 seconds while this view is open · Up to 200 recent records"}</p>
             <div class="flex flex-wrap gap-2">
                 <TextField class={FIELD} label="Search application logs" placeholder="Search event, component or target" value={(*search).clone()} on_input={on_search} />
-                <SelectField class={FIELD} label="Severity" value={(*severity).clone()} on_change={on_severity}>
-                    {for [("", "All levels"), ("ERROR", "Error"), ("WARN", "Warning"), ("INFO", "Info"), ("DEBUG", "Debug"), ("TRACE", "Trace")].into_iter().map(|(value, label)| html! { <option value={value} selected={*severity == value}>{label}</option> })}
-                </SelectField>
+                <SelectField class={FIELD} label="Severity" value={(*severity).clone()} on_change={on_severity}
+                    options={[("", "All levels"), ("ERROR", "Error"), ("WARN", "Warning"), ("INFO", "Info"), ("DEBUG", "Debug"), ("TRACE", "Trace")].into_iter().map(|(value, label)| SelectOption::new(value, label)).collect::<Vec<_>>()} />
             </div>
             if let Some(error) = &*error {
                 <p role="alert" class="break-words text-sm text-danger">{format!("Could not refresh application logs: {error}")}</p>

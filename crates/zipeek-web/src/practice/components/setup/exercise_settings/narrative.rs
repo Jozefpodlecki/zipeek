@@ -1,4 +1,4 @@
-use super::widgets::{ConfigNumberPicker, ConfigPanel, ConfigRadio, ConfigSwitch, PanelMarker};
+use super::widgets::{ConfigLayout, ConfigNumberPicker, ConfigPanel, ConfigSwitch, PanelMarker, RadioMarker, config_radio_group};
 use zipeek_application::practice::ExerciseOptionEdit;
 
 use yew::prelude::*;
@@ -51,12 +51,9 @@ pub fn narrative_settings(props: &NarrativeSettingsProps) -> Html {
                     on_change={props.on_action.reform(ExerciseOptionEdit::SetStoryGaps)}
                 />
                 <fieldset class="min-w-0 space-y-2"><legend class="text-sm font-medium">{"Show pinyin"}</legend>
-                    <div class="flex flex-wrap gap-1 rounded-lg border border-line bg-raised p-1">
-                        {for StoryPinyinVisibility::ALL.into_iter().enumerate().map(|(index, (visibility, label))| {
-                            let on_select = props.on_action.reform(move |()| ExerciseOptionEdit::SetStoryPinyin(visibility));
-                            html! { <ConfigRadio name="story-pinyin" id={index.to_string()} {label} checked={props.settings.story_pinyin == visibility} {on_select} compact=true /> }
-                        })}
-                    </div>
+                    {config_radio_group("story-pinyin", "Show pinyin", ConfigLayout::Segments, RadioMarker::None,
+                        StoryPinyinVisibility::ALL.into_iter().enumerate().map(|(index, (visibility, label))| (index.to_string(), visibility, label, "")),
+                        props.settings.story_pinyin, props.on_action.reform(ExerciseOptionEdit::SetStoryPinyin))}
                 </fieldset>
             }
             if props.exercise_id == "reading-comprehension" {

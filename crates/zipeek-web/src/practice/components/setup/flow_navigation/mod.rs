@@ -1,6 +1,5 @@
 mod start;
-mod step;
-pub use self::step::PracticeStep;
+pub use zipeek_application::practice::setup_flow::PracticeStep;
 pub use start::PracticeStartButton;
 
 use yew::prelude::*;

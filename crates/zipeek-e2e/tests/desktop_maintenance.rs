@@ -2,7 +2,6 @@ use std::time::Duration;
 use thirtyfour::By;
 use thirtyfour::prelude::ElementQueryable;
 use thirtyfour::prelude::Key;
-use thirtyfour::components::SelectElement;
 use zipeek_e2e::{
     HarnessResult, ScenarioCase, ScenarioContext, SuiteKind, e2e_ensure,
     page_objects::{
@@ -503,14 +502,16 @@ async fn native_database_resource_preferences(ctx: ScenarioContext) -> HarnessRe
     ctx.add_init_script(NATIVE_FIXTURE).await?;
     ctx.driver.refresh().await?;
     ctx.open_route("/settings?section=database").await?;
-    let selector = "[data-database-settings] select[aria-label='Dictionary Memory limit']";
+    let selector = "[data-database-settings] button[data-part='trigger'][aria-label='Dictionary Memory limit']";
     let save = "[aria-label='Save database settings']";
     let memory = ctx.driver.query_single(selector).await?;
     e2e_ensure!(!ctx.driver.query_single(save).await?.is_enabled().await?);
-    SelectElement::new(&memory).await?.select_by_value("2048").await?;
-    let mode_selector = "[data-database-settings] select[aria-label='Dictionary search plan']";
+    memory.click().await?;
+    ctx.driver.query_single("[data-ui='dropdown-popup']:popover-open [data-value='2048']").await?.click().await?;
+    let mode_selector = "[data-database-settings] button[data-part='trigger'][aria-label='Dictionary search plan']";
     let mode = ctx.driver.query_single(mode_selector).await?;
-    SelectElement::new(&mode).await?.select_by_value("explain_only").await?;
+    mode.click().await?;
+    ctx.driver.query_single("[data-ui='dropdown-popup']:popover-open [data-value='explain_only']").await?.click().await?;
     ctx.driver.query_single(save).await?.click().await?;
     ctx.driver.query(By::Css("[data-database-settings] [role='status']"))
         .with_text("Saved settings differ from startup configuration")
@@ -527,9 +528,9 @@ async fn native_database_resource_preferences(ctx: ScenarioContext) -> HarnessRe
     e2e_ensure!(modes == vec!["explain_only".to_owned(), "normal".to_owned()]);
     settings::select_section(&ctx.driver, Section::Appearance).await?;
     settings::select_section(&ctx.driver, Section::Database).await?;
-    let selected = ctx.driver.query_single(selector).await?.prop("value").await?;
+    let selected = ctx.driver.query_single(selector).await?.attr("data-value").await?;
     e2e_ensure!(selected.as_deref() == Some("2048"));
-    let mode = ctx.driver.query_single(mode_selector).await?.prop("value").await?;
+    let mode = ctx.driver.query_single(mode_selector).await?.attr("data-value").await?;
     e2e_ensure!(mode.as_deref() == Some("explain_only"));
     ctx.checkpoint("native-database-resource-preferences").await
 }

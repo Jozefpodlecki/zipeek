@@ -1,9 +1,9 @@
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, ButtonVariant};
 use zipeek_ui::feedback::{ErrorStateView, InlineErrorView, TechnicalDetailsView};
-use zipeek_ui::input::{ConfigRangeField, FieldStyle, NumberField, SearchActionControls};
+use zipeek_ui::input::{ConfigRangeField, FieldStyle, FormField, IntegerRange, NumberField, NumberUpdate, SearchActionControls, Slider};
 use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
 use zipeek_ui::layout::{ActionToolbar, GridStyle, Panel, PanelStyle, ResponsiveGrid};
 use zipeek_ui::navigation::{Segment, TabButton};
@@ -13,7 +13,12 @@ use zipeek_ui::typography::Typography;
 #[function_component(FoundationExamples)]
 pub fn foundation_examples() -> Html {
     let expanded = use_disclosure(false);
-    let value = use_state(|| 5usize);
+    let value = use_state(|| 40usize);
+    let live_value = use_state_eq(|| Some(20u64));
+    let on_live = {
+        let live_value = live_value.clone();
+        Callback::from(move |value: Option<u64>| live_value.set(value))
+    };
     let selected = use_state(|| false);
     let tab = use_state(|| 0usize);
     let result = use_state(|| "No action yet");
@@ -23,12 +28,7 @@ pub fn foundation_examples() -> Html {
     };
     let on_number = {
         let value = value.clone();
-        Callback::from(move |event: InputEvent| {
-            let input: HtmlInputElement = event.target_unchecked_into();
-            if let Ok(next) = input.value().parse::<usize>() {
-                value.set(next.clamp(1, 10));
-            }
-        })
+        Callback::from(move |next: u64| value.set(next as usize))
     };
     let on_select = {
         let selected = selected.clone();
@@ -77,8 +77,26 @@ pub fn foundation_examples() -> Html {
                     if *expanded { <p class={Typography::Caption.class()}> {"Local disclosure state"} </p> }
                 </div>
             </ResponsiveGrid>
-            <ConfigRangeField label="Example range" icon={IconData::LUCIDE_PLUS} min={1usize} max={10usize} step={1usize} value={*value} on_change={on_range} slider_id="gallery-range" />
-            <NumberField style={FieldStyle::RaisedSmall} label="Example number" min="1" max="10" value={(*value).to_string()} on_input={on_number} />
+            <div class="grid min-w-0 gap-2" data-gallery-numeric-controls="" data-gallery-numeric-value={(*value).to_string()}>
+                <ConfigRangeField label="Example range" icon={IconData::LUCIDE_PLUS} min={0usize} max={100usize} step={10usize} value={*value} on_change={on_range} slider_id="gallery-range" />
+                <FormField label="Example number (commit)">
+                    <NumberField style={FieldStyle::RaisedSmall} label="Example number" range={IntegerRange::new(0, 100, 10)} value={Some(*value as u64)}
+                        update={NumberUpdate::Commit(on_number)} data={DataAttributes::default().with("data-gallery-number", "commit")} />
+                </FormField>
+                <FormField label="Example live number" description="Invalid or empty text does not publish a numeric value.">
+                    <NumberField style={FieldStyle::RaisedSmall} label="Example live number" range={IntegerRange::new(10, 100, 5)} value={*live_value}
+                        update={NumberUpdate::Live(on_live)} data={DataAttributes::default().with("data-gallery-number", "live")} />
+                </FormField>
+                <span role="status" data-gallery-live-value={(*live_value).map(|value| value.to_string()).unwrap_or_default()} class="text-xs text-muted">
+                    {(*live_value).map(|value| format!("Valid draft: {value}")).unwrap_or_else(|| "No valid number".to_owned())}
+                </span>
+                <FormField label="Disabled number">
+                    <NumberField label="Disabled number" range={IntegerRange::new(0, 100, 10)} value={Some(40u64)} disabled=true
+                        update={NumberUpdate::Commit(Callback::from(|_: u64| ()))} data={DataAttributes::default().with("data-gallery-number", "disabled")} />
+                </FormField>
+                <Slider label="Disabled slider" range={IntegerRange::new(0, 100, 10)} value={40u64} disabled=true
+                    on_input={Callback::from(|_: u64| ())} data={DataAttributes::default().with("data-gallery-slider", "disabled")} />
+            </div>
             <ActionToolbar><SearchActionControls has_value=true on_paste={on_copy.clone()} {on_clear} /></ActionToolbar>
             <StrokeProgress segments={vec![StrokeSegment { state: StrokeState::Clean, mistakes: 0, assisted: false }, StrokeSegment { state: StrokeState::Active, mistakes: 0, assisted: false }]} completed={1usize} mistakes={0usize} />
             <InlineErrorView message="Example inline failure" description={Some(AttrValue::from("No external operation was performed."))} code="GALLERY" details={Html::default()} on_retry={Some(on_retry.clone())} />

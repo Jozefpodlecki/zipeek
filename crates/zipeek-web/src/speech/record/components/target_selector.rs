@@ -1,10 +1,10 @@
 use crate::dictionary::{LexicalCriteria, LexicalFilterPicker, PronunciationEligibility};
-use web_sys::{HtmlInputElement, InputEvent};
+use web_sys::InputEvent;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::input::{Checkbox, TextArea};
+use zipeek_ui::input::{CheckState, Checkbox, TextArea};
 use zipeek_ui::navigation::Segment;
 
 use crate::speech::record::state::{Playback, RecordState, RecordingStage, TargetMode};
@@ -26,20 +26,18 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
     let include_single = {
         let eligibility = state.eligibility;
         let on_change = props.on_eligibility.clone();
-        Callback::from(move |event: Event| {
+        Callback::from(move |checked: bool| {
             let mut eligibility = eligibility;
-            eligibility.include_single_character =
-                event.target_unchecked_into::<HtmlInputElement>().checked();
+            eligibility.include_single_character = checked;
             on_change.emit(eligibility);
         })
     };
     let include_classifiers = {
         let eligibility = state.eligibility;
         let on_change = props.on_eligibility.clone();
-        Callback::from(move |event: Event| {
+        Callback::from(move |checked: bool| {
             let mut eligibility = eligibility;
-            eligibility.include_classifier_only =
-                event.target_unchecked_into::<HtmlInputElement>().checked();
+            eligibility.include_classifier_only = checked;
             on_change.emit(eligibility);
         })
     };
@@ -62,7 +60,7 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
                         <div class="mt-2 space-y-2 border-t border-line pt-2 text-sm">
                             <label class="flex items-center gap-2">
                                 <Checkbox
-                                    checked={state.eligibility.include_single_character}
+                                    state={CheckState::from(state.eligibility.include_single_character)}
                                     on_change={include_single}
                                     disabled={busy}
                                     data={DataAttributes::default().with("data-record-include-single", "")}
@@ -71,7 +69,7 @@ pub fn target_selector(props: &TargetSelectorProps) -> Html {
                             </label>
                             <label class="flex items-center gap-2">
                                 <Checkbox
-                                    checked={state.eligibility.include_classifier_only}
+                                    state={CheckState::from(state.eligibility.include_classifier_only)}
                                     on_change={include_classifiers}
                                     disabled={busy}
                                     data={DataAttributes::default().with("data-record-include-classifier-only", "")}

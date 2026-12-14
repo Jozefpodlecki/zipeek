@@ -1,10 +1,10 @@
+use crate::shared::ui::ConfirmationIntent;
 use crate::games::recording::use_game_recording;
-use std::rc::Rc;
-use web_sys::HtmlSelectElement;
+use std::{iter::once, rc::Rc};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::input::{FieldStyle, SelectField};
+use zipeek_ui::input::{FieldStyle, SelectField, SelectOption};
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -171,9 +171,8 @@ pub fn province_quest_page() -> Html {
     };
     let on_parent = {
         let state = state.clone();
-        Callback::from(move |event: Event| {
-            let input: HtmlSelectElement = event.target_unchecked_into();
-            let value = input.value();
+        Callback::from(move |value: AttrValue| {
+            let value = value.to_string();
             state.dispatch(ProvinceQuestAction::SetActiveProvince(
                 (!value.is_empty()).then_some(value),
             ));
@@ -281,10 +280,10 @@ pub fn province_quest_page() -> Html {
                     <ProvincePrompt region={region.clone()} kind={question.kind} answer_mode={question.answer_mode} support={game.config.support} revealed={game.hint_revealed} reviewing={is_review} on_reveal={on_reveal}/>
                     if game.config.difficulty == Difficulty::Hard && !choice_round && !is_review {
                         <label class="block text-sm"><span class="sr-only">{"Zoom to province"}</span>
-                            <SelectField style={FieldStyle::RaisedPadded} on_change={on_parent}>
-                                <option value="">{"Choose province"}</option>
-                                {for eligible_parent_regions(dataset).into_iter().map(|parent| html! { <option value={parent.id.clone()} selected={state.active_province.as_deref()==Some(parent.id.as_str())}>{&parent.hanzi}</option> })}
-                            </SelectField>
+                            <SelectField style={FieldStyle::RaisedPadded} label="Zoom to province" on_change={on_parent}
+                                value={state.active_province.clone().unwrap_or_default()}
+                                options={once(SelectOption::new("", "Choose province"))
+                                    .chain(eligible_parent_regions(dataset).into_iter().map(|parent| SelectOption::new(&parent.id, &parent.hanzi))).collect::<Vec<_>>()} />
                         </label>
                     }
                     if choice_round {
@@ -306,7 +305,7 @@ pub fn province_quest_page() -> Html {
                 </section>
             }
             if abandon.is_some() {
-                <ConfirmationDialog title="Abandon game?" description="This run will not be recorded. Finish the game instead to keep your results." confirm_label="Abandon game" action_presentation={ConfirmationActionPresentation::Icons} on_cancel={cancel_abandon} on_confirm={confirm_abandon} />
+                <ConfirmationDialog intent={ConfirmationIntent::Destructive} title="Abandon game?" description="This run will not be recorded. Finish the game instead to keep your results." confirm_label="Abandon game" action_presentation={ConfirmationActionPresentation::Icons} on_cancel={cancel_abandon} on_confirm={confirm_abandon} />
             }
         </main>
     }

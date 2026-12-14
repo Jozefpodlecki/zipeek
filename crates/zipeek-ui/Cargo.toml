@@ -13,4 +13,8 @@ yew_icons = { version = "0.11.0", features = ["lucide", "simple_icons"]}
 
 [dependencies.web-sys]
 workspace = true
-features = ["HtmlInputElement", "Element", "DomRect", "PointerEvent", "MouseEvent", "KeyboardEvent", "UiEvent", "Node"]
+features = [
+    "HtmlInputElement", "HtmlDialogElement", "HtmlElement", "Document", "Element", "DomRect", "PointerEvent",
+    "MouseEvent", "KeyboardEvent", "FocusEvent", "InputEvent", "Event", "UiEvent", "Node", "NodeList", "Window",
+    "VisualViewport", "ShowPopoverOptions", "CssStyleDeclaration", "console",
+]

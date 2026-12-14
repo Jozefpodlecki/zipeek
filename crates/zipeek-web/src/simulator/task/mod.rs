@@ -1,3 +1,4 @@
+use crate::shared::ui::{DrawerScroll, DrawerWidth};
 use super::page::{ExecutionReport, report_state_icon, report_stop_action};
 use crate::shared::ui::Drawer;
 use web_sys::Document;
@@ -365,7 +366,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
             }
             if *report_open {
                 if let Some(configuration) = state.configuration {
-                    <Drawer wide={true} title="Execution report" on_close={close_report} independent_content_scroll={true}
+                    <Drawer width={DrawerWidth::Wide} title="Execution report" on_close={close_report} scroll={DrawerScroll::Content}
                         title_suffix={report_state_icon(&state)} header_actions={report_stop_action(&state, onstop.clone())}>
                         <ExecutionReport task={(*state).clone()} {configuration} />
                     </Drawer>

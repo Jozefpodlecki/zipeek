@@ -1,169 +1,81 @@
-use super::ModelPath;
-use crate::tool_output::ToolOutput;
-use mistralrs::ToolChoice as MistralrsToolChoice;
-use serde_json::Value;
 use std::mem;
-use std::{
-    sync::Arc,
-    time::{Duration, Instant},
-};
-use tokio::runtime::Handle;
-use zipeek_ai_core::ToolCall;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use mistralrs::{
-    CalledFunction, Constraint, DeviceLayerMapMetadata, DeviceMapMetadata, GgufModelBuilder, Model,
-    RequestBuilder, Response, TextMessageRole, TokenSource, Tool, ToolCallResponse, ToolCallType,
+    DeviceLayerMapMetadata, DeviceMapMetadata, GgufModelBuilder, Model, Response, TokenSource,
 };
+use tokio::runtime::Handle;
 use zipeek_ai_core::{
-    ChatRole, GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
-    GenerationFuture, GenerationRequest, ReasoningMode, ToolChoice, ToolSupport,
+    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent, GenerationFuture,
+    GenerationRequest, ToolCall, ToolSupport,
 };
 
-use super::{
-    config::LocalModelConfig, reasoning::ReasoningSplitter, structured_output::StructuredOutput,
-};
-use crate::contract_schema::schema_for;
+use super::reasoning::ReasoningSplitter;
+use super::request::build_request;
+use super::structured_output::StructuredOutput;
+use super::{DevicePlacement, LocalModelConfig, ModelLoadError};
+use crate::tool_output::ToolOutput;
 
 #[derive(Clone)]
 pub struct LocalModel(Arc<Model>);
 
 impl LocalModel {
-    pub async fn load(config: LocalModelConfig) -> Result<Self, String> {
+    pub async fn load(config: LocalModelConfig) -> Result<Self, ModelLoadError> {
         let started = Instant::now();
+        let placement = config.placement();
+        let context_tokens = config.context_tokens();
         tracing::info!(
-            gpu_layers = config.gpu_layers,
-            context_tokens = config.context_tokens,
+            requested_gpu_layers = ?placement.requested_gpu_layers(),
+            placement = placement.label(),
+            context_tokens,
             max_sequences = 1,
-            force_cpu = config.gpu_layers == 0,
+            force_cpu = placement == DevicePlacement::Cpu,
             event = "local_model_loading"
         );
-        let path = ModelPath::new(config.path)
-            .map_err(|error| error.to_string())?
-            .into_path();
+        let path = config.path().as_path();
         let directory = path
             .parent()
             .and_then(|path| path.to_str())
-            .ok_or("Model directory must be valid UTF-8")?
+            .ok_or_else(|| ModelLoadError::InvalidDirectory(path.to_owned()))?
             .to_owned();
         let filename = path
             .file_name()
             .and_then(|name| name.to_str())
-            .ok_or("Model filename must be valid UTF-8")?
+            .ok_or_else(|| ModelLoadError::InvalidFilename(path.to_owned()))?
             .to_owned();
         let model = tokio::task::spawn_blocking(move || {
-            let mut builder = GgufModelBuilder::new(directory, vec![filename])
+            let builder = GgufModelBuilder::new(directory, vec![filename])
                 .with_token_source(TokenSource::None)
-                .with_max_model_len(config.context_tokens as usize)
+                .with_max_model_len(context_tokens as usize)
                 .with_max_num_seqs(1);
-            if config.gpu_layers == 0 {
-                builder = builder.with_force_cpu();
-            } else {
-                builder =
-                    builder.with_device_mapping(DeviceMapMetadata::from_num_device_layers(vec![
-                        DeviceLayerMapMetadata {
-                            ordinal: 0,
-                            layers: config.gpu_layers as usize,
-                        },
-                    ]));
-            }
+            let builder = match placement {
+                DevicePlacement::Automatic => builder,
+                DevicePlacement::Cpu => builder.with_force_cpu(),
+                DevicePlacement::Manual(layers) => builder.with_device_mapping(
+                    DeviceMapMetadata::from_num_device_layers(vec![DeviceLayerMapMetadata {
+                        ordinal: 0,
+                        layers: layers.get() as usize,
+                    }]),
+                ),
+            };
             Handle::current()
                 .block_on(builder.build())
                 .map(|model| Self(Arc::new(model)))
-                .map_err(|error| error.to_string())
+                .map_err(|error| ModelLoadError::Backend(error.into()))
         })
-        .await
-        .map_err(|error| error.to_string())?;
+        .await;
+        let result = match model {
+            Ok(result) => result,
+            Err(error) => Err(ModelLoadError::Task(error)),
+        };
         tracing::info!(
             elapsed_ms = started.elapsed().as_millis() as u64,
-            success = model.is_ok(),
+            success = result.is_ok(),
             event = "local_model_loaded"
         );
-        model
+        result
     }
-}
-
-fn build_request(request: GenerationRequest) -> Result<RequestBuilder, GenerationError> {
-    request.validate()?;
-    let mut builder = RequestBuilder::new().with_truncate_sequence(false);
-    let tools = request.tools.iter().map(|tool| {
-        let parameters: Value = serde_json::from_str(&tool.parameters).map_err(|_| GenerationError::InvalidRequest("tool schema is not JSON"))?;
-        serde_json::from_value::<Tool>(serde_json::json!({"type":"function", "function":{"name":tool.name,"description":tool.description,"parameters":parameters,"strict":tool.strict}})).map_err(|error| GenerationError::Backend(error.to_string()))
-    }).collect::<Result<Vec<_>, _>>()?;
-    let choice = match &request.tool_choice {
-        ToolChoice::Auto => MistralrsToolChoice::Auto,
-        ToolChoice::None => MistralrsToolChoice::None,
-        ToolChoice::Required => MistralrsToolChoice::Required,
-        ToolChoice::Function(name) => MistralrsToolChoice::Tool(
-            tools
-                .iter()
-                .find(|tool| &tool.function.name == name)
-                .cloned()
-                .ok_or(GenerationError::InvalidRequest(
-                    "selected tool is not registered",
-                ))?,
-        ),
-    };
-    if !tools.is_empty() {
-        builder = builder.set_tools(tools).set_tool_choice(choice);
-    }
-    for message in request.messages {
-        if message.role == ChatRole::Tool {
-            builder = builder.add_tool_message(
-                message.content,
-                message
-                    .tool_call_id
-                    .ok_or(GenerationError::InvalidRequest("missing tool call ID"))?,
-            );
-            continue;
-        }
-        let role = match message.role {
-            ChatRole::System => TextMessageRole::System,
-            ChatRole::User => TextMessageRole::User,
-            ChatRole::Assistant => TextMessageRole::Assistant,
-            ChatRole::Tool => return Err(GenerationError::InvalidRequest("invalid tool role")),
-        };
-        if message.tool_calls.is_empty() {
-            builder = builder.add_message(role, message.content);
-        } else {
-            let calls = message
-                .tool_calls
-                .into_iter()
-                .enumerate()
-                .map(|(index, call)| ToolCallResponse {
-                    index,
-                    id: call.id,
-                    tp: ToolCallType::Function,
-                    function: CalledFunction {
-                        name: call.name,
-                        arguments: call.arguments,
-                    },
-                })
-                .collect();
-            builder = builder.add_message_with_tool_call(role, message.content, calls);
-        }
-    }
-    builder = if request.options.temperature == 0.0 {
-        builder.set_deterministic_sampler()
-    } else {
-        builder.set_sampler_temperature(request.options.temperature as f64)
-    }
-    .set_sampler_max_len(request.options.max_output_tokens as usize);
-    builder = match request.options.reasoning {
-        ReasoningMode::Auto => builder,
-        ReasoningMode::Disabled => builder.enable_thinking(false),
-        ReasoningMode::Enabled => builder.enable_thinking(true),
-    };
-    if let Some(schema) = schema_for(&request.format) {
-        builder = builder.set_constraint(Constraint::JsonSchema(schema));
-    } else if matches!(
-        request.format,
-        zipeek_ai_core::GenerationFormat::JsonSchema { .. }
-    ) {
-        return Err(GenerationError::InvalidRequest(
-            "invalid custom JSON schema",
-        ));
-    }
-    Ok(builder)
 }
 
 async fn cancelled(cancellation: &GenerationCancellation) {
@@ -398,8 +310,11 @@ mod tests {
     use crate::tool_output::ToolOutput;
 
     use super::*;
-    use mistralrs::{RequestLike, RequestMessage};
-    use zipeek_ai_core::{ChatMessage, GenerationFormat, GenerationOptions};
+    use crate::contract_schema::schema_for;
+    use mistralrs::{Constraint, RequestLike, RequestMessage};
+    use zipeek_ai_core::{
+        ChatMessage, ChatRole, GenerationFormat, GenerationOptions, ReasoningMode, ToolChoice,
+    };
 
     fn request() -> GenerationRequest {
         GenerationRequest {

@@ -1,4 +1,6 @@
 mod configuration;
+mod state;
+pub use state::{ListeningAction, ListeningState, VocabularyState};
 
 pub use configuration::{ListeningChoiceOptions, ListeningHintVisibility};
 

@@ -1,11 +1,11 @@
-use web_sys::{HtmlInputElement, HtmlSelectElement};
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::config::{CONFIG_INPUT_CLASS, ChoiceCard, NumberPicker, RadioCard, Switch};
+use zipeek_ui::config::{CONFIG_INPUT_CLASS, ChoiceCard, NumberPicker, RadioGroup, RadioOption, Switch};
 pub use zipeek_ui::config::{ConfigLayout, ConfigOptionGroup, ConfigSection};
-use zipeek_ui::input::{Combobox, FormField, NumberField, SelectField};
+use zipeek_ui::input::{Combobox, FormField, IntegerRange, NumberField, NumberUpdate, SelectField, SelectOption};
 
 #[derive(Properties, PartialEq)]
 pub struct ConfigSwitchProps {
@@ -207,44 +207,54 @@ pub enum RadioMarker {
     TypedChoice,
 }
 
-#[derive(Properties, PartialEq)]
-pub struct ConfigRadioProps {
-    pub name: AttrValue,
-    pub id: AttrValue,
-    pub label: AttrValue,
-    pub checked: bool,
-    pub on_select: Callback<()>,
-    #[prop_or_default]
-    pub description: AttrValue,
-    #[prop_or_default]
-    pub marker: RadioMarker,
-    #[prop_or_default]
-    pub compact: bool,
-}
-
-#[function_component(ConfigRadio)]
-pub fn config_radio(props: &ConfigRadioProps) -> Html {
-    let marker = |kind| (props.marker == kind).then(|| props.id.clone());
-    let data = DataAttributes::default()
-        .with("data-listening-visibility", marker(RadioMarker::Listening))
-        .with(
-            "data-writing-guidance-option",
-            marker(RadioMarker::WritingGuidance),
-        )
-        .with("data-writing-mode", marker(RadioMarker::WritingMode))
-        .with("data-writing-prefill", marker(RadioMarker::WritingPrefill))
-        .with(
-            "data-writing-character-policy",
-            marker(RadioMarker::WritingCharacterPolicy),
-        )
-        .with(
-            "data-writing-assistance-option",
-            marker(RadioMarker::WritingAssistance),
-        )
-        .with("data-practice-choice", marker(RadioMarker::TypedChoice));
-    html! { <RadioCard name={props.name.clone()} id={props.id.clone()} label={props.label.clone()}
-    checked={props.checked} on_select={props.on_select.clone()} description={props.description.clone()}
-    compact={props.compact} {data} /> }
+/// Adapt feature-domain enum choices into the shared controlled radio group.
+/// The option IDs remain stable diagnostic selectors, not domain state.
+pub fn config_radio_group<T, I>(
+    name: impl Into<AttrValue>,
+    label: impl Into<AttrValue>,
+    layout: ConfigLayout,
+    marker: RadioMarker,
+    choices: impl IntoIterator<Item = (I, T, &'static str, &'static str)>,
+    selected: T,
+    on_change: Callback<T>,
+) -> Html
+where
+    T: Copy + PartialEq + 'static,
+    I: ToString,
+{
+    let mut values = Vec::new();
+    let mut value = None;
+    let options = choices.into_iter().map(|(id, choice, label, description)| {
+        let mut option = RadioOption::new(id, label);
+        let id = option.option.value.clone();
+        if !description.is_empty() {
+            option.option.description = Some(description.into());
+        }
+        let attribute = match marker {
+            RadioMarker::None => None,
+            RadioMarker::Listening => Some("data-listening-visibility"),
+            RadioMarker::WritingGuidance => Some("data-writing-guidance-option"),
+            RadioMarker::WritingCharacterPolicy => Some("data-writing-character-policy"),
+            RadioMarker::WritingMode => Some("data-writing-mode"),
+            RadioMarker::WritingPrefill => Some("data-writing-prefill"),
+            RadioMarker::WritingAssistance => Some("data-writing-assistance-option"),
+            RadioMarker::TypedChoice => Some("data-practice-choice"),
+        };
+        if let Some(attribute) = attribute {
+            option.data = option.data.with(attribute, id.clone());
+        }
+        if selected == choice { value = Some(id.clone()); }
+        values.push((id, choice));
+        option
+    }).collect::<Vec<_>>();
+    let on_change = Callback::from(move |id: AttrValue| {
+        if let Some((_, choice)) = values.iter().find(|(value, _)| value == &id) {
+            on_change.emit(*choice);
+        }
+    });
+    let name: AttrValue = name.into();
+    let label: AttrValue = label.into();
+    html! { <RadioGroup {name} {label} {layout} {options} {value} {on_change} /> }
 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -318,37 +328,21 @@ pub struct ConfigNumericInputProps {
 
 #[function_component(ConfigNumericInput)]
 pub fn config_numeric_input(props: &ConfigNumericInputProps) -> Html {
-    let onchange = {
-        let on_change = props.on_change.clone();
-        let (min, max, current) = (props.min, props.max, props.value);
-        Callback::from(move |event: Event| {
-            let input: HtmlInputElement = event.target_unchecked_into();
-            match input.value().parse::<u32>() {
-                Ok(value) if (min..=max).contains(&value) => on_change.emit(value),
-                _ => input.set_value(&current.to_string()),
-            }
-        })
-    };
+    let range = IntegerRange::new(u64::from(props.min), u64::from(props.max), u64::from(props.step));
+    let on_change = props.on_change.reform(|value: u64| value as u32);
     html! {
         <FormField label={props.label.clone()}>
             <NumberField
-                min={props.min.to_string()}
-                max={props.max.to_string()}
-                step={props.step.to_string()}
-                value={props.value.to_string()}
+                {range}
+                value={Some(u64::from(props.value))}
+                label={props.label.clone()}
                 id={(props.marker == NumberFieldMarker::DebugDuration).then_some("test-exercise-duration")}
-                class={CONFIG_INPUT_CLASS}
-                on_change={onchange}
+                class="block w-full"
+                update={NumberUpdate::Commit(on_change)}
                 data={DataAttributes::default().with("data-image-correct-count", (props.marker == NumberFieldMarker::ImageCorrectCount).then_some("")).with("data-test-exercise-duration", (props.marker == NumberFieldMarker::DebugDuration).then_some(""))}
             />
         </FormField>
     }
-}
-
-#[derive(Clone, PartialEq)]
-pub struct SelectOption {
-    pub value: AttrValue,
-    pub label: AttrValue,
 }
 
 #[derive(Properties, PartialEq)]
@@ -363,21 +357,16 @@ pub struct ConfigSelectProps {
 
 #[function_component(ConfigSelect)]
 pub fn config_select(props: &ConfigSelectProps) -> Html {
-    let onchange = props.on_change.reform(|event: Event| {
-        AttrValue::from(event.target_unchecked_into::<HtmlSelectElement>().value())
-    });
     html! {
         <FormField label={props.label.clone()}>
             <SelectField
                 class={CONFIG_INPUT_CLASS}
+                label={props.label.clone()}
                 value={props.selected.clone()}
-                on_change={onchange}
+                on_change={props.on_change.clone()}
+                options={props.options.clone()}
                 data={DataAttributes::default().with("data-image-grid-size", props.image_grid.then_some(""))}
-            >
-                {for props.options.iter().map(|option| html! {
-                    <option key={option.value.to_string()} value={option.value.clone()} selected={props.selected == option.value}>{&option.label}</option>
-                })}
-            </SelectField>
+            />
         </FormField>
     }
 }

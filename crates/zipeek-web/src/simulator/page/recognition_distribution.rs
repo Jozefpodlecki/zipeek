@@ -1,6 +1,5 @@
-use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use zipeek_ui::input::NumberField;
+use zipeek_ui::input::{IntegerRange, NumberField, NumberUpdate};
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 
@@ -55,12 +54,7 @@ pub fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
                 {for props.weights.iter().enumerate().map(|(index, weight)| {
                     let on_change = props.on_change.clone();
-                    let onchange = Callback::from(move |event: Event| {
-                        let element: HtmlInputElement = event.target_unchecked_into();
-                        if let Ok(value) = element.value().parse::<usize>() {
-                            on_change.emit((index, value.min(100)));
-                        }
-                    });
+                    let onchange = Callback::from(move |value: u64| on_change.emit((index, value as usize)));
                     let input_id = format!("recognition-day-{}", index + 1);
                     html! {
                         <div key={index} class="p-1">
@@ -68,12 +62,11 @@ pub fn recognition_distribution(props: &RecognitionDistributionProps) -> Html {
                             <div class="mt-1 flex items-center gap-1">
                                 <NumberField
                                     id={input_id}
-                                    min="0"
-                                    max="100"
-                                    step="1"
-                                    value={weight.to_string()}
-                                    on_change={onchange}
-                                    class="w-full min-w-0 rounded-md border border-line bg-surface px-2 py-1.5 text-right text-sm font-semibold tabular-nums text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                                    range={IntegerRange::new(0, 100, 1)}
+                                    value={Some(u64::from(*weight))}
+                                    normalize=true
+                                    update={NumberUpdate::Commit(onchange)}
+                                    class="w-full text-right text-sm font-semibold"
                                 />
                                 <span class={Typography::Caption.class()}>{"%"}</span>
                             </div>

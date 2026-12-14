@@ -1,17 +1,16 @@
-use super::FIELD;
 use zipeek_db::refinement::{MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::input::NumberField;
+use zipeek_ui::input::{IntegerRange, NumberField, NumberUpdate};
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
     pub endpoint: String,
     pub model: String,
-    pub tokens: String,
-    pub oninput: Callback<InputEvent>,
-    pub deadline: String,
-    pub on_deadline: Callback<InputEvent>,
+    pub tokens: Option<u32>,
+    pub oninput: Callback<Option<u32>>,
+    pub deadline: Option<u32>,
+    pub on_deadline: Callback<Option<u32>>,
     pub disabled: bool,
 }
 
@@ -41,17 +40,16 @@ pub fn configuration_panel(props: &Props) -> Html {
                                 {"Context window (tokens)"}
                             </span>
                             <NumberField
-                                min="4096"
-                                max="131072"
-                                class={FIELD}
-                                value={props.tokens.clone()}
-                                on_input={props.oninput.clone()}
+                                range={IntegerRange::new(4096, 131072, 1)}
+                                class="w-full"
+                                value={props.tokens.map(u64::from)}
+                                update={NumberUpdate::Live(props.oninput.reform(|value: Option<u64>| value.and_then(|value| u32::try_from(value).ok())))}
                                 disabled={props.disabled}
                             />
                         </label>
                         <label class="flex flex-col gap-1 text-sm">
                             <span class="text-xs text-muted">{"AI session deadline (seconds)"}</span>
-                            <NumberField min={MIN_REFINEMENT_DEADLINE_SECONDS.to_string()} max={MAX_REFINEMENT_DEADLINE_SECONDS.to_string()} class={FIELD} value={props.deadline.clone()} on_input={props.on_deadline.clone()} disabled={props.disabled} />
+                            <NumberField range={IntegerRange::new(u64::from(MIN_REFINEMENT_DEADLINE_SECONDS), u64::from(MAX_REFINEMENT_DEADLINE_SECONDS), 1)} class="w-full" value={props.deadline.map(u64::from)} update={NumberUpdate::Live(props.on_deadline.reform(|value: Option<u64>| value.and_then(|value| u32::try_from(value).ok())))} disabled={props.disabled} />
                             <span class="text-xs text-muted">{"Total time for all AI tool rounds; individual requests may have shorter limits."}</span>
                         </label>
                     </section>

@@ -1,11 +1,11 @@
-use super::{BUTTON, FIELD, errors::DiagnosticIssue, field_change, history::JobList};
+use super::{BUTTON, errors::DiagnosticIssue, history::JobList};
 use crate::platform::service_hooks::use_refinement_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_db::refinement::HistoryView;
 use zipeek_ui::button::Button;
-use zipeek_ui::input::NumberField;
+use zipeek_ui::input::{IntegerRange, NumberField, NumberUpdate};
 use zipeek_ui::layout::FlowStyle;
 
 #[derive(Properties, PartialEq)]
@@ -22,7 +22,7 @@ pub fn queue_panel(props: &Props) -> Html {
     let revision = use_state_eq(|| 0_u32);
     let action_message = use_state(|| None::<String>);
     let busy = use_state_eq(|| false);
-    let entry_id = use_state_eq(String::new);
+    let entry_id = use_state_eq(|| None::<u32>);
     let available = props.available;
     let enqueue = {
         let service = service.clone();
@@ -35,7 +35,7 @@ pub fn queue_panel(props: &Props) -> Html {
             if *busy {
                 return;
             }
-            let Ok(id) = entry_id.trim().parse::<u32>() else {
+            let Some(id) = *entry_id else {
                 on_error.emit(DiagnosticIssue::new(
                     "REFINEMENT_ENQUEUE",
                     "Invalid entry ID",
@@ -74,13 +74,17 @@ pub fn queue_panel(props: &Props) -> Html {
             });
         })
     };
-    let valid_entry = entry_id.trim().parse::<u32>().is_ok_and(|id| id > 0);
+    let valid_entry = entry_id.is_some_and(|id| id > 0);
+    let on_entry = {
+        let entry_id = entry_id.clone();
+        Callback::from(move |value: Option<u64>| entry_id.set(value.and_then(|value| u32::try_from(value).ok())))
+    };
     html! {
         <div class="space-y-3">
             <section class="space-y-2 rounded-xl border border-line p-3">
                 <div class={FlowStyle::WrappingRow.class()}>
-                    <NumberField min="1" class={FIELD} placeholder="Lexical entry ID" label="Lexical entry ID"
-                        value={(*entry_id).clone()} on_input={field_change(entry_id.clone())} />
+                    <NumberField range={IntegerRange::new(1, u64::from(u32::MAX), 1)} class="w-full sm:w-auto" placeholder="Lexical entry ID" label="Lexical entry ID"
+                        value={(*entry_id).map(u64::from)} update={NumberUpdate::Live(on_entry)} />
                     <Button class={BUTTON} on_click={enqueue} disabled={*busy || !available || !valid_entry} title="Prioritise entry" label="Prioritise entry">
                         <Icon data={IconData::LUCIDE_ARROW_UP} width="16" height="16" />{"Prioritise"}
                     </Button>

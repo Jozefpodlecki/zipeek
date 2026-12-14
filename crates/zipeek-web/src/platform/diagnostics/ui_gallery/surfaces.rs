@@ -1,12 +1,13 @@
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::IconData;
+use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, ButtonVariant};
 use zipeek_ui::config::{ConfigSection, SwitchCard};
 use zipeek_ui::display::{Badge, BadgeGroup};
 use zipeek_ui::feedback::ToastSurface;
 use zipeek_ui::input::{SearchField, SearchFrame};
-use zipeek_ui::interaction::{toggle_disclosure, use_disclosure};
+use zipeek_ui::interaction::use_disclosure;
 use zipeek_ui::layout::{FlowStyle, GridStyle, Panel, PanelStyle, ResponsiveGrid, SectionHeader};
 use zipeek_ui::navigation::PageStepper;
 use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
@@ -16,6 +17,10 @@ use zipeek_ui::typography::Typography;
 pub fn surface_examples() -> Html {
     let query = use_state(String::new);
     let checked = use_disclosure(true);
+    let on_checked = {
+        let checked = checked.clone();
+        Callback::from(move |value: bool| checked.set(value))
+    };
     let page = use_state(|| 0usize);
     let toast = use_state(|| true);
     let on_input = {
@@ -53,7 +58,7 @@ pub fn surface_examples() -> Html {
                     <BadgeGroup label="Example metadata"><Badge>{"Vocabulary"}</Badge><Badge>{"HSK"}</Badge></BadgeGroup>
                 </ConfigSection>
                 <ConfigSection label="Selection surface">
-                    <SwitchCard label="Example option" description="Changes local state only." checked={*checked} on_toggle={toggle_disclosure(&checked)} />
+                    <SwitchCard label="Example option" description="Changes local state only." checked={*checked} on_change={on_checked} data={DataAttributes::default().with("data-gallery-switch", "card")} />
                     <div class={FlowStyle::ActionRow.class()}>
                         <PageStepper button_class="grid size-9 place-items-center rounded-lg border border-line disabled:opacity-50" previous_disabled={*page == 0} next_disabled={*page == 4} {on_previous} {on_next}>
                             <span class={Typography::Caption.class()}>{format!("{} / 5", *page + 1)}</span>

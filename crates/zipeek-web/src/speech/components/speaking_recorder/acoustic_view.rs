@@ -4,7 +4,7 @@ use zipeek_application::speech::{AcousticDescription, RecordingNotice, RelativeP
 use zipeek_browser::local_speech::AcousticMeasurements;
 use zipeek_ui::{
     display::{PitchContour, PitchScale},
-    input::Checkbox,
+    input::{CheckState, Checkbox},
     typography::Typography,
 };
 
@@ -53,14 +53,14 @@ pub(super) fn acoustic_view(props: &AcousticViewProps) -> Html {
     };
     let change_scale = {
         let prefer_relative = prefer_relative.clone();
-        Callback::from(move |_: Event| prefer_relative.set(!*prefer_relative))
+        Callback::from(move |checked: bool| prefer_relative.set(checked))
     };
     html! {
         <section data-component="recording-acoustic-measurements" class="space-y-3 rounded-xl border border-line p-3 text-left" aria-label="Pitch measurements">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class={Typography::SmallHeading.class()}>{if relative { "Relative pitch (semitones)" } else { "Estimated pitch (Hz)" }}</h3>
                 <label class="flex items-center gap-2 text-sm">
-                    <Checkbox checked={relative} disabled={!relative_available} on_change={change_scale} class="size-4 accent-accent" />
+                    <Checkbox state={CheckState::from(relative)} disabled={!relative_available} on_change={change_scale} />
                     {"Speaker-relative"}
                 </label>
             </div>
