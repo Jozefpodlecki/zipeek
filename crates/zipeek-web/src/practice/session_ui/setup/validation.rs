@@ -1,8 +1,10 @@
 use super::ai_readiness::AiReadiness;
+use crate::app::exercise_is_selectable;
+use zipeek_services::dictionary::Database;
 use crate::platform::service_management::ServiceAvailability;
 use zipeek_application::practice::MaterialResolution;
 use zipeek_exercises::definition::ExternalService;
-use zipeek_exercises::material::MaterialPlan;
+use zipeek_application::practice::session::SessionRequirements;
 use zipeek_exercises::practice_draft::PracticeDraft;
 
 pub enum StartEligibility {
@@ -57,7 +59,9 @@ impl StartEligibility {
 }
 
 pub fn evaluate(
+    database: &Database,
     draft: &PracticeDraft,
+    advanced: bool,
     image_readiness: &ServiceAvailability,
     resolution: &Option<Result<MaterialResolution, String>>,
     exclusions_ready: bool,
@@ -72,6 +76,12 @@ pub fn evaluate(
             None,
         );
     }
+    if let Some(exercise) = draft.exercise_ids.iter().find(|id| !exercise_is_selectable(database, id, advanced)) {
+        return StartEligibility::blocked(
+            format!("Exercise {exercise} is not available in the selected Practice mode or product."),
+            None,
+        );
+    }
     match resolution {
         None => return Pending("Resolving selected material"),
         Some(Err(error)) => return StartEligibility::blocked(error.clone(), None),
@@ -81,8 +91,11 @@ pub fn evaluate(
             }
         }
     }
-    let material = MaterialPlan::from_draft(draft);
-    if material.as_ref().is_ok_and(MaterialPlan::requires_text_ai) {
+    let requirements = match SessionRequirements::for_draft(draft, database.exercise_definitions()) {
+        Ok(requirements) => requirements,
+        Err(error) => return StartEligibility::blocked(error.to_string(), None),
+    };
+    if requirements.text_ai {
         match ai_readiness {
             AiReadiness::Checking => return Pending("Checking AI model readiness"),
             AiReadiness::Unavailable(error) => return StartEligibility::blocked(
@@ -92,9 +105,7 @@ pub fn evaluate(
             AiReadiness::Ready => {}
         }
     }
-    let needs_image = draft.active_formats().iter().any(|variant| variant.needs_image())
-        || material.as_ref().is_ok_and(|plan| plan.requires_preparation_service(ExternalService::ImageGeneration));
-    if needs_image {
+    if requirements.image_generation {
         match image_readiness {
             ServiceAvailability::Available => {}
             ServiceAvailability::Checking => return Pending("Checking image service readiness"),
@@ -111,7 +122,7 @@ pub fn evaluate(
     if !draft.supports_local_vocabulary_session() {
         return StartEligibility::blocked("Choose a session length and exercises supported by the session host.", None);
     }
-    if (draft.requires_vocabulary() && !exclusions_ready) || material.is_err() {
+    if draft.requires_vocabulary() && !exclusions_ready {
         return StartEligibility::blocked("Choose valid learning material and exercise settings before starting.", None);
     }
     Ready

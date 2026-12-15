@@ -2,7 +2,7 @@ use super::history::HistoryReport;
 use crate::app::Route;
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::performance_clock::use_performance_clock;
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use crate::simulator::task::{
     RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase,
 };

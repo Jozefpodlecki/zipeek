@@ -5,7 +5,7 @@ use zipeek_services::image_generation::{
 };
 
 use crate::dictionary::WordQueryService;
-use crate::speech::SpeechService;
+use zipeek_services::speech::SpeechService;
 
 use super::state::{DiscoveryMedia, MediaFallback, MediaRequest};
 

@@ -10,12 +10,13 @@ impl RouteCase {
             "/practice/session/missing-session" => "/practice/session/:id",
             "/docs/README.md" => "/docs/:file",
             "/browse/17" => "/browse/:id",
+            "/hanzi-studio" | "/hanzi-studio/recognize" | "/write-hanzi" | "/recognize-hanzi" => "/*path",
             other => other,
         }
     }
 
     pub fn matches_path(&self, path: &str) -> bool {
-        if self.path.starts_with("/games/") {
+        if self.path.starts_with("/games/") || self.declared_path() == "/*path" {
             return self.path == path;
         }
         let expected = self.declared_path().split('/').collect::<Vec<_>>();
@@ -110,11 +111,11 @@ pub const ROUTES: &[RouteCase] = &[
     },
     RouteCase {
         path: "/recognize-hanzi",
-        marker: "[data-component='recognize-hanzi-page']",
+        marker: "[data-component='hanzi-studio'][data-studio-mode='recognize']",
     },
     RouteCase {
         path: "/write-hanzi",
-        marker: "[data-component='write-hanzi-page']",
+        marker: "[data-component='hanzi-studio'][data-studio-mode='write']",
     },
     RouteCase {
         path: "/translate-sentence",

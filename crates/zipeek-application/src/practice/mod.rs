@@ -42,7 +42,7 @@ pub use material_storage::restore_profile_material;
 
 mod material_resolution;
 pub use material_resolution::{
-    ExerciseCandidateAvailability, MaterialResolution, MaterialValidationFailure,
+    ExerciseCandidateAvailability, GraphicMaterialCoverage, MaterialResolution, MaterialValidationFailure,
     VocabularyPopulation,
 };
 

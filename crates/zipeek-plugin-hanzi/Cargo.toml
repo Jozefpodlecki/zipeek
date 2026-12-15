@@ -1,0 +1,48 @@
+[package]
+name = "zipeek-plugin-hanzi"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gloo = { workspace = true }
+js-sys = { workspace = true }
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+yew = { workspace = true }
+yew-router = "0.20.0"
+yew_icons = { version = "0.11.0", features = ["lucide", "simple_icons"] }
+zipeek-application = { path = "../zipeek-application", default-features = false, features = ["dictionary", "practice"] }
+zipeek-browser = { path = "../zipeek-browser", default-features = false, features = ["graphics"] }
+zipeek-core = { path = "../zipeek-core" }
+zipeek-db = { path = "../zipeek-db", features = ["wasm"] }
+zipeek-exercises = { path = "../zipeek-exercises" }
+zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing" }
+zipeek-hanzi-writing-web = { path = "../zipeek-hanzi-writing-web" }
+zipeek-pedagogy = { path = "../zipeek-pedagogy" }
+zipeek-plugin-core = { path = "../zipeek-plugin-core" }
+zipeek-services = { path = "../zipeek-services", default-features = false, features = ["hanzi", "practice"] }
+zipeek-ui = { path = "../zipeek-ui" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.zipeek-plugin-web]
+path = "../zipeek-plugin-web"
+features = [
+    "ai-context",
+    "browser-context",
+    "dictionary-context",
+    "hanzi-context",
+    "practice",
+    "presentation",
+    "speech-controls",
+    "word-set-context",
+]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies.web-sys]
+workspace = true
+features = ["Element", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "MouseEvent"]

@@ -48,14 +48,13 @@ pub const HANZI_TRAINING: &str = "[data-component='hanzi-writing-page']";
 pub const HANZI_ASSESSMENT_RESOLVED: &str =
     "[data-hanzi-assessment='ready'], [data-hanzi-assessment='unavailable']";
 pub const HANZI_NEXT_STROKE: &str = "[data-hanzi-next-stroke-start]";
-pub const HANZI_TRAINING_STATUS: &str = "[data-hanzi-training-status]";
 
 pub const HANZI_CANVAS: &str = "[data-hanzi-canvas]";
 pub const HANZI_GUIDE_TOGGLE: &str = "[data-action='toggle-guide']";
 pub const HANZI_GUIDE: &str = "[data-hanzi-direction-guide]";
 pub const HANZI_RESET: &str = "[data-action='reset-character']";
 pub const HANZI_UNDO: &str = "[data-action='undo-stroke']";
-pub const HANZI_CHARACTER_CHOICE: &str = "[data-action='select-hanzi']";
+pub const HANZI_CHARACTER_CHOICE: &str = "[data-write-hanzi-character]";
 pub const HANZI_FEEDBACK: &str = "[data-hanzi-feedback='rejected']";
 pub const HANZI_REPLAY: &str = "[data-action='replay-hanzi-strokes']";
 pub const HANZI_RETRY: &str = "[data-action='retry-hanzi-reference']";

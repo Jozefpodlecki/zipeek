@@ -16,7 +16,7 @@ use crate::practice::{
 };
 use crate::settings::PreferencesService;
 use crate::shared::notifications::NotificationProvider;
-use crate::speech::SpeechService;
+use zipeek_services::speech::SpeechService;
 use web_sys::{Document, Navigator, Storage, Window};
 use yew::prelude::*;
 use yew_router::{HashRouter, Switch, prelude::use_route};
@@ -27,6 +27,7 @@ use zipeek_browser::static_assets::StaticAssetClient;
 use zipeek_browser::storage::StorageGeneration;
 use zipeek_browser::time::PerformanceClock;
 use zipeek_services::{AppServices, RuntimeKind};
+use zipeek_services::preferences::PreferencesStore;
 
 use crate::app::environment::{AppEnvironment, OperationalCapabilities};
 use crate::app::routing::{Route, switch};
@@ -226,13 +227,15 @@ fn entry_providers(props: &CapabilityProvidersProps) -> Html {
                                 <ContextProvider<Navigator> context={environment.navigator.clone()}>
                                     <ContextProvider<Storage> context={environment.local_storage.clone()}>
                                         <ContextProvider<PreferencesService> context={environment.preferences.clone()}>
-                                            <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
-                                                <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
-                                                    <ContextProvider<AppServices> context={environment.services.clone()}>
-                                                        {props.children.clone()}
-                                                    </ContextProvider<AppServices>>
-                                                </ContextProvider<AppNotifications>>
-                                            </ContextProvider<PerformanceClock>>
+                                            <ContextProvider<PreferencesStore> context={environment.preferences.store().clone()}>
+                                                <ContextProvider<PerformanceClock> context={environment.performance_clock.clone()}>
+                                                    <ContextProvider<AppNotifications> context={environment.notifications.clone()}>
+                                                        <ContextProvider<AppServices> context={environment.services.clone()}>
+                                                            {props.children.clone()}
+                                                        </ContextProvider<AppServices>>
+                                                    </ContextProvider<AppNotifications>>
+                                                </ContextProvider<PerformanceClock>>
+                                            </ContextProvider<PreferencesStore>>
                                         </ContextProvider<PreferencesService>>
                                     </ContextProvider<Storage>>
                                 </ContextProvider<Navigator>>

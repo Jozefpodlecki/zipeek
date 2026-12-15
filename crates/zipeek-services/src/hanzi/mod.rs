@@ -1,10 +1,13 @@
 mod ambient;
+mod availability;
 mod composition;
 mod stroke_model;
 mod strokes;
 
+pub use availability::HanziAvailability;
 pub use composition::*;
 pub use stroke_model::GlyphReference;
+pub use strokes::{StrokeRecognitionError, StrokeStudyError};
 
 use crate::dictionary::Database;
 

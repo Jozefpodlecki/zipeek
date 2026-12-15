@@ -65,7 +65,7 @@ compilation still require local verification. Extract a separate audio crate
 only if reusable signal processing and capture-domain contracts warrant it;
 `zipeek-exercises` must not depend on microphone APIs.
 
-`crates/zipeek-web/src/speech/components/audio_waveform.rs` remains a presentational 40-bar
+`crates/zipeek-plugin-web/src/speech/audio_waveform.rs` remains a presentational 40-bar
 SVG renderer with clamped amplitude input. Microphone samples are never stored
 as vocabulary proficiency evidence, and there is no implicit speech upload.
 

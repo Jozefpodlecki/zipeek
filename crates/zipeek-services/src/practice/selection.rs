@@ -1,0 +1,120 @@
+use std::collections::{BTreeSet, HashMap};
+
+use thiserror::Error;
+use zipeek_core::{Word, WordId};
+use zipeek_exercises::local_quiz::QuizWord;
+use zipeek_exercises::practice_draft::{DictionaryFilters, VocabularyCombination};
+use zipeek_exercises::vocabulary_round::distinct_eligible_words;
+use zipeek_application::practice::{SessionVocabulary, SessionVocabularyError};
+use zipeek_application::practice::session::PracticeSession;
+use zipeek_services::dictionary::DbError;
+
+use super::PracticeRepository;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VocabularySelection {
+    Words(BTreeSet<WordId>),
+    Dictionary(DictionaryFilters),
+    Composed {
+        filters: DictionaryFilters,
+        words: BTreeSet<WordId>,
+        combination: VocabularyCombination,
+    },
+}
+
+#[derive(Debug, Error)]
+pub enum VocabularySelectionError {
+    #[error("Choose a vocabulary source in Practice setup")]
+    Missing,
+    #[error(transparent)]
+    Source(#[from] SessionVocabularyError),
+}
+
+fn append_unique(mut primary: Vec<Word>, additional: Vec<Word>) -> Vec<Word> {
+    let mut seen = primary.iter().map(|word| word.id).collect::<BTreeSet<_>>();
+    primary.extend(additional.into_iter().filter(|word| seen.insert(word.id)));
+    primary.sort_by_key(|word| word.id);
+    primary
+}
+
+impl VocabularySelection {
+    pub fn from_session(session: &PracticeSession) -> Result<Self, VocabularySelectionError> {
+        Self::from_vocabulary(&session.vocabulary)
+    }
+
+    pub fn from_vocabulary(vocabulary: &SessionVocabulary) -> Result<Self, VocabularySelectionError> {
+        if let Some((filters, words, combination)) = vocabulary.composition() {
+            Ok(Self::Composed { filters: filters.clone(), words: words.iter().copied().collect(), combination })
+        } else if let Some(filters) = vocabulary.filters() {
+            Ok(Self::Dictionary(filters.clone()))
+        } else if let Some(words) = vocabulary.words() {
+            Ok(Self::Words(words.iter().copied().collect()))
+        } else {
+            Err(VocabularySelectionError::Missing)
+        }
+    }
+
+    pub fn from_query(query: &HashMap<String, String>) -> Result<Self, VocabularySelectionError> {
+        Self::from_vocabulary(&SessionVocabulary::from_query(query)?)
+    }
+
+    pub fn filters(&self) -> Option<&DictionaryFilters> {
+        match self {
+            Self::Dictionary(filters) | Self::Composed { filters, combination: VocabularyCombination::FilterCollections, .. } => Some(filters),
+            _ => None,
+        }
+    }
+
+    pub async fn load_for_quiz(&self, repository: &PracticeRepository) -> Result<Vec<Word>, DbError> {
+        match self {
+            Self::Words(ids) => repository.practice_eligible_words_by_ids(ids).await,
+            Self::Dictionary(filters) => repository.practice_eligible_words_for_filters(filters, 128).await,
+            Self::Composed { filters, words, combination: VocabularyCombination::Union } => {
+                let explicit = repository.practice_eligible_words_by_ids(words).await?;
+                let dictionary = repository.practice_eligible_words_for_filters(filters, 128).await?;
+                Ok(append_unique(explicit, dictionary))
+            }
+            Self::Composed { filters, words, combination: VocabularyCombination::FilterCollections } => {
+                repository.practice_eligible_words_in_filtered_set(filters, words).await
+            }
+        }
+    }
+
+    pub async fn quiz_candidates(&self, repository: &PracticeRepository, seed: u64, visual: bool) -> Result<Vec<QuizWord>, DbError> {
+        let words = self.load_for_quiz(repository).await?;
+        if let Self::Composed { filters, words: explicit, combination: VocabularyCombination::Union } = self {
+            let (explicit_words, dictionary_words): (Vec<_>, Vec<_>) = words.into_iter().partition(|word| explicit.contains(&word.id));
+            let mut candidates = if explicit_words.is_empty() { Vec::new() } else {
+                repository.quiz_vocabulary(&explicit_words, None, seed, visual).await?
+            };
+            if !dictionary_words.is_empty() {
+                candidates.extend(repository.quiz_vocabulary(&dictionary_words, Some(filters), seed, visual).await?);
+            }
+            candidates.sort_by_key(|word| word.id);
+            return Ok(candidates);
+        }
+        repository.quiz_vocabulary(&words, self.filters(), seed, visual).await
+    }
+
+    pub async fn load(&self, repository: &PracticeRepository, unique_meanings: bool) -> Result<Vec<Word>, DbError> {
+        Ok(distinct_eligible_words(self.load_for_quiz(repository).await?, unique_meanings))
+    }
+}
+
+#[derive(Debug, Error)]
+pub enum VocabularyLoadError {
+    #[error(transparent)]
+    Selection(#[from] VocabularySelectionError),
+    #[error(transparent)]
+    Dictionary(#[from] DbError),
+}
+
+impl PracticeRepository {
+    pub async fn load_words(
+        &self,
+        query: &HashMap<String, String>,
+        unique_meanings: bool,
+    ) -> Result<Vec<Word>, VocabularyLoadError> {
+        Ok(VocabularySelection::from_query(query)?.load(self, unique_meanings).await?)
+    }
+}

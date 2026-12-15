@@ -1,7 +1,9 @@
 use crate::dictionary;
 use crate::dictionary::WordQueryService;
 use crate::shared::request_lifecycle::use_request_scope;
-use crate::speech::{RecordingSearchPage, SpeechService, use_speech_service};
+use zipeek_services::speech::SpeechService;
+use zipeek_application::speech::RecordingSearchPage;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use gloo::timers::callback::Timeout;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;

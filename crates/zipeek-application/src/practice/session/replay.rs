@@ -15,8 +15,8 @@ impl<'a> SessionReplayRequest<'a> {
         Ok(Self { saved })
     }
 
-    pub fn requirements(&self) -> Result<SessionRequirements, SessionPreparationError> {
-        SessionRequirements::for_replay(self.saved)
+    pub fn requirements(&self, catalogue: &[zipeek_db::practice::ExerciseDefinitionRecord]) -> Result<SessionRequirements, super::CatalogueRequirementsError> {
+        SessionRequirements::for_replay(self.saved, catalogue)
     }
 
     pub fn prepare(

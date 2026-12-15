@@ -107,7 +107,6 @@ pub(super) fn discovery_card(props: &DiscoveryCardProps) -> Html {
                 compact=true
                 word_id={props.actions.word_id}
                 dictionary_link={props.actions.dictionary_link.clone()}
-                writing_link={props.actions.writing_link.clone()}
                 sentences_link={props.actions.sentences_link.clone()}
                 ai_configured={props.actions.ai_configured}
                 {leading}

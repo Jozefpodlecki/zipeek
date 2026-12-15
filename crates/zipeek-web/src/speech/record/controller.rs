@@ -1,6 +1,7 @@
 use super::reference::use_record_reference;
 use crate::shared::request_lifecycle::use_request_scope;
-use crate::speech::{SpeechService, use_speech_service};
+use zipeek_services::speech::SpeechService;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use web_sys::console::error_1;
 use zipeek_application::speech::SpeechOperation;
 

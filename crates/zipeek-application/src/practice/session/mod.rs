@@ -274,7 +274,7 @@ pub use launch::SessionLaunchRequest;
 pub use learning_preferences::LearningPreferences;
 pub use preparation_error::SessionPreparationError;
 pub use replay::SessionReplayRequest;
-pub use requirements::SessionRequirements;
+pub use requirements::{CatalogueRequirementsError, GraphicMaterialCapability, SessionRequirements};
 
 mod launch_material;
 pub use launch_material::prepare_launch_sentences;

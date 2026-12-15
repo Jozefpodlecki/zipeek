@@ -1,5 +1,6 @@
 use crate::shared::request_lifecycle::use_request_scope;
-use crate::{platform::service_hooks::use_database_service, shared::ui::InlineError};
+use crate::platform::service_hooks::use_database_service;
+use zipeek_plugin_web::presentation::InlineError;
 use serde::Deserialize;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;

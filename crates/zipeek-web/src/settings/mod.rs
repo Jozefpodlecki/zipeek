@@ -9,4 +9,4 @@ pub use hooks::use_preferences_service;
 
 pub use hsk_preferences_selector::HskPreferencesSelector;
 pub use page::SettingsPage;
-pub use preferences::{ExerciseTypography, PreferencesService, PreferencesStore};
+pub use preferences::PreferencesService;

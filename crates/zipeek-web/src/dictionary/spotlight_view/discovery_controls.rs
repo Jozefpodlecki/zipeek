@@ -4,7 +4,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{ButtonVariant, IconButton};
 
 use crate::platform::browser::use_browser_window;
-use crate::speech::ListenButton;
+use zipeek_plugin_web::speech::ListenButton;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct DiscoveryControlsProps {

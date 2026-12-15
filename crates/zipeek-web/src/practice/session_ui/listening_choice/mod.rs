@@ -3,7 +3,7 @@ use zipeek_ui::typography::Typography;
 mod question;
 mod state;
 
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use std::{cell::Cell, collections::BTreeSet, rc::Rc};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
@@ -14,7 +14,7 @@ use yew_icons::IconData;
 use zipeek_core::WordId;
 use zipeek_exercises::listening_choice::{ListeningWord, prepare};
 
-use crate::practice::use_practice_repository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 use crate::shared::randomness::random_seed;
 use crate::word_sets::WordSetId;
 use crate::word_sets::use_word_sets;

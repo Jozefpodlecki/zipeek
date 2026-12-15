@@ -9,8 +9,7 @@ use std::{cell::Cell, collections::HashMap, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::practice::session_ui::vocabulary_exercises::load_words;
-use crate::practice::use_practice_repository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 
 use self::{
     board::HuntBoard,
@@ -38,7 +37,7 @@ pub fn loading_character_hunt(props: &LoadingCharacterHuntProps) -> Html {
             state.dispatch(HuntAction::Begin(vocabulary.clone()));
             spawn_local(async move {
                 let result = async {
-                    let selected = match load_words(&word_queries, &vocabulary, false).await {
+                    let selected = match word_queries.load_words(&vocabulary, false).await {
                         Ok(words) => targets_from_words(words),
                         Err(error) => {
                             warn_1(

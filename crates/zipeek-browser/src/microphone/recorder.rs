@@ -1,8 +1,9 @@
 use js_sys::{Array, Function};
 use std::{cell::RefCell, rc::Rc};
+use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::RecordingState;
-use web_sys::Window;
+use web_sys::{MediaDevices, Window};
 
 use super::{BAR_COUNT, RecordingPhase, State, describe_capture_error, start_capture};
 
@@ -10,6 +11,17 @@ use super::{BAR_COUNT, RecordingPhase, State, describe_capture_error, start_capt
 pub struct MicrophoneRecorder(Rc<RefCell<State>>);
 
 impl MicrophoneRecorder {
+    pub fn validate_environment(window: &Window) -> Result<(), JsValue> {
+        Self::media_devices(window).map(drop)
+    }
+
+    pub(super) fn media_devices(window: &Window) -> Result<MediaDevices, JsValue> {
+        if !window.is_secure_context() {
+            return Err(JsValue::from_str("Microphone recording requires HTTPS or localhost."));
+        }
+        window.navigator().media_devices()
+    }
+
     pub(super) fn from_shared(state: Rc<RefCell<State>>) -> Self {
         Self(state)
     }

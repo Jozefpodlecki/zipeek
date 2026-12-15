@@ -3,7 +3,7 @@ use zipeek_ui::typography::Typography;
 mod components;
 mod state;
 use crate::games::recording::use_game_recording;
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use components::{MarketPricePrompt, MarketSetup};
 use state::{MarketController, PageAction};
 use zipeek_pedagogy::learning::recorded_games::RecordedGameDetails;

@@ -5,7 +5,7 @@ use yew_icons::IconData;
 use zipeek_application::service_providers::{AiProvider, RemoteHost, RemoteHostError};
 use zipeek_services::RuntimeKind;
 
-use crate::settings::preferences::PreferencesError;
+use zipeek_services::preferences::PreferencesError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProviderChoice {

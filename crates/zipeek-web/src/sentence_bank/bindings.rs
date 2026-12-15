@@ -5,7 +5,7 @@ use yew::prelude::*;
 use zipeek_core::material::SentenceOrigin;
 
 use crate::platform::{ai::use_ai_runtime, service_hooks::use_database_service};
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 use super::controller::{BankController, BankError};
 use super::state::{Action, BankState, Operation};

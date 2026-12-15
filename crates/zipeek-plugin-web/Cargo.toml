@@ -7,7 +7,60 @@ rust-version.workspace = true
 repository.workspace = true
 license.workspace = true
 
+[features]
+ai-context = ["dep:log", "dep:zipeek-ai-protocol", "dep:zipeek-services", "zipeek-services/ai-execution"]
+appearance-context = []
+browser-context = ["dep:web-sys", "dep:zipeek-browser", "zipeek-browser/static-assets"]
+dictionary-context = ["dep:uuid", "dep:zipeek-services", "zipeek-services/dictionary"]
+hanzi-context = ["dictionary-context", "zipeek-services/hanzi"]
+notifications-context = ["dep:zipeek-application", "zipeek-application/notifications"]
+presentation = [
+    "browser-context",
+    "notifications-context",
+    "dep:wasm-bindgen-futures",
+    "dep:zipeek-ui",
+    "zipeek-browser/clipboard",
+    "web-sys/HtmlInputElement",
+]
+product-composition = ["dep:zipeek-application", "zipeek-application/dictionary", "zipeek-application/preferences"]
+practice = [
+    "dictionary-context",
+    "preferences-context",
+    "dep:zipeek-exercises",
+    "dep:zipeek-pedagogy",
+    "dep:zipeek-ui",
+    "zipeek-application/practice",
+    "zipeek-services/practice",
+]
+preferences-context = ["dep:zipeek-services", "zipeek-services/preferences"]
+speech-context = ["dep:zipeek-services", "zipeek-services/speech"]
+speech-controls = [
+    "speech-context",
+    "notifications-context",
+    "dep:zipeek-ui",
+    "dep:log",
+    "dep:wasm-bindgen-futures",
+    "dep:zipeek-browser",
+    "zipeek-browser/audio",
+]
+word-set-context = ["dep:zipeek-application", "zipeek-application/personal-data", "dep:zipeek-core", "dep:zipeek-db", "dep:zipeek-services", "zipeek-services/word-sets"]
+
 [dependencies]
 yew = { workspace = true }
 yew_icons = { version = "0.11.0", features = ["lucide", "simple_icons"] }
 zipeek-plugin-core = { path = "../zipeek-plugin-core" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+log = { workspace = true, optional = true }
+uuid = { workspace = true, features = ["v7", "js"], optional = true }
+wasm-bindgen-futures = { workspace = true, optional = true }
+web-sys = { workspace = true, features = ["Document", "Navigator", "Window"], optional = true }
+zipeek-ai-protocol = { path = "../zipeek-ai-protocol", optional = true }
+zipeek-application = { path = "../zipeek-application", default-features = false, optional = true }
+zipeek-browser = { path = "../zipeek-browser", default-features = false, optional = true }
+zipeek-core = { path = "../zipeek-core", optional = true }
+zipeek-db = { path = "../zipeek-db", features = ["wasm"], optional = true }
+zipeek-exercises = { path = "../zipeek-exercises", optional = true }
+zipeek-pedagogy = { path = "../zipeek-pedagogy", optional = true }
+zipeek-services = { path = "../zipeek-services", default-features = false, optional = true }
+zipeek-ui = { path = "../zipeek-ui", optional = true }

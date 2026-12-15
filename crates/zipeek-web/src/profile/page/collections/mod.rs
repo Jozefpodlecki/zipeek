@@ -5,6 +5,7 @@ use zipeek_ui::{
     input::TextField,
     layout::{CollectionListRow, CollectionWorkspace},
 };
+mod character_review;
 mod member_browser;
 mod vocabulary;
 pub use vocabulary::WordSetsPage;
@@ -18,7 +19,8 @@ use crate::courses::{
     MATERIAL_ACTION_CLASSES, MaterialPracticeAction, MaterialPresentation, use_material_repository,
 };
 use crate::platform::service_hooks::use_database_service;
-use crate::shared::notifications::{Revision, use_notification_bus};
+use crate::shared::notifications::Revision;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use crate::statistics::use_material_progress;
 use member_browser::MemberBrowser;

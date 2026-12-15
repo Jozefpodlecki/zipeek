@@ -1,4 +1,4 @@
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_services::process::ServiceStatus;
 
 use std::{cell::Cell, rc::Rc};

@@ -1,6 +1,6 @@
 use crate::platform::service_hooks::use_database_service;
 use crate::practice::session_store::{PracticeSessionError, PracticeSessionStore};
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use std::rc::Rc;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

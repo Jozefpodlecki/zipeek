@@ -115,23 +115,51 @@ pub struct PronunciationEligibility {
     pub include_classifier_only: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TranscriptionSystem {
+    Pinyin,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeaningSearchLanguage {
+    English,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeaningSearchMode {
+    GlossesAndFullText,
+    FullText,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BrowseField {
     #[default]
     All,
-    Hanzi,
-    Pinyin,
-    English,
-    EnglishFts,
+    WrittenForm,
+    Transcription(TranscriptionSystem),
+    Meaning {
+        language: MeaningSearchLanguage,
+        mode: MeaningSearchMode,
+    },
 }
 
 impl BrowseField {
+    pub const PINYIN: Self = Self::Transcription(TranscriptionSystem::Pinyin);
+    pub const ENGLISH: Self = Self::Meaning {
+        language: MeaningSearchLanguage::English,
+        mode: MeaningSearchMode::GlossesAndFullText,
+    };
+    pub const ENGLISH_FTS: Self = Self::Meaning {
+        language: MeaningSearchLanguage::English,
+        mode: MeaningSearchMode::FullText,
+    };
+
     pub const OPTIONS: [(Self, &'static str); 5] = [
         (Self::All, "All fields"),
-        (Self::Hanzi, "Search Hanzi"),
-        (Self::Pinyin, "Search Pinyin"),
-        (Self::English, "English meanings"),
-        (Self::EnglishFts, "English relevance"),
+        (Self::WrittenForm, "Search Hanzi"),
+        (Self::PINYIN, "Search Pinyin"),
+        (Self::ENGLISH, "English meanings"),
+        (Self::ENGLISH_FTS, "English relevance"),
     ];
 }
 

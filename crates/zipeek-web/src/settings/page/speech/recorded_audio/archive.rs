@@ -1,5 +1,6 @@
 use crate::shared::request_lifecycle::use_request_scope;
-use crate::speech::{RecordedAudioStatus, use_speech_service};
+use zipeek_services::recorded_audio::RecordedAudioStatus;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;

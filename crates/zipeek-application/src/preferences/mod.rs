@@ -9,6 +9,12 @@ pub use discovery_scene::DiscoveryScene;
 mod illustrations;
 pub use illustrations::IllustrationPreferences;
 mod navigation;
+mod presentation;
+
+pub use presentation::{
+    LexicalFieldSetting, LexicalPresentationChange, LexicalPresentationField,
+    LexicalPresentationProfile, PresentationDirection, PresentationPreferences,
+};
 
 pub use appearance::{ExerciseHanziSize, ExerciseHanziSpacing, HanziAnimationSpeed};
 pub use model::Preferences;

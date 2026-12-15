@@ -516,7 +516,7 @@ fn handle(stream: &mut TcpStream, shared: &Mutex<FixtureState>) -> Result<(), St
             );
             let evaluation =
                 system.contains("You evaluate one Mandarin/English sentence translation");
-            let recognition = system.contains("Read the Chinese characters or words in the image");
+            let recognition = system.contains("Identify only the Chinese Hanzi visible in the image.");
             let scene =
                 system.contains("Compose a single coherent, photorealistic educational picture.");
             let sentence_game =
@@ -923,7 +923,7 @@ mod tests {
         let mut fixture = AiFixtureServer::start().unwrap();
         let image = format!("data:image/png;base64,{}", "a".repeat(256));
         let request = json!({"model":"fixture", "stream":false, "messages":[
-            {"role":"system", "content":"Read the Chinese characters or words in the image"},
+            {"role":"system", "content":"Identify only the Chinese Hanzi visible in the image."},
             {"role":"user", "content":[{"type":"image_url", "image_url":{"url":image}}]}
         ]});
         let response = exchange(fixture.port, "POST", "/v1/chat/completions", Some(request));

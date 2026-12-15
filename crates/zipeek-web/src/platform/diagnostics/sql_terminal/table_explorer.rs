@@ -1,4 +1,4 @@
-use web_sys::{HtmlElement, HtmlInputElement};
+use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::button::IconButton;
@@ -20,20 +20,6 @@ pub struct TableExplorerProps {
 pub fn table_explorer(props: &TableExplorerProps) -> Html {
     let filter = use_state(String::new);
     let collapsed = use_disclosure(false);
-    let selected_node = use_node_ref();
-    {
-        let node = selected_node.clone();
-        use_effect_with(
-            (props.selected.clone(), *collapsed),
-            move |(_, collapsed)| {
-                if !*collapsed {
-                    if let Some(element) = node.cast::<HtmlElement>() {
-                        element.scroll_into_view();
-                    }
-                }
-            },
-        );
-    }
     let toggle = toggle_disclosure(&collapsed);
     let filtered = matching_tables(&props.tables, &filter);
     let has_matches = !filtered.is_empty();
@@ -73,7 +59,7 @@ pub fn table_explorer(props: &TableExplorerProps) -> Html {
                     let onclick = Callback::from(move |_: MouseEvent| on_select.emit(chosen.clone()));
                     html! {
                         <button key={name.clone()} type="button" data-debug-table={name.clone()}
-                            ref={if active { selected_node.clone() } else { NodeRef::default() }} title={format!("{name} · {kind}")} {onclick} aria-current={active.then_some("true")}
+                            title={format!("{name} · {kind}")} {onclick} aria-current={active.then_some("true")}
                             class={classes!(
                                 "flex", "min-h-7", "w-full", "items-center", "gap-2",
                                 "rounded-md", "px-2", "text-left", "text-xs",

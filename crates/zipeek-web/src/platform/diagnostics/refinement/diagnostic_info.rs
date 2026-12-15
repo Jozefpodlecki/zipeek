@@ -1,4 +1,4 @@
-use crate::shared::ui::use_copy_diagnostics;
+use zipeek_plugin_web::presentation::use_copy_diagnostics;
 use yew::prelude::*;
 use zipeek_ui::{button::CopyButton, overlay::InfoPopover};
 

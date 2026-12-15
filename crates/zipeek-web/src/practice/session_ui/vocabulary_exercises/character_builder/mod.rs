@@ -1,18 +1,18 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use std::rc::Rc;
 use zipeek_ui::typography::Typography;
 
-use crate::practice::session_ui::instruction::InstructionIcon;
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
 
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use crate::practice::session_ui::feedback::ExercisePrimaryAction;
-use crate::practice::session_ui::feedback::ExerciseReview;
-use crate::practice::session_ui::feedback::FeedbackVerdict;
-use crate::practice::session_ui::surface::ExerciseSurface;
-use crate::speech::ListenButton;
+use zipeek_plugin_web::practice::feedback::ExercisePrimaryAction;
+use zipeek_plugin_web::practice::feedback::ExerciseReview;
+use zipeek_plugin_web::practice::feedback::FeedbackVerdict;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
+use zipeek_plugin_web::speech::ListenButton;
 use zipeek_exercises::character_builder::AudioPreference;
 use zipeek_exercises::character_builder::CharacterBuilderOptions;
 

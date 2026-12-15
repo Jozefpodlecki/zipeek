@@ -1,8 +1,9 @@
 use super::super::{SessionLaunchError, SessionLaunchSpec};
 use super::MaterialResolver;
-use crate::practice::session_ui::vocabulary_exercises::VocabularySelection;
+use zipeek_services::practice::VocabularySelection;
 use std::collections::BTreeSet;
 use zipeek_application::practice::{MaterialResolution, SessionVocabulary, VocabularyPopulation};
+use zipeek_application::practice::session::SessionRequirements;
 use zipeek_core::WordId;
 use zipeek_exercises::practice_draft::{VocabularyCollectionRef, VocabularyMaterial};
 
@@ -37,6 +38,7 @@ impl MaterialResolver {
     pub(super) async fn inspect_vocabulary(
         &self,
         spec: &SessionLaunchSpec,
+        requirements: &SessionRequirements,
     ) -> Result<MaterialResolution, SessionLaunchError> {
         let Some(source) = &spec.plan().vocabulary else {
             return Ok(MaterialResolution::new(
@@ -82,10 +84,14 @@ impl MaterialResolver {
         if resolution.vocabulary.is_empty() {
             return Ok(resolution);
         }
-        let selection = VocabularySelection::from_vocabulary(&resolution.vocabulary)
-            .map_err(|error| SessionLaunchError::InvalidWordSet(error.to_string()))?;
+        let selection = VocabularySelection::from_vocabulary(&resolution.vocabulary)?;
         let pool = selection.load_for_quiz(&self.practice).await?;
         resolution.resolve_word_candidates(spec.plan(), spec.request().options(), &pool)?;
+        for coverage in self.practice.graphic_material_coverage(&pool, requirements).await? {
+            if let Err(error) = coverage.validate() {
+                resolution.failures.push(error);
+            }
+        }
         for format in spec.draft().active_formats() {
             let candidates = selection
                 .quiz_candidates(&self.practice, 0, format.needs_image())

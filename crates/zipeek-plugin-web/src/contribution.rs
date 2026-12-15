@@ -1,6 +1,6 @@
 use yew::Html;
 use yew_icons::IconData;
-use zipeek_plugin_core::PluginDescriptor;
+use zipeek_plugin_core::{ExerciseContribution, PluginDescriptor};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkspaceLayout {
@@ -15,12 +15,27 @@ pub struct PluginRoute {
     pub title: &'static str,
     pub workspace: WorkspaceLayout,
     pub render: fn() -> Html,
+    pub requires_word_sets: bool,
+    pub lexical_entry_action: Option<LexicalEntryAction>,
 }
 
 impl PluginRoute {
     pub fn matches_path(&self, path: &str) -> bool {
         self.path == path || self.aliases.contains(&path)
     }
+}
+
+pub struct LexicalEntryAction {
+    pub label: &'static str,
+    pub icon: IconData,
+    pub query_parameter: &'static str,
+}
+
+pub struct LexicalEntryActionLink {
+    pub id: String,
+    pub href: String,
+    pub label: &'static str,
+    pub icon: IconData,
 }
 
 pub struct NavigationContribution {
@@ -38,10 +53,22 @@ impl NavigationContribution {
     }
 }
 
+#[cfg(all(target_arch = "wasm32", feature = "practice"))]
+pub type ExerciseRenderer = fn(&crate::practice::ExerciseRenderRequest<'_>) -> Html;
+
+#[derive(Clone, Copy)]
+pub struct WebExerciseContribution {
+    pub contract: ExerciseContribution,
+    #[cfg(all(target_arch = "wasm32", feature = "practice"))]
+    pub render: ExerciseRenderer,
+}
+
+#[derive(Clone, Copy)]
 pub struct WebPlugin {
     pub descriptor: PluginDescriptor,
     pub routes: &'static [PluginRoute],
     pub navigation: &'static [NavigationContribution],
+    pub exercises: &'static [WebExerciseContribution],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

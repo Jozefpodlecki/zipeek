@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_ui::feedback::{LoadingState, SpinnerSize};
 use zipeek_ui::layout::{VisualAsset, VisualLoad, VisualMedia};
 
-use crate::speech::PreparedAudioPlayer;
+use zipeek_plugin_web::speech::PreparedAudioPlayer;
 
 use super::discovery_media::DiscoveryMedia;
 

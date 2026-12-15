@@ -4,78 +4,10 @@ use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
 use crate::appearance::fonts::CharacterSize;
 use crate::appearance::fonts::HanziFont;
+use zipeek_plugin_web::contexts::appearance::{Appearance, Density, Preset};
 
 use crate::appearance::motion::ThemeTransitionTimer;
 use crate::settings::PreferencesService;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Preset {
-    Lavender,
-    Jade,
-    Sunset,
-    Midnight,
-    Ink,
-    Maple,
-}
-
-impl Preset {
-    pub const ALL: [Self; 6] = [
-        Self::Lavender,
-        Self::Jade,
-        Self::Sunset,
-        Self::Midnight,
-        Self::Ink,
-        Self::Maple,
-    ];
-
-    pub const fn key(self) -> &'static str {
-        match self {
-            Self::Lavender => "lavender",
-            Self::Jade => "jade",
-            Self::Sunset => "sunset",
-            Self::Midnight => "midnight",
-            Self::Ink => "ink",
-            Self::Maple => "maple",
-        }
-    }
-
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Lavender => "Lavender Classic",
-            Self::Jade => "Jade Light",
-            Self::Sunset => "Sunset Warm",
-            Self::Midnight => "Midnight Blue",
-            Self::Ink => "Ink Minimal",
-            Self::Maple => "Autumn Maple",
-        }
-    }
-
-    pub const fn background(self) -> &'static str {
-        match self {
-            Self::Lavender => "lavender.webp",
-            Self::Jade => "jade.webp",
-            Self::Sunset => "sunset.webp",
-            Self::Midnight => "midnight.webp",
-            Self::Ink => "ink.webp",
-            Self::Maple => "maple.webp",
-        }
-    }
-
-    pub const fn description(self) -> &'static str {
-        match self {
-            Self::Lavender => "Wisteria, lavender mist, spring mountain lake",
-            Self::Jade => "Bamboo forest, green mountain valley, morning light",
-            Self::Sunset => "Peach sunset, mountain lake, waterside pavilion",
-            Self::Midnight => "Moonlit lake, indigo mountains, night sky",
-            Self::Ink => "Monochrome brush painting, mist, negative space",
-            Self::Maple => "Golden maples, mountain stream, stone bridge",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|preset| preset.key() == value)
-    }
-}
 
 pub fn background_source(preset: Preset, current: &str) -> Option<String> {
     if preset == Preset::Lavender && current.starts_with("data:image/webp;base64,") {
@@ -95,37 +27,6 @@ pub fn update_background(document: &Document, preset: Preset) {
         if let Err(error) = image.set_attribute("src", &source) {
             log::warn!("Could not update the background image: {error:?}");
         }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Density {
-    Grid,
-    Comfortable,
-    Compact,
-}
-
-impl Density {
-    pub const ALL: [Self; 3] = [Self::Grid, Self::Comfortable, Self::Compact];
-
-    pub const fn key(self) -> &'static str {
-        match self {
-            Self::Grid => "grid",
-            Self::Comfortable => "comfortable",
-            Self::Compact => "compact",
-        }
-    }
-
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Grid => "Grid",
-            Self::Comfortable => "Comfortable",
-            Self::Compact => "Compact",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|density| density.key() == value)
     }
 }
 
@@ -170,15 +71,6 @@ impl AppearanceManager {
             .set_root_attribute("data-layout-density", density.key())?;
         Ok(())
     }
-}
-
-#[derive(Clone, PartialEq)]
-pub struct Appearance {
-    pub preset: Preset,
-    pub density: Density,
-    pub select_preset: Callback<Preset>,
-    pub preview_preset: Callback<Preset>,
-    pub select_density: Callback<Density>,
 }
 
 #[derive(Properties, PartialEq)]

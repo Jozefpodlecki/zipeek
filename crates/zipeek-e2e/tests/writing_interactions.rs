@@ -1,12 +1,12 @@
 use std::time::Duration;
 use zipeek_e2e::js_scripts::learning;
 use zipeek_e2e::page_objects::WebDriverActions;
-use zipeek_e2e::page_objects::word_sets;
+use zipeek_e2e::page_objects::{browser, word_sets};
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::writing};
 
 async fn writing_source_switches_are_exclusive(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/word-sets").await?;
+    ctx.open_route("/profile").await?;
     word_sets::create(driver, "Writing vocabulary").await?;
     ctx.open_route("/hanzi-studio").await?;
     driver.query_single(writing::PAGE).await?;
@@ -82,6 +82,7 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
         .query_single("[aria-label='Paste from clipboard']")
         .await?;
     driver.click("[aria-label='Clear search']").await?;
+    zipeek_e2e::e2e_ensure!(browser::focused_element_has_id(driver, "write-hanzi-search").await?);
     zipeek_e2e::e2e_ensure_eq!(field.prop("value").await?.as_deref(), Some(""));
     zipeek_e2e::e2e_ensure!(
         driver
@@ -89,6 +90,22 @@ async fn writing_search_is_available_without_word_sets(ctx: ScenarioContext) -> 
             .await?
             .is_empty()
     );
+    Ok(())
+}
+
+async fn writing_pinyin_sequence_ranking(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/hanzi-studio").await?;
+    driver.query_single(writing::PAGE).await?;
+    driver.click("[data-vocabulary-source='search']").await?;
+    driver.query_single(writing::SEARCH).await?.send_keys("biao3ge1").await?;
+    let result = driver.query_wait_first(
+        "#write-hanzi-suggestions button[data-word-id]",
+        Duration::from_secs(30),
+        Duration::from_millis(100),
+    ).await?;
+    zipeek_e2e::e2e_ensure!(result.text().await?.starts_with("表哥"), "Studio must preserve complete-reading rank from the dictionary");
+    ctx.checkpoint("writing-pinyin-sequence-ranking").await?;
     Ok(())
 }
 
@@ -203,9 +220,26 @@ async fn writing_layout_uses_responsive_tailwind(ctx: ScenarioContext) -> Harnes
     mobile_result
 }
 
+async fn select_studio_word(ctx: &ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/hanzi-studio").await?;
+    driver.query_single(writing::SEARCH).await?.send_keys("你好").await?;
+    driver
+        .query_wait_first(
+            "#write-hanzi-suggestions button[data-word-id]",
+            Duration::from_secs(15),
+            Duration::from_millis(100),
+        )
+        .await?
+        .click()
+        .await?;
+    driver.query_single(writing::HANZI_TRAINING).await?;
+    Ok(())
+}
+
 async fn hanzi_training_never_accepts_without_reference(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/practice/hanzi-writing").await?;
+    select_studio_word(&ctx).await?;
     driver.query_single(writing::HANZI_TRAINING).await?;
     let assessment = driver
         .query_wait_first(
@@ -213,11 +247,6 @@ async fn hanzi_training_never_accepts_without_reference(ctx: ScenarioContext) ->
             Duration::from_secs(15),
             Duration::from_millis(200),
         )
-        .await?;
-    let status = driver
-        .query_single(writing::HANZI_TRAINING_STATUS)
-        .await?
-        .text()
         .await?;
     let phase = assessment
         .attr("data-hanzi-assessment")
@@ -229,13 +258,14 @@ async fn hanzi_training_never_accepts_without_reference(ctx: ScenarioContext) ->
                 driver.is_present(writing::HANZI_NEXT_STROKE).await?,
                 "Available training references must display the next start point"
             );
-            zipeek_e2e::e2e_ensure!(status.contains("Stroke") || status.contains("stroke"));
+            driver.query_single("[data-hanzi-training-progress] [role='progressbar']").await?;
         }
         "unavailable" => {
             zipeek_e2e::e2e_ensure!(
-                status.contains("reference") || status.contains("stroke geometry"),
-                "Missing stroke references must be explained: {status}"
+                driver.is_present(writing::HANZI_RETRY).await?,
+                "Missing stroke references must offer retry"
             );
+            driver.click(writing::HANZI_CANVAS).await?;
             zipeek_e2e::e2e_ensure_eq!(
                 driver
                     .query_single(writing::HANZI_TRAINING)
@@ -255,13 +285,14 @@ async fn hanzi_training_never_accepts_without_reference(ctx: ScenarioContext) ->
 
 async fn hanzi_guide_toggle_and_character_switch(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/practice/hanzi-writing").await?;
+    select_studio_word(&ctx).await?;
     driver.query_single(writing::HANZI_TRAINING).await?;
     let canvas = driver.query_single(writing::HANZI_CANVAS).await?;
     let original = canvas
         .attr("data-hanzi-character")
         .await?
         .unwrap_or_default();
+    zipeek_e2e::e2e_ensure_eq!(writing::assessment_phase(driver).await?, "ready");
     let toggle = driver.query_single(writing::HANZI_GUIDE_TOGGLE).await?;
     zipeek_e2e::e2e_ensure_eq!(toggle.attr("aria-pressed").await?.as_deref(), Some("true"));
     toggle.click().await?;
@@ -304,7 +335,7 @@ async fn hanzi_guide_toggle_and_character_switch(ctx: ScenarioContext) -> Harnes
 
 async fn hanzi_rejection_and_reset(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/practice/hanzi-writing").await?;
+    select_studio_word(&ctx).await?;
     let assessment = driver
         .query_wait_first(
             writing::HANZI_ASSESSMENT_RESOLVED,
@@ -353,14 +384,10 @@ async fn hanzi_rejection_and_reset(ctx: ScenarioContext) -> HarnessResult<()> {
         "Replay should expose stroke animation"
     );
     zipeek_e2e::e2e_ensure_eq!(
-        driver
-            .query_single("[aria-label='Accepted stroke progress']")
-            .await?
-            .attr("aria-disabled")
-            .await?
-            .as_deref(),
-        Some("true"),
-        "Replay should suspend learner progress presentation"
+        driver.query_single(writing::HANZI_TRAINING).await?
+            .attr("data-hanzi-strokes-completed").await?.as_deref(),
+        Some("0"),
+        "Replay cannot advance learner progress"
     );
 
     let canvas = driver.query_single(writing::HANZI_CANVAS).await?;
@@ -370,15 +397,9 @@ async fn hanzi_rejection_and_reset(ctx: ScenarioContext) -> HarnessResult<()> {
         .click()
         .perform()
         .await?;
-    zipeek_e2e::e2e_ensure_eq!(
-        driver
-            .query_single("[aria-label='Accepted stroke progress']")
-            .await?
-            .attr("aria-disabled")
-            .await?
-            .as_deref(),
-        Some("false"),
-        "Drawing should cancel replay and restore learner progress"
+    zipeek_e2e::e2e_ensure!(
+        !driver.is_present("[data-hanzi-replay]").await?,
+        "Drawing should cancel replay"
     );
     let feedback = driver
         .query_wait_first(
@@ -416,7 +437,7 @@ async fn hanzi_rejection_and_reset(ctx: ScenarioContext) -> HarnessResult<()> {
 
 async fn hanzi_replay_restores_practice_progress(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;
-    ctx.open_route("/practice/hanzi-writing").await?;
+    select_studio_word(&ctx).await?;
     driver.query_single(writing::HANZI_TRAINING).await?;
     let phase = writing::assessment_phase(driver).await?;
     if phase == "unavailable" {
@@ -445,24 +466,11 @@ async fn hanzi_replay_restores_practice_progress(ctx: ScenarioContext) -> Harnes
         "Replay starts at the next unresolved stroke"
     );
     zipeek_e2e::e2e_ensure_eq!(
-        driver
-            .query_single("[aria-label='Accepted stroke progress']")
-            .await?
-            .attr("aria-disabled")
-            .await?
-            .as_deref(),
-        Some("true"),
+        driver.query_single(writing::HANZI_TRAINING).await?
+            .attr("data-hanzi-strokes-completed").await?.as_deref(),
+        Some(progress_before.as_str())
     );
     writing::wait_for_replay_to_finish(driver).await?;
-    zipeek_e2e::e2e_ensure_eq!(
-        driver
-            .query_single("[aria-label='Accepted stroke progress']")
-            .await?
-            .attr("aria-disabled")
-            .await?
-            .as_deref(),
-        Some("false"),
-    );
     zipeek_e2e::e2e_ensure_eq!(
         driver
             .query_single(writing::HANZI_TRAINING)
@@ -668,7 +676,9 @@ async fn hosted_remaining_strokes_preserve_prefix(ctx: ScenarioContext) -> Harne
             .as_deref(),
         Some(prefix.to_string().as_str())
     );
+    driver.query_single("[data-exercise='write-hanzi'][data-exercise-owner='hanzi']").await?;
     driver.refresh().await?;
+    driver.query_single("[data-exercise='write-hanzi'][data-exercise-owner='hanzi']").await?;
     zipeek_e2e::e2e_ensure_eq!(writing::assessment_phase(driver).await?, "ready");
     zipeek_e2e::e2e_ensure_eq!(
         driver
@@ -697,6 +707,9 @@ async fn writing_interactions() -> HarnessResult<()> {
             "writing-search-without-word-sets",
             writing_search_is_available_without_word_sets,
         )
+        .await?;
+    harness
+        .run("writing-pinyin-sequence-ranking", writing_pinyin_sequence_ranking)
         .await?;
     harness
         .run(

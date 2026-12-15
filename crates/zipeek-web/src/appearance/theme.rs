@@ -1,34 +1,7 @@
 use crate::settings::PreferencesService;
-use yew::prelude::*;
 use zipeek_browser::document::{BrowserDocument, BrowserDocumentError};
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Theme {
-    #[default]
-    Dark,
-    Light,
-}
-
-impl Theme {
-    pub fn toggled(self) -> Self {
-        match self {
-            Self::Dark => Self::Light,
-            Self::Light => Self::Dark,
-        }
-    }
-
-    pub fn is_dark(self) -> bool {
-        self == Self::Dark
-    }
-
-    pub fn load(preferences: &PreferencesService) -> Self {
-        if preferences.read().dark {
-            Self::Dark
-        } else {
-            Self::Light
-        }
-    }
-}
+use zipeek_plugin_web::contexts::appearance::Theme;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ThemeManager {
@@ -53,7 +26,11 @@ impl ThemeManager {
     }
 
     pub fn load(&self) -> Theme {
-        Theme::load(&self.preferences)
+        if self.preferences.read().dark {
+            Theme::Dark
+        } else {
+            Theme::Light
+        }
     }
 
     pub fn save(&self, theme: Theme) -> Result<(), String> {
@@ -68,18 +45,5 @@ impl ThemeManager {
         self.browser_document
             .toggle_body_class("dark", theme.is_dark())?;
         Ok(())
-    }
-}
-
-#[derive(Clone, PartialEq)]
-pub struct ThemeCommands(Callback<()>);
-
-impl ThemeCommands {
-    pub fn new(toggle: Callback<()>) -> Self {
-        Self(toggle)
-    }
-
-    pub fn toggle(&self) {
-        self.0.emit(());
     }
 }

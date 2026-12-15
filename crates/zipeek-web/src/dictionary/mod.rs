@@ -5,7 +5,9 @@ mod browse_page;
 mod discover;
 mod hooks;
 mod lexical_filter_picker;
+mod presentation;
 mod provider;
+pub use presentation::LexicalEntryFields;
 mod readings;
 pub use readings::{
     ReadingGlyph, aligned_syllables, complete_pinyin, resolve as resolve_text_readings,
@@ -14,7 +16,7 @@ pub use readings::{
 
 pub use hooks::*;
 pub use lexical_filter_picker::LexicalFilterPicker;
-pub use zipeek_services::dictionary::{WordQueryService, WordLookupError, DictionaryMatch, RecognitionHit};
+pub use zipeek_services::dictionary::{WordQueryService, WordLookupError};
 pub use zipeek_services::dictionary::{LexicalCriteria, PronunciationEligibility};
 mod state;
 

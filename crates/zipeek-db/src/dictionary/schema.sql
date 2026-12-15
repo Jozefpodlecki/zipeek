@@ -129,6 +129,7 @@ CREATE TABLE word_search_keys (
     traditional VARCHAR NOT NULL,
     pinyin_plain VARCHAR NOT NULL,
     pinyin_numeric VARCHAR NOT NULL,
+    pinyin_sequence VARCHAR NOT NULL,
     PRIMARY KEY (word_id, form_order)
 );
 

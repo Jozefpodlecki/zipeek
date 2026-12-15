@@ -28,6 +28,36 @@ pub enum WordSetMutationError {
     Encoding(#[from] serde_json::Error),
 }
 
+#[derive(Debug, Error)]
+#[error("Conflicting Word Set copies; both were preserved")]
+pub struct WordSetSnapshotConflict;
+
+pub enum WordSetSnapshots<'a> {
+    Local(&'a [UserWordSet]),
+    Database(&'a [UserWordSet]),
+    Both { local: &'a [UserWordSet], database: &'a [UserWordSet] },
+    Empty,
+}
+
+impl<'a> WordSetSnapshots<'a> {
+    pub fn new(local: Option<&'a [UserWordSet]>, database: Option<&'a [UserWordSet]>) -> Self {
+        match (local, database) {
+            (Some(local), Some(database)) => Self::Both { local, database },
+            (Some(local), None) => Self::Local(local),
+            (None, Some(database)) => Self::Database(database),
+            (None, None) => Self::Empty,
+        }
+    }
+
+    pub fn resolve(self) -> Result<Vec<UserWordSet>, WordSetSnapshotConflict> {
+        match self {
+            Self::Both { local, database } if local != database => Err(WordSetSnapshotConflict),
+            Self::Both { local, .. } | Self::Local(local) | Self::Database(local) => Ok(local.to_vec()),
+            Self::Empty => Ok(Vec::new()),
+        }
+    }
+}
+
 pub fn find<'a>(sets: &'a [UserWordSet], id: &WordSetId) -> Option<&'a UserWordSet> {
     sets.iter().find(|set| &set.id == id)
 }
@@ -112,7 +142,7 @@ pub fn set_membership(sets: &mut [UserWordSet], set_id: &WordSetId, id: WordId, 
 
 #[cfg(test)]
 mod tests {
-    use super::{WordSetMutationError, create, export, merge_import, rename, set_membership};
+    use super::{WordSetMutationError, WordSetSnapshots, create, export, merge_import, rename, set_membership};
     use zipeek_db::word_sets::WordSetId;
     use zipeek_core::WordId;
 
@@ -122,6 +152,21 @@ mod tests {
 
     fn id(value: u8) -> WordSetId {
         format!("{value:032x}").parse().unwrap()
+    }
+
+    #[test]
+    fn snapshot_resolution_preserves_conflicting_copies() {
+        let mut local = Vec::new();
+        create(&mut local, id(1), "Local").unwrap();
+        let mut database = local.clone();
+        assert!(WordSetSnapshots::new(None, None).resolve().unwrap().is_empty());
+        assert_eq!(WordSetSnapshots::new(Some(&local), None).resolve().unwrap(), local);
+        assert_eq!(WordSetSnapshots::new(None, Some(&database)).resolve().unwrap(), database);
+        assert_eq!(WordSetSnapshots::new(Some(&local), Some(&database)).resolve().unwrap(), local);
+        rename(&mut database, &id(1), "Database").unwrap();
+        assert!(WordSetSnapshots::new(Some(&local), Some(&database)).resolve().is_err());
+        assert_eq!(local[0].name, "Local");
+        assert_eq!(database[0].name, "Database");
     }
 
     #[test]

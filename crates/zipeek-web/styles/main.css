@@ -16,7 +16,8 @@
 @import "./components/pointer-sort.css";
 @import "./components/activity-visual.css";
 @import "./components/settings.css";
-@import "./components/hanzi-studio.css";
+@import "../../zipeek-hanzi-writing-web/styles/writing.css";
+@import "../../zipeek-plugin-hanzi/styles/studio.css";
 @import "./components/practice-responsive.css";
 @import "./animations/ambient.css";
 @import "./animations/crossword.css";
@@ -24,7 +25,9 @@
 
 @source "../src";
 @source "../../zipeek-ui/src";
+@source "../../zipeek-plugin-web/src";
 @source "../../zipeek-hanzi-writing-web/src";
+@source "../../zipeek-plugin-hanzi/src";
 @source "../../zipeek-games/src";
 @custom-variant dark (&:where(.dark, .dark *));
 

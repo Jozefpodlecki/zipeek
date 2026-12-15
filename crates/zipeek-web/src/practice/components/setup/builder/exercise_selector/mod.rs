@@ -2,18 +2,20 @@ mod exercise_tile;
 
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_exercises::definition::is_quick_exercise;
+use zipeek_services::dictionary::Database;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use zipeek_exercises::{definition::required_external_services, practice_draft::PracticeDraft};
 
 use self::exercise_tile::ExerciseTile;
 
+use crate::app::{exercise_is_registered, exercise_is_selectable};
 use crate::practice::components::descriptor::EXERCISES;
 
-pub fn eligible_exercise_ids(advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
+pub fn eligible_exercise_ids(database: &Database, advanced: bool, skill: Option<&str>) -> Vec<&'static str> {
     EXERCISES
         .iter()
         .filter(|exercise| {
-            (advanced || is_quick_exercise(exercise.id))
+            exercise_is_selectable(database, exercise.id, advanced)
                 && skill.is_none_or(|selected| exercise.category.slug() == selected)
         })
         .map(|exercise| exercise.id)
@@ -30,6 +32,8 @@ pub struct ExerciseSelectorProps {
 
 #[function_component(ExerciseSelector)]
 pub fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
+    let database = use_dictionary().database().expect("Ready dictionary required");
+    let database = &database;
     html! {
         <section
             class="flex min-h-0 flex-col gap-3"
@@ -44,14 +48,27 @@ pub fn exercise_selector(props: &ExerciseSelectorProps) -> Html {
             >
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {for EXERCISES.iter()
-                        .filter(|exercise| (props.advanced || is_quick_exercise(exercise.id)) && props.active_skill.is_none_or(|selected| exercise.category.slug() == selected))
+                        .filter(|exercise| {
+                            let selectable = exercise_is_selectable(database, exercise.id, props.advanced);
+                            (!selectable && props.draft.has_exercise(exercise.id))
+                                || (selectable
+                                    && props.active_skill.is_none_or(|selected| exercise.category.slug() == selected))
+                        })
                         .map(|exercise| {
                         html! {
                             <ExerciseTile
                                 key={exercise.id}
                                 id={exercise.id}
                                 title={exercise.title}
-                                description={exercise.description}
+                                description={if exercise_is_registered(database, exercise.id) {
+                                    if exercise_is_selectable(database, exercise.id, props.advanced) {
+                                        exercise.description
+                                    } else {
+                                        "Unavailable in Quick Practice. Select to remove from this draft."
+                                    }
+                                } else {
+                                    "Unavailable in this product. Select to remove from this draft."
+                                }}
                                 icon={exercise.icon}
                                 tab={exercise.tab}
                                 selected={props.draft.has_exercise(exercise.id)}

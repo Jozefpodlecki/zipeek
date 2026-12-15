@@ -7,7 +7,6 @@ mod transformation;
 mod translation;
 
 use super::GeneratedInstance;
-use crate::practice::session_ui::vocabulary_exercises::load_words;
 use request::GenerationKind;
 use zipeek_application::practice::{GenerationError, GenerationRetryPolicy, GenerationTrace};
 use zipeek_application::practice::{
@@ -69,9 +68,9 @@ async fn generate(
         | GenerationKind::ReadingComprehension
         | GenerationKind::ConversationPractice
         | GenerationKind::DialogueResponse => {
-            let words = load_words(services.practice, request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false)
                 .await
-                .map_err(GenerationError::Workflow)?;
+                .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             let vocabulary =
                 sentence_vocabulary(&words, request.seed).map_err(GenerationError::Workflow)?;
             narrative::generate(
@@ -101,9 +100,9 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTransformation => {
-            let words = load_words(services.practice, request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false)
                 .await
-                .map_err(GenerationError::Workflow)?;
+                .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             let vocabulary =
                 sentence_vocabulary(&words, request.seed).map_err(GenerationError::Workflow)?;
             let metadata = vocabulary
@@ -137,9 +136,9 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::PhraseBuilder => {
-            let words = load_words(services.practice, request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false)
                 .await
-                .map_err(GenerationError::Workflow)?;
+                .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             phrase::generate(
                 ai,
                 &config.url,
@@ -163,9 +162,9 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::SentenceTranslation => {
-            let words = load_words(services.practice, request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false)
                 .await
-                .map_err(GenerationError::Workflow)?;
+                .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             translation::generate(
                 ai,
                 &config.url,
@@ -182,9 +181,9 @@ async fn generate(
             .map_err(GenerationError::Workflow)?
         }
         GenerationKind::ImageVocabulary => {
-            let words = load_words(services.practice, request.vocabulary, false)
+            let words = services.practice.load_words(request.vocabulary, false)
                 .await
-                .map_err(GenerationError::Workflow)?;
+                .map_err(|error| GenerationError::Workflow(error.to_string()))?;
             image::generate(
                 ai,
                 &config.url,

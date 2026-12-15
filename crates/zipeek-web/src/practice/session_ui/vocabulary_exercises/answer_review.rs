@@ -4,7 +4,7 @@ use zipeek_core::Word;
 use zipeek_ui::typography::Typography;
 
 use crate::dictionary::PartOfSpeechBadges;
-use crate::speech::ListenButton;
+use zipeek_plugin_web::speech::ListenButton;
 
 #[derive(Properties, PartialEq)]
 pub struct VocabularyAnswerReviewProps {

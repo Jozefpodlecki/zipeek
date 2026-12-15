@@ -86,6 +86,8 @@ impl ExerciseDefinitionRecord {
         registry.exercise_availability(
             self.enabled,
             self.implementation_plugin.as_deref(),
+            &self.implementation_code,
+            self.implementation_version,
         )
     }
 }

@@ -1,4 +1,4 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::IconData;
@@ -13,7 +13,7 @@ use zipeek_ui::typography::Typography;
 use crate::practice::session_ui::sentence_presentation::{SentenceActionKind, SentenceActions};
 use crate::translation::{SentenceWordBank, WordBankPresentation};
 
-use super::super::{
+use zipeek_plugin_web::practice::{
     feedback::{ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
     surface::ExerciseSurface,

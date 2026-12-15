@@ -4,6 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 use wasm_logger::{Config, init};
 use web_sys::{Window, window};
 use yew::Renderer;
+use zipeek_plugin_web::ProductComposition;
 
 use super::bootstrap::{setup, show_fatal_error};
 use super::environment::AppEnvironment;
@@ -11,7 +12,8 @@ use super::reset::mount_if_requested;
 use super::root::App;
 use crate::platform::storage::AppStorageSession;
 
-pub fn run() -> Result<(), Box<dyn StdError>> {
+pub fn run(composition: ProductComposition) -> Result<(), Box<dyn StdError>> {
+    super::product::initialize(composition)?;
     console_error_panic_hook::set_once();
     let window = window().ok_or("Browser window unavailable")?;
     let document = window.document();

@@ -1,5 +1,6 @@
 use zipeek_local_tls::is_previous_managed_image_url;
-use super::{ExerciseTypography, PreferencesError, PreferencesStore};
+use zipeek_plugin_web::practice::typography::ExerciseTypography;
+use zipeek_services::preferences::{PreferencesError, PreferencesStore};
 use crate::appearance::{AppearanceSettings, CharacterSize, Density, HanziFont, Preset};
 use zipeek_application::preferences::{EvidenceSubmission, HanziAnimationSpeed, Preferences};
 use zipeek_application::runtime::RuntimeKind;
@@ -17,6 +18,10 @@ impl PreferencesService {
 
     pub fn new(store: PreferencesStore) -> Self {
         Self(store)
+    }
+
+    pub fn store(&self) -> &PreferencesStore {
+        &self.0
     }
 
     pub fn read(&self) -> Preferences {
@@ -52,11 +57,7 @@ impl PreferencesService {
     }
 
     pub fn recording_enabled(&self) -> Result<bool, String> {
-        Ok(self.read_checked()?.learning_history_enabled)
-    }
-
-    pub fn set_recording_enabled(&self, enabled: bool) -> Result<(), String> {
-        self.update(|settings| settings.learning_history_enabled = enabled)
+        self.0.recording_enabled().map_err(|error| error.to_string())
     }
 
     pub fn set_evidence_submission(&self, value: EvidenceSubmission) -> Result<(), String> {
@@ -71,7 +72,7 @@ impl PreferencesService {
     }
 
     pub fn matching_mistake_tolerance(&self) -> u8 {
-        self.read().matching_mistake_tolerance.min(2)
+        self.read().matching_mistake_tolerance()
     }
 
     pub fn set_matching_mistake_tolerance(&self, tolerance: u8) -> Result<(), String> {
@@ -93,15 +94,9 @@ impl PreferencesService {
         &self,
         runtime: RuntimeKind,
     ) -> Result<AiProvider, PreferencesError> {
-        let provider = self
-            .0
-            .read_checked()?
-            .ai_provider_preference
-            .unwrap_or_else(|| AiProvider::default_for(runtime));
-        if !provider.permitted_on(runtime) {
-            return Err(PreferencesError::UnsupportedAiProvider);
-        }
-        Ok(provider)
+        self.0.read_checked()?
+            .effective_ai_provider(runtime)
+            .ok_or(PreferencesError::UnsupportedAiProvider)
     }
 
     pub fn set_ai_provider_preference(

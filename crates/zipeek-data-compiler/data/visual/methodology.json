@@ -1,7 +1,7 @@
 {
   "methodology_id": "zipeek-visual-representation",
-  "version": 1,
-  "description": "Sense-specific depiction without linguistic answer hints. Standalone means the intended meaning is recognisable without explanation; contextual requires surrounding cues; not_representable applies only to none. Visual difficulty is assessed separately by ZDF.",
+  "version": 3,
+  "description": "Assess the exact lexical sense and propose distinct faithful visual subjects without linguistic answer hints. Standalone means the intended meaning is recognisable without explanation; contextual requires supporting context. Nonrepresentability is an explicit assessment outcome, not a depiction. Visual difficulty is assessed separately by ZDF. Reuse genuinely confusable families and equivalent subjects, and propose new families only when appropriate.",
   "classifications": [
     {
       "kind": "object",
@@ -22,15 +22,12 @@
     {
       "kind": "metaphor",
       "description": "An indirect or symbolic depiction; contextual only."
-    },
-    {
-      "kind": "none",
-      "description": "No faithful visual depiction of the specified meaning."
     }
   ],
   "max_subject_chars": 240,
   "max_rationale_chars": 400,
-  "fingerprint_contract": "zipeek-visual-input-v1",
-  "definition_sha256": "832bdcf999841595593757c2289dcde66683a473dc41ceaaa765681a0d56ef73",
-  "max_family_memberships": 16
+  "fingerprint_contract": "zipeek-visual-input-v3",
+  "definition_sha256": "c3889169c2b50e880a1412a01f8efd053935fe8caae5bceae76d3bb602ea74eb",
+  "max_family_memberships": 16,
+  "max_representations": 5
 }

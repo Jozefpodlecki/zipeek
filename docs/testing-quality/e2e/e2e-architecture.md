@@ -90,8 +90,7 @@ other-feature Chrome scenarios, plus a redirect/404 scenario. The same matrix
 also tests the GitHub Pages base path. The individual scenarios have separate
 browser profiles and evidence, so a failure in Practice routes does not suppress
 checks for Settings, Games, or the other groups. The pure Rust matrix tests
-verify that every declared route is covered and that each registered route is
-assigned to exactly one root scenario group.
+verify that every declared core route and the generic plugin wildcard are covered and that each route fixture is assigned to exactly one root scenario group. The plugin cases assert canonical and alias mode rendering, document title, drawer active state, compact padding, reload and back/forward history. The special-route scenario covers an unknown nested plugin path. Existing stroke database scenarios cover the writing query deep links.
 
 The Pages suite registers all 21 existing scenarios directly with the harness.
 `Harness::run` accumulates failures while isolating each browser session;

@@ -13646,14 +13646,21 @@ dependencies = [
 name = "zipeek-hanzi-writing-web"
 version = "0.1.0"
 dependencies = [
+ "gloo 0.13.0",
  "js-sys",
+ "log",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
  "yew",
  "yew_icons",
  "zipeek-application",
+ "zipeek-browser",
  "zipeek-handwriting",
  "zipeek-hanzi-writing",
+ "zipeek-pedagogy",
+ "zipeek-plugin-web",
+ "zipeek-services",
  "zipeek-ui",
 ]
 
@@ -13776,12 +13783,54 @@ name = "zipeek-plugin-core"
 version = "0.1.0"
 
 [[package]]
+name = "zipeek-plugin-hanzi"
+version = "0.1.0"
+dependencies = [
+ "gloo 0.13.0",
+ "js-sys",
+ "log",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "yew",
+ "yew-router",
+ "yew_icons",
+ "zipeek-application",
+ "zipeek-browser",
+ "zipeek-core",
+ "zipeek-db",
+ "zipeek-exercises",
+ "zipeek-hanzi-writing",
+ "zipeek-hanzi-writing-web",
+ "zipeek-pedagogy",
+ "zipeek-plugin-core",
+ "zipeek-plugin-web",
+ "zipeek-services",
+ "zipeek-ui",
+]
+
+[[package]]
 name = "zipeek-plugin-web"
 version = "0.1.0"
 dependencies = [
+ "log",
+ "uuid 1.29.3",
+ "wasm-bindgen-futures",
+ "web-sys",
  "yew",
  "yew_icons",
+ "zipeek-ai-protocol",
+ "zipeek-application",
+ "zipeek-browser",
+ "zipeek-core",
+ "zipeek-db",
+ "zipeek-exercises",
+ "zipeek-pedagogy",
  "zipeek-plugin-core",
+ "zipeek-services",
+ "zipeek-ui",
 ]
 
 [[package]]
@@ -13790,6 +13839,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "futures",
+ "getrandom 0.4.3",
  "gloo 0.13.0",
  "js-sys",
  "log",
@@ -13916,12 +13966,11 @@ dependencies = [
  "zipeek-docs",
  "zipeek-exercises",
  "zipeek-games",
- "zipeek-handwriting",
  "zipeek-hanzi-writing",
  "zipeek-hanzi-writing-web",
  "zipeek-local-tls",
  "zipeek-pedagogy",
- "zipeek-plugin-core",
+ "zipeek-plugin-hanzi",
  "zipeek-plugin-web",
  "zipeek-services",
  "zipeek-simulator",

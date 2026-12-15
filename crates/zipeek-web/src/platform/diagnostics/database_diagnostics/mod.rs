@@ -2,7 +2,7 @@ use crate::platform::browser::use_browser_document;
 #[cfg(debug_assertions)]
 use crate::platform::service_hooks::use_is_desktop;
 use crate::platform::service_hooks::use_native_storage;
-use crate::shared::ui::InlineError;
+use zipeek_plugin_web::presentation::InlineError;
 use wasm_bindgen_futures::spawn_local;
 use zipeek_ui::typography::Typography;
 

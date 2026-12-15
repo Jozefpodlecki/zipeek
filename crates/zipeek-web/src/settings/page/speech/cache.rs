@@ -4,11 +4,9 @@ use crate::platform::{
     browser::use_browser_navigator,
     service_management::{ServiceAvailability, ServiceOperation, use_speech_cache_status},
 };
-use crate::shared::{
-    notifications::use_notification_service, request_lifecycle::use_request_scope,
-    ui::ConfirmationDialog,
-};
-use crate::speech::use_speech_service;
+use crate::shared::{request_lifecycle::use_request_scope, ui::ConfirmationDialog};
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::{AttrValue, Callback, Html, function_component, html};
 use yew::functional::{use_effect_with, use_state};

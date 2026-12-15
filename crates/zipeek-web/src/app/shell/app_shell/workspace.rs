@@ -7,6 +7,7 @@ use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::KeyboardEvent;
 use yew::prelude::*;
+use zipeek_plugin_web::WorkspaceLayout;
 
 use super::header::ShellHeader;
 use super::other_tab::OtherTabIndicator;
@@ -234,11 +235,14 @@ pub fn workspace(props: &WorkspaceProps) -> Html {
             Classes::new()
         },
     );
-    let studio = props.route.as_ref().is_some_and(Route::is_hanzi_studio);
+    let layout = props
+        .route
+        .as_ref()
+        .map_or(WorkspaceLayout::Standard, Route::workspace);
     let content_classes = classes!(
         "w-full",
         "flex-1",
-        if studio {
+        if layout == WorkspaceLayout::Compact {
             "min-w-0 px-2 py-2 sm:px-3"
         } else {
             "px-5 py-6 md:px-[clamp(1.5rem,4vw,4.5rem)]"

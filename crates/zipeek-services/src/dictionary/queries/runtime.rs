@@ -10,12 +10,14 @@ use zipeek_db::{
 };
 
 use super::DbError;
+use zipeek_db::practice::{ExerciseDefinitionRecord, decode_exercise_catalogue, exercise_catalogue_sql};
 
 pub use zipeek_db::contracts::DatabaseInfo;
 
 #[derive(Clone)]
 pub struct Database {
     session: Rc<()>,
+    exercise_catalogue: Rc<Vec<ExerciseDefinitionRecord>>,
     handle: DatabaseHandle,
     scope: Option<DictionaryRequestIdentity>,
     pub info: DatabaseInfo,
@@ -32,22 +34,23 @@ impl Database {
         if native.runtime().uses_native_database() {
             let native = native.clone();
             let info = native.open().await?;
-            let database = Self {
+            let mut database = Self {
                 session: Rc::new(()),
+                exercise_catalogue: Rc::new(Vec::new()),
                 handle: DatabaseHandle::Native(native),
                 scope: None,
                 info,
             };
-            // Native connection admission owns its schema policy. Retain the
-            // actual typed word projection probe, not a duplicate catalogue scan.
             database.validate_word_projection().await?;
+            database.load_exercise_catalogue().await?;
             return Ok(database);
         }
         let bundle = BaseBundle::browser_default(document)?;
         let handle = DuckDb::from_bundle(bundle, document).await?;
         let db_info = handle.info()?;
-        let database = Self {
+        let mut database = Self {
             session: Rc::new(()),
+            exercise_catalogue: Rc::new(Vec::new()),
             handle: DatabaseHandle::Browser(handle),
             scope: None,
             info: DatabaseInfo {
@@ -61,12 +64,29 @@ impl Database {
         };
         database.validate_contract().await?;
         database.validate_search().await?;
+        database.load_exercise_catalogue().await?;
         log::info!(
             "Dictionary ready: {} rows, WASM engine {}",
             database.info.row_count,
             database.info.engine
         );
         Ok(database)
+    }
+
+    async fn load_exercise_catalogue(&mut self) -> Result<(), DbError> {
+        let rows = self.query(&exercise_catalogue_sql(), vec![]).await?;
+        let records = decode_exercise_catalogue(rows)
+            .map_err(|error| DbError::Decode(error.to_string()))?;
+        self.exercise_catalogue = Rc::new(records);
+        Ok(())
+    }
+
+    pub fn exercise_definitions(&self) -> &[ExerciseDefinitionRecord] {
+        self.exercise_catalogue.as_slice()
+    }
+
+    pub fn exercise_definition(&self, code: &str) -> Option<&ExerciseDefinitionRecord> {
+        self.exercise_catalogue.iter().find(|record| record.exercise_code == code)
     }
 
     async fn validate_contract(&self) -> Result<(), DbError> {

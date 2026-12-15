@@ -4,7 +4,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::Segment;
 use zipeek_ui::typography::Typography;
 
-use crate::appearance::manager::Preset;
+use zipeek_plugin_web::contexts::appearance::Preset;
 use crate::appearance::palette_preview::PalettePreview;
 
 #[derive(Properties, PartialEq)]

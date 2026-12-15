@@ -19,7 +19,7 @@ use crate::platform::{
     service_hooks::use_database_service,
 };
 use crate::settings::use_preferences_service;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
 use coordinator::AnalysisCoordinator;
 use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};

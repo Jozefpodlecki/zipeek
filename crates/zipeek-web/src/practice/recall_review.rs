@@ -13,7 +13,8 @@ use crate::settings::{PreferencesService, use_preferences_service};
 use crate::statistics::{AnalysisError, current_analysis};
 use zipeek_services::learning::LearningHistoryRepository;
 
-use super::repository::{PracticeRepository, use_practice_repository};
+use zipeek_services::practice::PracticeRepository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 
 #[derive(Debug, Error)]
 pub enum RecallReviewError {

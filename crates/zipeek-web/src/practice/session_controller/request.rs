@@ -39,6 +39,19 @@ impl SessionLaunchSpec {
         })
     }
 
+    pub fn validate_catalogue(&self, database: &zipeek_services::dictionary::Database) -> Result<(), SessionLaunchError> {
+        for code in &self.draft().exercise_ids {
+            if cfg!(debug_assertions) && code == "test-exercise" {
+                continue;
+            }
+            let definition = database.exercise_definition(code)
+                .ok_or_else(|| SessionLaunchError::UnregisteredExercise(code.clone()))?;
+            zipeek_application::practice::ExerciseConfiguration::for_launch(code, &self.request)
+                .validate_catalogue(definition)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn request(&self) -> &SessionLaunchRequest {
         &self.request
     }

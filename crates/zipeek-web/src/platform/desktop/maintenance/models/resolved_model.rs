@@ -9,7 +9,7 @@ use zipeek_ui::typography::Typography;
 
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_native_maintenance;
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 pub(super) fn model_filename(path: &str) -> &str {
     path.rsplit(|character| character == '/' || character == '\\')

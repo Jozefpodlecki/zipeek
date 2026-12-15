@@ -2,7 +2,7 @@ use crate::app::{Route, use_required_navigator};
 use crate::courses::MATERIAL_ACTION_CLASSES;
 use crate::dictionary::use_word_query_service;
 use crate::shared::ui::{ConfirmationDialog, ConfirmationIntent};
-use crate::speech::ListenButton;
+use zipeek_plugin_web::speech::ListenButton;
 use crate::word_sets::{WordSetsFeedback, use_word_sets};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

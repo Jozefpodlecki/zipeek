@@ -9,6 +9,8 @@ keywords = ["wasm", "web", "yew"]
 categories = ["wasm", "web-programming"]
 
 [features]
+default = ["hanzi-studio"]
+hanzi-studio = ["dep:zipeek-plugin-hanzi"]
 release-e2e = ["zipeek-browser/release-e2e"]
 
 [dependencies]
@@ -40,9 +42,7 @@ zipeek-exercises = { path = "../zipeek-exercises" }
 zipeek-games = { path = "../zipeek-games" }
 zipeek-docs = { path = "../zipeek-docs" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
-zipeek-plugin-core = { path = "../zipeek-plugin-core" }
-zipeek-plugin-web = { path = "../zipeek-plugin-web" }
-zipeek-handwriting = { path = "../zipeek-handwriting" }
+zipeek-plugin-hanzi = { path = "../zipeek-plugin-hanzi", optional = true }
 zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing" }
 zipeek-hanzi-writing-web = { path = "../zipeek-hanzi-writing-web" }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
@@ -52,6 +52,24 @@ zipeek-db = { path = "../zipeek-db", features = ["wasm"] }
 zipeek-ui = { path = "../zipeek-ui" }
 zipeek-browser = { path = "../zipeek-browser" }
 zipeek-services = { path = "../zipeek-services" }
+
+[dependencies.zipeek-plugin-web]
+path = "../zipeek-plugin-web"
+features = [
+    "ai-context",
+    "appearance-context",
+    "browser-context",
+    "dictionary-context",
+    "hanzi-context",
+    "notifications-context",
+    "preferences-context",
+    "practice",
+    "presentation",
+    "product-composition",
+    "speech-context",
+    "speech-controls",
+    "word-set-context",
+]
 
 [dependencies.web-sys]
 workspace = true

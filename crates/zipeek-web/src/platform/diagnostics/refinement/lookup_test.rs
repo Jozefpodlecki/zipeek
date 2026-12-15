@@ -11,7 +11,8 @@ use zipeek_ui::display::duration_label;
 use zipeek_ui::input::TextField;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
-use crate::shared::{request_lifecycle::use_request_scope, ui::InlineError};
+use crate::shared::request_lifecycle::use_request_scope;
+use zipeek_plugin_web::presentation::InlineError;
 
 #[derive(Properties, PartialEq)]
 pub struct Props {

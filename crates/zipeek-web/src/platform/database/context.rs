@@ -1,34 +1,12 @@
 use super::failure::DatabaseFailure;
-use std::{cell::RefCell, rc::Rc};
 use yew::Callback;
-use zipeek_services::dictionary::Database;
 use zipeek_services::dictionary::DatabaseInfo;
-use zipeek_services::dictionary::DbError;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DatabaseStatus {
     Loading,
     Ready(DatabaseInfo),
     Failed(DatabaseFailure),
-}
-
-#[derive(Clone)]
-pub struct Dictionary(Rc<RefCell<Option<Database>>>);
-
-impl Dictionary {
-    pub fn database(&self) -> Result<Database, DbError> {
-        self.0.borrow().clone().ok_or(DbError::NotReady)
-    }
-
-    pub fn new(slot: Rc<RefCell<Option<Database>>>) -> Self {
-        Self(slot)
-    }
-}
-
-impl PartialEq for Dictionary {
-    fn eq(&self, other: &Self) -> bool {
-        Rc::ptr_eq(&self.0, &other.0)
-    }
 }
 
 #[derive(Clone, PartialEq)]

@@ -4,14 +4,27 @@ use zipeek_exercises::practice_draft::VocabularySource;
 
 use std::collections::HashMap;
 
-pub fn initial_practice_flow(source: String, choice: HskPreferences) -> PracticeSetupFlow {
-    let mut flow = PracticeSetupFlow::with_source(parse_source(&source));
+pub fn initial_practice_flow(
+    source: String,
+    choice: HskPreferences,
+    database: &zipeek_services::dictionary::Database,
+) -> Result<PracticeSetupFlow, zipeek_application::practice::CatalogueConfigurationError> {
+    let source = parse_source(&source);
+    let acquired = matches!(&source, Some(PracticeRouteSource::Acquired(_)));
+    let mut flow = PracticeSetupFlow::with_source(source);
+    flow.apply_catalogue_defaults(database.exercise_definitions().iter().filter(|definition| {
+        crate::app::exercise_is_registered(database, &definition.exercise_code)
+    }))?;
+    if acquired {
+        flow.exercise_options.matching_show_pinyin = false;
+        flow.exercise_options.matching_play_hanzi_audio = false;
+    }
     if let VocabularySource::Dictionary(filters) = &mut flow.draft.material.vocabulary {
         let choice = choice.normalized();
         filters.hsk = choice.selected_bands();
         flow.hsk_standard = choice.standard;
     }
-    flow
+    Ok(flow)
 }
 
 pub fn preselected_source(query: Option<&HashMap<String, String>>) -> String {

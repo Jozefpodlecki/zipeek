@@ -44,7 +44,7 @@ impl WordQueryService {
     ) -> Result<Vec<RecognitionHit>, DbError> {
         let mut hits = Vec::new();
         for candidate in candidates {
-            let words = self.write_hanzi_search(&candidate, "", 20).await?;
+            let words = self.write_hanzi_search(&candidate, 20).await?;
             let dictionary = words
                 .into_iter()
                 .find(|word| {
@@ -234,11 +234,10 @@ impl WordQueryService {
     pub async fn write_hanzi_search(
         &self,
         query: &str,
-        folded_pinyin: &str,
         limit: u32,
     ) -> Result<Vec<Word>, DbError> {
         self.repository()
-            .write_hanzi_unified_search(query, folded_pinyin, limit)
+            .write_hanzi_unified_search(query, limit)
             .await
     }
 

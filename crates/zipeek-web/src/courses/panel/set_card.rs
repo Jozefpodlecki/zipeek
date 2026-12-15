@@ -6,7 +6,7 @@ use zipeek_db::learning::material_progress::MaterialProgress;
 use super::ACTION_CLASSES;
 use crate::courses::state::SetAcquisition;
 use crate::courses::{MaterialPracticeAction, MaterialSetSummary};
-use crate::shared::ui::InlineError;
+use zipeek_plugin_web::presentation::InlineError;
 use zipeek_ui::button::BusyButton;
 
 #[derive(Properties, PartialEq)]

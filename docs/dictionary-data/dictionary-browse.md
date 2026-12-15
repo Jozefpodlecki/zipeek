@@ -4,7 +4,7 @@ Browse is the dictionary workspace for finding, hearing, inspecting and collecti
 
 ## Results and navigation
 
-The current interface uses compact rows, with pinyin below Hanzi and differing traditional forms alongside simplified forms and audio and collection controls on the right. Pagination uses an exact matching-result count and five entries per page, with first, previous, next and last controls. Selecting an entry opens `/browse/<id>`. The application uses hash routing under the configured base path.
+The current interface uses compact rows driven by the [lexical Browse presentation profile](../architecture/presentation/profiles.md). The Mandarin default shows the representative form, differing traditional form, pronunciation, first available meaning summary, entry type and grammatical classification. Optional proficiency labels can be enabled. Global Settings configures visibility and ordering; the primary written form stays first. Audio and collection controls remain on the right. Pagination uses an exact matching-result count and five entries per page, with first, previous, next and last controls. Selecting an entry opens `/browse/<id>`. The application uses hash routing under the configured base path.
 
 The reducer retains previous results during asynchronous searches and uses natural page scrolling. Filter suggestions use the current theme. Keyboard, focus, reduced-motion and restoration behavior remain browser acceptance requirements.
 

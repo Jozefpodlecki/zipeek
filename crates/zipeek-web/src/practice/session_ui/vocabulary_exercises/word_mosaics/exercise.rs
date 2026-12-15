@@ -1,12 +1,12 @@
-use super::super::super::feedback::ContinueExercise;
+use zipeek_plugin_web::practice::feedback::ContinueExercise;
 use super::inspector::MosaicInspector;
 use super::tile::MosaicBoard;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use super::super::super::{instruction::InstructionIcon, surface::ExerciseSurface};
+use zipeek_plugin_web::practice::{instruction::InstructionIcon, surface::ExerciseSurface};
 
 use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 use zipeek_exercises::word_mosaics::{MosaicAction, mosaic_complete, mosaic_tiles};

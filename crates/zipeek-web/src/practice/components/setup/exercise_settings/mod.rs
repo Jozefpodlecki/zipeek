@@ -8,6 +8,7 @@ mod listening;
 mod matching;
 mod narrative;
 mod phrase;
+mod presets;
 mod selection;
 mod transformation;
 mod translation;
@@ -22,6 +23,7 @@ use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow}
 #[cfg(debug_assertions)]
 use self::widgets::{ConfigNumericInput, NumberFieldMarker};
 use self::widgets::{ConfigPanel, ConfigSwitch, PanelMarker, SwitchMarker};
+use self::presets::CataloguePresets;
 
 use self::{
     additional::{AuthoredSettings, BuildSettings, MosaicSettings},
@@ -67,7 +69,7 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
         Callback::from(move |action| flow.dispatch(action))
     };
     let on_edit = on_action.reform(PracticeSetupAction::EditOptions);
-    match flow.navigation.active_tab {
+    let settings = match flow.navigation.active_tab {
         "build-hanzi" => html! { <BuildSettings options={flow.exercise_options.build_hanzi} on_action={on_edit}/> },
         "word-mosaics" => html! { <MosaicSettings options={flow.exercise_options.mosaic} on_action={on_edit}/> },
         "fill-blank" | "spot-mistake" | "audio-dictation" | "speaking" => html! { <AuthoredSettings exercise={flow.navigation.active_tab} options={flow.exercise_options.authored} on_action={on_edit}/> },
@@ -164,5 +166,11 @@ pub(super) fn exercise_settings(props: &PracticeExerciseSettingsProps) -> Html {
                 <p class="mt-2 text-sm text-muted">{detail}</p>
             </ConfigPanel>
         }).unwrap_or_else(|| html! { <ConfigPanel><p class={Typography::BodyMuted.class()}>{"No additional configuration is required for this exercise."}</p></ConfigPanel> }),
+    };
+    html! {
+        <div class="space-y-3">
+            <CataloguePresets key={flow.navigation.active_tab} flow={flow.clone()} />
+            {settings}
+        </div>
     }
 }

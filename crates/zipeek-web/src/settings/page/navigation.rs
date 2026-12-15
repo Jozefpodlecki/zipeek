@@ -6,6 +6,7 @@ use zipeek_ui::typography::Typography;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsSection {
     Appearance,
+    Presentation,
     Characters,
     Ai,
     Images,
@@ -19,8 +20,9 @@ pub enum SettingsSection {
 }
 
 impl SettingsSection {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::Appearance,
+        Self::Presentation,
         Self::Characters,
         Self::Ai,
         Self::Images,
@@ -42,6 +44,7 @@ impl SettingsSection {
     pub const fn key(self) -> &'static str {
         match self {
             Self::Appearance => "appearance",
+            Self::Presentation => "presentation",
             Self::Characters => "characters",
             Self::Ai => "ai",
             Self::Images => "images",
@@ -67,6 +70,7 @@ impl SettingsSection {
     const fn label(self) -> &'static str {
         match self {
             Self::Appearance => "Appearance",
+            Self::Presentation => "Presentation",
             Self::Characters => "Chinese Characters",
             Self::Ai => "Language AI",
             Self::Images => "Image Generation",
@@ -83,6 +87,7 @@ impl SettingsSection {
     const fn icon(self) -> IconData {
         match self {
             Self::Appearance => IconData::LUCIDE_SUN,
+            Self::Presentation => IconData::LUCIDE_LIST,
             Self::Characters => IconData::LUCIDE_LANGUAGES,
             Self::Ai => IconData::LUCIDE_CPU,
             Self::Images => IconData::LUCIDE_IMAGE,

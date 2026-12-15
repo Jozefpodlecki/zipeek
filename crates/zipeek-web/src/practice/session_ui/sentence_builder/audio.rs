@@ -1,4 +1,5 @@
-use crate::speech::{PlaybackTicket, SpeechError, use_speech_service};
+use zipeek_services::speech::{PlaybackTicket, SpeechError};
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use wasm_bindgen_futures::spawn_local;
 use yew::{Callback, hook};
 use yew::functional::{use_effect_with, use_mut_ref};

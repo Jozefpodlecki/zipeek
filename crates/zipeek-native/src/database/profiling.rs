@@ -31,7 +31,7 @@ impl QueryDiagnostics {
     pub fn mode_for(&self, sql: &str, parameters: &[Value]) -> SearchPlanMode {
         if !parameters.is_empty() && (sql.contains("match_bm25")
             || sql.contains("contains(k.simplified,")
-            || sql.contains("contains(k.pinyin_plain,")) {
+            || sql.contains("contains(k.pinyin_plain,") || sql.contains("k.pinyin_sequence")) {
             self.mode
         } else {
             SearchPlanMode::Normal

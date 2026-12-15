@@ -8,7 +8,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 
 use crate::platform::browser::use_browser_document;
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SessionExitIntent {

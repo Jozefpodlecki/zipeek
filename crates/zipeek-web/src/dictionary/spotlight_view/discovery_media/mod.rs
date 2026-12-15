@@ -9,7 +9,7 @@ use crate::dictionary::{LexicalCriteria, use_word_query_service};
 use crate::platform::{service_hooks::use_native_image, storage::use_storage_generation};
 use crate::settings::use_preferences_service;
 use crate::shared::request_lifecycle::use_request_scope;
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 
 mod prepare;
 mod state;

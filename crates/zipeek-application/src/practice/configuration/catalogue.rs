@@ -9,6 +9,7 @@ use zipeek_exercises::local_quiz::ChoiceCounts;
 use zipeek_exercises::translation::valid_translation_direction;
 
 use super::ExerciseConfiguration;
+use crate::practice::session::PracticeSession;
 
 #[derive(Debug, Error)]
 pub enum CatalogueConfigurationError {
@@ -39,6 +40,64 @@ impl ExerciseConfiguration {
         }
         let resolved = definition.configuration.resolve(preset, overrides)?;
         Self::apply_catalogue_parameters(implementation, &resolved)
+    }
+
+    pub fn catalogue_overrides(
+        &self,
+        definition: &ExerciseDefinitionRecord,
+    ) -> Result<ExerciseParameterOverrides, CatalogueConfigurationError> {
+        let implementation = &definition.implementation_code;
+        if !self.valid_for_exercise(implementation)
+            || !compiled_definition(implementation).is_some_and(|compiled| {
+                compiled.version == definition.implementation_version
+            })
+        {
+            return Err(CatalogueConfigurationError::InvalidConfiguration(implementation.clone()));
+        }
+        let encoded = serde_json::to_value(self)?;
+        let settings = encoded.get("settings").and_then(Value::as_object)
+            .ok_or_else(|| CatalogueConfigurationError::InvalidConfiguration(implementation.clone()))?;
+        let expected = execution_paths(implementation, settings)?;
+        let actual: BTreeSet<_> = definition.configuration.bindings.iter()
+            .map(|binding| binding.execution_path.clone()).collect();
+        if actual != expected || actual.len() != definition.configuration.bindings.len() {
+            return Err(CatalogueConfigurationError::InvalidBinding(implementation.clone()));
+        }
+        let mut overrides = ExerciseParameterOverrides::new();
+        for binding in &definition.configuration.bindings {
+            let path = &binding.execution_path;
+            let invalid = || CatalogueConfigurationError::InvalidBinding(path.clone());
+            let values = if let Some((group, key)) = path.split_once('.') {
+                let counts: ChoiceCounts = serde_json::from_value(settings.get(group)
+                    .and_then(|value| value.get(key)).ok_or_else(invalid)?.clone())?;
+                counts.values().map(|count| ExerciseParameterValue::Integer(i32::from(count))).collect()
+            } else {
+                let value = settings.get(path).ok_or_else(invalid)?;
+                if binding.is_collection {
+                    serde_json::from_value::<Vec<ExerciseParameterValue>>(value.clone())?
+                } else {
+                    vec![serde_json::from_value(value.clone())?]
+                }
+            };
+            let codes = values.iter().map(|value| {
+                definition.configuration.options.iter().find(|option| {
+                    option.parameter_code == binding.code && option.value(binding.kind).as_ref() == Some(value)
+                }).map(|option| option.option_code.clone()).ok_or_else(|| {
+                    ExerciseParameterError::InvalidSelection(binding.code.clone())
+                })
+            }).collect::<Result<Vec<_>, _>>()?;
+            overrides.insert(binding.code.clone(), codes);
+        }
+        Ok(overrides)
+    }
+
+    pub fn validate_catalogue(
+        &self,
+        definition: &ExerciseDefinitionRecord,
+    ) -> Result<(), CatalogueConfigurationError> {
+        let overrides = self.catalogue_overrides(definition)?;
+        Self::from_catalogue(definition, None, &overrides)?;
+        Ok(())
     }
 
     fn apply_catalogue_parameters(
@@ -150,6 +209,23 @@ impl ExerciseConfiguration {
     }
 }
 
+impl PracticeSession {
+    pub fn validate_catalogue_configurations(
+        &self,
+        definitions: &[ExerciseDefinitionRecord],
+    ) -> Result<(), CatalogueConfigurationError> {
+        for (code, configuration) in &self.exercise_configurations {
+            if cfg!(debug_assertions) && code == "test-exercise" {
+                continue;
+            }
+            let definition = definitions.iter().find(|definition| definition.exercise_code == *code)
+                .ok_or_else(|| CatalogueConfigurationError::UnsupportedImplementation(code.clone()))?;
+            configuration.validate_catalogue(definition)?;
+        }
+        Ok(())
+    }
+}
+
 fn execution_paths(
     implementation: &str,
     settings: &Map<String, Value>,
@@ -220,6 +296,66 @@ mod tests {
             };
             (path.clone(), parameter(&path, value))
         }).collect()
+    }
+
+    #[test]
+    fn typed_defaults_round_trip_through_catalogue_option_codes() {
+        for compiled in DEFINITIONS.iter().filter(|definition| definition.identity != ExerciseId::TestExercise) {
+            let id = compiled.id();
+            let mut bindings = Vec::new();
+            let mut options = Vec::new();
+            for (ordinal, (path, parameter)) in defaults(id).into_iter().enumerate() {
+                let (is_collection, values) = match parameter.value {
+                    ResolvedExerciseValue::Scalar(value) => (false, vec![value]),
+                    ResolvedExerciseValue::Collection(values) => (true, values),
+                };
+                let kind = match &values[0] {
+                    ExerciseParameterValue::Boolean(_) => ExerciseParameterKind::Boolean,
+                    ExerciseParameterValue::Integer(_) => ExerciseParameterKind::Integer,
+                    ExerciseParameterValue::Choice(_) => ExerciseParameterKind::Choice,
+                };
+                bindings.push(ExerciseParameterBindingRecord {
+                    code: path.clone(), title: path.clone(), description: None, kind,
+                    group_code: "settings".into(), ordinal: ordinal as u32,
+                    min_count: 1, max_count: values.len() as u8,
+                    execution_path: path.clone(), is_collection,
+                });
+                for (ordinal, value) in values.into_iter().enumerate() {
+                    let (boolean_value, integer_value, text_value) = match value {
+                        ExerciseParameterValue::Boolean(value) => (Some(value), None, None),
+                        ExerciseParameterValue::Integer(value) => (None, Some(value), None),
+                        ExerciseParameterValue::Choice(value) => (None, None, Some(value)),
+                    };
+                    options.push(ExerciseParameterOptionRecord {
+                        parameter_code: path.clone(), option_code: format!("option-{ordinal}"),
+                        title: format!("Option {ordinal}"), description: None, ordinal: ordinal as u32,
+                        boolean_value, integer_value, text_value, variant_code: None, is_default: true,
+                    });
+                }
+            }
+            let definition = ExerciseDefinitionRecord {
+                exercise_code: id.into(), implementation_code: id.into(), implementation_version: compiled.version,
+                implementation_plugin: None, category: String::new(), category_title: String::new(), category_order: 0,
+                material_capability: String::new(), verdict_authority: String::new(), title: id.into(),
+                presentation_description: String::new(), icon_code: String::new(), configuration_tab: String::new(),
+                quick: false, configuration_order: 0, playlist_order: 0, description: String::new(),
+                visible_input_contract: String::new(), learner_output_contract: String::new(), enabled: true,
+                stimuli: vec![], presentations: vec![], responses: vec![], interactions: vec![], capabilities: vec![],
+                feedback: vec![], assessment_services: vec![], variants: vec![], mechanics: vec![],
+                session_hosts: vec![], preparations: vec![], configuration: ExerciseConfigurationRecord {
+                    groups: vec![ExerciseParameterGroupRecord { code: "settings".into(), title: "Settings".into(), ordinal: 0 }],
+                    bindings, options, exclusions: vec![], visibility: vec![], presets: vec![], preset_values: vec![],
+                },
+            };
+            let typed = ExerciseConfiguration::from_catalogue(&definition, None, &ExerciseParameterOverrides::new()).unwrap();
+            let overrides = typed.catalogue_overrides(&definition).unwrap();
+            assert_eq!(typed, ExerciseConfiguration::from_catalogue(&definition, None, &overrides).unwrap(), "{id}");
+            typed.validate_catalogue(&definition).unwrap();
+            if let ExerciseConfiguration::Matching(mut settings) = typed {
+                settings.pair_count = if settings.pair_count == 2 { 3 } else { 2 };
+                assert!(ExerciseConfiguration::Matching(settings).validate_catalogue(&definition).is_err());
+            }
+        }
     }
 
     #[test]

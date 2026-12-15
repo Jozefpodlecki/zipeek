@@ -6,13 +6,13 @@ mod answer_actions;
 mod prompt;
 mod state;
 
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use actions::use_translation_evaluation;
 use answer_actions::AnswerActions;
 use prompt::SentencePrompt;
 use state::{TranslationAction, TranslationState};
 
-use super::super::{
+use zipeek_plugin_web::practice::{
     feedback::{ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
     review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase},

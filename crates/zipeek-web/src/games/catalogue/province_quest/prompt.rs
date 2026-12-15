@@ -1,4 +1,4 @@
-use crate::speech::ListenButton;
+use zipeek_plugin_web::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::province_quest::{

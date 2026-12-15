@@ -2,6 +2,7 @@ use js_sys::Array;
 use web_sys::window as browser_window;
 
 use wasm_bindgen::JsCast;
+use yew::prelude::*;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, PointerEvent};
 use zipeek_handwriting::{CanvasTransform, InkCapture, Point, Stroke};
 
@@ -79,4 +80,29 @@ pub fn paint(canvas: &HtmlCanvasElement, ink: &InkCapture) {
     if let Some(points) = ink.active_points() {
         render_stroke(&context, points, width, height);
     }
+}
+
+#[hook]
+pub fn use_writing_canvas<R: PartialEq + 'static>(
+    canvas: NodeRef,
+    ink: InkCapture,
+    resize_epoch: u64,
+    device_pixel_ratio: f64,
+    refresh: R,
+) {
+    use_effect_with(
+        (ink, resize_epoch, device_pixel_ratio, refresh),
+        move |(ink, _, dpr, _)| {
+            if let Some(canvas) = canvas.cast::<HtmlCanvasElement>() {
+                let bounds = canvas.get_bounding_client_rect();
+                let side = (bounds.width().max(1.0) * *dpr).round() as u32;
+                let side = side.clamp(1, 2048);
+                if canvas.width() != side || canvas.height() != side {
+                    canvas.set_width(side);
+                    canvas.set_height(side);
+                }
+                paint(&canvas, ink);
+            }
+        },
+    );
 }

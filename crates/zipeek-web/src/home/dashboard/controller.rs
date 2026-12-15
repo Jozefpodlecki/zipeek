@@ -1,6 +1,7 @@
 use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
-use crate::shared::notifications::{Revision, use_notification_bus};
+use crate::shared::notifications::Revision;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
 use crate::statistics::{LearningSummaryError, home_summary};
 use std::{cell::Cell, rc::Rc};

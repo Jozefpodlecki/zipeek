@@ -1,5 +1,6 @@
-use crate::practice::{PracticeRepository, QuizSessionContext};
-use crate::word_sets::WordSetRepository;
+use zipeek_services::practice::PracticeRepository;
+use crate::practice::QuizSessionContext;
+use zipeek_services::word_sets::WordSetRepository;
 
 use crate::platform::ai::AiRuntime;
 use crate::shared::randomness::random_bool;

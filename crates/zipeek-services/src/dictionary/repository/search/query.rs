@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use zipeek_ai_protocol::starter_set;
-use zipeek_core::{HskSystem, WordId, normalize_for_comparison};
+use zipeek_application::dictionary::{MeaningSearchLanguage, MeaningSearchMode, TranscriptionSystem};
+use zipeek_core::{HskSystem, PinyinSearch, WordId};
 
 use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
 use zipeek_db::{SelectQuery, SqlFragment, SqlStatement, dictionary::LexicalEntries};
@@ -28,7 +29,7 @@ impl BrowseQuery {
 
     pub fn english_recording_spellings(text: &str) -> SqlStatement {
         let mut query = SelectQuery::from_table(LexicalEntries::BROWSE);
-        Self::search(&mut query, BrowseField::English, text);
+        Self::search(&mut query, BrowseField::ENGLISH, text);
         query.select("DISTINCT w.simplified")
     }
 
@@ -148,15 +149,15 @@ impl BrowseQuery {
 
     fn search(query: &mut SelectQuery, field: BrowseField, text: &str) {
         match field {
-            BrowseField::All | BrowseField::English | BrowseField::EnglishFts => {
-                let include_glosses = field != BrowseField::EnglishFts;
+            BrowseField::All | BrowseField::Meaning { language: MeaningSearchLanguage::English, .. } => {
+                let include_glosses = field != BrowseField::ENGLISH_FTS;
                 let include_written_forms = field == BrowseField::All;
                 let mut parameters = vec![json!(text), json!(text)];
                 if include_glosses {
                     parameters.push(json!(text));
                 }
                 if include_written_forms {
-                    parameters.extend([json!(text), json!(text)]);
+                    parameters.push(json!(text));
                     parameters.extend(Self::pinyin_parameters(text));
                 }
                 query.join(SqlFragment::new(
@@ -164,31 +165,26 @@ impl BrowseQuery {
                     parameters,
                 ));
             }
-            BrowseField::Hanzi => query.filter(SqlFragment::new(
-                format!("w.id IN ({})", sql::HANZI_IDS),
-                [json!(text), json!(text)],
+            BrowseField::WrittenForm => query.join(SqlFragment::new(
+                sql::written_join(),
+                [json!(text)],
             )),
-            BrowseField::Pinyin => query.filter(SqlFragment::new(
-                format!("w.id IN ({})", sql::PINYIN_IDS),
+            BrowseField::Transcription(TranscriptionSystem::Pinyin) => query.join(SqlFragment::new(
+                sql::pinyin_join(),
                 Self::pinyin_parameters(text),
             )),
         }
     }
 
-    fn pinyin_parameters(text: &str) -> [Value; 4] {
-        let numeric: String = if text.chars().any(|c| ('\u{3400}'..='\u{9fff}').contains(&c)) {
-            String::new()
-        } else {
-            normalize_for_comparison(text)
-                .chars()
-                .filter(|c| c.is_ascii_alphanumeric())
-                .collect()
+    fn pinyin_parameters(text: &str) -> [Value; 3] {
+        let Some(search) = PinyinSearch::parse(text) else {
+            return [json!(""), json!(""), json!("")];
         };
-        let plain: String = numeric
-            .chars()
-            .filter(|c| c.is_ascii_alphabetic())
-            .collect();
-        [json!(plain), json!(plain), json!(numeric), json!(numeric)]
+        [
+            json!(search.compact().unwrap_or_default()),
+            json!(search.sequence_pattern()),
+            json!(search.completion_pattern()),
+        ]
     }
 
     fn entry_type(query: &mut SelectQuery, entry_type: BrowseEntryType) {
@@ -226,26 +222,23 @@ impl BrowseQuery {
     fn order(query: &mut SelectQuery, field: BrowseField, text: &str) {
         if !text.is_empty() {
             match field {
-                BrowseField::EnglishFts => {
+                BrowseField::Meaning { language: MeaningSearchLanguage::English, mode: MeaningSearchMode::FullText } => {
                     query.order_by(SqlFragment::new("relevance.score DESC", []))
                 }
-                BrowseField::English => {
-                    query.order_by(SqlFragment::new(
-                        sql::ENGLISH_RANK,
-                        [json!(text), json!(text)],
-                    ));
+                BrowseField::Meaning { language: MeaningSearchLanguage::English, mode: MeaningSearchMode::GlossesAndFullText } => {
+                    query.order_by(SqlFragment::new("relevance.meaning_rank ASC NULLS LAST", []));
                     query.order_by(SqlFragment::new("relevance.score DESC NULLS LAST", []));
                 }
-                BrowseField::All | BrowseField::Hanzi => {
-                    query.order_by(SqlFragment::new(
-                        sql::HANZI_RANK,
-                        (0..4).map(|_| json!(text)),
-                    ));
-                    if field == BrowseField::All {
-                        query.order_by(SqlFragment::new("relevance.score DESC NULLS LAST", []));
-                    }
+                BrowseField::All => {
+                    query.order_by(SqlFragment::new(sql::UNIFIED_RANK, []));
+                    query.order_by(SqlFragment::new(sql::UNIFIED_SEMANTIC_SCORE, []));
                 }
-                BrowseField::Pinyin => {}
+                BrowseField::WrittenForm => {
+                    query.order_by(SqlFragment::new("relevance.written_rank ASC", []));
+                }
+                BrowseField::Transcription(TranscriptionSystem::Pinyin) => {
+                    query.order_by(SqlFragment::new("relevance.pronunciation_rank ASC", []));
+                }
             }
             query.order_by(SqlFragment::new("w.frequency_rank ASC NULLS LAST", []));
         }
@@ -266,11 +259,11 @@ mod tests {
     fn browse_search_binds_each_candidate_branch_in_sql_order() {
         let text = "to speak";
         for (field, expected_count, expected_page) in [
-            (BrowseField::All, 9, 15),
-            (BrowseField::English, 3, 7),
-            (BrowseField::EnglishFts, 2, 4),
-            (BrowseField::Hanzi, 2, 8),
-            (BrowseField::Pinyin, 4, 6),
+            (BrowseField::All, 7, 9),
+            (BrowseField::ENGLISH, 3, 5),
+            (BrowseField::ENGLISH_FTS, 2, 4),
+            (BrowseField::WrittenForm, 1, 3),
+            (BrowseField::PINYIN, 3, 5),
         ] {
             let query = BrowseQuery::new(&BrowseSearch {
                 text: text.to_owned(),
@@ -289,8 +282,8 @@ mod tests {
             assert_eq!(&page.parameters[expected_page - 2..], &[json!(60), json!(10)]);
             if field == BrowseField::All {
                 assert_eq!(count.parameters, vec![
-                    json!(text), json!(text), json!(text), json!(text), json!(text),
-                    json!("tospeak"), json!("tospeak"), json!("tospeak"), json!("tospeak"),
+                    json!(text), json!(text), json!(text), json!(text),
+                    json!(""), json!("to[0-5]? speak[0-5]?"), json!("to[0-5]? speak[a-z]+[0-5]?"),
                 ]);
                 assert!(count.sql.contains("GROUP BY id"));
                 assert!(!count.sql.contains("CROSS JOIN (SELECT"));

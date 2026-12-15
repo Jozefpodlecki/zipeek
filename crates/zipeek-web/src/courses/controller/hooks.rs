@@ -5,7 +5,7 @@ use crate::courses::{
     use_material_repository,
 };
 use crate::platform::service_hooks::use_database_service;
-use crate::shared::notifications::{use_notification_bus, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
 use std::{
     cell::Cell,
     collections::{BTreeMap, BTreeSet},

@@ -1,4 +1,5 @@
 use yew::prelude::*;
+use zipeek_services::dictionary::Database;
 
 use crate::practice::session_ui::preparation::PreparedExercise;
 use zipeek_application::practice::ExerciseConfiguration;
@@ -10,6 +11,7 @@ use super::loading_character_hunt::LoadingCharacterHunt;
 use super::registry::{ExerciseRenderContext, render_registered};
 
 pub fn render_exercise(
+    database: &Database,
     saved: &PracticeSession,
     prepared: &PreparedExercise,
     step: &PracticeStep,
@@ -17,11 +19,12 @@ pub fn render_exercise(
     contextual_image: Option<&str>,
 ) -> Html {
     let context = ExerciseRenderContext {
+        database,
         saved,
         step,
         on_outcome: &actions.on_outcome,
         on_retry: &actions.on_retry,
-        on_hanzi_ready_change: &actions.on_ready_change,
+        on_ready_change: &actions.on_ready_change,
         contextual_image,
     };
     match &step.readiness {

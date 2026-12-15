@@ -18,7 +18,7 @@ use crate::dictionary::{
     BrowseField, BrowsePage, BrowseSearch, WordQueryService, use_dictionary_search_scope,
     use_word_query_service,
 };
-use crate::shared::ui::SearchActions;
+use zipeek_plugin_web::presentation::SearchActions;
 use zipeek_core::{Word, WordId};
 
 use super::{UserWordSet, use_word_sets};
@@ -83,7 +83,7 @@ pub fn word_set_lookup(props: &WordSetLookupProps) -> Html {
                     spawn_local(async move {
                         let text = request.text().trim().to_owned();
                         let field = if text.chars().any(is_hanzi_character) {
-                            BrowseField::Hanzi
+                            BrowseField::WrittenForm
                         } else {
                             BrowseField::All
                         };

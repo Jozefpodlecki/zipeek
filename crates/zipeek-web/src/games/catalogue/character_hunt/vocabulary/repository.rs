@@ -1,4 +1,4 @@
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use zipeek_core::Word;
 use std::collections::BTreeSet;
 use zipeek_exercises::practice_draft::VocabularyCombination;

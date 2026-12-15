@@ -1,6 +1,6 @@
 use std::iter::once;
 use super::recording_controller::{MetadataState, RecordingController, use_recording_controller};
-use crate::speech::RecordingAsset;
+use zipeek_application::speech::RecordingAsset;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;

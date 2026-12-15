@@ -1,4 +1,4 @@
-use crate::speech::ListenButton;
+use zipeek_plugin_web::speech::ListenButton;
 use yew::prelude::*;
 use zipeek_core::material::AcquisitionKind;
 use zipeek_db::world::MaterialPreview;

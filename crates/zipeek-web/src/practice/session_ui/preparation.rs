@@ -2,21 +2,23 @@ use std::rc::Rc;
 use zipeek_exercises::vocabulary_round::PreparedVocabulary;
 
 use super::listening_session::{ListeningRequest, PreparedListening};
-use crate::speech::{SpeechError, SpeechService};
+use zipeek_services::speech::{SpeechError, SpeechService};
 use thiserror::Error;
 use zipeek_exercises::listening_choice::ListeningError;
 use zipeek_exercises::local_quiz::{QuizError, QuizRound};
 
-use crate::practice::PracticeRepository;
+use crate::app::{exercise_is_registered, plugin_exercise_renderer};
+use zipeek_services::practice::PracticeRepository;
 use crate::practice::generated::GeneratedInstanceError;
 use zipeek_application::practice::ExerciseConfiguration;
 use zipeek_application::practice::session::ExerciseReadiness;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_exercises::vocabulary_round::VocabularyExerciseOptions;
-use zipeek_services::dictionary::DbError;
+use zipeek_services::dictionary::{Database, DbError};
 
 use super::local_quiz_session::QuizRequest;
-use super::vocabulary_exercises::{VocabularyRequest, VocabularySelectionError};
+use super::vocabulary_exercises::VocabularyRequest;
+use zipeek_services::practice::VocabularySelectionError;
 
 #[derive(Clone, PartialEq)]
 pub enum PreparedExercise {
@@ -30,16 +32,15 @@ pub enum PreparedExercise {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DirectExercise {
     Authored,
-    BuildHanzi,
     CharacterHunt,
     Generated,
+    Plugin,
     SentenceBuilder,
     SentenceTransformation,
     Speaking,
     SpotMistake,
     #[cfg(debug_assertions)]
     Test,
-    WriteHanzi,
 }
 
 #[derive(Clone, PartialEq)]
@@ -61,6 +62,10 @@ pub enum PreparationError {
     Generated(#[from] GeneratedInstanceError),
     #[error("Exercise configuration is missing or invalid")]
     Configuration,
+    #[error(transparent)]
+    CatalogueConfiguration(#[from] zipeek_application::practice::CatalogueConfigurationError),
+    #[error("Exercise implementation is not registered in this product: {0}")]
+    UnregisteredExercise(String),
     #[error("Quiz format is invalid for this exercise")]
     QuizFormat,
     #[error("Cannot construct a playable quiz: {0:?}")]
@@ -93,7 +98,10 @@ impl PreparationError {
             Self::Generated(_) => {
                 "The saved generated exercise could not be read. Return to Practice to restart the session."
             }
-            Self::Configuration | Self::QuizFormat => {
+            Self::UnregisteredExercise(_) => {
+                "This exercise is unavailable in this product. Return to Practice to choose another exercise."
+            }
+            Self::Configuration | Self::CatalogueConfiguration(_) | Self::QuizFormat => {
                 "The saved exercise configuration is invalid. Return to Practice to restart the session."
             }
         }
@@ -122,17 +130,29 @@ impl PreparationFailure {
 }
 
 impl PreparationRequest {
-    pub fn from_session(saved: &PracticeSession) -> Result<Self, PreparationError> {
+    pub fn from_session(saved: &PracticeSession, database: &Database) -> Result<Self, PreparationError> {
         let Some(step) = saved.current_step().filter(|_| !saved.is_completed()) else {
             return Ok(Self::Inactive);
         };
         if step.readiness != ExerciseReadiness::Ready {
             return Ok(Self::Inactive);
         }
+        if !exercise_is_registered(database, &step.exercise_id) {
+            return Err(PreparationError::UnregisteredExercise(step.exercise_id.clone()));
+        }
         let configuration = saved
             .exercise_configurations
             .get(&step.configuration_id)
             .ok_or(PreparationError::Configuration)?;
+        if !configuration.valid_for_exercise(&step.exercise_id) {
+            return Err(PreparationError::Configuration);
+        }
+        if let Some(definition) = database.exercise_definition(&step.exercise_id) {
+            configuration.validate_catalogue(definition)?;
+        }
+        if plugin_exercise_renderer(database, &step.exercise_id).is_some() {
+            return Ok(Self::Direct(DirectExercise::Plugin));
+        }
         let request = match configuration {
             ExerciseConfiguration::Matching(_) | ExerciseConfiguration::MultipleChoice(_) => {
                 Self::Quiz(QuizRequest::from_session(saved, step, configuration)?)
@@ -165,8 +185,9 @@ impl PreparationRequest {
             | ExerciseConfiguration::ReadingComprehension(_)
             | ExerciseConfiguration::ConversationPractice(_)
             | ExerciseConfiguration::DialogueResponse(_) => Self::Direct(DirectExercise::Generated),
-            ExerciseConfiguration::WriteHanzi(_) => Self::Direct(DirectExercise::WriteHanzi),
-            ExerciseConfiguration::BuildHanzi(_) => Self::Direct(DirectExercise::BuildHanzi),
+            ExerciseConfiguration::WriteHanzi(_) | ExerciseConfiguration::BuildHanzi(_) => {
+                return Err(PreparationError::UnregisteredExercise(step.exercise_id.clone()));
+            }
             ExerciseConfiguration::ListeningChoice(options) => {
                 Self::Listening(ListeningRequest::from_session(saved, *options)?)
             }

@@ -20,6 +20,17 @@ pub enum PreparationKind {
 }
 
 impl MaterialCapability {
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Vocabulary => "vocabulary",
+            Self::Authored => "authored",
+            Self::SentenceBuilder => "sentence_builder",
+            Self::Narrative => "narrative",
+            Self::Translation => "translation",
+            Self::Transformation => "transformation",
+        }
+    }
+
     pub const fn accepts_saved_sentences(self) -> bool {
         matches!(self, Self::Translation | Self::Transformation)
     }
@@ -50,6 +61,16 @@ impl MaterialCapability {
 }
 
 impl PreparationKind {
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Vocabulary => "vocabulary",
+            Self::Authored => "authored",
+            Self::SavedBuilder => "saved_builder",
+            Self::SavedTranslation => "saved_translation",
+            Self::SavedTransformation => "saved_transformation",
+        }
+    }
+
     pub fn preparation_services(
         self,
         legacy_services: &'static [ExternalService],

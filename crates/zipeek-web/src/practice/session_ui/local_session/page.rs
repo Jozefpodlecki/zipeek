@@ -11,7 +11,8 @@ use crate::platform::service_hooks::use_database_service;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
 use crate::practice::session_ui::session_unavailable::SessionUnavailable;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 
 use super::content::{
     CompletionFeedback, ExerciseActions, PreparationFailureView, SessionContent, SessionRestoring,
@@ -23,16 +24,17 @@ use super::replay::use_replay;
 use super::transition::ExerciseTransition;
 use super::{
     LocalPracticeSessionProps, actions, generation_hook, history,
-    progress::{self, HanziCompletionPreview},
+    progress::{self, CompletionPreview},
     state::{SessionAction, SessionState},
 };
 
 #[function_component(LocalPracticeSessionPage)]
 pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let database = use_database_service();
+    let catalogue = use_dictionary().database().expect("Ready dictionary required");
     let store = use_practice_session_store();
     let session = use_reducer_eq(SessionState::default);
-    let hanzi_ready_preview = use_state(|| None::<HanziCompletionPreview>);
+    let ready_preview = use_state(|| None::<CompletionPreview>);
     let history_retry = use_state_eq(|| 0_u32);
     let restore_retry = use_state_eq(|| 0_u32);
     let bus = use_notification_bus();
@@ -43,11 +45,21 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
         let session = session.clone();
         let store = store.clone();
         let id = props.id.clone();
-        use_effect_with(session.clone(), move |state| {
+        let catalogue = catalogue.clone();
+        use_effect_with((session.clone(), catalogue), move |(state, catalogue)| {
             let subscription = if let Some(Ok(saved)) = &state.snapshot {
                 let identity = state.operation(saved);
+                let catalogue = catalogue.clone();
                 Some(external_sessions.subscribe(move || {
-                    let result = store.load(&id);
+                    let result = store.load(&id).and_then(|saved| {
+                        if !saved.is_completed() {
+                            if let Some(code) = crate::app::unavailable_session_exercise(&catalogue, &saved) {
+                                return Err(PracticeSessionError::UnregisteredExercise(code.to_owned()));
+                            }
+                            saved.validate_catalogue_configurations(catalogue.exercise_definitions())?;
+                        }
+                        Ok(saved)
+                    });
                     session.dispatch(SessionAction::Observed {
                         identity: identity.clone(),
                         result,
@@ -63,14 +75,15 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     {
         let session = session.clone();
         let store = store.clone();
-        use_effect_with((props.id.clone(), *restore_retry), move |(id, epoch)| {
+        use_effect_with((props.id.clone(), *restore_retry, catalogue), move |(id, epoch, catalogue)| {
+            let catalogue = catalogue.clone();
             let id = id.clone();
             let epoch = *epoch;
             let active = Rc::new(Cell::new(true));
             let active_for_result = active.clone();
             session.dispatch(SessionAction::BeginRestore(epoch));
             spawn_local(async move {
-                let result = store.restore(&id).await;
+                let result = store.restore(&id, &catalogue).await;
                 if active_for_result.get() {
                     session.dispatch(SessionAction::Restored { epoch, result });
                 }
@@ -215,15 +228,15 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
     let content = if let Some(view) = presentation {
         let commands = actions::step_callbacks(session.clone(), store.clone(), step_id.clone());
         let on_ready_change = {
-            let hanzi_ready_preview = hanzi_ready_preview.clone();
+            let ready_preview = ready_preview.clone();
             let step_id = step_id.clone();
             Callback::from(move |ready| {
-                let next = Some(HanziCompletionPreview {
+                let next = Some(CompletionPreview {
                     step_id: step_id.clone(),
                     ready,
                 });
-                if *hanzi_ready_preview != next {
-                    hanzi_ready_preview.set(next);
+                if *ready_preview != next {
+                    ready_preview.set(next);
                 }
             })
         };
@@ -256,7 +269,7 @@ pub fn local_practice_session_page(props: &LocalPracticeSessionProps) -> Html {
             _ => html! { <SessionRestoring /> },
         }
     };
-    let progress = progress::session_progress(&session.snapshot, (*hanzi_ready_preview).as_ref());
+    let progress = progress::session_progress(&session.snapshot, (*ready_preview).as_ref());
     let vocabulary = desired
         .as_ref()
         .as_deref()

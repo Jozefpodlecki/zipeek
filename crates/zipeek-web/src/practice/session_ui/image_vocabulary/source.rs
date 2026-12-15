@@ -1,4 +1,4 @@
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use zipeek_exercises::practice_draft::HskBand;
 
 use std::collections::{BTreeSet, HashMap};
@@ -7,7 +7,7 @@ use zipeek_core::{Word, WordId};
 
 use crate::dictionary::WordQueryService;
 use zipeek_application::practice::{SessionVocabulary, decode_vocabulary_filter};
-use crate::practice::session_ui::vocabulary_exercises::VocabularySelection;
+use zipeek_services::practice::VocabularySelection;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ImageSource {

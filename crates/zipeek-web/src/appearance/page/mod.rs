@@ -4,7 +4,7 @@ mod preset_grid;
 
 use yew::prelude::*;
 
-use crate::appearance::hooks::use_appearance;
+use zipeek_plugin_web::contexts::appearance::use_appearance;
 use density_selector::DensitySelector;
 use preset_grid::PresetGrid;
 

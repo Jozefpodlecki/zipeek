@@ -1,6 +1,6 @@
 use crate::courses::use_material_repository;
 use crate::platform::service_hooks::use_database_service;
-use crate::shared::notifications::{use_notification_bus, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlTextAreaElement;

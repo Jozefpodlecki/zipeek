@@ -13,7 +13,8 @@ use crate::platform::browser::use_browser_document;
 use crate::platform::performance_clock::use_performance_clock;
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::use_storage_generation;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use gloo::{events::EventListener, timers::callback::Interval};
 use std::{cell::Cell, rc::Rc};
 use zipeek_browser::time::PerformanceClock;
@@ -224,6 +225,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
     let report_open = use_state_eq(|| false);
     let dismissed = use_state_eq(|| false);
 
+    let exercise_catalogue = use_dictionary().database().expect("Ready dictionary required");
     let start = {
         let document = document.clone();
         let controller = controller.clone();
@@ -263,6 +265,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                 let active = active.clone();
                 let database = database.clone();
                 let queries = queries.clone();
+                let exercise_catalogue = exercise_catalogue.clone();
                 let courses = courses.clone();
                 let notifications = notifications.clone();
                 let generation = generation.clone();
@@ -277,6 +280,7 @@ pub fn simulator_task_provider(props: &SimulatorTaskProviderProps) -> Html {
                         &controller,
                         &database,
                         &queries,
+                        &exercise_catalogue,
                         &courses,
                         generation.as_ref(),
                     )

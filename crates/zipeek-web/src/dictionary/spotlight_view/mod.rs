@@ -8,7 +8,7 @@ use zipeek_browser::clipboard::copy_hanzi;
 use crate::dictionary::{LexicalCriteria, WordSpotlightData, WordSpotlightSelection};
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::browser::use_browser_navigator;
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 mod actions;
 mod controller;
@@ -104,7 +104,7 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
             })) => {
                 let word = &entry.word;
                 let link = format!("#/browse/{}", word.id.as_i32());
-                let writing_link = format!("#/hanzi-studio?word_id={}", word.id.as_i32());
+
                 let on_copy = {
                     let clipboard = cap_navigator.clipboard();
                     let hanzi = word.simplified.clone();
@@ -153,7 +153,6 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                     compact: props.compact,
                     word_id: word.id,
                     dictionary_link: link,
-                    writing_link,
                     sentences_link,
                     ai_configured,
                     leading: Html::default(),
@@ -204,7 +203,6 @@ pub fn word_spotlight(props: &WordSpotlightProps) -> Html {
                                 compact={actions.compact}
                                 word_id={actions.word_id}
                                 dictionary_link={actions.dictionary_link}
-                                writing_link={actions.writing_link}
                                 sentences_link={actions.sentences_link}
                                 ai_configured={actions.ai_configured}
                             />

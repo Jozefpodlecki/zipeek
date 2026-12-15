@@ -620,6 +620,7 @@ const REQUIRED_COLUMNS: &str = r#"
     ('word_search_keys', 'traditional', 'VARCHAR', 'NO'),
     ('word_search_keys', 'pinyin_plain', 'VARCHAR', 'NO'),
     ('word_search_keys', 'pinyin_numeric', 'VARCHAR', 'NO'),
+    ('word_search_keys', 'pinyin_sequence', 'VARCHAR', 'NO'),
     ('lexical_forms', 'entry_id', 'UINTEGER', 'NO'),
     ('lexical_forms', 'form_order', 'INTEGER', 'NO'),
     ('lexical_forms', 'kind', 'VARCHAR', 'NO'),

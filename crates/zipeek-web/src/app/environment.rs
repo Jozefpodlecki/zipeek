@@ -2,7 +2,8 @@ use crate::appearance::{AppearanceManager, ThemeManager};
 use crate::documents::{DocumentError, DocumentService};
 use crate::platform::ai::AiRuntime;
 use crate::practice::{PracticeProfilesStore, PracticeSessionStore};
-use crate::settings::{PreferencesService, PreferencesStore};
+use crate::settings::PreferencesService;
+use zipeek_services::preferences::PreferencesStore;
 use zipeek_application::notifications::AppNotifications;
 use zipeek_browser::local_speech::configure_origin;
 use zipeek_services::{AppServices, ServiceFactory, TauriError};
@@ -25,8 +26,7 @@ use zipeek_browser::storage::{
 use zipeek_browser::storage::{StorageGeneration, StorageGenerationError};
 use zipeek_browser::time::PerformanceClock;
 
-use crate::speech;
-use crate::speech::{SpeechMode, SpeechService};
+use zipeek_services::speech::{E2E_SETTINGS_KEY, SpeechMode, SpeechService};
 use yew::prelude::*;
 
 #[derive(Debug, Clone, PartialEq, Properties)]
@@ -206,9 +206,9 @@ impl OperationalCapabilities {
             .session_storage()
             .ok()
             .flatten()
-            .and_then(|storage| storage.get_item(speech::E2E_SETTINGS_KEY).ok().flatten());
+            .and_then(|storage| storage.get_item(E2E_SETTINGS_KEY).ok().flatten());
 
-        let mode = speech::speech_mode(
+        let mode = SpeechMode::from_settings(
             speech_settings.as_deref(),
             option_env!("ZIPEEK_E2E_SPEECH") == Some("1"),
         );
@@ -222,7 +222,7 @@ impl OperationalCapabilities {
             environment.performance_clock.clone(),
             mode,
             notifications.speech.clone(),
-            environment.preferences.clone(),
+            environment.preferences.store().clone(),
         );
 
         let ai = AiRuntime::new(

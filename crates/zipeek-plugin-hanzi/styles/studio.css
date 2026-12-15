@@ -1,0 +1,78 @@
+[data-component="hanzi-studio"] {
+  container: hanzi-studio / inline-size;
+}
+
+[data-studio-writing-layout], [data-recognition-layout] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-write-hanzi-character-navigation] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: .5rem;
+}
+
+.studio-writing-board {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+[data-write-hanzi-character-navigation] > button:last-child {
+  justify-self: end;
+}
+
+#studio-word-picker [aria-label="Vocabulary suggestions"] {
+  max-height: min(40dvh, 24rem);
+  overflow-y: auto;
+}
+
+.studio-word-summary {
+  display: none;
+}
+
+@container hanzi-studio (width < 760px) {
+  [data-vocabulary-open="false"] .studio-word-heading {
+    display: none;
+  }
+
+  [data-vocabulary-open="false"] .studio-word-summary {
+    display: inline;
+  }
+
+  [data-vocabulary-open="false"] #studio-word-picker {
+    display: none;
+  }
+}
+
+@container hanzi-studio (width >= 760px) {
+  [data-studio-writing-layout] {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+  }
+
+  [data-recognition-layout] {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .studio-word-toggle {
+    display: none;
+  }
+
+  [data-write-hanzi-character-navigation] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .studio-writing-board {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .studio-writing-board:only-child {
+    grid-column: 1 / -1;
+  }
+
+  #studio-word-picker [aria-label="Vocabulary suggestions"], [data-recognition-candidates] {
+    max-height: max(12rem, calc(100dvh - 18rem));
+    overflow-y: auto;
+  }
+}

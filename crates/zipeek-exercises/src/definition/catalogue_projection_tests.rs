@@ -95,8 +95,8 @@ fn database_projection_matches_every_production_definition_and_preparation_route
         expected.insert(row("exercise_definitions", &[
             key.clone(), implementation_id,
             registry_id("exercise_categories", p.category.slug()),
-            registry_id("exercise_material_capabilities", &code(definition.material)),
-            registry_id("exercise_verdict_authorities", &code(definition.verdict_authority)),
+            registry_id("exercise_material_capabilities", definition.material.code()),
+            registry_id("exercise_verdict_authorities", definition.verdict_authority.code()),
             quoted(p.title), quoted(p.description), quoted(&code(p.icon)), quoted(p.tab),
             p.quick.to_string(), p.configuration_order.to_string(), playlist_order,
             quoted(definition.description), quoted(definition.visible_input_contract),
@@ -124,7 +124,7 @@ fn database_projection_matches_every_production_definition_and_preparation_route
         let default = definition.material.default_preparation();
         let preparations = [Some(default), definition.material.saved_preparation()];
         for preparation in preparations.into_iter().flatten() {
-            let preparation_id = registry_id("exercise_preparation_kinds", &code(preparation));
+            let preparation_id = registry_id("exercise_preparation_kinds", preparation.code());
             expected.insert(row("exercise_preparations", &[
                 key.clone(), preparation_id.clone(), (preparation == default).to_string(),
             ]));

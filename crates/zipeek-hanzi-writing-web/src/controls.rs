@@ -12,14 +12,12 @@ pub struct WritingControlsProps {
     pub compact: bool,
     pub guide: bool,
     pub replaying: bool,
-    pub show_next: bool,
     pub allow_animation: bool,
     pub allow_guide_toggle: bool,
     pub on_replay: Callback<MouseEvent>,
     pub on_undo: Callback<MouseEvent>,
     pub on_clear: Callback<MouseEvent>,
     pub on_toggle_guide: Callback<MouseEvent>,
-    pub on_next_character: Callback<MouseEvent>,
 }
 
 #[function_component(WritingControls)]
@@ -44,9 +42,6 @@ pub fn writing_controls(props: &WritingControlsProps) -> Html {
             }
             if props.allow_guide_toggle {
                 <IconButton pressed={props.guide.to_string()} label={if props.guide { "Hide guide" } else { "Show guide" }} title={if props.guide { "Hide guide" } else { "Show guide" }} on_click={props.on_toggle_guide.clone()} disabled={props.lock_completed || complete || props.replaying || props.drawing || !has_reference} variant={ButtonVariant::RaisedIcon} data={DataAttributes::default().with("data-action", "toggle-guide")} icon={if props.guide { IconData::LUCIDE_EYE_OFF } else { IconData::LUCIDE_EYE }} width="16" height="16" />
-            }
-            if props.show_next {
-                <IconButton on_click={props.on_next_character.clone()} label="Next character" title="Next character" class="inline-flex size-11 items-center justify-center rounded-lg bg-brand-action text-white hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-action" data={DataAttributes::default().with("data-action", "next-character")} icon={IconData::LUCIDE_CHEVRON_RIGHT} width="16" height="16" />
             }
         </div>
     }

@@ -105,7 +105,7 @@ Hanzi and Pinyin substring filters use uncorrelated membership subqueries. HSK f
 
 ## Interactive native dictionary requests
 
-Interactive dictionary searches use a mount-local UUID and increasing generation, propagated through the service and native IPC for each SQL request in the search. A newer generation supersedes only its own scope. Effect cleanup sends an explicit cancellation outside the serialized SQL queue. Browser transport remains unchanged; existing UI response-generation fences still apply. Ordinary reads, personal writes, transactions, maintenance and refinement do not receive this replaceable policy.
+Interactive dictionary searches use a mount-local UUID and increasing generation, propagated through the service and native IPC for each SQL request in the search. `zipeek-services::dictionary` owns the search scope and cancellation guard; the frontend supplies the UUID and retains the guard for the effect lifetime. A newer generation supersedes only its own scope. Effect cleanup sends an explicit cancellation outside the serialized SQL queue. Browser transport remains unchanged; existing UI response-generation fences still apply. Ordinary reads, personal writes, transactions, maintenance and refinement do not receive this replaceable policy.
 
 The native actor retains its bounded FIFO and connection ownership. Obsolete or expired queued entries are rejected before execution, rather than physically removed from the channel. The scope registry retains idle generations for ten minutes, with a maximum of 256 scopes; capacity exhaustion returns an error. A delayed cancellation for an earlier generation cannot cancel a later one. This is bounded retention, not a permanent replay ledger.
 

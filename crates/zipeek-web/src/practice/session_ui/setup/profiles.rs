@@ -1,4 +1,6 @@
-use zipeek_application::practice::PracticeProfile;
+use zipeek_application::practice::{ExerciseConfiguration, PracticeProfile};
+use crate::app::exercise_is_selectable;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use crate::practice::session_hooks::use_practice_profiles_store;
 use crate::practice::state::setup_flow::PracticeSetupAction;
 use crate::practice::state::setup_flow::PracticeSetupFlow;
@@ -98,6 +100,7 @@ pub struct ProfileControls {
 
 #[hook]
 pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> ProfileControls {
+    let database = use_dictionary().database().expect("Ready dictionary required");
     let store = use_practice_profiles_store();
     let state = {
         let store = store.clone();
@@ -119,10 +122,27 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
         })
     };
     let on_save = {
+        let database = database.clone();
         let store = store.clone();
         let state = state.clone();
         let flow = flow.clone();
         Callback::from(move |_: MouseEvent| {
+            if let Some(code) = flow.draft.exercise_ids.iter().find(|code| {
+                !exercise_is_selectable(&database, code, flow.navigation.advanced)
+            }) {
+                state.dispatch(ProfileAction::Failed(format!(
+                    "Exercise {code} is unavailable in the selected Practice mode or product."
+                )));
+                return;
+            }
+            for code in &flow.draft.exercise_ids {
+                if let Some(definition) = database.exercise_definition(code) {
+                    if let Err(error) = ExerciseConfiguration::for_draft(code, &flow.draft, flow.exercise_options, flow.test_duration_ms()).validate_catalogue(definition) {
+                        state.dispatch(ProfileAction::Failed(error.to_string()));
+                        return;
+                    }
+                }
+            }
             let result = PracticeProfile::capture(
                 &state.name,
                 flow.navigation.advanced,
@@ -144,6 +164,7 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
         })
     };
     let on_load = {
+        let database = database.clone();
         let state = state.clone();
         let flow = flow.clone();
         Callback::from(move |selected: String| {
@@ -154,7 +175,20 @@ pub fn use_profile_controls(flow: UseReducerHandle<PracticeSetupFlow>) -> Profil
                     .find(|profile| profile.name == selected)
                     .ok_or_else(|| "Saved profile was not found".to_owned())
                     .and_then(|profile| {
-                        let restored = PracticeProfile::restore(profile).map_err(|error| error.to_string())?;
+                        let restored = profile.restore().map_err(|error| error.to_string())?;
+                        if let Some(code) = restored.0.exercise_ids.iter().find(|code| {
+                            !exercise_is_selectable(&database, code, restored.2)
+                        }) {
+                            return Err(format!(
+                                "Exercise {code} is unavailable in this profile's Practice mode or product. The saved profile has been preserved."
+                            ));
+                        }
+                        for code in &restored.0.exercise_ids {
+                            if let Some(definition) = database.exercise_definition(code) {
+                                ExerciseConfiguration::for_draft(code, &restored.0, restored.1, 5_000)
+                                    .validate_catalogue(definition).map_err(|error| error.to_string())?;
+                            }
+                        }
                         Ok((restored, profile.clone()))
                     }),
                 Err(message) => Err(message.clone()),

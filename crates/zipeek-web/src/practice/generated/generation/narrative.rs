@@ -1,7 +1,7 @@
 use crate::courses::MaterialRepository;
 use crate::dictionary::{TextReadingCandidates, resolve_text_readings};
 use crate::platform::ai::ai_failure_message;
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use zipeek_ai_protocol::{

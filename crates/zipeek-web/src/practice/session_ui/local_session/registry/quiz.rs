@@ -34,7 +34,7 @@ pub fn render(context: &ExerciseRenderContext<'_>, round: Rc<QuizRound>) -> Html
             play_hanzi_audio={options.play_hanzi_audio}
             matching_mistake_tolerance={saved.matching_mistake_tolerance}
             on_assessed={context.assessment_callback()}
-            on_ready_change={Some(context.on_hanzi_ready_change.clone())}
+            on_ready_change={Some(context.on_ready_change.clone())}
         />
     }
 }

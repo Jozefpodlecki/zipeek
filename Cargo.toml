@@ -23,6 +23,7 @@ members = [
     "crates/zipeek-themes",
     "crates/zipeek-hanzi-writing-web",
     "crates/zipeek-plugin-web",
+    "crates/zipeek-plugin-hanzi",
     "crates/zipeek-web",
     "crates/zipeek-simulator",
     "crates/zipeek-services",

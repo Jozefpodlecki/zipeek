@@ -1,5 +1,6 @@
-use crate::practice::{
-    ExerciseReview, ExerciseReviewSlot, FeedbackVerdict, ReviewMode, ReviewPhase,
+use zipeek_plugin_web::practice::{
+    feedback::{ExerciseReview, FeedbackVerdict},
+    review_slot::{ExerciseReviewSlot, ReviewMode, ReviewPhase},
 };
 use crate::translation::{SentenceWordBank, WordBankPresentation};
 use yew::prelude::*;

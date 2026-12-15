@@ -21,12 +21,7 @@ pub(super) async fn start_capture(
         .borrow()
         .window
         .clone();
-    if !window.is_secure_context() {
-        return Err(JsValue::from_str(
-            "Microphone recording requires HTTPS or localhost.",
-        ));
-    }
-    let media_devices = window.navigator().media_devices()?;
+    let media_devices = MicrophoneRecorder::media_devices(&window)?;
     let constraints = MediaStreamConstraints::new();
     constraints.set_audio(&JsValue::TRUE);
     constraints.set_video(&JsValue::FALSE);

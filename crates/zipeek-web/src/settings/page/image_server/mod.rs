@@ -5,7 +5,7 @@ mod state;
 use super::native_services::NativeServicePanel;
 use crate::platform::service_hooks::{use_image_service, use_is_desktop, use_native_image};
 use crate::settings::use_preferences_service;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::request_lifecycle::use_request_scope;
 use state::{Feedback, ImageServerAction, ImageServerState, ImageTask};
 use wasm_bindgen_futures::spawn_local;

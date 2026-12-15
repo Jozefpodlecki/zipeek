@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use crate::practice::ExerciseSurface;
-use crate::practice::InstructionIcon;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
 use yew::prelude::*;
 
 use super::{

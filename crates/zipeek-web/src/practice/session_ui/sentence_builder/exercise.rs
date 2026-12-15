@@ -1,6 +1,6 @@
 use super::audio::use_builder_audio;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::practice::session_ui::sentence_presentation::SentenceActionKind;
 use crate::practice::session_ui::sentence_presentation::SentenceActions;
 use crate::practice::session_ui::sentence_presentation::SentencePrompt as SharedSentencePrompt;
@@ -15,11 +15,11 @@ use zipeek_exercises::sentence_builder::{
 use zipeek_ui::button::IconButton;
 use zipeek_ui::typography::Typography;
 
-use crate::practice::session_ui::feedback::ExerciseFeedback;
-use crate::practice::session_ui::feedback::ExerciseReview;
-use crate::practice::session_ui::feedback::FeedbackVerdict;
-use crate::practice::session_ui::instruction::InstructionIcon;
-use crate::practice::session_ui::surface::ExerciseSurface;
+use zipeek_plugin_web::practice::feedback::ExerciseFeedback;
+use zipeek_plugin_web::practice::feedback::ExerciseReview;
+use zipeek_plugin_web::practice::feedback::FeedbackVerdict;
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
 use crate::translation::SentenceWordBank;
 use crate::translation::WordBankPresentation;
 use zipeek_core::sentence_tiles::TileMove;

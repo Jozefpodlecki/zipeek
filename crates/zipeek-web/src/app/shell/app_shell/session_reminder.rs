@@ -3,7 +3,7 @@ use crate::practice::{
     PracticeSessionError, PracticeSessionInventory, use_practice_session_inventory,
     use_practice_session_store,
 };
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;

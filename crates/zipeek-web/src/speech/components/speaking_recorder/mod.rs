@@ -1,5 +1,6 @@
 use crate::platform::browser::use_browser_window;
-use crate::speech::{PreparedPronunciation, use_speech_service};
+use zipeek_services::speech::PreparedPronunciation;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use zipeek_application::speech::PronunciationRequest;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
@@ -24,7 +25,7 @@ use self::{
     results::RecordingResults,
     state::{RecorderAction, RecorderState, RecordingPhase},
 };
-use super::audio_waveform::{AudioWaveform, WaveformActivity};
+use zipeek_plugin_web::speech::{AudioWaveform, WaveformActivity};
 use zipeek_browser::audio::WaveformPeaks;
 
 #[derive(Properties, PartialEq)]

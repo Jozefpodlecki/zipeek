@@ -7,6 +7,7 @@ Product behavior, navigation and presentation are documented here; implementatio
 - [Product overview](product.md)
 - [AI Tutor product specification](../learning-practice/ai-tutor/product-specification.md) (future feature)
 - [UX principles](ux.md)
+- [Presentation settings](pages/ux-presentation.md)
 - [Living Panorama](foundation/living-panorama.md)
 - [Shared UI architecture](../architecture/ui-architecture.md)
 - [Learner guide](../getting-started/README.md)

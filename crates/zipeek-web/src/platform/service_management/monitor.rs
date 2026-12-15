@@ -9,7 +9,8 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::shared::{notifications::use_notification_service, request_lifecycle};
+use crate::shared::request_lifecycle;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use zipeek_services::process::ServicePhase;
 
 use super::{

@@ -1,12 +1,13 @@
 use super::SessionLaunchSpec;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use crate::courses::use_material_repository;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::{use_database_service, use_native_image};
 use crate::practice::recall_review::use_recall_review_source;
 use crate::practice::session_hooks::use_practice_session_store;
-use crate::practice::use_practice_repository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 use crate::settings::use_preferences_service;
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use crate::word_sets::UserWordSet;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
@@ -54,17 +55,19 @@ pub fn use_material_resolver() -> MaterialResolver {
 
 #[hook]
 pub fn use_session_launcher() -> SessionLauncher {
+    let database = use_dictionary().database().expect("Ready dictionary required");
     let preflight = use_preflight();
     let finalizer = use_finalizer();
     let resolver = use_material_resolver();
-    SessionLauncher::new(preflight, resolver, finalizer)
+    SessionLauncher::new(database, preflight, resolver, finalizer)
 }
 
 #[hook]
 pub fn use_session_replayer() -> SessionReplayer {
+    let database = use_dictionary().database().expect("Ready dictionary required");
     let preflight = use_preflight();
     let finalizer = use_finalizer();
-    SessionReplayer::new(preflight, finalizer)
+    SessionReplayer::new(database, preflight, finalizer)
 }
 
 #[derive(Clone, PartialEq)]
@@ -90,30 +93,36 @@ pub fn use_material_resolution(
         input.draft.length = SessionLength::Fixed(5);
     }
     let resolver = use_material_resolver();
-    let state = use_state_eq(|| None::<(MaterialInspection, Result<MaterialResolution, String>)>);
+    let database = use_dictionary().database().expect("Ready dictionary required");
+    let state = use_state_eq(|| None::<((MaterialInspection, zipeek_services::dictionary::Database), Result<MaterialResolution, String>)>);
+    let identity = (input, database);
     {
         let state = state.clone();
-        use_effect_with(input.clone(), move |input| {
+        use_effect_with(identity.clone(), move |identity| {
             let live = Rc::new(Cell::new(true));
             let pending = live.clone();
-            let input = input.clone();
+            let identity = (*identity).clone();
             let timer = Timeout::new(250, move || {
                 spawn_local(async move {
+                    let (input, database) = &identity;
                     let result = match SessionLaunchSpec::new(
                         input.draft.clone(),
                         &input.sets,
                         input.options,
                         input.matching_tolerance,
                         input.debug_load_ms,
-                    ) {
-                        Ok(spec) => resolver
-                            .inspect(&spec)
-                            .await
-                            .map_err(|error| error.to_string()),
+                    ).and_then(|spec| {
+                        spec.validate_catalogue(database)?;
+                        Ok(spec)
+                    }) {
+                        Ok(spec) => match spec.request().requirements(database.exercise_definitions()) {
+                            Ok(requirements) => resolver.inspect(&spec, &requirements).await.map_err(|error| error.to_string()),
+                            Err(error) => Err(error.to_string()),
+                        },
                         Err(error) => Err(error.to_string()),
                     };
                     if pending.get() {
-                        state.set(Some((input, result)));
+                        state.set(Some((identity, result)));
                     }
                 })
             });
@@ -125,6 +134,6 @@ pub fn use_material_resolution(
     }
     state
         .as_ref()
-        .filter(|(identity, _)| *identity == input)
+        .filter(|(previous, _)| *previous == identity)
         .map(|(_, result)| result.clone())
 }

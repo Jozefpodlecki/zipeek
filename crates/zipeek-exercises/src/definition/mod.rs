@@ -14,10 +14,6 @@ pub fn configuration_tab(id: &str) -> &str {
     definition(id).map_or(id, |entry| entry.presentation.tab)
 }
 
-pub fn is_quick_exercise(id: &str) -> bool {
-    definition(id).is_some_and(|entry| entry.presentation.quick)
-}
-
 pub fn exercise_title(id: &str) -> &str {
     definition(id).map_or(id, |entry| entry.presentation.title)
 }
@@ -27,6 +23,16 @@ pub enum VerdictAuthority {
     Deterministic,
     TranslationEvaluator,
     PracticeOnly,
+}
+
+impl VerdictAuthority {
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Deterministic => "deterministic",
+            Self::TranslationEvaluator => "translation_evaluator",
+            Self::PracticeOnly => "practice_only",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -217,6 +223,23 @@ impl ExerciseDefinition {
         self.identity.as_str()
     }
 
+    pub fn accepts_catalogue_contract(
+        &self,
+        exercise_code: &str,
+        implementation_code: &str,
+        version: u32,
+        plugin_owned: bool,
+    ) -> bool {
+        let core_renderer = !matches!(
+            self.identity,
+            ExerciseId::WriteHanzi | ExerciseId::BuildHanzi
+        );
+        self.id() == exercise_code
+            && self.id() == implementation_code
+            && self.version == version
+            && core_renderer != plugin_owned
+    }
+
     pub fn accepts_scored_results(&self) -> bool {
         self.verdict_authority != VerdictAuthority::PracticeOnly
     }
@@ -361,6 +384,19 @@ mod tests {
         }
         assert!(!supports_endless_session_host("fill-blank"));
         assert!(!supports_endless_session_host("not-an-exercise"));
+    }
+
+    #[test]
+    fn catalogue_contract_requires_exact_identity_version_and_renderer_kind() {
+        assert!(MATCHING.accepts_catalogue_contract("matching", "matching", 1, false));
+        assert!(!MATCHING.accepts_catalogue_contract("matching", "matching", 1, true));
+        assert!(!MATCHING.accepts_catalogue_contract("matching", "matching", 2, false));
+        assert!(!MATCHING.accepts_catalogue_contract("other", "matching", 1, false));
+        assert!(!MATCHING.accepts_catalogue_contract("matching", "type", 1, false));
+        assert!(WRITE_HANZI.accepts_catalogue_contract("write-hanzi", "write-hanzi", 1, true));
+        assert!(!WRITE_HANZI.accepts_catalogue_contract("write-hanzi", "write-hanzi", 1, false));
+        assert!(BUILD_HANZI.accepts_catalogue_contract("build-hanzi", "build-hanzi", 1, true));
+        assert!(!BUILD_HANZI.accepts_catalogue_contract("build-hanzi", "build-hanzi", 1, false));
     }
 
     #[test]

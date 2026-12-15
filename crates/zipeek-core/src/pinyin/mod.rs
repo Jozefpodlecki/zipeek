@@ -2,7 +2,9 @@ mod display;
 mod formatting;
 pub use display::display_pinyin;
 pub use formatting::{PinyinTone, format_pinyin_syllable, pinyin_candidates};
+mod search;
 mod syllables;
+pub use search::{PinyinMatch, PinyinSearch};
 
 #[derive(Clone, Copy)]
 struct Letter {
@@ -11,6 +13,10 @@ struct Letter {
 }
 
 pub fn normalize_for_comparison(value: &str) -> String {
+    normalize(value, false)
+}
+
+fn normalize(value: &str, retain_neutral_tone: bool) -> String {
     let value = value.to_lowercase().replace("u:", "v");
     let mut result = String::new();
     let mut letters: Vec<Letter> = Vec::new();
@@ -28,7 +34,7 @@ pub fn normalize_for_comparison(value: &str) -> String {
                 letter.base = 'v';
             }
         } else if character.is_ascii_digit() {
-            append_letters(&mut result, &letters, Some(character));
+            append_letters(&mut result, &letters, Some(character), retain_neutral_tone);
             letters.clear();
         } else if character.is_whitespace()
             && characters
@@ -38,21 +44,26 @@ pub fn normalize_for_comparison(value: &str) -> String {
         {
             continue;
         } else if character.is_whitespace() || matches!(character, '\'' | '’' | '-') {
-            append_letters(&mut result, &letters, None);
+            append_letters(&mut result, &letters, None, retain_neutral_tone);
             letters.clear();
         } else if character.is_alphabetic() {
             letters.push(decode_letter(character));
         } else {
-            append_letters(&mut result, &letters, None);
+            append_letters(&mut result, &letters, None, retain_neutral_tone);
             letters.clear();
             result.push(character);
         }
     }
-    append_letters(&mut result, &letters, None);
+    append_letters(&mut result, &letters, None, retain_neutral_tone);
     result
 }
 
-fn append_letters(result: &mut String, letters: &[Letter], explicit_tone: Option<char>) {
+fn append_letters(
+    result: &mut String,
+    letters: &[Letter],
+    explicit_tone: Option<char>,
+    retain_neutral_tone: bool,
+) {
     if letters.is_empty() {
         if let Some(tone) = explicit_tone {
             result.push(tone);
@@ -61,7 +72,8 @@ fn append_letters(result: &mut String, letters: &[Letter], explicit_tone: Option
     }
     if let Some(tone) = explicit_tone {
         result.extend(letters.iter().map(|letter| letter.base));
-        if tone != '5'
+        if retain_neutral_tone
+            || tone != '5'
             || !letters
                 .iter()
                 .any(|letter| matches!(letter.base, 'a' | 'e' | 'i' | 'o' | 'u' | 'v'))

@@ -8,9 +8,8 @@ use zipeek_ui::{
     typography::Typography,
 };
 
-use crate::speech::{
-    AcousticComparison, PreparedAudioLayout, PreparedAudioPlayer, ReferenceMeasurement,
-};
+use zipeek_services::speech::{AcousticComparison, ReferenceMeasurement};
+use zipeek_plugin_web::speech::{PreparedAudioLayout, PreparedAudioPlayer};
 
 #[derive(Properties, PartialEq)]
 pub(super) struct AcousticViewProps {

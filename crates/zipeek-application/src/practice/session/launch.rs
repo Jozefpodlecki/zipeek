@@ -91,8 +91,8 @@ impl SessionLaunchRequest {
     pub fn debug_load_ms(&self) -> u32 {
         self.debug_load_ms
     }
-    pub fn requirements(&self) -> SessionRequirements {
-        SessionRequirements::for_launch(&self.draft, &self.plan)
+    pub fn requirements(&self, catalogue: &[zipeek_db::practice::ExerciseDefinitionRecord]) -> Result<SessionRequirements, super::CatalogueRequirementsError> {
+        SessionRequirements::for_launch(&self.draft, &self.plan, catalogue)
     }
 
     pub fn prepare(

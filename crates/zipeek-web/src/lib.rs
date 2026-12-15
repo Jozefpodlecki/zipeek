@@ -1,11 +1,9 @@
 mod app;
 mod appearance;
-mod character_sets;
 mod courses;
 mod dictionary;
 mod documents;
 mod games;
-mod hanzi;
 mod home;
 mod platform;
 mod practice;

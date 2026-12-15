@@ -1,5 +1,7 @@
 use super::builder::eligible_exercise_ids;
+use crate::app::exercise_is_selectable;
 use yew::prelude::*;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 
 use crate::practice::state::setup_flow::{ExerciseStage, PracticeSetupAction, PracticeSetupFlow};
 
@@ -15,6 +17,7 @@ pub struct PracticeExercisesPanelProps {
 
 #[function_component(PracticeExercisesPanel)]
 pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
+    let database = use_dictionary().database().expect("Ready dictionary required");
     let flow = &props.flow;
     let active_skill = use_state(|| None::<&'static str>);
     let on_select_skill = {
@@ -35,15 +38,18 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
     };
     let on_toggle = {
         let flow = flow.clone();
-        Callback::from(move |id| {
-            flow.dispatch(PracticeSetupAction::ToggleExercise(id));
+        let database = database.clone();
+        Callback::from(move |id: &'static str| {
+            let can_add = exercise_is_selectable(&database, id, flow.navigation.advanced);
+            flow.dispatch(PracticeSetupAction::ToggleExercise { id, can_add });
         })
     };
     let on_bulk = {
+        let database = database.clone();
         let flow = flow.clone();
         let active_skill = active_skill.clone();
         Callback::from(move |selected| {
-            let ids = eligible_exercise_ids(flow.navigation.advanced, *active_skill);
+            let ids = eligible_exercise_ids(&database, flow.navigation.advanced, *active_skill);
             flow.dispatch(PracticeSetupAction::SetExercises { ids, selected });
         })
     };
@@ -53,7 +59,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
             flow.dispatch(PracticeSetupAction::SelectTab(tab));
         })
     };
-    let eligible = eligible_exercise_ids(flow.navigation.advanced, *active_skill);
+    let eligible = eligible_exercise_ids(&database, flow.navigation.advanced, *active_skill);
     let can_select_all = eligible.iter().any(|id| !flow.draft.has_exercise(id));
     let can_clear = eligible.iter().any(|id| flow.draft.has_exercise(id));
     html! {
@@ -64,7 +70,7 @@ pub fn exercises_panel(props: &PracticeExercisesPanelProps) -> Html {
                 on_select_skill={on_select_skill}
                 has_exercises={!flow.draft.exercise_ids.is_empty()}
                 selected_count={flow.draft.exercise_ids.len()}
-                total_count={eligible_exercise_ids(flow.navigation.advanced, None).len()}
+                total_count={eligible_exercise_ids(&database, flow.navigation.advanced, None).len()}
                 on_select={on_select_stage}
                 on_bulk={on_bulk}
                 {can_select_all}

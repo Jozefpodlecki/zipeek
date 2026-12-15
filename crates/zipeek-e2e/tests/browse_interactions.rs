@@ -17,7 +17,7 @@ async fn open_fixture_word(ctx: &ScenarioContext) -> HarnessResult<WebElement> {
     ctx.open_route(FIXTURE_ROUTE.trim_start_matches("/#"))
         .await?;
     let card = page_objects::browse::word_card(driver, FIXTURE_WORD).await?;
-    zipeek_e2e::e2e_ensure!(!card.text().await?.contains("to sing karaoke"));
+    zipeek_e2e::e2e_ensure!(card.find_all_css("[data-browse-sense-panel]").await?.is_empty());
     Ok(card)
 }
 
@@ -25,6 +25,8 @@ async fn browse_expanded_meanings_keep_sense_metadata_scoped(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
     let card = open_fixture_word(&ctx).await?;
+    let meaning = card.query_single("[data-presentation-field='meaning']").await?;
+    zipeek_e2e::e2e_ensure!(meaning.text().await?.contains("to sing karaoke"));
     let id = card
         .attr("data-browse-word-id")
         .await?
@@ -482,6 +484,25 @@ async fn browse_filter_suggestions_are_bounded(ctx: ScenarioContext) -> HarnessR
     Ok(())
 }
 
+async fn browse_pinyin_sequence_ranking(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/browse?query=biao%20ge").await?;
+    page_objects::browse::assert_word_visible(driver, "表哥").await?;
+    page_objects::browse::assert_word_visible(driver, "表格").await?;
+    for (query, headword) in [("biao3ge1", "表哥"), ("biao3ge2", "表格")] {
+        ctx.open_route("/").await?;
+        ctx.open_route(&format!("/browse?query={query}")).await?;
+        let snapshot = page_objects::browse::wait_for_search_query(driver, query, Some(headword), 1).await?;
+        zipeek_e2e::e2e_ensure_eq!(
+            snapshot["headwords"].as_array().and_then(|words| words.first()).and_then(|word| word.as_str()),
+            Some(headword),
+            "The complete reading with explicit tones must rank first"
+        );
+    }
+    ctx.checkpoint("browse-pinyin-sequence-ranking").await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn browse_interactions() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
@@ -506,6 +527,9 @@ async fn browse_interactions() -> HarnessResult<()> {
     harness.run("profile_word_set_compact_navigation", profile_word_set_compact_navigation).await?;
     harness
         .run("browse_listen_accessibility", browse_audio_is_accessible)
+        .await?;
+    harness
+        .run("browse-pinyin-sequence-ranking", browse_pinyin_sequence_ranking)
         .await?;
     harness
         .run("browse_empty_search", browse_empty_results_are_not_errors)

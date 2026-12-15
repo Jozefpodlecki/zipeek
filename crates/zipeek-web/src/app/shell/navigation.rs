@@ -1,12 +1,12 @@
 use crate::settings::use_preferences_service;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use std::iter::once;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
-use crate::app::product::{DEFAULT_DRAWER_ORDER, with_web_plugins};
+use crate::app::product::{default_drawer_order, with_web_plugins};
 use crate::app::routing::Route;
 use zipeek_application::preferences::{DrawerDestination, Preferences};
 
@@ -37,10 +37,12 @@ impl NavigationTarget {
         }
     }
 
-    fn is_active(&self, current: Option<&Route>, path: Option<&str>) -> bool {
+    fn is_active(&self, current: Option<&Route>) -> bool {
         match self {
             Self::Core(route) => active(current, route),
-            Self::Plugin { active_paths, .. } => path.is_some_and(|path| active_paths.iter().any(|active| *active == path)),
+            Self::Plugin { active_paths, .. } => current
+                .and_then(Route::plugin_route)
+                .is_some_and(|route| active_paths.contains(&route.path)),
         }
     }
 }
@@ -94,10 +96,8 @@ pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemCo
             let route = registry.route(nav.plugin_code, contribution.route_id).expect("validated navigation route");
             let active_paths = once(contribution.route_id)
                 .chain(contribution.additional_active_routes.iter().copied())
-                .flat_map(|id| {
-                    let route = registry.route(nav.plugin_code, id).expect("validated active route");
-                    once(route.path).chain(route.aliases.iter().copied())
-                }).collect();
+                .map(|id| registry.route(nav.plugin_code, id).expect("validated active route").path)
+                .collect();
             remaining.push(NavigationItemConfig {
                 destination: DrawerDestination::new(nav.destination_id()),
                 target: NavigationTarget::Plugin { path: route.path, active_paths },
@@ -108,7 +108,7 @@ pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemCo
         }
     });
     let mut items = Vec::with_capacity(remaining.len());
-    for id in order.iter().map(DrawerDestination::as_str).chain(DEFAULT_DRAWER_ORDER.iter().copied()) {
+    for id in order.iter().map(DrawerDestination::as_str).chain(default_drawer_order().iter().copied()) {
         if let Some(index) = remaining.iter().position(|item| item.destination.as_str() == id) {
             items.push(remaining.remove(index));
         }
@@ -128,8 +128,7 @@ pub struct NavigationItemProps {
 #[function_component(NavigationItem)]
 fn navigation_item(props: &NavigationItemProps) -> Html {
     let current = use_route::<Route>();
-    let location = use_location();
-    let selected = props.target.is_active(current.as_ref(), location.as_ref().map(|location| location.path()));
+    let selected = props.target.is_active(current.as_ref());
     let label = if props.collapsed {
         Html::default()
     } else {

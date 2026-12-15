@@ -1,12 +1,13 @@
 use super::DiscoveryPreferences;
 use super::DrawerDestination;
-use super::IllustrationPreferences;
+use super::{IllustrationPreferences, PresentationPreferences};
 use super::{DEFAULT_GENERATION_RETRIES, MAX_GENERATION_RETRIES};
 use super::{
     EvidenceSubmission, ExerciseHanziSize, ExerciseHanziSpacing, HanziAnimationSpeed,
     HskPreferences, ReviewFocus,
 };
 use crate::service_providers::AiProvider;
+use crate::runtime::RuntimeKind;
 use crate::speech::{SttProvider, TtsProvider};
 use serde::{Deserialize, Serialize};
 use serde_json::Error as SerdeJsonError;
@@ -27,6 +28,7 @@ pub struct Preferences {
     pub ambient_practice_vocabulary: bool,
     pub ai_generation_retries: u8,
     pub illustrations: IllustrationPreferences,
+    pub presentation: PresentationPreferences,
     pub discovery: DiscoveryPreferences,
     pub matching_mistake_tolerance: u8,
     pub recognition_policy: RecognitionPolicy,
@@ -62,6 +64,7 @@ impl Default for Preferences {
             ambient_practice_vocabulary: true,
             ai_generation_retries: DEFAULT_GENERATION_RETRIES,
             illustrations: Default::default(),
+            presentation: Default::default(),
             discovery: Default::default(),
             matching_mistake_tolerance: 0,
             recognition_policy: Default::default(),
@@ -124,6 +127,16 @@ impl Preferences {
         }
     }
 
+    pub fn matching_mistake_tolerance(&self) -> u8 {
+        self.matching_mistake_tolerance.min(2)
+    }
+
+    pub fn effective_ai_provider(&self, runtime: RuntimeKind) -> Option<AiProvider> {
+        let provider = self.ai_provider_preference.clone()
+            .unwrap_or_else(|| AiProvider::default_for(runtime));
+        provider.permitted_on(runtime).then_some(provider)
+    }
+
     pub fn generation_retries(&self) -> u8 {
         self.ai_generation_retries.min(MAX_GENERATION_RETRIES)
     }
@@ -139,12 +152,37 @@ mod tests {
     use crate::service_providers::RemoteHost;
 
     #[test]
-    fn drawer_preferences_preserve_existing_choices_and_unknown_ids() {
-        let preferences = Preferences::parse(r#"{"drawer_order":["WriteHanzi","Home","future.feature"],"hidden_drawer_items":["/hanzi-studio","/record"],"shown_drawer_items":["future.feature"]}"#).unwrap();
+    fn effective_preferences_preserve_runtime_and_matching_bounds() {
+        let mut preferences = Preferences::default();
+        assert_eq!(preferences.effective_ai_provider(RuntimeKind::Desktop), Some(AiProvider::ManagedLocal));
+        assert_eq!(preferences.effective_ai_provider(RuntimeKind::Browser), Some(AiProvider::Disabled));
+        preferences.ai_provider_preference = Some(AiProvider::ManagedLocal);
+        assert_eq!(preferences.effective_ai_provider(RuntimeKind::Browser), None);
+        preferences.matching_mistake_tolerance = 9;
+        assert_eq!(preferences.matching_mistake_tolerance(), 2);
+    }
+
+    #[test]
+    fn drawer_preferences_round_trip_current_and_unknown_ids() {
+        let preferences = Preferences::parse(r#"{"drawer_order":["hanzi.studio","core.home","future.feature"],"hidden_drawer_items":["hanzi.studio","core.record"],"shown_drawer_items":["future.feature"]}"#).unwrap();
         assert_eq!(preferences.drawer_order.iter().map(DrawerDestination::as_str).collect::<Vec<_>>(), vec!["hanzi.studio", "core.home", "future.feature"]);
         assert_eq!(preferences.hidden_drawer_items.iter().map(DrawerDestination::as_str).collect::<Vec<_>>(), vec!["hanzi.studio", "core.record"]);
         let encoded = serde_json::to_string(&preferences).unwrap();
         assert_eq!(Preferences::parse(&encoded).unwrap(), preferences);
+    }
+
+    #[test]
+    fn obsolete_drawer_values_are_not_mapped_to_current_destinations() {
+        let preferences = Preferences::parse(
+            r#"{"drawer_order":["WriteHanzi","Home"],"hidden_drawer_items":["/hanzi-studio","/record"]}"#,
+        )
+        .unwrap();
+        let studio = DrawerDestination::new("hanzi.studio");
+        let record = DrawerDestination::new("core.record");
+        assert!(!preferences.drawer_order.contains(&studio));
+        assert!(preferences.drawer_visible(&studio, true));
+        assert!(preferences.drawer_visible(&record, true));
+        assert_eq!(preferences.drawer_order[0].as_str(), "WriteHanzi");
     }
 
     #[test]

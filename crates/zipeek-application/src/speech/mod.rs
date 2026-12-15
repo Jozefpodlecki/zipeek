@@ -4,7 +4,7 @@ pub use catalogue::{
 };
 mod provider;
 pub use provider::{
-    NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider, SttProvider, TtsProvider,
+    NoSpeechProvider, SpeechAvailability, SpeechOperation, SpeechProvider, SpeechRequirements, SttProvider, TtsProvider,
 };
 
 mod pronunciation;

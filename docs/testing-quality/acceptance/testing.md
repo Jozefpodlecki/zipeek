@@ -152,6 +152,10 @@ cargo run -p zipeek-cli -- desktop-frontend
 
 Native tests require the pinned DuckDB DLL on PATH. Desktop output must omit database preload links, manifest/download files and DuckDB-WASM/Arrow vendor files, while retaining shared worker/assets and notices. A missing native bridge or failed native open must surface an error without requesting browser database assets. Browser builds must still load the dictionary at both `/` and `/zipeek/`. Local Chrome with an injected IPC fixture establishes frontend behavior only; actual WebView/installed acceptance still requires `cargo make desktop-dev` and `cargo make desktop-build` on Windows.
 
+## Presentation preferences regression
+
+Run the portable profile tests with `cargo test -p zipeek-application --no-default-features --features preferences preferences::presentation` and the existing focused browser targets `cargo test -p zipeek-e2e --test settings_interactions -- --test-threads=1 --nocapture` and `cargo test -p zipeek-e2e --test browse_interactions -- --test-threads=1 --nocapture` after preparing E2E assets through the owning build workflow. Settings checks cover the applicable category, mandatory primary field, visibility, ordering, preview, reload, actual Browse rendering and restore defaults. Browse checks preserve the compact first meaning summary and separate full-sense detail navigation. Root and Pages scenarios must pass; actual desktop Settings persistence and narrow layout still need WebView acceptance. No dictionary rebuild is required solely for this feature.
+
 ## Settings reset regression
 
 `cargo test -p zipeek-app --lib` covers native personal-file/WAL removal, reopen with empty history, dictionary preservation, repeat reset and invalid/removal-failure paths. The focused browser suite is:

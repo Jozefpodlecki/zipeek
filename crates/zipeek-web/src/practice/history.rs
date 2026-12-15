@@ -1,7 +1,7 @@
 use web_sys::Storage;
 use zipeek_application::practice::session::RecordingPreference;
 
-use crate::settings::PreferencesStore;
+use zipeek_services::preferences::PreferencesStore;
 
 pub fn recording_preference(storage: &Storage) -> Result<RecordingPreference, String> {
     let preferences = PreferencesStore::new(storage, None)

@@ -1,4 +1,4 @@
-use crate::speech::SpeechError;
+use zipeek_services::speech::SpeechError;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::feedback::{StatusKind, StatusNotice};

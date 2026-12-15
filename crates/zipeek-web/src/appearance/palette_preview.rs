@@ -1,6 +1,6 @@
 use yew::prelude::*;
 
-use crate::appearance::manager::Preset;
+use zipeek_plugin_web::contexts::appearance::Preset;
 
 #[derive(Properties, PartialEq)]
 pub struct PalettePreviewProps {

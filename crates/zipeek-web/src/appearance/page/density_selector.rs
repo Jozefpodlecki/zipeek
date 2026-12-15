@@ -2,7 +2,7 @@ use yew::prelude::*;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::navigation::Segment;
 
-use crate::appearance::manager::Density;
+use zipeek_plugin_web::contexts::appearance::Density;
 
 #[derive(Properties, PartialEq)]
 pub struct DensitySelectorProps {

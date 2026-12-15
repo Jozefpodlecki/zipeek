@@ -56,12 +56,18 @@ where
     Ok(session)
 }
 
-pub fn restore_session<P: SessionMutationPort>(
+pub fn restore_session<P, F>(
     port: &P,
     id: &str,
     recover_generation: bool,
-) -> Result<PracticeSession, P::Error> {
+    admit: F,
+) -> Result<PracticeSession, P::Error>
+where
+    P: SessionMutationPort,
+    F: FnOnce(&PracticeSession) -> Result<(), P::Error>,
+{
     let mut session = port.load_session(id)?;
+    admit(&session)?;
     port.reconcile_session(&session, ObservationScope::Completed)?;
     if session.is_completed() {
         return Ok(session);

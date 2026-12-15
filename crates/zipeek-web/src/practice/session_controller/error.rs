@@ -1,7 +1,7 @@
 use crate::courses::MaterialAcquisitionError;
 use crate::practice::recall_review::RecallReviewError;
 use crate::practice::session_store::PracticeSessionError;
-use crate::speech::SpeechError;
+use zipeek_services::speech::SpeechError;
 use thiserror::Error;
 use zipeek_application::practice::session::{SessionPreparationError, SessionStateError};
 use zipeek_application::practice::{MaterialValidationFailure, SessionVocabularyError};
@@ -27,6 +27,12 @@ pub enum SessionLaunchError {
     SentenceRepository(#[source] ServiceError),
     #[error(transparent)]
     VocabularySource(#[from] SessionVocabularyError),
+    #[error("Exercise is unavailable in this product or dictionary: {0}")]
+    UnregisteredExercise(String),
+    #[error("Exercise configuration is not admitted by the dictionary: {0}")]
+    CatalogueConfiguration(#[from] zipeek_application::practice::CatalogueConfigurationError),
+    #[error(transparent)]
+    CatalogueRequirements(#[from] zipeek_application::practice::session::CatalogueRequirementsError),
     #[error("Choose valid exercise settings")]
     InvalidExerciseSettings,
     #[error("Select supported exercises and a valid Practice session mode")]
@@ -43,6 +49,8 @@ pub enum SessionLaunchError {
     RecallReview(#[from] RecallReviewError),
     #[error("Sentence material unavailable: {0}")]
     SentenceMaterial(String),
+    #[error(transparent)]
+    VocabularySelection(#[from] zipeek_services::practice::VocabularySelectionError),
     #[error("Choose a saved Word Set")]
     MissingWordSet,
     #[error("Choose a valid Picture Vocabulary grid and answer count")]

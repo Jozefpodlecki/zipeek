@@ -2,7 +2,7 @@ use crate::practice::session_store::PracticeSessionError;
 use zipeek_application::practice::session::PracticeSession;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct HanziCompletionPreview {
+pub struct CompletionPreview {
     pub(super) step_id: String,
     pub(super) ready: bool,
 }
@@ -10,7 +10,7 @@ pub struct HanziCompletionPreview {
 pub fn preview_progress(
     completed: usize,
     step_id: Option<&str>,
-    preview: Option<&HanziCompletionPreview>,
+    preview: Option<&CompletionPreview>,
 ) -> usize {
     completed
         + usize::from(step_id.is_some_and(|id| {
@@ -35,23 +35,17 @@ pub struct SessionProgress {
 
 pub fn session_progress(
     snapshot: &Option<Result<PracticeSession, PracticeSessionError>>,
-    preview: Option<&HanziCompletionPreview>,
+    preview: Option<&CompletionPreview>,
 ) -> Option<SessionProgress> {
     let Some(Ok(saved)) = snapshot else {
         return None;
     };
-    let active_hanzi_id = saved.current_step().and_then(|step| {
-        matches!(
-            step.exercise_id.as_str(),
-            "write-hanzi" | "character-builder" | "matching" | "multiple-choice"
-        )
-        .then_some(step.id.as_str())
-    });
+    let active_step_id = saved.current_step().map(|step| step.id.as_str());
     Some(SessionProgress {
         completed: if saved.session_mode.is_endless() {
             saved.current
         } else {
-            preview_progress(saved.current, active_hanzi_id, preview)
+            preview_progress(saved.current, active_step_id, preview)
         },
         total: saved.steps.len(),
         endless: saved.session_mode.is_endless() && !saved.is_completed(),

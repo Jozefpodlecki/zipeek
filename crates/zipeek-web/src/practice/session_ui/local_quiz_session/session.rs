@@ -4,8 +4,8 @@ use super::{
     LocalQuizMode, audio::use_quiz_audio, audio_notice::AudioNotice, matching::Matching,
     multiple_choice::MultipleChoice, state::QuizInteractionState,
 };
-use crate::practice::session_ui::instruction::InstructionIcon;
-use crate::practice::session_ui::surface::ExerciseSurface;
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
 use crate::shared::request_lifecycle::use_request_scope;
 use gloo::timers::callback::Timeout;
 use std::rc::Rc;

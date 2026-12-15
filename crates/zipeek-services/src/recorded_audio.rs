@@ -97,6 +97,12 @@ impl RecordedSpeechService {
         .await
     }
 
+    pub async fn has_recordings(&self) -> Result<bool, String> {
+        self.clear_failed_loads();
+        let (words, syllables) = self.load_index().await?.counts();
+        Ok(words > 0 || syllables > 0)
+    }
+
     pub async fn status(&self) -> Result<RecordedAudioStatus, String> {
         self.clear_failed_loads();
         let index = self.load_index().await?;

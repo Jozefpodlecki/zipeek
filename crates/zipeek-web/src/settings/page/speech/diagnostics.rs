@@ -1,6 +1,6 @@
 use super::feedback::{microphone_meter, speech_activity, speech_feedback};
 use super::state::SpeechTestPhase;
-use crate::speech::{MicrophoneStatus, SpeechError};
+use zipeek_services::speech::{MicrophoneStatus, SpeechError};
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;

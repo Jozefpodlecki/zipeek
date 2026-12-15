@@ -1,10 +1,12 @@
+use super::character_review::CharacterReview;
 use super::resource::{CollectionResource, use_collection_resource};
-use crate::character_sets::use_character_set_repository;
-use crate::hanzi::CharacterReview;
+use crate::courses::use_material_repository;
+use crate::platform::service_hooks::use_database_service;
 use crate::shared::notifications::Revision;
 use crate::shared::ui::{ErrorPresentation, ErrorRecovery, ErrorState};
 use yew::prelude::*;
 use zipeek_core::material::MaterialSet;
+use zipeek_services::materials::CharacterSetRepository;
 use zipeek_ui::feedback::LoadingState;
 
 #[derive(Properties, PartialEq)]
@@ -15,7 +17,9 @@ pub struct CollectionReviewProps {
 
 #[function_component(CollectionReview)]
 pub fn collection_review(props: &CollectionReviewProps) -> Html {
-    let repository = use_character_set_repository();
+    let personal = use_database_service();
+    let materials = use_material_repository();
+    let repository = CharacterSetRepository::new(personal, materials);
     let revision = use_reducer(Revision::default);
     let resource = use_collection_resource(
         (repository, props.set.id.clone(), *revision),

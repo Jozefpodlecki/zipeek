@@ -505,7 +505,7 @@ fn saved_builder_preparation_survives_storage_and_replay() {
     draft.exercise_ids = ["sentence-builder".to_owned()].into_iter().collect();
     draft.material.builder_sentences = BuilderSentenceSource::Saved(SentenceSource::AllSaved);
     let launch = SessionLaunchRequest::new(draft, PracticeExerciseOptions::default(), 0, 5000).unwrap();
-    assert!(!launch.requirements().text_ai);
+    assert!(!launch.plan().requires_text_ai());
     let id: PracticeSessionId = "018f0000-0000-7000-8000-000000000001".parse().unwrap();
     let session = launch.prepare(id.clone(), 17, SessionVocabulary::none(), None, Some(snapshot.clone())).unwrap();
     let encoded = encode_stored_session(&session).unwrap();

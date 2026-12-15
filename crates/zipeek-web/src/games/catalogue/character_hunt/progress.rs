@@ -3,7 +3,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_ui::typography::Typography;
 
 use super::{context::use_hunt_session, summary::HuntSummary};
-use crate::speech::ListenButton;
+use zipeek_plugin_web::speech::ListenButton;
 
 #[function_component(HuntProgress)]
 pub fn hunt_progress() -> Html {

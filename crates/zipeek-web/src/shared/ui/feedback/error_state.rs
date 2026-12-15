@@ -1,7 +1,7 @@
 use yew::prelude::*;
 use zipeek_ui::feedback::ErrorStateView;
 
-use super::technical_details::TechnicalDetails;
+use zipeek_plugin_web::presentation::TechnicalDetails;
 use super::{ErrorPresentation, ErrorRecovery};
 
 #[derive(Properties, PartialEq)]

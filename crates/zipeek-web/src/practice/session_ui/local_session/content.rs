@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use yew::prelude::*;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use yew_router::prelude::Link;
 
 use crate::app::Route;
@@ -83,6 +84,7 @@ pub struct SessionContentProps {
 
 #[function_component(SessionContent)]
 pub fn session_content(props: &SessionContentProps) -> Html {
+    let database = use_dictionary().database().expect("Ready dictionary required");
     let saved = &props.saved;
     if saved.is_completed() {
         return summary::render(saved, &props.completion);
@@ -91,6 +93,7 @@ pub fn session_content(props: &SessionContentProps) -> Html {
         return html! { <p role="alert">{"This session has no active exercise."}</p> };
     };
     let exercise = exercise::render_exercise(
+        &database,
         saved,
         &props.prepared,
         step,

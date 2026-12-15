@@ -7,24 +7,8 @@ mod timer;
 use yew::prelude::*;
 
 use state::NotificationReducer;
-use zipeek_application::notifications::{Action, Notification, NotificationKind, VISIBLE_LIMIT};
-
-#[derive(Clone, PartialEq)]
-pub struct NotificationService(Callback<Notification>);
-
-impl NotificationService {
-    pub fn publish(&self, notification: Notification) {
-        self.0.emit(notification);
-    }
-
-    pub fn success(&self, text: impl Into<String>) {
-        self.publish(Notification::new(NotificationKind::Success, text, None));
-    }
-
-    pub fn error(&self, text: impl Into<String>) {
-        self.publish(Notification::new(NotificationKind::Error, text, None));
-    }
-}
+use zipeek_plugin_web::contexts::notifications::NotificationService;
+use zipeek_application::notifications::{Action, Notification, VISIBLE_LIMIT};
 
 #[derive(Properties, PartialEq)]
 pub struct NotificationProviderProps {
@@ -45,7 +29,7 @@ pub fn notification_provider(props: &NotificationProviderProps) -> Html {
         dispatcher.dispatch(action)
     });
     html! {
-        <ContextProvider<NotificationService> context={NotificationService(publish)}>
+        <ContextProvider<NotificationService> context={NotificationService::new(publish)}>
             {props.children.clone()}
             <aside aria-label="Notifications" class="pointer-events-none fixed top-16 right-4 z-[120] flex max-h-[60vh] lg:top-auto lg:bottom-4 lg:max-h-[75vh] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-y-auto">
                 {for (*state).0.entries.iter().take(VISIBLE_LIMIT).map(|entry| html! {

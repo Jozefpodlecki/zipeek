@@ -4,13 +4,15 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::dictionary::BrowseController;
-use crate::shared::notifications::{NotificationService, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::{NotificationService, use_notification_service};
 
-use super::model as word_sets;
+use zipeek_db::word_sets;
 use zipeek_application::personal_data::word_sets as mutations;
-use super::provider::WordSetsCommand;
-use super::repository::WordSetRepository;
-use super::state::{WordSetMutation, WordSetsAction, WordSetsFeedback, WordSetsState};
+use zipeek_application::personal_data::{
+    WordSetMutation, WordSetsAction, WordSetsCommand, WordSetsFeedback,
+};
+use zipeek_services::word_sets::WordSetRepository;
+use zipeek_plugin_web::contexts::word_sets::WordSetsState;
 
 struct OperationState {
     busy: bool,
@@ -90,7 +92,7 @@ impl WordSetsController {
             let membership = matches!(&pending, WordSetMutation::Membership { .. });
             let created = matches!(&command, WordSetsCommand::Create(_));
             let mutation = match command {
-                WordSetsCommand::Create(name) => word_sets::generate_id()
+                WordSetsCommand::Create(name) => WordSetRepository::generate_id()
                     .and_then(|id| {
                         mutations::create(&mut next, id, &name).map_err(|error| error.to_string())
                     })
@@ -170,7 +172,7 @@ impl WordSetsController {
                         } else {
                             if let Some(id) = changed_id {
                                 if let Some(browse) = &browse
-                                    && let Some(set) = word_sets::find(&next, &id)
+                                    && let Some(set) = mutations::find(&next, &id)
                                 {
                                     browse.refresh_selected_word_set(
                                         id.as_str(),
@@ -219,7 +221,7 @@ impl WordSetsController {
                 if !state
                     .sets
                     .as_ref()
-                    .is_ok_and(|sets| word_sets::find(sets, selected).is_some())
+                    .is_ok_and(|sets| mutations::find(sets, selected).is_some())
                 {
                     return;
                 }
@@ -257,7 +259,7 @@ impl WordSetsController {
                         .saved_word_set_reference()
                         .and_then(|value| value.parse::<word_sets::WordSetId>().ok())
                     {
-                        match word_sets::find(sets, &id) {
+                        match mutations::find(sets, &id) {
                             Some(set) => browse.refresh_word_set(set.word_ids.clone()),
                             None => browse.clear_word_set(),
                         }

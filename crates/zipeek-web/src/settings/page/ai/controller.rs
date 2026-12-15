@@ -1,5 +1,5 @@
 use crate::platform::ai::{ai_failure_message, use_ai_runtime};
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::shared::request_lifecycle::use_request_scope;
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;

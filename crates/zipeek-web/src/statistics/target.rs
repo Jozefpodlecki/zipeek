@@ -1,7 +1,8 @@
 use crate::dictionary::use_word_query_service;
 use crate::platform::service_hooks::use_database_service;
 use crate::settings::use_preferences_service;
-use crate::shared::notifications::{Revision, use_notification_bus, use_notification_service};
+use crate::shared::notifications::Revision;
+use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
 use crate::simulator::{SimulatorTaskContext, TaskPhase};
 use std::{cell::Cell, iter::once, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

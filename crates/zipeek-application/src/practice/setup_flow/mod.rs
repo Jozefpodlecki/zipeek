@@ -1,10 +1,11 @@
 use super::{
     ExerciseOptionEdit, GrammarMaterialEdit, PracticeExerciseOptions,
 };
+use std::collections::BTreeSet;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::character_hunt::Difficulty as HuntDifficulty;
 use zipeek_exercises::definition::{
-    ExerciseId, configuration_tab, definition as exercise_definition, is_quick_exercise,
+    ExerciseId, configuration_tab, definition as exercise_definition,
 };
 use zipeek_exercises::material::{BuilderSentenceSource, SentenceSource};
 use zipeek_exercises::practice_draft::{
@@ -13,6 +14,7 @@ use zipeek_exercises::practice_draft::{
 };
 
 
+mod catalogue;
 mod navigation;
 mod step;
 pub use step::PracticeStep;
@@ -38,8 +40,25 @@ pub struct PracticeSetupFlow {
     pub debug_load_ms: u32,
 }
 
+#[derive(Debug, thiserror::Error)]
+pub enum PracticeSetupError {
+    #[error("Invalid Practice draft: {0:?}")]
+    Draft(DraftError),
+    #[error(transparent)]
+    Catalogue(#[from] super::CatalogueConfigurationError),
+}
+
+impl From<DraftError> for PracticeSetupError {
+    fn from(error: DraftError) -> Self {
+        Self::Draft(error)
+    }
+}
+
 pub enum PracticeSetupAction {
-    SelectPath(bool),
+    SelectPath {
+        advanced: bool,
+        retained_exercises: BTreeSet<String>,
+    },
     LoadProfile {
         draft: PracticeDraft,
         options: PracticeExerciseOptions,
@@ -49,7 +68,10 @@ pub enum PracticeSetupAction {
     SelectExerciseStage(ExerciseStage),
     Back,
     Continue,
-    ToggleExercise(&'static str),
+    ToggleExercise {
+        id: &'static str,
+        can_add: bool,
+    },
     SetExercises {
         ids: Vec<&'static str>,
         selected: bool,
@@ -68,6 +90,7 @@ pub enum PracticeSetupAction {
     SetTranslationDirection(TranslationDirection),
     SetHuntDifficulty(HuntDifficulty),
     EditOptions(ExerciseOptionEdit),
+    ApplyCatalogueConfiguration(super::ExerciseConfiguration),
     EditGrammarMaterial(GrammarMaterialEdit),
 }
 
@@ -140,7 +163,7 @@ impl PracticeSetupFlow {
 }
 
 impl PracticeSetupFlow {
-    pub fn transition(&self, action: PracticeSetupAction) -> Result<Self, DraftError> {
+    pub fn transition(&self, action: PracticeSetupAction) -> Result<Self, PracticeSetupError> {
         let mut next = self.clone();
         match action {
             PracticeSetupAction::LoadProfile {
@@ -154,11 +177,9 @@ impl PracticeSetupFlow {
                 next.navigation.enter(PracticeStep::Summary, advanced);
                 next.navigation.active_tab = next.preferred_configuration_tab();
             }
-            PracticeSetupAction::SelectPath(advanced) => {
+            PracticeSetupAction::SelectPath { advanced, retained_exercises } => {
                 if !advanced {
-                    next.draft
-                        .exercise_ids
-                        .retain(|id| is_quick_exercise(id.as_str()));
+                    next.draft.exercise_ids.retain(|id| retained_exercises.contains(id));
                     next.normalize_session_length();
                     next.navigation.active_tab = next.preferred_configuration_tab();
                 }
@@ -186,13 +207,9 @@ impl PracticeSetupFlow {
                     return Ok(self.clone());
                 }
             }
-            PracticeSetupAction::ToggleExercise(id) => {
-                let Some(definition) = exercise_definition(id) else {
-                    return Ok(self.clone());
-                };
-                if !next.navigation.advanced
-                    && !definition.presentation.quick
-                    && definition.identity != ExerciseId::TestExercise
+            PracticeSetupAction::ToggleExercise { id, can_add } => {
+                if exercise_definition(id).is_none()
+                    || (!next.draft.has_exercise(id) && !can_add)
                 {
                     return Ok(self.clone());
                 }
@@ -210,10 +227,7 @@ impl PracticeSetupFlow {
             }
             PracticeSetupAction::SetExercises { ids, selected } => {
                 for id in ids {
-                    let Some(definition) = exercise_definition(id) else {
-                        continue;
-                    };
-                    if !next.navigation.advanced && !definition.presentation.quick {
+                    if exercise_definition(id).is_none() {
                         continue;
                     }
                     if selected {
@@ -287,6 +301,9 @@ impl PracticeSetupFlow {
                 next.draft.hunt_difficulty = difficulty
             }
             PracticeSetupAction::EditOptions(edit) => next.exercise_options.apply_edit(edit),
+            PracticeSetupAction::ApplyCatalogueConfiguration(configuration) => {
+                next.apply_catalogue_configuration(configuration)?;
+            }
             PracticeSetupAction::EditGrammarMaterial(edit) => {
                 next.draft.material.apply_grammar_material(edit)
             }

@@ -11,7 +11,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_services::maintenance::{MaintenanceAction, UpdateFailureStage, UpdatePhase};
 use zipeek_ui::feedback::{StatusKind, StatusNotice};
 
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use wasm_bindgen_futures::spawn_local;
 
 use super::{BUTTON, progress::TransferProgress, use_maintenance};

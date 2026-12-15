@@ -1,9 +1,12 @@
-use crate::hanzi::{HanziStudio, StudioMode};
-use crate::word_sets::WordSetsProvider;
-use yew::prelude::*;
-use yew_icons::IconData;
-use zipeek_plugin_core::PluginDescriptor;
-use zipeek_plugin_web::*;
+use std::cell::OnceCell;
+use thiserror::Error;
+use zipeek_application::dictionary::LexicalEntryDescriptor;
+use zipeek_application::preferences::LexicalFieldSetting;
+use zipeek_application::practice::session::PracticeSession;
+use zipeek_exercises::definition::definition;
+use zipeek_services::dictionary::Database;
+use zipeek_plugin_web::ExerciseRenderer;
+use zipeek_plugin_web::{ProductComposition, ReservedRoute, WebPluginRegistry, WebRegistrationError};
 
 const RESERVED_ROUTES: &[ReservedRoute] = &[
     ReservedRoute::Exact("/"),
@@ -24,62 +27,118 @@ const RESERVED_ROUTES: &[ReservedRoute] = &[
     ReservedRoute::Exact("/404"),
 ];
 
-const HANZI_ROUTES: &[PluginRoute] = &[
-    PluginRoute {
-        id: "write",
-        path: "/hanzi-studio",
-        aliases: &["/write-hanzi"],
-        title: "Hanzi Studio",
-        workspace: WorkspaceLayout::Compact,
-        render: render_write,
-    },
-    PluginRoute {
-        id: "recognize",
-        path: "/hanzi-studio/recognize",
-        aliases: &["/recognize-hanzi"],
-        title: "Hanzi Studio",
-        workspace: WorkspaceLayout::Compact,
-        render: render_recognize,
-    },
-];
-
-const HANZI_NAVIGATION: &[NavigationContribution] = &[NavigationContribution {
-    id: "studio",
-    label: "Hanzi Studio",
-    icon: IconData::LUCIDE_PEN_TOOL,
-    route_id: "write",
-    additional_active_routes: &["recognize"],
-    default_visible: true,
-}];
-
-pub const DEFAULT_DRAWER_ORDER: &[&str] = &[
-    "core.home", "core.profile", "core.stats", "core.practice", "core.courses", "core.browse",
-    "hanzi.studio", "core.sentences", "core.games", "core.record", "core.discover",
-    "core.settings", "core.docs",
-];
-
-fn render_write() -> Html {
-    html! { <WordSetsProvider><HanziStudio mode={StudioMode::Write} /></WordSetsProvider> }
+struct Product {
+    composition: ProductComposition,
+    registry: WebPluginRegistry,
 }
 
-fn render_recognize() -> Html {
-    html! { <WordSetsProvider><HanziStudio mode={StudioMode::Recognize} /></WordSetsProvider> }
-}
-
-fn registry() -> WebPluginRegistry {
-    let mut registry = WebPluginRegistry::new(RESERVED_ROUTES);
-    registry.register(WebPlugin {
-        descriptor: PluginDescriptor { code: "hanzi", name: "Hanzi" },
-        routes: HANZI_ROUTES,
-        navigation: HANZI_NAVIGATION,
-    }).expect("valid Mandarin plugin contributions");
-    registry
+#[derive(Debug, Error)]
+pub enum ProductError {
+    #[error("Invalid product contributions: {0:?}")]
+    Registration(WebRegistrationError),
+    #[error("Product composition already initialized")]
+    AlreadyInitialized,
 }
 
 thread_local! {
-    static WEB_PLUGINS: WebPluginRegistry = registry();
+    static PRODUCT: OnceCell<Product> = const { OnceCell::new() };
+}
+
+pub fn initialize(composition: ProductComposition) -> Result<(), ProductError> {
+    let registry = composition
+        .registry(RESERVED_ROUTES)
+        .map_err(ProductError::Registration)?;
+    PRODUCT.with(|slot| {
+        slot.set(Product { composition, registry })
+            .map_err(|_| ProductError::AlreadyInitialized)
+    })
+}
+
+fn with_product<T>(read: impl FnOnce(&Product) -> T) -> T {
+    PRODUCT.with(|slot| read(slot.get().expect("Product composition is not initialized")))
 }
 
 pub fn with_web_plugins<T>(read: impl FnOnce(&WebPluginRegistry) -> T) -> T {
-    WEB_PLUGINS.with(read)
+    with_product(|product| read(&product.registry))
+}
+
+pub fn default_drawer_order() -> &'static [&'static str] {
+    with_product(|product| product.composition.drawer_order)
+}
+
+pub fn browse_presentation_defaults() -> &'static [LexicalFieldSetting] {
+    with_product(|product| product.composition.browse_defaults)
+}
+
+pub fn browse_presentation_example() -> LexicalEntryDescriptor {
+    with_product(|product| (product.composition.browse_example)())
+}
+
+enum RegisteredExercise {
+    Core,
+    Plugin(ExerciseRenderer),
+}
+
+impl Product {
+    fn resolve_exercise(&self, database: &Database, code: &str) -> Option<RegisteredExercise> {
+        #[cfg(debug_assertions)]
+        if code == "test-exercise" {
+            let compiled = definition(code)?;
+            return self.registry.admits_exercise(None, code, compiled.version)
+                .then_some(RegisteredExercise::Core);
+        }
+
+        let record = database.exercise_definition(code)?;
+        let compiled = definition(&record.implementation_code)?;
+        if !record.enabled || !compiled.accepts_catalogue_contract(
+            &record.exercise_code,
+            &record.implementation_code,
+            record.implementation_version,
+            record.implementation_plugin.is_some(),
+        ) {
+            return None;
+        }
+        match record.implementation_plugin.as_deref() {
+            Some(owner) => self.registry.exercise_renderer(
+                owner,
+                &record.implementation_code,
+                record.implementation_version,
+            ).map(RegisteredExercise::Plugin),
+            None => self.registry.admits_exercise(
+                None,
+                &record.implementation_code,
+                record.implementation_version,
+            ).then_some(RegisteredExercise::Core),
+        }
+    }
+}
+
+pub fn exercise_is_registered(database: &Database, code: &str) -> bool {
+    with_product(|product| product.resolve_exercise(database, code).is_some())
+}
+
+pub fn plugin_exercise_renderer(database: &Database, code: &str) -> Option<ExerciseRenderer> {
+    with_product(|product| match product.resolve_exercise(database, code)? {
+        RegisteredExercise::Core => None,
+        RegisteredExercise::Plugin(renderer) => Some(renderer),
+    })
+}
+
+pub fn exercise_is_quick(database: &Database, code: &str) -> bool {
+    database.exercise_definition(code).is_some_and(|record| record.quick)
+}
+
+pub fn exercise_is_selectable(database: &Database, code: &str, advanced: bool) -> bool {
+    exercise_is_registered(database, code)
+        && (advanced || exercise_is_quick(database, code)
+            || (cfg!(debug_assertions) && code == "test-exercise"))
+}
+
+pub fn unavailable_session_exercise<'a>(
+    database: &Database,
+    session: &'a PracticeSession,
+) -> Option<&'a str> {
+    session.exercise_configurations.keys().map(String::as_str)
+        .chain(session.steps.iter().map(|step| step.exercise_id.as_str()))
+        .find(|code| !exercise_is_registered(database, code))
 }

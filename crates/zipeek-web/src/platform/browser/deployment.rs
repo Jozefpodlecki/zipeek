@@ -1,4 +1,4 @@
-use super::hooks::use_browser_window;
+use zipeek_plugin_web::contexts::browser::use_browser_window;
 use crate::platform::service_hooks::use_native_storage;
 use yew::hook;
 use zipeek_application::onboarding::desktop_download_available;

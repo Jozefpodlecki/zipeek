@@ -16,7 +16,8 @@ mod storage;
 
 use web_sys::{Document, Storage};
 
-use crate::word_sets::{UserWordSet, WordSetRepository};
+use zipeek_db::word_sets::UserWordSet;
+use zipeek_services::word_sets::WordSetRepository;
 pub use backup::Category as PersonalCategory;
 pub use error::PersonalDataError;
 pub use files::download_learning_database;

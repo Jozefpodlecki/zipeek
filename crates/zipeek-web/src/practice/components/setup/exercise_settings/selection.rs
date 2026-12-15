@@ -4,10 +4,11 @@ use yew::prelude::*;
 use zipeek_application::practice::ExerciseOptionEdit;
 use zipeek_core::practice::{ExerciseVariant, QuizModality};
 use zipeek_exercises::{
-    local_quiz::{ChoiceCounts, SelectionCounts},
+    local_quiz::SelectionCounts,
     practice_draft::PracticeDraft,
 };
 use zipeek_ui::attributes::DataAttributes;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use zipeek_ui::input::{CheckState, Checkbox};
 
 #[derive(Properties, PartialEq)]
@@ -19,6 +20,12 @@ pub struct SelectionSettingsProps {
 
 #[function_component(SelectionSettings)]
 pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
+    let database = use_dictionary().database().expect("Ready dictionary required");
+    let Some(definition) = database.exercise_definition("multiple-choice") else {
+        return html! { <p role="alert">{"Exercise configuration is unavailable."}</p> };
+    };
+    let configuration = &definition.configuration;
+    let formats = configuration.options_for("formats");
     let on_edit = props.on_action.reform(PracticeSetupAction::EditOptions);
     html! {
         <ConfigPanel family={Some(AttrValue::from("multiple-choice"))}>
@@ -39,15 +46,16 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
                             <tr>
                                 <th scope="row" class="py-2 text-left font-medium">{prompt.label()}</th>
                                 {for QuizModality::ALL.into_iter().map(|answer| {
-                                    let variant = ExerciseVariant::ALL.into_iter().find(|variant| {
-                                        variant.is_mcq() && variant.modalities() == (prompt, answer)
+                                    let variant = formats.iter().find_map(|option| {
+                                        let variant = ExerciseVariant::from_seed_token(option.variant_code.as_deref()?)?;
+                                        (variant.is_mcq() && variant.modalities() == (prompt, answer)).then_some((variant, option.title.as_str()))
                                     });
                                     html! {
                                         <td class="py-2">
-                                            if let Some(variant) = variant {
+                                            if let Some((variant, title)) = variant {
                                                 <Checkbox
                                                     state={CheckState::from(props.draft.multiple_choice_formats.contains(&variant))}
-                                                    label={variant.label()}
+                                                    label={title.to_owned()}
                                                     on_change={props.on_action.reform(move |_: bool| PracticeSetupAction::ToggleFormat(variant))}
                                                     data={DataAttributes::default().with("data-setup-choice", variant.seed_token())}
                                                 />
@@ -69,17 +77,17 @@ pub fn selection_settings(props: &SelectionSettingsProps) -> Html {
             </fieldset>
             <div class="space-y-3 border-t border-line pt-3">
                 <p class="font-semibold">{"Answer counts"}</p>
-                {for [(QuizModality::Hanzi, "Text"), (QuizModality::Image, "Image"), (QuizModality::Audio, "Audio")].into_iter().map(|(kind,label)| {
+                {for [(QuizModality::Hanzi, "Text", "counts.text"), (QuizModality::Image, "Image", "counts.image"), (QuizModality::Audio, "Audio", "counts.audio")].into_iter().map(|(kind,label,parameter)| {
                     let selected = props.counts.for_answer(kind);
-                    let choices = (ChoiceCounts::MIN..=ChoiceCounts::MAX)
-                        .map(|count| {
-                            let token = ["2", "3", "4", "5", "6"][usize::from(count - 2)];
-                            MultiSelectChoice {
-                                id: token,
-                                label: token,
+                    let choices = configuration.options_for(parameter).into_iter()
+                        .filter_map(|option| {
+                            let count = u8::try_from(option.integer_value?).ok()?;
+                            Some(MultiSelectChoice {
+                                id: option.option_code.clone().into(),
+                                label: option.title.clone().into(),
                                 selected: selected.contains(count),
                                 on_toggle: on_edit.reform(move |()| ExerciseOptionEdit::ToggleSelectionCount(kind, count)),
-                            }
+                            })
                         })
                         .collect::<Vec<_>>();
                     html! {

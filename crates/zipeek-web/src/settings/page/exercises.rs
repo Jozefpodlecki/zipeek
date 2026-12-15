@@ -1,4 +1,4 @@
-use crate::settings::preferences::ExerciseTypography;
+use zipeek_plugin_web::practice::typography::ExerciseTypography;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::IconData;

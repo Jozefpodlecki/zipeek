@@ -4,7 +4,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, IconButton};
 use zipeek_ui::input::SearchField;
 
-use crate::shared::ui::InlineError;
+use zipeek_plugin_web::presentation::InlineError;
 use gloo::events::EventListener;
 use wasm_bindgen::JsCast;
 use web_sys::{HtmlInputElement, Node};

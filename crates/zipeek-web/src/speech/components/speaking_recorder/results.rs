@@ -8,7 +8,7 @@ use zipeek_ui::{
 };
 
 use super::{acoustic_view::AcousticView, checks::CheckState};
-use crate::speech::AcousticComparison;
+use zipeek_services::speech::AcousticComparison;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct RecordingResultsProps {

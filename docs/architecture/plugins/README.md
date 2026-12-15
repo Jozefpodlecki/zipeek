@@ -1,9 +1,12 @@
 # Feature plugin architecture
 
-The product composition root registers independent compiled feature plugins. The shared shell consumes typed contributions; it does not import concrete plugins. The portable registry, exercise ownership gate and frontend contribution registry are source WIP; the transitional Mandarin host registration now drives the drawer and Profile navigation preferences. Generic route rendering, workspace integration and concrete plugin extraction remain pending.
+The executable registers independent compiled feature plugins using a typed product composition. The shared shell consumes contributions without importing concrete plugins. The default Mandarin product includes `zipeek-plugin-hanzi` for Studio writing and recognition; its optional feature can be omitted without modifying shell source. The immutable frontend registry drives navigation, route rendering, titles, workspace padding, route service requirements and lexical-entry actions. Mode data coverage, complete exercise admission and independent build/runtime acceptance remain pending.
 
 - [Dependency boundaries](dependency-boundaries.md)
 - [Registration and frontend contributions](registration.md)
+- [Exercise contributions](exercise-contributions.md)
+- [Product composition and omission](product-composition.md)
+- [Shared frontend service access](service-access.md)
 - [Registered drawer navigation](navigation.md)
 - [Hanzi host dependency inventory](host-inventory.md)
 - [Frontend ownership](frontend-ownership.md)

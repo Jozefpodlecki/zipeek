@@ -1,4 +1,4 @@
-use crate::practice::session_ui::feedback::AnswerState;
+use zipeek_plugin_web::practice::feedback::AnswerState;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use yew_icons::IconData;

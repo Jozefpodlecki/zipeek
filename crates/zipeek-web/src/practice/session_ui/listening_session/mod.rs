@@ -1,4 +1,4 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::layout::GridStyle;
 use zipeek_ui::typography::Typography;
 mod preparation;
@@ -15,12 +15,12 @@ use zipeek_core::Word;
 use crate::settings::use_preferences_service;
 use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseVerdict};
 
-use super::{
+use zipeek_plugin_web::practice::{
     feedback::{AnswerState, ContinueExerciseKind, ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
-use crate::speech::PreparedAudioPlayer;
+use zipeek_plugin_web::speech::PreparedAudioPlayer;
 
 fn meaning(word: &Word) -> &str {
     word.english

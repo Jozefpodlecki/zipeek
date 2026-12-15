@@ -1,6 +1,7 @@
 use super::controller::VOICE_SAMPLE;
 use super::feedback::{speech_activity, speech_error};
-use crate::speech::{PronunciationSource, SpeechError};
+use zipeek_services::speech::SpeechError;
+use zipeek_application::speech::PronunciationSource;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;

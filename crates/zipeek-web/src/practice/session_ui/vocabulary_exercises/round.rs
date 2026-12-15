@@ -1,9 +1,9 @@
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use crate::practice::session_ui::preparation::PreparationError;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_exercises::vocabulary_round::{PreparedVocabulary, VocabularyExerciseOptions};
 
-use super::VocabularySelection;
+use zipeek_services::practice::VocabularySelection;
 
 #[derive(Clone, PartialEq)]
 pub struct VocabularyRequest {

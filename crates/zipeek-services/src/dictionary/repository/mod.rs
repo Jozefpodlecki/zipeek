@@ -322,10 +322,7 @@ impl<'a> DictionaryRepository<'a> {
     }
 }
 
-pub use search::{
-    BrowsePage, BrowseSearch,
-    DictionaryEntrySummary,
-};
+pub use search::{BrowsePage, BrowseSearch, DictionaryEntrySummary, LoadedWordSearch};
 
 pub use meanings::DictionaryMeaning;
 

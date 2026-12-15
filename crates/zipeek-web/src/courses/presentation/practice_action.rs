@@ -1,6 +1,6 @@
 use super::MATERIAL_ACTION_CLASSES;
 use crate::app::{Route, use_required_navigator};
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_core::material::{AcquisitionKind, MaterialSet};

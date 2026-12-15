@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::iter;
 
-use zipeek_plugin_core::{PluginRegistrationError, PluginRegistry, is_valid_code};
+use zipeek_plugin_core::{ExercisePluginAvailability, PluginRegistrationError, PluginRegistry, is_valid_code};
 
 use crate::contribution::*;
 
@@ -14,6 +14,7 @@ pub enum WebRegistrationError {
     ReservedPath(String),
     DuplicatePath(String),
     EmptyTitle(String),
+    InvalidActionQueryParameter(String),
     InvalidNavigationId(String),
     DuplicateNavigationId(String),
     EmptyLabel(String),
@@ -56,6 +57,21 @@ impl WebPluginRegistry {
         &self.portable
     }
 
+    pub fn admits_exercise(&self, owner: Option<&str>, implementation: &str, version: u32) -> bool {
+        self.portable.exercise_availability(true, owner, implementation, version)
+            == ExercisePluginAvailability::Available
+    }
+
+    #[cfg(all(target_arch = "wasm32", feature = "practice"))]
+    pub fn exercise_renderer(&self, owner: &str, implementation: &str, version: u32) -> Option<ExerciseRenderer> {
+        if !self.admits_exercise(Some(owner), implementation, version) {
+            return None;
+        }
+        self.plugins.iter().find(|plugin| plugin.descriptor.code == owner)?
+            .exercises.iter().find(|exercise| exercise.contract.implementation_code == implementation)
+            .map(|exercise| exercise.render)
+    }
+
     pub fn register(&mut self, plugin: WebPlugin) -> Result<(), WebRegistrationError> {
         if self.portable.contains(plugin.descriptor.code) {
             return Err(WebRegistrationError::Plugin(PluginRegistrationError::DuplicateCode(
@@ -63,19 +79,24 @@ impl WebPluginRegistry {
             )));
         }
         self.validate_contributions(&plugin)?;
+        let contracts: Vec<_> = plugin.exercises.iter().map(|exercise| exercise.contract).collect();
         self.portable
-            .register(plugin.descriptor)
+            .register(plugin.descriptor, &contracts)
             .map_err(WebRegistrationError::Plugin)?;
         self.plugins.push(plugin);
         Ok(())
     }
 
-    pub fn resolve_path(&self, path: &str) -> Option<ResolvedRoute<'_>> {
+    pub fn resolve_path(&self, path: &str) -> Option<ResolvedRoute<'static>> {
         self.plugins.iter().find_map(|plugin| {
-            plugin.routes.iter().find(|route| route.matches_path(path)).map(|route| ResolvedRoute {
-                plugin_code: plugin.descriptor.code,
-                route,
-            })
+            let routes = plugin.routes;
+            routes
+                .iter()
+                .find(|route| route.matches_path(path))
+                .map(|route| ResolvedRoute {
+                    plugin_code: plugin.descriptor.code,
+                    route,
+                })
         })
     }
 
@@ -93,6 +114,26 @@ impl WebPluginRegistry {
         })
     }
 
+    pub fn lexical_entry_actions(
+        &self,
+        entry_id: i32,
+    ) -> impl Iterator<Item = LexicalEntryActionLink> + '_ {
+        self.plugins.iter().flat_map(move |plugin| {
+            plugin.routes.iter().filter_map(move |route| {
+                let action = route.lexical_entry_action.as_ref()?;
+                if entry_id <= 0 {
+                    return None;
+                }
+                Some(LexicalEntryActionLink {
+                    id: format!("{}.{}", plugin.descriptor.code, route.id),
+                    href: format!("#{}?{}={entry_id}", route.path, action.query_parameter),
+                    label: action.label,
+                    icon: action.icon,
+                })
+            })
+        })
+    }
+
     fn validate_contributions(&self, plugin: &WebPlugin) -> Result<(), WebRegistrationError> {
         let mut route_ids = BTreeSet::new();
         let mut paths = BTreeSet::new();
@@ -105,6 +146,21 @@ impl WebPluginRegistry {
             }
             if route.title.trim().is_empty() {
                 return Err(WebRegistrationError::EmptyTitle(route.id.to_owned()));
+            }
+            if let Some(action) = &route.lexical_entry_action {
+                if action.label.trim().is_empty() {
+                    return Err(WebRegistrationError::EmptyLabel(route.id.to_owned()));
+                }
+                let parameter = action.query_parameter;
+                if parameter.is_empty()
+                    || !parameter.bytes().all(|byte| {
+                        byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_'
+                    })
+                {
+                    return Err(WebRegistrationError::InvalidActionQueryParameter(
+                        parameter.to_owned(),
+                    ));
+                }
             }
             for path in iter::once(route.path).chain(route.aliases.iter().copied()) {
                 if !valid_path(path) {
@@ -152,10 +208,18 @@ mod tests {
     use super::*;
     use yew::Html;
     use yew_icons::IconData;
-    use zipeek_plugin_core::{ExercisePluginAvailability, PluginDescriptor};
+    use zipeek_plugin_core::{ExerciseContribution, PluginDescriptor};
 
     fn render() -> Html {
         Html::default()
+    }
+
+    fn render_write() -> Html {
+        yew::html! { {"write"} }
+    }
+
+    fn render_recognize() -> Html {
+        yew::html! { {"recognize"} }
     }
 
     const ROUTES: &[PluginRoute] = &[
@@ -165,7 +229,13 @@ mod tests {
             aliases: &["/write-hanzi"],
             title: "Hanzi Studio",
             workspace: WorkspaceLayout::Compact,
-            render,
+            render: render_write,
+            requires_word_sets: true,
+            lexical_entry_action: Some(LexicalEntryAction {
+                label: "Write",
+                icon: IconData::LUCIDE_PENCIL,
+                query_parameter: "word_id",
+            }),
         },
         PluginRoute {
             id: "recognize",
@@ -173,7 +243,9 @@ mod tests {
             aliases: &["/recognize-hanzi"],
             title: "Hanzi Studio",
             workspace: WorkspaceLayout::Compact,
-            render,
+            render: render_recognize,
+            requires_word_sets: true,
+            lexical_entry_action: None,
         },
     ];
     const NAVIGATION: &[NavigationContribution] = &[NavigationContribution {
@@ -195,7 +267,49 @@ mod tests {
             descriptor: PluginDescriptor { code, name: code },
             routes,
             navigation,
+            exercises: &[],
         }
+    }
+
+    #[test]
+    fn exercise_registration_is_atomic_with_routes() {
+        const EXERCISES: &[WebExerciseContribution] = &[WebExerciseContribution {
+            contract: ExerciseContribution { implementation_code: "write-hanzi", contract_version: 1 },
+            #[cfg(all(target_arch = "wasm32", feature = "practice"))]
+            render: |_| yew::Html::default(),
+        }];
+        let mut registry = WebPluginRegistry::new(RESERVED);
+        let mut hanzi = plugin("hanzi", ROUTES, NAVIGATION);
+        hanzi.exercises = EXERCISES;
+        assert!(!registry.admits_exercise(Some("hanzi"), "write-hanzi", 1));
+        registry.register(hanzi).unwrap();
+        assert!(registry.admits_exercise(Some("hanzi"), "write-hanzi", 1));
+        assert!(!registry.admits_exercise(Some("hanzi"), "write-hanzi", 2));
+        let mut other = plugin("other", &[], &[]);
+        other.exercises = EXERCISES;
+        assert_eq!(registry.register(other), Err(WebRegistrationError::Plugin(
+            PluginRegistrationError::DuplicateExercise("write-hanzi".to_owned())
+        )));
+        assert!(!registry.portable().contains("other"));
+        assert!(registry.admits_exercise(Some("hanzi"), "write-hanzi", 1));
+    }
+
+    #[cfg(all(target_arch = "wasm32", feature = "practice"))]
+    #[test]
+    fn renderer_resolution_checks_owner_identity_and_version() {
+        const EXERCISES: &[WebExerciseContribution] = &[WebExerciseContribution {
+            contract: ExerciseContribution { implementation_code: "write-hanzi", contract_version: 1 },
+            render: |_| Html::default(),
+        }];
+        let mut registry = WebPluginRegistry::new(RESERVED);
+        assert!(registry.exercise_renderer("hanzi", "write-hanzi", 1).is_none());
+        let mut contribution = plugin("hanzi", ROUTES, NAVIGATION);
+        contribution.exercises = EXERCISES;
+        registry.register(contribution).unwrap();
+        assert!(registry.exercise_renderer("hanzi", "write-hanzi", 1).is_some());
+        assert!(registry.exercise_renderer("hanzi", "write-hanzi", 2).is_none());
+        assert!(registry.exercise_renderer("other", "write-hanzi", 1).is_none());
+        assert!(registry.exercise_renderer("hanzi", "build-hanzi", 1).is_none());
     }
 
     #[test]
@@ -211,7 +325,68 @@ mod tests {
         assert_eq!(nav.destination_id(), "hanzi.studio");
         assert!(nav.contribution.is_active(route.route.id));
         assert!(registry.resolve_path("/unknown").is_none());
-        assert_eq!(registry.portable().exercise_availability(true, Some("hanzi")), ExercisePluginAvailability::Available);
+        assert_eq!(registry.portable().exercise_availability(true, Some("hanzi"), "write-hanzi", 1), ExercisePluginAvailability::MissingImplementation("write-hanzi".to_owned()));
+    }
+
+    #[test]
+    fn route_metadata_and_renderer_are_available_only_after_registration() {
+        let mut registry = WebPluginRegistry::new(RESERVED);
+        for route in ROUTES {
+            assert!(registry.resolve_path(route.path).is_none());
+            for alias in route.aliases {
+                assert!(registry.resolve_path(alias).is_none());
+            }
+        }
+        registry.register(plugin("hanzi", ROUTES, NAVIGATION)).unwrap();
+        for route in ROUTES {
+            for path in iter::once(route.path).chain(route.aliases.iter().copied()) {
+                let resolved = registry.resolve_path(path).unwrap();
+                assert!(std::ptr::eq(resolved.route, route));
+                assert_eq!(resolved.route.title, route.title);
+                assert_eq!(resolved.route.workspace, WorkspaceLayout::Compact);
+                assert_eq!((resolved.route.render)(), yew::html! { {route.id} });
+            }
+        }
+        assert!(registry.resolve_path("/hanzi-studio/missing").is_none());
+        assert!(registry.resolve_path("/hanzi-studio?word_id=17").is_none());
+        assert!(registry.resolve_path("/browse/17").is_none());
+    }
+
+    #[test]
+    fn lexical_actions_and_route_capabilities_follow_registration() {
+        let mut registry = WebPluginRegistry::new(RESERVED);
+        assert_eq!(registry.lexical_entry_actions(17).count(), 0);
+        registry.register(plugin("hanzi", ROUTES, NAVIGATION)).unwrap();
+        let actions: Vec<_> = registry.lexical_entry_actions(17).collect();
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].id, "hanzi.write");
+        assert_eq!(actions[0].href, "#/hanzi-studio?word_id=17");
+        assert_eq!(actions[0].label, "Write");
+        assert_eq!(registry.lexical_entry_actions(0).count(), 0);
+        assert_eq!(registry.lexical_entry_actions(-1).count(), 0);
+        assert!(registry.resolve_path("/write-hanzi").unwrap().route.requires_word_sets);
+    }
+
+    #[test]
+    fn rejects_invalid_lexical_action_without_registering_plugin() {
+        const INVALID: &[PluginRoute] = &[PluginRoute {
+            id: "feature",
+            path: "/feature",
+            aliases: &[],
+            title: "Feature",
+            workspace: WorkspaceLayout::Standard,
+            render,
+            requires_word_sets: false,
+            lexical_entry_action: Some(LexicalEntryAction {
+                label: "Write",
+                icon: IconData::LUCIDE_PENCIL,
+                query_parameter: "word&id",
+            }),
+        }];
+        let mut registry = WebPluginRegistry::new(RESERVED);
+        assert_eq!(registry.register(plugin("other", INVALID, &[])), Err(WebRegistrationError::InvalidActionQueryParameter("word&id".to_owned())));
+        assert!(!registry.portable().contains("other"));
+        assert_eq!(registry.lexical_entry_actions(17).count(), 0);
     }
 
     #[test]
@@ -219,7 +394,7 @@ mod tests {
         let mut registry = WebPluginRegistry::new(RESERVED);
         registry.register(plugin("hanzi", ROUTES, NAVIGATION)).unwrap();
         assert_eq!(registry.register(plugin("other", ROUTES, NAVIGATION)), Err(WebRegistrationError::DuplicatePath("/hanzi-studio".to_owned())));
-        assert_eq!(registry.portable().exercise_availability(true, Some("other")), ExercisePluginAvailability::MissingOwner("other".to_owned()));
+        assert_eq!(registry.portable().exercise_availability(true, Some("other"), "write-hanzi", 1), ExercisePluginAvailability::MissingOwner("other".to_owned()));
         assert_eq!(registry.navigation().count(), 1);
         assert_eq!(registry.register(plugin("hanzi", ROUTES, NAVIGATION)), Err(WebRegistrationError::Plugin(PluginRegistrationError::DuplicateCode("hanzi".to_owned()))));
     }
@@ -233,6 +408,8 @@ mod tests {
             title: "Feature",
             workspace: WorkspaceLayout::Standard,
             render,
+            requires_word_sets: false,
+            lexical_entry_action: None,
         }];
         let mut registry = WebPluginRegistry::new(RESERVED);
         assert_eq!(registry.register(plugin("other", CONFLICT, &[])), Err(WebRegistrationError::ReservedPath("/practice/session".to_owned())));
@@ -251,6 +428,8 @@ mod tests {
             title: "Feature",
             workspace: WorkspaceLayout::Standard,
             render,
+            requires_word_sets: false,
+            lexical_entry_action: None,
         }];
         let mut registry = WebPluginRegistry::new(RESERVED);
         assert_eq!(registry.register(plugin("other", DUPLICATE, &[])), Err(WebRegistrationError::DuplicatePath("/feature".to_owned())));

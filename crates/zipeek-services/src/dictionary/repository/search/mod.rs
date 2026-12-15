@@ -1,6 +1,9 @@
 use zipeek_application::dictionary::{BrowseField, BrowseEntryType, BrowseFilterMetadata};
 use std::collections::BTreeSet;
 use zipeek_hanzi_writing::is_hanzi_character;
+mod local;
+pub use local::LoadedWordSearch;
+mod presentation;
 mod query;
 use zipeek_db::dictionary::search_sql as sql;
 
@@ -157,11 +160,10 @@ impl DictionaryRepository<'_> {
     pub async fn write_hanzi_unified_search(
         &self,
         text: &str,
-        _folded: &str,
         limit: u32,
     ) -> Result<Vec<Word>, DbError> {
         let field = if !text.trim().is_empty() && text.trim().chars().all(is_hanzi_character) {
-            BrowseField::Hanzi
+            BrowseField::WrittenForm
         } else {
             BrowseField::All
         };
@@ -173,7 +175,7 @@ impl DictionaryRepository<'_> {
         text: &str,
         limit: u32,
     ) -> Result<Vec<Word>, DbError> {
-        self.search_words(text, BrowseField::English, limit).await
+        self.search_words(text, BrowseField::ENGLISH, limit).await
     }
 
     pub(super) async fn search_words(

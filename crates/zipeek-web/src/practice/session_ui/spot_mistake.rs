@@ -1,4 +1,4 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::settings::use_preferences_service;
 use std::ops::Deref;
 use std::rc::Rc;
@@ -11,10 +11,10 @@ use zipeek_ui::typography::Typography;
 use yew::prelude::*;
 use zipeek_exercises::spot_mistake::{self, MistakePrompt};
 
-use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
-use super::instruction::InstructionIcon;
-use super::surface::ExerciseSurface;
-use crate::practice::session_ui::feedback::ContinueExerciseKind;
+use zipeek_plugin_web::practice::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
+use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::ChineseTextInput;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;

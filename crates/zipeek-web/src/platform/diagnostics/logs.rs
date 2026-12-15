@@ -4,7 +4,7 @@ use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use web_sys::HtmlInputElement;
 use yew::prelude::{function_component, html, use_state_eq, use_effect_with, Callback, Html, InputEvent, AttrValue, TargetCast};
-use crate::shared::ui::TechnicalDetails;
+use zipeek_plugin_web::presentation::TechnicalDetails;
 use zipeek_services::diagnostic_logs::LogSnapshot;
 use zipeek_ui::{input::{TextField, SelectField, SelectOption}, layout::{PanelStyle, DisclosurePanel}};
 

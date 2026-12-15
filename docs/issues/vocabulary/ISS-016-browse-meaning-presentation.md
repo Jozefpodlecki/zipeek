@@ -4,7 +4,7 @@
 **Priority:** P1  
 **Area:** Vocabulary  
 **Reported:** 2026-11-17  
-**Decision:** None recorded
+**Decision:** [Declarative presentation policy](../../project-management/decisions/presentation-policy.md)
 
 ## Original observation
 
@@ -30,4 +30,4 @@ Avoid showing an already visible meaning twice; expansion should expose addition
 
 ## Resolution
 
-Unresolved. No passing browser evidence recorded.
+The current source uses a configurable first meaning summary in the Browse row and the existing direct detail link to complete normalized sense information. There is no duplicate inline Explore meanings widget. Settings controls summary visibility; the existing fixture regression checks summary and separate detail navigation. Browser acceptance is still outstanding; leave this issue open until verified.

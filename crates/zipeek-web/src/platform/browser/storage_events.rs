@@ -1,13 +1,10 @@
 use web_sys::{Storage, Window};
 use zipeek_browser::events::StorageEvents;
 
-use crate::word_sets::REVISION_KEY;
+use zipeek_services::word_sets::{ACTIVE_SET_KEY as ACTIVE_WORD_SET_KEY, KEY as WORD_SETS_KEY, REVISION_KEY};
 use zipeek_application::notifications::AppNotifications;
 use zipeek_application::practice::session::SESSION_KEY_PREFIX;
 use zipeek_application::preferences::KEY as PREFERENCES_KEY;
-
-const WORD_SETS_KEY: &str = "zipeek.user_word_sets.v1";
-const ACTIVE_WORD_SET_KEY: &str = "zipeek.active_dictionary_word_set.v1";
 
 pub struct BrowserStorageEvents {
     _subscription: StorageEvents,

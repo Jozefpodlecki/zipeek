@@ -1,4 +1,4 @@
-use zipeek_exercises::definition::{definition as exercise_definition, is_quick_exercise};
+use zipeek_exercises::definition::definition as exercise_definition;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -115,14 +115,6 @@ impl PracticeProfile {
         if draft.exercise_ids.is_empty() || self.exercises.len() > 16 {
             return Err(PracticeProfileError::InvalidExerciseCount);
         }
-        if !self.advanced
-            && !draft
-                .exercise_ids
-                .iter()
-                .all(|id| is_quick_exercise(id.as_str()))
-        {
-            return Err(PracticeProfileError::AdvancedExerciseInQuickProfile);
-        }
         if !self.options.build_hanzi.valid()
             || !self.options.mosaic.valid()
             || !self.options.authored.valid()
@@ -224,8 +216,6 @@ pub enum PracticeProfileError {
     InvalidTranslationDirection,
     #[error("Saved profile requires at least one supported exercise")]
     InvalidExerciseCount,
-    #[error("Saved Quick profile contains an Advanced exercise")]
-    AdvancedExerciseInQuickProfile,
     #[error("Saved profile has invalid exercise settings")]
     InvalidExerciseSettings,
     #[error("Saved profile has duplicate or incompatible question formats")]

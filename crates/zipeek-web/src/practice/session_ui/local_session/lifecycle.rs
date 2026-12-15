@@ -7,8 +7,12 @@ use yew::prelude::*;
 use crate::practice::session_ui::preparation::{
     PreparationFailure, PreparationRequest, PreparedExercise,
 };
-use crate::practice::{PracticeRepository, use_practice_repository};
-use crate::speech::{SpeechService, use_speech_service};
+use zipeek_services::practice::PracticeRepository;
+use zipeek_services::dictionary::Database;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
+use zipeek_services::speech::SpeechService;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use zipeek_application::practice::session::PracticeSession;
 
 pub use zipeek_application::practice::TransitionTicket;
@@ -44,10 +48,11 @@ struct PreparationTask {
 impl PreparationTask {
     async fn prepare(
         &self,
+        database: &Database,
         repository: &PracticeRepository,
         speech: &SpeechService,
     ) -> Result<PreparedExercise, PreparationFailure> {
-        PreparationRequest::from_session(&self.saved)
+        PreparationRequest::from_session(&self.saved, database)
             .map_err(PreparationFailure::from)?
             .prepare(repository, speech)
             .await
@@ -326,6 +331,7 @@ impl Reducible for ExerciseLifecycle {
 pub fn use_exercise_lifecycle(
     desired: Option<Rc<PracticeSession>>,
 ) -> UseReducerHandle<ExerciseLifecycle> {
+    let database = use_dictionary().database().expect("Ready dictionary required");
     let repository = use_practice_repository();
     let speech = use_speech_service();
     let lifecycle = use_reducer_eq(ExerciseLifecycle::default);
@@ -340,15 +346,16 @@ pub fn use_exercise_lifecycle(
         let task = lifecycle.pending().cloned();
         let ticket = task.as_ref().map(|task| task.ticket);
         use_effect_with(
-            (ticket, repository, speech),
-            move |(_, repository, speech)| {
+            (ticket, database, repository, speech),
+            move |(_, database, repository, speech)| {
                 let (abort, registration) = AbortHandle::new_pair();
                 if let Some(task) = task {
+                    let database = database.clone();
                     let repository = repository.clone();
                     let speech = speech.clone();
                     spawn_local(async move {
                         if let Ok(result) =
-                            Abortable::new(task.prepare(&repository, &speech), registration).await
+                            Abortable::new(task.prepare(&database, &repository, &speech), registration).await
                         {
                             lifecycle.dispatch(LifecycleAction::Resolved {
                                 ticket: task.ticket,

@@ -9,7 +9,7 @@ pub mod state;
 mod toolbar;
 
 use crate::shared::notifications::Revision;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::simulator::SimulatorTaskContext;
 use crate::simulator::{RunMode, TaskPhase};
 use history::HistoryView;

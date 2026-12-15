@@ -1,6 +1,6 @@
 # Crate responsibility register
 
-Canonical placement and dependency contract for all 36 workspace members. Read with [architecture overview](architecture.md), [UI architecture](ui-architecture.md) and [coding standards](../engineering/coding-standards.md). The root manifest determines membership; the dependency and feature sections below are a manifest snapshot of this WIP, not a Cargo-resolved feature closure or proof that every combination builds.
+Canonical placement and dependency contract for the workspace members. Read with [architecture overview](architecture.md), [UI architecture](ui-architecture.md) and [coding standards](../engineering/coding-standards.md). The root manifest determines membership; the dependency and feature sections below are a manifest snapshot of this WIP, not a Cargo-resolved feature closure or proof that every combination builds.
 
 ## Cross-crate rules
 
@@ -131,9 +131,13 @@ No explicit feature table (dependency defaults and target declarations still app
 
 No explicit feature table (dependency defaults and target declarations still apply).
 
+## Declarative presentation ownership
+
+Application owns typed lexical display descriptors, profile validation, ordering, visibility and reset transitions in its existing dictionary and preferences capabilities. Services owns `DictionaryEntrySummary::presentation_descriptor()` and existing bounded query execution; no additional SQL or canonical data authority is introduced. The existing product composition declares supported Browse fields and defaults. Web owns global Presentation settings, persistence feedback and the shared `LexicalEntryFields` renderer; `zipeek-ui` supplies generic input and presentation controls. PreferencesStore owns durable user preference writes. Future plugin-contributed renderers must use shared typed registration and never create a shared-to-plugin or inter-plugin dependency. See [presentation architecture](presentation/README.md).
+
 ## `zipeek-application` — Portable application use cases
 
-**Owns:** Portable runtime capability policy and validated AI provider/address values; portable onboarding desktop-download eligibility and official release destination; portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults and navigation identities; Practice configuration, setup transitions, portable profiles, preparation and generation admission, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections, recognition analysis scheduling and evidence batching, material progress request lifecycle, learning targets; dictionary criteria and filter catalogue policy, recognition workflow; personal backup format and validation, Word Set mutation and lookup request policy; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
+**Owns:** Portable runtime capability policy and validated AI provider/address values; portable onboarding desktop-download eligibility and official release destination; portable scoped-operation admission/publication and ticket lifetime; portable preferences document, defaults, runtime provider resolution, bounded matching tolerance and navigation identities; Practice configuration, setup transitions, portable profiles, preparation and generation admission, snapshots and codec, recovery inventory/admission and session storage sequencing, sessions, scheduling, evidence batches and submission/finalization sequencing, mutation/restoration sequencing, observation reconciliation and journal protocol, generation diagnostics, validated observation records and sentence material selection; speech policy/catalogue, pronunciation request validation, orthographic target verification, descriptive recording notices and median-relative pitch projection, and provider retry/selection; simulation evidence encoding, recording batch sequencing, committed accounting and recording invariants; Statistics activity, recognition, history and summary projections, recognition analysis scheduling and evidence batching, material progress request lifecycle, learning targets; dictionary criteria and filter catalogue policy, recognition workflow; personal backup format and validation, Word Set mutation, selection state, command identities, snapshot conflict resolution and lookup request policy; notification subscriptions, bounded queue, deduplication, operation correlation and severity/lifetime policy.
 
 **Does not own:** Yew, Tauri, browser globals, CSS class selection, router mappings, concrete network/storage resources or committed database transactions.
 
@@ -175,13 +179,13 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-browser` — Browser platform capabilities
 
-**Owns:** DOM, clipboard, events, file selection and exports, HTTP/static assets, audio, speech recognition, local speech, media queries, worker client, graphics, monotonic and learning-time capture, cooperative yield, JS interop/reflection, OPFS and Web Locks, storage-generation guards, shared key inventories and best-effort local-key rollback, scoped object URLs, cancellable animation-frame queues, text broadcast channels, shared microphone track teardown, scoped element resize observation, audio playback listener guards and browser speech-synthesis utterance ownership.
+**Owns:** DOM, document scrolling, clipboard, events, file selection and exports, HTTP/static assets, audio, speech recognition, local speech, media queries, worker client, graphics, monotonic and learning-time capture, cooperative yield, JS interop/reflection, OPFS and Web Locks, storage-generation guards, shared key inventories and best-effort local-key rollback, scoped object URLs, cancellable animation-frame queues, text broadcast channels, shared microphone track teardown, scoped element resize observation, audio playback listener guards and browser speech-synthesis utterance ownership.
 
 **Does not own:** Learning policy, application route/reset decisions, storage category or journal consent policy, notification policy, SQL and native process control.
 
 **Platform and state:** WASM platform infrastructure; owns browser handles, resource cleanup, scoped URL lifetimes and low-level storage operations.
 
-**Public consumer contract and placement:** Use storage/interop, storage-generation, learning-clock, animation-frame, events and object-url capabilities where applicable. `FrameQueue` coalesces pending frames and releases its slot before callbacks; consumers own their rendering and cancellation decisions. `TextBroadcast` owns the channel and message listener, including a reply-capable sender and explicit listener disconnection before a final message. Learning-change and active-tab channels use it; application echo suppression, heartbeat timing, peer expiry and warning presentation remain outside the browser crate. `ElementResizeObserver` owns its native observer and callback; dropping it disconnects observation before releasing the callback. Callers own geometry comparison, redraw scheduling and any feature-specific fallback or error presentation. `BrowserSynthesis` owns the utterance, voice selection and native event handlers, returning a typed one-shot outcome. Matching resource identity prevents obsolete terminal events from removing a replacement utterance; cancellation detaches handlers before clearing the browser queue. Application playback tickets, fallback and notifications remain with the speech adapter. Recorder-owned URLs are scoped resources. Key inventories are not atomic snapshots and rollback is best effort; callers retain domain locking, validation and durable transaction order. Prepared speech owns immutable Blob data rather than transferred URLs. Ordinary and local playback share a scoped media owner; `SpeechPlayback` restricts status, seek and stop to its generation. Browser microphone failures and owner drop release capture resources, and obsolete permission/resume/deadline work is fenced. Remaining capture state consolidation, export URL lifetime and other browser observers are follow-ups; the Courses map, ambient Hanzi and Write Hanzi share element resize ownership.
+**Public consumer contract and placement:** Use storage/interop, storage-generation, learning-clock, animation-frame, events and object-url capabilities where applicable. `Scroller` owns document and window handles for top and element-ID scrolling; consumers decide when to scroll. `FrameQueue` coalesces pending frames and releases its slot before callbacks; consumers own their rendering and cancellation decisions. `TextBroadcast` owns the channel and message listener, including a reply-capable sender and explicit listener disconnection before a final message. Learning-change and active-tab channels use it; application echo suppression, heartbeat timing, peer expiry and warning presentation remain outside the browser crate. `ElementResizeObserver` owns its native observer and callback; dropping it disconnects observation before releasing the callback. Callers own geometry comparison, redraw scheduling and any feature-specific fallback or error presentation. `BrowserSynthesis` owns the utterance, voice selection and native event handlers, returning a typed one-shot outcome. Matching resource identity prevents obsolete terminal events from removing a replacement utterance; cancellation detaches handlers before clearing the browser queue. Application playback tickets, fallback and notifications remain with the speech adapter. Recorder-owned URLs are scoped resources. Key inventories are not atomic snapshots and rollback is best effort; callers retain domain locking, validation and durable transaction order. Prepared speech owns immutable Blob data rather than transferred URLs. Ordinary and local playback share a scoped media owner; `SpeechPlayback` restricts status, seek and stop to its generation. Browser microphone failures and owner drop release capture resources, and obsolete permission/resume/deadline work is fenced. Remaining capture state consolidation, export URL lifetime and other browser observers are follow-ups; the Courses map, ambient Hanzi and Write Hanzi share element resize ownership.
 
 **Manifest-declared workspace dependencies:** `zipeek-tts-stt-client` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional).
 
@@ -400,11 +404,27 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-plugin-core` — Portable plugin registration and exercise gate
 
-Owns portable plugin descriptors, validated stable plugin codes, duplicate-registration rejection and typed exercise plugin availability. Dependency-free. Does not own component renderers, dataset coverage, service availability, navigation preferences or executable exercise admission. `zipeek-db` projects persisted plugin codes and delegates the plugin-only availability gate to this crate. Product composition remains pending; the frontend registry consumes these portable contracts. Plugins never depend on other plugins, and shared crates never import plugins; see [plugin architecture](plugins/README.md).
+Owns portable plugin descriptors, validated stable plugin codes, duplicate-registration rejection and typed exercise plugin availability. Dependency-free. Does not own component renderers, dataset coverage, service availability, navigation preferences or executable exercise admission. `zipeek-db` projects persisted plugin codes and delegates the plugin-only availability gate to this crate. The executable composition supplies plugins; the frontend registry consumes these portable contracts. Plugins never depend on other plugins, and shared crates never import plugins; see [plugin architecture](plugins/README.md).
 
 ## `zipeek-plugin-web` — Typed frontend plugin contributions
 
-Owns Yew render functions, exact route and alias declarations, drawer contributions, workspace layout metadata and atomic registration validation. Does not own the router, drawer preferences, service providers, exercise dispatcher or concrete plugins. Depends on `zipeek-plugin-core` (dependencies), Yew and existing icon library; no shell, database or concrete plugin dependency. No declared Cargo features. See [registration](plugins/registration.md) and [host inventory](plugins/host-inventory.md). Transitional host registration now supplies drawer navigation; route and concrete plugin extraction remain pending.
+Owns Yew render functions, exact route and alias declarations, drawer contributions, workspace layout and route provider metadata, lexical-entry action contributions, atomic registration validation, typed product composition, versioned exercise renderer contracts and optional WASM typed service contexts, shared context-bound presentation/playback controls and Practice presentation. Does not own the router, drawer preferences, service provider lifetimes, storage, SQL, exercise dispatcher or concrete plugins. The registration-only profile depends on `zipeek-plugin-core`, Yew and the existing icon library. Optional WASM dependencies are `zipeek-ai-protocol`, `zipeek-application` (no defaults), `zipeek-browser` (no defaults), `zipeek-core`, `zipeek-db` (wasm), `zipeek-exercises`, `zipeek-pedagogy` and `zipeek-services` (no defaults), with existing `log`, `uuid` (v7, js), `web-sys`, `wasm-bindgen-futures` and `zipeek-ui` dependencies. No dependency on the shell or concrete plugins.
+
+**Declared Cargo features:** `ai-context` (Services ai-execution, protocol and logging); `appearance-context` (appearance values, callbacks and hooks, no extra dependencies); `browser-context` (Browser static-assets and DOM bindings); `dictionary-context` (Services dictionary, UUID scope); `hanzi-context` (dictionary-context and Services hanzi); `preferences-context` (Services preferences); `word-set-context` (Application personal-data, Core, DB wasm, Services word-sets). Additional features: `notifications-context` (Application notifications), `speech-context` (Services speech), `presentation` (browser and notification contexts, clipboard and UI), `speech-controls` (speech and notification contexts, browser audio and UI). `product-composition` enables Application dictionary and preferences for the executable configuration contract. `practice` enables dictionary and preferences contexts, typed exercise renderer requests, Practice repository access, shared feedback, instructions, review, exercise surface and typography, using Application and Services practice, Exercises, Pedagogy and UI. None is a default feature. See [service access](plugins/service-access.md) for consumer and provider contracts and [registration](plugins/registration.md) for the registry. Executable composition supplies registered navigation, route rendering, titles, workspace padding and lexical-entry actions; the Studio plugin consumes the typed contracts. Product omission acceptance, generalized data coverage and full runtime catalogue/session admission remain pending.
+
+## `zipeek-plugin-hanzi` — Hanzi feature plugin
+
+**Owns:** Studio mode selection, vocabulary workflows, writing target selection, offline/AI recognition orchestration, route/query identities, route/drawer contributions, Write Hanzi and Build Hanzi renderer contributions and local exercise workflows.
+
+**Does not own:** Generic handwriting policy, shared selected-character writing or stroke preview, providers, dictionary storage, product registration or other plugins. Practice scheduling, persistence and evidence admission remain host-owned; full runtime catalogue admission and restore checks remain P18–P19 work.
+
+**Platform and state:** WASM-only Yew feature modules; transient page/workflow state. Shared context instances are created and disposed by the host.
+
+**Public consumer contract and placement:** `HANZI_PLUGIN` is the typed contribution optionally selected by the Mandarin executable composition. No other crate may import concrete Studio components. See [plugin boundaries](plugins/dependency-boundaries.md).
+
+**Manifest-declared workspace dependencies:** WASM target: `zipeek-application` (no defaults; dictionary, practice), `zipeek-browser` (no defaults; graphics), `zipeek-core`, `zipeek-db` (wasm), `zipeek-exercises`, `zipeek-hanzi-writing`, `zipeek-hanzi-writing-web`, `zipeek-pedagogy`, `zipeek-plugin-core`, `zipeek-plugin-web` (ai-context, browser-context, dictionary-context, hanzi-context, practice, presentation, speech-controls, word-set-context), `zipeek-services` (no defaults; hanzi, practice), `zipeek-ui`. Existing Yew, Router, icons, Gloo, logging, Serde and WASM bindings are reused.
+
+**Declared Cargo features:** None.
 
 ## `zipeek-handwriting` — Portable handwriting engine
 
@@ -436,15 +456,15 @@ Owns Yew render functions, exact route and alias declarations, drawer contributi
 
 ## `zipeek-hanzi-writing-web` — Reusable Han writing frontend
 
-**Owns:** Canvas coordinate and painting helpers, writing board and direction overlay, stroke replay, animation durations, writing controls, progress and feedback views.
+**Owns:** Selected-character workspace, reference request lifecycle, local assessment evidence construction/callbacks, dictionary stroke preview loading and playback, canvas coordinates, pointer capture and backing-store repaint, Yew adapter of the Han activity reducer, writing board and direction overlay, stroke replay, animation durations, completion scheduling policy and cancellable timers, geometry-aware canvas resize observation and disposal, writing view-state derivation and typed command callbacks, writing controls, progress and feedback views.
 
-**Does not own:** Shell, navigation, repository access, feature workflow state, request lifecycle or assessment evidence dispatch.
+**Does not own:** Shell, navigation, vocabulary/target selection, repository SQL, complete feature orchestration or durable assessment evidence admission.
 
 **Platform and state:** Yew/browser presentation driven by explicit properties and callbacks. The host includes the existing Hanzi stylesheet and Tailwind source scan. Existing application preference and practice configuration types are reused; the practice feature currently includes broader application contracts.
 
-**Public consumer contract and placement:** The host workspace and dictionary preview import components directly. No dependency on `zipeek-web` or any plugin. See [shared handwriting frontend](plugins/handwriting-frontend.md).
+**Public consumer contract and placement:** Studio and the Write Hanzi renderer import `HanziWriting`; dictionary details import `HanziStrokePreview`. No dependency on `zipeek-web` or a concrete plugin. See [shared handwriting frontend](plugins/handwriting-frontend.md).
 
-**Manifest-declared workspace dependencies:** `zipeek-application` (no defaults; practice); `zipeek-handwriting`; `zipeek-hanzi-writing`; `zipeek-ui`.
+**Manifest-declared workspace dependencies:** `zipeek-application` (no defaults; practice); `zipeek-browser` (no defaults; element-resize, motion); `zipeek-handwriting`; `zipeek-hanzi-writing`; `zipeek-ui`. WASM target: `zipeek-pedagogy`, `zipeek-services` (no defaults; hanzi), `zipeek-plugin-web` (appearance-context, browser-context, hanzi-context, preferences-context). Uses the existing workspace Gloo pin, logging and WASM futures for scoped listeners, cancellable timers and reference requests.
 
 **Declared Cargo features:** None.
 
@@ -557,7 +577,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-services` — Runtime-dependent service adapters
 
-**Owns:** Native host bridge and host platform identification, typed repository execution, dictionary query service and Spotlight retrieval, AI completion/translation/provider execution, browser Practice profile storage, learning history and evidence lookups, Simulator catalogue loading, documents, image/audio retrieval, health, database and maintenance adapters.
+**Owns:** Native host bridge and host platform identification, preference storage and Word Set repository execution (including locking, transfer and revision notification), typed repository execution, shared dictionary readiness handle, guided stroke-study retrieval and offline stroke recognition adapter, dictionary query service, scoped request generation and cancellation guards, and Spotlight retrieval, AI completion/translation/provider execution, browser Practice profile storage, learning history and evidence lookups, Simulator catalogue loading, documents, image/audio retrieval, health, database and maintenance adapters, speech playback/recognition execution and provider selection using the shared preference store.
 
 **Does not own:** Yew, native process ownership, pure application rules, duplicate SQL.
 
@@ -569,7 +589,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Declared Cargo features:**
 
-- `default`: `ai-execution`, `dictionary`, `documents`, `monitoring`, `hanzi`, `materials`, `practice`, `simulation`, `recorded-audio`, `browser-export`, `image-generation`, `learning`
+- `default`: `ai-execution`, `dictionary`, `documents`, `monitoring`, `hanzi`, `materials`, `practice`, `simulation`, `recorded-audio`, `browser-export`, `image-generation`, `learning`, `preferences`, `word-sets`, `speech`
 - `ai-execution`: `practice`, `dep:zipeek-ai-client`, `dep:uuid`, `dep:futures`, `dep:gloo`, `dep:log`, `zipeek-browser/ai-configuration`, `zipeek-browser/websocket`, `web-sys/console`
 - `dictionary`: `zipeek-application/dictionary`, `dep:futures`, `dep:zipeek-core`, `dep:log`, `dep:zipeek-hanzi-writing`
 - `documents`: `zipeek-browser/static-assets`, `dep:zipeek-docs`
@@ -579,9 +599,12 @@ No explicit feature table (dependency defaults and target declarations still app
 - `practice`: `dictionary`, `dep:zipeek-exercises`, `zipeek-application/practice`
 - `simulation`: `dictionary`, `materials`, `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`
 - `recorded-audio`: `zipeek-application/speech`, `zipeek-browser/audio`, `dep:gloo`, `dep:futures`, `web-sys/Blob`, `web-sys/Response`
+- `speech`: `preferences`, `dictionary`, `recorded-audio`, `monitoring`, `zipeek-application/operations`, `zipeek-application/notifications`, `zipeek-browser/local-speech`, `zipeek-browser/speech-recognition`, `zipeek-browser/speech-synthesis`, `zipeek-browser/files`, `zipeek-browser/time`
 - `browser-export`: `zipeek-browser/files`, `web-sys/Blob`
 - `image-generation`: `dep:gloo`, `dep:futures`, `zipeek-application/operations`
 - `learning`: `dep:zipeek-pedagogy`
+- `preferences`: `zipeek-application/preferences`, `zipeek-browser/storage-generation`, `dep:log`
+- `word-sets`: `preferences`, `dictionary`, `zipeek-application/personal-data`, `zipeek-application/notifications`, `dep:getrandom` (WASM-only dependency, existing pin)
 
 ## `zipeek-simulator` — Portable simulation engine
 
@@ -688,12 +711,14 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** WASM app; UI state and remaining browser storage/workflow integration.
 
-**Public consumer contract and placement:** Use portable application models and browser capability APIs directly; retain Yew composition and presentation. Consume the registered plugin navigation list in drawer and Profile; the transitional Mandarin adapter remains host-owned until product extraction. Own Practice lock and durable snapshot/observation adapters, generation fences around local mutations and asynchronous history boundaries, shared consent/time adapter reads and focused outbox setup, Simulator replacement admission, concrete recording imports and responsiveness reporting, and notification timers and icons. Continue extracting remaining durable Practice orchestration and provider coordination where cohesive.
+**Public consumer contract and placement:** Use portable application models and browser capability APIs directly; retain Yew composition and presentation. Consume the registered plugin navigation list in drawer and Profile; the executable supplies its product composition to the host startup. The shared library source imports no concrete plugin. Own Practice lock and durable snapshot/observation adapters, generation fences around local mutations and asynchronous history boundaries, shared consent/time adapter reads and focused outbox setup, Simulator replacement admission, concrete recording imports and responsiveness reporting, and notification timers and icons. Continue extracting remaining durable Practice orchestration and provider coordination where cohesive.
 
-**Manifest-declared workspace dependencies:** `zipeek-application` (dependencies); `zipeek-core` (dependencies); `zipeek-simulator` (dependencies); `zipeek-exercises` (dependencies); `zipeek-games` (dependencies); `zipeek-docs` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-plugin-core` (dependencies); `zipeek-plugin-web` (dependencies); `zipeek-handwriting` (dependencies); `zipeek-hanzi-writing` (dependencies); `zipeek-hanzi-writing-web` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-ai-client` (dependencies); `zipeek-themes` (dependencies); `zipeek-db` (dependencies; features: wasm); `zipeek-ui` (dependencies); `zipeek-browser` (dependencies); `zipeek-services` (dependencies).
+**Manifest-declared workspace dependencies:** `zipeek-application` (dependencies); `zipeek-core` (dependencies); `zipeek-simulator` (dependencies); `zipeek-exercises` (dependencies); `zipeek-games` (dependencies); `zipeek-docs` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-plugin-hanzi` (optional dependency selected by `hanzi-studio`); `zipeek-plugin-web` (dependencies; features: ai-context, appearance-context, browser-context, dictionary-context, hanzi-context, notifications-context, preferences-context, practice, presentation, product-composition, speech-context, speech-controls, word-set-context); `zipeek-hanzi-writing` (dependencies); `zipeek-hanzi-writing-web` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-ai-client` (dependencies); `zipeek-themes` (dependencies); `zipeek-db` (dependencies; features: wasm); `zipeek-ui` (dependencies); `zipeek-browser` (dependencies); `zipeek-services` (dependencies).
 
 **Declared Cargo features:**
 
+- `default`: `hanzi-studio`
+- `hanzi-studio`: optional concrete `zipeek-plugin-hanzi` dependency and registration in the Mandarin binary
 - `release-e2e`: `zipeek-browser/release-e2e`
 
 ### Multimodal local quiz ownership

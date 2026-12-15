@@ -8,7 +8,7 @@ use crate::dictionary::hooks::{use_browse, use_filter_catalogue};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{Button, IconButton};
 
-use crate::shared::ui::InlineError;
+use zipeek_plugin_web::presentation::InlineError;
 use gloo::timers::callback::Timeout;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;

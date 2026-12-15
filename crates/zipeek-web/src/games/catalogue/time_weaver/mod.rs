@@ -1,6 +1,6 @@
 use crate::games::recording::use_game_recording;
 use crate::platform::storage::use_local_storage;
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::time_weaver::DateQuestionKind;

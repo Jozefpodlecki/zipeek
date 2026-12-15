@@ -6,7 +6,7 @@ use zipeek_exercises::typed_vocabulary::{AnswerAction, AnswerPhase};
 use zipeek_exercises::vocabulary_round::VocabularyRoundResult;
 use zipeek_pedagogy::learning::LearningItem;
 
-use super::super::{
+use zipeek_plugin_web::practice::{
     feedback::{ContinueExercise, ExercisePrimaryAction},
     instruction::InstructionIcon,
     surface::ExerciseSurface,

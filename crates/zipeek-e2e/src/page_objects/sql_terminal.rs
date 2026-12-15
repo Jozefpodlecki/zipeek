@@ -53,6 +53,32 @@ pub async fn assert_pagination(driver: &WebDriver) -> HarnessResult<()> {
     );
     driver.click("[role=tab][aria-label=Data]").await?;
     driver.query_single("[data-debug-table-list]").await?;
+    let scroll_before = driver
+        .execute(
+            "const list = document.querySelector('[data-debug-table-list]');
+             const row = list.querySelector('[data-debug-table=lexical_senses]');
+             list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+             return list.scrollTop;",
+            vec![],
+        )
+        .await?
+        .convert::<f64>()?;
+    e2e_ensure!(scroll_before > 0.0, "Regression requires a scrolled table list");
+    driver.click("[data-debug-table='lexical_senses']").await?;
+    driver
+        .query_single("[data-debug-table='lexical_senses'][aria-current='true']")
+        .await?;
+    let scroll_after = driver
+        .execute(
+            "return document.querySelector('[data-debug-table-list]').scrollTop;",
+            vec![],
+        )
+        .await?
+        .convert::<f64>()?;
+    e2e_ensure!(
+        (scroll_after - scroll_before).abs() <= 1.0,
+        "Selecting a visible table must preserve the table explorer scroll position"
+    );
     driver.click("[aria-label='Collapse tables']").await?;
     driver.click("[aria-label='Expand tables']").await?;
     submit(driver, "SELECT * FROM range(23)").await?;

@@ -4,7 +4,7 @@ use std::rc::Rc;
 use zipeek_browser::storage::{PrivateStorage, PrivateStorageError};
 
 use super::error::PersonalDataError;
-use crate::word_sets::generate_id;
+use zipeek_services::word_sets::WordSetRepository;
 use zipeek_application::personal_data::backup::{MAX_IMPORT_BYTES, parse};
 
 pub use zipeek_browser::storage::{PrivateEntry as OpfsEntry, PrivateEntryKind as OpfsEntryKind};
@@ -101,7 +101,7 @@ impl OpfsStore {
 
     pub async fn probe(&self) -> Result<String, PersonalDataError> {
         let root = self.storage()?.root().await?;
-        let token = generate_id().map_err(PersonalDataError::Opfs)?.to_string();
+        let token = WordSetRepository::generate_id().map_err(PersonalDataError::Opfs)?.to_string();
         let filename = format!("zipeek-opfs-probe-{token}.tmp");
         let contents = format!("zipeek-opfs-roundtrip:{token}");
         let result = async {

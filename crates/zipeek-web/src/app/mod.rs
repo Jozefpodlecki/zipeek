@@ -18,6 +18,7 @@ mod storage_lifecycle;
 
 pub use startup::run;
 
+pub use product::{browse_presentation_defaults, browse_presentation_example, exercise_is_quick, exercise_is_registered, exercise_is_selectable, plugin_exercise_renderer, unavailable_session_exercise, with_web_plugins};
 pub use query_params::use_query_params;
 pub use reset::request as request_app_reset;
 pub use routing::{GameId, Route, use_required_navigator};

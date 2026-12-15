@@ -1,6 +1,6 @@
 use crate::app::use_query_params;
 use crate::platform::ai::use_ai_runtime;
-use crate::practice::use_practice_repository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 use crate::word_sets::use_word_set_repository;
 mod actions;
 mod state;

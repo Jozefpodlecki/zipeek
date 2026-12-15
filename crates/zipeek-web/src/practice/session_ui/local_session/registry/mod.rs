@@ -1,21 +1,42 @@
 use std::collections::HashMap;
 
 use yew::prelude::*;
+use crate::app::plugin_exercise_renderer;
+use zipeek_services::dictionary::Database;
 
 use crate::practice::session_ui::preparation::{DirectExercise, PreparedExercise};
 use zipeek_application::practice::session::{PracticeSession, PracticeStep};
 use zipeek_pedagogy::learning::assessment::{ExerciseAssessment, ExerciseOutcome};
 
 pub struct ExerciseRenderContext<'a> {
+    pub database: &'a Database,
     pub saved: &'a PracticeSession,
     pub step: &'a PracticeStep,
     pub contextual_image: Option<&'a str>,
     pub on_outcome: &'a Callback<ExerciseOutcome>,
     pub on_retry: &'a Callback<MouseEvent>,
-    pub on_hanzi_ready_change: &'a Callback<bool>,
+    pub on_ready_change: &'a Callback<bool>,
 }
 
 impl ExerciseRenderContext<'_> {
+    fn render_plugin(&self) -> Html {
+        let Some(render) = plugin_exercise_renderer(self.database, &self.step.exercise_id) else {
+            return html! { <p role="alert">{"Exercise implementation is unavailable in this product."}</p> };
+        };
+        let Some(configuration) = self.saved.exercise_configurations.get(&self.step.configuration_id)
+            .filter(|configuration| configuration.valid_for_exercise(&self.step.exercise_id)) else {
+            return html! { <p role="alert">{"Exercise configuration is missing or invalid."}</p> };
+        };
+        render(&zipeek_plugin_web::practice::ExerciseRenderRequest {
+            configuration,
+            step_id: &self.step.id,
+            seed: self.step.instance_seed,
+            vocabulary: self.vocabulary_query(),
+            on_assessed: self.assessment_callback(),
+            on_ready_change: self.on_ready_change.clone(),
+        })
+    }
+
     pub fn vocabulary_query(&self) -> HashMap<String, String> {
         let mut query = self.saved.vocabulary.query();
         query.insert("rounds".to_owned(), "1".to_owned());
@@ -39,7 +60,6 @@ impl ExerciseRenderContext<'_> {
 }
 
 mod authored;
-mod build_hanzi;
 mod character_hunt;
 mod generated;
 mod listening_choice;
@@ -51,7 +71,6 @@ mod spot_mistake;
 #[cfg(debug_assertions)]
 mod test_exercise;
 mod vocabulary;
-mod write_hanzi;
 
 pub fn render_registered(context: &ExerciseRenderContext<'_>, prepared: &PreparedExercise) -> Html {
     match prepared {
@@ -62,7 +81,7 @@ pub fn render_registered(context: &ExerciseRenderContext<'_>, prepared: &Prepare
         }
         PreparedExercise::Direct(exercise) => match exercise {
             DirectExercise::Authored => authored::render(context),
-            DirectExercise::BuildHanzi => build_hanzi::render(context),
+            DirectExercise::Plugin => context.render_plugin(),
             DirectExercise::CharacterHunt => character_hunt::render(context),
             DirectExercise::Generated => generated::render(context),
             DirectExercise::SentenceBuilder => sentence_builder::render(context),
@@ -71,7 +90,6 @@ pub fn render_registered(context: &ExerciseRenderContext<'_>, prepared: &Prepare
             DirectExercise::SpotMistake => spot_mistake::render(context),
             #[cfg(debug_assertions)]
             DirectExercise::Test => test_exercise::render(context),
-            DirectExercise::WriteHanzi => write_hanzi::render(context),
         },
         PreparedExercise::Inactive => html! {
             <p role="alert">{"Exercise preparation is missing. Return to Practice to restart the session."}</p>

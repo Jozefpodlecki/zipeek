@@ -1,6 +1,6 @@
 use super::overlay_transition::{OverlayDecision, use_overlay_transition};
 use crate::platform::browser::use_browser_document;
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use yew::create_portal;
 use yew::prelude::*;
 use zipeek_ui::overlay::{DrawerScroll, DrawerSurface, DrawerWidth, ModalFailure};

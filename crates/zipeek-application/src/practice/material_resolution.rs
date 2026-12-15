@@ -22,8 +22,25 @@ pub struct ExerciseCandidateAvailability {
     pub minimum: usize,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GraphicMaterialCoverage {
+    pub exercise_id: String,
+    pub covered_words: usize,
+}
+
+impl GraphicMaterialCoverage {
+    pub fn validate(&self) -> Result<(), MaterialValidationFailure> {
+        if self.covered_words == 0 {
+            return Err(MaterialValidationFailure::MissingGraphicMaterial(self.exercise_id.clone()));
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum MaterialValidationFailure {
+    #[error("Selected vocabulary has no required graphic reference coverage for {0}")]
+    MissingGraphicMaterial(String),
     #[error("Cannot resolve {exercise_id} candidates: {details}")]
     InvalidCandidates {
         exercise_id: String,

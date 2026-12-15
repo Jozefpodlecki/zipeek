@@ -1,11 +1,10 @@
-use zipeek_ui::layout::FlowStyle;
-use zipeek_ui::typography::Typography;
 mod relations;
 pub use relations::BrowseWordRelations;
 
 use crate::app::Route;
-use crate::dictionary::{DictionaryEntrySummary, PartOfSpeechBadges};
-use crate::speech::ListenButton;
+use crate::dictionary::{DictionaryEntrySummary, LexicalEntryFields};
+use zipeek_application::preferences::LexicalPresentationProfile;
+use zipeek_plugin_web::speech::ListenButton;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::Link;
@@ -16,6 +15,7 @@ use zipeek_ui::button::IconButton;
 #[derive(Properties, PartialEq)]
 pub struct BrowseWordCardProps {
     pub word: DictionaryEntrySummary,
+    pub profile: LexicalPresentationProfile,
     pub included: Option<bool>,
     pub on_toggle: Callback<(WordId, bool)>,
     pub busy: bool,
@@ -25,34 +25,7 @@ pub struct BrowseWordCardProps {
 pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
     let word = &props.word.word;
     let id = word.id.as_i32();
-    let kind = props.word.kind.replace('_', " ");
-    let subtype = props
-        .word
-        .expression_subtype
-        .as_deref()
-        .map(|value| match value {
-            "chengyu" => "成语",
-            "yanyu" => "谚语",
-            "xiehouyu" => "歇后语",
-            "guanyongyu" => "惯用语",
-            "suyu" => "俗语",
-            other => other,
-        });
-    let traditional = word
-        .traditional
-        .as_ref()
-        .filter(|traditional| *traditional != &word.simplified)
-        .map(|traditional| {
-            html! {
-                <span
-                    class="text-xs leading-tight text-muted" title="Traditional Chinese"
-                    lang="zh-Hant"
-                >
-                    {traditional}
-                </span>
-            }
-        })
-        .unwrap_or_default();
+    let descriptor = props.word.presentation_descriptor();
     let toggle_button = if let Some(included) = props.included {
         let on_toggle = props.on_toggle.clone();
         let word_id = word.id;
@@ -88,36 +61,7 @@ pub fn browse_word_card(props: &BrowseWordCardProps) -> Html {
             data-expression-subtype={props.word.expression_subtype.clone().unwrap_or_default()}
         >
             <Link<Route> to={Route::BrowseEntry { id }} classes="browse-entry-link flex min-w-0 flex-1 flex-col gap-1" >
-                <div
-                    class="flex min-w-0 flex-col justify-center gap-1"
-                >
-                    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span
-                        class="break-words text-lg font-semibold leading-snug"
-                        data-browse-headword=""
-                        lang="zh-Hans"
-                    >
-                        {&word.simplified}
-                    </span>
-                    {traditional}
-                    </div>
-                    <span
-                        class="break-words text-xs text-muted"
-                    >
-                        {&word.pinyin}
-                    </span>
-                </div>
-                <div
-                    class="min-w-0"
-                >
-                    <div class={FlowStyle::ActionRow.class()}>
-                        <span class="text-xs capitalize text-muted">{kind}</span>
-                        if let Some(subtype) = subtype {
-                            <span class={Typography::Caption.class()}>{subtype}</span>
-                        }
-                        <PartOfSpeechBadges codes={word.part_of_speech.iter().map(ToString::to_string).collect::<Vec<_>>()} />
-                    </div>
-                </div>
+                <LexicalEntryFields {descriptor} profile={props.profile.clone()} />
             </Link<Route>>
             <div class="flex shrink-0 items-center gap-1">
                 <ListenButton hanzi={word.simplified.clone()} pinyin={Some(AttrValue::from(word.pinyin_numeric.clone().unwrap_or_else(|| word.pinyin.clone())))} compact={true} />

@@ -1,22 +1,25 @@
 use zipeek_application::practice::session::{PracticeSession, restore_session};
+use crate::app::unavailable_session_exercise;
+use zipeek_services::dictionary::Database;
 use zipeek_browser::storage::BrowserLockError;
 
 use super::super::PracticeSessionError;
 use super::{PracticeSessionStore, transaction::GENERATION_LOCK_NAME};
 
 impl PracticeSessionStore {
-    pub async fn restore(&self, id: &str) -> Result<PracticeSession, PracticeSessionError> {
+    pub async fn restore(&self, id: &str, database: &Database) -> Result<PracticeSession, PracticeSessionError> {
         let store = self.clone();
         let owned_id = id.to_owned();
+        let catalogue = database.clone();
         let recovery = self
             .lock_service()?
             .try_exclusive(GENERATION_LOCK_NAME, move || async move {
-                store.restore_locked(&owned_id, true).await
+                store.restore_locked(&owned_id, true, &catalogue).await
             })
             .await;
         match recovery {
             Err(PracticeSessionError::Lock(BrowserLockError::Busy)) => {
-                self.restore_locked(id, false).await
+                self.restore_locked(id, false, database).await
             }
             result => result,
         }
@@ -26,10 +29,21 @@ impl PracticeSessionStore {
         &self,
         id: &str,
         recover_generation: bool,
+        database: &Database,
     ) -> Result<PracticeSession, PracticeSessionError> {
         let store = self.clone();
         let id = id.to_owned();
-        self.locked(move || async move { restore_session(&store, &id, recover_generation) })
-            .await
+        let database = database.clone();
+        self.locked(move || async move {
+            restore_session(&store, &id, recover_generation, |saved| {
+                if !saved.is_completed() {
+                    if let Some(code) = unavailable_session_exercise(&database, saved) {
+                        return Err(PracticeSessionError::UnregisteredExercise(code.to_owned()));
+                    }
+                    saved.validate_catalogue_configurations(database.exercise_definitions())?;
+                }
+                Ok(())
+            })
+        }).await
     }
 }

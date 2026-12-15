@@ -6,7 +6,8 @@ use yew::prelude::*;
 use zipeek_browser::local_speech::{self, PreparedSpeechAudio};
 use zipeek_exercises::local_quiz::QuizRound;
 
-use crate::{shared::request_lifecycle::use_request_scope, speech::use_speech_service};
+use crate::shared::request_lifecycle::use_request_scope;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 
 #[derive(Clone, PartialEq)]
 enum PreparationState {

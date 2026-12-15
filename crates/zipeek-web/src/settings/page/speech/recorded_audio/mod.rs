@@ -7,8 +7,8 @@ mod recording_controller;
 mod result_row;
 mod search_controller;
 
-use crate::shared::ui::SearchActions;
-use crate::speech::RECORDING_PAGE_SIZE;
+use zipeek_plugin_web::presentation::SearchActions;
+use zipeek_application::speech::RECORDING_PAGE_SIZE;
 use archive::RecordedAssets;
 use result_row::RecordingRow;
 use search_controller::{RecordingSearch, use_recording_search};

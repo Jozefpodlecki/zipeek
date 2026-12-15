@@ -6,7 +6,9 @@ mod status;
 use fade::BrowseFade;
 mod word_card;
 
+use crate::app::browse_presentation_defaults;
 use crate::dictionary::hooks::use_browse;
+use zipeek_plugin_web::contexts::preferences::use_preferences_store;
 use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 
@@ -24,6 +26,8 @@ use self::{
 #[function_component(BrowseResults)]
 pub fn browse_results() -> Html {
     let state = use_browse();
+    let preferences = use_preferences_store();
+    let profile = preferences.read().presentation.lexical_browse(browse_presentation_defaults());
     let sets = use_word_sets();
     let previous = {
         let state = state.clone();
@@ -90,6 +94,7 @@ pub fn browse_results() -> Html {
                                 <BrowseWordCard
                                     key={word.word.id.as_i32().to_string()}
                                     word={word.clone()}
+                                    profile={profile.clone()}
                                     included={included}
                                     on_toggle={on_toggle.clone()}
                                     busy={sets.busy()}

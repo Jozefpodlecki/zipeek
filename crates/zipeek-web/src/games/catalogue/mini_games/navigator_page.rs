@@ -1,5 +1,5 @@
 use crate::games::recording::use_game_recording;
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use std::rc::Rc;
 use yew::prelude::*;
 use zipeek_exercises::mini_games::{

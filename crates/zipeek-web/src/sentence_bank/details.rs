@@ -2,7 +2,7 @@ use yew::prelude::*;
 use zipeek_core::material::SentenceAnalysis;
 use zipeek_ui::typography::Typography;
 
-use crate::speech::ListenButton;
+use zipeek_plugin_web::speech::ListenButton;
 
 #[derive(Properties, PartialEq)]
 pub struct DetailsProps {

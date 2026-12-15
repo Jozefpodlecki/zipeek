@@ -188,14 +188,14 @@ impl Reducible for BrowseState {
             BrowseAction::OpenReference(target) => {
                 next.query_text = target.clone();
                 next.filters = BrowseFilters {
-                    field: BrowseField::Hanzi,
+                    field: BrowseField::WrittenForm,
                     ..Default::default()
                 };
                 next.word_set.clear();
                 next.offset = 0;
                 next.request = BrowseSearch {
                     text: target,
-                    field: BrowseField::Hanzi,
+                    field: BrowseField::WrittenForm,
                     limit: PAGE_SIZE,
                     ..Default::default()
                 };

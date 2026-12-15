@@ -1,14 +1,13 @@
 use zipeek_core::Word;
 use zipeek_exercises::listening_choice::{ListeningQuestion, ListeningWord, prepare};
 
-use crate::practice::PracticeRepository;
-use crate::speech::{PreparedPronunciation, SpeechService};
+use zipeek_services::practice::PracticeRepository;
+use zipeek_services::speech::{PreparedPronunciation, SpeechService};
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_exercises::listening_choice::ListeningChoiceOptions;
 
-use crate::practice::session_ui::{
-    preparation::PreparationError, vocabulary_exercises::VocabularySelection,
-};
+use crate::practice::session_ui::preparation::PreparationError;
+use zipeek_services::practice::VocabularySelection;
 
 #[derive(Clone, PartialEq)]
 pub struct ListeningRequest {

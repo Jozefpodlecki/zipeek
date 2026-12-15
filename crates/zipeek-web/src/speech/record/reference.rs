@@ -1,4 +1,4 @@
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use gloo::timers::callback::Timeout;
 use std::cell::Cell;
 use std::{cell::RefCell, rc::Rc};

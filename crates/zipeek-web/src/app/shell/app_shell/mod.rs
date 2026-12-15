@@ -8,7 +8,7 @@ use self::session_background::SessionBackground;
 use self::workspace::Workspace;
 use crate::platform::browser::use_browser_document;
 use crate::settings::use_preferences_service;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
 use yew_router::prelude::*;
 

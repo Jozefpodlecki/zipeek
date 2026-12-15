@@ -1,9 +1,9 @@
-use crate::practice::ContinueExerciseKind;
+use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
 use zipeek_ui::layout::FlowStyle;
 
-use crate::practice::ContinueExercise;
+use zipeek_plugin_web::practice::feedback::ContinueExercise;
 use yew::prelude::*;
 use yew_icons::IconData;
 

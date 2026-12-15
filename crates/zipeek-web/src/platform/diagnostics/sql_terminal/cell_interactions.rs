@@ -8,7 +8,7 @@ use web_sys::HtmlElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 #[derive(Clone, PartialEq)]
 pub struct SelectedCell {

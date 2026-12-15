@@ -1,4 +1,5 @@
-use crate::speech::{AudioWaveform, WaveformActivity, use_speech_service};
+use zipeek_plugin_web::speech::{AudioWaveform, WaveformActivity};
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use std::{cell::Cell, rc::Rc};
 use web_sys::console::error_1;
 use zipeek_application::speech::SpeechOperation;

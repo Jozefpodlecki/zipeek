@@ -1,10 +1,11 @@
 use zipeek_e2e::page_objects::WebDriverActions;
-use zipeek_e2e::page_objects::browser;
+use zipeek_e2e::page_objects::{audio_probes, browser, vocabulary};
 use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 async fn recognition_uses_explicit_submission_and_verified_results(
     ctx: ScenarioContext,
 ) -> HarnessResult<()> {
+    vocabulary::create_word_set(&ctx, "Recognition vocabulary", &[]).await?;
     ctx.configure_ai_fixture("success").await?;
     browser::set_local_storage(&ctx.driver, "zipeek.ai.base_url.v1", &ctx.ai_url).await?;
     browser::set_local_storage(&ctx.driver, "zipeek.ai.model.v1", "fixture-model").await?;
@@ -51,9 +52,60 @@ async fn recognition_uses_explicit_submission_and_verified_results(
         page.contains("汉"),
         "Missing fixture recognition result: {page}"
     );
+    let before = audio_probes::speech_events(&ctx.driver).await?;
+    ctx.driver
+        .query_single("[data-recognition-candidate] [data-listen]")
+        .await?
+        .click()
+        .await?;
+    let after = audio_probes::speech_events(&ctx.driver).await?;
+    let before_plays = audio_probes::mandarin_speaks(&before);
+    let after_plays = audio_probes::mandarin_speaks(&after);
+    zipeek_e2e::e2e_ensure_eq!(after_plays.len(), before_plays.len() + 1);
+    zipeek_e2e::e2e_ensure_eq!(after_plays.last().copied(), Some("汉"));
+    let writing_link = ctx
+        .driver
+        .query_single("[data-recognition-candidate] a[aria-label='Practise writing 汉']")
+        .await?;
+    let href = writing_link
+        .attr("href")
+        .await?
+        .ok_or("Recognition word has no writing link")?;
+    let (_, raw_word_id) = href
+        .split_once("#/hanzi-studio?word_id=")
+        .ok_or("Recognition writing link has no dictionary identity")?;
+    let word_id = raw_word_id
+        .parse::<i64>()
+        .map_err(|error| format!("Invalid recognition word identity: {error}"))?;
+    ctx.driver
+        .query_single("[data-recognition-candidate] button[aria-label='Save to Recognition vocabulary'][aria-pressed='false']")
+        .await?
+        .click()
+        .await?;
+    let remove = ctx.driver
+        .query_single("[data-recognition-candidate] button[aria-label='Remove from Recognition vocabulary'][aria-pressed='true']")
+        .await?;
+    let saved = browser::saved_word_sets(&ctx.driver).await?;
     zipeek_e2e::e2e_ensure!(
-        page.contains("Dictionary verified"),
-        "Candidate was not checked against local dictionary: {page}"
+        saved.iter().any(|set| {
+            set["name"] == "Recognition vocabulary"
+                && set["word_ids"].as_array().is_some_and(|ids| {
+                    ids.len() == 1 && ids[0].as_i64() == Some(word_id)
+                })
+        }),
+        "Recognition must save the verified dictionary identity through the shared Word Set context"
+    );
+    remove.click().await?;
+    ctx.driver
+        .query_single("[data-recognition-candidate] button[aria-label='Save to Recognition vocabulary'][aria-pressed='false']")
+        .await?;
+    let saved = browser::saved_word_sets(&ctx.driver).await?;
+    zipeek_e2e::e2e_ensure!(
+        saved.iter().any(|set| {
+            set["name"] == "Recognition vocabulary"
+                && set["word_ids"].as_array().is_some_and(Vec::is_empty)
+        }),
+        "Recognition removal must persist through the same Word Set context"
     );
     ctx.driver
         .find_css("button[aria-label='Clear drawing or image']")

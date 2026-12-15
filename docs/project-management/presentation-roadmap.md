@@ -1,0 +1,17 @@
+# Declarative presentation implementation roadmap
+
+The user approved a shared, language-agnostic presentation architecture exposed in global Settings. Its owning contracts are [presentation architecture](../architecture/presentation/README.md), [policy](decisions/presentation-policy.md) and [Settings UX](../product-ux/pages/ux-presentation.md). This workstream coordinates with the existing [linguistic architecture roadmap](linguistic-architecture-roadmap.md); it does not renumber E5 or authorize a schema rewrite, plugin dependency, new package or destructive data operation.
+
+| ID | Deliverable | Dependencies / acceptance | State |
+| --- | --- | --- | --- |
+| DP1 | Typed profile resolution, stored Browse override, product default list and global Settings navigation | Portable preference tests and root/Pages Settings navigation | Source WIP |
+| DP2 | Compact lexical descriptor adapter, actual Browse renderer, live sample preview, default meaning display | Existing bounded query, visibility/order/reset persistence, no extra SQL, no identity or action change | Source WIP |
+| DP3 | Canonical entry/form/reading/sense descriptor projections and coverage-aware selection | E5 form and sense contracts, E7 pronunciation contract where applicable; multilingual fixture and projection parity | Pending |
+| DP4 | Representation and explanation-language selection, typed field format and layout options | DP3, validated context-specific defaults and preview; no arbitrary markup or duplicate linguistic data | Pending |
+| DP5 | Detailed entries, Word Sets, suggestions and non-assessed previews with separate context profiles | DP3/DP4; migrate only real consumers and preserve full sense detail and learning targets | Pending |
+| DP6 | Typed presentation contributions and applicable capabilities in Settings | P10-P13 product composition and a real plugin renderer; validate registration and omitted-plugin build, no inter-plugin imports | Pending |
+| DP7 | Representation-aware search, filter and learner-oriented ordering profiles | Mandarin sequence keys, typed representation selector and shared ranking implemented in source; E5/E7 canonical multilingual projections, product search profiles, filters, default ordering and runtime acceptance outstanding | Partial source WIP |
+| DP8 | Graphic, grammar, phonology and morphology presentation contexts | Relevant canonical domains and product support; real data and appropriate components | Pending |
+| DP9 | Exercise-constrained presentation, cross-language and integrated acceptance | Existing exercise admission and answer-disclosure policies; no answer leak, no grading change, actual supported product builds | Pending |
+
+DP1/DP2 are implemented against the current Mandarin summary, with no DDL or dependency changes. Compile and run portable profile tests, Settings and Browse E2E at both root and Pages paths, desktop navigation/persistence and Docs generation before marking them accepted. The primary form is pinned first; other current fields have visibility and ordering. Preferred script/transcription selection, other contexts, extension registration and canonical multilingual search policy remain outstanding. The Mandarin DP7 search slice requires regeneration and native/WASM acceptance; see [representation-aware search](../architecture/presentation/search.md). No unsupported settings are exposed. P10 Studio extraction is implemented in source; P11–P13 product composition/capability work remains pending.

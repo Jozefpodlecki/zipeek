@@ -407,8 +407,8 @@ pub fn config_autocomplete(props: &ConfigAutocompleteProps) -> Html {
 
 #[derive(Clone, PartialEq)]
 pub struct MultiSelectChoice {
-    pub id: &'static str,
-    pub label: &'static str,
+    pub id: AttrValue,
+    pub label: AttrValue,
     pub selected: bool,
     pub on_toggle: Callback<()>,
 }
@@ -429,7 +429,7 @@ pub fn config_multi_select(props: &ConfigMultiSelectProps) -> Html {
         <ConfigSection label={props.label.clone()}>
             <ConfigOptionGroup layout={ConfigLayout::Cards}>
                 {for props.choices.iter().map(|choice| html! {
-                    <ConfigButton key={choice.id} id={choice.id} label={choice.label} selected={choice.selected}
+                    <ConfigButton key={choice.id.clone()} id={choice.id.clone()} label={choice.label.clone()} selected={choice.selected}
                         marker={props.marker} icon={props.icon} show_check={false} on_select={choice.on_toggle.clone()} />
                 })}
             </ConfigOptionGroup>

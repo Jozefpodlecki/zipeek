@@ -1,0 +1,5 @@
+.standalone-writing-board-size,
+.write-hanzi-board [data-hanzi-training-progress] {
+  width: 100%;
+  max-width: min(35rem, max(10rem, 65dvh));
+}

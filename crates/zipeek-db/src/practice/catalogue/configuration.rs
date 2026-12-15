@@ -144,6 +144,12 @@ pub enum ExerciseParameterError {
 }
 
 impl ExerciseConfigurationRecord {
+    pub fn options_for(&self, parameter_code: &str) -> Vec<&ExerciseParameterOptionRecord> {
+        let mut options: Vec<_> = self.options.iter().filter(|option| option.parameter_code == parameter_code).collect();
+        options.sort_unstable_by_key(|option| option.ordinal);
+        options
+    }
+
     pub fn validate(&self) -> Result<(), ExerciseParameterError> {
         let mut groups = BTreeSet::new();
         let mut group_ordinals = BTreeSet::new();
@@ -273,8 +279,7 @@ impl ExerciseConfigurationRecord {
         }
         let mut result = BTreeMap::new();
         for binding in &self.bindings {
-            let mut options: Vec<_> = self.options.iter().filter(|option| option.parameter_code == binding.code).collect();
-            options.sort_unstable_by_key(|option| option.ordinal);
+            let options = self.options_for(&binding.code);
             let choices = selected.remove(&binding.code).unwrap_or_else(|| {
                 options.iter().filter(|option| option.is_default).map(|option| option.option_code.clone()).collect()
             });

@@ -39,6 +39,19 @@ pub enum SpeechOperation {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SpeechRequirements {
+    pub playback: bool,
+    pub waveform: bool,
+    pub recording: bool,
+}
+
+impl SpeechRequirements {
+    pub const fn required(self) -> bool {
+        self.playback || self.waveform || self.recording
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SpeechAvailability {
     pub browser: bool,
     pub local: bool,

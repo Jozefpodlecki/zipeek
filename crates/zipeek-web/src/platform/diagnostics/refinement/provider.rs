@@ -6,7 +6,7 @@ use super::{
     widget::RefinementProgressWidget,
 };
 use crate::platform::service_hooks::{use_is_desktop, use_refinement_service};
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use yew::prelude::*;
 use zipeek_db::refinement::{QueueStatus, WorkerConfig};
 use zipeek_services::refinement::SourceStatus;

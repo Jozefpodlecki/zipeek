@@ -1,4 +1,4 @@
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
 use zipeek_application::notifications::{Notification, NotificationKind, SpeechNotification};
 

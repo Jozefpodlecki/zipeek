@@ -5,8 +5,8 @@ use crate::appearance::manager::AppearanceProvider;
 use crate::appearance::motion::ThemeTransitionTimer;
 use crate::appearance::state::ThemeAction;
 use crate::appearance::state::ThemeState;
-use crate::appearance::theme::Theme;
-use crate::appearance::theme::ThemeCommands;
+use zipeek_plugin_web::contexts::appearance::Theme;
+use zipeek_plugin_web::contexts::appearance::ThemeCommands;
 use crate::appearance::theme::ThemeManager;
 
 #[derive(Properties, PartialEq)]

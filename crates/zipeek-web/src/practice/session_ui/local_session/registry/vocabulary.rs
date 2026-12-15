@@ -13,7 +13,7 @@ pub fn render(context: &ExerciseRenderContext<'_>, exercise: Rc<PreparedVocabula
             key={context.step.id.clone()}
             {exercise}
             on_assessed={context.assessment_callback()}
-            on_review_change={context.on_hanzi_ready_change.clone()}
+            on_review_change={context.on_ready_change.clone()}
         />
     }
 }

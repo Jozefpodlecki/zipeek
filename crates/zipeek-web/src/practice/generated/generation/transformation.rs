@@ -1,7 +1,7 @@
 use crate::courses::MaterialRepository;
 use crate::dictionary::complete_pinyin;
 use crate::platform::ai::ai_failure_message;
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use std::iter::once;
 use zipeek_ai_protocol::prompts::sentence_transformation::{
     TransformationDraft, messages as transformation_messages,

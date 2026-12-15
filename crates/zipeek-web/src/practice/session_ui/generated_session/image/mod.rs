@@ -1,4 +1,4 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use zipeek_ui::layout::PanelStyle;
 mod layout;
 mod state;
@@ -14,7 +14,7 @@ use yew::prelude::{
 };
 use zipeek_exercises::image_questions::{ImageQuestionMode, ImageVocabularyOptions, VisualWord};
 
-use super::super::{
+use zipeek_plugin_web::practice::{
     feedback::{ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
     surface::ExerciseSurface,

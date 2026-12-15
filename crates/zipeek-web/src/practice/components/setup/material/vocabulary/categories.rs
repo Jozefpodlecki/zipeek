@@ -4,7 +4,8 @@ use yew::{Callback, Html, Properties, function_component, html};
 use yew::functional::{use_effect_with, use_state_eq};
 use yew_icons::IconData;
 use zipeek_exercises::practice_draft::VocabularyMaterial;
-use crate::practice::{PracticeCategoryChoice, use_practice_repository};
+use zipeek_services::practice::PracticeCategoryChoice;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 use super::super::picker::{MaterialPicker, PickerRow};
 
 #[derive(Properties, PartialEq)]

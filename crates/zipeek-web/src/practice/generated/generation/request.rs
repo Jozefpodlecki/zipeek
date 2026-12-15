@@ -10,7 +10,7 @@ use zipeek_services::image::ImageService;
 
 use crate::courses::MaterialRepository;
 use crate::platform::ai::AiRuntime;
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use crate::settings::PreferencesService;
 
 #[derive(Clone, Copy)]

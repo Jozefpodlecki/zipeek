@@ -1,7 +1,9 @@
-use zipeek_handwriting::{RecognitionReference, recognition_strokes};
-use zipeek_hanzi_writing::recognition_reference_range;
 use serde::Deserialize;
 use serde_json::json;
+use thiserror::Error;
+use zipeek_handwriting::{GeometryError, RecognitionError, RecognitionReference, recognition_strokes};
+use zipeek_hanzi_writing::practice::StrokeStudy;
+use zipeek_hanzi_writing::{rank_recognition, recognition_reference_range};
 
 use crate::dictionary::DbError;
 
@@ -34,7 +36,51 @@ struct RecognitionStrokeReference {
     pub medians_json: String,
 }
 
+#[derive(Debug, Error)]
+pub enum StrokeStudyError {
+    #[error("No character selected")]
+    EmptySelection,
+    #[error("Select one character at a time")]
+    MultipleCharacters,
+    #[error(transparent)]
+    Database(#[from] DbError),
+    #[error("{0}")]
+    InvalidReference(String),
+}
+
+#[derive(Debug, Error)]
+pub enum StrokeRecognitionError {
+    #[error(transparent)]
+    Database(#[from] DbError),
+    #[error("Invalid drawing: {0:?}")]
+    InvalidDrawing(GeometryError),
+    #[error(transparent)]
+    Ranking(#[from] RecognitionError),
+}
+
 impl HanziRepository {
+    pub async fn stroke_study(&self, character: &str) -> Result<StrokeStudy, StrokeStudyError> {
+        let mut characters = character.chars();
+        let hanzi = characters
+            .next()
+            .ok_or(StrokeStudyError::EmptySelection)?;
+        if characters.next().is_some() {
+            return Err(StrokeStudyError::MultipleCharacters);
+        }
+        let asset = self.stroke_reference(hanzi).await?;
+        StrokeStudy::from_reference(asset.strokes, &asset.medians)
+            .map_err(StrokeStudyError::InvalidReference)
+    }
+
+    pub async fn recognize_strokes(
+        &self,
+        input: &[Vec<[f64; 2]>],
+    ) -> Result<Vec<String>, StrokeRecognitionError> {
+        let references = self.recognition_stroke_references(input.len()).await?;
+        let strokes = recognition_strokes(input).map_err(StrokeRecognitionError::InvalidDrawing)?;
+        Ok(rank_recognition(&strokes, &references)?)
+    }
+
     pub async fn stroke_reference(&self, character: char) -> Result<GlyphReference, DbError> {
         let rows: Vec<StrokeRow> = self
             .0
@@ -46,7 +92,7 @@ impl HanziRepository {
         row.decode()
     }
 
-    pub async fn recognition_stroke_references(
+    async fn recognition_stroke_references(
         &self,
         stroke_count: usize,
     ) -> Result<Vec<RecognitionReference>, DbError> {

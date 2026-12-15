@@ -1,11 +1,11 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
-use crate::practice::session_ui::{
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::{
     feedback::{AnswerState, ExercisePrimaryAction, ExerciseReview, FeedbackVerdict},
     instruction::InstructionIcon,
     surface::ExerciseSurface,
 };
 use crate::settings::use_preferences_service;
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_exercises::ai_narrative::DialogueResponse;

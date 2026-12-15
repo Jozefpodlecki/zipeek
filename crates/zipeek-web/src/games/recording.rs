@@ -1,7 +1,7 @@
 use crate::platform::service_hooks::use_database_service;
 use crate::platform::storage::{use_local_storage, use_storage_generation};
 use crate::practice::recording_preference;
-use crate::shared::notifications::{use_notification_bus, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::{use_notification_bus, use_notification_service};
 use crate::shared::randomness;
 use chrono::Utc;
 use std::{cell::Cell, rc::Rc};

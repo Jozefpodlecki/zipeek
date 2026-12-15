@@ -1,11 +1,12 @@
 use super::exercise_settings::widgets::{
-    ButtonMarker, ConfigButton, ConfigLayout, ConfigMultiSelect, ConfigNumberPicker,
+    ButtonMarker, ConfigButton, ConfigLayout, ConfigMultiSelect, ConfigSection,
     ConfigOptionGroup, ConfigPanel, MultiSelectChoice,
 };
 use yew::prelude::*;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::practice_draft::{MatchingColumnOrder, PracticeDraft};
 use zipeek_ui::typography::Typography;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 
 #[derive(Properties, PartialEq)]
 pub struct PracticeFormatSettingsProps {
@@ -53,6 +54,11 @@ fn matching_column_order_settings(props: &MatchingColumnOrderProps) -> Html {
 
 #[function_component(PracticeFormatSettings)]
 pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
+    let database = use_dictionary().database().expect("Ready dictionary required");
+    let Some(definition) = database.exercise_definition(&props.family) else {
+        return html! { <p role="alert">{"Exercise configuration is unavailable."}</p> };
+    };
+    let configuration = &definition.configuration;
     let mcq = props.family == "multiple-choice";
     let selected_formats = props.draft.selected_formats();
     let format_settings_content = if mcq {
@@ -61,8 +67,16 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
         html! {
             <>
                 <div data-matching-pair-count="">
-                    <ConfigNumberPicker label="Pairs per round" min={2u8} max={7u8} selected={props.pair_count}
-                        on_change={props.on_pair_count.clone()} marker={ButtonMarker::PairCount} />
+                    <ConfigSection label="Pairs per round">
+                        <ConfigOptionGroup layout={ConfigLayout::Segments}>
+                            {for configuration.options_for("pair_count").into_iter().filter_map(|option| {
+                                let count = u8::try_from(option.integer_value?).ok()?;
+                                Some(html! { <ConfigButton key={option.option_code.clone()} id={option.option_code.clone()}
+                                    label={option.title.clone()} selected={props.pair_count == count} marker={ButtonMarker::PairCount}
+                                    compact={true} on_select={props.on_pair_count.reform(move |()| count)} /> })
+                            })}
+                        </ConfigOptionGroup>
+                    </ConfigSection>
                 </div>
                 {if props.draft.matching_formats.iter().any(|format| !matches!(format, ExerciseVariant::MatchingAudioHanzi | ExerciseVariant::MatchingAudioMeaning)) {
                     html! { <MatchingColumnOrderSettings
@@ -93,9 +107,13 @@ pub fn format_settings(props: &PracticeFormatSettingsProps) -> Html {
         <ConfigPanel family={Some(AttrValue::from(props.family.clone()))}>
             {for props.children.iter()}
             <ConfigMultiSelect label="Question formats" marker={ButtonMarker::Format}
-                choices={ExerciseVariant::ALL.into_iter().filter(|variant| variant.is_mcq() == mcq).map(|variant| MultiSelectChoice {
-                    id: variant.seed_token(), label: variant.label(), selected: selected_formats.contains(&variant),
-                    on_toggle: props.on_toggle.reform(move |()| variant),
+                choices={configuration.options_for("formats").into_iter().filter_map(|option| {
+                    let variant = ExerciseVariant::from_seed_token(option.variant_code.as_deref()?)?;
+                    if variant.is_mcq() != mcq { return None; }
+                    Some(MultiSelectChoice {
+                        id: variant.seed_token().into(), label: option.title.clone().into(), selected: selected_formats.contains(&variant),
+                        on_toggle: props.on_toggle.reform(move |()| variant),
+                    })
                 }).collect::<Vec<_>>()} />
             {format_settings_content}
             {missing_format_warning}

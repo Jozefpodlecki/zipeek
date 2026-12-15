@@ -274,8 +274,8 @@ async fn chat_three_replies(context: ScenarioContext) -> HarnessResult<()> {
 
 async fn build_hanzi_placement_and_reset(context: ScenarioContext) -> HarnessResult<()> {
     let driver = &context.driver;
-    PracticeSetup::new(&context)
-        .launch(ExerciseId::BuildHanzi, "[data-exercise='build-hanzi']")
+    let url = PracticeSetup::new(&context)
+        .launch(ExerciseId::BuildHanzi, "[data-exercise='build-hanzi'][data-exercise-owner='hanzi']")
         .await?;
     let reset = driver.query_single("[aria-label='Reset assembly']").await?;
     zipeek_e2e::e2e_ensure!(!reset.is_enabled().await?);
@@ -296,6 +296,9 @@ async fn build_hanzi_placement_and_reset(context: ScenarioContext) -> HarnessRes
             .is_enabled()
             .await?
     );
+    driver.refresh().await?;
+    driver.query_single("[data-exercise='build-hanzi'][data-exercise-owner='hanzi']").await?;
+    zipeek_e2e::e2e_ensure_eq!(driver.current_url().await?.as_str(), url.as_str());
     context.checkpoint("build-hanzi-placement-reset").await
 }
 

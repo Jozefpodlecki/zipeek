@@ -2,8 +2,9 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_games::icon_pairs::AudioCommand;
 
-use crate::shared::notifications::use_notification_bus;
-use crate::speech::{PlaybackTicket, SpeechError, SpeechService, use_speech_service};
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
+use zipeek_services::speech::{PlaybackTicket, SpeechError, SpeechService};
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use zipeek_application::notifications::SpeechNotification;
 
 #[derive(Default)]

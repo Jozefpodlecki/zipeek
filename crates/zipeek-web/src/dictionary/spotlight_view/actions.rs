@@ -1,4 +1,4 @@
-use crate::app::Route;
+use crate::app::{Route, with_web_plugins};
 use crate::word_sets::use_word_sets;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -14,7 +14,6 @@ pub struct ActionsProps {
     pub compact: bool,
     pub word_id: WordId,
     pub dictionary_link: String,
-    pub writing_link: String,
     pub sentences_link: String,
     pub ai_configured: bool,
     #[prop_or_default]
@@ -79,6 +78,9 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
         },
     );
     let labels = props.daily && !props.compact;
+    let lexical_actions = with_web_plugins(|registry| {
+        registry.lexical_entry_actions(props.word_id.as_i32()).collect::<Vec<_>>()
+    });
     html! {
         <div class={classes!("flex", "flex-wrap", "items-center", "justify-center", "gap-2", if props.daily { "mt-2" } else { "" })} data-spotlight-actions="">
             {props.leading.clone()}
@@ -89,10 +91,12 @@ pub fn spotlight_actions(props: &ActionsProps) -> Html {
                 <Icon data={IconData::LUCIDE_BOOK_OPEN} width="18px" height="18px" />
                 if labels { {"Dictionary"} }
             </a>
-            <a data-write-hanzi-action="" class={action_classes.clone()} href={props.writing_link.clone()} aria-label="Write Hanzi" title="Write Hanzi">
-                <Icon data={IconData::LUCIDE_FILE_TEXT} width="18px" height="18px" />
-                if labels { {"Write Hanzi"} }
-            </a>
+            {for lexical_actions.into_iter().map(|action| html! {
+                <a key={action.id.clone()} data-lexical-entry-action={action.id} class={action_classes.clone()} href={action.href} aria-label={action.label} title={action.label}>
+                    <Icon data={action.icon} width="18px" height="18px" />
+                    if labels { {action.label} }
+                </a>
+            })}
             if props.ai_configured {
                 <a data-example-sentence="" href={props.sentences_link.clone()} aria-label="Generate sentences" title="Generate sentences" class={action_classes.clone()}>
                     <Icon data={IconData::LUCIDE_WAND_2} width="18px" height="18px" />

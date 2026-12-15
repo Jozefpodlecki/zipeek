@@ -1,7 +1,9 @@
 use crate::platform::browser::use_browser_document;
 use crate::platform::service_hooks::use_native_file_export;
-use crate::shared::notifications::use_notification_service;
-use crate::speech::{PlaybackTicket, RecordingAsset, SpeechError, use_speech_service};
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
+use zipeek_services::speech::{PlaybackTicket, SpeechError};
+use zipeek_application::speech::RecordingAsset;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

@@ -14,6 +14,7 @@ pub const BACK: &str = "[data-settings-back]";
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Section {
     Appearance,
+    Presentation,
     Characters,
     Ai,
     Images,
@@ -27,8 +28,9 @@ pub enum Section {
 }
 
 impl Section {
-    pub const BROWSER: [Self; 8] = [
+    pub const BROWSER: [Self; 9] = [
         Self::Appearance,
+        Self::Presentation,
         Self::Characters,
         Self::Ai,
         Self::Images,
@@ -38,8 +40,9 @@ impl Section {
         Self::Reset,
     ];
 
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Appearance,
+        Self::Presentation,
         Self::Characters,
         Self::Ai,
         Self::Images,
@@ -55,6 +58,7 @@ impl Section {
     pub const fn key(self) -> &'static str {
         match self {
             Self::Appearance => "appearance",
+            Self::Presentation => "presentation",
             Self::Characters => "characters",
             Self::Ai => "ai",
             Self::Images => "images",

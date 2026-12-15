@@ -1,5 +1,5 @@
 use crate::practice::AuthoredOptions;
-use crate::practice::ContinueExerciseKind;
+use zipeek_plugin_web::practice::feedback::ContinueExerciseKind;
 use crate::settings::use_preferences_service;
 use yew::prelude::*;
 use zipeek_application::speech::PronunciationRequest;
@@ -9,9 +9,9 @@ use zipeek_ui::button::Button;
 use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
 
-use crate::practice::ContinueExercise;
-use crate::practice::ExerciseSurface;
-use crate::practice::InstructionIcon;
+use zipeek_plugin_web::practice::feedback::ContinueExercise;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
 use crate::speech::SpeakingRecorder;
 
 #[derive(Properties, PartialEq)]

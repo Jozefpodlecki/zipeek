@@ -7,7 +7,7 @@ use zipeek_exercises::translation::configured_translation_direction;
 use crate::dictionary::complete_pinyin;
 use crate::platform::ai::AiRuntime;
 use crate::platform::ai::TranslationTask;
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 
 use super::super::GeneratedInstance;
 use zipeek_application::practice::sentence_vocabulary;

@@ -12,7 +12,7 @@ use crate::courses::use_material_repository;
 use crate::practice::generated as practice_generated;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::session_store::PracticeSessionError;
-use crate::practice::use_practice_repository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 
 use super::{
     generation,

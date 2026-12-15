@@ -1,3 +1,4 @@
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use super::capability_select::CapabilitySelect;
 use std::{cell::Cell, rc::Rc};
 
@@ -16,7 +17,6 @@ use zipeek_ui::navigation::PageStepper;
 use super::{pagination::{PageSize, DEFAULT_PAGE_SIZE}, FIELD, ICON_BUTTON, errors::DiagnosticIssue, field_change, job_details::JobDetails, job_state::{JobStateIndicator, state_label}};
 use crate::{
     platform::{browser::use_browser_navigator, service_hooks::use_refinement_service},
-    shared::notifications::use_notification_service,
 };
 
 #[derive(Clone, PartialEq, Eq)]

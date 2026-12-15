@@ -3,8 +3,10 @@ use crate::dictionary::BrowseDetail;
 
 use yew::prelude::*;
 use yew_router::{Routable, prelude::Redirect};
+use zipeek_plugin_web::{PluginRoute, WorkspaceLayout};
 
 use crate::app::not_found::NotFound;
+use crate::app::product::with_web_plugins;
 use crate::app::stage_transition::{StageAnimation, StageEntrance};
 use crate::dictionary::Browse;
 use crate::dictionary::BrowseProvider;
@@ -23,7 +25,6 @@ use crate::games::RadicalForgePage;
 use crate::games::SentenceRelayPage;
 use crate::games::TimeWeaverPage;
 use crate::games::ToneDetectivePage;
-use crate::hanzi::{HanziStudio, StudioMode};
 use crate::home::Home;
 use crate::platform::diagnostics::DebugPage;
 use crate::practice::LocalPracticeSession;
@@ -56,14 +57,6 @@ pub enum Route {
     Games,
     #[at("/games/:slug")]
     Game { slug: String },
-    #[at("/hanzi-studio")]
-    HanziStudio,
-    #[at("/hanzi-studio/recognize")]
-    HanziStudioRecognition,
-    #[at("/recognize-hanzi")]
-    RecognizeHanzi,
-    #[at("/write-hanzi")]
-    WriteHanzi,
     #[at("/translate-sentence")]
     TranslateSentence,
     #[at("/browse")]
@@ -86,6 +79,8 @@ pub enum Route {
     DocsArticle { file: String },
     #[at("/profile")]
     Profile,
+    #[at("/*path")]
+    PluginPath { path: String },
     #[not_found]
     #[at("/404")]
     NotFound,
@@ -105,12 +100,19 @@ pub fn switch(routes: Route) -> Html {
         Route::LocalPracticeSession { id } => {
             html! { <StageEntrance animation={StageAnimation::FadeEntrance}><LocalPracticeSession key={id.clone()} id={id.clone()} /></StageEntrance> }
         }
-        Route::HanziStudio | Route::WriteHanzi => html! {
-            <WordSetsProvider><HanziStudio mode={StudioMode::Write} /></WordSetsProvider>
-        },
-        Route::HanziStudioRecognition | Route::RecognizeHanzi => html! {
-            <WordSetsProvider><HanziStudio mode={StudioMode::Recognize} /></WordSetsProvider>
-        },
+        route @ Route::PluginPath { .. } => route
+            .plugin_route()
+            .map_or_else(
+                || html! { <NotFound /> },
+                |route| {
+                    let content = (route.render)();
+                    if route.requires_word_sets {
+                        html! { <WordSetsProvider>{content}</WordSetsProvider> }
+                    } else {
+                        content
+                    }
+                },
+            ),
         Route::Games => html! { <GamesPage /> },
         Route::Game { slug } => match GameId::from_slug(&slug) {
             Some(GameId::ProvinceQuest) => html! { <ProvinceQuestPage /> },
@@ -176,11 +178,20 @@ pub fn switch(routes: Route) -> Html {
 }
 
 impl Route {
-    pub const fn is_hanzi_studio(&self) -> bool {
-        matches!(
-            self,
-            Self::HanziStudio | Self::HanziStudioRecognition | Self::WriteHanzi | Self::RecognizeHanzi
-        )
+    pub fn plugin_route(&self) -> Option<&'static PluginRoute> {
+        let Self::PluginPath { path } = self else {
+            return None;
+        };
+        with_web_plugins(|registry| {
+            registry
+                .resolve_path(&format!("/{path}"))
+                .map(|resolved| resolved.route)
+        })
+    }
+
+    pub fn workspace(&self) -> WorkspaceLayout {
+        self.plugin_route()
+            .map_or(WorkspaceLayout::Standard, |route| route.workspace)
     }
 
     pub fn title(&self) -> &'static str {
@@ -200,9 +211,9 @@ impl Route {
             Self::Debug => "Debug",
             Self::Docs | Self::DocsArticle { .. } => "Documentation",
             Self::TranslateSentence => "Sentences",
-            Self::HanziStudio | Self::HanziStudioRecognition | Self::WriteHanzi | Self::RecognizeHanzi => {
-                "Hanzi Studio"
-            }
+            Self::PluginPath { .. } => self
+                .plugin_route()
+                .map_or("Page not found", |route| route.title),
             Self::Games => "Games",
             Self::Game { slug } => GameId::from_slug(slug).map_or("Page not found", GameId::title),
             Self::NotFound => "Page not found",

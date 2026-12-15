@@ -7,7 +7,7 @@ use zipeek_ui::button::{Button, IconButton};
 
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::service_hooks::use_native_file_export;
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 
 #[derive(Properties, PartialEq)]
 pub struct ReceiptProps {

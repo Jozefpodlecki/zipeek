@@ -10,7 +10,7 @@ use zipeek_services::file_export::{ExportFormat, ExportSource, QueryFileRequest}
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
-use crate::shared::notifications::use_notification_service;
+use zipeek_plugin_web::contexts::notifications::use_notification_service;
 use zipeek_application::notifications::{ExportOperation, Notification, NotificationKind};
 use zipeek_services::file_export::FileExportService;
 

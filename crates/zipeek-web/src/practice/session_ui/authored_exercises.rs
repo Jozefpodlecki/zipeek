@@ -1,6 +1,6 @@
-use crate::practice::session_ui::review_slot::{ExerciseReviewSlot, ReviewPhase};
+use zipeek_plugin_web::practice::review_slot::{ExerciseReviewSlot, ReviewPhase};
 use crate::settings::use_preferences_service;
-use crate::speech::use_speech_service;
+use zipeek_plugin_web::contexts::speech::use_speech_service;
 use std::ops::Deref;
 use std::rc::Rc;
 use zipeek_exercises::authored::AuthoredOptions;
@@ -13,9 +13,9 @@ use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_exercises::{audio_dictation, fill_blank};
 
-use super::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
-use super::instruction::InstructionIcon;
-use super::surface::ExerciseSurface;
+use zipeek_plugin_web::practice::feedback::{ExerciseReview, ExerciseSubmitAction, FeedbackVerdict};
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
+use zipeek_plugin_web::practice::surface::ExerciseSurface;
 use crate::shared::ui::ChineseInputMode;
 use crate::shared::ui::ChineseTextInput;
 use zipeek_pedagogy::learning::assessment::ExerciseAssessment;

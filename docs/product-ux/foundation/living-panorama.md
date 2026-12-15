@@ -10,7 +10,7 @@ Preserve elegant silhouette readability at actual 40px height. Use minimal SVG p
 
 ## Six presets and 120 named discoveries
 
-[Machine-readable detail inventory](../references/living-panorama-details.json) contains all 20 stable group IDs for each of the six existing appearance keys. The ordered entries are design inventory, not a prescribed unlock order. Each group has a semantic name, approximate region and visual effect. Use distinct SVG groups with stable namespaced IDs, for example `midnight__pavilion_lantern_left`; bind enhancement state through a class or data attribute. No new theme setting is required. Preset keys and names match `appearance/manager.rs`.
+[Machine-readable detail inventory](../references/living-panorama-details.json) contains all 20 stable group IDs for each of the six existing appearance keys. The ordered entries are design inventory, not a prescribed unlock order. Each group has a semantic name, approximate region and visual effect. Use distinct SVG groups with stable namespaced IDs, for example `midnight__pavilion_lantern_left`; bind enhancement state through a class or data attribute. No new theme setting is required. Preset keys and names match `zipeek-plugin-web/src/contexts/appearance.rs`.
 
 | Preset | Scene | Palette and motifs |
 | --- | --- | --- |

@@ -1,7 +1,8 @@
 use super::super::config::VocabularySource;
 use super::repository::{VocabularyError, load_candidates};
 use crate::dictionary::{WordQueryService, use_word_query_service};
-use crate::practice::{PracticeRepository, use_practice_repository};
+use zipeek_services::practice::PracticeRepository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

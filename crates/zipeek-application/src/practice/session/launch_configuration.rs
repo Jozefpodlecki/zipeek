@@ -47,9 +47,41 @@ impl PracticeExerciseOptions {
 }
 
 impl ExerciseConfiguration {
-    fn apply_launch_options(&mut self, spec: &SessionLaunchRequest) {
-        let draft = spec.draft();
-        let options = spec.options();
+    pub fn for_launch(exercise_id: &str, spec: &SessionLaunchRequest) -> Self {
+        Self::for_draft(exercise_id, spec.draft(), spec.options(), {
+            #[cfg(debug_assertions)]
+            { spec.debug_load_ms() }
+            #[cfg(not(debug_assertions))]
+            { 0 }
+        })
+    }
+
+    pub fn for_draft(
+        exercise_id: &str,
+        draft: &PracticeDraft,
+        options: PracticeExerciseOptions,
+        debug_load_ms: u32,
+    ) -> Self {
+        let mut configuration = Self::for_exercise(exercise_id);
+        configuration.apply_draft_options(draft, options, debug_load_ms);
+        match &mut configuration {
+            Self::Matching(value) => {
+                value.formats = draft.matching_formats.iter()
+                    .map(|variant| variant.seed_token().to_owned()).collect();
+                value.reverse_matching = draft.matching_column_order == MatchingColumnOrder::Reversed;
+            }
+            Self::MultipleChoice(value) => {
+                value.formats = draft.multiple_choice_formats.iter()
+                    .map(|variant| variant.seed_token().to_owned()).collect();
+            }
+            _ => {}
+        }
+        configuration
+    }
+
+    fn apply_draft_options(&mut self, draft: &PracticeDraft, options: PracticeExerciseOptions, debug_load_ms: u32) {
+        #[cfg(not(debug_assertions))]
+        let _ = debug_load_ms;
         match self {
             Self::PhraseBuilder(value) => *value = options.phrase_builder,
             Self::BuildHanzi(value) => *value = options.build_hanzi,
@@ -92,7 +124,7 @@ impl ExerciseConfiguration {
                 value.play_hanzi_audio = options.matching_play_hanzi_audio;
             }
             #[cfg(debug_assertions)]
-            Self::TestExercise(value) => value.duration_ms = spec.debug_load_ms(),
+            Self::TestExercise(value) => value.duration_ms = debug_load_ms,
             Self::CharacterHunt(value) => value.difficulty = draft.hunt_difficulty,
             Self::MultipleChoice(value) => value.counts = options.selection_counts,
         }
@@ -106,8 +138,8 @@ impl PracticeSession {
     ) -> Result<(), SessionPreparationError> {
         let draft = spec.draft();
         self.material = draft.material.clone();
-        for configuration in self.exercise_configurations.values_mut() {
-            configuration.apply_launch_options(spec);
+        for (code, configuration) in &mut self.exercise_configurations {
+            *configuration = ExerciseConfiguration::for_launch(code, spec);
         }
         self.matching_mistake_tolerance = spec.matching_tolerance();
         self.session_mode = if matches!(draft.length, SessionLength::Endless) {

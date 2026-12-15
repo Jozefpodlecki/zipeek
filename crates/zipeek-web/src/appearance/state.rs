@@ -1,4 +1,4 @@
-use crate::appearance::theme::Theme;
+use zipeek_plugin_web::contexts::appearance::Theme;
 use std::rc::Rc;
 use yew::Reducible;
 

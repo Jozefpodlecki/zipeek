@@ -6,7 +6,7 @@ use zipeek_exercises::phrase_builder::{PhraseChallenge, PhraseOptions};
 
 use crate::dictionary::{TextReadingCandidates, resolve_segment_readings};
 use crate::platform::ai::AiRuntime;
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 
 use super::GeneratedInstance;
 use zipeek_application::practice::GenerationTrace;

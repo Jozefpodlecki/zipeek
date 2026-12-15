@@ -1,9 +1,9 @@
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_exercises::local_quiz::{QuizRound, prepare_for_format_with_count};
 
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use crate::practice::session_ui::preparation::PreparationError;
-use crate::practice::session_ui::vocabulary_exercises::VocabularySelection;
+use zipeek_services::practice::VocabularySelection;
 use zipeek_application::practice::ExerciseConfiguration;
 use zipeek_application::practice::session::PracticeSession;
 use zipeek_application::practice::session::PracticeStep;

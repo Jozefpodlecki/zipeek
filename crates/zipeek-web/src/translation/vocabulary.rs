@@ -1,10 +1,11 @@
-use crate::practice::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use zipeek_ai_protocol::{SentenceVocabulary, starter_set};
 use zipeek_core::{HskLevel, HskSystem};
 
 use crate::dictionary::WordQueryService;
 use crate::practice::decode_vocabulary_filter;
-use crate::word_sets::{WordSetId, WordSetRepository};
+use zipeek_db::word_sets::WordSetId;
+use zipeek_services::word_sets::WordSetRepository;
 use zipeek_exercises::practice_draft::DictionaryFilters;
 
 #[derive(Debug, PartialEq, Eq)]

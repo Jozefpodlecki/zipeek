@@ -1,4 +1,6 @@
 mod criteria;
+mod presentation;
+pub use presentation::{LexicalEntryDescriptor, ProficiencyDescriptor, WrittenFormDescriptor};
 #[cfg(test)]
 mod tests;
 mod filter_catalogue;

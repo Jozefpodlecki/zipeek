@@ -1,10 +1,13 @@
 use std::rc::Rc;
+use crate::app::exercise_is_registered;
+use zipeek_services::dictionary::Database;
+use zipeek_simulator::EXERCISES;
 use zipeek_application::simulation::{RecordingSummary, encode_study_sets, record_scenario};
 use zipeek_browser::storage::StorageGeneration;
 use zipeek_games::icon_pairs::all_words;
 use zipeek_simulator::{
     CancellationToken, GenerationObserver, GenerationOperation, IconPairIdentity, Scenario,
-    ScenarioConfiguration, generate_scenario,
+    ScenarioConfiguration, SimulatedActivity, generate_scenario,
 };
 
 use chrono::{DateTime, Utc};
@@ -30,11 +33,18 @@ pub async fn execute(
     controller: &SimulatorTaskController,
     database: &DatabaseService,
     queries: &SimulatorRepository,
+    exercise_catalogue: &Database,
     courses: &MaterialRepository,
     generation: Option<&StorageGeneration>,
 ) -> Result<Option<RecordingSummary>, SimulatorTaskError> {
     cancellation.ensure_not_cancelled()?;
     ensure_generation(generation)?;
+    if let Some((exercise, _)) = EXERCISES.iter()
+        .zip(configuration.activity_distribution.exercises.iter())
+        .find(|(exercise, weight)| **weight > 0 && !exercise_is_registered(exercise_catalogue, exercise.slug()))
+    {
+        return Err(SimulatorTaskError::UnregisteredExercise(exercise.slug().to_owned()));
+    }
     controller.publish(
         0,
         SimulatorStage::Preflight,
@@ -67,6 +77,12 @@ pub async fn execute(
         controller,
     )
     .await?;
+    if let Some(attempt) = scenario.sessions.iter().filter_map(|session| match &session.activity {
+        SimulatedActivity::Practice(attempts) => Some(attempts),
+        SimulatedActivity::Game(_) => None,
+    }).flatten().find(|attempt| !exercise_is_registered(exercise_catalogue, attempt.exercise_id)) {
+        return Err(SimulatorTaskError::UnregisteredExercise(attempt.exercise_id.to_owned()));
+    }
     controller.generated(scenario.clone());
     cancellation.ensure_not_cancelled()?;
     if mode == RunMode::Preview {

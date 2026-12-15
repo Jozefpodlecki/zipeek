@@ -1,6 +1,7 @@
+use zipeek_plugin_web::practice::instruction::InstructionIcon;
 use yew_icons::IconData;
 pub use zipeek_exercises::definition::ExerciseCategory;
-use zipeek_exercises::definition::{self, ExerciseDefinition, ExerciseIcon};
+use zipeek_exercises::definition::{self, ExerciseDefinition};
 
 pub struct ExerciseDescriptor {
     pub id: &'static str,
@@ -19,25 +20,7 @@ const fn from_definition(entry: ExerciseDefinition) -> ExerciseDescriptor {
         description: p.description,
         tab: p.tab,
         category: p.category,
-        icon: match p.icon {
-            ExerciseIcon::BookOpen => IconData::LUCIDE_BOOK_OPEN,
-            ExerciseIcon::FileText => IconData::LUCIDE_FILE_TEXT,
-            ExerciseIcon::GraduationCap => IconData::LUCIDE_GRADUATION_CAP,
-            ExerciseIcon::Grid => IconData::LUCIDE_GRID,
-            ExerciseIcon::Headphones => IconData::LUCIDE_HEADPHONES,
-            ExerciseIcon::Image => IconData::LUCIDE_IMAGE,
-            ExerciseIcon::Keyboard => IconData::LUCIDE_KEYBOARD,
-            ExerciseIcon::Languages => IconData::LUCIDE_LANGUAGES,
-            ExerciseIcon::Layers => IconData::LUCIDE_LAYERS,
-            ExerciseIcon::LayoutGrid => IconData::LUCIDE_LAYOUT_GRID,
-            ExerciseIcon::MessageCircle => IconData::LUCIDE_MESSAGE_CIRCLE,
-            ExerciseIcon::Mic => IconData::LUCIDE_MIC,
-            ExerciseIcon::Pencil => IconData::LUCIDE_PENCIL,
-            ExerciseIcon::Puzzle => IconData::LUCIDE_PUZZLE,
-            ExerciseIcon::Search => IconData::LUCIDE_SEARCH,
-            ExerciseIcon::Shuffle => IconData::LUCIDE_SHUFFLE,
-            ExerciseIcon::Volume2 => IconData::LUCIDE_VOLUME_2,
-        },
+        icon: InstructionIcon::from_catalogue(p.icon),
     }
 }
 pub(super) static EXERCISES: [ExerciseDescriptor; 21] = [

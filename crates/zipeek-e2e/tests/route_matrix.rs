@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use zipeek_e2e::page_objects;
 use zipeek_e2e::page_objects::WebDriverActions;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::{AppRoute, Harness, HarnessResult, ScenarioContext, SuiteKind};
 
 use page_objects::routes::{ROUTES, RouteCase};
 
@@ -52,6 +52,13 @@ async fn assert_route(ctx: &ScenarioContext, case: &RouteCase) -> HarnessResult<
         "Route {} has unexpected document title: {title}",
         case.path
     );
+    if case.declared_path() == "/*path" {
+        zipeek_e2e::e2e_ensure!(title == "Hanzi Studio · Zipeek");
+        let main = driver.query_single("[data-component='main-content']").await?;
+        let classes = main.attr("class").await?.unwrap_or_default();
+        zipeek_e2e::e2e_ensure!(classes.split_whitespace().any(|class| class == "px-2"));
+        driver.query_single("[data-navigation-link][href='#/hanzi-studio'][aria-current='page']").await?;
+    }
     Ok(())
 }
 
@@ -68,6 +75,12 @@ async fn assert_special_routes(ctx: &ScenarioContext) -> HarnessResult<()> {
     ctx.open_route("/games/not-a-real-game").await?;
     driver.query_single("[data-route-placeholder]").await?;
     zipeek_e2e::e2e_ensure!(driver.title().await?.starts_with("Page not found"));
+    ctx.open_route("/hanzi-studio/missing").await?;
+    driver.query_single("[data-route-placeholder]").await?;
+    zipeek_e2e::e2e_ensure!(driver.title().await?.starts_with("Page not found"));
+    let main = driver.query_single("[data-component='main-content']").await?;
+    let classes = main.attr("class").await?.unwrap_or_default();
+    zipeek_e2e::e2e_ensure!(classes.split_whitespace().any(|class| class == "px-5"));
     driver.goto(ctx.url("/#/404")).await?;
     driver.query_single("[data-route-placeholder]").await?;
     zipeek_e2e::e2e_ensure!(driver.title().await?.starts_with("Page not found"));
@@ -95,11 +108,11 @@ impl RouteGroup {
     }
 }
 
-async fn route_group(ctx: ScenarioContext, group: RouteGroup) -> HarnessResult<()> {
-    prepare_browser(&ctx).await?;
+async fn route_group(ctx: &ScenarioContext, group: RouteGroup) -> HarnessResult<()> {
+    prepare_browser(ctx).await?;
     let mut failures = Vec::new();
     for case in ROUTES.iter().filter(|case| group.contains(case.path)) {
-        if let Err(error) = assert_route(&ctx, case).await {
+        if let Err(error) = assert_route(ctx, case).await {
             failures.push(format!("{}: {error}", case.path));
         }
     }
@@ -116,15 +129,31 @@ async fn route_group(ctx: ScenarioContext, group: RouteGroup) -> HarnessResult<(
 }
 
 async fn core_routes(ctx: ScenarioContext) -> HarnessResult<()> {
-    route_group(ctx, RouteGroup::Core).await
+    route_group(&ctx, RouteGroup::Core).await
 }
 
 async fn practice_routes(ctx: ScenarioContext) -> HarnessResult<()> {
-    route_group(ctx, RouteGroup::Practice).await
+    route_group(&ctx, RouteGroup::Practice).await
+}
+
+async fn plugin_route_history(ctx: &ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/hanzi-studio").await?;
+    ctx.navigate_in_app(AppRoute::new("/recognize-hanzi")?).await?;
+    driver.query_single("[data-studio-mode='recognize']").await?;
+    driver.back().await?;
+    driver.query_single("[data-studio-mode='write']").await?;
+    driver.forward().await?;
+    driver.query_single("[data-studio-mode='recognize']").await?;
+    driver.refresh().await?;
+    driver.query_single("[data-studio-mode='recognize']").await?;
+    zipeek_e2e::e2e_ensure!(driver.current_url().await?.as_str().ends_with("#/recognize-hanzi"));
+    Ok(())
 }
 
 async fn other_feature_routes(ctx: ScenarioContext) -> HarnessResult<()> {
-    route_group(ctx, RouteGroup::Features).await
+    route_group(&ctx, RouteGroup::Features).await?;
+    plugin_route_history(&ctx).await
 }
 
 async fn redirects_and_not_found(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -133,15 +162,15 @@ async fn redirects_and_not_found(ctx: ScenarioContext) -> HarnessResult<()> {
 }
 
 async fn pages_core(ctx: ScenarioContext) -> HarnessResult<()> {
-    route_group(ctx, RouteGroup::Core).await
+    route_group(&ctx, RouteGroup::Core).await
 }
 
 async fn pages_practice(ctx: ScenarioContext) -> HarnessResult<()> {
-    route_group(ctx, RouteGroup::Practice).await
+    route_group(&ctx, RouteGroup::Practice).await
 }
 
 async fn pages_features(ctx: ScenarioContext) -> HarnessResult<()> {
-    route_group(ctx, RouteGroup::Features).await
+    other_feature_routes(ctx).await
 }
 
 async fn pages_special(ctx: ScenarioContext) -> HarnessResult<()> {

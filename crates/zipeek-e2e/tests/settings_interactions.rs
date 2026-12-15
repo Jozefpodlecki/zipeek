@@ -1,6 +1,6 @@
 use page_objects::settings::{self, Section};
 use zipeek_e2e::js_scripts::settings as zipeek_e2e_js_scripts_settings;
-use zipeek_e2e::page_objects::{WebDriverActions, navigation};
+use zipeek_e2e::page_objects::{WebDriverActions, WebElementQueryActions, browse, navigation};
 use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects};
 
 async fn settings_sections_have_matching_panels(ctx: ScenarioContext) -> HarnessResult<()> {
@@ -171,6 +171,45 @@ async fn responsive_settings_navigation(ctx: ScenarioContext) -> HarnessResult<(
     Ok(())
 }
 
+async fn lexical_presentation_applies_to_browse_and_persists(ctx: ScenarioContext) -> HarnessResult<()> {
+    let driver = &ctx.driver;
+    ctx.open_route("/settings?section=presentation").await?;
+    settings::select_section(driver, Section::Presentation).await?;
+    driver.click("[data-presentation-reset]").await?;
+    driver.query_single("[data-presentation-preview] [data-presentation-field='meaning']").await?;
+    driver.query_single("[data-presentation-visibility='primary_form']:disabled").await?;
+    driver.click("[data-presentation-visibility='meaning']").await?;
+    driver.query_single("[data-presentation-visibility='meaning'][aria-checked='false']").await?;
+    zipeek_e2e::e2e_ensure!(driver.find_all_css("[data-presentation-preview] [data-presentation-field='meaning']").await?.is_empty());
+    driver.click("[data-presentation-earlier='entry_type']").await?;
+    driver.click("[data-presentation-earlier='entry_type']").await?;
+    driver.query_single("[data-presentation-preview] [data-presentation-field='entry_type'] + [data-presentation-field='pronunciation']").await?;
+    driver.refresh().await?;
+    settings::select_section(driver, Section::Presentation).await?;
+    driver.query_single("[data-presentation-visibility='meaning'][aria-checked='false']").await?;
+    driver.query_single("[data-presentation-preview] [data-presentation-field='entry_type'] + [data-presentation-field='pronunciation']").await?;
+    ctx.checkpoint("presentation-customized-preview").await?;
+
+    ctx.open_route("/browse?query=%E5%94%B1K").await?;
+    let card = browse::word_card(driver, "唱K").await?;
+    zipeek_e2e::e2e_ensure!(card.find_all_css("[data-presentation-field='meaning']").await?.is_empty());
+    card.query_single("[data-presentation-field='entry_type'] + [data-presentation-field='pronunciation']").await?;
+    card.query_single(browse::LISTEN).await?;
+    card.query_single(browse::ENTRY_LINK).await?;
+
+    ctx.open_route("/settings?section=presentation").await?;
+    settings::select_section(driver, Section::Presentation).await?;
+    driver.click("[data-presentation-reset]").await?;
+    driver.query_single("[data-presentation-visibility='meaning'][aria-checked='true']").await?;
+    ctx.open_route("/browse?query=%E5%94%B1K").await?;
+    let card = browse::word_card(driver, "唱K").await?;
+    let meaning = card.query_single("[data-presentation-field='meaning']").await?;
+    zipeek_e2e::e2e_ensure!(meaning.text().await?.contains("to sing karaoke"));
+    card.query_single("[data-presentation-field='pronunciation'] + [data-presentation-field='meaning']").await?;
+    ctx.checkpoint("presentation-default-browse").await?;
+    Ok(())
+}
+
 fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
     vec![
         zipeek_e2e::ScenarioCase::new(
@@ -180,6 +219,10 @@ fn scenarios() -> Vec<zipeek_e2e::ScenarioCase> {
         zipeek_e2e::ScenarioCase::new(
             "settings_responsive_navigation",
             responsive_settings_navigation,
+        ),
+        zipeek_e2e::ScenarioCase::new(
+            "lexical_presentation_applies_to_browse_and_persists",
+            lexical_presentation_applies_to_browse_and_persists,
         ),
         zipeek_e2e::ScenarioCase::new(
             "settings_font_choices_apply_and_persist",

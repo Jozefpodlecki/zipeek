@@ -1,9 +1,12 @@
 use crate::dictionary::{DictionaryRepository, TextReadingCandidates};
 mod filters;
+mod graphic_material;
 mod profiles;
 pub use profiles::{PracticeProfilesStore, PracticeProfilesStoreError};
 pub use filters::PracticeCategoryChoice;
 mod quiz_vocabulary;
+mod selection;
+pub use selection::{VocabularyLoadError, VocabularySelection, VocabularySelectionError};
 
 use std::collections::BTreeSet;
 

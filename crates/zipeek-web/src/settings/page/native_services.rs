@@ -1,6 +1,6 @@
 use super::service_details::ServiceDetails;
 use crate::platform::service_management::{ServiceAvailability, ServiceHandle, ServiceOperation};
-use crate::shared::ui::TechnicalDetails;
+use zipeek_plugin_web::presentation::TechnicalDetails;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_local_tls::service::ServiceKind;

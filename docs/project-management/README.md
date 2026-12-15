@@ -5,6 +5,7 @@ Track active work and decisions without treating old release descriptions as cur
 ## Start here
 
 - [Current outstanding work](current.md)
+- [Active technical debt](technical-debt.md)
 - [Linguistic architecture implementation roadmap](linguistic-architecture-roadmap.md)
 - [Approved decisions](decisions/index.md)
 - [Documentation maintenance](documentation-quality.md)

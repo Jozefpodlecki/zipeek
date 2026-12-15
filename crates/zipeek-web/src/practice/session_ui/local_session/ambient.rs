@@ -8,8 +8,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::dictionary::use_word_query_service;
-use crate::practice::session_ui::vocabulary_exercises::load_words;
-use crate::practice::use_practice_repository;
+use zipeek_plugin_web::practice::repository::use_practice_repository;
 use crate::settings::use_preferences_service;
 use crate::shared::{AmbientField, AmbientMode, shuffle_ambient_pool};
 
@@ -74,8 +73,9 @@ fn practice_ambient_field(props: &AmbientVocabularyProps) -> Html {
                             .await
                             .map_err(|error| error.to_string())
                     } else {
-                        load_words(&practice, &vocabulary, false)
+                        practice.load_words(&vocabulary, false)
                             .await
+                            .map_err(|error| error.to_string())
                             .map(|words| words.into_iter().map(|word| word.simplified).collect())
                     };
                 if active.get() {

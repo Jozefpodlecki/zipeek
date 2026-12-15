@@ -9,7 +9,8 @@ use crate::platform::database::hooks::{
 };
 use crate::platform::diagnostics::DatabaseDebugService;
 use crate::settings::use_preferences_service;
-use crate::shared::ui::{Loader, TechnicalDetails};
+use crate::shared::ui::Loader;
+use zipeek_plugin_web::presentation::TechnicalDetails;
 use crate::word_sets::use_word_set_repository;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;

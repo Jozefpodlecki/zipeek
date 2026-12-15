@@ -19,6 +19,7 @@ use super::{
     image_server::ImageServerSettings,
     learning::LearningSettings,
     navigation::{SettingsNavigation, SettingsSection},
+    presentation::PresentationSettings,
     reset::ResetSettings,
     services::ServicesSettings,
     speech::SpeechSettings,
@@ -71,6 +72,7 @@ pub fn settings_page() -> Html {
     let back = Callback::from(move |_: MouseEvent| navigator.replace(&Route::Settings));
     let active_settings_panel = match active {
         SettingsSection::Appearance => html! { <AppearanceSettings /> },
+        SettingsSection::Presentation => html! { <PresentationSettings /> },
         SettingsSection::Characters => html! { <CharacterSettings /> },
         SettingsSection::Exercises => html! { <ExerciseSettings /> },
         SettingsSection::Ai => html! { <AiTranslationSettings /> },

@@ -6,7 +6,7 @@ use zipeek_core::Word;
 use zipeek_services::image_generation::VocabularyImageRequest;
 
 use crate::dictionary::LexicalCriteria;
-use crate::speech::PreparedPronunciation;
+use zipeek_services::speech::PreparedPronunciation;
 
 #[derive(Clone, PartialEq)]
 pub enum DiscoveryMedia {

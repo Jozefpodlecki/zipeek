@@ -250,6 +250,10 @@ mod tests {
 pub mod dictionary;
 #[cfg(feature = "documents")]
 pub mod documents;
+#[cfg(feature = "preferences")]
+pub mod preferences;
+#[cfg(all(feature = "word-sets", target_arch = "wasm32"))]
+pub mod word_sets;
 #[cfg(all(feature = "hanzi", target_arch = "wasm32"))]
 pub mod hanzi;
 #[cfg(feature = "image-generation")]
@@ -262,6 +266,8 @@ pub mod monitoring;
 pub mod practice;
 #[cfg(feature = "recorded-audio")]
 pub mod recorded_audio;
+#[cfg(all(feature = "speech", target_arch = "wasm32"))]
+pub mod speech;
 #[cfg(all(feature = "simulation", target_arch = "wasm32"))]
 pub mod simulation;
 

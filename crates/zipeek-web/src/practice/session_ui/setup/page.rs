@@ -1,4 +1,5 @@
 use super::launch::use_launch;
+use zipeek_plugin_web::contexts::dictionary::use_dictionary;
 use crate::platform::ai::use_ai_runtime;
 use crate::platform::service_hooks::use_native_image;
 use crate::practice::session_controller::{
@@ -7,8 +8,7 @@ use crate::practice::session_controller::{
 use crate::settings::use_preferences_service;
 use crate::statistics::{AnalysisState, use_pedagogy_analysis};
 use crate::word_sets::use_word_sets;
-use zipeek_application::practice::session::PracticeSessionId;
-use zipeek_exercises::local_quiz::needs_waveform;
+use zipeek_application::practice::session::{PracticeSessionId, SessionRequirements};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 
@@ -29,14 +29,14 @@ use zipeek_exercises::material::MaterialPlan;
 use zipeek_exercises::practice_draft::HskBand;
 
 use super::{recovery_controller::RecoveryController, route_source};
-use crate::app::{Route, StageAnimation, StageAnimator};
+use crate::app::{Route, StageAnimation, StageAnimator, exercise_is_quick, exercise_is_registered};
 use crate::platform::browser::use_browser_window;
 use crate::platform::performance_clock::use_performance_clock;
 use crate::app::use_query_params;
 
 use yew::{
     Callback, Html, MouseEvent, classes, function_component, html, use_effect_with,
-    use_mut_ref, use_node_ref, use_reducer, use_reducer_eq,
+    use_memo, use_mut_ref, use_node_ref, use_reducer, use_reducer_eq,
 };
 use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
@@ -60,12 +60,34 @@ use crate::practice::session_hooks::use_practice_session_inventory;
 use crate::practice::session_hooks::use_practice_session_store;
 use crate::practice::state::setup::SetupAction;
 use crate::practice::state::setup::SetupState;
-use crate::practice::state::setup_flow::PracticeSetupAction;
+use crate::practice::state::setup_flow::{PracticeSetupAction, PracticeSetupFlow};
 use crate::profile::SavedExclusions;
 use crate::profile::use_saved_exclusions;
 
 #[function_component(PracticeSetup)]
 pub fn practice_setup() -> Html {
+    let database = use_dictionary().database().expect("Ready dictionary required");
+    let preferences = use_preferences_service();
+    let params = use_query_params();
+    let source = route_source::preselected_source(Some(&params));
+    let defaults = preferences.read().hsk_defaults;
+    let initial = use_memo((source, defaults, database), |(source, defaults, database)| {
+        route_source::initial_practice_flow(source.clone(), defaults.clone(), database)
+    });
+    match initial.as_ref() {
+        Ok(initial) => html! { <PracticeSetupContent initial={initial.clone()} /> },
+        Err(error) => html! { <p role="alert">{format!("Cannot initialize Practice configuration: {error}")}</p> },
+    }
+}
+
+#[derive(yew::Properties, PartialEq)]
+struct PracticeSetupContentProps {
+    initial: PracticeSetupFlow,
+}
+
+#[function_component(PracticeSetupContent)]
+fn practice_setup_content(props: &PracticeSetupContentProps) -> Html {
+    let database = use_dictionary().database().expect("Ready dictionary required");
     let state = use_reducer_eq(SetupState::default);
     let cap_ai = use_ai_runtime();
     let cap_native_image = use_native_image();
@@ -86,11 +108,9 @@ pub fn practice_setup() -> Html {
     let navigator = use_required_navigator();
     let word_sets = use_word_sets();
     let personal_sets = word_sets.snapshot();
-    let params = use_query_params();
-    let preselected_source = route_source::preselected_source(Some(&params));
     let flow = {
-        let hsk_defaults = cap_preferences.read().hsk_defaults;
-        use_reducer(move || route_source::initial_practice_flow(preselected_source, hsk_defaults))
+        let initial = props.initial.clone();
+        use_reducer(move || initial)
     };
     let panel_region = use_node_ref();
     let initial_step = flow.navigation.step;
@@ -127,8 +147,13 @@ pub fn practice_setup() -> Html {
     };
     let on_path = {
         let flow = flow.clone();
+        let database = database.clone();
         Callback::from(move |advanced: bool| {
-            flow.dispatch(PracticeSetupAction::SelectPath(advanced));
+            let retained_exercises = flow.draft.exercise_ids.iter()
+                .filter(|code| !exercise_is_registered(&database, code) || exercise_is_quick(&database, code))
+                .cloned()
+                .collect();
+            flow.dispatch(PracticeSetupAction::SelectPath { advanced, retained_exercises });
         })
     };
     let on_select_step = {
@@ -183,18 +208,14 @@ pub fn practice_setup() -> Html {
         })
     };
     let selected_variants = draft.active_formats();
+    let requirements = SessionRequirements::for_draft(draft, database.exercise_definitions());
     let (image_readiness, on_retry_image) = use_image_readiness(
-        draft.has_exercise("image-vocabulary")
-            || selected_variants
-                .iter()
-                .any(|variant| variant.needs_image()),
+        requirements.as_ref().is_ok_and(|value| value.image_generation),
         cap_preferences.image_server_url(),
         cap_native_image.clone(),
     );
     let material = MaterialPlan::from_draft(draft).ok();
-    let needs_ai = material
-        .as_ref()
-        .is_some_and(MaterialPlan::requires_text_ai);
+    let needs_ai = requirements.as_ref().is_ok_and(|value| value.text_ai);
     let transformation_grammar = material
         .as_ref()
         .is_some_and(MaterialPlan::requires_grammar);
@@ -212,10 +233,9 @@ pub fn practice_setup() -> Html {
     };
     let ai_handle = use_required_service(ServiceKind::Ai, needs_ai);
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
-    let needs_tts = needs_waveform(selected_variants.iter().copied());
-    let speech_readiness = use_speech_readiness(needs_tts);
+    let speech_requirements = requirements.as_ref().map(|value| value.speech).unwrap_or_default();
+    let speech_readiness = use_speech_readiness(speech_requirements);
     let speech_status = &speech_readiness.status;
-    let local_available = speech_readiness.local_available;
     let material_resolution = use_material_resolution(MaterialInspection {
         draft: draft.clone(),
         options: flow.exercise_options,
@@ -230,14 +250,16 @@ pub fn practice_setup() -> Html {
         Err(_) => true,
     };
     let eligibility = evaluate(
+        &database,
         draft,
+        flow.navigation.advanced,
         &image_readiness,
         &material_resolution,
         matches!(saved.status, SavedExclusions::Ready(_)),
         session_creation_blocked,
         &ai_readiness,
     )
-    .with_speech(needs_tts, &**speech_status);
+    .with_speech(speech_requirements.required(), speech_status);
     let can_start = eligibility.can_start();
     let on_retry_speech = speech_readiness.on_retry.clone();
     let on_session_ready = {
@@ -454,7 +476,7 @@ pub fn practice_setup() -> Html {
             } else {
                 <div ref={panel_region} data-stage-motion="fade" inert={launching} class="min-h-0">
                     {active_panel}
-                    if flow.navigation.step == PracticeStep::Summary && !launching && needs_tts && local_available && matches!(&**speech_status, Some(Err(_))) {
+                    if flow.navigation.step == PracticeStep::Summary && !launching && speech_requirements.required() && matches!(speech_status, Some(Err(_))) {
                         <Button class="mt-3 min-h-11 rounded-lg border border-line bg-surface px-4 font-semibold text-ink hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" on_click={on_retry_speech} data={DataAttributes::default().with("data-speech-setup-retry", "")}>
                             {"Retry speech connection"}
                         </Button>

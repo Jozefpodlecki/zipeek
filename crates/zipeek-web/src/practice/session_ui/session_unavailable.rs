@@ -21,6 +21,16 @@ fn recovery_message(error: &PracticeSessionError) -> (&'static str, &'static str
             "The saved format may have changed or the session data may be damaged. Your Word Sets are stored separately.",
             false,
         ),
+        PracticeSessionError::CatalogueConfiguration(_) => (
+            "Exercise configuration unavailable",
+            "The current dictionary no longer admits these exercise settings. Your saved session has been preserved.",
+            false,
+        ),
+        PracticeSessionError::UnregisteredExercise(_) => (
+            "Exercise unavailable",
+            "This saved session requires an exercise not available in the current product or dictionary. Your saved session has been preserved.",
+            false,
+        ),
         PracticeSessionError::NotFound
         | PracticeSessionError::State(SessionStateError::InvalidId) => (
             "Session not found",
@@ -61,6 +71,8 @@ pub fn session_unavailable(props: &SessionUnavailableProps) -> Html {
     html! {
         <section data-component="practice-session-unavailable" data-session-error={match &props.error {
             PracticeSessionError::State(SessionStateError::InvalidStoredSession) => "invalid-stored-session",
+            PracticeSessionError::UnregisteredExercise(_) => "unregistered-exercise",
+            PracticeSessionError::CatalogueConfiguration(_) => "catalogue-configuration",
             PracticeSessionError::NotFound => "not-found",
             PracticeSessionError::State(SessionStateError::InvalidId) => "invalid-id",
             PracticeSessionError::Observation(error) if error.is_conflict() => "observation-conflict",

@@ -268,13 +268,13 @@ mod database_tests {
                 "CREATE TABLE word_search_documents (word_id INTEGER PRIMARY KEY, english_text VARCHAR NOT NULL)",
                 "CREATE TABLE lexical_search_updates (word_id INTEGER PRIMARY KEY)",
                 "CREATE TABLE lexical_entries (id INTEGER PRIMARY KEY)",
-                "CREATE TABLE word_search_keys (word_id INTEGER, simplified VARCHAR, traditional VARCHAR, pinyin_plain VARCHAR, pinyin_numeric VARCHAR)",
+                "CREATE TABLE word_search_keys (word_id INTEGER, form_order INTEGER, simplified VARCHAR, traditional VARCHAR, pinyin_plain VARCHAR, pinyin_numeric VARCHAR, pinyin_sequence VARCHAR)",
                 "CREATE TABLE lexical_senses (id INTEGER PRIMARY KEY, entry_id INTEGER)",
                 "CREATE TABLE lexical_glosses (sense_id INTEGER, gloss VARCHAR)",
                 "CREATE TABLE word_english_glosses (word_id INTEGER, normalized_gloss VARCHAR)",
                 "INSERT INTO lexical_entries VALUES (1), (2), (3), (4)",
                 "INSERT INTO word_search_documents VALUES (1, 'language learning'), (2, 'blood pressure'), (3, 'unrelated'), (4, 'different')",
-                "INSERT INTO word_search_keys VALUES (1, '语言', '語言', 'yuyan', 'yu3yan2'), (2, 'language', 'language', 'other', 'other'), (3, '其他', '其他', 'language', 'language'), (3, '另一', '另一', 'language', 'language')",
+                "INSERT INTO word_search_keys VALUES (1, 0, '语言', '語言', 'yuyan', 'yu3yan2', 'yu3 yan2'), (2, 0, 'language', 'language', 'other', 'other', 'other'), (3, 0, '其他', '其他', 'language', 'language', 'language'), (3, 1, '另一', '另一', 'language', 'language', 'language')",
                 "INSERT INTO lexical_senses VALUES (1, 1), (4, 4)",
                 "INSERT INTO lexical_glosses VALUES (1, 'language'), (4, 'language'), (4, 'language skills')",
                 "INSERT INTO word_english_glosses VALUES (1, 'language'), (4, 'language'), (4, 'language skills')",
@@ -321,7 +321,7 @@ mod database_tests {
                     parameters.push(term.clone());
                 }
                 if include_written_forms {
-                    parameters.extend([term.clone(), term.clone(), term.clone(), term.clone(), term.clone(), term.clone()]);
+                    parameters.extend([term.clone(), term.clone(), Value::from(""), Value::from("")]);
                 }
                 let join = search_sql::candidate_join(include_glosses, include_written_forms);
                 let statement = format!("SELECT w.id, relevance.score FROM lexical_entries AS w {join} ORDER BY w.id");

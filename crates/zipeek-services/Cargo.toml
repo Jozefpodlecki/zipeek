@@ -8,7 +8,7 @@ repository.workspace = true
 license.workspace = true
 
 [features]
-default = ["ai-execution", "dictionary", "documents", "monitoring", "hanzi", "materials", "practice", "simulation", "recorded-audio", "browser-export", "image-generation", "learning"]
+default = ["ai-execution", "dictionary", "documents", "monitoring", "hanzi", "materials", "practice", "simulation", "recorded-audio", "browser-export", "image-generation", "learning", "preferences", "word-sets", "speech"]
 dictionary = ["zipeek-application/dictionary", "dep:futures", "dep:zipeek-core", "dep:log", "dep:zipeek-hanzi-writing"]
 documents = ["zipeek-browser/static-assets", "dep:zipeek-docs"]
 monitoring = ["dep:futures", "dep:gloo"]
@@ -17,10 +17,25 @@ materials = ["dictionary", "dep:zipeek-pedagogy", "dep:chrono"]
 practice = ["dictionary", "dep:zipeek-exercises", "zipeek-application/practice"]
 simulation = ["dictionary", "materials", "dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue"]
 recorded-audio = ["zipeek-application/speech", "zipeek-browser/audio", "dep:gloo", "dep:futures", "web-sys/Blob", "web-sys/Response"]
+speech = [
+    "preferences",
+    "dictionary",
+    "recorded-audio",
+    "monitoring",
+    "zipeek-application/operations",
+    "zipeek-application/notifications",
+    "zipeek-browser/local-speech",
+    "zipeek-browser/speech-recognition",
+    "zipeek-browser/speech-synthesis",
+    "zipeek-browser/files",
+    "zipeek-browser/time",
+]
 browser-export = ["zipeek-browser/files", "web-sys/Blob"]
 image-generation = ["dep:gloo", "dep:futures", "zipeek-application/operations"]
 
 learning = ["dep:zipeek-pedagogy"]
+preferences = ["zipeek-application/preferences", "zipeek-browser/storage-generation", "dep:log"]
+word-sets = ["preferences", "dictionary", "zipeek-application/personal-data", "zipeek-application/notifications", "dep:getrandom"]
 
 ai-execution = ["practice", "dep:zipeek-ai-client", "dep:uuid", "dep:futures", "dep:gloo", "dep:log", "zipeek-browser/ai-configuration", "zipeek-browser/websocket", "web-sys/console"]
 
@@ -50,6 +65,9 @@ wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 thiserror = { workspace = true }
 zipeek-db = { path = "../zipeek-db", features = ["wasm"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4.3", features = ["wasm_js"], optional = true }
 
 [dependencies.web-sys]
 workspace = true

@@ -19,17 +19,21 @@ FROM lexical_entries w LEFT JOIN documents d ON d.entry_id = w.id
 ORDER BY w.id
 "#;
 
-const POPULATE_KEYS: &str = r#"
-INSERT INTO word_search_keys (word_id, form_order, simplified, traditional, pinyin_plain, pinyin_numeric)
+const KEY_ROWS: &str = r#"
 WITH forms AS (
-    SELECT id AS word_id, 0 AS form_order, simplified, coalesce(traditional,'') AS traditional, pinyin, pinyin_numeric FROM lexical_entries
+    SELECT id AS word_id, 0 AS form_order, simplified, traditional, pinyin_numeric FROM lexical_entries
     UNION ALL
-    SELECT entry_id, form_order, simplified, traditional, pinyin, pinyin FROM lexical_forms
+    SELECT entry_id, form_order, simplified, traditional, pinyin FROM lexical_forms
+), normalized AS (
+    SELECT word_id, form_order, simplified, traditional,
+           trim(regexp_replace(replace(replace(lower(pinyin_numeric), 'u:', 'v'), 'ü', 'v'), '[[:space:]]+', ' ', 'g')) AS pinyin_sequence
+    FROM forms
 )
 SELECT word_id, form_order, simplified, traditional,
-       regexp_replace(translate(replace(lower(pinyin),'u:','v'), 'āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü', 'aaaaeeeeiiiioooouuuuvvvvv'), '[^a-z]', '', 'g'),
-       regexp_replace(replace(replace(lower(coalesce(pinyin_numeric, '')), 'u:', 'v'), 'ü', 'v'), '[^a-z0-9]', '', 'g')
-FROM forms ORDER BY word_id,form_order
+       regexp_replace(pinyin_sequence, '[^a-z]', '', 'g') AS pinyin_plain,
+       regexp_replace(pinyin_sequence, '[^a-z0-9]', '', 'g') AS pinyin_numeric,
+       pinyin_sequence
+FROM normalized
 "#;
 
 const POPULATE_AMBIENT: &str = r#"
@@ -68,7 +72,10 @@ pub(crate) fn populate(connection: &Connection) -> Result<(), ArtifactError> {
         &format!("INSERT INTO word_english_glosses {}", word_english_gloss_rows("SELECT id FROM lexical_entries")),
     )?;
     execute(connection, POPULATE_DOCUMENTS)?;
-    execute(connection, POPULATE_KEYS)?;
+    execute(
+        connection,
+        &format!("INSERT INTO word_search_keys (word_id, form_order, simplified, traditional, pinyin_plain, pinyin_numeric, pinyin_sequence) {KEY_ROWS} ORDER BY word_id, form_order"),
+    )?;
     tracing::info!("Building ambient Hanzi projection");
     execute(connection, POPULATE_AMBIENT)?;
     verify(connection)
@@ -104,6 +111,7 @@ pub(crate) fn verify(connection: &Connection) -> Result<(), ArtifactError> {
     for (table, expected) in [
         ("word_summaries", expected_summaries),
         ("word_english_glosses", expected_glosses),
+        ("word_search_keys", KEY_ROWS.to_owned()),
     ] {
         let query = format!(
             "WITH expected AS MATERIALIZED ({expected}) SELECT (SELECT count(*) FROM (SELECT * FROM expected EXCEPT SELECT * FROM {table})) + (SELECT count(*) FROM (SELECT * FROM {table} EXCEPT SELECT * FROM expected))"
@@ -165,14 +173,14 @@ mod tests {
         assert_eq!(
             count(
                 connection,
-                "SELECT count(*) FROM word_search_keys WHERE word_id = 6 AND pinyin_plain = 'nv' AND pinyin_numeric = 'nv3'"
+                "SELECT count(*) FROM word_search_keys WHERE word_id = 6 AND pinyin_plain = 'nv' AND pinyin_numeric = 'nv3' AND pinyin_sequence = 'nv3'"
             )?,
             1
         );
         assert_eq!(
             count(
                 connection,
-                "SELECT count(*) FROM word_search_keys WHERE word_id = 5 AND pinyin_plain = 'shangdian' AND pinyin_numeric = 'shang1dian4'"
+                "SELECT count(*) FROM word_search_keys WHERE word_id = 5 AND pinyin_plain = 'shangdian' AND pinyin_numeric = 'shang1dian4' AND pinyin_sequence = 'shang1 dian4'"
             )?,
             1
         );

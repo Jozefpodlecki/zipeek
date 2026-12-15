@@ -1,5 +1,5 @@
 use crate::settings::use_preferences_service;
-use crate::shared::notifications::use_notification_bus;
+use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
 use zipeek_ui::button::Button;
 use zipeek_ui::config::{

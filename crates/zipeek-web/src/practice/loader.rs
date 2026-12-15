@@ -1,4 +1,4 @@
-use super::repository::PracticeRepository;
+use zipeek_services::practice::PracticeRepository;
 use crate::dictionary::DictionaryRepository;
 use zipeek_application::practice::decode_vocabulary_filter as decode;
 

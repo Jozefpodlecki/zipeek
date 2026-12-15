@@ -4,7 +4,7 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::Element;
 use yew::prelude::*;
 
-use crate::hanzi::HanziRepository;
+use zipeek_services::hanzi::HanziRepository;
 use crate::platform::database::context::DatabaseStatus;
 use crate::platform::database::hooks::{use_database_status, use_dictionary};
 use crate::shared::{AmbientField, AmbientMode};
