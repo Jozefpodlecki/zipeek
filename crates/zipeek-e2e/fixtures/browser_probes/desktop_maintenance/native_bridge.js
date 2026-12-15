@@ -4,7 +4,7 @@ const model = {id:'fixture-model',name:'Fixture model',slot:'ai',source:'https:/
 const resourceDefaults = {dictionary:{memory_mib:4096,spill_mib:4096,threads:4},personal:{memory_mib:4096,spill_mib:4096,threads:2},profile:false,trace:false,search_plan_mode:"normal"};
 const resourceMaximum = {memory_mib:8192,spill_mib:8192,threads:16};
 const resources = {saved:structuredClone(resourceDefaults),startup:structuredClone(resourceDefaults),defaults:resourceDefaults,limits:{dictionary:resourceMaximum,personal:resourceMaximum},environment_overrides:false,recovery_required:false};
-window.maintenanceFixture = {resources,resourceSaves:0,checks:0,downloads:0,installs:0,modelStarts:0,serviceStarts:0,serviceFailure:null,status,model};
+window.maintenanceFixture = {resources,resourceSaves:0,checks:0,downloads:0,installs:0,modelStarts:0,serviceStarts:0,serviceFailure:null,serviceStatuses:{},serviceChecks:{},serviceCheckErrors:{},status,model};
 window.__TAURI_OS_PLUGIN_INTERNALS__ = { platform: "windows" };
 window.__TAURI__ = {
  event:{listen:async()=>()=>{}},
@@ -19,6 +19,9 @@ window.__TAURI__ = {
   if(command==='database_query' && args.sql.includes('AS mismatches')) return [{mismatches:0}];
   if(command==='database_query'||command==='history_rows'||command==='learning_query') return [];
   if(command==='service_status') {
+   fixture.serviceChecks[args.service]=(fixture.serviceChecks[args.service]||0)+1;
+   if(fixture.serviceCheckErrors[args.service]) throw {kind:"process_failure",details:fixture.serviceCheckErrors[args.service]};
+   if(fixture.serviceStatuses[args.service]) return structuredClone(fixture.serviceStatuses[args.service]);
    const failure = args.service==='speech' ? fixture.serviceFailure : null;
    return {service:args.service,label:args.service,phase:failure?'failed':'stopped',running:false,healthy:false,owned:false,pid:null,modelPath:null,message:failure?'Fixture startup failure':'Stopped',failure};
   }

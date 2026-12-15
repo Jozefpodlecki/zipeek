@@ -28,6 +28,8 @@ See [local development](../getting-started/local-development.md) and [local HTTP
 | `remove-certificate-trust` | Remove the exact Zipeek development CA from the current Windows user's trusted roots |
 | `pedagogy-worker` | Build pinned isolated Rust/WASM pedagogy Worker bindings via zipeek-cli |
 
+The CLI command `cargo run -p zipeek-cli -- build frontend --prepare-only` refreshes the embedded background in the canonical HTML, regenerates `index.web.html` from the installed browser dictionary manifest and prepares `index.desktop.html` with the existing desktop asset staging. It requires the existing installed assets and does not launch Trunk. Existing individual commands remain available.
+
 ## Dictionary build and verification
 
 See [dictionary regeneration](../dictionary-data/schema/regeneration.md). `db-full`, `db-generate`, `db-check` and initial installation invoke `db-compile`; normal web development does not. Compiler input validation runs on every invocation and byte-identical outputs are reused. Changed output replaces the previous artifact through a synchronized temporary sibling. For a clean debug dictionary, stop the app, run `cargo make db-full`, then restart desktop development. Generated dictionary/refinement data is disposable; there is no separate operational copy, and desktop launch may restage the native dictionary.

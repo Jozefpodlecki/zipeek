@@ -1,6 +1,9 @@
 use std::{env, path::PathBuf};
 use tokio::runtime::Handle;
-use zipeek_lexical_sources::{BaiduMode, LexicalSources, SourceConfig};
+use zipeek_lexical_sources::{LexicalSources, Provider, RemoteEnabled, SourceConfig};
+
+const TAIWAN_SETTINGS: &str = "taiwan-mandarin-provider-settings.json";
+const SHUFA_SETTINGS: &str = "shufa-provider-settings.json";
 
 #[derive(Clone)]
 pub struct NativeLexicalSources(Result<ConfiguredSources, String>);
@@ -8,21 +11,20 @@ pub struct NativeLexicalSources(Result<ConfiguredSources, String>);
 #[derive(Clone)]
 struct ConfiguredSources {
     sources: LexicalSources,
-    baidu_settings: PathBuf,
+    data_root: PathBuf,
 }
 
 impl NativeLexicalSources {
     pub fn new(data_root: Result<PathBuf, String>) -> Self {
         let configured = (|| {
             let data_root = data_root?;
-            let baidu_settings = data_root.join("baidu-provider-settings.json");
-            let baidu_mode = match BaiduMode::load(&baidu_settings) {
-                Ok(mode) => mode,
-                Err(error) => {
-                    eprintln!(
-                        "Cannot read Baidu provider settings; configure the provider again: {error}"
-                    );
-                    BaiduMode::Disabled
+            let load = |name: &str| {
+                match RemoteEnabled::load(&data_root.join(name)) {
+                    Ok(setting) => setting.enabled(),
+                    Err(error) => {
+                        eprintln!("Cannot read remote provider settings ({name}): {error}");
+                        false
+                    }
                 }
             };
             let cache_dir = match env::var_os("ZIPEEK_LEXICAL_CACHE_DIR").filter(|v| !v.is_empty())
@@ -42,13 +44,10 @@ impl NativeLexicalSources {
             let sources = LexicalSources::new(SourceConfig {
                 cache_dir,
                 kaikki_path,
-                baidu_mode,
-            })
-            .map_err(|error| error.to_string())?;
-            Ok(ConfiguredSources {
-                sources,
-                baidu_settings,
-            })
+                taiwan_mandarin_enabled: load(TAIWAN_SETTINGS),
+                shufa_enabled: load(SHUFA_SETTINGS),
+            });
+            Ok(ConfiguredSources { sources, data_root })
         })();
         Self(configured)
     }
@@ -60,14 +59,23 @@ impl NativeLexicalSources {
             .map_err(Clone::clone)
     }
 
-    pub async fn set_baidu_mode(&self, mode: BaiduMode) -> Result<BaiduMode, String> {
+    pub async fn set_remote_enabled(
+        &self,
+        provider: Provider,
+        enabled: bool,
+    ) -> Result<bool, String> {
+        let filename = match provider {
+            Provider::TaiwanMandarin => TAIWAN_SETTINGS,
+            Provider::Shufa => SHUFA_SETTINGS,
+            Provider::Kaikki => return Err("Kaikki is not a remote provider".into()),
+        };
         let configured = self.0.as_ref().map_err(Clone::clone)?;
         configured
             .sources
-            .set_baidu_mode(mode, configured.baidu_settings.clone())
+            .set_remote_enabled(provider, enabled, configured.data_root.join(filename))
             .await
             .map_err(|error| error.to_string())?;
-        Ok(mode)
+        Ok(enabled)
     }
 
     pub fn start_optional_indexing(&self, runtime: &Handle) {

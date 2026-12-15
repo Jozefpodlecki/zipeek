@@ -164,6 +164,7 @@ fn copy_dictionary_tables(connection: &Connection) -> Result<(), ArtifactError> 
         BULK_COPY_TABLES
             .iter()
             .chain(lexical::TABLES.iter())
+            .chain(queries::EXERCISE_TABLES.iter().map(|(table, _)| table))
             .chain([&"character_gloss_candidates"])
             .chain(queries::WORLD_TABLES.iter().map(|(table, _)| table))
             .try_for_each(|table| {
@@ -260,13 +261,33 @@ mod tests {
             session.execute("INSERT INTO lexical_source_snapshots VALUES (1,'proverbs','fixture.csv',repeat('0',64),'Synthetic fixture','Fixture',NULL,1,'approved')")?;
             session.execute("INSERT INTO example_sentence_sources VALUES (1,1,1,1,'Synthetic source fixture only')")?;
             session.execute("INSERT INTO entry_example_sentences VALUES (1,1,1,1,1)")?;
+            session.execute("INSERT INTO visual_representation_kinds VALUES (4,'scene')")?;
+            session.execute("INSERT INTO visual_interpretation_types VALUES (2,'contextual')")?;
+            session.execute("INSERT INTO visual_assessment_outcomes VALUES (1,'representable')")?;
+            session.execute("INSERT INTO visual_methodologies VALUES ('fixture',3,'Synthetic snapshot fixture',240,400,16,5,'fixture',repeat('0',64))")?;
+            session.execute("INSERT INTO visual_methodology_kinds VALUES ('fixture',3,4,'Scene')")?;
+            session.execute("INSERT INTO visual_families VALUES (repeat('1',64),'River scene','river scene','A river landscape','editorial',NULL,NULL,NULL,'reviewed')")?;
+            session.execute("INSERT INTO visual_family_aliases VALUES ('river landscape',repeat('1',64),'River landscape')")?;
+            session.execute("INSERT INTO visual_representations VALUES (repeat('2',64),4,'A river flowing from a mountain','editorial',NULL,NULL,NULL,'reviewed')")?;
+            session.execute("INSERT INTO visual_family_members VALUES (repeat('2',64),repeat('1',64))")?;
+            session.execute("INSERT INTO visual_assessments VALUES ('fixture',3,1,1,1,'Synthetic fixture',repeat('3',64),true,'editorial',NULL,NULL,NULL,'reviewed')")?;
+            session.execute("INSERT INTO visual_assessment_representations VALUES ('fixture',3,1,repeat('2',64),2,'Synthetic fixture',1,'reviewed')")?;
             session.execute("INSERT INTO character_stroke_references VALUES ('⺀', 1, '[\"M 0 0\"]', '[[[0,0],[1,1]]]', 'test')")?;
             search::populate(connection)?;
             let expected = read_snapshot(connection)?;
             assert_eq!(expected.word_summaries.len(), 1);
+            assert_eq!(expected.exercises["exercise_definitions"].len(), 22);
+            assert_eq!(expected.exercises["exercise_preparations"].len(), 25);
+            assert_eq!(expected.exercises["exercise_interactions"].len(), 24);
+            assert_eq!(expected.exercises["exercise_responses"].len(), 23);
+            assert_eq!(expected.exercises["exercise_variants"].len(), 25);
+            assert_eq!(expected.exercises["exercise_variant_stimuli"].len(), 50);
             assert_eq!(expected.lexical["example_sentences"].len(), 1);
             assert_eq!(expected.lexical["example_sentence_sources"].len(), 1);
             assert_eq!(expected.lexical["entry_example_sentences"].len(), 1);
+            for &table in lexical::TABLES.iter().filter(|name| name.starts_with("visual_")) {
+                assert_eq!(expected.lexical[table].len(), 1, "{table}");
+            }
             session.execute(&format!("ATTACH {} AS artifact", sql_path(&file)?))?;
             session.execute("USE artifact")?;
             create_schema(connection)?;
@@ -311,6 +332,7 @@ mod tests {
         let tables: Vec<_> = BULK_COPY_TABLES
             .iter()
             .chain(lexical::TABLES.iter())
+            .chain(queries::EXERCISE_TABLES.iter().map(|(table, _)| table))
             .chain([&"character_gloss_candidates"])
             .chain(queries::WORLD_TABLES.iter().map(|(table, _)| table))
             .collect();

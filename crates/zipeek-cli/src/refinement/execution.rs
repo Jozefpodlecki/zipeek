@@ -10,7 +10,7 @@ use std::{
 };
 use tokio::runtime::Handle;
 use zipeek_db::{
-    refinement::{WorkerConfig, WorkerPhase},
+    refinement::{RefinementCapability, WorkerConfig, WorkerPhase},
     resource_settings::DatabaseResourceSettings,
 };
 use zipeek_native::{
@@ -134,6 +134,7 @@ pub async fn run(root: &Path, args: RefineArgs) -> Result<()> {
         .map(|path| path.join(format!("{nonce}-{}", process::id())));
     worker.start_with_options(
         WorkerConfig {
+            enabled_capabilities: vec![RefinementCapability::Lexical],
             endpoint: args.endpoint,
             model: args.model,
             key: env::var("ZIPEEK_AI_API_KEY").unwrap_or_default(),
@@ -151,20 +152,20 @@ pub async fn run(root: &Path, args: RefineArgs) -> Result<()> {
             capture_directory: capture.clone(),
         },
     )?;
-    let mut last_stage = None;
+    let mut last_execution_phase = None;
     let mut cancelled = false;
     let cancellation = cancellation_signal();
     tokio::pin!(cancellation);
     loop {
         let status = worker.worker_status();
-        if args.verbose && status.stage != last_stage {
+        if args.verbose && status.execution_phase != last_execution_phase {
             eprintln!(
                 "{} ms: {} ({})",
                 started.elapsed().as_millis(),
-                status.stage.as_deref().unwrap_or("starting"),
+                status.execution_phase.as_deref().unwrap_or("starting"),
                 status.headword.as_deref().unwrap_or("")
             );
-            last_stage = status.stage.clone();
+            last_execution_phase = status.execution_phase.clone();
         }
         if matches!(status.phase, WorkerPhase::Stopped | WorkerPhase::Failed) {
             break;

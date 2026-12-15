@@ -1,8 +1,10 @@
+use super::audio_menu::{DownloadTarget, use_download_item};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::{ButtonVariant, IconButton};
+use zipeek_ui::overlay::{ContextMenu, ContextMenuItem};
 
 use crate::speech::{
     AudioWaveform, PlaybackTicket, PreparedPronunciation, SpeechError, WaveformActivity,
@@ -36,6 +38,7 @@ pub struct PreparedAudioPlayerProps {
 #[function_component(PreparedAudioPlayer)]
 pub fn prepared_audio_player(props: &PreparedAudioPlayerProps) -> Html {
     let speech = use_speech_service();
+    let anchor = use_node_ref();
     let state = use_state_eq(|| PlaybackState::Idle);
     let active = use_mut_ref(|| None::<PlaybackTicket>);
     let play = {
@@ -115,7 +118,7 @@ pub fn prepared_audio_player(props: &PreparedAudioPlayerProps) -> Html {
             }
         });
     }
-    let onclick = play.reform(|_: MouseEvent| ());
+    let onclick = play.clone().reform(|_: MouseEvent| ());
     let playing = *state == PlaybackState::Playing;
     let waveform = props.pronunciation.waveform();
     let source = props
@@ -136,10 +139,18 @@ pub fn prepared_audio_player(props: &PreparedAudioPlayerProps) -> Html {
         IconData::LUCIDE_VOLUME_2
     };
     let compact = props.layout == PreparedAudioLayout::Compact;
+    let download = use_download_item(DownloadTarget::Prepared(props.pronunciation.clone()));
+    let (menu_label, menu_icon) = if playing {
+        ("Stop audio", IconData::LUCIDE_SQUARE)
+    } else {
+        ("Play audio", IconData::LUCIDE_PLAY)
+    };
+    let items = vec![ContextMenuItem::new(menu_label, menu_icon, play), download];
     html! {
         <div data-component="listening-audio" data-pronunciation-source={source} class={if compact { "shrink-0" } else { "rounded-xl border border-line bg-raised px-4 py-5" }}>
             <div class={if compact { "flex items-center" } else { "flex min-h-16 items-center justify-center gap-4" }}>
-                <IconButton variant={if compact { ButtonVariant::CompactIconOutline } else { ButtonVariant::Existing }} class={if compact { "" } else { "grid size-14 shrink-0 place-items-center rounded-full bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" }} label={label} title={label} disabled={props.suspended} on_click={onclick} data={DataAttributes::default().with("data-listening-play", "").with("data-playing", playing.to_string())} icon={icon} width={if compact { "18" } else { "26" }} height={if compact { "18" } else { "26" }} />
+                <IconButton variant={if compact { ButtonVariant::CompactIconOutline } else { ButtonVariant::Existing }} class={if compact { "" } else { "grid size-14 shrink-0 place-items-center rounded-full bg-brand-action text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" }} label={label} title={label} node_ref={anchor.clone()} disabled={props.suspended} on_click={onclick} data={DataAttributes::default().with("data-listening-play", "").with("data-playing", playing.to_string())} icon={icon} width={if compact { "18" } else { "26" }} height={if compact { "18" } else { "26" }} />
+                <ContextMenu {anchor} label="Pronunciation actions" {items} />
                 if !compact {
                     if let Some(peaks) = waveform {
                         <div class="min-w-0 flex-1">

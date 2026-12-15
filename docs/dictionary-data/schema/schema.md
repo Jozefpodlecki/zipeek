@@ -2,6 +2,10 @@
 
 The authoritative DDL is `crates/zipeek-db/src/dictionary/schema.sql`. The current lexical schema is normalized; there is no flattened `words` table or separate legacy proverb table.
 
+## Practice exercise catalogue
+
+The generated database includes the [canonical Practice exercise catalogue](exercise-catalogue.md): stable exercise definitions, independent compiled execution contracts, named stimulus/presentation/interaction/response roles, capability and host associations, exact modality variants and separate preparation/assessment service requirements. The current catalogue has no revision-history or active-version indirection. The production Mandarin Practice definitions are imported as reference data and preserved in dictionary snapshots. The compiled catalogue still owns execution and admission until coordinated runtime cutover.
+
 ## Canonical lexical data
 
 | Table | Purpose |
@@ -60,6 +64,10 @@ R818 material progress extends the dictionary structure. Generated `material_mem
 
 The current physical dictionary schema includes the ordered `ambient_characters` projection (up to 256 distinct characters) and secondary indexes on `material_member_lookup.item_id` and `material_vocabulary_members.set_id`. Ambient selection retains the previous HSK/frequency/occurrence ordering and is computed during dictionary generation, copied and compared in artifact snapshots. Regenerate and install; artifacts lacking the required structure are incompatible. No authored material or identity changes.
 
-## Planned sense-level visual representation
+## Canonical sense-level visual representation
 
-The approved [visual representation design](visual-representation.md) specifies normalized sense metadata, versioned methodology, confusability families and a query-time join to the existing ZDF visual metric. Its proposed DDL is not active. The proposed DDL must not be activated until the full interchange, compiler, generator and runtime integration is ready. The physical dictionary schema version remains 1.
+The approved [visual representation design](visual-representation.md) specifies separate versioned sense assessments, reusable visual representations, assessment/representation and representation/family junctions, dynamic families and a query-time join to the existing ZDF visual metric. Its eleven physical tables, generator and native/WASM reads are implemented in source. Native visual scheduling and learning-policy integration remain pending. Regeneration is required. The physical dictionary schema version remains 1.
+
+## R843 vocabulary difficulty currency
+
+`difficulty_assessments.input_sha256` is nullable and binds vocabulary assessment input to its normalized lexical context and pinned methodology. `input_current` is a required derived boolean, computed by generation and maintained by native refinement commit/reversal. Unbound records and unsupported entity fingerprints are not current. The physical schema remains 1; regeneration is required. Visual assessments independently track input currency.

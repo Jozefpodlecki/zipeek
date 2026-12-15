@@ -29,6 +29,7 @@ pub struct StageReasoning {
     lexical: Option<RealtimeReasoningMode>,
     difficulty: Option<RealtimeReasoningMode>,
     examples: Option<RealtimeReasoningMode>,
+    visual: Option<RealtimeReasoningMode>,
 }
 
 #[derive(Default)]
@@ -36,6 +37,7 @@ pub struct StageModels {
     research: Option<String>,
     difficulty: Option<String>,
     examples: Option<String>,
+    visual: Option<String>,
 }
 
 pub struct ModelConfig {
@@ -107,11 +109,13 @@ impl ModelConfig {
             lexical: reasoning_mode("ZIPEEK_AI_LEXICAL_REASONING", reasoning)?,
             difficulty: reasoning_mode("ZIPEEK_AI_DIFFICULTY_REASONING", reasoning)?,
             examples: reasoning_mode("ZIPEEK_AI_EXAMPLES_REASONING", reasoning)?,
+            visual: reasoning_mode("ZIPEEK_AI_VISUAL_REASONING", reasoning)?,
         };
         let stage_models = StageModels {
             research: stage_model("ZIPEEK_AI_RESEARCH_MODEL")?,
             difficulty: stage_model("ZIPEEK_AI_DIFFICULTY_MODEL")?,
             examples: stage_model("ZIPEEK_AI_EXAMPLES_MODEL")?,
+            visual: stage_model("ZIPEEK_AI_VISUAL_MODEL")?,
         };
         let research_mode = match optional("ZIPEEK_AI_RESEARCH_MODE")?.as_deref() {
             None | Some("local") => ResearchMode::Local,
@@ -203,6 +207,7 @@ impl ModelConfig {
                 Stage::Lexical => self.stage_reasoning.lexical,
                 Stage::Difficulty => self.stage_reasoning.difficulty,
                 Stage::Examples => self.stage_reasoning.examples,
+                Stage::VisualRepresentation => self.stage_reasoning.visual,
                 _ => self.tool_options.reasoning,
             },
             max_completion_tokens: self.output_tokens,
@@ -214,6 +219,7 @@ impl ModelConfig {
             Stage::Research => self.stage_models.research.as_deref(),
             Stage::Difficulty => self.stage_models.difficulty.as_deref(),
             Stage::Examples => self.stage_models.examples.as_deref(),
+            Stage::VisualRepresentation => self.stage_models.visual.as_deref(),
             _ => None,
         };
         selected.unwrap_or(&self.model)

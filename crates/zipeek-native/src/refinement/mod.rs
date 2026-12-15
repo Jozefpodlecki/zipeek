@@ -3,6 +3,8 @@ use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
 use std::sync::MutexGuard;
 use tokio::runtime::Builder;
+mod capability;
+mod observer;
 mod scheduler;
 mod schema;
 mod session;
@@ -17,7 +19,7 @@ use tokio::{runtime::Handle, sync::watch};
 use zipeek_db::refinement::{
     EnqueueResult, HistoryRequest, MAX_REFINEMENT_DEADLINE_SECONDS,
     MIN_REFINEMENT_DEADLINE_SECONDS, RefinementError, RefinementHistory, RefinementStatus,
-    WorkerConfig, WorkerPhase, WorkerStatus,
+    RefinementCapability, CapabilityRunStatus, WorkerConfig, WorkerPhase, WorkerStatus,
 };
 
 use crate::services::ai::{InferenceGate, NativeAi};
@@ -77,6 +79,11 @@ impl NativeRefinement {
         config: WorkerConfig,
         options: RunOptions,
     ) -> Result<WorkerStatus, RefinementError> {
+        if !RefinementCapability::valid_selection(&config.enabled_capabilities) {
+            return Err(RefinementError::Invalid(
+                "Select at least one implemented refinement capability without duplicates".into(),
+            ));
+        }
         if options.limit == Some(0) {
             return Err(RefinementError::Invalid(
                 "Item limit must be positive".into(),
@@ -109,6 +116,7 @@ impl NativeRefinement {
         let (cancel, receiver) = watch::channel(false);
         control.status = WorkerStatus {
             phase: WorkerPhase::Starting,
+            capability_runs: config.enabled_capabilities.iter().copied().map(CapabilityRunStatus::new).collect(),
             model: Some(config.model.clone()),
             context_tokens: Some(config.context_tokens),
             deadline_seconds: Some(config.deadline_seconds),

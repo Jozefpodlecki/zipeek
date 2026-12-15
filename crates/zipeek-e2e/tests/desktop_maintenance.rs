@@ -215,6 +215,7 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
     ctx.driver.refresh().await?;
     ctx.open_route("/settings?section=services").await?;
     let driver = &ctx.driver;
+    driver.click_css("[data-services-tab='managed']").await?;
     driver
         .query_single("[data-service-start='speech']:not([disabled])")
         .await?
@@ -257,6 +258,7 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
         .await?;
     settings::select_section(driver, Section::Ai).await?;
     settings::select_section(driver, Section::Services).await?;
+    driver.click_css("[data-services-tab='managed']").await?;
     driver
         .query(By::Css("[data-service-error='speech']"))
         .with_text("Fixture startup failure")
@@ -269,6 +271,99 @@ async fn native_service_start_failure(ctx: ScenarioContext) -> HarnessResult<()>
     zipeek_e2e::e2e_ensure_eq!(starts, 1);
     ctx.checkpoint("native-service-start-failure-persisted")
         .await
+}
+
+async fn native_services_dashboard(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.add_init_script(&format!(
+        "{}\n{}",
+        NATIVE_FIXTURE,
+        include_str!("../fixtures/browser_probes/settings/services_dashboard.js"),
+    ))
+    .await?;
+    ctx.driver.refresh().await?;
+    ctx.open_route("/settings?section=services").await?;
+    let driver = &ctx.driver;
+    driver.query_single("[data-services-active='general']").await?;
+    driver.click_css("[data-services-tab='managed']").await?;
+    driver
+        .query(By::Css("[data-managed-service-summary]"))
+        .with_text("1 of 3 services running")
+        .first()
+        .await?;
+    driver
+        .query(By::Css("[data-native-service='ai'] [role='status']"))
+        .with_text("Running · Managed")
+        .first()
+        .await?;
+    driver
+        .query(By::Css("[data-native-service='image'] [role='status']"))
+        .with_text("Ready · External")
+        .first()
+        .await?;
+    driver.query_single("[data-service-stop='image'][disabled]").await?;
+    let trigger = "[data-native-service='ai'] [data-ui='info-button']";
+    let popup = "[data-service-identity='ai']:popover-open";
+    driver.click_css(trigger).await?;
+    let details = driver.query_single(popup).await?;
+    let text = details.text().await?;
+    e2e_ensure!(text.contains("mistral.rs") && text.contains("43160"));
+    e2e_ensure!(details.find_all(By::Css("pre")).await?.is_empty());
+    details.find(By::Css("[aria-label='Copy diagnostics']")).await?.click().await?;
+    driver.query(By::Css("[data-component='app-toast']"))
+        .with_text("Diagnostics copied").first().await?;
+    let copied: String = driver.execute("return maintenanceFixture.copiedDiagnostics", vec![]).await?.convert()?;
+    e2e_ensure!(copied.contains("Backend: mistral.rs") && copied.contains("Owned PID: 43160"));
+    e2e_ensure!(copied.contains("Instance ID: 1215239e-294f-4413-ad95-c30ee88f7b7f"));
+    e2e_ensure!(copied.contains("Configured model path: C:/models/fixture.gguf"));
+    e2e_ensure!(details.find_all(By::Css("[data-part='process-identity'][open]")).await?.is_empty());
+    details.find(By::Css("[data-part='process-identity'] summary")).await?.click().await?;
+    e2e_ensure!(details.text().await?.contains("C:/models/fixture.gguf"));
+    details.find(By::Css("[data-part='process-identity'] summary")).await?.click().await?;
+    details.find(By::Css("[data-part='close']")).await?.send_keys(Key::Escape).await?;
+    e2e_ensure!(driver.find_all_css(popup).await?.is_empty());
+    for (width, height) in [(320, 568), (390, 800), (667, 375), (768, 800), (1280, 800), (1280, 400)] {
+        ctx.viewport().viewport(width, height, width < 768).await?;
+        driver.click_css(trigger).await?;
+        let details = driver.query_single(popup).await?;
+        let layout: serde_json::Value = driver.execute(
+            include_str!("../fixtures/browser_probes/settings/services_dashboard_layout.js"),
+            vec![],
+        ).await?.convert()?;
+        e2e_ensure!(layout["fits"] == true && layout["noOverflow"] == true && layout["targets"] == true, "Services layout at {width}x{height}: {layout}");
+        e2e_ensure!(layout["popupNoOverflow"] == true && layout["popupTargets"] == true && layout["compact"] == true && layout["identityCollapsed"] == true, "Compact information at {width}x{height}: {layout}");
+        if width >= 768 && height >= 800 {
+            e2e_ensure!(layout["compactHeight"] == true, "Compact desktop height: {layout}");
+        }
+        details.find(By::Css("[data-part='process-identity'] summary")).await?.click().await?;
+        let expanded: serde_json::Value = driver.execute(
+            include_str!("../fixtures/browser_probes/settings/services_dashboard_layout.js"),
+            vec![],
+        ).await?.convert()?;
+        e2e_ensure!(expanded["fits"] == true && expanded["popupNoOverflow"] == true && expanded["identityCollapsed"] == false && expanded["closeAndCopyReachable"] == true, "Expanded information at {width}x{height}: {expanded}");
+        details.find(By::Css("[data-part='process-identity'] summary")).await?.click().await?;
+        details.find(By::Css("[data-part='close']")).await?.click().await?;
+    }
+    ctx.viewport().viewport(1280, 800, false).await?;
+    driver.execute("maintenanceFixture.serviceCheckErrors.ai = 'Fixture health check failed'", vec![]).await?;
+    driver.click_css("[data-service-health='ai']").await?;
+    driver.query(By::Css("[data-native-service='ai'] [role='status']"))
+        .with_text("Check failed").first().await?;
+    driver.click_css(trigger).await?;
+    let failed = driver.query_single(popup).await?;
+    e2e_ensure!(failed.find(By::Css("[data-part='current-status']")).await?.text().await?.contains("Check failed"));
+    e2e_ensure!(failed.text().await?.contains("Last reported health: Healthy"));
+    e2e_ensure!(failed.text().await?.contains("Last reported runtime"));
+    failed.find(By::Css("[data-part='close']")).await?.click().await?;
+    driver.execute("delete maintenanceFixture.serviceCheckErrors.ai", vec![]).await?;
+    driver.click_css("[data-service-health='ai']").await?;
+    driver.query(By::Css("[data-native-service='ai'] [role='status']"))
+        .with_text("Running · Managed").first().await?;
+    driver.click_css(trigger).await?;
+    let recovered = driver.query_single(popup).await?;
+    e2e_ensure!(recovered.find(By::Css("[data-part='current-status']")).await?.text().await?.contains("Running · Managed"));
+    e2e_ensure!(!recovered.text().await?.contains("Fixture health check failed"));
+    recovered.find(By::Css("[data-part='close']")).await?.click().await?;
+    ctx.checkpoint("native-services-dashboard").await
 }
 
 async fn open_export_query(ctx: &ScenarioContext) -> HarnessResult<()> {
@@ -459,6 +554,7 @@ async fn native_exports_and_health(ctx: ScenarioContext) -> HarnessResult<()> {
         .click()
         .await?;
     ctx.open_route("/settings?section=services").await?;
+    ctx.driver.click_css("[data-services-tab='external']").await?;
     for (state, label) in [
         ("reachable", "Reachable"),
         ("timeout", "Timed out"),
@@ -549,6 +645,7 @@ fn scenarios() -> Vec<ScenarioCase> {
         ScenarioCase::new("maintenance_native_controls", native_controls),
         ScenarioCase::new("native_database_resource_preferences", native_database_resource_preferences),
         ScenarioCase::new("native_service_start_failure", native_service_start_failure),
+        ScenarioCase::new("native_services_dashboard", native_services_dashboard),
         ScenarioCase::new("browser_export_notifications", browser_export_notifications),
         ScenarioCase::new("native_exports_and_health", native_exports_and_health),
     ]

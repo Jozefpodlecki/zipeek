@@ -43,6 +43,11 @@ pub fn canonical_digest(directory: &Path) -> Result<String> {
             paths.push(methodology.join(name));
         }
     }
+    if directory.join("visual").is_dir() {
+        for name in ["methodology.json", "families.jsonl", "representations.jsonl", "assessments.jsonl"] {
+            paths.push(directory.join("visual").join(name));
+        }
+    }
     paths.sort();
     let mut digest = Sha256::new();
     for path in paths {

@@ -12,7 +12,7 @@ pub use reconciliation::ReconciliationError;
 pub use upgrade::upgrade as corpus_upgrade;
 
 pub use candidate::accept;
-pub use generation::{ModelConfig, classifier_inference, refine, refine_check};
+pub use generation::{ModelConfig, classifier_inference, refine, refine_check, visual_enrich, visual_materialize};
 pub use proposal::validate;
 
 pub use corpus::{

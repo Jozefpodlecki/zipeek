@@ -278,6 +278,9 @@ fn fresh_seed(mut dictionary: Dictionary) -> Result<Dictionary> {
         .as_mut()
         .ok_or_else(|| proposal::invalid("canonical difficulty methodology is required"))?;
     difficulty.assessments.clear();
+    if let Some(visual) = &mut dictionary.visual {
+        visual.assessments.clear();
+    }
     dictionary.canonicalize();
     validate_dictionary(&dictionary)?;
     Ok(dictionary)

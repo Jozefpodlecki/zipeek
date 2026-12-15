@@ -151,7 +151,12 @@ impl Dropdown {
             |viewport| (viewport.offset_left(), viewport.offset_top(), viewport.width(), viewport.height()),
         );
         let rect = anchor.get_bounding_client_rect();
-        let popup_width = rect.width().max(176.0).min((width - 16.0).max(1.0));
+        let minimum = if popup.get_attribute("data-sizing").as_deref() == Some("compact") {
+            72.0
+        } else {
+            176.0
+        };
+        let popup_width = rect.width().max(minimum).min((width - 16.0).max(1.0));
         let popup_left = rect.left().max(left + 8.0).min(left + width - popup_width - 8.0);
         let above = (rect.top() - top - 12.0).max(0.0);
         let below = (top + height - rect.bottom() - 12.0).max(0.0);
@@ -299,6 +304,13 @@ impl DropdownContents {
     }
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum SelectionIndicator {
+    #[default]
+    Checkmark,
+    Highlight,
+}
+
 #[derive(Properties, PartialEq)]
 pub struct DropdownPopupProps {
     pub dropdown: Dropdown,
@@ -307,6 +319,8 @@ pub struct DropdownPopupProps {
     pub label: Option<AttrValue>,
     #[prop_or_default]
     pub selected: Option<AttrValue>,
+    #[prop_or_default]
+    pub indicator: SelectionIndicator,
     #[prop_or_else(|| AttrValue::from("No options available"))]
     pub empty_text: AttrValue,
 }
@@ -371,7 +385,7 @@ pub fn dropdown_popup(props: &DropdownPopupProps) -> Html {
                 if let Some(icon) = option.trailing_icon {
                     <Icon data={icon} width="18px" height="18px" class="shrink-0 text-muted" />
                 }
-                if selected {
+                if selected && props.indicator == SelectionIndicator::Checkmark {
                     <Icon data={IconData::LUCIDE_CHECK} width="18px" height="18px" class="shrink-0" />
                 }
             </ListOption>
@@ -397,6 +411,7 @@ pub fn dropdown_popup(props: &DropdownPopupProps) -> Html {
         <div ref={dropdown.popup.clone()} id={dropdown.popup_id()} popover="auto"
             data-ui="dropdown-popup" data-part="popup" data-state={dropdown.state()}
             data-status={props.contents.status()}
+            data-sizing={if props.indicator == SelectionIndicator::Highlight { "compact" } else { "standard" }}
             ontoggle={on_toggle}>
             <OptionList id={dropdown.list_id()} class="" kind={OptionListKind::Block} label={props.label.clone()}
                 busy={matches!(&props.contents, DropdownContents::Pending(_))}>

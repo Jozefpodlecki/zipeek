@@ -1,0 +1,6 @@
+/* Old engines must not render closed action menus as ordinary document content. */
+@supports not selector(:popover-open) {
+    [data-ui="context-menu"] {
+        display: none;
+    }
+}

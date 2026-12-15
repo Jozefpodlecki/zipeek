@@ -70,3 +70,7 @@ Canonical encoding sorts the top-level entry, category, source, grammar ID, reti
 Detached refinement candidates use the same mandatory lexical invariants and reserved identity high-water marks, with independent pending/partial/complete enrichment state outside canonical entry rows. Their incremental numbered JSONL journal is not installed canonical data. Explicit reviewed-prefix export rejects pending enrichment, preserves existing data and emits unresolved identity-review mappings for fresh-corpus replacement. Neither a candidate ID nor a mapping suggestion authorizes changing personal references. See [compiler architecture](../../architecture/modules/data-compiler.md).
 
 Once coverage is complete, pending reviews and source licensing are resolved, and lossless round-trip checks pass, retain the compiled Protobuf as the canonical repository dataset. Remove temporary JSONL only after verifying export can restore it. The generator already reads Protobuf and accepts partial curated data during development. Retain original source files during the ongoing manual review and preserve required attribution notices.
+
+## Vocabulary difficulty input binding (R843 WIP)
+
+Difficulty assessments carry optional `input_sha256` in JSON and Protobuf tag 10. The shared vocabulary context includes normalized lexical evidence, exact sense selection and the pinned methodology. Detached compiler and native inference use the same fingerprint contract. Unbound older assessments are retained as unbound, not assigned fabricated fingerprints. Interchange remains version 2.

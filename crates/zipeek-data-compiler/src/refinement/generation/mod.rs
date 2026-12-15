@@ -11,6 +11,8 @@ mod preflight;
 pub use preflight::refine_check;
 mod scheduler;
 mod schema;
+mod visual;
+pub use visual::{enrich as visual_enrich, materialize as visual_materialize};
 
 use std::{
     cell::{Cell, RefCell},

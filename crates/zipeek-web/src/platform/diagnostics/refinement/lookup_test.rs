@@ -5,7 +5,7 @@ use crate::platform::{
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_services::refinement::{EvidenceLookup, EvidenceOrigin, EvidenceProvider, LookupFailureKind};
+use zipeek_services::refinement::{DefinitionOrigin, EvidenceLookup, EvidenceOrigin, EvidenceProvider, LookupFailureKind};
 use zipeek_ui::button::Button;
 use zipeek_ui::display::duration_label;
 use zipeek_ui::input::TextField;
@@ -38,11 +38,10 @@ enum TestState {
 fn failure_guidance(kind: LookupFailureKind) -> &'static str {
     match kind {
         LookupFailureKind::InvalidQuery => "Enter a valid word or phrase.",
-        LookupFailureKind::Disabled => "Review the configured provider mode.",
+        LookupFailureKind::Disabled => "Enable the provider before attempting another lookup.",
         LookupFailureKind::MissingSource => "Configure the local source file before retrying.",
         LookupFailureKind::IndexUnavailable => "Prepare or rebuild the local evidence index.",
         LookupFailureKind::Busy => "Wait for the current provider operation to finish.",
-        LookupFailureKind::CacheMiss => "No permitted fresh cached result exists; use local evidence or an authorized remote lookup.",
         LookupFailureKind::Limit => "The operation exceeded a supported resource limit.",
         LookupFailureKind::InvalidResponse => "The provider response did not match the supported data contract; inspect the adapter before retrying.",
         LookupFailureKind::AccessDenied => "The provider refused access. Verify permission; do not repeatedly retry a refused request.",
@@ -57,7 +56,8 @@ fn failure_guidance(kind: LookupFailureKind) -> &'static str {
 fn provider_diagnostic(provider: EvidenceProvider) -> (&'static str, &'static str) {
     match provider {
         EvidenceProvider::Kaikki => ("REFINEMENT_KAIKKI_LOOKUP", "Kaikki lookup failed"),
-        EvidenceProvider::BaiduHanyu => ("REFINEMENT_BAIDU_LOOKUP", "Baidu lookup failed"),
+        EvidenceProvider::TaiwanMandarin => ("REFINEMENT_TAIWAN_MANDARIN_LOOKUP", "Taiwan Mandarin lookup failed"),
+        EvidenceProvider::Shufa => ("REFINEMENT_SHUFA_LOOKUP", "Shufa lookup failed"),
     }
 }
 
@@ -66,7 +66,13 @@ pub fn lookup_test(props: &Props) -> Html {
     let service = use_refinement_service();
     let clock = use_performance_clock();
     let requests = use_request_scope();
-    let query = use_state_eq(|| "学习".to_owned());
+    let provider = props.provider;
+    let query = use_state_eq(move || {
+        match provider {
+            EvidenceProvider::TaiwanMandarin => "學習",
+            _ => "学习",
+        }.to_owned()
+    });
     let state = use_state(|| TestState::NotChecked);
     let busy = matches!(&*state, TestState::Checking);
     let valid = !query.trim().is_empty()
@@ -128,16 +134,16 @@ pub fn lookup_test(props: &Props) -> Html {
         })
     };
     html! {
-        <div class="space-y-2 border-t border-line pt-3">
+        <div class="space-y-2 border-t border-line pt-3" data-ui="refinement-provider-lookup" data-provider={props.provider.as_str()}>
             <div class={FlowStyle::WrappingRow.class()}>
                 <TextField
-                    class={FIELD}
+                    class={classes!(FIELD, "w-full", "min-w-0", "sm:w-auto", "max-lg:min-h-12")}
                     label="Provider lookup query"
                     value={(*query).clone()}
                     on_input={on_query}
                     disabled={busy || !props.enabled}
                 />
-                <Button class={BUTTON} on_click={lookup.clone()} disabled={!props.enabled || !valid || busy}>
+                <Button class={classes!(BUTTON, "w-full", "sm:w-auto", "max-lg:min-h-12")} on_click={lookup.clone()} disabled={!props.enabled || !valid || busy}>
                     <Icon data={if busy { IconData::LUCIDE_REFRESH_CW } else { IconData::LUCIDE_SEARCH }} width="16" height="16" class={classes!(busy.then_some("motion-safe:animate-spin"))} />
                     {if busy { "Checking" } else { "Test lookup" }}
                 </Button>
@@ -152,7 +158,6 @@ pub fn lookup_test(props: &Props) -> Html {
                 TestState::Finished { evidence, elapsed_ms } => {
                     let origin = match evidence.origin {
                         EvidenceOrigin::LocalIndex => "Local index",
-                        EvidenceOrigin::Cache => "Cache",
                         EvidenceOrigin::Remote => "Remote",
                     };
                     html! {
@@ -164,12 +169,28 @@ pub fn lookup_test(props: &Props) -> Html {
                             <p class={Typography::Caption.class()}>{origin}{if evidence.truncated { " · Truncated" } else { "" }}</p>
                             <div class="max-h-64 space-y-2 overflow-auto">
                                 {for evidence.entries.iter().map(|entry| html! {
-                                    <div class="border-t border-line pt-2">
+                                    <div class="min-w-0 break-words border-t border-line pt-2">
                                         <p class="font-medium">{&entry.word}{" "}{entry.pinyin.as_deref().unwrap_or("")}</p>
                                         if !entry.readings.is_empty() {
                                             <p class={Typography::Caption.class()}>{entry.readings.iter().map(|reading| reading.pinyin.as_str()).collect::<Vec<_>>().join(" · ")}</p>
                                         }
-                                        if let Some(definition) = &entry.definition_zh { <p>{definition}</p> }
+                                        if let Some(definition) = &entry.definition { <p class="break-words">{definition}</p> }
+                                        if let Some(origin) = entry.definition_origin {
+                                            <p class={Typography::Caption.class()}>{match origin {
+                                                DefinitionOrigin::AiGenerated => "AI-generated English gloss",
+                                                DefinitionOrigin::CcCedictDerived => "CC-CEDICT-derived gloss",
+                                            }}</p>
+                                        }
+                                        if let Some(traditional) = entry.traditional.as_ref().filter(|value| *value != &entry.word) {
+                                            <p class={Typography::Caption.class()}>{format!("Traditional: {traditional}")}</p>
+                                        }
+                                        if let Some(zhuyin) = &entry.zhuyin { <p class={Typography::Caption.class()}>{zhuyin}</p> }
+                                        if !entry.parts_of_speech.is_empty() { <p class={Typography::Caption.class()}>{format!("POS: {}", entry.parts_of_speech.join(" · "))}</p> }
+                                        if let Some(rank) = entry.taiwan_rank { <p class={Typography::Caption.class()}>{format!("Taiwan frequency rank: {rank}")}</p> }
+                                        if let Some(level) = &entry.tocfl_level_name { <p class={Typography::Caption.class()}>{format!("TOCFL: {level}")}</p> }
+                                        {for entry.curricula.iter().map(|curriculum| html! {
+                                            <p class={Typography::Caption.class()}>{format!("{}: {}", curriculum.name, curriculum.levels.iter().map(|level| if level.start == level.end { level.start.to_string() } else { format!("{}–{}", level.start, level.end) }).collect::<Vec<_>>().join(", "))}</p>
+                                        })}
                                         {for entry.senses.iter().map(|sense| html! { <p class="text-muted">{sense.glosses.join("; ")}</p> })}
                                     </div>
                                 })}

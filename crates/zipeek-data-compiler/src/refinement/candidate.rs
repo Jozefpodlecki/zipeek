@@ -1,4 +1,4 @@
-use crate::editorial;
+use crate::{editorial, visual};
 use std::{fs, io::Write, path::Path};
 
 use serde::Serialize;
@@ -143,6 +143,7 @@ fn write_candidate(
     metadata.entry_example_sentences.clear();
     metadata.omissions.clear();
     metadata.difficulty = None;
+    metadata.visual = None;
     write_json(&output.join("metadata.json"), &metadata)?;
     let batches = numbered_batches(directory)?;
     let mut remaining = new_entries.as_slice();
@@ -208,6 +209,10 @@ fn write_candidate(
         existing(&original)?,
         &prepared.assessments,
     )?;
+
+    if let Some(dataset) = &prepared.dictionary.visual {
+        visual::write_dataset(&output.join("visual"), dataset)?;
+    }
 
     write_json(
         &output.join("candidate-review.json"),

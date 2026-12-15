@@ -1,203 +1,99 @@
 # Sense-level visual representation
 
-**Status: approved design direction; proposed schema and implementation contract.** The physical dictionary schema version is always 1 during development. The tables, interchange fields, query policy and enrichment stage described here are not yet implemented. Do not activate the proposed DDL until the complete compiler, protocol, generator, artifact and runtime contract is ready.
+**Status: R845-C WIP — normalized physical visual storage, generator, native/WASM reads and native transactional proposal admission implemented in source.** Physical dictionary schema remains 1. Regeneration and compilation/runtime acceptance are required. Native visual scheduling, exercise policy and measured corpus coverage remain outstanding.
 
 ## Purpose and ownership
 
-A visual representation describes how a particular lexical meaning can be depicted. It is canonical, non-personal editorial metadata, not an exercise result or a generated image. It complements the existing [Zipeek Difficulty Framework](../../learning-practice/pedagogy/difficulty-framework.md) (ZDF), whose vocabulary `visual` metric measures the difficulty of associating a meaning with one unambiguous mental image. That metric remains in `difficulty_assessment_values`; it is not copied into the representation table. HSK membership, overall difficulty, lexical identity, learner evidence and exercise eligibility remain distinct.
+Visual assessment answers whether an exact lexical meaning can be depicted faithfully. A representation is a reusable semantic visual subject; an assessment membership establishes whether that subject is appropriate for one particular sense. A visual family describes visual confusability. Generated assets and exercise eligibility are separate runtime concerns.
 
-The authoritative target is a stable `lexical_senses.id` with its owning `lexical_entries.id`, not a spelling, first English gloss, category or model-generated identifier. 花 meaning flower and 花 meaning spend are different targets. The representation must be faithful to the specified sense without requiring a written caption. A scene can represent an action, adjective or relationship; nouns are not automatically visual and verbs are not automatically excluded.
+These are canonical, non-personal editorial data. The [Zipeek Difficulty Framework](../../learning-practice/pedagogy/difficulty-framework.md) (ZDF) independently measures vocabulary visual memorability difficulty. The `visual` metric remains in `difficulty_assessment_values`, not in the visual representation schema. HSK membership, overall difficulty, lexical identity and learner evidence remain distinct.
 
-Existing source: `crates/zipeek-db/src/dictionary/schema.sql` contains sense ownership and difficulty tables; `crates/zipeek-data-protocol/proto/dictionary.proto` already carries a `DifficultyDataset`; `crates/zipeek-exercises/src/image_questions/eligibility.rs` still uses noun/gloss and English concept-family heuristics. There is no populated visual representation dataset in this checkpoint. Canonical sense-level visual score coverage on the user's installed dictionary has not been measured.
+The assessment target is the exact stable `lexical_senses.id` and its owning `lexical_entries.id`. 花 meaning flower and 花 meaning spend are different targets. One meaning may have several valid depictions; two compatible meanings may independently link to the same depiction. A noun is not automatically visual and a verb is not automatically excluded.
 
-## Classification vocabulary
+## Classification and assessment vocabulary
 
-| Kind | Meaning | Illustrative subject | Initial assessed policy |
-| --- | --- | --- | --- |
-| `object` | Concrete object, animal, person or place | A red apple | Candidate |
-| `action` | Observable activity or movement | A person swimming in a pool | Candidate |
-| `attribute` | Visible property of a subject | A bright red color swatch | Candidate if self-contained |
-| `scene` | Event, situation or relationship requiring context | Two people waiting at a bus stop | Candidate if unambiguous |
-| `metaphor` | Indirect or symbolic depiction | A balanced scale suggesting justice | Contextual only |
-| `none` | No faithful standalone visual representation | No subject | Excluded |
-
-The representation kind is not a part of speech. The subject is concise English semantic content, not a complete image prompt; renderer-specific framing and negative instructions remain in image preparation. A non-`none` subject must describe one intended interpretation, not a list of alternative meanings. No text, logos, lettering or answer hints should be needed for an assessed representation. An editorial rationale records why the subject communicates the meaning, including relevant ambiguities. Classification does not certify the actual pixels returned by an image generator.
-
-`standalone` means the intended meaning can be recognised from the depiction without a linguistic explanation. `contextual` means the depiction may support learning but requires surrounding cues or explanation. `not_representable` corresponds only to `none`. This is a representation property, not a stored `is_eligible` flag. A revised exercise policy can use the same canonical data without rewriting the dictionary.
-
-## Proposed normalized DuckDB schema
-
-Use a separately versioned representation methodology. Its version is independent of ZDF version and of physical dictionary schema version. The compiler pins one active representation methodology and one active ZDF version for the runtime projection. Version history is editorial provenance, not a compatibility reader for obsolete physical formats. IDs below are proposed canonical strings scoped to a methodology; family IDs are stable curated slugs, not generated from English glosses during a query.
-
-The following DDL is a design candidate, not an executable change to `schema.sql`. Insertion, copying and snapshot order must follow foreign-key dependencies. Domain validation adds the semantic and cross-row checks described below.
-
-```sql
-CREATE TABLE visual_representation_methodologies (
-    methodology_id VARCHAR NOT NULL CHECK (length(trim(methodology_id)) > 0),
-    version UINTEGER NOT NULL CHECK (version > 0),
-    definition_sha256 VARCHAR NOT NULL CHECK (length(definition_sha256) = 64),
-    description VARCHAR NOT NULL CHECK (length(trim(description)) > 0),
-    PRIMARY KEY (methodology_id, version)
-);
-
-CREATE TABLE visual_families (
-    methodology_id VARCHAR NOT NULL,
-    version UINTEGER NOT NULL,
-    family_id VARCHAR NOT NULL CHECK (length(trim(family_id)) > 0),
-    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
-    definition VARCHAR NOT NULL CHECK (length(trim(definition)) > 0),
-    PRIMARY KEY (methodology_id, version, family_id),
-    FOREIGN KEY (methodology_id, version)
-        REFERENCES visual_representation_methodologies(methodology_id, version)
-);
-
-CREATE TABLE lexical_sense_visual_representations (
-    methodology_id VARCHAR NOT NULL,
-    version UINTEGER NOT NULL,
-    entry_id UINTEGER NOT NULL,
-    sense_id UINTEGER NOT NULL,
-    representation_kind VARCHAR NOT NULL CHECK (representation_kind IN
-        ('object', 'action', 'attribute', 'scene', 'metaphor', 'none')),
-    interpretation VARCHAR NOT NULL CHECK (interpretation IN
-        ('standalone', 'contextual', 'not_representable')),
-    visual_subject VARCHAR,
-    rationale VARCHAR NOT NULL CHECK (length(trim(rationale)) > 0),
-    origin VARCHAR NOT NULL CHECK (origin IN ('editorial', 'ai_assisted')),
-    model_provider VARCHAR,
-    model_name VARCHAR,
-    proposal_sha256 VARCHAR CHECK (length(proposal_sha256) = 64),
-    input_sha256 VARCHAR NOT NULL CHECK (length(input_sha256) = 64),
-    review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
-    PRIMARY KEY (methodology_id, version, sense_id),
-    FOREIGN KEY (methodology_id, version)
-        REFERENCES visual_representation_methodologies(methodology_id, version),
-    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
-    CHECK ((representation_kind = 'none' AND interpretation = 'not_representable'
-            AND visual_subject IS NULL)
-        OR (representation_kind <> 'none' AND interpretation IN ('standalone', 'contextual')
-            AND visual_subject IS NOT NULL AND length(trim(visual_subject)) > 0)),
-    CHECK (representation_kind <> 'metaphor' OR interpretation = 'contextual'),
-    CHECK ((origin = 'editorial' AND model_provider IS NULL AND model_name IS NULL
-            AND proposal_sha256 IS NULL)
-        OR (origin = 'ai_assisted' AND model_provider IS NOT NULL AND model_name IS NOT NULL
-            AND length(trim(model_provider)) > 0 AND length(trim(model_name)) > 0
-            AND proposal_sha256 IS NOT NULL))
-);
-
-CREATE TABLE visual_family_members (
-    methodology_id VARCHAR NOT NULL,
-    version UINTEGER NOT NULL,
-    sense_id UINTEGER NOT NULL,
-    family_id VARCHAR NOT NULL,
-    PRIMARY KEY (methodology_id, version, sense_id, family_id),
-    FOREIGN KEY (methodology_id, version, sense_id)
-        REFERENCES lexical_sense_visual_representations(methodology_id, version, sense_id),
-    FOREIGN KEY (methodology_id, version, family_id)
-        REFERENCES visual_families(methodology_id, version, family_id)
-);
-
-CREATE INDEX idx_visual_representation_selection
-    ON lexical_sense_visual_representations(methodology_id, version, review_status,
-        interpretation, entry_id);
-CREATE INDEX idx_visual_family_lookup
-    ON visual_family_members(methodology_id, version, family_id);
-```
-
-A family describes a specifically confusable visual concept, not an entire broad lexical category such as animals or food. Multiple memberships permit overlapping confusion risks. Dog and puppy may share one family; dog and cat need not share it merely because both are animals. Family definitions must be reviewed and reused rather than invented ad hoc by each generation response. Identical or near-equivalent depictions must never be separate alternatives solely because their glosses differ. Existing lexical synonym and sense relations also inform compatibility. At least one reviewed family is required for standalone representations; contextual and nonrepresentable records may have no membership, and `none` must have none. Cross-row constraints are validated by the compiler and generator. Family sharing conservatively prohibits pairing for the initial policy; no claim that absence of a shared family guarantees distinguishability.
-
-## Missing, pending and reviewed states
-
-| State | Meaning | Runtime consequence |
+| Representation kind | Meaning | Illustrative subject |
 | --- | --- | --- |
-| No representation row | Not classified | Unknown, not an explicit negative |
-| Pending record | Proposed or awaiting review | Not eligible for assessment |
-| Reviewed `none` | Explicit editorial finding | No visual subject |
-| Reviewed contextual | Faithful with surrounding cues | Discover or optional illustration |
-| Reviewed standalone | Suitable representation candidate | Still requires score, format and compatibility checks |
-| Missing sense-level ZDF score | Visual difficulty unknown | Not eligible under initial strict policy |
+| `object` | Concrete object, animal, person or place | A red apple |
+| `action` | Observable activity or movement | A person swimming in a pool |
+| `attribute` | Visible property of a subject | A bright red color swatch |
+| `scene` | Event, situation or relationship | Two people waiting at a bus stop |
+| `metaphor` | Indirect or symbolic depiction | A balanced scale suggesting justice |
 
-A pending record is a persisted editorial/enrichment checkpoint, not a completed classification. The production projection must never treat pending metadata as reviewed. Whether pending records are included for diagnostics or omitted from the packaged projection must follow existing dictionary publication rules; in either case the strict query must explicitly require reviewed metadata. Do not treat lack of a row as `none`, score zero or score ten. An entry-level ZDF score cannot be substituted for a missing sense-level visual score. A reviewed `none` does not manufacture a ZDF score.
+`standalone` means that the intended meaning can be recognized from a depiction without linguistic explanation; `contextual` requires surrounding cues. Interpretation belongs to the sense/representation association, not the reusable depiction. Metaphors are contextual only. Standalone links require at least one applicable visual family. A contextual link may have none. The subject is concise English semantic content, not a renderer prompt, and must not require written captions, labels, lettering, logos or answer hints.
 
-`input_sha256` binds the proposal to a canonical serialization of the sense's meaning-bearing fields and pinned methodology definition, including relevant lexical/semantic links, not transient batch order or learner data. Domain validation checks digest encoding and recalculates the fingerprint. A meaning change or methodology revision invalidates the old classification for current publication until reassessed. Changing an unrelated presentation field must not unnecessarily invalidate the classification. Define and test the exact canonical fingerprint serialization before implementation.
+Assessment outcomes are `representable` (one or more valid depiction links) or `not_representable` (zero links and a rationale). A missing assessment or unresolved inference is unknown, not an explicit negative. There is no `none` representation. A model must not generate a placeholder depiction for an unrepresentable meaning or invent more alternatives to fill a quota.
 
-## Canonical compiler and interchange contract
+For example, the sense of 经济 meaning economy can link to scenes of production and commerce, while 金融 can link to banking and financial transactions. These are contextual alternatives, not automatically suitable image-only assessment answers. 苹果 may link to a whole apple and a sliced apple. These examples are illustrative, not seeded corpus data.
 
-Proposed authored sources in `crates/zipeek-data-compiler/data/visual/`: `methodology.json` (version, classification definitions, validation limits and fingerprint rules), `families.jsonl` (curated family registry), `representations.jsonl` (one record per sense and methodology version, including family IDs). These are new planned source paths, not existing files. The JSONL and wire contracts must use typed enums, strict field validation, explicit IDs, explicit review status, provenance and deterministic order. Do not introduce a second lexical identity ledger. AI must receive known entry/sense identifiers and meaning context; it must not allocate IDs or assign unsupported family IDs.
+## Canonical relational schema
 
-Example record shape (IDs and hashes are illustrative placeholders, not valid corpus data):
+The canonical model is normalized around two many-to-many relationships: assessments to representations and representations to families. A sense can have one current assessment per pinned methodology/version. The methodology is separately versioned from ZDF and the physical schema. R845-C implements version 3 of the visual methodology and input contract, including canonical pronunciation normalization; dictionary interchange remains version 2. Current development does not require old-format readers or migrations.
 
-```json
-{
-  "methodology_id": "zipeek-visual-representation",
-  "version": 1,
-  "entry_id": 123,
-  "sense_id": 456,
-  "representation_kind": "action",
-  "interpretation": "standalone",
-  "visual_subject": "a person swimming in a pool",
-  "family_ids": ["swimming"],
-  "rationale": "The swimming action is observable without written explanation.",
-  "origin": "editorial",
-  "input_sha256": "<canonical 64-character SHA-256>",
-  "review_status": "reviewed"
-}
-```
-
-Extend the existing `Dictionary` envelope in `dictionary.proto` with one typed visual dataset at a newly allocated field number after inspecting all current fields and reserved tags. Add matching Rust domain/wire types, explicit enum decoding, deterministic encoding and validation to `zipeek-data-protocol`. Do not publish a partial wire change. Validate duplicates, invalid identifiers, sense ownership, retired targets, unknown family IDs, empty subjects, noncanonical strings, invalid provenance, stale fingerprints and invalid kind/interpretation combinations. Bound strings and record sizes using the existing compiler input limits and a documented subject budget; avoid arbitrary unbounded model output. Normalize whitespace deterministically without collapsing distinct meanings.
-
-Extend the existing data compiler's independent enrichment workflow with a visual stage. Reuse structured response validation, typed AI failure handling, pending reasons, bounded repair, independent circuit breaker, input-bound checkpoints and deterministic ordered publication. Lexical acceptance must not depend on successful visual enrichment. A failed or interrupted request remains pending; it is not proof of nonrepresentability. Do not duplicate the `visual` ZDF rubric or silently assign a score from the representation kind. The existing difficulty enrichment remains responsible for metric assessment. Calibrate both against representative nouns, actions, attributes, idioms, polysemy, close distractors and abstract meanings; require review before assessed use. Do not report model classifications as objective fact.
-
-## Query and exercise policy
-
-For the initial policy, a sense is an assessed-image candidate only if its current representation is reviewed, standalone, one of object/action/attribute/scene, and its current reviewed sense-specific ZDF `visual` score is 1–3. Scores 4–5 are candidates for later calibrated conditional formats, not automatically accepted today. Scores 6–10 do not meet the initial strict policy. This threshold is an initial implementation decision for evaluation, not a new difficulty rubric or a psychometrically validated cutoff. Overall ZDF score may remain unknown if other metrics are missing; do not require a complete overall score when the reviewed individual visual metric is known. Discover is not bound by this threshold and can use reviewed contextual subjects, including abstract concepts; unknown representation metadata must not disable its existing contextual learning aids.
-
-The database query applies source membership, HSK filters, global exclusions and other vocabulary constraints before eligibility, then joins the exact sense to both reviewed classification and reviewed metric. Apply candidate limits only to the resulting eligible rows. Bind pinned methodology and ZDF versions explicitly. The following illustrates the join shape; `selected_entries` is the existing filter projection to be adapted, not an existing table or literal runtime SQL.
-
-```sql
-WITH eligible_senses AS (
-    SELECT s.entry_id, s.id AS sense_id, r.visual_subject, v.score
-    FROM selected_entries e
-    JOIN lexical_senses s ON s.entry_id = e.entry_id
-    JOIN lexical_sense_visual_representations r
-        ON r.entry_id = s.entry_id AND r.sense_id = s.id
-    JOIN difficulty_assessments a
-        ON a.entry_id = s.entry_id AND a.sense_id = s.id
-    JOIN difficulty_assessment_values v
-        ON v.framework_id = a.framework_id AND v.version = a.version
-        AND v.entity_type = a.entity_type AND v.target_key = a.target_key
-    WHERE r.methodology_id = $visual_methodology
-        AND r.version = $visual_version AND r.review_status = 'reviewed'
-        AND r.interpretation = 'standalone'
-        AND r.representation_kind IN ('object', 'action', 'attribute', 'scene')
-        AND a.framework_id = $difficulty_framework AND a.version = $difficulty_version
-        AND a.entity_type = 'vocabulary' AND a.review_status = 'reviewed'
-        AND v.metric_id = 'visual' AND v.score BETWEEN 1 AND 3
-)
-SELECT * FROM eligible_senses;
-```
-
-The final query must use existing deterministic ranking/pagination contracts and bind actual repository parameters. It must not limit the unfiltered dictionary first. Preserve entry-based visitation, learning priority, HSK and Word Set identity; choose at most one sense per entry per answer grid, prevent duplicate visible answer labels, and avoid weighting polysemous entries merely because they have more eligible senses. Carry the selected sense through question, gloss, audio/reading choice and image request; never fall back to the first gloss of an unrelated sense. Apply format-specific compatibility in `zipeek-exercises`, including family intersection, lexical equivalence and visible-label ambiguity. Use bounded deterministic search over further eligible candidates when a first page cannot form a grid. Do not declare exhaustion just because a single bounded page fails. If the pool has truly been exhausted, report it; if a search budget was reached, distinguish that from confirmed exhaustion. Do not silently broaden source filters, reduce the configured answer count or substitute text for essential image answers.
-
-Expose distinct counts: selected-source entries, entries with reviewed representation, entries with unknown/pending/stale data, reviewed eligible entries and compatible candidates for the current grid. Avoid summing overlapping exclusion categories as if they were disjoint. Identify source as HSK/dictionary filters or actual Word Set membership; no implicit Word Set. Only selected subjects proceed to image cache lookup or model inference. Preparation diagnostics include chosen entry/sense, subject, stage, requested answer count and typed service failure; no private learning history or credentials in provider requests. Keep grading and learning evidence contracts unchanged.
-
-## Cache identity and presentation
-
-Image identity must bind stable entry and sense, canonical representation subject, representation methodology/version and image prompt template/version, plus the existing provider/model and generation parameter identity where available. Use the existing cache digest mechanism rather than introducing another store. Changing subject or model invalidates reuse; matching Hanzi alone is insufficient. Keep contextual Discover and assessed illustration purposes distinct when their prompts differ. Do not delete existing images incidentally; use the current bounded cache maintenance policy. Generated pixels remain optional for Discover and essential where the assessed modality requires them. Actual image quality and pairwise distinguishability still require validation; a reviewed metadata row is not proof of image correctness.
-
-Dictionary details may show visual difficulty and representation kind as compact, optional sense metadata, with rationale and provenance available on demand. Unknown scores remain unknown. Do not display an entry-wide eligibility badge that hides sense distinctions or implies every exercise accepts the entry.
-
-## Implementation ownership and acceptance
-
-| Layer | Required change |
+| Table | Primary identity and important fields |
 | --- | --- |
-| `zipeek-data-protocol` | Typed canonical representation dataset, wire mapping and validation |
-| `zipeek-data-compiler` | Pinned methodology, family registry, strict JSONL and independent enrichment |
-| `zipeek-db-gen` | Insert normalized tables, validate references, include all tables in artifacts and logical snapshots |
-| `zipeek-db` | Advance physical schema once coordinated; required table/column checks, native/WASM query projection and count contract |
-| `zipeek-exercises` | Portable sense-aware compatibility and deterministic candidate planning |
-| `zipeek-application`, `zipeek-services` | Source-aware selection orchestration, typed preparation outcomes and existing image cache integration |
-| `zipeek-web` | Concise preparation progress and dictionary sense presentation, no independent classification logic |
+| `visual_methodologies` | `(methodology_id, version)`; definition SHA-256, description, fingerprint contract, bounded proposal limits |
+| `visual_representation_kinds` | Numeric ID and unique code: object/action/attribute/scene/metaphor |
+| `visual_methodology_kinds` | `(methodology_id, version, kind_id)`; versioned classification description; FKs to methodology and kind registry |
+| `visual_interpretation_types` | Numeric ID and unique code: standalone/contextual |
+| `visual_assessment_outcomes` | Numeric ID and unique code: representable/not_representable |
+| `visual_assessments` | `(methodology_id, version, sense_id)`; owning entry ID, outcome FK, rationale, input SHA-256, derived input currency, provenance and review status |
+| `visual_representations` | `representation_id` (canonical SHA-256); kind FK, subject, provenance and review status |
+| `visual_assessment_representations` | `(methodology_id, version, sense_id, representation_id)`; interpretation FK, sense-specific rationale, rank, independent review status; unique rank within an assessment |
+| `visual_families` | `family_id` (canonical SHA-256); label, unique normalized label, definition, provenance and review status |
+| `visual_family_aliases` | Unique normalized alias; family FK and alias text |
+| `visual_family_members` | `(representation_id, family_id)`; FKs to shared representation and family |
 
-Implement in order: canonical methodology and protocol; compiler validation and enrichment; sample reviewed data and coverage audit; database publication and query contracts; assessed exercise cutover and cache identity; UI and diagnostics. Until the classified corpus is available, do not remove the currently functioning heuristic path as an isolated code change or silently treat all unknown senses as eligible. Cut over to one current policy with regenerated assets; no legacy schema reader or migration. A standalone improvement to the existing bounded candidate retrieval remains possible before the full schema cutover, without introducing a permanent duplicate classifier.
+The assessment has a composite foreign key `(entry_id, sense_id)` to `lexical_senses(entry_id, id)`. Its junction references the exact assessment and shared representation. Family membership never references a sense directly. Numeric reference IDs stay private to the database; typed domain enums and stable content identities cross the protocol boundary. Insert/copy methodology and reference registries before assessments, shared subjects and families before their junctions. Include every table in canonical artifact snapshots and native/WASM structural verification. Use small structural constraints, foreign keys and unique indexes; shared domain validation owns cross-row outcome/link counts, rank continuity, provenance, aliases and semantic applicability. Do not rebuild domain identifiers in DDL. All eleven tables are included in the canonical DDL, generator and structural verification.
 
-Acceptance includes round-trip JSONL/Protobuf, invalid enum and identity rejection, deterministic artifact snapshots and copy order, native/WASM query parity, correct sense joins, missing/pending/stale exclusion, reviewed individual score with incomplete overall ZDF, HSK/Word Set isolation, exclusions, multiple senses without duplicate entry weighting, confusable distractors, candidate-limit-after-filter regression, deterministic seeded rounds, cache identity changes, coverage reporting and contextual Discover regression. Use actual corpus coverage to decide rollout readiness; no fabricated classifications or counts. Verify current schema rejection/installation and personal storage isolation. Follow [regeneration](regeneration.md) and [data compiler](../../architecture/modules/data-compiler.md) for the existing workflow. The eventual physical change requires regenerated dictionary artifacts and the applicable `db-full` workflow, not a personal database migration. This documentation-only checkpoint requires no rebuild.
+A shared representation ID is generated by the application as SHA-256 of `zipeek-visual-subject-v2`, newline, canonical kind code, newline, and whitespace-normalized subject. Family ID is SHA-256 of `zipeek-visual-family-v2`, newline and whitespace-normalized lowercase label. These canonical content identities are not supplied by the AI. The label and subject are immutable identity components; alternative labels use aliases, material subject changes receive a new identity. Exact subject reuse never implicitly approves the sense link. Existing family definitions and representation memberships cannot be changed by inference. Editorial consolidation must update junctions and reassess affected review decisions transactionally. The initial model supports aliases; a dedicated family merge/review operation remains pending.
+
+## Dynamic families and shared subjects
+
+No visual families or representations are seeded. Only the pinned methodology and closed classification vocabulary are authoritative reference data. A family describes a specifically confusable depiction, not a broad semantic category. A representation can belong to several families; a family can contain several representations. Dog and puppy may share a family; dog and cat need not share it merely because both are animals. Shared families conservatively prohibit pairing in the initial assessed policy, but their absence is not proof of image distinguishability.
+
+The AI receives bounded candidates from the current registry, including reusable visual subjects, associated family IDs, labels and definitions. It may reference only supplied family IDs or propose a new label and definition. The compiler uses deterministic lexical overlap over the selected gloss/definition context and the registry's subject, label, aliases and definition; at most 24 families and eight subjects, with a combined 12,000-byte text budget. This is bounded candidate discovery, not a semantic-equivalence guarantee. The current detached implementation scans its registry; native storage provides bounded textual discovery and exact-key proposal admission; native worker orchestration remains pending. On-demand native family lookup tools remain pending.
+
+Application code normalizes labels, validates unique names and aliases, generates IDs and rejects conflicting definitions. Repeated exact labels with identical definitions can reuse an existing family. Exact subject/kind reuse must retain existing family memberships. Existing records are not overwritten or silently merged. Newly created families, shared subjects, assessments and sense links remain pending review. Semantic duplicates require explicit editorial consolidation; exact identity checks alone cannot resolve them.
+
+## Canonical contract and compiler workflow
+
+The interchange and domain contracts reside in `zipeek-data-protocol/src/visual/`, `src/visual_codec.rs`, `src/wire.rs` and `proto/dictionary.proto` (dictionary field 19). The methodology is in `zipeek-data-compiler/data/visual/methodology.json`. Strict JSONL sidecars are `families.jsonl` (family records including aliases and provenance), `representations.jsonl` (reusable subjects and family IDs) and `assessments.jsonl` (sense assessments with ranked association records). All three supplied sidecars are empty. Nested wire association lists are normalized into junction tables at generation. Canonical order is methodology kind, family ID, representation ID, entry/sense, association rank and sorted family IDs/aliases. The schema is intentionally incompatible with earlier visual sidecars/checkpoints; use new detached workspaces and preserve existing editorial outputs before replacing them.
+
+The methodology permits at most five representations per assessment, 240-character subjects, 400-character rationales and 16 family memberships per representation. Family labels are limited to 100 characters, definitions to 1,000 and aliases to 16. Versioned methodology and strict typed validation reject unknown fields/enums, invalid targets, duplicate identities or links, conflicting families, invalid interpretation/kind pairs and inconsistent assessment outcomes. The model cannot assign canonical IDs, ZDF scores, provenance or review states.
+
+The SHA-256 of the canonical Protobuf methodology definition (excluding its own digest) pins the assessment rubric; it excludes the growing family/subject registry. A new family must not invalidate unrelated lexical assessments. `VisualInput` binds the normalized exact lexical sense and methodology, excluding review, frequency and source-administration changes. Proposal and discovery digests bind the inference checkpoint. The compiler checks ownership, methodology hash, deterministic identities and current input fingerprints. A stale sense assessment must be reassessed; its reusable depiction need not be deleted or invalidate another sense's assessment. A changed family or depiction requires review of affected associations, not a corpus-wide lexical rehash.
+
+Run `visual-enrich WORKSPACE FIRST_SENSE_ID COUNT [--data DIR] [--source-root DIR]` and `visual-materialize WORKSPACE NEW_DIRECTORY [--data DIR] [--source-root DIR]` via `zipeek-data-compiler`. Reuse the existing structured response validation, context limits, bounded repair, independent failure circuit and workspace lock. Completed proposals are replayed in original completion order, not sense order, because later proposals may reuse families and subjects created by earlier completions. The saved discovery digest and contiguous ordinal detect inconsistent replay; incomplete work remains independent. A failed or null inference stays unresolved, not nonrepresentable. Materialization exports a detached candidate; no automatic canonical acceptance. Existing assessments are protected against regeneration. Meaning-changed assessments are excluded from detached classifier output while shared data is retained. Non-WIP publication omits pending records and links with unreviewed dependencies and must not publish a representable assessment with no eligible links. Pending status is not editorial acceptance.
+
+The generator imports validated visual datasets through its existing bounded batch writer and recomputes assessment currency against reconciled lexical inputs. Native and WASM typed reads share SQL projections. Native proposal admission checks the exact sense owner, lexical revision, pinned methodology and input/proposal fingerprints in a transaction, reuses existing subjects and families, and protects reviewed assessments and associations. Lexical commit and reversal recompute affected assessment currency without deleting shared subjects. Native visual job settlement and scheduling are not activated; image policy is unchanged.
+
+## Query and learning policy
+
+The initial assessed-image policy requires a current reviewed `representable` assessment, reviewed standalone association, reviewed shared representation of kind object/action/attribute/scene, at least one reviewed family and no unreviewed family dependencies, and a current reviewed exact-sense ZDF `visual` score of 1–3. Scores 4–5 may support later calibrated conditional formats; 6–10 do not meet the initial strict policy. This is an initial evaluation threshold, not a validated psychometric cutoff. Overall ZDF may remain unknown if the individual visual metric is known. Discover may use reviewed contextual depictions, including abstract concepts, and retains its existing contextual learning aids where visual metadata is unknown. No eligibility boolean is stored in editorial metadata.
+
+Filter source membership, HSK, global exclusions and other vocabulary constraints before candidate limits. Bind pinned methodology and ZDF versions; join the exact sense to the assessment, reviewed association, shared subject and difficulty metric. Use entry-level candidate selection and deterministic sense selection before selecting an eligible representation. Do not weight an entry more heavily simply because it has more senses or representations. Carry the selected entry, sense, reading and representation through generation and grading; never substitute the first gloss of another sense. Apply family intersection, lexical equivalence, visible-label ambiguity and actual image quality checks in the question policy. Select at most one sense per entry per answer grid and exclude duplicate visible answer labels. Use bounded deterministic search over further eligible pages and distinguish search-budget exhaustion from true exhaustion. Do not silently broaden vocabulary filters, lower the requested answer count or substitute text for essential image answers.
+
+Expose distinct counts for selected entries, current reviewed/pending/missing/stale assessments, reviewed usable representations and eligible compatible candidates. Do not sum overlapping exclusions as disjoint. Identify actual HSK/dictionary filters or Word Set membership. Keep grading and learning evidence unchanged. Actual generated images still require quality and semantic validation; a reviewed subject is not proof of pixel correctness.
+
+## Asset identity and presentation
+
+Generated assets remain outside the dictionary. A reusable representation may have many rendered variants. Cache identity binds representation ID, canonical subject, prompt purpose and template/version, provider/model and generation parameters including style and seed when applicable. Include the exact lexical sense and additional context when those affect renderer input. Identical renderer input may reuse a rendered asset across independently approved sense links; do not assume synonymy or identical spelling alone permits reuse. Maintain existing cache bounds and maintenance; do not delete existing assets incidentally. Contextual Discover and assessed image requests remain distinct when their prompt purpose differs.
+
+Dictionary details can show optional compact sense-level difficulty, representation kind and multiple reviewed subjects, with rationale/provenance on demand. Unknown scores remain unknown. Do not display an entry-wide eligibility badge that hides sense distinctions or implies all formats accept the entry. Keep feature logic out of shared UI components.
+
+## Ownership, implementation order and acceptance
+
+| Layer | Responsibility |
+| --- | --- |
+| `zipeek-data-protocol` | Canonical domain, shared proposal admission, fingerprints, discovery and typed wire mapping |
+| `zipeek-ai-protocol` | Authored structured assessment response and prompt |
+| `zipeek-data-compiler` | Pinned methodology, detached inference, checkpoint replay, JSONL and publication |
+| `zipeek-db-gen`, `zipeek-db` | Normalized tables, artifact persistence, transactional native writes and shared native/WASM reads; runtime parity unverified |
+| `zipeek-native` | Next: existing scheduler capability, bounded family discovery tools, current assessment reconciliation and review-safe commits |
+| `zipeek-exercises`, `zipeek-application`, `zipeek-services` | Later: sense and representation selection, compatibility, deterministic preparation and existing asset cache |
+| `zipeek-web` | Existing responsive diagnostics and review/presentation; no independent classification |
+
+Acceptance includes deterministic JSONL/Protobuf round trips, empty-registry growth, exact subject reuse across independently validated senses, multiple links and families, explicit negative versus unresolved, duplicate/conflict rejection with no partial mutation, methodology stability under registry growth, completion-order checkpoint recovery, stale input exclusion, pending dependency filtering, referentially complete database snapshots and native/WASM parity. Later exercise acceptance includes pre-limit eligibility, reviewed individual score with incomplete overall ZDF, HSK/Word Set isolation, no duplicate entry weighting, pairwise confusability, deterministic rounds, appropriate cache reuse and contextual Discover regression. Measure actual corpus coverage; do not invent classifications or counts. Preserve personal learning storage.
+
+The existing heuristic image path stays operational until the coordinated cutover. R845-C activates physical visual tables; regenerate the dictionary after preserving local editorial changes and prior workspaces. Follow [regeneration](regeneration.md), [data compiler](../../architecture/modules/data-compiler.md) and [database](db.md). Physical schema remains 1. Rust and runtime verification remain outstanding.

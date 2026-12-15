@@ -14,7 +14,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
-use zipeek_data_protocol::{Dictionary, LexicalEntryId, validate_dictionary};
+use zipeek_data_protocol::{Dictionary, LexicalEntryId, SenseId, validate_dictionary};
 
 use crate::{
     digest::sha256_hex,
@@ -22,6 +22,7 @@ use crate::{
     error::{CompilerError, Result},
     jsonl::{io_error, publish_new, read_json, write_json},
     lookup::{Baseline, SourceIndex},
+    visual,
 };
 
 use links::{INDEX_HEADERS, Lexicon, apply, index_rows};
@@ -349,6 +350,7 @@ struct PreparedReview {
     reviewed: Reviewed,
     dictionary: Dictionary,
     added: usize,
+    visual_reassessment: Vec<SenseId>,
 }
 
 fn prepare(index: &SourceIndex, directory: &Path) -> Result<PreparedReview> {
@@ -367,6 +369,7 @@ fn prepare(index: &SourceIndex, directory: &Path) -> Result<PreparedReview> {
     let reviewed = validate(&rows, &catalogue.associations, &lexicon)?;
     let mut dictionary = index.dictionary.clone();
     let added = apply(&mut dictionary, &reviewed.selections);
+    let visual_reassessment = visual::invalidate_changed(&mut dictionary)?;
     validate_dictionary(&dictionary)?;
     let mut digest_input = serde_json::to_vec(&manifest).map_err(CompilerError::Serialization)?;
     digest_input.push(0);
@@ -379,6 +382,7 @@ fn prepare(index: &SourceIndex, directory: &Path) -> Result<PreparedReview> {
         reviewed,
         dictionary,
         added,
+        visual_reassessment,
     })
 }
 
@@ -387,6 +391,7 @@ impl PreparedReview {
         json!({"review_sha256":self.digest, "accepted_rows":self.reviewed.accepted,
             "pending_rows":self.reviewed.pending, "rejected_rows":self.reviewed.rejected,
             "distinct_reviewed_links":self.reviewed.selections.len(), "new_links":self.added,
+            "visual_reassessment_sense_ids":self.visual_reassessment,
             "canonical_written":false})
     }
 }

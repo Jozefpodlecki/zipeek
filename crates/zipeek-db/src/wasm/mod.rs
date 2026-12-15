@@ -18,6 +18,8 @@ mod sentence_bank;
 pub use acquisition::PersonalMaterialAcquisitions;
 mod session;
 mod transport;
+mod exercise_catalogue;
+mod visual;
 
 pub use bundle::{BaseBundle, BaseBundleError, BaseBundleInner};
 pub use crypto::*;

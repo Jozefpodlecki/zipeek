@@ -72,6 +72,9 @@ pub(crate) fn import_catalogue(
     let path = staged.escaped_path()?;
     let mut transaction = DatabaseSession::new(connection).transaction()?;
     transaction.execute(POS_SQL)?;
+    for statement in include_str!("exercise_catalogue.sql").lines() {
+        transaction.execute(statement)?;
+    }
     for ids in category_levels() {
         let query = format!(
             r#"
@@ -110,6 +113,38 @@ pub(crate) fn import_catalogue(
         "SELECT count(*) FROM parts_of_speech",
         summary.parts_of_speech,
     )?;
+    verify_count(connection, "exercise definitions", "SELECT count(*) FROM exercise_definitions", 22)?;
+    verify_count(connection, "exercise definitions with incomplete contracts", r#"
+        SELECT count(*) FROM exercise_definitions v
+        WHERE NOT EXISTS (SELECT 1 FROM exercise_interactions m
+            WHERE m.exercise_code = v.exercise_code)
+        OR NOT EXISTS (SELECT 1 FROM exercise_hosts h
+            JOIN exercise_session_hosts s ON s.id = h.host_id
+            WHERE h.exercise_code = v.exercise_code AND s.code = 'fixed')
+        OR NOT EXISTS (SELECT 1 FROM exercise_stimuli s WHERE s.exercise_code = v.exercise_code)
+        OR NOT EXISTS (SELECT 1 FROM exercise_presentations p WHERE p.exercise_code = v.exercise_code)
+        OR NOT EXISTS (SELECT 1 FROM exercise_responses r WHERE r.exercise_code = v.exercise_code)
+        OR NOT EXISTS (SELECT 1 FROM exercise_capability_requirements c WHERE c.exercise_code = v.exercise_code)
+        OR EXISTS (SELECT 1 FROM exercise_responses r WHERE r.exercise_code = v.exercise_code
+            AND NOT EXISTS (SELECT 1 FROM exercise_interactions i
+                WHERE i.exercise_code = r.exercise_code AND i.response_role = r.role))
+        OR 1 <> (SELECT count(*) FROM exercise_preparations p
+            WHERE p.exercise_code = v.exercise_code AND p.is_default)
+    "#, 0)?;
+    verify_count(connection, "exercise modality variants", "SELECT count(*) FROM exercise_variants", 25)?;
+    verify_count(connection, "exercise modality variants with incomplete stimulus bindings", r#"
+        SELECT count(*) FROM exercise_variants v
+        WHERE 2 <> (SELECT count(*) FROM exercise_variant_stimuli s
+            WHERE s.exercise_code = v.exercise_code AND s.variant_code = v.code)
+    "#, 0)?;
+    verify_count(connection, "invalid alternative interaction groups", r#"
+        SELECT count(*) FROM (
+            SELECT exercise_code, alternative_group FROM exercise_interactions
+            WHERE alternative_group IS NOT NULL
+            GROUP BY exercise_code, alternative_group
+            HAVING count(*) < 2 OR count(DISTINCT response_role) <> 1
+        ) alternative_groups
+    "#, 0)?;
     transaction.commit()?;
     Ok(summary)
 }
@@ -217,6 +252,45 @@ mod tests {
         let snapshot = artifact::read_snapshot(connection).unwrap();
         assert_eq!(snapshot.categories.len(), categories().len());
         assert_eq!(snapshot.parts_of_speech.len(), 16);
+        assert_eq!(snapshot.exercises["exercise_definitions"].len(), 22);
+        let session = DatabaseSession::new(connection);
+        let entries = session.exercise_catalogue().unwrap();
+        assert_eq!(entries.len(), 22);
+        assert_eq!(entries[0].exercise_code, "matching");
+        assert_eq!(entries[0].category_title, "Vocabulary");
+        assert_eq!(entries[0].category_order, 0);
+        let translation = session.exercise_definition("sentence-translation").unwrap().unwrap();
+        assert_eq!(translation.verdict_authority, "translation_evaluator");
+        assert_eq!(translation.implementation_code, "sentence-translation");
+        assert_eq!(translation.implementation_version, 2);
+        assert_eq!(translation.preparations.len(), 2);
+        assert_eq!(translation.preparations[0].kind, "vocabulary");
+        assert_eq!(translation.preparations[0].required_services, ["ai_text"]);
+        assert_eq!(translation.preparations[1].kind, "saved_translation");
+        assert!(translation.preparations[1].required_services.is_empty());
+        let mixed = session.exercise_definition("spot-mistake").unwrap().unwrap();
+        assert_eq!(mixed.mechanics, ["span_selection", "text_input"]);
+        assert_eq!(mixed.interactions[0].response_role, "error_span");
+        assert_eq!(mixed.interactions[1].response_role, "replacement_text");
+        assert_eq!(translation.assessment_services, ["ai_text"]);
+        assert_eq!(mixed.verdict_authority, "practice_only");
+        let picture = session.exercise_definition("image-vocabulary").unwrap().unwrap();
+        assert_eq!(picture.responses.len(), 1);
+        assert_eq!(picture.responses[0].role, "selected_ids");
+        assert!(!picture.responses[0].optional);
+        assert!(picture.interactions.iter().all(|interaction|
+            interaction.response_role == "selected_ids" &&
+            interaction.alternative_group.as_deref() == Some("selection_mode")));
+        assert_eq!(entries[0].variants.len(), 5);
+        let multiple_choice = session.exercise_definition("multiple-choice").unwrap().unwrap();
+        assert_eq!(multiple_choice.variants.len(), 20);
+        let media_variant = multiple_choice.variants.iter().find(|variant|
+            variant.code == "audio-to-image").unwrap();
+        assert_eq!(media_variant.stimuli[0].role, "prompt");
+        assert_eq!(media_variant.stimuli[0].modality, "audio");
+        assert_eq!(media_variant.stimuli[1].role, "options");
+        assert_eq!(media_variant.stimuli[1].modality, "image");
+        assert!(session.exercise_definition("test-exercise").unwrap().is_none());
     }
 
     #[test]

@@ -84,7 +84,7 @@ pub fn ai_translation_settings() -> Html {
     let controller = use_ai_settings_controller();
     let tab = use_state(|| AiSettingsTab::Provider);
     let is_desktop = use_is_desktop();
-    let service = use_ai_service(is_desktop);
+    let service = use_ai_service();
     let state = &controller.state;
     let local = state.provider() == AiProvider::Local && is_desktop;
     let busy = state.busy();

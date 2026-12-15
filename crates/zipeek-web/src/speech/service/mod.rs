@@ -25,7 +25,7 @@ use zipeek_browser::{audio::AudioPlayer, local_speech};
 
 use browser::BrowserSpeechService;
 use local::LocalSpeechService;
-pub use pronunciation::PreparedPronunciation;
+pub use pronunciation::{PreparedPronunciation, PronunciationDownloadError};
 pub use state::PlaybackTicket;
 use state::SpeechState;
 use zipeek_application::notifications::SpeechNotifications;

@@ -86,20 +86,14 @@ impl NavigationRowProps {
     }
 
     fn options(&self) -> Vec<NavigationOption> {
-        self.items
-            .iter()
-            .map(NavigationItem::to_option)
-            .collect()
+        self.items.iter().map(NavigationItem::to_option).collect()
     }
 
     fn on_change(&self) -> Callback<AttrValue> {
         let items = self.items.clone();
         let on_select = self.on_select.clone();
-
         Callback::from(move |value: AttrValue| {
-            if let Some(item) =
-                items.iter().find(|item| item.key == value.as_str())
-            {
+            if let Some(item) = items.iter().find(|item| item.key == value.as_str()) {
                 on_select.emit(item.key);
             }
         })

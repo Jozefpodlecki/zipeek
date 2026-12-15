@@ -14,3 +14,7 @@ pub mod dialogue_response;
 pub mod sentence_transformation;
 
 pub mod phrase_builder;
+
+pub mod difficulty_assessment;
+
+pub mod visual_representation;

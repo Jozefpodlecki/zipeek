@@ -11,6 +11,7 @@ use thiserror::Error;
 use zipeek_ai_client::AiClientError;
 use zipeek_ai_protocol::tool_calling::ToolContractError;
 use zipeek_data_protocol::difficulty::DifficultyError;
+use zipeek_data_protocol::visual::VisualError;
 use zipeek_data_protocol::{CodecError, IdentityError, ValidationError};
 
 #[derive(Debug, Error)]
@@ -65,6 +66,8 @@ pub enum ModelDraftError {
     Lexical(LexicalDraftError),
     #[error(transparent)]
     Classifier(ClassifierDraftError),
+    #[error("invalid visual draft: {0}")]
+    Visual(#[source] VisualError),
     #[error("missing or blank rationale for metric {metric}")]
     Difficulty { metric: String },
     #[error("invalid example at position {position}: {reason}")]
@@ -85,6 +88,7 @@ impl TryFrom<CompilerError> for ModelDraftError {
             CompilerError::StructuredDecode(source) => Ok(Self::Decode(source)),
             CompilerError::LexicalDraft(source) => Ok(Self::Lexical(source)),
             CompilerError::ClassifierDraft(source) => Ok(Self::Classifier(source)),
+            CompilerError::VisualDraft(source) => Ok(Self::Visual(source)),
             CompilerError::DifficultyDraft { metric } => Ok(Self::Difficulty { metric }),
             CompilerError::ExampleDraft { position, reason } => {
                 Ok(Self::Example { position, reason })
@@ -114,6 +118,10 @@ pub(crate) enum CompilerError {
     EvidenceContract(#[source] ToolContractError),
     #[error(transparent)]
     Methodology(#[from] DifficultyError),
+    #[error(transparent)]
+    Visual(#[from] VisualError),
+    #[error("invalid visual model draft: {0}")]
+    VisualDraft(#[source] VisualError),
     #[error(transparent)]
     Materialization(#[from] MaterializationError),
     #[error("workspace lock unavailable at {path:?}: {source}")]
@@ -170,7 +178,7 @@ pub(crate) enum CompilerError {
     #[error("{path:?}: catalogue does not match the pinned editorial metadata")]
     CatalogueMismatch { path: PathBuf },
     #[error(
-        "metadata.json must not contain entries, omissions, sentences, associations or difficulty data; use the authored sidecars"
+        "metadata.json must not contain entries, omissions, sentences, associations, difficulty or visual data; use the authored sidecars"
     )]
     MetadataContainsRecords,
     #[error("cannot compile an empty dictionary")]

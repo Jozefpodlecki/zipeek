@@ -1,12 +1,43 @@
 use crate::native::QueryParameters;
 use crate::dictionary::{word_english_gloss_rows, word_summary_rows};
-use crate::refinement::{Attribution, Claim, LexicalChangeSet, SenseRevision};
+use crate::refinement::{Attribution, ChangeSummary, Claim, LexicalChangeSet, RefinementOutcome, SenseRevision};
 use serde::Serialize;
 use zipeek_data_protocol::EntryKind;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
 use super::{NativeRefinementError, RefinementRepository, error::invalid, sql};
+
+impl ChangeSummary {
+    fn compare(before: &Value, after: &Value) -> Result<Self, NativeRefinementError> {
+        let previous: Vec<SenseRevision> = serde_json::from_value(before["senses"].clone())?;
+        let current: Vec<SenseRevision> = serde_json::from_value(after["senses"].clone())?;
+        let mut summary = Self {
+            classification_updated: before["entry"]["kind"] != after["entry"]["kind"]
+                || before["entry"]["expression_subtype"] != after["entry"]["expression_subtype"],
+            ..Self::default()
+        };
+        for sense in &current {
+            let Some(old) = previous.iter().find(|old| old.id == sense.id) else {
+                summary.senses_added += 1;
+                continue;
+            };
+            summary.definitions_updated += u32::from(
+                old.definition != sense.definition || old.definition_zh != sense.definition_zh,
+            );
+            summary.glosses_updated += u32::from(old.glosses != sense.glosses);
+            summary.parts_of_speech_updated += u32::from(old.parts_of_speech != sense.parts_of_speech);
+            summary.usage_notes_updated += u32::from(old.usage_note != sense.usage_note);
+            summary.qualifiers_updated += u32::from(old.qualifiers != sense.qualifiers);
+            summary.regions_updated += u32::from(old.regions != sense.regions);
+            let old_categories: BTreeSet<_> = old.category_ids.iter().collect();
+            let new_categories: BTreeSet<_> = sense.category_ids.iter().collect();
+            summary.categories_added += new_categories.difference(&old_categories).count() as u32;
+            summary.categories_removed += old_categories.difference(&new_categories).count() as u32;
+        }
+        Ok(summary)
+    }
+}
 
 fn label(value: impl Serialize) -> Result<String, NativeRefinementError> {
     serde_json::to_value(value)
@@ -181,7 +212,9 @@ impl RefinementRepository<'_> {
         latency_ms: u64,
     ) -> Result<Value, NativeRefinementError> {
         validate(&changes)?;
-        if claim.entry_id != Some(changes.entry_id) || claim.revision != changes.expected_revision {
+        if claim.lexical_entry_id() != Some(changes.entry_id)
+            || claim.revision != changes.expected_revision
+        {
             return Err(NativeRefinementError::Conflict);
         }
         self.transaction(|| {
@@ -243,16 +276,36 @@ impl RefinementRepository<'_> {
                     }
                 }
             }
+            let after = self.entry(changes.entry_id)?;
+            let summary = ChangeSummary::compare(&before, &after)?;
+            if summary == ChangeSummary::default() {
+                self.execute(sql::COMPLETE_JOB, QueryParameters::new(&[&claim.target]))?;
+                self.execute(sql::COMPLETE_ATTEMPT, QueryParameters::new(&[
+                    &latency_ms,
+                    &attribution.provider,
+                    &attribution.model,
+                    &attribution.reasoning,
+                    &attribution.contract,
+                    &RefinementOutcome::Unchanged.code(),
+                    &"Proposed change set produced no semantic differences.",
+                    &claim.target,
+                    &claim.attempt,
+                ]))?;
+                return Ok(json!({"committed":false,"entry_id":changes.entry_id,"revision":changes.expected_revision}));
+            }
             let revision = changes
                 .expected_revision
                 .checked_add(1)
                 .ok_or_else(|| invalid("revision space exhausted"))?;
             self.execute(sql::UPDATE_REVISION, QueryParameters::new(&[&revision, &changes.entry_id]))?;
             self.refresh(changes.entry_id)?;
+            self.invalidate_difficulty(changes.entry_id)?;
+            self.invalidate_visual(changes.entry_id)?;
             let previous = serde_json::to_string(&before)?;
             let applied = serde_json::to_string(&changes)?;
             let evidence = serde_json::to_string(&changes.evidence)?;
             let attribution_json = serde_json::to_string(&attribution)?;
+            let summary_json = serde_json::to_string(&summary)?;
             self.execute(sql::INSERT_CHANGE,
                 QueryParameters::new(&[
                     &claim.target,
@@ -264,6 +317,7 @@ impl RefinementRepository<'_> {
                     &applied,
                     &evidence,
                     &attribution_json,
+                    &summary_json,
                 ]),
             )?;
             self.execute(sql::COMPLETE_JOB, QueryParameters::new(&[&claim.target]))?;
@@ -274,6 +328,8 @@ impl RefinementRepository<'_> {
                     &attribution.model,
                     &attribution.reasoning,
                     &attribution.contract,
+                    &RefinementOutcome::Modified.code(),
+                    &changes.rationale,
                     &claim.target,
                     &claim.attempt,
                 ]),
@@ -331,6 +387,8 @@ impl RefinementRepository<'_> {
             self.execute(sql::UPDATE_REVISION, QueryParameters::new(&[&next, &entry]))?;
             self.execute(sql::MARK_REVERTED, QueryParameters::new(&[&next, &change_id]))?;
             self.refresh(entry)?;
+            self.invalidate_difficulty(entry)?;
+            self.invalidate_visual(entry)?;
             Ok(json!({"reverted":true,"entry_id":entry,"revision":next}))
         })
     }

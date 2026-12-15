@@ -1,0 +1,31 @@
+{
+  "query": "學習",
+  "kind": "word",
+  "characters": [],
+  "words": [
+    {
+      "word": "學習",
+      "taiwan_rank": 122,
+      "pinyin": "xuéxí",
+      "bopomofo": "ㄒㄩㄝˊ ㄒㄧˊ",
+      "english": "to study; to learn; to acquire knowledge or skills through instruction, practice, or observation",
+      "tocfl_level": 3,
+      "pos": "V",
+      "tocfl_level_name": "Level 1",
+      "tocfl_level_slug": "level-1",
+      "pos_label": "verb"
+    },
+    {
+      "word": "學習到",
+      "taiwan_rank": 11271,
+      "pinyin": "xué xí dào",
+      "bopomofo": "ㄒㄩㄝˊ ㄒㄧˊ ㄉㄠˋ",
+      "english": "to learn; to study; to acquire knowledge or skill through study; to gain understanding from experience",
+      "tocfl_level": null,
+      "pos": null,
+      "tocfl_level_name": null,
+      "tocfl_level_slug": null,
+      "pos_label": null
+    }
+  ]
+}

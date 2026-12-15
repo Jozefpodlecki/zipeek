@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
@@ -290,4 +290,21 @@ mod tests {
             );
         }
     }
+}
+
+
+pub fn difficulty_metrics<'a>(ids: impl IntoIterator<Item = &'a str>) -> Value {
+    let properties: Map<String, Value> = ids.into_iter().map(|id| {
+        (id.to_owned(), json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["score", "rationale"],
+            "properties": {
+                "score": {"type": ["integer", "null"], "minimum": 1, "maximum": 10},
+                "rationale": {"type": "string", "minLength": 1, "maxLength": 400}
+            }
+        }))
+    }).collect();
+    let required = properties.keys().cloned().collect::<Vec<_>>();
+    json!({"type": "object", "additionalProperties": false, "required": required, "properties": properties})
 }

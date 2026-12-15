@@ -8,11 +8,11 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::ai_configuration::ExternalAiEndpoint;
 use zipeek_services::ai::AiHealthReport;
+use zipeek_ui::button::{ButtonVariant, IconButton};
 use zipeek_ui::input::{TextField, TextFieldKind};
-use zipeek_ui::layout::{DisclosurePanel, PanelStyle};
+use zipeek_ui::layout::PanelStyle;
+use zipeek_ui::overlay::InfoPopover;
 use zipeek_ui::typography::Typography;
-
-use super::service_actions::{ServiceAction, ServiceCapability, ServiceOwnership};
 
 #[derive(Clone, PartialEq, Eq)]
 enum HealthState {
@@ -54,8 +54,13 @@ impl HealthState {
     }
 }
 
+#[derive(Properties, PartialEq)]
+pub struct ExternalAiServicePanelProps {
+    pub active: bool,
+}
+
 #[function_component(ExternalAiServicePanel)]
-pub fn external_ai_service_panel() -> Html {
+pub fn external_ai_service_panel(props: &ExternalAiServicePanelProps) -> Html {
     let cap_ai = use_ai_runtime();
     let cap_native_ai = use_native_ai();
     let cap_notifications = use_notification_bus();
@@ -69,7 +74,6 @@ pub fn external_ai_service_panel() -> Html {
     let parsed = ExternalAiEndpoint::parse(&draft);
     let dirty = draft.as_str() != saved.as_str();
     let checking = *state == HealthState::Checking;
-    let owner = ServiceOwnership::External;
     let on_input = {
         let draft = draft.clone();
         let error = error.clone();
@@ -145,6 +149,9 @@ pub fn external_ai_service_panel() -> Html {
             });
         })
     };
+    if !props.active {
+        return Html::default();
+    }
     html! {
         <section class={PanelStyle::Surface.class()} data-external-service="lmstudio">
             <div class="flex flex-wrap items-center gap-3">
@@ -153,39 +160,53 @@ pub fn external_ai_service_panel() -> Html {
                     <h3 class={Typography::SmallHeading.class()}>{"OpenAI-compatible server"}</h3>
                     <p role="status" class={Typography::Caption.class()}>{state.label()}</p>
                 </div>
-                if owner.supports(ServiceCapability::HealthCheck) {
-                    <ServiceAction icon={IconData::LUCIDE_REFRESH_CW} label="Check external server health" onclick={on_probe} disabled={dirty || parsed.is_err()} busy={checking} />
-                }
+                <InfoPopover title="External server connection" label="Information about external server">
+                    <p class={Typography::BodyMuted.class()}>
+                        {"Loopback ports are configurable; LM Studio defaults to 1234. Changing the endpoint clears its model and session key. Configure authentication in Language AI."}
+                    </p>
+                    <p class={Typography::Caption.class()}>{"This endpoint is not managed by Zipeek. Health checks do not start or stop its process."}</p>
+                </InfoPopover>
+                <IconButton
+                    icon={IconData::LUCIDE_REFRESH_CW}
+                    label="Check external server health"
+                    title="Check external server health"
+                    on_click={on_probe}
+                    disabled={checking || dirty || parsed.is_err()}
+                    variant={ButtonVariant::RaisedIcon}
+                    class="max-lg:size-12"
+                    icon_class={if checking { "animate-spin motion-reduce:animate-none" } else { "" }}
+                />
             </div>
-            if owner.supports(ServiceCapability::ConfigureEndpoint) {
-                <div class="flex flex-wrap items-end gap-2 border-t border-line pt-3">
-                    <label class="min-w-0 flex-1 space-y-1 text-xs font-medium">
-                        <span>{"Connection endpoint"}</span>
-                        <TextField
-                            value={(*draft).clone()}
-                            on_input={on_input}
-                            on_blur={on_commit}
-                            invalid={parsed.is_err().to_string()}
-                            class="min-h-9 w-full rounded-lg border border-line bg-raised px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent"
-                            placeholder="http://127.0.0.1:1234/v1/"
-                            kind={TextFieldKind::Url}
-                        />
-                    </label>
-                </div>
-                <DisclosurePanel class="text-xs" summary_class="cursor-theme-pointer text-muted hover:text-ink" summary={html! {{"Connection details"}}}>
-                    <p class={Typography::Caption.class()}>{"Loopback ports are configurable; LM Studio defaults to 1234. Changing the endpoint clears its model and session key. Configure authentication in Language AI."}</p>
-                </DisclosurePanel>
+            <div class="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                <label class="min-w-0 flex-1 space-y-1 text-xs font-medium">
+                    <span>{"Connection endpoint"}</span>
+                    <TextField
+                        value={(*draft).clone()}
+                        on_input={on_input}
+                        on_blur={on_commit}
+                        invalid={parsed.is_err().to_string()}
+                        class="min-h-9 w-full rounded-lg border border-line bg-raised px-3 text-sm focus-visible:outline-2 focus-visible:outline-accent max-lg:min-h-12"
+                        placeholder="http://127.0.0.1:1234/v1/"
+                        kind={TextFieldKind::Url}
+                    />
+                </label>
+            </div>
+            if let Err(failure) = &parsed {
+                <p role="alert" class={Typography::Caption.class()}>{failure.to_string()}</p>
             }
-            if let Err(failure) = &parsed { <p role="alert" class={Typography::Caption.class()}>{failure.to_string()}</p> }
-            if let Some(message) = error.as_ref() { <p role="alert" class={Typography::Caption.class()}>{message}</p> }
-            if let Some(message) = state.message() { <p class="break-words text-xs text-muted">{message}</p> }
-            if owner.supports(ServiceCapability::DiscoverModels) {
-                if let HealthState::Report(AiHealthReport::Reachable { models }) = &*state {
-                    <div class="space-y-1 rounded-lg border border-line bg-raised p-3 text-xs">
-                        <p class="font-medium">{format!("Available models ({})", models.len())}</p>
-                        <ul class="max-h-32 space-y-1 overflow-y-auto text-muted">{for models.iter().map(|model| html! { <li class="break-all">{model}</li> })}</ul>
-                    </div>
-                }
+            if let Some(message) = error.as_ref() {
+                <p role="alert" class={Typography::Caption.class()}>{message}</p>
+            }
+            if let Some(message) = state.message() {
+                <p class="break-words text-xs text-muted">{message}</p>
+            }
+            if let HealthState::Report(AiHealthReport::Reachable { models }) = &*state {
+                <div class="space-y-1 rounded-lg border border-line bg-raised p-3 text-xs">
+                    <p class="font-medium">{format!("Available models ({})", models.len())}</p>
+                    <ul class="max-h-32 space-y-1 overflow-y-auto text-muted">
+                        {for models.iter().map(|model| html! { <li class="break-all">{model}</li> })}
+                    </ul>
+                </div>
             }
         </section>
     }

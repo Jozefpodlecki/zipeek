@@ -6,7 +6,7 @@ use zipeek_db::refinement::HistoryView;
 use zipeek_ui::layout::PanelStyle;
 
 use super::history::JobList;
-use crate::shared::ui::TechnicalDetails;
+use super::diagnostic_info::DiagnosticInfo;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct DiagnosticIssue {
@@ -86,8 +86,8 @@ pub fn errors_panel(props: &Props) -> Html {
                                     <div class="min-w-0 flex-1 text-sm">
                                         <p class="font-medium">{issue.title}</p>
                                         <p class="break-words text-sm text-muted">{&issue.details}</p>
-                                        <TechnicalDetails code={issue.code} details={issue.details.clone()} />
                                     </div>
+                                    <DiagnosticInfo code={issue.code} details={issue.details.clone()} />
                                 </div>
                             }
                         })}

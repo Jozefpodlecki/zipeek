@@ -2,6 +2,7 @@ use crate::wire::Dictionary as WireDictionary;
 use prost::Message;
 
 use crate::*;
+use crate::visual::*;
 
 fn fixture() -> Dictionary {
     let source = SourceReference {
@@ -72,6 +73,7 @@ fn fixture() -> Dictionary {
         entry_example_sentences: vec![],
         omissions: vec![],
         difficulty: None,
+        visual: None,
         source_snapshots: vec![SourceSnapshot {
             id: SourceSnapshotId::new(1).unwrap(),
             kind: SourceKind::CcCedict,
@@ -548,4 +550,191 @@ fn source_record_bounds_and_allocated_id_gaps_are_rejected() {
         validate_dictionary(&dictionary),
         Err(ValidationError::IdentityLedger { kind: "entry", .. })
     ));
+}
+
+fn visual_fixture() -> Dictionary {
+    let mut dictionary = fixture();
+    let entry = &mut dictionary.entries[0];
+    entry.simplified = "游泳".into();
+    entry.traditional = "游泳".into();
+    entry.pinyin = "you2 yong3".into();
+    entry.senses[0].glosses = vec!["to swim".into()];
+    entry.senses[0].parts_of_speech = vec![GrammaticalClass::Verb];
+    entry.senses[0].grammar.clear();
+    let methodology = VisualMethodology {
+        methodology_id: VISUAL_METHODOLOGY_ID.into(),
+        version: VISUAL_METHODOLOGY_VERSION,
+        description: "Synthetic visual methodology".into(),
+        classifications: [
+            RepresentationKind::Object, RepresentationKind::Action,
+            RepresentationKind::Attribute, RepresentationKind::Scene,
+            RepresentationKind::Metaphor,
+        ].into_iter().map(|kind| VisualKindDefinition {
+            kind, description: "Synthetic classification definition".into(),
+        }).collect(),
+        max_subject_chars: MAX_VISUAL_SUBJECT_CHARS as u32,
+        max_rationale_chars: MAX_VISUAL_RATIONALE_CHARS as u32,
+        max_family_memberships: MAX_VISUAL_FAMILIES as u32,
+        max_representations: MAX_VISUAL_REPRESENTATIONS as u32,
+        fingerprint_contract: VISUAL_INPUT_CONTRACT.into(),
+        definition_sha256: "a".repeat(64),
+    };
+    let provenance = VisualProvenance {
+        origin: VisualOrigin::Editorial,
+        model_provenance: None,
+        proposal_sha256: None,
+    };
+    let first = VisualRepresentation {
+        representation_id: "c".repeat(64),
+        representation_kind: RepresentationKind::Action,
+        visual_subject: "A person swimming in a pool".into(),
+        family_ids: vec!["b".repeat(64), "e".repeat(64)],
+        provenance: provenance.clone(),
+        review_status: ReviewStatus::Reviewed,
+    };
+    let second = VisualRepresentation {
+        representation_id: "d".repeat(64),
+        representation_kind: RepresentationKind::Action,
+        visual_subject: "A person swimming in the sea".into(),
+        family_ids: vec!["b".repeat(64)],
+        provenance: provenance.clone(),
+        review_status: ReviewStatus::Reviewed,
+    };
+    let assessment = VisualAssessment {
+        methodology_id: methodology.methodology_id.clone(),
+        version: methodology.version,
+        entry_id: entry.id,
+        sense_id: entry.senses[0].id,
+        outcome: VisualAssessmentOutcome::Representable,
+        rationale: "The swimming action can be depicted in different settings".into(),
+        representations: vec![
+            VisualAssessmentRepresentation {
+                representation_id: first.representation_id.clone(),
+                interpretation: VisualInterpretation::Standalone,
+                rationale: "Swimming in a pool".into(),
+                rank: 1,
+                review_status: ReviewStatus::Reviewed,
+            },
+            VisualAssessmentRepresentation {
+                representation_id: second.representation_id.clone(),
+                interpretation: VisualInterpretation::Standalone,
+                rationale: "Swimming in the sea".into(),
+                rank: 2,
+                review_status: ReviewStatus::Reviewed,
+            },
+        ],
+        provenance: provenance.clone(),
+        input_sha256: "f".repeat(64),
+        review_status: ReviewStatus::Reviewed,
+    };
+    dictionary.visual = Some(VisualDataset {
+        methodology,
+        families: vec![
+            VisualFamily {
+                family_id: "b".repeat(64),
+                label: "Swimming".into(),
+                definition: "Closely confusable swimming depictions".into(),
+                aliases: vec!["Swimming action".into()],
+                provenance: provenance.clone(),
+                review_status: ReviewStatus::Reviewed,
+            },
+            VisualFamily {
+                family_id: "e".repeat(64),
+                label: "Pool activities".into(),
+                definition: "Closely confusable activities in a pool".into(),
+                aliases: Vec::new(),
+                provenance,
+                review_status: ReviewStatus::Reviewed,
+            },
+        ],
+        representations: vec![first, second],
+        assessments: vec![assessment],
+    });
+    dictionary.canonicalize();
+    dictionary
+}
+
+#[test]
+fn visual_wire_round_trip_rejects_unknown_enums_and_missing_methodology() {
+    let dictionary = visual_fixture();
+    let bytes = encode_dictionary(dictionary.clone()).unwrap();
+    assert_eq!(decode_dictionary(&bytes).unwrap(), dictionary);
+    let mut wire = WireDictionary::decode(bytes.as_slice()).unwrap();
+    wire.visual.as_mut().unwrap().representations[0].representation_kind = 0;
+    assert!(matches!(decode_dictionary(&wire.encode_to_vec()), Err(CodecError::EnumValue { .. })));
+    wire.visual.as_mut().unwrap().representations[0].representation_kind = 2;
+    wire.visual.as_mut().unwrap().methodology = None;
+    assert!(matches!(decode_dictionary(&wire.encode_to_vec()), Err(CodecError::MissingField("visual.methodology"))));
+}
+
+#[test]
+fn visual_domain_rejects_unknown_families_duplicate_assessments_and_wrong_targets() {
+    let dictionary = visual_fixture();
+    let mut invalid = dictionary.clone();
+    invalid.visual.as_mut().unwrap().representations[0].family_ids = vec!["invented".into()];
+    assert!(matches!(validate_dictionary(&invalid), Err(ValidationError::InvalidVisual(_))));
+    let mut invalid = dictionary.clone();
+    let visual = invalid.visual.as_mut().unwrap();
+    visual.assessments.push(visual.assessments[0].clone());
+    assert!(matches!(validate_dictionary(&invalid), Err(ValidationError::InvalidVisual(_))));
+    let mut invalid = dictionary.clone();
+    invalid.visual.as_mut().unwrap().assessments[0].sense_id = SenseId::new(2).unwrap();
+    assert!(matches!(validate_dictionary(&invalid), Err(ValidationError::InvalidVisual(_))));
+    let mut invalid = dictionary.clone();
+    invalid.visual.as_mut().unwrap().representations[0].representation_kind = RepresentationKind::Metaphor;
+    assert!(matches!(validate_dictionary(&invalid), Err(ValidationError::InvalidVisual(_))));
+    let mut invalid = dictionary.clone();
+    invalid.visual.as_mut().unwrap().representations[0].visual_subject.clear();
+    assert!(matches!(validate_dictionary(&invalid), Err(ValidationError::InvalidVisual(_))));
+}
+
+#[test]
+fn visual_input_is_bound_to_selected_meaning_not_review_or_frequency() {
+    let dictionary = visual_fixture();
+    let method = &dictionary.visual.as_ref().unwrap().methodology;
+    let mut entry = dictionary.entries[0].clone();
+    let sense_id = entry.senses[0].id;
+    let input = VisualInput::from_entry(&entry, sense_id, method, str::to_owned).unwrap().fingerprint_bytes();
+    entry.frequency_rank = Some(99);
+    entry.review_status = ReviewStatus::Reviewed;
+    entry.hsk = None;
+    assert_eq!(VisualInput::from_entry(&entry, sense_id, method, str::to_owned).unwrap().fingerprint_bytes(), input);
+    entry.senses[0].definition = Some("To float rather than swim".into());
+    assert_ne!(VisualInput::from_entry(&entry, sense_id, method, str::to_owned).unwrap().fingerprint_bytes(), input);
+    assert!(VisualInput::from_entry(&entry, SenseId::new(2).unwrap(), method, str::to_owned).is_err());
+}
+
+#[test]
+fn visual_publication_keeps_only_reviewed_referentially_complete_links() {
+    let mut dictionary = visual_fixture();
+    let visual = dictionary.visual.as_mut().unwrap();
+    visual.families[1].review_status = ReviewStatus::Pending;
+    visual.retain_reviewed();
+    assert_eq!(visual.assessments.len(), 1);
+    assert_eq!(visual.representations.len(), 1);
+    assert_eq!(visual.assessments[0].representations.len(), 1);
+    assert_eq!(visual.assessments[0].representations[0].rank, 1);
+    visual.validate(&dictionary.entries).unwrap();
+    visual.assessments[0].representations[0].review_status = ReviewStatus::Pending;
+    visual.retain_reviewed();
+    assert!(visual.assessments.is_empty());
+    visual.validate(&dictionary.entries).unwrap();
+}
+
+#[test]
+fn visual_assessment_distinguishes_negative_from_missing_and_rejects_duplicate_links() {
+    let mut dictionary = visual_fixture();
+    let visual = dictionary.visual.as_mut().unwrap();
+    let mut invalid = visual.clone();
+    invalid.assessments[0].outcome = VisualAssessmentOutcome::NotRepresentable;
+    assert!(invalid.validate(&dictionary.entries).is_err());
+    let mut invalid = visual.clone();
+    invalid.assessments[0].representations[1].representation_id =
+        invalid.assessments[0].representations[0].representation_id.clone();
+    assert!(invalid.validate(&dictionary.entries).is_err());
+    visual.assessments[0].outcome = VisualAssessmentOutcome::NotRepresentable;
+    visual.assessments[0].representations.clear();
+    visual.validate(&dictionary.entries).unwrap();
+    assert_eq!(visual.assessments.len(), 1);
+    assert!(visual.assessments[0].representations.is_empty());
 }

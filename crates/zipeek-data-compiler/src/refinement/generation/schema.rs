@@ -1,7 +1,6 @@
-use std::collections::BTreeMap;
-
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use zipeek_ai_protocol::structured_schema::difficulty_metrics;
 use zipeek_data_protocol::difficulty::DifficultyMetric;
 use zipeek_data_protocol::{
     CategoryId, EntryKind, ExpressionSubtype, GrammarLink, GrammaticalClass, UsageQualifier,
@@ -121,15 +120,6 @@ pub struct ExampleDraft {
 pub struct ExamplesDraft {
     pub examples: Vec<ExampleDraft>,
 }
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MetricDraft {
-    pub score: Option<u8>,
-    pub rationale: String,
-}
-
-pub type MetricDrafts = BTreeMap<String, MetricDraft>;
 
 fn object(properties: Value) -> Value {
     let required = properties
@@ -259,19 +249,7 @@ pub fn examples() -> Value {
 }
 
 pub fn metrics(metrics: &[&DifficultyMetric]) -> Value {
-    let properties: Map<String, Value> = metrics
-        .iter()
-        .map(|metric| {
-            (
-                metric.id.clone(),
-                object(json!({
-                    "score":{"type":["integer","null"],"minimum":1,"maximum":10},
-                    "rationale":text(400)
-                })),
-            )
-        })
-        .collect();
-    object(Value::Object(properties))
+    difficulty_metrics(metrics.iter().map(|metric| metric.id.as_str()))
 }
 
 #[cfg(test)]

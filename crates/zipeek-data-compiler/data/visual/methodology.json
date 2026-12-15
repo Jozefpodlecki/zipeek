@@ -1,0 +1,36 @@
+{
+  "methodology_id": "zipeek-visual-representation",
+  "version": 1,
+  "description": "Sense-specific depiction without linguistic answer hints. Standalone means the intended meaning is recognisable without explanation; contextual requires surrounding cues; not_representable applies only to none. Visual difficulty is assessed separately by ZDF.",
+  "classifications": [
+    {
+      "kind": "object",
+      "description": "A concrete object, animal, person or place."
+    },
+    {
+      "kind": "action",
+      "description": "An observable activity or movement."
+    },
+    {
+      "kind": "attribute",
+      "description": "A visible property of a subject."
+    },
+    {
+      "kind": "scene",
+      "description": "An event, situation or relationship requiring context."
+    },
+    {
+      "kind": "metaphor",
+      "description": "An indirect or symbolic depiction; contextual only."
+    },
+    {
+      "kind": "none",
+      "description": "No faithful visual depiction of the specified meaning."
+    }
+  ],
+  "max_subject_chars": 240,
+  "max_rationale_chars": 400,
+  "fingerprint_contract": "zipeek-visual-input-v1",
+  "definition_sha256": "832bdcf999841595593757c2289dcde66683a473dc41ceaaa765681a0d56ef73",
+  "max_family_memberships": 16
+}

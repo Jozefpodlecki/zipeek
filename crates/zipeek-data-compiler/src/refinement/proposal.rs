@@ -7,11 +7,12 @@ use std::{
 };
 
 use zipeek_data_protocol::{Dictionary, ModelProvenance, ReviewStatus};
+use zipeek_core::cedict::normalize_pronunciation;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zipeek_data_protocol::difficulty::{
-    DifficultyAssessment, DifficultyAssessmentOrigin, DifficultyTarget,
+    DifficultyAssessment, DifficultyAssessmentOrigin, DifficultyTarget, VocabularyDifficultyContext, VocabularyDifficultyInput,
 };
 use zipeek_data_protocol::{
     EntryExampleSentence, ExampleSentence, ExampleSentenceId, LexicalEntry, validate_dictionary,
@@ -69,6 +70,8 @@ pub(super) struct Assessment {
     pub(super) rationale: BTreeMap<String, String>,
     #[serde(default)]
     pub(super) model_provenance: Option<ModelProvenance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) input_sha256: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -407,6 +410,18 @@ fn prepare_batches(
                         "frequency band requires a verified corpus population",
                     ));
                 }
+                let methodology = candidate.difficulty.as_ref()
+                    .ok_or_else(|| invalid("canonical difficulty methodology unavailable"))?
+                    .vocabulary_methodology()?;
+                let context = VocabularyDifficultyContext {
+                    methodology,
+                    input: VocabularyDifficultyInput::from_entry(&entry, None, normalize_pronunciation)?,
+                };
+                let input_sha256 = sha256_hex(&serde_json::to_vec(&context.fingerprint_input())
+                    .map_err(CompilerError::Serialization)?);
+                if assessment.input_sha256.as_ref().is_some_and(|digest| digest != &input_sha256) {
+                    return Err(invalid("difficulty assessment input no longer matches lexical meaning or methodology"));
+                }
                 let assessment = DifficultyAssessment {
                     target: DifficultyTarget::Vocabulary {
                         entry_id: entry.id,
@@ -419,6 +434,7 @@ fn prepare_batches(
                     origin: DifficultyAssessmentOrigin::AiAssisted,
                     model_provenance: assessment.model_provenance,
                     proposal_sha256: Some(batch_sha256.clone()),
+                    input_sha256: assessment.input_sha256,
                     editorial_note: proposal.editorial_note,
                     review_status: ReviewStatus::Pending,
                 };

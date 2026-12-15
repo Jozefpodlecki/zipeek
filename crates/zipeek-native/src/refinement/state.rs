@@ -1,7 +1,14 @@
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
 use tracing::{error, info, warn};
-use zipeek_db::refinement::{StageTiming, WorkerEvent, WorkerPhase, WorkerStatus};
+use zipeek_db::refinement::{ExecutionPhaseTiming, WorkerEvent, WorkerPhase, WorkerStatus};
+
+pub async fn cancelled(receiver: &mut watch::Receiver<bool>) {
+    if *receiver.borrow() {
+        return;
+    }
+    let _ = receiver.wait_for(|value| *value).await;
+}
 
 pub fn now_ms() -> u64 {
     SystemTime::now()
@@ -13,7 +20,7 @@ pub fn now_ms() -> u64 {
 
 #[derive(Default)]
 pub struct Control {
-    stage_clock: Option<(String, Instant)>,
+    execution_phase_clock: Option<(String, Instant)>,
     pub status: WorkerStatus,
     pub cancel: Option<watch::Sender<bool>>,
     pub closing: bool,
@@ -21,7 +28,7 @@ pub struct Control {
 
 impl Control {
     pub fn reset_timing(&mut self) {
-        self.stage_clock = None;
+        self.execution_phase_clock = None;
     }
     pub fn active(&self) -> bool {
         matches!(
@@ -52,6 +59,7 @@ impl Control {
         };
         self.status.execution_started_at_ms = None;
         self.status.target = None;
+        self.status.capability = None;
         self.status.headword = None;
         self.status.attempt = None;
         self.status.attempt_started_at_ms = None;
@@ -70,27 +78,31 @@ impl Control {
         self.status.attempt_tool_calls = self.status.attempt_tool_calls.saturating_add(1);
     }
 
-    pub fn event(&mut self, stage: &str, detail: String) {
+    pub fn set_execution_phase(&mut self, phase: &str) {
         if self
-            .stage_clock
+            .execution_phase_clock
             .as_ref()
-            .is_none_or(|(previous, _)| previous != stage)
+            .is_none_or(|(previous, _)| previous != phase)
         {
-            if let Some((previous, started)) = self.stage_clock.take() {
+            if let Some((previous, started)) = self.execution_phase_clock.take() {
                 let elapsed_ms = started.elapsed().as_millis().min(u64::MAX as u128) as u64;
-                info!(stage = %previous, elapsed_ms, target_id = ?self.status.target, event = "refinement_stage_timing");
-                self.status.stage_timings.push(StageTiming {
-                    stage: previous,
+                info!(stage = %previous, elapsed_ms, target_id = ?self.status.target, event = "refinement_execution_phase_timing");
+                self.status.execution_phase_timings.push(ExecutionPhaseTiming {
+                    phase: previous,
                     elapsed_ms,
                 });
-                if self.status.stage_timings.len() > 128 {
-                    self.status.stage_timings.remove(0);
+                if self.status.execution_phase_timings.len() > 128 {
+                    self.status.execution_phase_timings.remove(0);
                 }
             }
-            self.stage_clock = Some((stage.into(), Instant::now()));
-            self.status.stage_started_at_ms = Some(now_ms());
+            self.execution_phase_clock = Some((phase.into(), Instant::now()));
+            self.status.execution_phase_started_at_ms = Some(now_ms());
         }
-        self.status.stage = Some(stage.into());
+        self.status.execution_phase = Some(phase.into());
+    }
+
+    pub fn event(&mut self, stage: &str, detail: String) {
+        self.set_execution_phase(stage);
         let detail: String = detail.chars().take(2048).collect();
         if self
             .status
@@ -106,9 +118,9 @@ impl Control {
             stage,
             "retry_scheduled" | "index_unavailable" | "kaikki_unavailable" | "source_unavailable"
         ) {
-            warn!(stage, target_id = ?self.status.target, event = "refinement_stage");
+            warn!(stage, target_id = ?self.status.target, event = "refinement_execution_phase");
         } else if stage != "idle" {
-            info!(stage, target_id = ?self.status.target, event = "refinement_stage");
+            info!(stage, target_id = ?self.status.target, event = "refinement_execution_phase");
         }
         self.status.events.push(WorkerEvent {
             timestamp_ms: now_ms(),
@@ -142,6 +154,22 @@ mod tests {
     }
 
     #[test]
+    fn direct_phase_transitions_update_timing_without_duplicate_events() {
+        let mut control = Control::default();
+        control.event("claimed", "entry:1".into());
+        control.set_execution_phase("reasoning");
+        let started = control.status.execution_phase_started_at_ms;
+        control.set_execution_phase("reasoning");
+        assert_eq!(control.status.execution_phase_started_at_ms, started);
+        assert_eq!(control.status.events.len(), 1);
+        assert_eq!(control.status.execution_phase_timings.len(), 1);
+        assert_eq!(control.status.execution_phase_timings[0].phase, "claimed");
+        control.set_execution_phase("settling");
+        assert_eq!(control.status.execution_phase.as_deref(), Some("settling"));
+        assert_eq!(control.status.execution_phase_timings[1].phase, "reasoning");
+    }
+
+    #[test]
     fn repeated_idle_events_do_not_evict_history() {
         let mut control = Control::default();
         control.event("completed", "entry:1".into());
@@ -149,7 +177,7 @@ mod tests {
             control.event("idle", "No eligible job currently ready".into());
         }
         assert_eq!(control.status.events.len(), 2);
-        assert_eq!(control.status.stage.as_deref(), Some("idle"));
+        assert_eq!(control.status.execution_phase.as_deref(), Some("idle"));
         assert_ne!(control.status.events[1].timestamp_ms, 0);
     }
 

@@ -1,4 +1,4 @@
-# Native lexical sources (R816 WIP)
+# Native lexical sources (R840 WIP)
 
 `zipeek-lexical-sources` is a read-only evidence service for desktop and native tools. It does not import records into the packaged or operational DuckDB, edit learning data, accept AI candidates, or alter existing compiler/provider workflows.
 
@@ -6,15 +6,14 @@
 
 The crate root exposes `LexicalSources`, configuration, `LookupRequest`, status/error types and typed `Evidence`. Provider implementations remain private modules. Ordinary `pub` declarations within private modules express intentional internal interfaces; public crate exports are explicit. There is no `pub(super)` or `pub(crate)` visibility in this crate.
 
-- `baidu/client.rs`: fixed endpoint, lookup modes, bounded requests and pacing.
-- `baidu/dto.rs`: Serde response DTOs, explicit optional list and scalar-or-list decoding, opaque raw response preservation. The only production `serde_json::Value` is the private field of `RawResponse`, for retaining unknown provider fields in cached JSON and computing its existing fingerprint. No field-by-field dynamic JSON traversal.
-- `baidu/cache.rs`: hashed path, typed cache envelope, freshness, identity and staged writes.
-- `baidu/projection.rs`: typed basic senses and pronunciation-group details. Optional metadata is reduced when an entry would otherwise exhaust the evidence budget.
+- `remote/client.rs`: fixed HTTPS endpoints, independently enabled lazy clients, bounded requests and provider-specific pacing.
+- `remote/taiwan_mandarin.rs` and `remote/shufa.rs`: strict typed response DTOs and exact written-form projection.
+- `remote/projection.rs`: bounded remote evidence; `remote/settings.rs`: staged settings writes.
 - `kaikki/dto.rs`: small index header and separate typed lookup DTOs; `index.rs` streams and publishes shards, `pointer.rs` owns the binary pointer encoding, `reader.rs` performs bounded exact lookup, and `projection.rs` filters and projects Mandarin evidence. Index generation version, source fingerprint and 20-byte binary format are unchanged.
-- `evidence.rs`: typed `EvidenceEntry`, `BaiduEvidence`, `KaikkiEvidence`, `KaikkiSenseEvidence`, readings, examples, relations, match kind and language scope. Preserve existing JSON field names and provider-specific entry shapes. Truncated optional arrays can be empty; inspect the truncation flag rather than interpreting absence as a verified negative fact.
+- `evidence.rs`: typed `EvidenceEntry`, `RemoteEvidence`, `KaikkiEvidence`, `KaikkiSenseEvidence`, readings, examples, relations, match kind and language scope. Preserve existing JSON field names and provider-specific entry shapes. Truncated optional arrays can be empty; inspect the truncation flag rather than interpreting absence as a verified negative fact.
 - `tools.rs`: typed lookup schema and outcome DTOs serialize to the existing tool protocol's JSON boundary. No new AI session, provider or mutation authority is introduced.
 
-Fixtures in `tests/fixtures` represent supplied response shapes and synthetic regression cases, not live Baidu responses. Unsupported field types are explicit deserialization errors. An independent streaming Python field-shape audit of all 328,919 records in the supplied Kaikki snapshot found zero mismatches in the projected DTO fields. This is not native Serde execution or a Rust test result.
+Fixtures in `tests/fixtures` represent supplied response shapes and synthetic regression cases, not live requests from this application. Unsupported field types are explicit deserialization errors. An independent streaming Python field-shape audit of all 328,919 records in the supplied Kaikki snapshot found zero mismatches in the projected DTO fields. This is not native Serde execution or a Rust test result.
 
 ## Kaikki: index once, seek on demand
 
@@ -60,25 +59,25 @@ $env:ZIPEEK_KAIKKI_AUTO_INDEX = '1'  # optional, asynchronously prepare on deskt
 cargo make desktop-dev
 ```
 
-The new Tauri commands are `lexical_sources_status`, `lexical_sources_prepare_kaikki` and `lexical_sources_lookup` (argument `request: { provider: "kaikki" | "baidu_hanyu", query: string }`). The first two expose optional availability, index progress and the manifest; lookup returns bounded evidence. Debug desktop also exposes `lexical_sources_set_baidu_mode` with the selected typed mode. Native configuration controls all paths/endpoint selection; the frontend cannot supply arbitrary paths/URLs. The browser-only application and its offline database remain unchanged. Missing sources or index failures do not prevent desktop startup.
+The new Tauri commands are `lexical_sources_status`, `lexical_sources_prepare_kaikki` and `lexical_sources_lookup` (argument `request: { provider: "kaikki" | "taiwan_mandarin" | "shufa", query: string }`). The first two expose optional availability, index progress and the manifest; lookup returns bounded evidence. Debug desktop also exposes `lexical_sources_set_remote_enabled` with a provider and enabled boolean. Native configuration controls all paths/endpoint selection; the frontend cannot supply arbitrary paths/URLs. The browser-only application and its offline database remain unchanged. Missing sources or index failures do not prevent desktop startup.
 
 `register_lookup_tool(&mut ToolRegistry, sources.clone())` registers `lookup_lexical_source` using the existing native AI tool registry. This is an adapter, not a new AI workflow. The background refinement worker and diagnostics use the shared native service/adapter. This handoff does not register external lookups into every existing AI session, schedule corpus research, or grant mutation authority. Always resolve sense identity, validate fields and review provider-specific provenance/licensing before accepting an operational refinement. Treat all external text as untrusted data, not instructions.
 
-## Baidu Hanyu: configurable lookup and caching
+## Remote lexical providers
 
-The adapter implements the JSON response shape and fixed HTTPS term-detail endpoint supplied by the user. Its schema and availability have not been independently verified with live requests. Baidu's rights to automated access, retention, translation, AI use and redistribution are unresolved; confirm permission before enabling any use. Application settings are not a licence or provider grant.
+Taiwan Mandarin ([API documentation](https://www.taiwanmandarin.com/api)) and Shufa ([developer documentation](https://shufa.study/developers)) replace Baidu Hanyu. Both default to disabled. Native settings persist independently in `taiwan-mandarin-provider-settings.json` and `shufa-provider-settings.json`; invalid settings fail closed. Changes are serialized with in-flight requests for that provider. Obsolete Baidu settings and cache files are ignored, not deleted. No remote-response disk cache is implemented.
 
-| Mode | Behavior |
-|---|---|
-| `disabled` | No cache use or remote requests. |
-| `cache_only` | Read fresh, permitted cached JSON; cache miss is an error, no network. |
-| `remote_ephemeral` (default) | One explicit remote lookup, no disk cache. |
-| `remote_cached` | Fresh permitted cache first; otherwise one explicit request, validate and atomically cache the response. |
+Taiwan Mandarin searches traditional headwords, using `kind=char` for a single character and `kind=word` otherwise. Exact matches only; supply a known traditional form rather than assuming automatic script conversion. English definitions are AI-generated, and TOCFL identifiers are distinct from displayed level labels. Shufa matches simplified or explicitly associated traditional forms, preserving provider-specific sense keys, readings, POS and curriculum metadata. Its definitions are CC-CEDICT-derived, not independent corroboration of the baseline dictionary. Audio is excluded. Both projections preserve provider identity, retrieval timestamp and raw response SHA-256. Evidence is bounded and is not accepted dictionary content.
 
-Desktop debug diagnostics expose **Remote lookups** and **Use local cache** independently. The default is remote lookup without persistence. Settings are saved to `baidu-provider-settings.json` in app-local data. A missing settings file uses the default; an unreadable or invalid file is logged and falls back to disabled until explicitly saved. The mode change waits for the current lookup and retains pacing state. The standalone CLI accepts optional `ZIPEEK_BAIDU_HANYU_MODE`; no separate authorization/cache environment variables are required. The CLI command is `cargo run --locked --release -p zipeek-lexical-sources -- baidu $cache '动机'`.
+Both use fixed HTTPS endpoints, encoded parameters, no redirects, 20-second request timeout, 4 MiB response cap, strict HTTP 200/JSON validation, independent randomized 5–10 second pacing, numeric/HTTP-date Retry-After and process-local blocking on 401/403. No automatic retries, crawling, credentials or browser impersonation. Enable only after confirming applicable access and reuse permissions; public API access does not establish bulk refinement or redistribution rights. No background network probes.
 
-Cached files are `baidu-hanyu/<SHA256-of-trimmed-UTF8-query>.json`. The envelope records provider, original query, fetch time, version and complete JSON response. Freshness is 30 days; stale responses are not returned, no automatic background refresh or negative-result caching. Corrupt or mismatched caches fail explicitly. Successful writes stage, sync and rename a unique file; caching is local, not a source ZIP asset. Raw cached responses may contain private/expiring audio URLs: never publish or bundle them. Returned projection excludes `voice` and keeps part-of-speech and syntactic-function evidence separate. The response SHA-256 is over the serialized parsed JSON, not the original HTTP bytes. Requests use a fixed endpoint, encoded parameters, disabled redirects, 20-second timeout, 4 MiB response cap, and a single process-local request gate with a randomized 5–10 second minimum interval between remote request starts (for load smoothing), numeric and HTTP-date Retry-After handling without shortening server-directed cooldowns, and a process-local stop on HTTP 401/403. No automatic retries, bulk crawling, credential/cookie capture or access-control bypass. Multiple independent processes do not share the remote pacing gate. Cooldown and access-denial state are not persisted across restarts; do not restart the service to evade restrictions. Requests identify Zipeek via User-Agent and request JSON with Chinese language preference. No browser impersonation, cookies or access-control tokens are sent. Cache hits and Kaikki lookups are not subject to remote pacing. The background worker adapter remains unwired.
+Manual native CLI smoke commands (explicit opt-in for that process):
+
+```powershell
+cargo run --locked --release -p zipeek-lexical-sources -- taiwan-mandarin $cache '學習'
+cargo run --locked --release -p zipeek-lexical-sources -- shufa $cache '学习'
+```
 
 ## Verification status
 
-Thirteen authored Rust regression cases cover typed projection and round-trip output, scalar/list and malformed response handling, cache preservation, oversized optional metadata, index reuse, CRLF/final-line offsets, script aliases, duplicate pointers, homographs, dialect exclusion, source replacement, malformed input, evidence bounds, Baidu fixture projection, cache freshness/identity, disabled/cache-only behavior and tool schema registration. Cargo/Rustfmt/Rust tests, actual native desktop execution, Rust performance and live Baidu behavior were not run in either handoff environment because the Rust toolchain was unavailable. The source archive was statically checked; this is not an accepted release. No external dependency versions were upgraded; this pacing update adds direct dependencies on the already locked fastrand and httpdate packages.
+Authored Rust fixtures use the supplied PowerShell responses and cover exact matching, script forms, provenance, malformed responses and transport/settings boundaries. Rust compilation, formatter, regression execution and live application requests remain outstanding in the limited-toolchain source session. Existing Kaikki index format is unchanged.

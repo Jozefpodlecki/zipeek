@@ -1,10 +1,10 @@
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_services::refinement::{BaiduMode, EvidenceProvider, KaikkiStatus, SourceStatus};
-use zipeek_ui::{button::Button, input::{CheckState, Checkbox}, layout::PanelStyle, typography::Typography};
+use zipeek_services::refinement::{EvidenceProvider, KaikkiStatus, SourceStatus};
+use zipeek_ui::{button::Button, layout::PanelStyle, typography::Typography};
 
-use super::{BUTTON, errors::DiagnosticIssue, lookup_test::LookupTest};
+use super::{BUTTON, errors::DiagnosticIssue, lookup_test::LookupTest, remote_controls::RemoteControls};
 use crate::platform::service_hooks::use_refinement_service;
 
 #[derive(Properties, Clone, PartialEq)]
@@ -79,108 +79,9 @@ pub fn provider_panel(props: &Props) -> Html {
                 }
                 <LookupTest provider={EvidenceProvider::Kaikki} enabled={can_lookup} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
             </section>
-            <BaiduControls mode={status.map(|value| value.baidu_mode)} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
+            <RemoteControls provider={EvidenceProvider::TaiwanMandarin} enabled={status.map(|value| value.taiwan_mandarin_enabled)} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
+            <RemoteControls provider={EvidenceProvider::Shufa} enabled={status.map(|value| value.shufa_enabled)} on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
         </div>
-    }
-}
-
-#[derive(Properties, PartialEq)]
-struct BaiduProps {
-    mode: Option<BaiduMode>,
-    on_error: Callback<DiagnosticIssue>,
-    on_clear_issue: Callback<&'static str>,
-}
-
-#[function_component(BaiduControls)]
-fn baidu_controls(props: &BaiduProps) -> Html {
-    let service = use_refinement_service();
-    let busy = use_state_eq(|| false);
-    let in_flight = use_mut_ref(|| false);
-    let acknowledged = use_state_eq(|| None::<BaiduMode>);
-    {
-        let acknowledged = acknowledged.clone();
-        use_effect_with((props.mode, *acknowledged), move |(mode, saved)| {
-            if saved.is_some() && saved == mode {
-                acknowledged.set(None);
-            }
-        });
-    }
-    let effective = (*acknowledged).or(props.mode);
-    let mode = effective.unwrap_or(BaiduMode::Disabled);
-    let disabled = props.mode.is_none() || *busy;
-    let change = |remote: bool| {
-        let service = service.clone();
-        let busy = busy.clone();
-        let in_flight = in_flight.clone();
-        let acknowledged = acknowledged.clone();
-        let on_error = props.on_error.clone();
-        Callback::from(move |checked: bool| {
-            if disabled || *in_flight.borrow() {
-                return;
-            }
-            let requested = if remote {
-                mode.with_remote(checked)
-            } else {
-                mode.with_cache(checked)
-            };
-            *in_flight.borrow_mut() = true;
-            busy.set(true);
-            let service = service.clone();
-            let busy = busy.clone();
-            let in_flight = in_flight.clone();
-            let acknowledged = acknowledged.clone();
-            let on_error = on_error.clone();
-            spawn_local(async move {
-                match service.set_baidu_mode(requested).await {
-                    Ok(saved) => acknowledged.set(Some(saved)),
-                    Err(error) => on_error.emit(DiagnosticIssue::new(
-                        "REFINEMENT_BAIDU_SETTINGS",
-                        "Could not save Baidu settings",
-                        error.to_string(),
-                    )),
-                }
-                *in_flight.borrow_mut() = false;
-                busy.set(false);
-            });
-        })
-    };
-    html! {
-        <section class={PanelStyle::Standard.class()}>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-raised text-muted">
-                        <Icon data={IconData::LUCIDE_GLOBE} width="20" height="20" />
-                    </span>
-                    <div>
-                        <h4 class="font-medium">{"Baidu Hanyu"}</h4>
-                        <p class={Typography::Caption.class()}>{match effective {
-                            None => "Status unavailable",
-                            Some(BaiduMode::Disabled) => "Disabled",
-                            Some(BaiduMode::CacheOnly) => "Cache only",
-                            Some(BaiduMode::RemoteEphemeral) => "Remote · no persistent cache",
-                            Some(BaiduMode::RemoteCached) => "Remote · local cache enabled",
-                        }}</p>
-                    </div>
-                </div>
-                <div class="flex flex-wrap items-center gap-4 text-sm">
-                    <label class="flex items-center gap-2 cursor-theme-pointer">
-                        <Checkbox state={CheckState::from(mode.remote_enabled())} disabled={disabled} on_change={change(true)}
-                            label="Remote lookups" />
-                        {"Remote lookups"}
-                    </label>
-                    <label class="flex items-center gap-2 cursor-theme-pointer">
-                        <Checkbox state={CheckState::from(mode.cache_enabled())} disabled={disabled} on_change={change(false)}
-                            label="Use local cache" />
-                        {"Use local cache"}
-                    </label>
-                    if *busy {
-                        <Icon data={IconData::LUCIDE_REFRESH_CW} width="16" height="16" class="motion-safe:animate-spin text-muted" />
-                    }
-                </div>
-            </div>
-            <LookupTest provider={EvidenceProvider::BaiduHanyu} enabled={!disabled && mode != BaiduMode::Disabled}
-                on_error={props.on_error.clone()} on_clear_issue={props.on_clear_issue.clone()} />
-        </section>
     }
 }
 

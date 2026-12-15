@@ -1,4 +1,4 @@
-use super::{entries, metadata, projections, sentences};
+use super::{entries, metadata, projections, sentences, visual};
 use crate::lexical::LexicalImportError;
 use zipeek_data_protocol::Dictionary;
 use zipeek_db::native::Connection;
@@ -14,6 +14,7 @@ impl<'a> LexicalRepository<'a> {
         metadata::insert(self.0, dictionary, digest)?;
         entries::insert(self.0, dictionary)?;
         sentences::insert(self.0, dictionary)?;
+        visual::insert(self.0, dictionary)?;
         projections::publish(self.0)
     }
 }

@@ -1,0 +1,16 @@
+{"family_id":"apple","label":"Apple","definition":"A whole or cut apple and near-equivalent depictions of apples."}
+{"family_id":"banana","label":"Banana","definition":"A whole or peeled banana and near-equivalent depictions of bananas."}
+{"family_id":"bicycle","label":"Bicycle","definition":"Pedal bicycles, cyclists and closely confusable bicycle depictions."}
+{"family_id":"book","label":"Book","definition":"A bound book, textbook, notebook or closely confusable book depiction."}
+{"family_id":"bus-stop","label":"Bus stop","definition":"Waiting at, arriving at or standing beside a bus stop."}
+{"family_id":"domestic-cat","label":"Domestic cat","definition":"Cats, kittens and visually near-equivalent domestic feline depictions."}
+{"family_id":"domestic-dog","label":"Domestic dog","definition":"Dogs, puppies and visually near-equivalent domestic canine depictions."}
+{"family_id":"door","label":"Door","definition":"An ordinary door and closely confusable door-opening or door-closing depictions."}
+{"family_id":"drinking","label":"Drinking","definition":"A person raising a vessel to drink or visibly drinking."}
+{"family_id":"eating","label":"Eating","definition":"A person visibly eating food, including near-equivalent bite depictions."}
+{"family_id":"flower","label":"Flower","definition":"A visible flower, blossom or closely confusable flowering subject."}
+{"family_id":"red","label":"Red","definition":"Red colour swatches or red presented as the primary visual subject."}
+{"family_id":"running","label":"Running","definition":"A person running, jogging or closely confusable running poses."}
+{"family_id":"sleeping","label":"Sleeping","definition":"A person or animal asleep, lying in a characteristic sleeping pose."}
+{"family_id":"swimming","label":"Swimming","definition":"A person swimming, floating or performing a visually confusable swimming action."}
+{"family_id":"walking","label":"Walking","definition":"A person walking or taking steps in a closely confusable walking pose."}

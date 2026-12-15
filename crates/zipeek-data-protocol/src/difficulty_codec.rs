@@ -359,6 +359,7 @@ impl From<model::DifficultyAssessment> for wire::DifficultyAssessment {
                 model: model.model,
             }),
             proposal_sha256: value.proposal_sha256,
+            input_sha256: value.input_sha256,
             editorial_note: value.editorial_note,
             review_status: value.review_status.into(),
         }
@@ -384,8 +385,39 @@ impl TryFrom<wire::DifficultyAssessment> for model::DifficultyAssessment {
                 model: model.model,
             }),
             proposal_sha256: value.proposal_sha256,
+            input_sha256: value.input_sha256,
             editorial_note: value.editorial_note,
             review_status: value.review_status.try_into()?,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ReviewStatus;
+    use prost::Message;
+
+    #[test]
+    fn assessment_input_fingerprint_round_trips() {
+        let assessment = model::DifficultyAssessment {
+            target: model::DifficultyTarget::Vocabulary {
+                entry_id: LexicalEntryId::new(1).unwrap(),
+                sense_id: Some(SenseId::new(2).unwrap()),
+            },
+            framework_id: "zipeek-difficulty".into(),
+            version: 1,
+            scores: BTreeMap::from([("visual".into(), Some(2)), ("frequency".into(), None)]),
+            rationale: BTreeMap::from([("visual".into(), "Concrete object".into())]),
+            origin: model::DifficultyAssessmentOrigin::AiAssisted,
+            model_provenance: None,
+            proposal_sha256: None,
+            input_sha256: Some("a".repeat(64)),
+            editorial_note: String::new(),
+            review_status: ReviewStatus::Pending,
+        };
+        let wire = wire::DifficultyAssessment::from(assessment.clone());
+        let decoded = wire::DifficultyAssessment::decode(wire.encode_to_vec().as_slice()).unwrap();
+        assert_eq!(model::DifficultyAssessment::try_from(decoded).unwrap(), assessment);
     }
 }

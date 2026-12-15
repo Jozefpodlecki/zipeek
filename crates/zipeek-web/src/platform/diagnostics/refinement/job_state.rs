@@ -49,7 +49,7 @@ pub fn job_state_indicator(props: &JobStateProps) -> Html {
     let (icon, tone) = state_icon(&props.state);
     html! {
         <span class="inline-flex items-center gap-1.5" data-refinement-job-state={props.state.clone()}
-            role="img" aria-label={label.to_owned()} title={label.to_owned()}>
+            role="img" aria-label={label.to_owned()} title={if props.state.as_str() == "blocked" { "Blocked: awaiting source reconciliation or entry creation" } else { label }.to_owned()}>
             <Icon data={icon} width="17px" height="17px" class={classes!("shrink-0", tone)} />
             if props.with_label {
                 <span class="text-xs text-muted">{label.to_owned()}</span>

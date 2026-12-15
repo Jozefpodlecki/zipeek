@@ -104,7 +104,7 @@ pub fn generate_handlers() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'stat
             lexical_sources::lexical_sources_status,
             lexical_sources::lexical_sources_prepare_kaikki,
             lexical_sources::lexical_sources_lookup,
-            lexical_sources::lexical_sources_set_baidu_mode,
+            lexical_sources::lexical_sources_set_remote_enabled,
             database::database_rebuild_fts,
             refinement::refinement_start,
             refinement::refinement_stop,

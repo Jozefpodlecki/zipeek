@@ -1,7 +1,7 @@
-use crate::shared::request_lifecycle;
-use std::cell::RefCell;
-
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use futures::future::{AbortHandle, Abortable};
 
@@ -9,18 +9,18 @@ use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::shared::notifications::use_notification_service;
-use zipeek_services::process::{ProcessService, ServicePhase};
+use crate::shared::{notifications::use_notification_service, request_lifecycle};
+use zipeek_services::process::ServicePhase;
 
 use super::{
-    ServiceHandle, ServiceOperation, probe,
+    ServiceConnection, ServiceHandle, ServiceOperation, ServiceTarget, probe, service_label,
     state::{ManagementOperation, MonitorAction, MonitorState},
 };
 
 const POLL_TICK_MS: u32 = 5_000;
 const HEALTHY_POLL_TICKS: u32 = 6;
 
-pub fn next_probe_ticks(succeeded: bool, prior_failures: u32) -> (u32, u32) {
+fn next_probe_ticks(succeeded: bool, prior_failures: u32) -> (u32, u32) {
     if succeeded {
         (0, HEALTHY_POLL_TICKS)
     } else {
@@ -53,29 +53,25 @@ impl ProbeSchedule {
 }
 
 #[hook]
-pub fn use_service_handle(
-    name: &'static str,
-    enabled: bool,
-    managed: bool,
-    endpoint: String,
-    config_epoch: u64,
-    process: ProcessService,
-) -> ServiceHandle {
+pub(super) fn use_service_handle(target: ServiceTarget, config_epoch: u64) -> ServiceHandle {
+    let kind = target.kind;
+    let name = kind.name();
     let state = use_reducer(MonitorState::default);
     let notifications = use_notification_service();
     let management_requests = request_lifecycle::use_request_scope();
     {
         let management_requests = management_requests.clone();
         let state = state.clone();
-        use_effect_with((name, enabled, managed, process.clone()), move |_| {
+        use_effect_with(target.clone(), move |_| {
             state.dispatch(MonitorAction::Deactivate);
             move || management_requests.invalidate()
         });
     }
     let refresh = {
         let state = state.clone();
+        let available = target.available();
         Callback::from(move |(): ()| {
-            if enabled {
+            if available {
                 state.dispatch(MonitorAction::Refresh);
             }
         })
@@ -83,23 +79,15 @@ pub fn use_service_handle(
 
     {
         let state = state.clone();
-        let process = process.clone();
         use_effect_with(
             (
-                enabled,
-                managed,
-                endpoint,
+                target.clone(),
                 config_epoch,
                 state.refresh_epoch,
                 state.operation.is_some(),
-                name,
-                process.clone(),
             ),
-            move |(enabled, managed, endpoint, _, epoch, busy, _, _)| {
-                if !*enabled {
-                    return Box::new(|| {}) as Box<dyn FnOnce()>;
-                }
-                if *busy {
+            move |(target, _, epoch, busy)| {
+                if !target.available() || *busy {
                     return Box::new(|| {}) as Box<dyn FnOnce()>;
                 }
                 let epoch = *epoch;
@@ -107,9 +95,7 @@ pub fn use_service_handle(
                 let in_flight = Rc::new(Cell::new(false));
                 let pending = Rc::new(RefCell::new(None::<AbortHandle>));
                 let schedule = Rc::new(ProbeSchedule::default());
-                let managed = *managed;
-                let endpoint = endpoint.clone();
-                let process = process.clone();
+                let connection = target.connection.clone();
                 state.dispatch(MonitorAction::Checking);
                 let poll = {
                     let active = active.clone();
@@ -124,43 +110,35 @@ pub fn use_service_handle(
                         let in_flight = in_flight.clone();
                         let pending = pending.clone();
                         let schedule = schedule.clone();
-                        let endpoint = endpoint.clone();
-                        let process = process.clone();
+                        let connection = connection.clone();
                         let state = state.clone();
                         let (abort, registration) = AbortHandle::new_pair();
                         *pending.borrow_mut() = Some(abort);
                         spawn_local(async move {
                             let _ = Abortable::new(
                                 async {
-                                    if managed {
-                                        let result = probe::with_timeout(async {
-                                            process
-                                                .status(name)
-                                                .await
-                                                .map_err(|error| error.to_string())
-                                        })
-                                        .await;
-                                        if active.get() {
+                                    let (action, succeeded) = match connection {
+                                        ServiceConnection::Managed(process) => {
+                                            let result = probe::with_timeout(async {
+                                                process.status(name).await.map_err(|error| error.to_string())
+                                            }).await;
                                             let succeeded = result.is_ok();
-                                            state.dispatch(MonitorAction::NativeStatus(
-                                                epoch, result,
-                                            ));
-                                            schedule.complete(succeeded);
+                                            (MonitorAction::NativeStatus(epoch, result), succeeded)
                                         }
-                                    } else {
-                                        let result = probe::check(name, &endpoint).await;
-                                        if active.get() {
+                                        ServiceConnection::External(endpoint) => {
+                                            let result = probe::check(name, &endpoint).await;
                                             let succeeded = result.is_ok();
-                                            state.dispatch(MonitorAction::BrowserStatus(
-                                                epoch, result,
-                                            ));
-                                            schedule.complete(succeeded);
+                                            (MonitorAction::BrowserStatus(epoch, result), succeeded)
                                         }
+                                        ServiceConnection::Unavailable => return,
+                                    };
+                                    if active.get() {
+                                        state.dispatch(action);
+                                        schedule.complete(succeeded);
                                     }
                                 },
                                 registration,
-                            )
-                            .await;
+                            ).await;
                             pending.borrow_mut().take();
                             in_flight.set(false);
                         });
@@ -182,14 +160,16 @@ pub fn use_service_handle(
         );
     }
 
-    let action = |start: bool| {
+    let action = |operation: ServiceOperation| {
         let state = state.clone();
-        let process = process.clone();
+        let process = target.managed_process().cloned();
         let notifications = notifications.clone();
         let management_requests = management_requests.clone();
         Callback::from(move |(): ()| {
-            let process = process.clone();
-            if !enabled || !managed || state.operation.is_some() {
+            let Some(process) = process.clone() else {
+                return;
+            };
+            if state.operation.is_some() {
                 return;
             }
             let Some(ticket) = management_requests.try_begin() else {
@@ -198,50 +178,41 @@ pub fn use_service_handle(
             let id = ticket.id();
             state.dispatch(MonitorAction::BeginManagement(ManagementOperation {
                 id,
-                kind: if start {
-                    ServiceOperation::Starting
-                } else {
-                    ServiceOperation::Stopping
-                },
+                kind: operation,
             }));
             let state = state.clone();
             let notifications = notifications.clone();
             spawn_local(async move {
-                let result = if start {
-                    process.start(name).await
-                } else {
-                    process.stop(name).await
+                let result = match operation {
+                    ServiceOperation::Starting => process.start(name).await,
+                    ServiceOperation::Stopping => process.stop(name).await,
+                }.map_err(|error| error.to_string());
+                if !ticket.complete() {
+                    return;
                 }
-                .map_err(|error| error.to_string());
                 if result.is_err() || result.as_ref().is_ok_and(|status| status.phase == ServicePhase::Failed) {
-                    let label = match name {
-                        "ai" => "Language AI",
-                        "image" => "Image generation",
-                        "speech" => "Speech",
-                        _ => "Service",
+                    let label = service_label(kind);
+                    let verb = match operation {
+                        ServiceOperation::Starting => "start",
+                        ServiceOperation::Stopping => "stop",
                     };
-                    let operation = if start { "start" } else { "stop" };
-                    notifications.error(format!(
-                        "{label}: failed to {operation}. See service details."
-                    ));
+                    notifications.error(format!("{label}: failed to {verb}. See service details."));
                 }
-                if ticket.complete() {
-                    state.dispatch(MonitorAction::FinishManagement(id, result));
-                }
+                state.dispatch(MonitorAction::FinishManagement(id, result));
             });
         })
     };
 
     ServiceHandle {
-        name,
+        kind,
         status: state.status.clone(),
         availability: state.availability.clone(),
         busy: state.operation.is_some(),
         operation: state.operation.map(|operation| operation.kind),
         error: state.error.clone(),
-        managed,
-        start: action(true),
-        stop: action(false),
+        access: target.access(),
+        start: action(ServiceOperation::Starting),
+        stop: action(ServiceOperation::Stopping),
         refresh,
     }
 }

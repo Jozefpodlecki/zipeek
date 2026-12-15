@@ -1,5 +1,6 @@
 use super::dropdown::{DropdownContents, DropdownPopup, SelectOption, first_enabled, last_enabled, next_enabled, prefix_match, use_dropdown};
 use super::{FieldStyle, OptionDirection};
+pub use super::dropdown::SelectionIndicator;
 use crate::attributes::DataAttributes;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
@@ -28,6 +29,8 @@ impl TypeAhead {
 #[derive(Properties, PartialEq)]
 pub struct SelectFieldProps {
     pub options: Vec<SelectOption>,
+    #[prop_or_default]
+    pub indicator: SelectionIndicator,
     pub on_change: Callback<AttrValue>,
     #[prop_or_default]
     pub class: Classes,
@@ -177,7 +180,7 @@ pub fn select_field(props: &SelectFieldProps) -> Html {
         <div data-ui="select" data-state={dropdown.state()} data-disabled={props.disabled.to_string()} data-invalid={props.invalid.to_string()}>
             {trigger}
             <DropdownPopup dropdown={dropdown} contents={DropdownContents::Options(props.options.clone())} label={props.label.clone()}
-                selected={props.value.clone()} on_select={commit} />
+                selected={props.value.clone()} indicator={props.indicator} on_select={commit} />
         </div>
     }
 }

@@ -4,11 +4,16 @@ use super::{
 };
 use crate::bulk::BULK_ROWS;
 use crate::lexical::LexicalImportError;
-use zipeek_data_protocol::difficulty::{DifficultyDataset, DifficultyTarget};
+use std::collections::BTreeMap;
+use zipeek_core::cedict::normalize_pronunciation;
+use zipeek_data_protocol::{LexicalEntry, LexicalEntryId};
+use zipeek_data_protocol::difficulty::*;
+use zipeek_assets::sha256_hex;
 use zipeek_db::native::Connection;
 pub fn insert_difficulty(
     connection: &Connection,
     data: &DifficultyDataset,
+    entries: &[LexicalEntry],
 ) -> Result<(), LexicalImportError> {
     let framework = &data.framework;
     let id = &framework.id;
@@ -107,6 +112,8 @@ pub fn insert_difficulty(
         &calibration_values,
     )?;
 
+    let entries: BTreeMap<LexicalEntryId, &LexicalEntry> = entries.iter().map(|entry| (entry.id, entry)).collect();
+    let methodology = data.vocabulary_methodology()?;
     for chunk in data.assessments.chunks(BULK_ROWS) {
         let mut assessments: Vec<Row> = Vec::new();
         let mut values: Vec<Row> = Vec::new();
@@ -136,6 +143,17 @@ pub fn insert_difficulty(
                 ),
             };
             let score = data.assessment_score(assessment)?;
+            let input_current = match (&assessment.target, assessment.input_sha256.as_deref()) {
+                (DifficultyTarget::Vocabulary { entry_id, sense_id }, Some(digest)) => {
+                    let entry = entries.get(entry_id).ok_or_else(|| LexicalImportError::Source("unknown difficulty entry".into()))?;
+                    let context = VocabularyDifficultyContext {
+                        methodology: methodology.clone(),
+                        input: VocabularyDifficultyInput::from_entry(entry, *sense_id, normalize_pronunciation)?,
+                    };
+                    sha256_hex(&serde_json::to_vec(&context.fingerprint_input())?) == digest
+                }
+                _ => false,
+            };
             assessments.push(row![
                 id,
                 version,
@@ -155,6 +173,8 @@ pub fn insert_difficulty(
                     .as_ref()
                     .map(|model| model.model.as_str()),
                 &assessment.proposal_sha256,
+                &assessment.input_sha256,
+                input_current,
                 &assessment.editorial_note,
                 assessment.review_status,
                 u32::from(score.assessed_weight),

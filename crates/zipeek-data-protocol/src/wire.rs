@@ -224,6 +224,8 @@ pub(super) struct Dictionary {
     pub(super) entry_example_sentences: Vec<EntryExampleSentence>,
     #[prost(message, optional, tag = "18")]
     pub(super) difficulty: Option<DifficultyDataset>,
+    #[prost(message, optional, tag = "19")]
+    pub(super) visual: Option<VisualDataset>,
 }
 
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -388,6 +390,8 @@ pub(super) struct DifficultyAssessment {
     pub(super) editorial_note: String,
     #[prost(int32, tag = "9")]
     pub(super) review_status: i32,
+    #[prost(string, optional, tag = "10")]
+    pub(super) input_sha256: Option<String>,
 }
 
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -420,4 +424,128 @@ pub(super) mod difficulty_target {
         #[prost(uint32, tag = "3")]
         GrammarPatternId(u32),
     }
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualKindDefinition {
+    #[prost(int32, tag = "1")]
+    pub(super) kind: i32,
+    #[prost(string, tag = "2")]
+    pub(super) description: String,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualMethodology {
+    #[prost(string, tag = "1")]
+    pub(super) methodology_id: String,
+    #[prost(uint32, tag = "2")]
+    pub(super) version: u32,
+    #[prost(string, tag = "3")]
+    pub(super) description: String,
+    #[prost(message, repeated, tag = "4")]
+    pub(super) classifications: Vec<VisualKindDefinition>,
+    #[prost(uint32, tag = "5")]
+    pub(super) max_subject_chars: u32,
+    #[prost(uint32, tag = "6")]
+    pub(super) max_rationale_chars: u32,
+    #[prost(string, tag = "7")]
+    pub(super) fingerprint_contract: String,
+    #[prost(string, tag = "8")]
+    pub(super) definition_sha256: String,
+    #[prost(uint32, tag = "9")]
+    pub(super) max_family_memberships: u32,
+    #[prost(uint32, tag = "10")]
+    pub(super) max_representations: u32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualProvenance {
+    #[prost(int32, tag = "1")]
+    pub(super) origin: i32,
+    #[prost(message, optional, tag = "2")]
+    pub(super) model_provenance: Option<ModelProvenance>,
+    #[prost(string, optional, tag = "3")]
+    pub(super) proposal_sha256: Option<String>,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualFamily {
+    #[prost(string, tag = "1")]
+    pub(super) family_id: String,
+    #[prost(string, tag = "2")]
+    pub(super) label: String,
+    #[prost(string, tag = "3")]
+    pub(super) definition: String,
+    #[prost(string, repeated, tag = "4")]
+    pub(super) aliases: Vec<String>,
+    #[prost(message, optional, tag = "5")]
+    pub(super) provenance: Option<VisualProvenance>,
+    #[prost(int32, tag = "6")]
+    pub(super) review_status: i32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualRepresentation {
+    #[prost(string, tag = "1")]
+    pub(super) representation_id: String,
+    #[prost(int32, tag = "2")]
+    pub(super) representation_kind: i32,
+    #[prost(string, tag = "3")]
+    pub(super) visual_subject: String,
+    #[prost(string, repeated, tag = "4")]
+    pub(super) family_ids: Vec<String>,
+    #[prost(message, optional, tag = "5")]
+    pub(super) provenance: Option<VisualProvenance>,
+    #[prost(int32, tag = "6")]
+    pub(super) review_status: i32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualAssessmentRepresentation {
+    #[prost(string, tag = "1")]
+    pub(super) representation_id: String,
+    #[prost(int32, tag = "2")]
+    pub(super) interpretation: i32,
+    #[prost(string, tag = "3")]
+    pub(super) rationale: String,
+    #[prost(uint32, tag = "4")]
+    pub(super) rank: u32,
+    #[prost(int32, tag = "5")]
+    pub(super) review_status: i32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualAssessment {
+    #[prost(string, tag = "1")]
+    pub(super) methodology_id: String,
+    #[prost(uint32, tag = "2")]
+    pub(super) version: u32,
+    #[prost(uint32, tag = "3")]
+    pub(super) entry_id: u32,
+    #[prost(uint32, tag = "4")]
+    pub(super) sense_id: u32,
+    #[prost(int32, tag = "5")]
+    pub(super) outcome: i32,
+    #[prost(string, tag = "6")]
+    pub(super) rationale: String,
+    #[prost(message, repeated, tag = "7")]
+    pub(super) representations: Vec<VisualAssessmentRepresentation>,
+    #[prost(message, optional, tag = "8")]
+    pub(super) provenance: Option<VisualProvenance>,
+    #[prost(string, tag = "9")]
+    pub(super) input_sha256: String,
+    #[prost(int32, tag = "10")]
+    pub(super) review_status: i32,
+}
+
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub(super) struct VisualDataset {
+    #[prost(message, optional, tag = "1")]
+    pub(super) methodology: Option<VisualMethodology>,
+    #[prost(message, repeated, tag = "2")]
+    pub(super) families: Vec<VisualFamily>,
+    #[prost(message, repeated, tag = "3")]
+    pub(super) representations: Vec<VisualRepresentation>,
+    #[prost(message, repeated, tag = "4")]
+    pub(super) assessments: Vec<VisualAssessment>,
 }

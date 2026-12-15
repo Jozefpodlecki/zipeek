@@ -1,3 +1,4 @@
+use super::{diagnostic_info::DiagnosticInfo, difficulty_details::DifficultyDetails};
 use std::{cell::Cell, rc::Rc};
 
 use wasm_bindgen_futures::spawn_local;
@@ -8,12 +9,12 @@ use zipeek_ui::display::duration_label;
 use zipeek_ui::button::Button;
 use yew_icons::{Icon, IconData};
 use serde_json::to_string_pretty;
-use zipeek_db::refinement::{HistoryRequest, HistoryView, RefinementHistory};
+use zipeek_db::refinement::*;
 use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::navigation::{PageStepper, Segment};
 
 use super::{BUTTON, ICON_BUTTON, errors::DiagnosticIssue, events::RecordedEvents, job_state::JobStateIndicator};
-use crate::{platform::service_hooks::use_refinement_service, shared::ui::{TechnicalDetails, use_scroller}};
+use crate::{platform::service_hooks::use_refinement_service, shared::ui::use_scroller};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DetailTab {
@@ -38,13 +39,19 @@ pub struct Props {
     pub view: HistoryView,
     pub on_close: Callback<()>,
     pub on_error: Callback<DiagnosticIssue>,
+    #[prop_or(true)]
+    pub scroll_page: bool,
 }
 
 #[function_component(JobDetails)]
 pub fn job_details(props: &Props) -> Html {
     let service = use_refinement_service();
     let scroller = use_scroller();
-    use_effect_with(props.target.clone(), move |_| { scroller.to_top(); });
+    use_effect_with((props.target.clone(), props.scroll_page), move |(_, scroll_page)| {
+        if *scroll_page {
+            scroller.to_top();
+        }
+    });
     let history = use_state(|| None::<RefinementHistory>);
     let failed = use_state_eq(|| false);
     let tab = use_state_eq(|| DetailTab::Attempts);
@@ -67,6 +74,7 @@ pub fn job_details(props: &Props) -> Html {
             let cancelled = Rc::new(Cell::new(false));
             let active = cancelled.clone();
             let request = HistoryRequest {
+                capability: None,
                 view: *view,
                 target: Some(target.clone()),
                 query: String::new(),
@@ -102,6 +110,17 @@ pub fn job_details(props: &Props) -> Html {
             move || cancelled.set(true)
         });
     }
+    let changes_available = history.as_ref().is_some_and(|data| !data.changes.is_empty());
+    {
+        let tab = tab.clone();
+        let offset = offset.clone();
+        use_effect_with((changes_available, *tab), move |(available, selected)| {
+            if !*available && *selected == DetailTab::Changes {
+                tab.set(DetailTab::Attempts);
+                offset.set(0);
+            }
+        });
+    }
     let title = history
         .as_ref()
         .and_then(|data| data.jobs.first())
@@ -110,7 +129,7 @@ pub fn job_details(props: &Props) -> Html {
             || "Refinement job".to_owned(),
             |word| word.clone(),
         );
-    const DETAIL_PAGE_SIZE: usize = 10;
+    const DETAIL_PAGE_SIZE: usize = 5;
     let page = |next: bool| {
         let offset = offset.clone();
         Callback::from(move |_: MouseEvent| {
@@ -130,6 +149,11 @@ pub fn job_details(props: &Props) -> Html {
                 <h3 class="text-lg font-semibold">{title}</h3>
                 if let Some(job) = history.as_ref().and_then(|data| data.jobs.first()) {
                     <JobStateIndicator state={job.state.clone()} with_label=true />
+                    <span class="text-xs text-muted">{job.capability.label()}</span>
+                    if let Some(sense_id) = job.sense_id {
+                        <span class="text-xs text-muted">{format!("Sense #{sense_id}")}</span>
+                    }
+                    <DiagnosticInfo code="REFINEMENT_TARGET" details={props.target.clone()} />
                 }
             </div>
             if *failed && history.is_none() {
@@ -138,32 +162,37 @@ pub fn job_details(props: &Props) -> Html {
                 if *failed { <p role="status" class="text-sm text-warning">{"Refresh failed; showing last received details."}</p> }
                 if let Some(job) = data.jobs.first() {
                     <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <span class="text-muted">{if job.state == "running" { format!("Current attempt: {}", job.attempts) } else { format!("Attempts recorded: {}", job.attempts) }}</span>
+                        <span class="text-muted">{if job.state == "running" { format!("Current attempt: {}", job.attempts) } else { format!("Attempts: {}", job.attempts) }}</span>
                         if let Some(attempt) = data.attempts.first() {
                             if job.state == "running" && attempt.attempt == job.attempts && attempt.latency_ms.is_none() && !*failed {
                                 <span class="text-muted">{format!("Elapsed: {}", duration_label((*clock).saturating_sub(attempt.started_at_ms)))}</span>
                             } else if let Some(ms) = attempt.latency_ms {
-                                <span class="text-muted">{format!("Recorded duration: {}", duration_label(ms))}</span>
+                                <span class="text-muted">{format!("Duration: {}", duration_label(ms))}</span>
                             }
                         }
                     </div>
-                    <TechnicalDetails code="REFINEMENT_TARGET" details={props.target.clone()} />
-                    if let Some(outcome) = data.events.iter().find(|event| event.stage == "unchanged" && event.attempt == job.attempts) {
-                        <div class="rounded-lg border border-line p-3 space-y-1"><p class="font-medium">{"Completed without changes"}</p><p class="break-words text-sm text-muted">{&outcome.payload}</p></div>
+
+                    if job.outcome == Some(RefinementOutcome::Unchanged) {
+                        <div class="rounded-lg border border-line p-3 space-y-1"><p class="font-medium">{"Completed without changes"}</p><p class="break-words text-sm text-muted">{job.rationale.as_deref().unwrap_or_default()}</p></div>
                     }
                     if let Some(error) = &job.error {
                         <div class={classes!("mb-3", "text-sm", if job.state == "blocked" { "text-warning" } else { "text-danger" })}>
-                            <p class="break-words">{error}</p>
-                            <TechnicalDetails code="REFINEMENT_JOB" details={error.clone()} />
+                            <div class="flex items-center gap-2"><p class="min-w-0 flex-1 break-words">{error}</p><DiagnosticInfo code="REFINEMENT_JOB" details={error.clone()} /></div>
                         </div>
+                    }
+                    if let Some(assessment) = &data.difficulty_assessment {
+                        <DifficultyDetails assessment={assessment.clone()} />
+                    } else if job.capability == RefinementCapability::Difficulty {
+                        <p class="text-sm text-muted">{"No difficulty assessment recorded for this target."}</p>
                     }
                     <div class="mb-3 flex flex-wrap gap-2">
                         {for [(DetailTab::Attempts, IconData::LUCIDE_HISTORY, "Attempts"), (DetailTab::Changes, IconData::LUCIDE_LIST, "Changes"), (DetailTab::Events, IconData::LUCIDE_ACTIVITY, "Events")].into_iter().map(|(value, icon, label)| {
-                            let selected = *tab == value;
+                            let disabled = value == DetailTab::Changes && !changes_available;
+                            let selected = *tab == value && !disabled;
                             let tab = tab.clone();
                             let offset = offset.clone();
                             html! {
-                                <Segment selected={selected} class={classes!(BUTTON, selected.then_some("bg-raised"))}
+                                <Segment {selected} {disabled} class={classes!(BUTTON, selected.then_some("bg-raised"))}
                                     on_select={Callback::from(move |_: MouseEvent| { offset.set(0); tab.set(value); })}>
                                     <Icon data={icon} width="16" height="16" />{label}
                                 </Segment>
@@ -205,14 +234,14 @@ fn render_page(history: &RefinementHistory, tab: DetailTab, offset: usize, size:
     match tab {
         DetailTab::Attempts => html! {
             {for history.attempts.iter().skip(offset).take(size).map(|attempt| html! {
-                <div class="space-y-1 rounded-lg border border-line p-3">
+                <div class="space-y-1 rounded-lg border border-line p-2">
                     <div class="flex flex-wrap justify-between gap-2">
                         <span class="font-medium">{format!("Attempt {} · {}", attempt.attempt, attempt.state.replace('_', " "))}</span>
                         if let Some(ms) = attempt.latency_ms { <span class="text-xs text-muted" title={format!("{ms} ms")}>{duration_label(ms)}</span> }
+                        if let Some(error) = &attempt.error { <DiagnosticInfo code="REFINEMENT_ATTEMPT" details={error.clone()} /> }
                     </div>
                     if let Some(error) = &attempt.error {
                         <p class="break-words text-danger">{error}</p>
-                        <TechnicalDetails code="REFINEMENT_ATTEMPT" details={error.clone()} />
                     }
                 </div>
             })}

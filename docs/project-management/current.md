@@ -1,6 +1,52 @@
 # Current state
 
-## Active checkpoint: R834 WIP
+## Active checkpoint: R845-D2 WIP (composable Practice catalogue contracts)
+
+The normalized dictionary catalogue has one current definition per production Mandarin Practice activity, independent compiled implementation identity, named stimulus/presentation/interaction/response roles, scoped output links, alternative interaction groups, capability/feedback associations, exact Matching and Multiple Choice modality variants and separate preparation/assessment services. The shared native/WASM projections, reference-data import, structural contract and deterministic snapshots cover the revised schema. The compiled metadata registry remains authoritative until typed configuration and validated catalogue cutover; remove the duplicate registry then, not the executable dispatch. Preserve existing protocol versions, scoring, settings and personal storage. Physical schema 1; back up local dictionary edits and regenerate. Typed parameters/presets, runtime admission, metadata consumer replacement, learning objective/authored content integration, Rust/DuckDB/native/WASM and Docs acceptance remain outstanding. See [canonical Practice catalogue](../dictionary-data/schema/exercise-catalogue.md).
+
+## Inherited R845-C WIP (physical visual database integration)
+
+Eleven normalized visual tables, reference registries, both many-to-many junctions, bounded generator insertion, artifact snapshots and shared native/WASM queries are implemented in source. Visual methodology v3 normalizes pronunciation consistently with database import; content identities remain unchanged. Native transactional proposal admission verifies revision, exact sense and fingerprints, reuses families and subjects and protects reviewed records. Lexical mutation and reversal recompute affected assessment currency. Empty initial family registry; no actual corpus enrichment. Regenerate the dictionary after backing up local editorial work. Physical schema 1 and interchange 2 remain. Native visual scheduling and claim settlement, family consolidation, exercise policy, assets and compiler/runtime acceptance remain outstanding.
+
+## Inherited R845 WIP (refinement registry normalization)
+
+Development queue uses numeric capability/target-type foreign keys and generic refinement table names. DDL enforces allowed pairs, target shape and canonical ownership; Rust validates stable keys. Existing lexical/difficulty execution preserved. Obsolete initialized queues are rejected without migration. Preserve local dictionary/refinement data before `cargo make db-full`. Physical schema remains 1; no installed data or dependencies changed. Source-only WIP; Rust/WASM, DuckDB and authored regression acceptance outstanding.
+
+## Inherited R843 WIP (vocabulary difficulty enrichment)
+
+The relational R842 scheduler now executes vocabulary entry and exact-sense difficulty jobs alongside lexical refinement. Shared compiler/native normalized context, methodology-bound SHA-256, subjective metric drafts and canonical scoring feed the existing difficulty tables. The six subjective metrics are AI-assisted and pending review; frequency and overall score remain null without verified corpus evidence. Missing/stale jobs are reconciled, lexical mutation and reversal update assessment currency, and stale reviewed records are deferred for editorial replacement. Existing current assessments are retained. The existing diagnostic snapshot and job details show coverage, review state, metric rationales and fingerprints without another poll or worker.
+
+Canonical difficulty columns and interchange fields changed; physical dictionary schema remains 1 and interchange remains 2. Back up local dictionary/refinement results and regenerate/install via the documented `cargo make db-full` workflow before using the checkpoint; rebuild native, CLI and web together. No installed data, dependency or manifest changes. Source-only WIP; Rust/WASM, DuckDB, authored regressions and desktop acceptance pending. Hanzi/grammar difficulty, verified frequency acquisition, editorial replacement UI, visual representation, examples and image policy remain outstanding. R843 verification remains outstanding. See root RELEASE_NOTES.md.
+
+## Inherited R841 WIP
+
+Dictionary refinement Start selects inline Activity without opening the execution drawer. Explicit Report or floating-widget activation retains the existing shared drawer, focus restoration for the page Report trigger and independent worker lifecycle. Activity remains mounted when selected without inline job details; command and status errors are visible inline. Native controller, polling, schema, providers and dependencies unchanged. Static source and archive checks only; debug desktop regression and compiler acceptance pending. See root RELEASE_NOTES.md.
+
+## Inherited R840 WIP
+
+Taiwan Mandarin and Shufa replace Baidu Hanyu as independently enabled, default-disabled remote lexical providers. Typed exact-form projection, source-specific definition origin, bounded transport, separate request gates, native persisted settings, existing AI tool integration and responsive diagnostic controls are implemented in source. Taiwan Mandarin requires known traditional forms; Shufa definitions are CC-CEDICT-derived. No remote-response disk cache or audio acquisition. Kaikki and physical dictionary schema unchanged; additive remote provenance in existing attribution JSON. Old Baidu data remains untouched. Compiler, application and provider-rights acceptance pending. See root RELEASE_NOTES.md.
+
+## Inherited R839 WIP
+
+Managed service diagnostics use opt-in compact shared popover and description-list variants, collapsible process identity, complete diagnostic copying, mobile bottom sheets with safe-area padding, and a sticky close control. Cards and popovers share the current status projection and distinguish failed probes or active operations from the last native snapshot and retained management errors. No new monitor, dependencies, schema or protocol changes. Isolated Chromium positioning and wrapping checks passed; full Rust/WASM, generated Docs, application E2E and device acceptance remain pending. See root RELEASE_NOTES.md.
+
+## Inherited R838 WIP
+
+Debug desktop refinement controller and report now mount above route content; a floating progress widget remains available on other operational pages and supports report access, minimisation, Stop and terminal dismissal. Worker status detects an already-running task; queue snapshots are demand-driven and source snapshots run only while the diagnostics page or report is visible. Shared ContextMenu supports pointer, keyboard and touch-release invocation, and the pronunciation controls expose original single-clip WAV, FLAC and MP3 download with notification feedback. Browser synthesis and multi-clip export are unsupported. No new dependencies or schema changes. Source-only WIP; compiler and application acceptance pending. See root RELEASE_NOTES.md.
+
+## Inherited R837 WIP
+
+Compact Dictionary Refinement report and tables, shared 5/10/15 page sizes (default five), information popovers, copy actions and disabled empty Changes tab. Durable attempt outcome/rationale and structured semantic audit summaries; no-op changes preserve revision and terminal retry settlement returns the actual failed state. Dictionary schema stays 1; regenerate with `cargo make db-full`, no migration. Typed service target resolution removes ordinary Settings lifecycle booleans; Practice retains demand-based monitoring and Speech Cache retains trusted-origin gating. Includes the ServiceHandle moved-value fix and combined frontend preparation CLI. Authored repository regressions and static source checks only; compiler, Docs generation and runtime acceptance remain pending. Browser TTS handler was inspected, not changed. See root RELEASE_NOTES.md.
+
+## Inherited R836 WIP
+
+Dictionary Refinement execution report: Report opens current or terminal state (automatic opening on Start superseded by R841), Close/Escape dismiss without stopping, and Stop delegates to the existing controller. Shared Activity, queue and live events render existing snapshots; recorded history and current job details are available inside the report. Distinguish persistent queue records from run counts and suppress stale estimates. No new worker polling, schema/protocol/dependency changes or GPU telemetry. Includes R835 dashboard and the two R834 compiler corrections. Source/static archive checks completed; Rust/WASM compilation and native desktop report acceptance remain outstanding.
+
+## Inherited R835 WIP
+
+Services dashboard: General, Managed and External tabs, mounted provider drafts/monitors, compact cards, refresh-all and typed readiness/ownership, shared InfoPopover/DescriptionList/CopyButton and structured diagnostic copying. Includes the two reported R834 Yew class-literal compiler fixes. Static workspace macro audit and isolated Chromium popover checks completed; Rust/WASM compilation and application E2E/Android acceptance remain pending. No service protocol, schema or dependency changes.
+
+## Inherited R834 WIP
 
 Responsive vocabulary collections: unified grouped Find or add words autocomplete, typed pending membership, incremental member rows, compact list/detail navigation, scrollable Profile tabs and responsive word rows. Existing personal persistence, acquired-set restrictions and bounded dictionary paging retained. Gallery, portable regression and browser E2E source updated; compilation and Android/browser acceptance pending.
 
@@ -133,7 +179,7 @@ Landing desktop download: source-implemented secondary release link restricted t
 
 AI generation reliability continuation: distinct native invalid-response and output-limit failures, shared typed HTTP/SSE/realtime classification, built-in schema paths and JSON parse locations, bounded Practice invalid-response retries, and native HTTP completion deadline alignment to 300 seconds. HTTP diagnostics add prompt bytes and first observed output latency; token counts and actual Qwen performance remain unverified. Browser HTTP deadline, realtime deadline policy, Discover image readiness coordination, vocabulary retrieval and visual enrichment implementation remain outstanding. No dependency or dictionary changes; compile and runtime gates pending. See root RELEASE_NOTES.md.
 
-Approved visual representation design: [sense-level schema and implementation contract](../dictionary-data/schema/visual-representation.md) defines versioned methodology, reviewed representation metadata, confusability families, compiler enrichment, pre-limit sense-level ZDF filtering and cache identity. Documentation-only checkpoint; physical schema 8, protocol, dependencies and runtime remain unchanged. Coordinated implementation, corpus coverage audit, dictionary regeneration and acceptance remain pending.
+The approved [visual representation contract](../dictionary-data/schema/visual-representation.md) now uses reusable subjects, ranked sense associations, dynamic confusability families and pre-limit sense-level ZDF filtering. Compiler source contracts are implemented; physical schema remains 1. Coordinated database implementation, corpus coverage, image policy and acceptance remain pending.
 
 Settings UX continuation: immediate persisted provider tiles, remembered external configuration, validated blur commits, compact model rows, contextual native service controls, and shared text-field blur support. Image, external service, speech, appearance and exercise settings cleaned up. Practice image errors refer to selected vocabulary, with sample/candidate/grid counts and actual subject/distractor context when available. Transform Sentence reports vocabulary and grammar in failure diagnostics. Image pool retrieval remains unchanged; the native HTTP completion deadline is superseded by the reliability continuation below. E2E sources adapted to automatic persistence; compilation, visual/runtime acceptance and broader service/Practice refactoring pending. No dependency or dictionary changes. See root RELEASE_NOTES.md.
 

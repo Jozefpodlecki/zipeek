@@ -1,5 +1,6 @@
 mod enrichment;
 mod structured;
+mod visual;
 
 #[cfg(test)]
 use structured::decode_structured;
@@ -56,6 +57,7 @@ pub struct Inference {
     client: AiClient,
     difficulty_client: AiClient,
     examples_client: AiClient,
+    visual_client: AiClient,
     executor: ToolExecutor,
     registry: ToolRegistry,
     config: ModelConfig,
@@ -68,11 +70,13 @@ impl Inference {
         let executor = ToolExecutor::new(client.with_model(config.model_for(Stage::Research))?);
         let difficulty_client = client.with_model(config.model_for(Stage::Difficulty))?;
         let examples_client = client.with_model(config.model_for(Stage::Examples))?;
+        let visual_client = client.with_model(config.model_for(Stage::VisualRepresentation))?;
         let registry = editorial_registry(index)?;
         Ok(Self {
             client,
             difficulty_client,
             examples_client,
+            visual_client,
             executor,
             registry,
             config,
@@ -84,6 +88,7 @@ impl Inference {
         match stage {
             Stage::Difficulty => &self.difficulty_client,
             Stage::Examples => &self.examples_client,
+            Stage::VisualRepresentation => &self.visual_client,
             _ => &self.client,
         }
     }

@@ -50,7 +50,7 @@ pub fn image_server_settings() -> Html {
     let preferences = cap_preferences.clone();
     let state = use_reducer(|| ImageServerState::new(preferences.image_server_url()));
     let request_scope = use_request_scope();
-    let service = use_image_service(is_desktop);
+    let service = use_image_service();
     let dirty = !is_desktop && state.url != state.saved_url;
     let busy = state.task != ImageTask::Idle;
 

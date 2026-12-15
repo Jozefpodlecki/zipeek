@@ -165,6 +165,39 @@ pub enum SessionHost {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExerciseInteraction {
+    MatchingPairs,
+    SingleSelection,
+    MultipleSelection,
+    SequenceBuilder,
+    TextInput,
+    GridSearch,
+    SpeechRecording,
+    SpatialAssembly,
+    StrokeTracing,
+    GapSelection,
+    SpanSelection,
+}
+
+impl ExerciseInteraction {
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::MatchingPairs => "matching_pairs",
+            Self::SingleSelection => "single_selection",
+            Self::MultipleSelection => "multiple_selection",
+            Self::SequenceBuilder => "sequence_builder",
+            Self::TextInput => "text_input",
+            Self::GridSearch => "grid_search",
+            Self::SpeechRecording => "speech_recording",
+            Self::SpatialAssembly => "spatial_assembly",
+            Self::StrokeTracing => "stroke_tracing",
+            Self::GapSelection => "gap_selection",
+            Self::SpanSelection => "span_selection",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExerciseDefinition {
     pub identity: ExerciseId,
     pub session_host: SessionHost,
@@ -172,6 +205,7 @@ pub struct ExerciseDefinition {
     pub presentation: ExercisePresentation,
     pub material: MaterialCapability,
     pub external_services: &'static [ExternalService],
+    pub interactions: &'static [ExerciseInteraction],
     pub description: &'static str,
     pub visible_input_contract: &'static str,
     pub learner_output_contract: &'static str,
@@ -201,6 +235,9 @@ impl ExerciseDefinition {
 
 mod catalogue;
 pub use catalogue::*;
+
+#[cfg(test)]
+mod catalogue_projection_tests;
 
 pub const DEFINITIONS: &[ExerciseDefinition] = &[
     TYPE_EXERCISE,

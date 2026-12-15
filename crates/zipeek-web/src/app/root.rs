@@ -39,6 +39,8 @@ use crate::platform::database::provider::DatabaseProvider;
 use crate::platform::desktop::lifecycle::DesktopLifecycle;
 use crate::platform::desktop::maintenance::MaintenanceProvider;
 use crate::platform::desktop::window::WindowChromeProvider;
+#[cfg(debug_assertions)]
+use crate::platform::diagnostics::RefinementTaskProvider;
 use crate::simulator::SimulatorTaskProvider;
 use crate::statistics::{LearningTargetProvider, PedagogyAnalysisProvider};
 use zipeek_browser::events::BrowserErrorMonitor;
@@ -172,6 +174,16 @@ fn entry_boundary(props: &EntryProps) -> Html {
 
 #[function_component(OperationalApplication)]
 fn operational_application(props: &EntryProps) -> Html {
+    let workspace = html! {
+        <AppShell>
+            <Switch<Route> render={switch} />
+        </AppShell>
+    };
+    #[cfg(debug_assertions)]
+    let workspace = html! {
+        <RefinementTaskProvider>{workspace}</RefinementTaskProvider>
+    };
+
     html! {
         <NotificationProvider>
             <DatabaseBoundary>
@@ -182,9 +194,7 @@ fn operational_application(props: &EntryProps) -> Html {
                                 <PedagogyAnalysisProvider>
                                     <MaintenanceProvider>
                                         <LearningTargetProvider>
-                                            <AppShell>
-                                                <Switch<Route> render={switch} />
-                                            </AppShell>
+                                            {workspace}
                                         </LearningTargetProvider>
                                     </MaintenanceProvider>
                                 </PedagogyAnalysisProvider>

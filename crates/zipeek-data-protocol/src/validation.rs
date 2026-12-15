@@ -61,6 +61,7 @@ pub enum ValidationError {
     },
     InvalidExampleAssociation(&'static str),
     InvalidDifficulty(String),
+    InvalidVisual(String),
 }
 
 impl fmt::Display for ValidationError {
@@ -285,6 +286,9 @@ pub fn validate_dictionary(dictionary: &Dictionary) -> Result<(), ValidationErro
                 }
             }
         }
+    }
+    if let Some(visual) = &dictionary.visual {
+        visual.validate(&dictionary.entries).map_err(|error| ValidationError::InvalidVisual(error.to_string()))?;
     }
     for entry in &dictionary.entries {
         text(&entry.simplified, "entry.simplified")?;

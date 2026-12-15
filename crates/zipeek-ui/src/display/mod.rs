@@ -1,10 +1,12 @@
 mod badge;
+mod description_list;
 mod filter_chip;
 mod group;
 mod metric;
 mod table;
 
 pub use badge::*;
+pub use description_list::*;
 pub use filter_chip::*;
 pub use group::*;
 pub use metric::*;

@@ -229,7 +229,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Manifest-declared workspace dependencies:** `zipeek-logging` (dependencies); `zipeek-geo-assets` (dependencies); `zipeek-assets` (dependencies); `zipeek-core` (dependencies); `zipeek-docs` (dependencies); `zipeek-native` (dependencies; refinement capability only); `zipeek-db` (dependencies; native capability).
 
-Headless dictionary refinement owns CLI admission, explicit source selection, detached dry-run copies and report presentation. Native owns the shared scheduler, evidence and provider orchestration; DB owns selected-entry transactional claims and mutation validation. Release CLI builds retain the development-only refinement restriction.
+Headless dictionary refinement owns CLI admission, explicit source selection, detached dry-run copies and report presentation. Native owns the shared stage-aware scheduler, run-local capability failure accounting, evidence and provider orchestration; DB owns the normalized operational capability/target registry, typed stable job keys, capability-scoped transactional claims, queue/history projections and mutation validation. The native scheduler and frontend use the existing typed capability codes, not numeric storage IDs. The compiler retains detached editorial checkpoint ownership; canonical enrichment validation belongs to the appropriate protocol contracts. Release CLI builds retain the development-only refinement restriction.
 
 **Declared Cargo features:**
 
@@ -253,7 +253,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-data-compiler` — Lexical compilation and enrichment
 
-**Owns:** Strict JSONL, source coverage, editorial validation, difficulty/classification and refinement generation, Protobuf export.
+**Owns:** Strict JSONL, source coverage, editorial validation, difficulty/classification and refinement generation, detached visual inference and checkpoints, Protobuf export.
 
 **Does not own:** Learner data, database runtime, source acquisition transport internals.
 
@@ -269,7 +269,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-data-protocol` — Canonical lexical interchange
 
-**Owns:** Lexical wire types, identity, coverage, difficulty, validation, Protobuf/Prost codec.
+**Owns:** Lexical wire types, identity, coverage, difficulty, reusable visual contracts, visual proposal admission and deterministic discovery, validation, Protobuf/Prost codec.
 
 **Does not own:** Database schema, AI workflows, application presentation.
 
@@ -285,7 +285,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-db` — Database and persistence contracts
 
-**Owns:** SQL, schema-facing row contracts, evidence queries, personal database, native/WASM backend execution, database transaction and connection invariants.
+**Owns:** SQL, schema-facing row contracts, evidence queries, personal database, native/WASM backend execution, database transaction and connection invariants, normalized visual storage, shared visual reads and native transactional proposal admission; physical Practice catalogue schema, named role and variant relationships, and shared typed native/WASM reads.
 
 **Does not own:** Generic browser OPFS, Web Locks and JS interop, Yew, service transport, UI models or learning workflow policy.
 
@@ -303,7 +303,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-db-gen` — Read-only dictionary artifact generation
 
-**Owns:** Schema creation, lexical/reference import, stroke/decomposition projections, checksums and artifact manifests.
+**Owns:** Schema creation, lexical/reference and visual dataset import, stroke/decomposition projections, checksums, artifact manifests and dependency-ordered visual and Practice catalogue snapshot preservation, including the seed and its structural completeness checks.
 
 **Does not own:** Personal learning data, app runtime, curation decisions.
 
@@ -352,7 +352,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-exercises` — Exercise domain and planning
 
-**Owns:** Exercise catalogue and capabilities, material planning, session/queue algorithms, generation, assessment and exercise-specific runtime rules. Owns typed vocabulary configuration, answer policy and deterministic grading, and local quiz interaction transitions, pair routing, readiness, scoring and per-item assessment evidence. Owns vocabulary exercise configurations, prepared rounds, vocabulary eligibility and distinctness, Character Builder bank/placement and retry transitions, Word Mosaics deterministic tile generation and matching, Type answer transitions and shared vocabulary-round assessment, Sentence Builder/Listening Choice/translation configuration, translation direction policy, and Sentence Builder/Transformation completed assessment construction. Also owns the portable Character Hunt, Cloud Match and Province Quest activity-controller transitions beside their existing game engines.
+**Owns:** Current authoritative typed exercise catalogue (pending validated database catalogue cutover), executable activity contracts, descriptive interaction classifications and capabilities, material planning, session/queue algorithms, generation, assessment and exercise-specific runtime rules. Owns typed vocabulary configuration, answer policy and deterministic grading, and local quiz interaction transitions, pair routing, readiness, scoring and per-item assessment evidence. Owns vocabulary exercise configurations, prepared rounds, vocabulary eligibility and distinctness, Character Builder bank/placement and retry transitions, Word Mosaics deterministic tile generation and matching, Type answer transitions and shared vocabulary-round assessment, Sentence Builder/Listening Choice/translation configuration, translation direction policy, and Sentence Builder/Transformation completed assessment construction. Also owns the portable Character Hunt, Cloud Match and Province Quest activity-controller transitions beside their existing game engines.
 
 **Does not own:** Yew shell, persistent session storage, service calls and navigation.
 
@@ -433,7 +433,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-lexical-sources` — Read-only external lexical evidence
 
-**Owns:** Baidu typed retrieval and caching, Kaikki indexing, provider projections and evidence adapters.
+**Owns:** Taiwan Mandarin and Shufa typed retrieval and settings, Kaikki indexing, provider projections and evidence adapters.
 
 **Does not own:** Authoritative dictionary mutation, editorial decisions, UI.
 

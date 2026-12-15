@@ -1,7 +1,7 @@
-use zipeek_db::refinement::{MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS};
+use zipeek_db::refinement::{MIN_REFINEMENT_DEADLINE_SECONDS, MAX_REFINEMENT_DEADLINE_SECONDS, RefinementCapability};
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_ui::input::{IntegerRange, NumberField, NumberUpdate};
+use zipeek_ui::input::{Checkbox, CheckState, IntegerRange, NumberField, NumberUpdate};
 
 #[derive(Properties, PartialEq)]
 pub struct Props {
@@ -11,6 +11,8 @@ pub struct Props {
     pub oninput: Callback<Option<u32>>,
     pub deadline: Option<u32>,
     pub on_deadline: Callback<Option<u32>>,
+    pub capabilities: Vec<RefinementCapability>,
+    pub on_capability: Callback<(RefinementCapability, bool)>,
     pub disabled: bool,
 }
 
@@ -18,6 +20,26 @@ pub struct Props {
 pub fn configuration_panel(props: &Props) -> Html {
     html! {
                     <section class="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-3">
+                        <fieldset class="min-w-0 sm:col-span-3">
+                            <legend class="text-xs text-muted">{"Refinement capabilities · next run"}</legend>
+                            <div class="mt-1 grid gap-1 sm:grid-cols-2">
+                                {for RefinementCapability::ALL.into_iter().map(|capability| {
+                                    let available = capability.implemented();
+                                    let on_change = props.on_capability.reform(move |enabled| (capability, enabled));
+                                    html! {
+                                        <label class="flex min-h-12 min-w-0 items-center gap-2 rounded-lg border border-line px-2 py-1 sm:min-h-10">
+                                            <Checkbox state={CheckState::from(props.capabilities.contains(&capability))}
+                                                disabled={props.disabled || !available} label={capability.label()} {on_change} />
+                                            <span class="min-w-0 text-sm">
+                                                {capability.label()}
+                                                if !available { <span class="block text-xs text-muted">{"Not implemented"}</span> }
+                                                else if capability == RefinementCapability::Difficulty { <span class="block text-xs text-muted">{"ZDF v1 · vocabulary entries and senses"}</span> }
+                                            </span>
+                                        </label>
+                                    }
+                                })}
+                            </div>
+                        </fieldset>
                         <div class="min-w-0">
                             <p class="flex items-center gap-2 text-xs text-muted">
                                 <Icon data={IconData::LUCIDE_SERVER} width="14" height="14" />

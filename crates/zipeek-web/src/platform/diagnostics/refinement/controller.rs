@@ -4,7 +4,7 @@ use futures::future::{Either, select};
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_db::refinement::{WorkerConfig, WorkerStatus};
+use zipeek_db::refinement::{WorkerConfig, WorkerPhase, WorkerStatus};
 use zipeek_services::refinement::RefinementService;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -33,6 +33,70 @@ pub struct WorkerView {
     pub pending: Option<PendingCommand>,
     pub poll_error: Option<String>,
     pub command_error: Option<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WorkerDisplayPhase {
+    Connecting,
+    RequestingStart,
+    RequestingStop,
+    Unavailable,
+    Known(WorkerPhase),
+}
+
+impl WorkerDisplayPhase {
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Connecting => "Connecting",
+            Self::RequestingStart => "Requesting start",
+            Self::RequestingStop => "Requesting stop",
+            Self::Unavailable => "Status unavailable",
+            Self::Known(WorkerPhase::Stopped) => "Stopped",
+            Self::Known(WorkerPhase::Starting) => "Starting",
+            Self::Known(WorkerPhase::Running) => "Running",
+            Self::Known(WorkerPhase::Stopping) => "Stopping",
+            Self::Known(WorkerPhase::Failed) => "Failed",
+        }
+    }
+}
+
+impl WorkerView {
+    fn phase(&self) -> Option<WorkerPhase> {
+        self.status.as_ref().map(|status| status.phase)
+    }
+
+    pub fn active(&self) -> bool {
+        matches!(
+            self.phase(),
+            Some(WorkerPhase::Starting | WorkerPhase::Running | WorkerPhase::Stopping)
+        )
+    }
+
+    pub fn can_stop(&self) -> bool {
+        self.pending.is_none()
+            && (self.poll_error.is_some()
+                || matches!(
+                    self.phase(),
+                    Some(WorkerPhase::Starting | WorkerPhase::Running)
+                ))
+    }
+
+    pub fn displayed_status(&self) -> Option<&WorkerStatus> {
+        self.status
+            .as_ref()
+            .filter(|_| self.pending != Some(PendingCommand::Start))
+    }
+
+    pub fn display_phase(&self) -> WorkerDisplayPhase {
+        match self.pending {
+            Some(PendingCommand::Start) => WorkerDisplayPhase::RequestingStart,
+            Some(PendingCommand::Stop) => WorkerDisplayPhase::RequestingStop,
+            None if self.poll_error.is_some() => WorkerDisplayPhase::Unavailable,
+            None => self
+                .phase()
+                .map_or(WorkerDisplayPhase::Connecting, WorkerDisplayPhase::Known),
+        }
+    }
 }
 
 pub enum WorkerUpdate {

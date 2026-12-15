@@ -1,3 +1,4 @@
+use zipeek_core::cedict::normalize_pronunciation;
 use super::LexicalImportError;
 use crate::reference_data;
 use crate::sha256_hex;
@@ -19,6 +20,10 @@ impl CompiledDictionary {
             source,
         })?;
         let dictionary = decode_dictionary(&bytes)?;
+        if let Some(visual) = &dictionary.visual {
+            visual.verify_fingerprints(&dictionary.entries, sha256_hex, normalize_pronunciation)
+                .map_err(|error| LexicalImportError::Source(error.to_string()))?;
+        }
         for entry in &dictionary.entries {
             if entry.id.get() > i32::MAX as u32 {
                 return Err(LexicalImportError::EntryId(entry.id.get()));

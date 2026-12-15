@@ -42,7 +42,8 @@ use zipeek_core::{HskLevel, HskSystem};
 use zipeek_exercises::practice_draft::{SessionLength, VocabularySource};
 
 use crate::app::use_required_navigator;
-use crate::platform::service_hooks::use_ai_service;
+use crate::platform::service_management::use_required_service;
+use zipeek_local_tls::service::ServiceKind;
 use crate::platform::service_management::ServiceAvailability;
 use crate::practice::components::setup::exercises_panel::PracticeExercisesPanel;
 use crate::practice::components::setup::flow_navigation::PracticeFlowNavigation;
@@ -209,7 +210,7 @@ pub fn practice_setup() -> Html {
             flow.dispatch(PracticeSetupAction::EditGrammarMaterial(edit))
         })
     };
-    let ai_handle = use_ai_service(needs_ai && cap_ai.enabled());
+    let ai_handle = use_required_service(ServiceKind::Ai, needs_ai);
     let ai_readiness = use_ai_readiness(needs_ai, ai_handle, cap_ai.clone());
     let needs_tts = needs_waveform(selected_variants.iter().copied());
     let speech_readiness = use_speech_readiness(needs_tts);

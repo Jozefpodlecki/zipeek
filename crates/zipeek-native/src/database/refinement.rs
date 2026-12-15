@@ -1,10 +1,7 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use zipeek_db::refinement::{
-    Attribution, Claim, EnqueueResult, HistoryRequest, JobOutcome, LexicalChangeSet, QueueStatus,
-    RefinementError, RefinementHistory, RefinementRequest, SenseRevision,
-};
+use zipeek_db::refinement::*;
 
 use super::NativeDatabase;
 
@@ -120,15 +117,37 @@ impl NativeDatabase {
             .map(|_| ())
     }
 
+    pub async fn prepare_difficulty_refinement(&self) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::PrepareDifficulty).await.map(|_| ())
+    }
+
+    pub async fn difficulty_research(&self, claim: &Claim) -> Result<DifficultyResearch, RefinementError> {
+        self.refinement_result(RefinementRequest::DifficultyResearch { claim: claim.clone() }).await
+    }
+
+    pub async fn commit_difficulty_refinement(
+        &self,
+        claim: &Claim,
+        input_sha256: String,
+        drafts: DifficultyMetricDrafts,
+        attribution: Attribution,
+        latency_ms: u64,
+    ) -> Result<(), RefinementError> {
+        self.refinement(RefinementRequest::CommitDifficulty {
+            claim: claim.clone(), input_sha256, drafts, attribution, latency_ms,
+        }).await.map(|_| ())
+    }
+
     pub async fn refinement_queue(&self) -> Result<QueueStatus, RefinementError> {
         self.refinement_result(RefinementRequest::Status).await
     }
 
     pub async fn claim_refinement(
         &self,
+        capability: RefinementCapability,
         max_attempts: u32,
     ) -> Result<Option<Claim>, RefinementError> {
-        self.refinement_result(RefinementRequest::Claim { max_attempts })
+        self.refinement_result(RefinementRequest::Claim { capability, max_attempts })
             .await
     }
 
@@ -139,10 +158,12 @@ impl NativeDatabase {
 
     pub async fn claim_refinement_entry(
         &self,
+        capability: RefinementCapability,
         max_attempts: u32,
         entry_id: u32,
     ) -> Result<Option<Claim>, RefinementError> {
         self.refinement_result(RefinementRequest::ClaimEntry {
+            capability,
             max_attempts,
             entry_id,
         })
@@ -203,19 +224,20 @@ impl NativeDatabase {
         &self,
         claim: &Claim,
         state: JobOutcome,
+        decision: Option<RefinementDecision>,
         error: Option<String>,
         retry_after_ms: u64,
         latency_ms: u64,
-    ) -> Result<(), RefinementError> {
-        self.refinement(RefinementRequest::Finish {
+    ) -> Result<JobOutcome, RefinementError> {
+        self.refinement_result(RefinementRequest::Finish {
             claim: claim.clone(),
             state,
+            decision,
             error,
             retry_after_ms,
             latency_ms,
         })
         .await
-        .map(|_| ())
     }
 
     pub async fn research_dictionary(

@@ -81,7 +81,7 @@ pub fn queue_panel(props: &Props) -> Html {
     };
     html! {
         <div class="space-y-3">
-            <section class="space-y-2 rounded-xl border border-line p-3">
+            <section class="min-w-0">
                 <div class={FlowStyle::WrappingRow.class()}>
                     <NumberField range={IntegerRange::new(1, u64::from(u32::MAX), 1)} class="w-full sm:w-auto" placeholder="Lexical entry ID" label="Lexical entry ID"
                         value={(*entry_id).map(u64::from)} update={NumberUpdate::Live(on_entry)} />

@@ -57,6 +57,19 @@ async fn provider_preferences(ctx: ScenarioContext, platform: &str) -> HarnessRe
         state["save_disabled"] == false && state["origin"] == "https://192.168.1.123:8443"
     })
     .await?;
+    if platform == "windows" {
+        driver.click_css("[data-services-tab='managed']").await?;
+        driver.query_single("[data-managed-service-list]").await?;
+        driver.click_css("[data-services-tab='external']").await?;
+        driver.query_single("[data-external-service]").await?;
+        driver.click_css("[data-services-tab='general']").await?;
+        settings::wait_for_remote_provider(driver, "draft retained across tabs", |state| {
+            state["dirty"] == true && state["origin"] == "https://192.168.1.123:8443"
+        })
+        .await?;
+    } else {
+        e2e_ensure!(driver.find_all_css("[data-services-tab='managed'], [data-services-tab='external']").await?.is_empty());
+    }
     driver.click_css("[data-remote-provider-save]").await?;
     let saved = settings::wait_for_remote_provider(driver, "remote saved", |state| {
         state["feedback"] == "saved" && state["dirty"] == false && state["save_disabled"] == true

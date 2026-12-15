@@ -1,10 +1,11 @@
 use crate::native::{RowError, StatementError, TransactionFailure};
 use crate::refinement::RefinementError;
 use thiserror::Error;
+use zipeek_data_protocol::visual::VisualError;
 
 #[derive(Debug, Error)]
 pub enum NativeRefinementError {
-    #[error("Invalid lexical changes: {0}")]
+    #[error("Invalid refinement operation: {0}")]
     Invalid(String),
     #[error("The lexical entry or job changed; reload its current revision")]
     Conflict,
@@ -36,4 +37,13 @@ impl From<NativeRefinementError> for RefinementError {
 
 pub fn invalid(error: impl ToString) -> NativeRefinementError {
     NativeRefinementError::Invalid(error.to_string())
+}
+
+impl From<VisualError> for NativeRefinementError {
+    fn from(error: VisualError) -> Self {
+        match error {
+            VisualError::Stale(_) => Self::Conflict,
+            error => invalid(error),
+        }
+    }
 }

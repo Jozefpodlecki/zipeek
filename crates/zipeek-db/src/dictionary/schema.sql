@@ -511,6 +511,8 @@ CREATE TABLE difficulty_assessments (
     model_provider VARCHAR,
     model_name VARCHAR,
     proposal_sha256 VARCHAR CHECK (length(proposal_sha256) = 64),
+    input_sha256 VARCHAR CHECK (regexp_full_match(input_sha256, '[0-9a-f]{64}')),
+    input_current BOOLEAN NOT NULL CHECK (NOT input_current OR input_sha256 IS NOT NULL),
     editorial_note VARCHAR NOT NULL CHECK (length(trim(editorial_note)) > 0),
     review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
     assessed_weight UTINYINT NOT NULL CHECK (assessed_weight BETWEEN 0 AND 100),
@@ -694,3 +696,313 @@ CREATE TABLE ambient_characters (
 CREATE TABLE dictionary_schema (
     version UINTEGER PRIMARY KEY CHECK (version > 0)
 );
+
+CREATE TABLE exercise_categories (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE,
+    title VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_interaction_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_material_capabilities (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_verdict_authorities (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_external_services (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_preparation_kinds (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_session_hosts (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_implementations (
+    id USMALLINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE,
+    contract_version UINTEGER NOT NULL CHECK (contract_version > 0)
+);
+
+CREATE TABLE exercise_definitions (
+    exercise_code VARCHAR PRIMARY KEY,
+    implementation_id USMALLINT NOT NULL REFERENCES exercise_implementations(id),
+    category_id UTINYINT NOT NULL REFERENCES exercise_categories(id),
+    material_capability_id UTINYINT NOT NULL REFERENCES exercise_material_capabilities(id),
+    verdict_authority_id UTINYINT NOT NULL REFERENCES exercise_verdict_authorities(id),
+    title VARCHAR NOT NULL,
+    presentation_description VARCHAR NOT NULL,
+    icon_code VARCHAR NOT NULL,
+    configuration_tab VARCHAR NOT NULL,
+    quick BOOLEAN NOT NULL,
+    configuration_order UINTEGER NOT NULL,
+    playlist_order UINTEGER NOT NULL,
+    description VARCHAR NOT NULL,
+    visible_input_contract VARCHAR NOT NULL,
+    learner_output_contract VARCHAR NOT NULL,
+    enabled BOOLEAN NOT NULL
+);
+
+CREATE TABLE exercise_stimulus_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_presentation_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_response_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_feedback_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_capability_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_stimuli (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    role VARCHAR NOT NULL,
+    type_id UTINYINT NOT NULL REFERENCES exercise_stimulus_types(id),
+    ordinal UINTEGER NOT NULL,
+    optional BOOLEAN NOT NULL,
+    repeated BOOLEAN NOT NULL,
+    PRIMARY KEY (exercise_code, role),
+    UNIQUE (exercise_code, ordinal)
+);
+
+CREATE TABLE exercise_presentations (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    role VARCHAR NOT NULL,
+    type_id UTINYINT NOT NULL REFERENCES exercise_presentation_types(id),
+    ordinal UINTEGER NOT NULL,
+    optional BOOLEAN NOT NULL,
+    repeated BOOLEAN NOT NULL,
+    PRIMARY KEY (exercise_code, role),
+    UNIQUE (exercise_code, ordinal)
+);
+
+CREATE TABLE exercise_responses (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    role VARCHAR NOT NULL,
+    type_id UTINYINT NOT NULL REFERENCES exercise_response_types(id),
+    ordinal UINTEGER NOT NULL,
+    optional BOOLEAN NOT NULL,
+    repeated BOOLEAN NOT NULL,
+    PRIMARY KEY (exercise_code, role),
+    UNIQUE (exercise_code, ordinal)
+);
+
+CREATE TABLE exercise_interactions (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    role VARCHAR NOT NULL,
+    mechanic_id UTINYINT NOT NULL REFERENCES exercise_interaction_types(id),
+    response_role VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    alternative_group VARCHAR,
+    PRIMARY KEY (exercise_code, role),
+    UNIQUE (exercise_code, ordinal),
+    FOREIGN KEY (exercise_code, response_role) REFERENCES exercise_responses(exercise_code, role)
+);
+
+CREATE TABLE exercise_modalities (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE exercise_variants (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    code VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    PRIMARY KEY (exercise_code, code),
+    UNIQUE (exercise_code, ordinal)
+);
+
+CREATE TABLE exercise_variant_stimuli (
+    exercise_code VARCHAR NOT NULL,
+    variant_code VARCHAR NOT NULL,
+    stimulus_role VARCHAR NOT NULL,
+    modality_id UTINYINT NOT NULL REFERENCES exercise_modalities(id),
+    PRIMARY KEY (exercise_code, variant_code, stimulus_role),
+    FOREIGN KEY (exercise_code, variant_code) REFERENCES exercise_variants(exercise_code, code),
+    FOREIGN KEY (exercise_code, stimulus_role) REFERENCES exercise_stimuli(exercise_code, role)
+);
+
+CREATE TABLE exercise_preparations (
+    exercise_code VARCHAR NOT NULL,
+    preparation_id UTINYINT NOT NULL REFERENCES exercise_preparation_kinds(id),
+    is_default BOOLEAN NOT NULL,
+    PRIMARY KEY (exercise_code, preparation_id),
+    FOREIGN KEY (exercise_code) REFERENCES exercise_definitions(exercise_code)
+);
+
+CREATE TABLE exercise_preparation_services (
+    exercise_code VARCHAR NOT NULL,
+    preparation_id UTINYINT NOT NULL,
+    service_id UTINYINT NOT NULL REFERENCES exercise_external_services(id),
+    PRIMARY KEY (exercise_code, preparation_id, service_id),
+    FOREIGN KEY (exercise_code, preparation_id) REFERENCES exercise_preparations(exercise_code, preparation_id)
+);
+
+CREATE TABLE exercise_hosts (
+    exercise_code VARCHAR NOT NULL,
+    host_id UTINYINT NOT NULL REFERENCES exercise_session_hosts(id),
+    PRIMARY KEY (exercise_code, host_id),
+    FOREIGN KEY (exercise_code) REFERENCES exercise_definitions(exercise_code)
+);
+
+CREATE TABLE exercise_assessment_services (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    type_id UTINYINT NOT NULL REFERENCES exercise_external_services(id),
+    PRIMARY KEY (exercise_code, type_id)
+);
+
+CREATE TABLE exercise_feedback (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    type_id UTINYINT NOT NULL REFERENCES exercise_feedback_types(id),
+    PRIMARY KEY (exercise_code, type_id)
+);
+
+CREATE TABLE exercise_capability_requirements (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    type_id UTINYINT NOT NULL REFERENCES exercise_capability_types(id),
+    PRIMARY KEY (exercise_code, type_id)
+);
+
+CREATE TABLE visual_representation_kinds (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE visual_interpretation_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE visual_assessment_outcomes (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE visual_methodologies (
+    methodology_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    description VARCHAR NOT NULL,
+    max_subject_chars UINTEGER NOT NULL CHECK (max_subject_chars > 0),
+    max_rationale_chars UINTEGER NOT NULL CHECK (max_rationale_chars > 0),
+    max_family_memberships UINTEGER NOT NULL CHECK (max_family_memberships > 0),
+    max_representations UINTEGER NOT NULL CHECK (max_representations > 0),
+    fingerprint_contract VARCHAR NOT NULL,
+    definition_sha256 VARCHAR NOT NULL CHECK (length(definition_sha256) = 64),
+    PRIMARY KEY (methodology_id, version)
+);
+
+CREATE TABLE visual_methodology_kinds (
+    methodology_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    kind_id UTINYINT NOT NULL REFERENCES visual_representation_kinds(id),
+    description VARCHAR NOT NULL,
+    PRIMARY KEY (methodology_id, version, kind_id),
+    FOREIGN KEY (methodology_id, version) REFERENCES visual_methodologies(methodology_id, version)
+);
+
+CREATE TABLE visual_families (
+    family_id VARCHAR PRIMARY KEY CHECK (length(family_id) = 64),
+    label VARCHAR NOT NULL,
+    normalized_label VARCHAR NOT NULL UNIQUE,
+    definition VARCHAR NOT NULL,
+    origin VARCHAR NOT NULL CHECK (origin IN ('editorial', 'ai_assisted')),
+    model_provider VARCHAR,
+    model_name VARCHAR,
+    proposal_sha256 VARCHAR CHECK (proposal_sha256 IS NULL OR length(proposal_sha256) = 64),
+    review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
+    CHECK ((origin = 'editorial' AND model_provider IS NULL AND model_name IS NULL AND proposal_sha256 IS NULL) OR (origin = 'ai_assisted' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND proposal_sha256 IS NOT NULL))
+);
+
+CREATE TABLE visual_family_aliases (
+    normalized_alias VARCHAR PRIMARY KEY,
+    family_id VARCHAR NOT NULL REFERENCES visual_families(family_id),
+    alias VARCHAR NOT NULL
+);
+
+CREATE TABLE visual_representations (
+    representation_id VARCHAR PRIMARY KEY CHECK (length(representation_id) = 64),
+    kind_id UTINYINT NOT NULL REFERENCES visual_representation_kinds(id),
+    visual_subject VARCHAR NOT NULL,
+    origin VARCHAR NOT NULL CHECK (origin IN ('editorial', 'ai_assisted')),
+    model_provider VARCHAR,
+    model_name VARCHAR,
+    proposal_sha256 VARCHAR CHECK (proposal_sha256 IS NULL OR length(proposal_sha256) = 64),
+    review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
+    UNIQUE (kind_id, visual_subject),
+    CHECK ((origin = 'editorial' AND model_provider IS NULL AND model_name IS NULL AND proposal_sha256 IS NULL) OR (origin = 'ai_assisted' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND proposal_sha256 IS NOT NULL))
+);
+
+CREATE TABLE visual_family_members (
+    representation_id VARCHAR NOT NULL REFERENCES visual_representations(representation_id),
+    family_id VARCHAR NOT NULL REFERENCES visual_families(family_id),
+    PRIMARY KEY (representation_id, family_id)
+);
+
+CREATE TABLE visual_assessments (
+    methodology_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    entry_id UINTEGER NOT NULL,
+    sense_id UINTEGER NOT NULL,
+    outcome_id UTINYINT NOT NULL REFERENCES visual_assessment_outcomes(id),
+    rationale VARCHAR NOT NULL,
+    input_sha256 VARCHAR NOT NULL CHECK (length(input_sha256) = 64),
+    input_current BOOLEAN NOT NULL,
+    origin VARCHAR NOT NULL CHECK (origin IN ('editorial', 'ai_assisted')),
+    model_provider VARCHAR,
+    model_name VARCHAR,
+    proposal_sha256 VARCHAR CHECK (proposal_sha256 IS NULL OR length(proposal_sha256) = 64),
+    review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
+    PRIMARY KEY (methodology_id, version, sense_id),
+    FOREIGN KEY (methodology_id, version) REFERENCES visual_methodologies(methodology_id, version),
+    FOREIGN KEY (entry_id, sense_id) REFERENCES lexical_senses(entry_id, id),
+    CHECK ((origin = 'editorial' AND model_provider IS NULL AND model_name IS NULL AND proposal_sha256 IS NULL) OR (origin = 'ai_assisted' AND model_provider IS NOT NULL AND model_name IS NOT NULL AND proposal_sha256 IS NOT NULL))
+);
+
+CREATE TABLE visual_assessment_representations (
+    methodology_id VARCHAR NOT NULL,
+    version UINTEGER NOT NULL,
+    sense_id UINTEGER NOT NULL,
+    representation_id VARCHAR NOT NULL REFERENCES visual_representations(representation_id),
+    interpretation_id UTINYINT NOT NULL REFERENCES visual_interpretation_types(id),
+    rationale VARCHAR NOT NULL,
+    rank UINTEGER NOT NULL CHECK (rank > 0),
+    review_status VARCHAR NOT NULL CHECK (review_status IN ('pending', 'reviewed')),
+    PRIMARY KEY (methodology_id, version, sense_id, representation_id),
+    UNIQUE (methodology_id, version, sense_id, rank),
+    FOREIGN KEY (methodology_id, version, sense_id) REFERENCES visual_assessments(methodology_id, version, sense_id)
+);
+
+CREATE INDEX idx_visual_assessments_entry ON visual_assessments(entry_id);
+CREATE INDEX idx_visual_family_members_family ON visual_family_members(family_id);
+CREATE INDEX idx_visual_assessment_representations_subject ON visual_assessment_representations(representation_id);
+CREATE INDEX idx_visual_family_aliases_family ON visual_family_aliases(family_id);

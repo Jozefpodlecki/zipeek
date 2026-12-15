@@ -49,11 +49,8 @@ pub fn collection_workspace(props: &CollectionWorkspaceProps) -> Html {
                     {props.sidebar.clone()}
                 </aside>
             }
-
             if props.mode.shows_content() {
-                <div class="min-w-0">
-                    {props.content.clone()}
-                </div>
+                <div class="min-w-0">{props.content.clone()}</div>
             }
         </div>
     }

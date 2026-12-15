@@ -4,6 +4,8 @@ mod hooks;
 #[cfg(debug_assertions)]
 mod refinement;
 #[cfg(debug_assertions)]
+pub use refinement::RefinementTaskProvider;
+#[cfg(debug_assertions)]
 mod logs;
 mod repository;
 #[cfg(debug_assertions)]

@@ -7,6 +7,7 @@ mod jsonl;
 mod lookup;
 mod refinement;
 mod sources;
+mod visual;
 
 use std::{env, ffi::OsString, path::PathBuf, process::ExitCode, rc::Rc, time::Instant};
 
@@ -19,6 +20,8 @@ zipeek-data-compiler compile OUTPUT.pb [--data DIR] [--source-root DIR | --offli
 zipeek-data-compiler export INPUT.pb NEW_DIRECTORY\n\
 zipeek-data-compiler inspect INPUT.pb [ENTRY_ID]\n\
 zipeek-data-compiler difficulty-validate [DIRECTORY]\n\
+zipeek-data-compiler visual-enrich WORKSPACE FIRST_SENSE_ID COUNT [--data DIR] [--source-root DIR]\n\
+zipeek-data-compiler visual-materialize WORKSPACE NEW_DIRECTORY [--data DIR] [--source-root DIR]\n\
 zipeek-data-compiler classifiers-export|classifiers-check|classifiers-review|classifiers-validate DIRECTORY [--data DIR] [--source-root DIR]\n\
 zipeek-data-compiler classifiers-suggest OUTPUT_ROOT ENTRY_ID [--data DIR] [--source-root DIR]\n\
 zipeek-data-compiler classifiers-accept REVIEW_DIRECTORY NEW_DIRECTORY [--data DIR] [--source-root DIR] (requires ZIPEEK_CLASSIFIER_REVIEWED_SHA256)\n\
@@ -322,6 +325,25 @@ fn run(args: impl IntoIterator<Item = OsString>) -> Result<()> {
                 serde_json::to_string_pretty(&output)
                     .map_err(|error| CompilerError::Usage(error.to_string()))?
             );
+        }
+        Some("visual-enrich") => {
+            let workspace = PathBuf::from(args.next().ok_or_else(usage)?);
+            let first_sense = args.next().and_then(|value| value.to_str().and_then(|value| value.parse::<u32>().ok())).ok_or_else(usage)?;
+            let count = args.next().and_then(|value| value.to_str().and_then(|value| value.parse::<u32>().ok())).ok_or_else(usage)?;
+            let options = editorial_options(args, false)?;
+            let source_root = options.source_root.ok_or_else(usage)?;
+            let index = Rc::new(lookup::SourceIndex::load(&options.directory, &source_root)?);
+            let report = refinement::visual_enrich(index, &options.directory, &source_root, &workspace, first_sense, count)?;
+            println!("{}", serde_json::to_string_pretty(&report).map_err(CompilerError::Serialization)?);
+        }
+        Some("visual-materialize") => {
+            let workspace = PathBuf::from(args.next().ok_or_else(usage)?);
+            let output = PathBuf::from(args.next().ok_or_else(usage)?);
+            let options = editorial_options(args, false)?;
+            let source_root = options.source_root.ok_or_else(usage)?;
+            let index = lookup::SourceIndex::load(&options.directory, &source_root)?;
+            let count = refinement::visual_materialize(&index, &options.directory, &source_root, &workspace, &output)?;
+            println!("Materialized {count} pending visual proposals; active editorial data unchanged");
         }
         Some("difficulty-validate") => {
             let directory = args.next().map(PathBuf::from).unwrap_or_else(|| {

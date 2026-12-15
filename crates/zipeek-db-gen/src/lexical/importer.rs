@@ -36,7 +36,7 @@ pub fn import_difficulty(
 ) -> Result<(), LexicalImportError> {
     if let Some(data) = &dictionary.difficulty {
         in_transaction(connection, |connection| {
-            insert_difficulty_rows(connection, data)
+            insert_difficulty_rows(connection, data, &dictionary.entries)
         })?;
     }
     Ok(())

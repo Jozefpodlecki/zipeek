@@ -9,20 +9,21 @@ use zipeek_services::{
 };
 
 use crate::platform::service_management::{ServiceHandle, use_monitored_service};
+use zipeek_local_tls::service::ServiceKind;
 
 #[hook]
-pub fn use_ai_service(active: bool) -> ServiceHandle {
-    use_monitored_service("ai", active)
+pub fn use_ai_service() -> ServiceHandle {
+    use_monitored_service(ServiceKind::Ai)
 }
 
 #[hook]
-pub fn use_image_service(active: bool) -> ServiceHandle {
-    use_monitored_service("image", active)
+pub fn use_image_service() -> ServiceHandle {
+    use_monitored_service(ServiceKind::Image)
 }
 
 #[hook]
-pub fn use_local_speech_status(active: bool) -> ServiceHandle {
-    use_monitored_service("speech", active)
+pub fn use_local_speech_status() -> ServiceHandle {
+    use_monitored_service(ServiceKind::Speech)
 }
 
 #[hook]

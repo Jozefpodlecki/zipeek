@@ -25,48 +25,14 @@ struct RequestArguments<T> {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct SourceStatus {
     pub kaikki: KaikkiStatus,
-    pub baidu_mode: BaiduMode,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum BaiduMode {
-    Disabled,
-    CacheOnly,
-    RemoteEphemeral,
-    RemoteCached,
-}
-
-impl BaiduMode {
-    pub fn remote_enabled(self) -> bool {
-        matches!(self, Self::RemoteEphemeral | Self::RemoteCached)
-    }
-
-    pub fn cache_enabled(self) -> bool {
-        matches!(self, Self::CacheOnly | Self::RemoteCached)
-    }
-
-    pub fn with_remote(self, enabled: bool) -> Self {
-        Self::from_options(enabled, self.cache_enabled())
-    }
-
-    pub fn with_cache(self, enabled: bool) -> Self {
-        Self::from_options(self.remote_enabled(), enabled)
-    }
-
-    fn from_options(remote: bool, cache: bool) -> Self {
-        match (remote, cache) {
-            (true, true) => Self::RemoteCached,
-            (true, false) => Self::RemoteEphemeral,
-            (false, true) => Self::CacheOnly,
-            (false, false) => Self::Disabled,
-        }
-    }
+    pub taiwan_mandarin_enabled: bool,
+    pub shufa_enabled: bool,
 }
 
 #[derive(Serialize)]
-struct BaiduModeArguments {
-    mode: BaiduMode,
+struct RemoteEnabledArguments {
+    provider: EvidenceProvider,
+    enabled: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -99,7 +65,18 @@ pub struct IndexSummary {
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceProvider {
     Kaikki,
-    BaiduHanyu,
+    TaiwanMandarin,
+    Shufa,
+}
+
+impl EvidenceProvider {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Kaikki => "kaikki",
+            Self::TaiwanMandarin => "taiwan_mandarin",
+            Self::Shufa => "shufa",
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -112,7 +89,6 @@ struct LookupRequest {
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceOrigin {
     LocalIndex,
-    Cache,
     Remote,
 }
 
@@ -128,12 +104,43 @@ pub struct EvidenceLookup {
 #[derive(Clone, Debug, Deserialize)]
 pub struct EvidencePreview {
     pub word: String,
+    pub traditional: Option<String>,
     pub pinyin: Option<String>,
-    pub definition_zh: Option<String>,
+    pub zhuyin: Option<String>,
+    pub definition: Option<String>,
+    pub definition_origin: Option<DefinitionOrigin>,
+    #[serde(default)]
+    pub parts_of_speech: Vec<String>,
+    pub pos_label: Option<String>,
+    pub stable_key: Option<String>,
+    pub taiwan_rank: Option<u64>,
+    pub tocfl_level_name: Option<String>,
+    #[serde(default)]
+    pub curricula: Vec<CurriculumPreview>,
     #[serde(default)]
     pub readings: Vec<EvidenceReadingPreview>,
     #[serde(default)]
     pub senses: Vec<EvidenceSensePreview>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DefinitionOrigin {
+    AiGenerated,
+    CcCedictDerived,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CurriculumPreview {
+    pub code: String,
+    pub name: String,
+    pub levels: Vec<CurriculumLevelPreview>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct CurriculumLevelPreview {
+    pub start: u32,
+    pub end: u32,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -196,13 +203,17 @@ impl RefinementService {
             .invoke("lexical_sources_status", &())
             .await?)
     }
-    pub async fn set_baidu_mode(&self, mode: BaiduMode) -> Result<BaiduMode, ServiceError> {
+    pub async fn set_remote_enabled(
+        &self,
+        provider: EvidenceProvider,
+        enabled: bool,
+    ) -> Result<bool, ServiceError> {
         Ok(self
             .0
             .desktop_native()?
             .invoke(
-                "lexical_sources_set_baidu_mode",
-                &BaiduModeArguments { mode },
+                "lexical_sources_set_remote_enabled",
+                &RemoteEnabledArguments { provider, enabled },
             )
             .await?)
     }
@@ -233,7 +244,7 @@ impl RefinementService {
 
 #[cfg(test)]
 mod tests {
-    use super::{EvidenceLookup, EvidenceOrigin, EvidenceProvider};
+    use super::{DefinitionOrigin, EvidenceLookup, EvidenceOrigin, EvidenceProvider};
 
     #[test]
     fn decodes_native_local_index_evidence_preview() {
@@ -249,17 +260,21 @@ mod tests {
     }
 
     #[test]
-    fn cached_baidu_evidence_retains_origin_and_definition() {
+    fn remote_evidence_retains_origin_and_definition() {
         let response: EvidenceLookup = serde_json::from_str(r#"{
-            "provider":"baidu_hanyu","query":"学习","origin":"cache",
-            "entries":[{"kind":"basic_sense","word":"学习","pinyin":"xué xí","definition_zh":"获得知识或技能"}],
+            "provider":"shufa","query":"学习","origin":"remote",
+            "entries":[{"word":"学习","traditional":"學習","pinyin":"xué xí","definition":"to study","definition_origin":"cc_cedict_derived","stable_key":"lex:v1:fixture","curricula":[{"code":"HSK3","name":"HSK 3.0","levels":[{"start":1,"end":1}]}]}],
             "truncated":true
         }"#).unwrap();
-        assert_eq!(response.origin, EvidenceOrigin::Cache);
+        assert_eq!(response.origin, EvidenceOrigin::Remote);
         assert_eq!(
-            response.entries[0].definition_zh.as_deref(),
-            Some("获得知识或技能")
+            response.entries[0].definition.as_deref(),
+            Some("to study")
         );
+        assert_eq!(response.entries[0].definition_origin, Some(DefinitionOrigin::CcCedictDerived));
+        assert_eq!(response.entries[0].traditional.as_deref(), Some("學習"));
+        assert_eq!(response.entries[0].stable_key.as_deref(), Some("lex:v1:fixture"));
+        assert_eq!(response.entries[0].curricula[0].levels[0].start, 1);
         assert!(response.truncated);
     }
 }

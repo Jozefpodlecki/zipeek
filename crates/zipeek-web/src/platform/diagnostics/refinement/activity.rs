@@ -1,4 +1,8 @@
-use super::{BUTTON, controller::PendingCommand, job_state::state_icon};
+use super::{
+    controller::{PendingCommand, WorkerDisplayPhase},
+    job_state::state_icon,
+    summary::remaining_jobs,
+};
 use gloo::timers::callback::Interval;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
@@ -20,8 +24,71 @@ pub struct Props {
     pub pending: Option<PendingCommand>,
     pub source: Option<SourceStatus>,
     pub stale: bool,
-    pub on_events: Callback<MouseEvent>,
+    pub queue_stale: bool,
     pub on_job: Callback<String>,
+}
+
+#[derive(Properties, PartialEq)]
+pub struct PhaseIndicatorProps {
+    pub phase: WorkerDisplayPhase,
+    #[prop_or_default]
+    pub compact: bool,
+}
+
+impl WorkerDisplayPhase {
+    fn icon(self) -> IconData {
+        match self {
+            Self::Connecting
+            | Self::RequestingStart
+            | Self::RequestingStop
+            | Self::Known(WorkerPhase::Starting | WorkerPhase::Stopping) => {
+                IconData::LUCIDE_REFRESH_CW
+            }
+            Self::Unavailable | Self::Known(WorkerPhase::Failed) => {
+                IconData::LUCIDE_ALERT_TRIANGLE
+            }
+            Self::Known(WorkerPhase::Running) => IconData::LUCIDE_ACTIVITY,
+            Self::Known(WorkerPhase::Stopped) => IconData::LUCIDE_CIRCLE,
+        }
+    }
+
+    fn icon_class(self) -> &'static str {
+        match self {
+            Self::Connecting
+            | Self::RequestingStart
+            | Self::RequestingStop
+            | Self::Known(WorkerPhase::Starting | WorkerPhase::Stopping) => {
+                "text-accent motion-safe:animate-spin"
+            }
+            Self::Unavailable | Self::Known(WorkerPhase::Failed) => "text-danger",
+            Self::Known(WorkerPhase::Running | WorkerPhase::Stopped) => "text-accent",
+        }
+    }
+}
+
+#[function_component(PhaseIndicator)]
+pub fn phase_indicator(props: &PhaseIndicatorProps) -> Html {
+    let label = props.phase.label();
+    html! {
+        <span
+            role="status"
+            aria-label={props.compact.then_some(label)}
+            title={label}
+            data-refinement-phase={(!props.compact).then_some(label)}
+            data-compact={props.compact.to_string()}
+            class="inline-flex shrink-0 items-center gap-2 text-xs font-medium data-[compact=false]:rounded-full data-[compact=false]:border data-[compact=false]:border-line data-[compact=false]:px-3 data-[compact=false]:py-1.5"
+        >
+            <Icon
+                data={props.phase.icon()}
+                width="14px"
+                height="14px"
+                class={props.phase.icon_class()}
+            />
+            if !props.compact {
+                {label}
+            }
+        </span>
+    }
 }
 
 pub fn stage_label(stage: &str) -> String {
@@ -42,6 +109,8 @@ pub fn stage_label(stage: &str) -> String {
         "claiming" => "Checking queue for available work".into(),
         "idle" => "Waiting for eligible jobs".into(),
         "loading_entry" => "Loading entry and primary evidence".into(),
+        "loading_difficulty" => "Loading vocabulary difficulty context".into(),
+        "difficulty_assessment" => "Difficulty assessment recorded".into(),
         "recording_evidence" => "Recording evidence provenance".into(),
         "claimed" => "Job claimed".into(),
         "kaikki_prefetch" => "Retrieving local evidence".into(),
@@ -54,6 +123,7 @@ pub fn stage_label(stage: &str) -> String {
         "persisting_refinement" => "Validating and persisting refinement".into(),
         "ai_result" => "AI assessment complete".into(),
         "failure_context" => "Attempt failure details".into(),
+        "capability_paused" => "Refinement capability paused".into(),
         "source_provenance" => "Source provenance".into(),
         "unchanged" => "Completed without changes".into(),
         "kaikki_result" => "Local evidence retrieved".into(),
@@ -89,7 +159,7 @@ pub fn event_icon(stage: &str) -> IconData {
         | "search_lexical_categories"
         | "search_grammar_patterns"
         | "lookup_lexical_source" => IconData::LUCIDE_SEARCH,
-        "failure_context" => IconData::LUCIDE_ALERT_TRIANGLE,
+        "failure_context" | "capability_paused" => IconData::LUCIDE_ALERT_TRIANGLE,
         _ => IconData::LUCIDE_ACTIVITY,
     }
 }
@@ -125,7 +195,7 @@ pub fn activity_panel(props: &Props) -> Html {
             WorkerPhase::Failed => "Failed · see Errors".into(),
             WorkerPhase::Stopping => "Stopping".into(),
             _ => worker
-                .stage
+                .execution_phase
                 .as_deref()
                 .map(stage_label)
                 .unwrap_or_else(|| "Waiting for activity".into()),
@@ -147,36 +217,40 @@ pub fn activity_panel(props: &Props) -> Html {
             }),
             _ => None,
         });
-    let throughput = worker.and_then(|worker| {
-        let elapsed = worker
-            .ended_at_ms
-            .unwrap_or(*clock)
-            .saturating_sub(worker.started_at_ms?);
-        (worker.completed > 0 && elapsed > 0).then_some((
-            worker.completed as f64 * 60000.0 / elapsed as f64,
-            elapsed,
-            worker.completed,
-        ))
+    let elapsed = worker.and_then(|worker| {
+        worker.started_at_ms.map(|started| {
+            worker.ended_at_ms.unwrap_or(*clock).saturating_sub(started)
+        })
     });
-    let remaining = props.queue.as_ref().map(|queue| {
-        queue
-            .states
-            .iter()
-            .filter(|state| {
-                matches!(
-                    state.state.as_str(),
-                    "pending" | "running" | "retry_scheduled"
-                )
-            })
-            .map(|state| state.count)
-            .sum::<u64>()
+    let throughput = worker.zip(elapsed).and_then(|(worker, elapsed)| {
+        (elapsed > 0).then(|| worker.completed as f64 * 60000.0 / elapsed as f64)
     });
+    let remaining = props
+        .queue
+        .as_ref()
+        .filter(|queue| queue.available && queue.initialized && !props.queue_stale)
+        .and_then(|queue| {
+            let runs = &worker?.capability_runs;
+            let [run] = runs.as_slice() else { return None; };
+            if run.paused_reason.is_some() { return None; }
+            remaining_jobs(queue, run.capability)
+        });
+    let estimated_remaining = worker
+        .zip(elapsed)
+        .zip(remaining)
+        .and_then(|((worker, elapsed), remaining)| {
+            (!props.stale
+                && matches!(worker.phase, WorkerPhase::Running)
+                && worker.completed > 0
+                && elapsed > 0)
+                .then(|| {
+                    let estimate = remaining as f64 * elapsed as f64 / worker.completed as f64;
+                    duration_label(estimate.min(u64::MAX as f64) as u64)
+                })
+        });
     html! {
         <section class={PanelStyle::Standard.class()} data-refinement-live-session="">
-            <h4 class="flex items-center gap-2 font-medium">
-                <Icon data={IconData::LUCIDE_ACTIVITY} width="18" height="18" class="text-accent" />
-                {"Current operation"}
-            </h4>
+
             <div class="space-y-2">
                 <p class="font-medium" data-refinement-stage="">{description}</p>
                 if let Some(progress) = index_progress {
@@ -186,6 +260,22 @@ pub fn activity_panel(props: &Props) -> Html {
                     </p>
                 }
                 if let Some(worker) = worker {
+                    if let Some(stage) = worker.capability.or_else(|| worker.capability_runs.first().filter(|_| worker.capability_runs.len() == 1).map(|run| run.capability)) {
+                        <p class="text-xs text-muted" data-refinement-capability="">{stage.label()}</p>
+                    }
+                    if worker.capability_runs.len() > 1 {
+                        <div class="grid gap-1 sm:grid-cols-2" aria-label="Refinement capability results">
+                            {for worker.capability_runs.iter().map(|run| html! {
+                                <div class="min-w-0 rounded-lg border border-line p-2">
+                                    <p class="text-xs font-medium">{run.capability.label()}</p>
+                                    <p class="text-xs text-muted tabular-nums">{format!("{} completed · {} deferred · {} failed attempts", run.completed, run.deferred, run.failed)}</p>
+                                    if let Some(reason) = &run.paused_reason {
+                                        <p class="mt-1 break-words text-xs text-warning">{reason}</p>
+                                    }
+                                </div>
+                            })}
+                        </div>
+                    }
                     if let Some(error) = &worker.error {
                         <p role="alert" class="mt-2 break-words text-sm text-danger">{error}</p>
                     }
@@ -195,68 +285,88 @@ pub fn activity_panel(props: &Props) -> Html {
                             let target = target.clone();
                             Callback::from(move |_: MouseEvent| on_job.emit(target.clone()))
                         }}>
-                            {word}<Icon data={IconData::LUCIDE_CHEVRON_RIGHT} width="18" height="18" class="text-muted" />
+                            {word}<Icon data={IconData::LUCIDE_INFO} width="18" height="18" class="text-muted" />
                         </Button>
                     }
-                    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3">
                         if let Some(attempt) = worker.attempt {
-                            <div><dt class="text-xs text-muted">{"Current attempt"}</dt><dd class="text-xl font-semibold tabular-nums">{attempt}</dd></div>
-                            <div><dt class="text-xs text-muted">{"Attempt tool calls"}</dt><dd class="text-xl font-semibold tabular-nums">{worker.attempt_tool_calls}</dd></div>
+                            <div><dt class="text-xs text-muted">{"Current attempt"}</dt><dd class="text-lg font-semibold tabular-nums">{attempt}</dd></div>
+                            <div><dt class="text-xs text-muted">{"Attempt tool calls"}</dt><dd class="text-lg font-semibold tabular-nums">{worker.attempt_tool_calls}</dd></div>
                         }
                         if let Some(started) = worker.attempt_started_at_ms {
-                            <div><dt class="text-xs text-muted">{"Attempt elapsed"}</dt><dd class="text-xl font-semibold tabular-nums">{duration_label((*clock).saturating_sub(started))}</dd></div>
+                            <div><dt class="text-xs text-muted">{"Attempt elapsed"}</dt><dd class="text-lg font-semibold tabular-nums">{duration_label((*clock).saturating_sub(started))}</dd></div>
                         }
-                        if let Some(started) = worker.stage_started_at_ms {
-                            <div><dt class="text-xs text-muted">{"Operation elapsed"}</dt><dd class="text-xl font-semibold tabular-nums">{duration_label((*clock).saturating_sub(started))}</dd></div>
+                        if let Some(started) = worker.execution_phase_started_at_ms.filter(|_| worker.ended_at_ms.is_none()) {
+                            <div><dt class="text-xs text-muted">{"Operation elapsed"}</dt><dd class="text-lg font-semibold tabular-nums">{duration_label((*clock).saturating_sub(started))}</dd></div>
                         }
                         if worker.inference_turn > 0 {
-                            <div><dt class="text-xs text-muted">{"Inference turn"}</dt><dd class="text-xl font-semibold tabular-nums">{worker.inference_turn}</dd></div>
+                            <div><dt class="text-xs text-muted">{"Inference turn"}</dt><dd class="text-lg font-semibold tabular-nums">{worker.inference_turn}</dd></div>
                         }
                         if let Some(elapsed) = worker.time_to_first_visible_output_ms {
-                            <div><dt class="text-xs text-muted">{"First visible output"}</dt><dd class="text-xl font-semibold tabular-nums">{duration_label(elapsed)}</dd></div>
+                            <div><dt class="text-xs text-muted">{"First visible output"}</dt><dd class="text-lg font-semibold tabular-nums">{duration_label(elapsed)}</dd></div>
                         }
-                        <div><dt class="text-xs text-muted">{"Completed this run"}</dt><dd class="text-xl font-semibold tabular-nums">{worker.completed}</dd></div>
+                    </dl>
+                    <dl class="grid grid-cols-2 gap-2 border-t border-line pt-2 sm:grid-cols-3">
+                        <div>
+                            <dt class="text-xs text-muted">{"Completed this run"}</dt>
+                            <dd class="text-lg font-semibold tabular-nums">{worker.completed}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-muted">{"Deferred this run"}</dt>
+                            <dd class="text-lg font-semibold tabular-nums">{worker.deferred}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-muted">{"Failed attempts this run"}</dt>
+                            <dd class="text-lg font-semibold tabular-nums">{worker.failed}</dd>
+                        </div>
+                        if let Some(elapsed) = elapsed {
+                            <div>
+                                <dt class="text-xs text-muted">{"Run elapsed"}</dt>
+                                <dd class="text-lg font-semibold tabular-nums">{duration_label(elapsed)}</dd>
+                            </div>
+                        }
+                        if let Some(rate) = throughput {
+                            <div>
+                                <dt class="text-xs text-muted">{"Completed/min this run"}</dt>
+                                <dd class="text-lg font-semibold tabular-nums">{format!("{rate:.2}")}</dd>
+                            </div>
+                        }
                     </dl>
                     if let (Some(started), Some(seconds)) = (worker.execution_started_at_ms, worker.deadline_seconds) {
                         <SessionBudget elapsed={(*clock).saturating_sub(started)} budget={u64::from(seconds) * 1000} />
                     }
                     if let Some(model) = &worker.model {
-                        <p class="mt-1 flex items-center gap-2 text-xs text-muted">
-                            <Icon data={IconData::LUCIDE_CPU} width="14" height="14" />
-                            {model}
-                            if let Some(tokens) = worker.context_tokens {
-                                {format!(" · {tokens} context tokens")}
-                            }
+                        <p class="mt-1 flex min-w-0 items-start gap-2 text-xs text-muted">
+                            <Icon data={IconData::LUCIDE_CPU} width="14" height="14" class="shrink-0" />
+                            <span class="min-w-0 break-words">
+                                {model}
+                                if let Some(tokens) = worker.context_tokens {
+                                    {format!(" · {tokens} context tokens")}
+                                }
+                            </span>
                         </p>
                     }
                     <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Current run diagnostics">
-                        if let Some((rate, elapsed, completed)) = throughput {
-                            <span>{format!("{rate:.2} completed entries/min this run")}</span>
-                            if let Some(remaining) = remaining.filter(|_| !props.stale) {
-                                <span>{format!("Estimated remaining: {} at this run's rate", duration_label((remaining as f64 * elapsed as f64 / completed as f64).min(u64::MAX as f64) as u64))}</span>
-                            }
+                        if let Some(remaining) = estimated_remaining {
+                            <span>{format!("Estimated remaining: {remaining} at this run's rate")}</span>
                         }
-                        <span class="inline-flex items-center gap-1.5"><Icon data={IconData::LUCIDE_WRENCH} width="14" height="14" />{format!("{} tool calls this run", worker.tool_calls)}</span>
-                        if worker.failed > 0 {
-                            <span class="inline-flex items-center gap-1.5"><Icon data={IconData::LUCIDE_ALERT_TRIANGLE} width="14" height="14" class="text-danger" />{format!("{} failed attempts this run", worker.failed)}</span>
-                        }
+                        <span class="inline-flex items-center gap-1.5">
+                            <Icon data={IconData::LUCIDE_WRENCH} width="14" height="14" />
+                            {format!("{} tool calls this run", worker.tool_calls)}
+                        </span>
                     </div>
                     if let Some(started) = worker.started_at_ms {
                         <p class="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                             <Icon data={IconData::LUCIDE_CLOCK} width="14" height="14" />
                             {format!("Run accepted {}", time_label(started))}
                             if let Some(ended) = worker.ended_at_ms {
-                                {format!(" · Ended {} · {}", time_label(ended), duration_label(ended.saturating_sub(started)))}
+                                {format!(" · Ended {}", time_label(ended))}
                             }
                         </p>
                     }
                 }
             </div>
-            <div class="flex justify-end border-t border-line pt-3">
-                <Button class={BUTTON} label="View refinement events" on_click={props.on_events.clone()}>
-                    {"View events"}<Icon data={IconData::LUCIDE_ARROW_RIGHT} width="16" height="16" />
-                </Button>
-            </div>
+
         </section>
     }
 }

@@ -2,7 +2,9 @@ use serde::Serialize;
 use tracing::{info, warn};
 use std::time::Instant;
 use tauri::{State, command};
-use zipeek_lexical_sources::{BaiduMode, Evidence, IndexManifest, LookupRequest, SourceError, SourceStatus};
+use zipeek_lexical_sources::{
+    Evidence, IndexManifest, LookupRequest, Provider, SourceError, SourceStatus,
+};
 use zipeek_native::lexical_sources::NativeLexicalSources;
 
 #[command]
@@ -68,9 +70,10 @@ pub async fn lexical_sources_lookup(
 }
 
 #[command]
-pub async fn lexical_sources_set_baidu_mode(
-    mode: BaiduMode,
+pub async fn lexical_sources_set_remote_enabled(
+    provider: Provider,
+    enabled: bool,
     service: State<'_, NativeLexicalSources>,
-) -> Result<BaiduMode, String> {
-    service.set_baidu_mode(mode).await
+) -> Result<bool, String> {
+    service.set_remote_enabled(provider, enabled).await
 }

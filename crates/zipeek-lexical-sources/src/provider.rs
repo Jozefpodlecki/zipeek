@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Provider {
     Kaikki,
-    BaiduHanyu,
+    TaiwanMandarin,
+    Shufa,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

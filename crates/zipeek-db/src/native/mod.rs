@@ -8,6 +8,8 @@ pub mod refinement;
 pub mod sentence_bank;
 mod session;
 mod transaction;
+mod exercise_catalogue;
+mod visual;
 
 pub use duckdb_neo::{
     Error, Parameters, QueryParameter,

@@ -1,5 +1,5 @@
 use crate::error::CliError;
-use crate::{docs, pedagogy, web};
+use crate::{desktop, docs, pedagogy, web};
 use std::path::Path;
 
 use clap::Subcommand;
@@ -8,6 +8,11 @@ use clap::Subcommand;
 pub enum BuildCommand {
     PedagogyWorker,
     WebFrontend,
+    /// Refresh the embedded background and both frontend entry points.
+    Frontend {
+        #[arg(long, required = true)]
+        prepare_only: bool,
+    },
     Docs,
 
     VerifyAssets {
@@ -18,6 +23,14 @@ pub enum BuildCommand {
 
 pub fn run(root: &Path, command: BuildCommand) -> Result<(), CliError> {
     match command {
+        BuildCommand::Frontend { prepare_only: _ } => {
+            web::backgrounds_prepare(root)
+                .map_err(|error| CliError::command("build frontend: backgrounds", error))?;
+            web::frontend::web_frontend(root)
+                .map_err(|error| CliError::command("build frontend: web", error))?;
+            desktop::frontend::prepare(root)
+                .map_err(|error| CliError::command("build frontend: desktop", error))
+        }
         BuildCommand::WebFrontend => web::frontend::web_frontend(root)
             .map_err(|error| CliError::command("build web-frontend", error)),
         BuildCommand::PedagogyWorker => pedagogy::build::pedagogy_worker(root)

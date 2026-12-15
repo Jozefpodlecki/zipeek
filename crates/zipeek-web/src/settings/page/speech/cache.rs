@@ -2,7 +2,7 @@ use zipeek_services::process::ServicePhase;
 use crate::shared::ui::ConfirmationIntent;
 use crate::platform::{
     browser::use_browser_navigator,
-    service_management::{ServiceAvailability, ServiceOperation, use_monitored_service},
+    service_management::{ServiceAvailability, ServiceOperation, use_speech_cache_status},
 };
 use crate::shared::{
     notifications::use_notification_service, request_lifecycle::use_request_scope,
@@ -54,7 +54,7 @@ fn failure_message(failure: CacheFailure) -> &'static str {
 pub fn speech_cache() -> Html {
     let speech = use_speech_service();
     let allowed = local_speech::allowed();
-    let service = use_monitored_service("speech", allowed);
+    let service = use_speech_cache_status();
     let requests = use_request_scope();
     let notifications = use_notification_service();
     let navigator = use_browser_navigator();
@@ -166,7 +166,7 @@ pub fn speech_cache() -> Html {
                     <div class="flex flex-col items-center gap-2 py-6 text-center" role="status" data-speech-cache-offline="">
                         <Icon data={IconData::LUCIDE_SERVER_OFF} width="28px" height="28px" class="text-muted"/>
                         <p class="font-semibold">{if service.status.as_ref().is_some_and(|status| status.phase == ServicePhase::Stopped) {"Speech service is not running"} else if matches!(&service.availability, ServiceAvailability::Failed(_)) {"Unable to check speech service"} else {"Speech service is unavailable"}}</p>
-                        <p class="text-muted">{if service.managed {"Check the speech service in Settings → Services."} else {"Start the local speech service and refresh."}}</p>
+                        <p class="text-muted">{if service.supports_start_stop() {"Check the speech service in Settings → Services."} else {"Start the local speech service and refresh."}}</p>
                     </div>
                 } else {
                     {match &*view {

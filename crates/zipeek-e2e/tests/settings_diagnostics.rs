@@ -669,6 +669,72 @@ async fn custom_input_controls(ctx: ScenarioContext) -> HarnessResult<()> {
     Ok(())
 }
 
+async fn context_menu_actions(ctx: ScenarioContext) -> HarnessResult<()> {
+    ctx.viewport().responsive(320, 640, true).await?;
+    ctx.open_route("/debug").await?;
+    let driver = &ctx.driver;
+    driver.click("[data-debug-tab='UI gallery']").await?;
+    let anchor = "[data-gallery-context-menu]";
+    let popup = "[data-ui='context-menu'][aria-label='Example actions']:popover-open";
+    let input = include_str!("../fixtures/browser_probes/settings/context_menu_input.js");
+    driver.query_single(anchor).await?;
+    for kind in ["right-click", "keyboard"] {
+        let prevented = driver
+            .execute(input, vec![anchor.into(), kind.into()])
+            .await?
+            .convert::<bool>()?;
+        zipeek_e2e::e2e_ensure!(prevented, "Context-menu event was not intercepted: {kind}");
+        driver.query_single(popup).await?;
+        driver.query_single(format!("{popup} [role='menuitem']:disabled")).await?;
+        let contained = driver
+            .execute(
+                include_str!("../fixtures/browser_probes/settings/context_menu_layout.js"),
+                vec![anchor.into()],
+            )
+            .await?
+            .convert::<bool>()?;
+        zipeek_e2e::e2e_ensure!(contained, "Menu must fit viewport and receive focus");
+        let focused = driver.query_single(format!("{popup} [role='menuitem']:focus")).await?;
+        focused.send_keys(Key::Down).await?;
+        driver.query_single(format!("{popup} [role='menuitem']:not(:disabled):focus")).await?;
+        focused.send_keys(Key::Escape).await?;
+        driver.query_single(format!("{anchor}[aria-expanded='false']:focus")).await?;
+    }
+    driver.execute(input, vec![anchor.into(), "touch-down".into()]).await?;
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    driver.execute(input, vec![anchor.into(), "touch-up".into()]).await?;
+    driver.query_single(popup).await?;
+    let suppressed = driver
+        .execute(input, vec![anchor.into(), "touch-click".into()])
+        .await?
+        .convert::<bool>()?;
+    zipeek_e2e::e2e_ensure!(suppressed, "Long press must not also activate the trigger");
+    driver.query_single(format!("{popup} [role='menuitem']:not(:disabled)")).await?.click().await?;
+    driver.query_with_text("[role='status']", "Context menu action selected").await?;
+    driver.query_single(format!("{anchor}[aria-expanded='false']")).await?;
+
+    // Silent playback fixture has no exportable bytes, but the same shared
+    // pronunciation menu must open and its ordinary Play action must still work.
+    ctx.open_route("/browse/24").await?;
+    let anchor = "[data-component='browse-detail'] [data-listen]";
+    let popup = "[data-ui='context-menu'][aria-label='Pronunciation actions']:popover-open";
+    driver.query_single(anchor).await?;
+    let before = zipeek_e2e::page_objects::audio_probes::speech_events(driver).await?;
+    driver.execute(input, vec![anchor.into(), "right-click".into()]).await?;
+    let disabled = driver.query_single(format!("{popup} [role='menuitem']:disabled")).await?;
+    zipeek_e2e::e2e_ensure_eq!(disabled.text().await?, "Download audio");
+    let opened = zipeek_e2e::page_objects::audio_probes::speech_events(driver).await?;
+    zipeek_e2e::e2e_ensure_eq!(opened, before, "Opening the menu must not play audio");
+    driver.query_single(format!("{popup} [role='menuitem']:not(:disabled)")).await?.click().await?;
+    let played = zipeek_e2e::page_objects::audio_probes::speech_events(driver).await?;
+    zipeek_e2e::e2e_ensure_eq!(
+        zipeek_e2e::page_objects::audio_probes::mandarin_speaks(&played).len(),
+        zipeek_e2e::page_objects::audio_probes::mandarin_speaks(&before).len() + 1
+    );
+    ctx.checkpoint("pronunciation-context-menu").await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn settings_and_diagnostics() -> HarnessResult<()> {
     let mut harness = Harness::start(SuiteKind::Root).await?;
@@ -707,5 +773,6 @@ async fn settings_and_diagnostics() -> HarnessResult<()> {
         .await?;
     harness.run("custom_dropdowns", custom_dropdowns).await?;
     harness.run("custom_input_controls", custom_input_controls).await?;
+    harness.run("context_menu_actions", context_menu_actions).await?;
     harness.finish().await
 }

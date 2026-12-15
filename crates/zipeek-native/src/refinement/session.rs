@@ -1,5 +1,5 @@
 use super::{
-    NativeRefinement, RunOptions, schema,
+    NativeRefinement, RunOptions, schema, observer::InferenceObserver,
     state::now_ms,
     tools::{
         category_candidates, gloss_queries, record_diagnostic_event, register_dictionary_tools,
@@ -8,26 +8,23 @@ use super::{
 use crate::database::EntryEvidence;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, from_str, from_value, json};
-use std::error::Error;
 use std::{
-    cell::{Cell, RefCell},
-    fs::{self, OpenOptions},
-    io::Write,
+    cell::RefCell,
     rc::Rc,
-    time::{Duration, Instant},
+    time::Duration,
 };
 use tracing::{info, warn};
 use zipeek_ai_client::{
     AiClient, AiClientError, AiFailure, AiFailureClass, ContextBudget, RealtimeReasoningMode,
-    StreamUpdate, ToolMessage, ToolRole,
+    ToolMessage, ToolRole,
 };
 use zipeek_ai_tools::{
-    ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolRegistry, ToolSessionEvent,
-    ToolSessionObserver, ToolSessionOptions, ToolSessionRequest,
+    ToolCancellation, ToolExecutionLimits, ToolExecutor, ToolRegistry,
+    ToolSessionOptions, ToolSessionRequest,
 };
-use zipeek_db::refinement::ExternalRecord;
 use zipeek_db::refinement::{
-    Attribution, Claim, ExternalEvidence, LexicalChangeSet, RawKey, SenseRevision, WorkerConfig,
+    Attribution, Claim, ExternalEvidence, ExternalRecord, ExternalRemoteRecord, LexicalChangeSet,
+    RawKey, SenseRevision, WorkerConfig,
 };
 use zipeek_lexical_sources::{
     Evidence, EvidenceEntry, LexicalSources, LookupOrigin, LookupRequest, Provider,
@@ -39,7 +36,7 @@ const INSTRUCTIONS: &str = r#"You are a Mandarin lexicographer refining one exis
 {"decision":"unchanged","rationale":"brief source-grounded explanation"}
 {"decision":"defer","reason":"why evidence is insufficient"}
 {"decision":"change","changes":{"kind":null,"expression_subtype":null,"senses":[{"id":123,"glosses":["English gloss"],"definition":null,"definition_zh":null,"usage_note":null,"parts_of_speech":[],"category_ids":[],"qualifiers":[],"regions":[]}],"evidence":[{"snapshot_id":1,"record_id":123}],"rationale":"brief source-grounded explanation"}}
-Do not return entry_id or expected_revision; the application supplies them. Use only actual sense and evidence IDs from the input. Include each modified existing sense in full; omitted senses are left unchanged. Do not create new senses in this contract. Keep changes.kind and changes.expression_subtype null unless a well-supported correction is necessary. Entry kinds: word, term, idiom, proverb, saying, fixed_phrase, named_entity, interjection_expression, symbol, morpheme. Expression subtypes: chengyu, yanyu, xiehouyu, guanyongyu, suyu. POS: noun, proper_noun, verb, adjective, adverb, pronoun, numeral, classifier, preposition, conjunction, particle, auxiliary, interjection, onomatopoeia, localizer, time_word. Qualifiers: literal, figurative, literary, formal, colloquial, slang, internet_slang, vulgar, humorous, euphemistic, derogatory, archaic, obsolete, historical, honorific, humble, polite, dialectal, loanword, transliteration, bound_form, prefix, suffix. Raw source markup is not an English gloss. Kaikki unqualified Chinese senses are candidates only. Baidu may be unavailable; use only when local evidence is insufficient. Never fabricate evidence. If uncertain, defer."#;
+Do not return entry_id or expected_revision; the application supplies them. Use only actual sense and evidence IDs from the input. Include each modified existing sense in full; omitted senses are left unchanged. Do not create new senses in this contract. Keep changes.kind and changes.expression_subtype null unless a well-supported correction is necessary. Entry kinds: word, term, idiom, proverb, saying, fixed_phrase, named_entity, interjection_expression, symbol, morpheme. Expression subtypes: chengyu, yanyu, xiehouyu, guanyongyu, suyu. POS: noun, proper_noun, verb, adjective, adverb, pronoun, numeral, classifier, preposition, conjunction, particle, auxiliary, interjection, onomatopoeia, localizer, time_word. Qualifiers: literal, figurative, literary, formal, colloquial, slang, internet_slang, vulgar, humorous, euphemistic, derogatory, archaic, obsolete, historical, honorific, humble, polite, dialectal, loanword, transliteration, bound_form, prefix, suffix. Raw source markup is not an English gloss. Kaikki unqualified Chinese senses are candidates only. Remote providers may be disabled; use only when local evidence is insufficient. Taiwan Mandarin requires the known traditional spelling from the entry or its verified forms; do not invent script conversions. Its English definitions are AI-generated and its readings and frequency are Taiwan-specific. Shufa definitions derive from CC-CEDICT and are not independent corroboration. Preserve provider-specific sense keys and raw POS/curriculum labels as evidence only, not canonical identities or classes. Never fabricate evidence. If uncertain, defer."#;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -93,14 +90,14 @@ fn prompt_evidence(evidence: &Evidence) -> Result<Value, AiClientError> {
 fn provider_name(provider: Provider) -> &'static str {
     match provider {
         Provider::Kaikki => "kaikki",
-        Provider::BaiduHanyu => "baidu_hanyu",
+        Provider::TaiwanMandarin => "taiwan_mandarin",
+        Provider::Shufa => "shufa",
     }
 }
 
 fn origin_name(origin: LookupOrigin) -> &'static str {
     match origin {
         LookupOrigin::LocalIndex => "local_index",
-        LookupOrigin::Cache => "cache",
         LookupOrigin::Remote => "remote",
     }
 }
@@ -127,7 +124,20 @@ fn provenance(evidence: &Evidence) -> ExternalEvidence {
                         .filter_map(|sense| sense.id.clone())
                         .collect(),
                 }),
-                _ => None,
+                EvidenceEntry::Remote(_) => None,
+            })
+            .collect(),
+        remote_records: evidence
+            .entries
+            .iter()
+            .filter_map(|entry| match entry {
+                EvidenceEntry::Remote(entry) => Some(ExternalRemoteRecord {
+                    headword: entry.word.clone(),
+                    traditional: entry.traditional.clone(),
+                    sense_key: entry.stable_key.clone(),
+                    definition_origin: entry.definition_origin.as_str().into(),
+                }),
+                EvidenceEntry::Kaikki(_) => None,
             })
             .collect(),
     }
@@ -146,7 +156,7 @@ fn validate_decision(
     input: &EntryEvidence,
     claim: &Claim,
 ) -> Result<Decision, AiClientError> {
-    if Some(input.entry.id) != claim.entry_id || input.entry.revision != claim.revision {
+    if Some(input.entry.id) != claim.lexical_entry_id() || input.entry.revision != claim.revision {
         return Err(invalid_proposal(format!(
             "Claim context changed before proposal validation: entry {}, expected revision {}, loaded revision {}",
             input.entry.id, claim.revision, input.entry.revision
@@ -178,7 +188,7 @@ fn validate_decision(
     };
     let rationale = match &decision {
         Decision::Change { changes } => {
-            if Some(changes.entry_id) != claim.entry_id
+            if Some(changes.entry_id) != claim.lexical_entry_id()
                 || changes.entry_id != input.entry.id
                 || changes.expected_revision != claim.revision
                 || input.entry.revision != claim.revision
@@ -229,7 +239,7 @@ pub async fn research(
 ) -> Result<Proposal, AiClientError> {
     worker.event("loading_entry", "Hydrating entry and attached raw evidence");
     let entry_id = claim
-        .entry_id
+        .lexical_entry_id()
         .ok_or_else(|| ai_error("Missing lexical entry"))?;
     let input = worker
         .0
@@ -333,7 +343,7 @@ pub async fn research(
             }
         }
         if result.is_some() {
-            tool_worker.control().status.stage = Some("reasoning".into());
+            tool_worker.control().set_execution_phase("reasoning");
         }
     })?;
     register_dictionary_tools(&mut registry, worker, claim)?;
@@ -380,95 +390,7 @@ pub async fn research(
     info!(target_id = %claim.target, attempt = claim.attempt, revision = claim.revision,
         deadline_seconds = config.deadline_seconds, context_tokens = config.context_tokens, event = "ai_execution_started");
     let (_cancel, registration) = ToolCancellation::new();
-    let capture_error = Rc::new(RefCell::new(None));
-    let observer_worker = worker.clone();
-    let capture = options.capture_directory.clone();
-    if let Some(directory) = &capture {
-        fs::create_dir_all(directory).map_err(ai_error)?;
-    }
-    let observer_error = capture_error.clone();
-    let target = claim.target.clone();
-    let attempt = claim.attempt;
-    let model = config.model.clone();
-    let phase = Cell::new(0_u8);
-    let turn_started = Cell::new(Instant::now());
-    let first_output = Cell::new(true);
-    let captured_content = RefCell::new(String::new());
-    let observer: ToolSessionObserver = Rc::new(move |event| {
-        let captured = match event {
-            ToolSessionEvent::Request { turn, mut payload } => {
-                phase.set(0);
-                turn_started.set(Instant::now());
-                first_output.set(true);
-                captured_content.borrow_mut().clear();
-                {
-                    let mut control = observer_worker.control();
-                    control.status.inference_turn = turn as u32;
-                    control.status.time_to_first_visible_output_ms = None;
-                    control.status.reasoning_chars = 0;
-                    control.status.response_bytes = 0;
-                }
-                observer_worker.event(
-                    "processing_prompt",
-                    format!("Inference turn {turn}: awaiting first output"),
-                );
-                payload["model"] = json!(model);
-                Some((turn, "request", payload))
-            }
-            ToolSessionEvent::Update(update) => {
-                let (next, stage) = {
-                    let mut control = observer_worker.control();
-                    if first_output.replace(false) {
-                        control.status.time_to_first_visible_output_ms = Some(
-                            turn_started
-                                .get()
-                                .elapsed()
-                                .as_millis()
-                                .min(u64::MAX as u128) as u64,
-                        );
-                    }
-                    match update {
-                        StreamUpdate::Reasoning { received_chars } => {
-                            control.status.reasoning_chars = received_chars;
-                            (1, "generating_reasoning")
-                        }
-                        StreamUpdate::Content(text) => {
-                            if capture.is_some() {
-                                captured_content.borrow_mut().push_str(&text);
-                            }
-                            control.status.response_bytes =
-                                control.status.response_bytes.saturating_add(text.len());
-                            (2, "generating_response")
-                        }
-                    }
-                };
-                if phase.replace(next) != next {
-                    observer_worker.event(stage, "Receiving model output");
-                }
-                None
-            }
-            ToolSessionEvent::Response { turn, mut payload } => {
-                if payload.get("error_class").is_some() && capture.is_some() {
-                    payload["partial_content"] = json!(&*captured_content.borrow());
-                }
-                Some((turn, "response", payload))
-            }
-        };
-        if let (Some(directory), Some((turn, kind, payload))) = (&capture, captured) {
-            let path = directory.join(format!(
-                "{}-attempt-{attempt}-turn-{turn}-{kind}.json",
-                target.replace(':', "-")
-            ));
-            let result = (|| -> Result<(), Box<dyn Error>> {
-                let mut file = OpenOptions::new().write(true).create_new(true).open(path)?;
-                file.write_all(&serde_json::to_vec_pretty(&payload)?)?;
-                Ok(())
-            })();
-            if let Err(error) = result {
-                *observer_error.borrow_mut() = Some(error.to_string());
-            }
-        }
-    });
+    let observer = InferenceObserver::new(worker, config, claim, options)?;
     let result = ToolExecutor::new(client.clone())
         .run_observed(
             ToolSessionRequest {
@@ -508,13 +430,11 @@ pub async fn research(
                 );
                 validate_decision(text, &input, claim)
             },
-            observer,
+            observer.observer.clone(),
         )
         .await;
     worker.control().status.execution_started_at_ms = None;
-    if let Some(error) = capture_error.borrow_mut().take() {
-        return Err(ai_error(format!("Diagnostic capture failed: {error}")));
-    }
+    observer.check_capture()?;
     if let Err(error) = &result {
         warn!(target_id = %claim.target, attempt = claim.attempt, failure_class = ?error.class(), event = "ai_execution_failed");
     } else if let Ok(completion) = &result {
@@ -582,6 +502,7 @@ fn attribution(
 mod tests {
     use super::*;
     use zipeek_ai_client::ResponseFormat;
+    use zipeek_db::refinement::{RefinementCapability, RefinementTarget};
 
     #[test]
     fn prompt_omits_source_offsets_but_preserves_linguistic_evidence_and_provenance() {
@@ -608,9 +529,9 @@ mod tests {
             "senses":[{"id":7,"glosses":["character"],"definition":null,"definition_zh":null,"usage_note":null,"parts_of_speech":[],"category_ids":[],"qualifiers":[],"regions":[]}],"forms":[],"relations":[]
         }"#).unwrap();
         let claim = Claim {
+            capability: RefinementCapability::Lexical,
             target: "entry:1".into(),
-            entry_id: Some(1),
-            raw: None,
+            target_identity: RefinementTarget::parse_key("entry:1").unwrap().1,
             attempt: 1,
             revision: 0,
         };

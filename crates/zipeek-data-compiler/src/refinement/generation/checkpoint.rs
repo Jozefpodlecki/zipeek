@@ -129,12 +129,30 @@ impl RecordStages<'_> {
                 return Ok(());
             }
         }
+        self.replace_stage(stage, fingerprint, &value)
+    }
+
+    pub(super) fn save_visual_progress<T: Serialize>(
+        &self,
+        fingerprint: &str,
+        value: &T,
+    ) -> Result<()> {
+        let _ = self.read::<Value>(Stage::VisualProgress, fingerprint)?;
+        self.replace_stage(Stage::VisualProgress, fingerprint, value)
+    }
+
+    fn replace_stage<T: Serialize>(
+        &self,
+        stage: Stage,
+        fingerprint: &str,
+        value: &T,
+    ) -> Result<()> {
         let record = StageRecord {
             version: 2,
             record_id: self.record_id,
             stage,
             input_sha256: fingerprint.into(),
-            value_sha256: Some(value_digest(&value)?),
+            value_sha256: Some(value_digest(value)?),
             value,
         };
         replace_binary(&self.path(stage), &encode_json(&record)?)
@@ -359,7 +377,12 @@ pub fn encode_json<T: Serialize>(value: &T) -> Result<Vec<u8>> {
 }
 
 impl Checkpoints {
-    pub fn open(output: &Path, data: &Path, sources: &Path, manifest: &Manifest) -> Result<Self> {
+    pub fn open<T: Serialize + DeserializeOwned + PartialEq>(
+        output: &Path,
+        data: &Path,
+        sources: &Path,
+        manifest: &T,
+    ) -> Result<Self> {
         let data = data.canonicalize().map_err(|error| io_error(data, error))?;
         let sources = sources
             .canonicalize()
@@ -389,7 +412,7 @@ impl Checkpoints {
                         "refinement checkpoints must be outside active canonical and source directories",
                     ));
                 }
-                let previous: Manifest = read_json(&output.join("run.json"))?;
+                let previous: T = read_json(&output.join("run.json"))?;
                 if &previous != manifest {
                     return Err(invalid(
                         "refinement manifest differs from this request; use a new output directory or restore the original baseline, model and range",

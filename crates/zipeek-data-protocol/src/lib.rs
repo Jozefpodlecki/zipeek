@@ -7,6 +7,8 @@ mod identity;
 mod model;
 mod validation;
 mod wire;
+pub mod visual;
+mod visual_codec;
 
 pub use codec::{CodecError, decode_dictionary, encode_dictionary};
 pub use coverage::{CoverageAudit, SourceCoverage, audit_coverage};

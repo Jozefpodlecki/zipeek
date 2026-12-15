@@ -647,6 +647,7 @@ impl From<model::Dictionary> for wire::Dictionary {
                 .map(Into::into)
                 .collect(),
             difficulty: value.difficulty.map(Into::into),
+            visual: value.visual.map(Into::into),
         }
     }
 }
@@ -714,6 +715,7 @@ impl TryFrom<wire::Dictionary> for model::Dictionary {
                 .map(TryInto::try_into)
                 .collect::<Result<_, _>>()?,
             difficulty: value.difficulty.map(TryInto::try_into).transpose()?,
+            visual: value.visual.map(TryInto::try_into).transpose()?,
         })
     }
 }

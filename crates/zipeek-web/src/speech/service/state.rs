@@ -20,6 +20,7 @@ impl PlaybackTicket {
 #[derive(Default)]
 pub struct SpeechState {
     pub(super) optional_preparation: RequestScope,
+    pub(super) download_requests: RequestScope,
     pub(super) pronunciation_retry: Cell<PronunciationRetry>,
     pub(super) source: Cell<Option<PronunciationSource>>,
     pub(super) recording_ranges: RefCell<Vec<Clip>>,

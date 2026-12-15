@@ -10,7 +10,6 @@ const MAX_TEXT_CHARS: usize = 512;
 #[serde(rename_all = "snake_case")]
 pub enum LookupOrigin {
     LocalIndex,
-    Cache,
     Remote,
 }
 
@@ -56,34 +55,56 @@ impl Evidence {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum EvidenceEntry {
-    Baidu(BaiduEvidence),
+    Remote(RemoteEvidence),
     Kaikki(KaikkiEvidence),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum BaiduEvidence {
-    BasicSense {
-        word: String,
-        pinyin: Option<String>,
-        pronunciation_index: usize,
-        sense_index: usize,
-        definition_zh: String,
-        parts_of_speech_zh: Vec<String>,
-        syntactic_functions_zh: Vec<String>,
-        synonyms: Vec<String>,
-        antonyms: Vec<String>,
-        collocations: Vec<String>,
-        examples: Vec<String>,
-        headword_modifiers: Vec<String>,
-    },
-    PronunciationDetail {
-        word: String,
-        pinyin: Option<String>,
-        pronunciation_index: usize,
-        definition_zh: String,
-        citations: Vec<String>,
-    },
+pub struct RemoteEvidence {
+    pub word: String,
+    pub traditional: Option<String>,
+    pub pinyin: Option<String>,
+    pub readings: Vec<ReadingEvidence>,
+    pub zhuyin: Option<String>,
+    pub definition: Option<String>,
+    pub definition_origin: DefinitionOrigin,
+    pub parts_of_speech: Vec<String>,
+    pub pos_label: Option<String>,
+    pub stable_key: Option<String>,
+    pub taiwan_rank: Option<u64>,
+    pub tocfl_level: Option<u32>,
+    pub tocfl_level_name: Option<String>,
+    pub tocfl_level_slug: Option<String>,
+    pub curricula: Vec<CurriculumEvidence>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DefinitionOrigin {
+    AiGenerated,
+    CcCedictDerived,
+}
+
+impl DefinitionOrigin {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::AiGenerated => "ai_generated",
+            Self::CcCedictDerived => "cc_cedict_derived",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CurriculumEvidence {
+    pub code: String,
+    pub name: String,
+    pub levels: Vec<CurriculumLevel>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CurriculumLevel {
+    pub start: u32,
+    pub end: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

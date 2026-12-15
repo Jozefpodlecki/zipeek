@@ -1,0 +1,36 @@
+{
+  "query": "学习",
+  "matchType": "form",
+  "count": 1,
+  "results": [
+    {
+      "simplified": "学习",
+      "traditionalForms": ["學習"],
+      "senses": [
+        {
+          "stableKey": "lex:v1:%E5%AD%A6%E4%B9%A0:xue2 xi2:base",
+          "traditional": "學習",
+          "pinyin": "xué xí",
+          "zhuyin": "ㄒㄩㄝˊ ㄒㄧˊ",
+          "definition": "to learn; to study",
+          "partsOfSpeech": ["V"],
+          "curricula": [
+            {"code": "HSK2", "name": "HSK 2.0", "levels": [{"start": 1, "end": 1}]},
+            {"code": "HSK3", "name": "HSK 3.0", "levels": [{"start": 1, "end": 1}]},
+            {"code": "TBCL", "name": "TBCL", "levels": [{"start": 2, "end": 2}]},
+            {"code": "TOCFL", "name": "TOCFL", "levels": [{"start": 3, "end": 3}]}
+          ],
+          "audio": [
+            {
+              "url": "https://audio.shufa.study/mandarin/audio/hsk/e5ada6e4b9a0.opus",
+              "locale": "cmn-CN",
+              "kind": "whole_word",
+              "preferred": true,
+              "attribution": {"required": true, "text": "Shufa", "url": "https://shufa.study"}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -268,6 +268,7 @@ message Dictionary {
   repeated ExampleSentence example_sentences = 16;
   repeated EntryExampleSentence entry_example_sentences = 17;
   DifficultyDataset difficulty = 18;
+  VisualDataset visual = 19;
 }
 
 enum SentenceSourceKind {
@@ -386,6 +387,7 @@ message DifficultyAssessment {
   optional string proposal_sha256 = 7;
   string editorial_note = 8;
   ReviewStatus review_status = 9;
+  optional string input_sha256 = 10;
 }
 message DifficultyDataset {
   DifficultyFramework framework = 1;
@@ -393,4 +395,101 @@ message DifficultyDataset {
   repeated DifficultyMetrics definitions = 3;
   DifficultyCalibration calibration = 4;
   repeated DifficultyAssessment assessments = 5;
+}
+
+enum RepresentationKind {
+  REPRESENTATION_KIND_UNSPECIFIED = 0;
+  REPRESENTATION_KIND_OBJECT = 1;
+  REPRESENTATION_KIND_ACTION = 2;
+  REPRESENTATION_KIND_ATTRIBUTE = 3;
+  REPRESENTATION_KIND_SCENE = 4;
+  REPRESENTATION_KIND_METAPHOR = 5;
+}
+
+enum VisualInterpretation {
+  VISUAL_INTERPRETATION_UNSPECIFIED = 0;
+  VISUAL_INTERPRETATION_STANDALONE = 1;
+  VISUAL_INTERPRETATION_CONTEXTUAL = 2;
+}
+
+enum VisualAssessmentOutcome {
+  VISUAL_ASSESSMENT_OUTCOME_UNSPECIFIED = 0;
+  VISUAL_ASSESSMENT_OUTCOME_REPRESENTABLE = 1;
+  VISUAL_ASSESSMENT_OUTCOME_NOT_REPRESENTABLE = 2;
+}
+
+enum VisualOrigin {
+  VISUAL_ORIGIN_UNSPECIFIED = 0;
+  VISUAL_ORIGIN_EDITORIAL = 1;
+  VISUAL_ORIGIN_AI_ASSISTED = 2;
+}
+
+message VisualKindDefinition {
+  RepresentationKind kind = 1;
+  string description = 2;
+}
+
+message VisualMethodology {
+  string methodology_id = 1;
+  uint32 version = 2;
+  string description = 3;
+  repeated VisualKindDefinition classifications = 4;
+  uint32 max_subject_chars = 5;
+  uint32 max_rationale_chars = 6;
+  string fingerprint_contract = 7;
+  string definition_sha256 = 8;
+  uint32 max_family_memberships = 9;
+  uint32 max_representations = 10;
+}
+
+message VisualProvenance {
+  VisualOrigin origin = 1;
+  optional ModelProvenance model_provenance = 2;
+  optional string proposal_sha256 = 3;
+}
+
+message VisualFamily {
+  string family_id = 1;
+  string label = 2;
+  string definition = 3;
+  repeated string aliases = 4;
+  VisualProvenance provenance = 5;
+  ReviewStatus review_status = 6;
+}
+
+message VisualRepresentation {
+  string representation_id = 1;
+  RepresentationKind representation_kind = 2;
+  string visual_subject = 3;
+  repeated string family_ids = 4;
+  VisualProvenance provenance = 5;
+  ReviewStatus review_status = 6;
+}
+
+message VisualAssessmentRepresentation {
+  string representation_id = 1;
+  VisualInterpretation interpretation = 2;
+  string rationale = 3;
+  uint32 rank = 4;
+  ReviewStatus review_status = 5;
+}
+
+message VisualAssessment {
+  string methodology_id = 1;
+  uint32 version = 2;
+  uint32 entry_id = 3;
+  uint32 sense_id = 4;
+  VisualAssessmentOutcome outcome = 5;
+  string rationale = 6;
+  repeated VisualAssessmentRepresentation representations = 7;
+  VisualProvenance provenance = 8;
+  string input_sha256 = 9;
+  ReviewStatus review_status = 10;
+}
+
+message VisualDataset {
+  VisualMethodology methodology = 1;
+  repeated VisualFamily families = 2;
+  repeated VisualRepresentation representations = 3;
+  repeated VisualAssessment assessments = 4;
 }

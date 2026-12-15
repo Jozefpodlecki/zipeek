@@ -1,11 +1,11 @@
 use std::fmt::Write;
 use std::fs;
-mod baidu;
 mod config;
 mod error;
 mod evidence;
 mod kaikki;
 mod provider;
+mod remote;
 mod tools;
 
 use std::{
@@ -18,26 +18,28 @@ use std::{
 
 use tokio::sync::{Mutex, Semaphore};
 
-pub use baidu::BaiduMode;
 pub use config::{SourceConfig, SourceStatus};
 pub use error::SourceError;
 pub use evidence::{
-    BaiduEvidence, Evidence, EvidenceEntry, ExampleEvidence, KaikkiEvidence, KaikkiSenseEvidence,
-    LanguageScope, LookupOrigin, MatchKind, ReadingEvidence, RelationEvidence,
+    CurriculumEvidence, CurriculumLevel, DefinitionOrigin, Evidence, EvidenceEntry, ExampleEvidence,
+    KaikkiEvidence, KaikkiSenseEvidence, LanguageScope, LookupOrigin, MatchKind, ReadingEvidence,
+    RelationEvidence, RemoteEvidence,
 };
 pub use kaikki::{IndexManifest, IndexStatus};
 pub use provider::{LookupRequest, Provider};
+pub use remote::RemoteEnabled;
 pub use tools::{register_lookup_tool, register_observed_lookup_tool};
 
-use baidu::BaiduSource;
 use kaikki::KaikkiIndex;
+use remote::RemoteSource;
 
 #[derive(Clone)]
 pub struct LexicalSources(Arc<Inner>);
 
 struct Inner {
     config: SourceConfig,
-    baidu: BaiduSource,
+    taiwan_mandarin: RemoteSource,
+    shufa: RemoteSource,
     build_gate: Arc<Mutex<()>>,
     lookup_gate: Arc<Semaphore>,
     indexing: AtomicBool,
@@ -45,16 +47,21 @@ struct Inner {
 }
 
 impl LexicalSources {
-    pub fn new(config: SourceConfig) -> Result<Self, SourceError> {
-        let baidu = BaiduSource::new(config.cache_dir.join("baidu-hanyu"), config.baidu_mode)?;
-        Ok(Self(Arc::new(Inner {
+    pub fn new(config: SourceConfig) -> Self {
+        let taiwan_mandarin = RemoteSource::new(
+            Provider::TaiwanMandarin,
+            config.taiwan_mandarin_enabled,
+        );
+        let shufa = RemoteSource::new(Provider::Shufa, config.shufa_enabled);
+        Self(Arc::new(Inner {
             config,
-            baidu,
+            taiwan_mandarin,
+            shufa,
             build_gate: Arc::new(Mutex::new(())),
             lookup_gate: Arc::new(Semaphore::new(4)),
             indexing: AtomicBool::new(false),
             bytes_indexed: AtomicU64::new(0),
-        })))
+        }))
     }
 
     pub async fn status(&self) -> Result<SourceStatus, SourceError> {
@@ -82,22 +89,32 @@ impl LexicalSources {
             };
             Ok(SourceStatus {
                 kaikki,
-                baidu_mode: this.0.baidu.mode(),
+                taiwan_mandarin_enabled: this.0.taiwan_mandarin.enabled(),
+                shufa_enabled: this.0.shufa.enabled(),
             })
         })
         .await
         .map_err(|error| SourceError::Worker(error.to_string()))?
     }
 
-    pub async fn set_baidu_mode(
+    pub async fn set_remote_enabled(
         &self,
-        mode: BaiduMode,
+        provider: Provider,
+        enabled: bool,
         settings_path: PathBuf,
     ) -> Result<(), SourceError> {
         let this = self.clone();
-        tokio::spawn(async move { this.0.baidu.set_mode(mode, settings_path).await })
-            .await
-            .map_err(|error| SourceError::Worker(error.to_string()))?
+        tokio::spawn(async move {
+            match provider {
+                Provider::TaiwanMandarin => {
+                    this.0.taiwan_mandarin.set_enabled(enabled, settings_path).await
+                }
+                Provider::Shufa => this.0.shufa.set_enabled(enabled, settings_path).await,
+                Provider::Kaikki => Err(SourceError::InvalidQuery),
+            }
+        })
+        .await
+        .map_err(|error| SourceError::Worker(error.to_string()))?
     }
 
     pub async fn prepare_kaikki(&self) -> Result<IndexManifest, SourceError> {
@@ -128,7 +145,8 @@ impl LexicalSources {
     pub async fn lookup(&self, request: LookupRequest) -> Result<Evidence, SourceError> {
         let query = validated_query(&request.query)?.to_owned();
         match request.provider {
-            Provider::BaiduHanyu => self.0.baidu.lookup(&query).await,
+            Provider::TaiwanMandarin => self.0.taiwan_mandarin.lookup(&query).await,
+            Provider::Shufa => self.0.shufa.lookup(&query).await,
             Provider::Kaikki => {
                 let permit = self
                     .0

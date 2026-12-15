@@ -1,10 +1,28 @@
 use crate::native::QueryParameters;
-use crate::refinement::{HistoryRequest, HistoryView, MAX_HISTORY_PAGE_SIZE, SenseRevision};
+use crate::refinement::{
+    HistoryRequest, HistoryView, MAX_HISTORY_PAGE_SIZE, QueueStateCount, RefinementHistory,
+    RefinementCapability, CapabilityQueueStatus, SenseRevision,
+};
+use std::collections::BTreeMap;
 use serde::Deserialize;
 use zipeek_data_protocol::{GrammaticalClass, UsageQualifier};
 use serde_json::{Value, json};
 
 use super::{NativeRefinementError, RefinementRepository, error::invalid, sql};
+
+#[derive(Deserialize)]
+struct QueueCapabilityRow {
+    capability: RefinementCapability,
+    state: String,
+    count: u64,
+}
+
+fn queue_counts(counts: BTreeMap<String, u64>) -> Vec<QueueStateCount> {
+    counts
+        .into_iter()
+        .map(|(state, count)| QueueStateCount { state, count })
+        .collect()
+}
 
 #[derive(Deserialize)]
 struct SenseRow {
@@ -76,9 +94,24 @@ impl RefinementRepository<'_> {
     }
 
     pub(super) fn status(&self) -> Result<Value, NativeRefinementError> {
-        let states = self.rows(sql::JOB_STATES, QueryParameters::EMPTY)?;
+        let rows = self.read::<QueueCapabilityRow>(sql::JOB_STATES, QueryParameters::EMPTY)?;
+        let mut aggregate = BTreeMap::<String, u64>::new();
+        let mut by_capability = BTreeMap::<RefinementCapability, BTreeMap<String, u64>>::new();
+        for row in rows {
+            *aggregate.entry(row.state.clone()).or_default() += row.count;
+            *by_capability.entry(row.capability).or_default().entry(row.state).or_default() += row.count;
+        }
+        let capability_states: Vec<_> = by_capability
+            .into_iter()
+            .map(|(capability, counts)| CapabilityQueueStatus {
+                capability,
+                states: queue_counts(counts),
+            })
+            .collect();
+        let states = queue_counts(aggregate);
         let totals = self.one(sql::JOB_TOTALS, QueryParameters::EMPTY)?;
-        Ok(json!({"available":true,"initialized":true,"states":states,"totals":totals}))
+        let difficulty_coverage = self.difficulty_coverage()?;
+        Ok(json!({"available":true,"initialized":true,"states":states,"capability_states":capability_states,"totals":totals,"difficulty_coverage":difficulty_coverage}))
     }
 
     pub(super) fn history(&self, request: HistoryRequest) -> Result<Value, NativeRefinementError> {
@@ -86,19 +119,21 @@ impl RefinementRepository<'_> {
             return self.event_history(request);
         }
         if let Some(target) = request.target {
-            return self.job_details(&target);
+            return self.job_details(&target, request.capability);
         }
         if request.query.len() > 120 {
             return Err(invalid("history query exceeds 120 bytes"));
         }
         let limit = request.limit.clamp(1, MAX_HISTORY_PAGE_SIZE);
         let query = sql::history(request.view).ok_or_else(|| invalid("event history must use event query"))?;
-        let mut jobs = self.rows(&query,
+        let mut jobs = self.rows(
+            &query,
             QueryParameters::new(&[
                 &request.query,
                 &request.state,
                 &(limit + 1),
                 &request.offset,
+                &request.capability.map(|stage| stage.code().to_owned()),
             ]),
         )?;
         let has_more = jobs.len() > limit as usize;
@@ -112,21 +147,42 @@ impl RefinementRepository<'_> {
             return Err(invalid("invalid refinement event filter"));
         }
         let limit = request.limit.clamp(1, MAX_HISTORY_PAGE_SIZE);
-        let mut events = self.rows(sql::EVENT_HISTORY,
-            QueryParameters::new(&[&request.target, &request.query, &request.state, &(limit + 1), &request.offset]))?;
+        let mut events = self.rows(
+            sql::EVENT_HISTORY,
+            QueryParameters::new(&[
+                &request.target,
+                &request.query,
+                &request.state,
+                &(limit + 1),
+                &request.offset,
+                &request.capability.map(|stage| stage.code().to_owned()),
+            ]),
+        )?;
         let has_more = events.len() > limit as usize;
         events.truncate(limit as usize);
         Ok(json!({"jobs":[],"attempts":[],"changes":[],"events":events,"has_more":has_more}))
     }
 
-    fn job_details(&self, target: &str) -> Result<Value, NativeRefinementError> {
+    fn job_details(
+        &self,
+        target: &str,
+        capability: Option<RefinementCapability>,
+    ) -> Result<Value, NativeRefinementError> {
         if target.is_empty() || target.len() > 120 {
             return Err(invalid("invalid refinement target"));
         }
-        let jobs = self.rows(sql::JOB_DETAILS, QueryParameters::new(&[&target]))?;
+        let capability_code = capability.map(|value| value.code().to_owned());
+        let jobs = self.rows(
+            sql::JOB_DETAILS,
+            QueryParameters::new(&[&target, &capability_code]),
+        )?;
+        if jobs.is_empty() {
+            return Ok(serde_json::to_value(RefinementHistory::default())?);
+        }
         let attempts = self.rows(sql::JOB_ATTEMPTS, QueryParameters::new(&[&target]))?;
         let changes = self.rows(sql::JOB_CHANGES, QueryParameters::new(&[&target]))?;
         let events = self.rows(sql::JOB_EVENTS, QueryParameters::new(&[&target]))?;
-        Ok(json!({"jobs":jobs,"attempts":attempts,"changes":changes,"events":events,"has_more":false}))
+        let difficulty_assessment = self.difficulty_details(target)?;
+        Ok(json!({"jobs":jobs,"attempts":attempts,"changes":changes,"events":events,"has_more":false,"difficulty_assessment":difficulty_assessment}))
     }
 }

@@ -1,4 +1,4 @@
-use crate::difficulty;
+use crate::{difficulty, visual};
 use std::mem;
 use std::{collections::BTreeMap, fs, io::ErrorKind, path::Path};
 
@@ -65,6 +65,7 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
         || !dictionary.example_sentences.is_empty()
         || !dictionary.entry_example_sentences.is_empty()
         || dictionary.difficulty.is_some()
+        || dictionary.visual.is_some()
     {
         return Err(CompilerError::MetadataContainsRecords);
     }
@@ -111,8 +112,13 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
     {
         dictionary.difficulty = Some(difficulty::read_dataset(&difficulty)?);
     }
+    let visual_directory = directory.join("visual");
+    if visual_directory.try_exists().map_err(|error| io_error(&visual_directory, error))? {
+        dictionary.visual = Some(visual::read_dataset(&visual_directory)?);
+    }
     check_inventory(&dictionary)?;
     validate_dictionary(&dictionary)?;
+    visual::verify(&dictionary)?;
     dictionary.canonicalize();
     if let Some(root) = source_root {
         verify_sources(root, &dictionary)?;
@@ -122,6 +128,7 @@ pub(crate) fn load(directory: &Path, source_root: Option<&Path>) -> Result<Dicti
 
 pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
     let audit = audit_coverage(dictionary)?;
+    visual::print_audit(dictionary);
     println!(
         "Example sentences: {}; associations: {}; pending sentences: {}; entries without reviewed examples: {}",
         audit.sentences,
@@ -236,12 +243,20 @@ pub(crate) fn print_audit(dictionary: &Dictionary) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn compile(dictionary: Dictionary, output: &Path, wip: bool) -> Result<()> {
+pub(crate) fn compile(mut dictionary: Dictionary, output: &Path, wip: bool) -> Result<()> {
     if dictionary.entries.is_empty() && !wip {
         return Err(CompilerError::EmptyDictionary);
     }
     if !wip && !audit_coverage(&dictionary)?.is_publishable() {
         return Err(CompilerError::PublicationBlocked);
+    }
+    visual::verify(&dictionary)?;
+    if !wip {
+        if let Some(visual) = &mut dictionary.visual {
+            let before = visual.assessments.len();
+            visual.retain_reviewed();
+            println!("Excluded {} visual assessments without reviewed publishable data", before - visual.assessments.len());
+        }
     }
     let encoded = encode_dictionary(dictionary)?;
     match fs::read(output) {
@@ -262,6 +277,7 @@ pub(crate) fn compile(dictionary: Dictionary, output: &Path, wip: bool) -> Resul
 pub(crate) fn read_binary(path: &Path) -> Result<Dictionary> {
     let bytes = fs::read(path).map_err(|source| io_error(path, source))?;
     let dictionary = decode_dictionary(&bytes)?;
+    visual::verify(&dictionary)?;
     check_inventory(&dictionary)?;
     Ok(dictionary)
 }
@@ -272,12 +288,14 @@ pub(crate) fn export(dictionary: Dictionary, directory: &Path) -> Result<()> {
 }
 
 pub fn write_export(mut dictionary: Dictionary, directory: &Path) -> Result<()> {
+    visual::verify(&dictionary)?;
     dictionary.canonicalize();
     let entries = mem::take(&mut dictionary.entries);
     let omissions = mem::take(&mut dictionary.omissions);
     let sentences = mem::take(&mut dictionary.example_sentences);
     let associations = mem::take(&mut dictionary.entry_example_sentences);
     let difficulty = dictionary.difficulty.take();
+    let visual = dictionary.visual.take();
     write_json(&directory.join("metadata.json"), &dictionary)?;
     for (index, batch) in entries.chunks(BATCH_SIZE).enumerate() {
         let path = directory.join(format!("{:03}.jsonl", index + 1));
@@ -297,6 +315,9 @@ pub fn write_export(mut dictionary: Dictionary, directory: &Path) -> Result<()> 
     }
     if let Some(difficulty) = difficulty {
         difficulty::write_dataset(&directory.join("difficulty"), &difficulty)?;
+    }
+    if let Some(visual) = visual {
+        visual::write_dataset(&directory.join("visual"), &visual)?;
     }
     println!(
         "Exported {} entries to {}",

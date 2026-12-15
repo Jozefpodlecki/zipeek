@@ -188,10 +188,10 @@ pub const GRAMMAR_PATTERN_RELATIONS: &str = "SELECT to_json(grammar_pattern_rela
 pub const PARTS_OF_SPEECH: &str =
     "SELECT to_json(parts_of_speech)::VARCHAR FROM parts_of_speech ORDER BY code";
 
-macro_rules! lexical_queries {
+macro_rules! snapshot_queries {
     ($($table:literal),+ $(,)?) => { &[$(($table, concat!("SELECT to_json(t)::VARCHAR FROM ", $table, " AS t ORDER BY 1"))),+] };
 }
-pub const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
+pub const LEXICAL_TABLES: &[(&str, &str)] = snapshot_queries!(
     "lexical_metadata",
     "lexical_source_snapshots",
     "lexical_search_updates",
@@ -222,7 +222,48 @@ pub const LEXICAL_TABLES: &[(&str, &str)] = lexical_queries!(
     "difficulty_calibration_values",
     "difficulty_assessments",
     "difficulty_assessment_values",
+    "visual_representation_kinds",
+    "visual_interpretation_types",
+    "visual_assessment_outcomes",
+    "visual_methodologies",
+    "visual_methodology_kinds",
+    "visual_families",
+    "visual_family_aliases",
+    "visual_representations",
+    "visual_family_members",
+    "visual_assessments",
+    "visual_assessment_representations",
     "lexical_source_references"
+);
+
+pub const EXERCISE_TABLES: &[(&str, &str)] = snapshot_queries!(
+    "exercise_categories",
+    "exercise_interaction_types",
+    "exercise_material_capabilities",
+    "exercise_verdict_authorities",
+    "exercise_external_services",
+    "exercise_preparation_kinds",
+    "exercise_session_hosts",
+    "exercise_implementations",
+    "exercise_definitions",
+    "exercise_stimulus_types",
+    "exercise_presentation_types",
+    "exercise_response_types",
+    "exercise_feedback_types",
+    "exercise_capability_types",
+    "exercise_stimuli",
+    "exercise_presentations",
+    "exercise_responses",
+    "exercise_interactions",
+    "exercise_modalities",
+    "exercise_variants",
+    "exercise_variant_stimuli",
+    "exercise_preparations",
+    "exercise_preparation_services",
+    "exercise_hosts",
+    "exercise_assessment_services",
+    "exercise_feedback",
+    "exercise_capability_requirements",
 );
 
 pub const WORLD_TABLES: &[(&str, &str)] = &[

@@ -4,14 +4,16 @@ use crate::{
 };
 use std::error::Error as StdError;
 use std::path::Path;
-use zipeek_assets::inputs::verify;
+use zipeek_assets::{inputs::verify, sha256_hex};
+use zipeek_core::cedict::normalize_pronunciation;
+use zipeek_data_protocol::visual::*;
 use zipeek_data_protocol::{
     Dictionary, EntryExampleSentence, ExampleSentence, ExampleSentenceId, ModelProvenance,
     ReviewStatus, SentenceSourceKind, UsageExample, decode_dictionary, encode_dictionary,
     validate_dictionary,
 };
-use zipeek_db::dictionary::ENTRY_EXAMPLES;
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::dictionary::{ENTRY_EXAMPLES, VisualFamilySearch};
+use zipeek_db::native::{Connection, DatabaseSession, Parameters};
 
 fn fixture() -> Result<Dictionary, Box<dyn StdError>> {
     let mut dictionary: Dictionary = serde_json::from_str(include_str!(
@@ -258,5 +260,100 @@ fn grammar_fingerprint_is_informational_during_wip() -> Result<(), Box<dyn StdEr
         compiled.verify_catalogues(&inputs),
         Err(LexicalImportError::Catalogue("vocabulary-categories"))
     ));
+    Ok(())
+}
+
+#[test]
+fn visual_dataset_import_preserves_reuse_families_and_current_inputs()
+-> Result<(), Box<dyn StdError>> {
+    let mut dictionary = fixture()?;
+    let methodology: VisualMethodology = serde_json::from_str(include_str!(
+        "../../../zipeek-data-compiler/data/visual/methodology.json"
+    ))?;
+    let mut dataset = VisualDataset {
+        methodology,
+        families: Vec::new(),
+        representations: Vec::new(),
+        assessments: Vec::new(),
+    };
+    let family = VisualFamilyDraft {
+        label: "Emergency call".into(),
+        definition: "Visually similar scenes of people making emergency calls.".into(),
+    };
+    let draft = VisualAssessmentDraft {
+        outcome: VisualAssessmentOutcome::Representable,
+        rationale: "The meaning is illustrated by an emergency call in context.".into(),
+        representations: vec![
+            VisualDraft {
+                representation_kind: RepresentationKind::Scene,
+                interpretation: VisualInterpretation::Contextual,
+                visual_subject: "A person making an emergency phone call".into(),
+                existing_family_ids: Vec::new(),
+                proposed_families: vec![family.clone(), VisualFamilyDraft {
+                    label: "Telephone use".into(),
+                    definition: "Depictions of a person using a telephone.".into(),
+                }],
+                rationale: "Illustrates contacting an emergency service.".into(),
+            },
+            VisualDraft {
+                representation_kind: RepresentationKind::Scene,
+                interpretation: VisualInterpretation::Contextual,
+                visual_subject: "A dispatcher answering an urgent telephone call".into(),
+                existing_family_ids: Vec::new(),
+                proposed_families: vec![family],
+                rationale: "Illustrates the receiving end of an emergency call.".into(),
+            },
+        ],
+    };
+    for entry in dictionary.entries.iter().take(2) {
+        let sense_id = entry.senses[0].id;
+        let input = VisualInput::from_entry(entry, sense_id, &dataset.methodology, normalize_pronunciation)?;
+        let mut bytes = serde_json::to_vec_pretty(&draft)?;
+        bytes.push(b'\n');
+        let proposal = VisualProposal {
+            entry_id: entry.id,
+            sense_id,
+            input_sha256: sha256_hex(&input.fingerprint_bytes()),
+            proposal_sha256: sha256_hex(&bytes),
+            model_provenance: ModelProvenance { provider: "fixture".into(), model: "fixture".into() },
+            draft: draft.clone(),
+        };
+        dataset.apply_proposal(entry, &proposal, sha256_hex, normalize_pronunciation)?;
+    }
+    dataset.families.iter_mut().find(|family| family.label == "Emergency call")
+        .ok_or("Missing visual family")?.aliases.push("Urgent call".into());
+    dataset.canonicalize();
+    dataset.verify_fingerprints(&dictionary.entries, sha256_hex, normalize_pronunciation)?;
+    dictionary.visual = Some(dataset);
+    let mut dictionary = decode_dictionary(&encode_dictionary(dictionary)?)?;
+    let changed_entry = dictionary.entries[0].id;
+    let changed_sense = dictionary.entries[0].senses[0].id;
+    let unchanged_entry = dictionary.entries[1].id;
+    dictionary.entries[0].senses[0].definition = Some("Changed after compilation".into());
+    let db = GeneratorDatabase::open()?;
+    let connection = db.connection();
+    create_schema(connection)?;
+    import_catalogue(connection, include_bytes!("../../data/categories.csv"))?;
+    for pattern in &dictionary.grammar_pattern_ids {
+        connection.execute("INSERT INTO grammar_patterns (id,label,pinyin,explanation,provenance) VALUES ($1,'Fixture',NULL,'Fixture','Fixture')", Parameters::Positional(&[&(pattern.get() as i32)]))?;
+    }
+    repository::LexicalRepository::new(connection).insert(&dictionary, &"a".repeat(64))?;
+    let session = DatabaseSession::new(connection);
+    let changed = session.visual_assessments(changed_entry, Some(changed_sense))?;
+    let unchanged = session.visual_assessments(unchanged_entry, None)?;
+    assert_eq!(changed.len(), 1);
+    assert_eq!(unchanged.len(), 1);
+    assert!(!changed[0].input_current);
+    assert!(unchanged[0].input_current);
+    assert_eq!(changed[0].representations.len(), 2);
+    assert_eq!(unchanged[0].representations.len(), 2);
+    assert_eq!(changed[0].representations[0].representation.representation_id, unchanged[0].representations[0].representation.representation_id);
+    assert_eq!(changed[0].representations[0].families.len(), 2);
+    assert_eq!(session.visual_families(&VisualFamilySearch::new("urgent call")?)?.len(), 1);
+    let coverage = session.visual_coverage()?.ok_or("Missing visual coverage")?;
+    assert_eq!((coverage.current_pending, coverage.stale, coverage.current_reviewed), (1, 1, 0));
+    assert_eq!(count(connection, "SELECT count(*) FROM visual_representations")?, 2);
+    assert_eq!(count(connection, "SELECT count(*) FROM visual_family_members")?, 3);
+    assert_eq!(count(connection, "SELECT count(*) FROM visual_assessment_representations")?, 4);
     Ok(())
 }

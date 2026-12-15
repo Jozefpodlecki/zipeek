@@ -10,7 +10,7 @@ mod native_services;
 mod navigation;
 mod page;
 mod reset;
-mod service_actions;
+mod service_details;
 mod services;
 mod speech;
 

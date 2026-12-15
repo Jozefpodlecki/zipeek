@@ -14,6 +14,8 @@ pub enum Stage {
     ExamplesProgress,
     Preflight,
     Classifiers,
+    VisualRepresentation,
+    VisualProgress,
 }
 
 impl Stage {
@@ -27,6 +29,8 @@ impl Stage {
             Self::ExamplesProgress => "examples_progress",
             Self::Preflight => "preflight",
             Self::Classifiers => "classifiers",
+            Self::VisualRepresentation => "visual_representation",
+            Self::VisualProgress => "visual_progress",
         }
     }
 
@@ -40,6 +44,8 @@ impl Stage {
             Self::ExamplesProgress => "lexical_examples_progress",
             Self::Preflight => "refinement_preflight",
             Self::Classifiers => "classifier_suggestions",
+            Self::VisualRepresentation => "sense_visual_representation",
+            Self::VisualProgress => "sense_visual_progress",
         }
     }
 }
@@ -55,6 +61,7 @@ pub enum PendingReason {
     Deadline,
     ProviderTransient,
     CircuitOpen,
+    VisualUnresolved,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

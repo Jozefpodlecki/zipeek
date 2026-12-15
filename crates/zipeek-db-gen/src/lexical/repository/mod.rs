@@ -7,6 +7,7 @@ mod sentences;
 mod sources;
 mod tables;
 mod value;
+mod visual;
 mod writer;
 
 pub use difficulty::insert_difficulty;

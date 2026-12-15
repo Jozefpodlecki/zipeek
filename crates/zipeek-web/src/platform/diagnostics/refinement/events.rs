@@ -1,5 +1,7 @@
+use super::capability_select::CapabilitySelect;
 use super::{BUTTON, FIELD, ICON_BUTTON, activity::{event_icon, stage_label, time_label}, field_change};
-use crate::{platform::service_hooks::use_refinement_service, shared::ui::TechnicalDetails};
+use crate::platform::service_hooks::use_refinement_service;
+use super::{diagnostic_info::DiagnosticInfo, pagination::{PageSize, DEFAULT_PAGE_SIZE}};
 use gloo::timers::future::TimeoutFuture;
 use js_sys::Date;
 use wasm_bindgen::JsValue;
@@ -8,8 +10,8 @@ use std::{cell::Cell, iter::once, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::{AttrValue, Callback, Html, MouseEvent, Properties, SubmitEvent, classes, function_component, html, use_effect_with, use_state, use_state_eq};
 use yew_icons::{Icon, IconData};
-use zipeek_db::refinement::{DEFAULT_HISTORY_PAGE_SIZE, HistoryEvent, HistoryRequest, HistoryView, RefinementHistory, WorkerStatus};
-use zipeek_ui::{button::{Button, ButtonKind}, display::duration_label, input::{SelectField, SelectOption, TextField}, layout::{DisclosurePanel, PanelStyle}, navigation::{PageStepper, Segment}, typography::Typography};
+use zipeek_db::refinement::*;
+use zipeek_ui::{button::{Button, ButtonKind}, display::duration_label, input::{SelectField, SelectOption, TextField}, layout::{DisclosurePanel, PanelStyle}, navigation::PageStepper, typography::Typography};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Scope {
@@ -53,9 +55,9 @@ struct EventScopeSelectorProps {
 
 #[function_component(EventScopeSelector)]
 fn event_scope_selector(props: &EventScopeSelectorProps) -> Html {
-    let segments = [(Scope::Live, "Live run"), (Scope::Recorded, "Recorded history")]
+    let segments = [(Scope::Live, "Live run", IconData::LUCIDE_ACTIVITY), (Scope::Recorded, "Recorded history", IconData::LUCIDE_HISTORY)]
         .into_iter()
-        .map(|(value, label)| {
+        .map(|(value, label, icon)| {
             let selected = props.selected == value;
             let class = classes!(BUTTON, selected.then_some("bg-raised"));
             let on_select = {
@@ -63,9 +65,9 @@ fn event_scope_selector(props: &EventScopeSelectorProps) -> Html {
                 Callback::from(move |_: MouseEvent| callback.emit(value))
             };
             html! {
-                <Segment {selected} {class} {on_select}>
-                    <>{label}</>
-                </Segment>
+                <Button {class} pressed={selected.to_string()} label={label} title={label} on_click={on_select}>
+                    <Icon data={icon} width="16px" height="16px" />
+                </Button>
             }
         });
     html! {
@@ -76,9 +78,18 @@ fn event_scope_selector(props: &EventScopeSelectorProps) -> Html {
 }
 
 #[function_component(LiveEvents)]
-fn live_events(props: &Props) -> Html {
+pub fn live_events(props: &Props) -> Html {
     let page = use_state_eq(|| 0_usize);
-    let size = DEFAULT_HISTORY_PAGE_SIZE as usize;
+    let page_size = use_state_eq(|| DEFAULT_PAGE_SIZE);
+    let size = *page_size as usize;
+    let on_size = {
+        let page = page.clone();
+        let page_size = page_size.clone();
+        Callback::from(move |size: u32| {
+            page.set(0);
+            page_size.set(size);
+        })
+    };
     let count = props.worker.as_ref().map_or(0, |worker| worker.events.len());
     let pages = count.div_ceil(size).max(1);
     let current = (*page).min(pages - 1);
@@ -86,9 +97,9 @@ fn live_events(props: &Props) -> Html {
     let next = { let page = page.clone(); Callback::from(move |_: MouseEvent| page.set((current + 1).min(pages - 1))) };
     html! {
         <div class="space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <p class={Typography::BodyMuted.class()}>{"Latest 32 worker events, including service lifecycle activity."}</p>
+            <div class="flex flex-wrap items-center justify-end gap-2">
                 <div class="flex items-center gap-1.5">
+                    <PageSize value={*page_size} on_change={on_size} />
                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={previous} on_next={next} previous_disabled={current == 0} next_disabled={current + 1 >= pages}>
                         <span class="text-xs tabular-nums text-muted">{format!("{} / {}", current + 1, pages)}</span>
                     </PageStepper>
@@ -104,12 +115,27 @@ fn live_events(props: &Props) -> Html {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 struct Search {
     query: String,
     stage: String,
+    capability: Option<RefinementCapability>,
     offset: u32,
     revision: u32,
+    page_size: u32,
+}
+
+impl Default for Search {
+    fn default() -> Self {
+        Self {
+            query: String::new(),
+            stage: String::new(),
+            capability: None,
+            offset: 0,
+            revision: 0,
+            page_size: DEFAULT_PAGE_SIZE,
+        }
+    }
 }
 
 #[derive(Properties, PartialEq)]
@@ -134,9 +160,10 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
             let cancelled = Rc::new(Cell::new(false));
             let active = cancelled.clone();
             let request = HistoryRequest {
+                capability: search.capability,
                 view: HistoryView::Events, target: target.clone(), query: search.query.clone(),
                 state: (!search.stage.is_empty()).then(|| search.stage.clone()),
-                limit: DEFAULT_HISTORY_PAGE_SIZE, offset: search.offset,
+                limit: search.page_size, offset: search.offset,
             };
             let live = search.offset == 0;
             data.set(None);
@@ -170,25 +197,51 @@ pub(super) fn recorded_events(props: &RecordedProps) -> Html {
         let search = search.clone();
         Callback::from(move |value: AttrValue| search.set(Search { stage: value.to_string(), offset: 0, ..(*search).clone() }))
     };
+    let on_capability = {
+        let search = search.clone();
+        Callback::from(move |capability: Option<RefinementCapability>| {
+            search.set(Search {
+                capability,
+                offset: 0,
+                ..(*search).clone()
+            });
+        })
+    };
+    let on_size = {
+        let search = search.clone();
+        Callback::from(move |page_size: u32| {
+            search.set(Search { page_size, offset: 0, ..(*search).clone() });
+        })
+    };
     let page = |forward: bool| {
         let search = search.clone();
-        Callback::from(move |_: MouseEvent| search.set(Search { offset: if forward { search.offset.saturating_add(DEFAULT_HISTORY_PAGE_SIZE) } else { search.offset.saturating_sub(DEFAULT_HISTORY_PAGE_SIZE) }, ..(*search).clone() }))
+        Callback::from(move |_: MouseEvent| search.set(Search { offset: if forward { search.offset.saturating_add(search.page_size) } else { search.offset.saturating_sub(search.page_size) }, ..(*search).clone() }))
     };
+    let event_options = once(SelectOption::new("", "All stages"))
+        .chain([
+            "category_prefetch", "search_lexical_categories", "search_lexical_entries",
+            "search_grammar_patterns", "source_provenance", "ai_result", "unchanged",
+            "failure_context",
+        ].into_iter().map(|stage| SelectOption::new(stage, stage_label(stage))))
+        .collect::<Vec<_>>();
     html! {
         <div class="space-y-2" aria-label="Recorded refinement events">
-            <p class={Typography::BodyMuted.class()}>{"Persistent job events, newest first. The first page refreshes automatically; older pages remain stable until refreshed. The database retains approximately 10,000 events."}</p>
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <form class="flex flex-wrap items-center gap-2" onsubmit={submit}>
                     if props.target.is_none() {
                         <TextField class={FIELD} label="Search event entries" placeholder="Headword or entry ID" value={(*query).clone()} on_input={field_change(query.clone())} />
                     }
-                    <SelectField class={FIELD} label="Filter event stage" value={search.stage.clone()} on_change={filter}
-                        options={once(SelectOption::new("", "All stages")).chain(["category_prefetch", "search_lexical_categories", "search_lexical_entries", "search_grammar_patterns", "source_provenance", "ai_result", "unchanged", "failure_context"].into_iter().map(|stage| SelectOption::new(stage, stage_label(stage)))).collect::<Vec<_>>()} />
+                    if props.target.is_none() {
+                        <CapabilitySelect value={search.capability} on_change={on_capability} />
+                    }
+                    <SelectField class={FIELD} label="Filter event type" value={search.stage.clone()} on_change={filter}
+                        options={event_options} />
                     <Button class={ICON_BUTTON} kind={ButtonKind::Submit} title="Search or refresh events" label="Search or refresh events" disabled={*busy || query.trim().len() > 120}><Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" /></Button>
                 </form>
                 <nav class="flex items-center gap-1.5" aria-label="Event pagination">
+                    <PageSize value={search.page_size} on_change={on_size} disabled={*busy} />
                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)} previous_disabled={*busy || search.offset == 0} next_disabled={*busy || !data.as_ref().is_some_and(|value| value.has_more)}>
-                        <span class="text-xs tabular-nums text-muted" aria-live="polite">{format!("Page {}", search.offset / DEFAULT_HISTORY_PAGE_SIZE + 1)}</span>
+                        <span class="text-xs tabular-nums text-muted" aria-live="polite">{format!("Page {}", search.offset / search.page_size + 1)}</span>
                     </PageStepper>
                 </nav>
             </div>
@@ -252,7 +305,7 @@ pub(super) fn recorded_event(event: &HistoryEvent, show_entry: bool) -> Html {
     event_row(&event.stage, &preview, time, context, html! {
         <>
             {body}
-            if show_entry { <TechnicalDetails code="REFINEMENT_TARGET" details={event.target.clone()} /> }
+            if show_entry { <DiagnosticInfo code="REFINEMENT_TARGET" details={event.target.clone()} /> }
         </>
     })
 }
@@ -271,11 +324,11 @@ fn failure_context(payload: &str) -> Html {
         <div class="mt-2 space-y-2">
             <dl class="grid grid-cols-2 gap-2 text-sm">
                 <dt class="text-muted">{"Failure category"}</dt><dd>{class}</dd>
-                <dt class="text-muted">{"Stage"}</dt><dd>{stage}</dd>
+                <dt class="text-muted">{"Execution phase"}</dt><dd>{stage}</dd>
                 <dt class="text-muted">{"Job elapsed"}</dt><dd>{elapsed}</dd>
                 <dt class="text-muted">{"AI session budget"}</dt><dd>{deadline}</dd>
             </dl>
-            <TechnicalDetails code="REFINEMENT_FAILURE_CONTEXT" details={format_payload(payload)} />
+            <DiagnosticInfo code="REFINEMENT_FAILURE_CONTEXT" details={format_payload(payload)} />
         </div>
     }
 }

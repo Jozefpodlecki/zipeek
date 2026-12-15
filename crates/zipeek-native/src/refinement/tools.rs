@@ -190,7 +190,7 @@ pub fn register_dictionary_tools(
                     Err(error) => json!({"arguments":arguments,"elapsed_ms":elapsed_ms,"error":error.to_string()}),
                 };
                 record_diagnostic_event(&worker, &claim, name, payload).await;
-                worker.control().status.stage = Some("reasoning".into());
+                worker.control().set_execution_phase("reasoning");
                 result
             }
         })?;

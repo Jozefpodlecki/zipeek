@@ -7,7 +7,7 @@ use std::{
 };
 
 use crate::{
-    BaiduMode, EvidenceEntry, IndexStatus, LanguageScope, LexicalSources, LookupOrigin,
+    EvidenceEntry, IndexStatus, LanguageScope, LexicalSources, LookupOrigin,
     LookupRequest, MatchKind, Provider, SourceConfig, SourceError,
 };
 use serde::Serialize;
@@ -56,9 +56,9 @@ fn service(root: &Scratch, file: &Path) -> LexicalSources {
     LexicalSources::new(SourceConfig {
         cache_dir: root.path().join("cache"),
         kaikki_path: Some(file.to_owned()),
-        baidu_mode: BaiduMode::Disabled,
+        taiwan_mandarin_enabled: false,
+        shufa_enabled: false,
     })
-    .unwrap()
 }
 
 async fn lookup(sources: &LexicalSources, query: &str) -> Result<crate::Evidence, SourceError> {

@@ -1,26 +1,29 @@
+use super::capability_select::CapabilitySelect;
 use std::{cell::Cell, rc::Rc};
 
 use gloo::timers::future::TimeoutFuture;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::{AttrValue, Callback, Html, MouseEvent, Properties, SubmitEvent, classes, function_component, html, use_effect_with, use_state, use_state_eq};
 use yew_icons::{Icon, IconData};
-use zipeek_db::refinement::{
-    DEFAULT_HISTORY_PAGE_SIZE, HistoryRequest, HistoryView, MAX_HISTORY_PAGE_SIZE,
-    RefinementHistory,
-};
+use zipeek_db::refinement::*;
+use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_ui::button::{Button, ButtonKind, IconButton};
 use zipeek_ui::display::DataTable;
 use zipeek_ui::input::{SelectField, SelectOption, TextField};
 use zipeek_ui::layout::PanelStyle;
 use zipeek_ui::navigation::PageStepper;
 
-use super::{FIELD, ICON_BUTTON, errors::DiagnosticIssue, field_change, job_details::JobDetails, job_state::{JobStateIndicator, state_label}};
-use crate::platform::service_hooks::use_refinement_service;
+use super::{pagination::{PageSize, DEFAULT_PAGE_SIZE}, FIELD, ICON_BUTTON, errors::DiagnosticIssue, field_change, job_details::JobDetails, job_state::{JobStateIndicator, state_label}};
+use crate::{
+    platform::{browser::use_browser_navigator, service_hooks::use_refinement_service},
+    shared::notifications::use_notification_service,
+};
 
 #[derive(Clone, PartialEq, Eq)]
 struct Search {
     query: String,
     state: String,
+    capability: Option<RefinementCapability>,
     offset: u32,
     page_size: u32,
     revision: u32,
@@ -31,8 +34,9 @@ impl Default for Search {
         Self {
             query: String::new(),
             state: String::new(),
+            capability: None,
             offset: 0,
-            page_size: DEFAULT_HISTORY_PAGE_SIZE,
+            page_size: DEFAULT_PAGE_SIZE,
             revision: 0,
         }
     }
@@ -41,6 +45,7 @@ impl Default for Search {
 impl Search {
     fn request(&self, view: HistoryView) -> HistoryRequest {
         HistoryRequest {
+            capability: self.capability,
             view,
             target: None,
             query: self.query.clone(),
@@ -156,18 +161,24 @@ pub fn job_list(props: &Props) -> Html {
             });
         })
     };
+    let on_capability = {
+        let search = search.clone();
+        Callback::from(move |capability: Option<RefinementCapability>| {
+            search.set(Search {
+                capability,
+                offset: 0,
+                ..(*search).clone()
+            });
+        })
+    };
     let on_page_size = {
         let search = search.clone();
-        Callback::from(move |value: AttrValue| {
-            if let Ok(page_size) = value.parse::<u32>()
-                && [DEFAULT_HISTORY_PAGE_SIZE, 20, MAX_HISTORY_PAGE_SIZE].contains(&page_size)
-            {
-                search.set(Search {
-                    page_size,
-                    offset: 0,
-                    ..(*search).clone()
-                });
-            }
+        Callback::from(move |page_size: u32| {
+            search.set(Search {
+                page_size,
+                offset: 0,
+                ..(*search).clone()
+            });
         })
     };
     let page = |next: bool| {
@@ -208,7 +219,10 @@ pub fn job_list(props: &Props) -> Html {
     };
     let search_label = format!("{label} search");
     let filter_label = format!("{label} state");
-    let page_size_label = format!("{label} page size");
+    let state_options = states.iter().map(|&value| {
+        let label = if value.is_empty() { "All states" } else { state_label(value) };
+        SelectOption::new(value, label)
+    }).collect::<Vec<_>>();
     html! {
         <section class={PanelStyle::Standard.class()} aria-label={label}>
             <div hidden={selected.is_some()} class="space-y-3">
@@ -217,17 +231,15 @@ pub fn job_list(props: &Props) -> Html {
                     <TextField class={FIELD} label={search_label} placeholder="Headword or entry:ID"
                         value={(*query).clone()} on_input={field_change(query.clone())} />
                     <SelectField class={FIELD} label={filter_label} on_change={onfilter} value={search.state.clone()}
-                        options={states.iter().map(|&value| SelectOption::new(value, if value.is_empty() { "All states" } else { state_label(value) })).collect::<Vec<_>>()} />
+                        options={state_options} />
+                    <CapabilitySelect value={search.capability} on_change={on_capability} />
                     <Button class={ICON_BUTTON} kind={ButtonKind::Submit} label="Search or refresh jobs" title="Search or refresh jobs"
                         disabled={*busy || query.trim().len() > 120}>
                         <Icon data={IconData::LUCIDE_SEARCH} width="16" height="16" />
                     </Button>
                 </form>
                 <nav class="flex items-center gap-1.5" aria-label="Job pagination">
-                    <SelectField class="text-sm"
-                        label={page_size_label} title="Rows per page" on_change={on_page_size}
-                        value={search.page_size.to_string()} disabled={*busy}
-                        options={[DEFAULT_HISTORY_PAGE_SIZE, 20, MAX_HISTORY_PAGE_SIZE].into_iter().map(|size| SelectOption::new(size, size)).collect::<Vec<_>>()} />
+                    <PageSize value={search.page_size} on_change={on_page_size} disabled={*busy} />
                     <IconButton class={ICON_BUTTON} icon={IconData::LUCIDE_CHEVRONS_LEFT} label="First page" title="First page"
                         disabled={*busy || search.offset == 0} on_click={first_page} />
                     <PageStepper button_class={classes!(ICON_BUTTON)} on_previous={page(false)} on_next={page(true)}
@@ -279,48 +291,148 @@ impl PartialEq for JobTableProps {
     }
 }
 
+#[derive(Properties, PartialEq)]
+struct CopyTargetProps {
+    value: String,
+}
+
+#[function_component(CopyTarget)]
+fn copy_target(props: &CopyTargetProps) -> Html {
+    let clipboard = use_browser_navigator().clipboard();
+    let notifications = use_notification_service();
+    let value = props.value.clone();
+    let label = format!("Copy {value}");
+    let on_click = Callback::from(move |_: MouseEvent| {
+        let clipboard = clipboard.clone();
+        let notifications = notifications.clone();
+        let value = value.clone();
+        spawn_local(async move {
+            match copy_hanzi(&clipboard, &value).await {
+                Ok(()) => notifications.success("Copied to clipboard"),
+                Err(_) => notifications.error("Could not copy to clipboard"),
+            }
+        });
+    });
+    html! {
+        <IconButton
+            class={ICON_BUTTON}
+            icon={IconData::LUCIDE_COPY}
+            label={label.clone()}
+            title={label}
+            {on_click}
+        />
+    }
+}
+
+fn outcome_label(job: &HistoryJob) -> String {
+    match job.state.as_str() {
+        "completed" if job.active_changes > 0 => job.summary.as_ref().map_or_else(
+            || "Dictionary updated".into(),
+            change_summary_label,
+        ),
+        "completed" if job.committed_changes > 0 => "Changes reverted".into(),
+        "completed" if job.outcome == Some(zipeek_db::refinement::RefinementOutcome::Unchanged) => {
+            "Unchanged".into()
+        }
+        "completed" => "No recorded changes".into(),
+        "deferred" => "Deferred".into(),
+        "failed" => "Failed".into(),
+        "blocked" => "Blocked".into(),
+        "cancelled" => "Cancelled".into(),
+        "retry_scheduled" => "Retry scheduled".into(),
+        _ => "—".into(),
+    }
+}
+
+fn change_summary_label(summary: &zipeek_db::refinement::ChangeSummary) -> String {
+    let fields = [
+        (summary.senses_added, "Sense added", "senses added"),
+        (summary.definitions_updated, "Definition updated", "definitions updated"),
+        (summary.glosses_updated, "Glosses updated", "gloss sets updated"),
+        (summary.parts_of_speech_updated, "POS updated", "POS sets updated"),
+        (summary.categories_added, "Category added", "categories added"),
+        (summary.categories_removed, "Category removed", "categories removed"),
+        (summary.qualifiers_updated, "Qualifiers updated", "qualifier sets updated"),
+        (summary.regions_updated, "Regions updated", "region sets updated"),
+        (summary.usage_notes_updated, "Usage note updated", "usage notes updated"),
+        (u32::from(summary.classification_updated), "Classification updated", "classification updates"),
+    ];
+    let mut descriptions = fields.into_iter().filter_map(|(count, singular, plural)| {
+        match count {
+            0 => None,
+            1 => Some(singular.to_owned()),
+            _ => Some(format!("{count} {plural}")),
+        }
+    });
+    let Some(first) = descriptions.next() else {
+        return "Dictionary updated".into();
+    };
+    let remaining = descriptions.count();
+    if remaining == 0 {
+        first
+    } else {
+        format!("{first} +{remaining} types")
+    }
+}
+
 #[function_component(JobTable)]
 fn job_table(props: &JobTableProps) -> Html {
     let show_error = props.view == HistoryView::Errors;
+    let show_outcome = props.view == HistoryView::Attempted;
     let show_priority = props.view == HistoryView::Queue;
     if props.history.jobs.is_empty() {
         return html! { <p class="py-3 text-sm text-muted">{"No matching jobs"}</p> };
     }
     html! {
-        <div class="overflow-x-auto">
+        <div class="max-h-[55dvh] overflow-auto overscroll-contain">
             <DataTable class="w-full text-left text-sm">
-                <thead><tr class="border-b border-line">
-                    <th class="p-2">{"Target"}</th><th class="w-16 p-2 text-center">{"State"}</th>
-                    <th class="p-2 text-right">{"Attempts"}</th>
-                    if show_priority { <th class="p-2 text-right">{"Priority"}</th> }
-                    if show_error { <th class="p-2">{"Error"}</th> }
-                    <th class="p-2"><span class="sr-only">{"Details"}</span></th>
+                <thead class="sticky top-0 z-10 bg-surface"><tr class="border-b border-line">
+                    <th class="px-2 py-1">{"Target"}</th><th class="w-16 p-2 text-center">{"State"}</th>
+                    if show_outcome { <th class="px-2 py-1">{"Outcome"}</th> }
+                    <th class="px-2 py-1 text-right">{"Attempts"}</th>
+                    if show_priority { <th class="px-2 py-1 text-right">{"Priority"}</th> }
+                    if show_error { <th class="px-2 py-1">{"Error"}</th> }
+                    <th class="px-2 py-1"><span class="sr-only">{"Details"}</span></th>
                 </tr></thead>
                 <tbody>
                     {for props.history.jobs.iter().map(|job| {
                         let target = job.target.clone();
                         let select = props.on_select.clone();
                         let on_click = Callback::from(move |_: MouseEvent| select.emit(target.clone()));
+                        let copy_value = job.simplified.clone().unwrap_or_else(|| job.target.clone());
                         let details_label = format!("View {} ({})", job.target, state_label(&job.state));
                         html! {
                             <tr key={job.target.clone()} class="border-b border-line align-middle">
-                                <td class="p-2">
+                                <td class="px-2 py-1">
                                     if let Some(word) = &job.simplified {
-                                        <div class="font-medium">{word}</div>
-                                        <div class="text-xs text-muted">{&job.target}</div>
+                                        <span class="inline-flex flex-wrap items-baseline gap-x-2">
+                                            <span class="font-medium">{word}</span>
+                                            <span class="text-xs text-muted" title={job.target.clone()}>{job.target.strip_prefix("entry:").unwrap_or(&job.target)}</span>
+                                        </span>
                                     } else {
                                         {&job.target}
                                     }
                                 </td>
-                                <td class="p-2 text-center"><JobStateIndicator state={job.state.clone()} /></td>
-                                <td class="p-2 text-right tabular-nums">{job.attempts}</td>
-                                if show_priority { <td class="p-2 text-right tabular-nums">{job.priority}</td> }
+                                <td class="px-2 py-1 text-center"><JobStateIndicator state={job.state.clone()} /></td>
+                                if show_outcome {
+                                    <td class="px-2 py-1 text-xs">{outcome_label(job)}</td>
+                                }
+                                <td class="px-2 py-1 text-right tabular-nums">{job.attempts}</td>
+                                if show_priority { <td class="px-2 py-1 text-right tabular-nums">{job.priority}</td> }
                                 if show_error {
                                     <td class="max-w-64 p-2"><p class="line-clamp-2 break-words text-xs text-danger">{job.error.as_deref().unwrap_or("—")}</p></td>
                                 }
-                                <td class="p-2 text-right">
-                                    <IconButton class={ICON_BUTTON} label={details_label.clone()} title={details_label} on_click={on_click}
-                                        icon={IconData::LUCIDE_CHEVRON_RIGHT} />
+                                <td class="px-2 py-1 text-right">
+                                    <div class="inline-flex items-center gap-1">
+                                        <CopyTarget value={copy_value} />
+                                        <IconButton
+                                            class={ICON_BUTTON}
+                                            label={details_label.clone()}
+                                            title={details_label}
+                                            {on_click}
+                                            icon={IconData::LUCIDE_INFO}
+                                        />
+                                    </div>
                                 </td>
                             </tr>
                         }

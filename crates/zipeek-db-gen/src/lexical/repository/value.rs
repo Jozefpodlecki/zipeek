@@ -15,6 +15,7 @@ use zipeek_db::native::QueryParameter;
 pub enum Cell {
     Text(Option<String>),
     Integer(i64),
+    Boolean(bool),
 }
 
 pub type Row = Vec<Cell>;
@@ -24,6 +25,7 @@ impl Cell {
         match self {
             Self::Text(value) => value,
             Self::Integer(value) => value,
+            Self::Boolean(value) => value,
         }
     }
 }
@@ -45,6 +47,11 @@ impl SqlCell for &String {
 impl SqlCell for String {
     fn into_cell(self) -> Result<Cell, LexicalImportError> {
         Ok(Cell::Text(Some(self)))
+    }
+}
+impl SqlCell for bool {
+    fn into_cell(self) -> Result<Cell, LexicalImportError> {
+        Ok(Cell::Boolean(self))
     }
 }
 impl SqlCell for u32 {

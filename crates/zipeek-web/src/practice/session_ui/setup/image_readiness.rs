@@ -6,7 +6,8 @@ use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
-use crate::platform::service_hooks::use_image_service;
+use crate::platform::service_management::use_required_service;
+use zipeek_local_tls::service::ServiceKind;
 use crate::platform::service_management::ServiceAvailability;
 use crate::platform::service_management::with_timeout;
 use zipeek_services::image_generation;
@@ -28,7 +29,7 @@ pub fn use_image_readiness(
     endpoint: String,
     image: ImageService,
 ) -> (ServiceAvailability, Callback<MouseEvent>) {
-    let service = use_image_service(needed && image.desktop_mode());
+    let service = use_required_service(ServiceKind::Image, needed);
     let revision = use_state_eq(|| 0_u64);
     let snapshot = use_state_eq(|| None::<(ProbeKey, ServiceAvailability)>);
     let key = ProbeKey {

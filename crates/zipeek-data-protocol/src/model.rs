@@ -1,4 +1,5 @@
 use crate::difficulty::DifficultyDataset;
+use crate::visual::VisualDataset;
 use crate::{
     CategoryId, EntryExampleSentence, ExampleSentence, ExampleSentenceId, GrammarPatternId,
     LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId,
@@ -376,6 +377,8 @@ pub struct Dictionary {
     pub omissions: Vec<SourceOmission>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub difficulty: Option<DifficultyDataset>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visual: Option<VisualDataset>,
 }
 
 impl Dictionary {
@@ -402,6 +405,9 @@ impl Dictionary {
             .sort_unstable_by_key(|omission| (omission.snapshot_id, omission.record_id));
         if let Some(difficulty) = &mut self.difficulty {
             difficulty.canonicalize();
+        }
+        if let Some(visual) = &mut self.visual {
+            visual.canonicalize();
         }
     }
 
@@ -433,5 +439,6 @@ impl Dictionary {
                 .difficulty
                 .as_ref()
                 .is_none_or(|difficulty| difficulty.is_canonical_order())
+            && self.visual.as_ref().is_none_or(|visual| visual.is_canonical_order())
     }
 }
