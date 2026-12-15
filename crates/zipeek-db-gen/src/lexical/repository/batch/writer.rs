@@ -1,8 +1,8 @@
 use super::super::value::{Cell, Row};
-use crate::bulk::{BULK_ROWS, bulk_sql};
+use crate::bulk::BULK_ROWS;
 use crate::lexical::LexicalImportError;
 use std::time::Instant;
-use zipeek_db::native::{Connection, QueryParameter, QueryParameters};
+use zipeek_db::native::{Connection, DatabaseSession, QueryParameter, QueryParameters};
 
 const PROGRESS_ROWS: usize = 10_000;
 
@@ -43,37 +43,40 @@ pub fn insert_stream(
         let columns = batch[0].len();
         let prepared_rows = batch.len();
         let prefix = format!("INSERT INTO {table}");
-        let sql = bulk_sql(&prefix, columns, prepared_rows);
         let error = |source| LexicalImportError::Insert { table, source };
-        let prepare_started = Instant::now();
-        let statement = connection.prepare(&sql, true).map_err(error)?;
-        tracing::debug!(
-            table,
-            prepared_rows,
-            columns,
-            elapsed_ms = prepare_started.elapsed().as_millis() as u64,
-            "Lexical batch statement prepared"
-        );
+        let session = DatabaseSession::new(connection);
+        let statement = if prepared_rows == BULK_ROWS {
+            let sql = DatabaseSession::bulk_sql(&prefix, columns, prepared_rows);
+            let prepare_started = Instant::now();
+            let statement = connection.prepare(&sql, true).map_err(error)?;
+            tracing::debug!(
+                table,
+                prepared_rows,
+                columns,
+                elapsed_ms = prepare_started.elapsed().as_millis() as u64,
+                "Lexical batch statement prepared"
+            );
+            Some(statement)
+        } else {
+            None
+        };
         loop {
             let batch_started = Instant::now();
             {
                 let parameters: Vec<&dyn QueryParameter> =
                     batch.iter().flatten().map(Cell::parameter).collect();
-                if batch.len() == prepared_rows {
+                let parameters = QueryParameters::new(&parameters);
+                if let Some(statement) = statement
+                    .as_ref()
+                    .filter(|_| batch.len() == prepared_rows)
+                {
                     statement
-                        .execute(QueryParameters::new(&parameters).into_driver())
+                        .execute(parameters.into_driver())
                         .map_err(error)?
                         .drain()
                         .map_err(error)?;
                 } else {
-                    let tail_sql = bulk_sql(&prefix, columns, batch.len());
-                    connection
-                        .prepare(&tail_sql, true)
-                        .map_err(error)?
-                        .execute(QueryParameters::new(&parameters).into_driver())
-                        .map_err(error)?
-                        .drain()
-                        .map_err(error)?;
+                    session.execute_insert(&prefix, columns, batch.len(), "", parameters)?;
                 }
             }
             inserted += batch.len();

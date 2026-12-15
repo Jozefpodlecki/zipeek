@@ -1,4 +1,5 @@
-use zipeek_hanzi_writing::{RecognitionReference, recognition_strokes};
+use zipeek_handwriting::{RecognitionReference, recognition_strokes};
+use zipeek_hanzi_writing::recognition_reference_range;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -14,7 +15,7 @@ SELECT
     stroke_count,
     strokes_json,
     medians_json
-FROM character_stroke_references
+FROM graphic_handwriting_references
 WHERE character = ?
 "#;
 
@@ -22,7 +23,7 @@ const RECOGNITION_REFERENCES: &str = r#"
 SELECT
     character,
     medians_json
-FROM character_stroke_references
+FROM graphic_handwriting_references
 WHERE stroke_count BETWEEN ? AND ?
 ORDER BY character
 "#;
@@ -49,15 +50,14 @@ impl HanziRepository {
         &self,
         stroke_count: usize,
     ) -> Result<Vec<RecognitionReference>, DbError> {
-        let minimum = stroke_count.saturating_sub(1);
-        let maximum = stroke_count.saturating_add(1).min(32);
+        let (minimum, maximum) = recognition_reference_range(stroke_count);
         let rows: Vec<RecognitionStrokeReference> = self.0
             .query(RECOGNITION_REFERENCES, vec![json!(minimum), json!(maximum)])
             .await?;
         Ok(rows.into_iter().filter_map(|row| {
             let points = serde_json::from_str::<Vec<Vec<[f64; 2]>>>(&row.medians_json).ok()?;
             let strokes = recognition_strokes(&points).ok()?;
-            Some(RecognitionReference { character: row.character, strokes })
+            Some(RecognitionReference { label: row.character, strokes })
         }).collect())
     }
 }

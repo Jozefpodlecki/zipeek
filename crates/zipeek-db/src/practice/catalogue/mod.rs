@@ -1,7 +1,11 @@
+mod configuration;
 mod sql;
+pub use configuration::*;
 pub use sql::*;
 
 use serde::{Deserialize, Serialize};
+use serde::de::Error as _;
+use zipeek_plugin_core::{ExercisePluginAvailability, PluginRegistry};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExercisePreparationRecord {
@@ -46,6 +50,7 @@ pub struct ExerciseDefinitionRecord {
     pub exercise_code: String,
     pub implementation_code: String,
     pub implementation_version: u32,
+    pub implementation_plugin: Option<String>,
     pub category: String,
     pub category_title: String,
     pub category_order: u32,
@@ -73,6 +78,16 @@ pub struct ExerciseDefinitionRecord {
     pub mechanics: Vec<String>,
     pub session_hosts: Vec<String>,
     pub preparations: Vec<ExercisePreparationRecord>,
+    pub configuration: ExerciseConfigurationRecord,
+}
+
+impl ExerciseDefinitionRecord {
+    pub fn plugin_availability(&self, registry: &PluginRegistry) -> ExercisePluginAvailability {
+        registry.exercise_availability(
+            self.enabled,
+            self.implementation_plugin.as_deref(),
+        )
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -84,6 +99,17 @@ pub fn decode_exercise_catalogue(
     rows: Vec<ExerciseCataloguePayload>,
 ) -> Result<Vec<ExerciseDefinitionRecord>, serde_json::Error> {
     rows.into_iter()
-        .map(|row| serde_json::from_str(&row.payload))
+        .map(|row| {
+            let record: ExerciseDefinitionRecord = serde_json::from_str(&row.payload)?;
+            record.configuration.validate().map_err(serde_json::Error::custom)?;
+            for option in &record.configuration.options {
+                if option.variant_code.as_ref().is_some_and(|code| {
+                    !record.variants.iter().any(|variant| variant.code == *code)
+                }) {
+                    return Err(serde_json::Error::custom("configuration option references an unknown variant"));
+                }
+            }
+            Ok(record)
+        })
         .collect()
 }

@@ -8,12 +8,11 @@ fn fixture() -> Result<(GeneratorDatabase, Vec<Vec<u8>>), Box<dyn Error>> {
     let database = GeneratorDatabase::open()?;
     schema::create_schema(database.connection())?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/world");
-    for sql in fs::read_to_string(root.join("seed.sql"))?
-        .split(';')
-        .filter(|sql| !sql.trim().is_empty())
-    {
-        database.connection().execute(sql, Parameters::None)?;
-    }
+    crate::reference_data::import_catalogue(
+        database.connection(),
+        include_bytes!("../../data/categories.csv"),
+    )?;
+    database.session().execute_batch("world fixture seed.sql", &fs::read_to_string(root.join("seed.sql"))?)?;
     let files = SOURCES
         .iter()
         .map(|source| fs::read(root.join(format!("{}.csv", source.name))))
@@ -134,5 +133,51 @@ fn csv_row_order_does_not_change_ordered_material_content() -> Result<(), Box<dy
         crate::artifact::read_snapshot(first.connection())?.world,
         crate::artifact::read_snapshot(second.connection())?.world
     );
+    Ok(())
+}
+
+#[test]
+fn shared_learning_targets_preserve_membership_and_recognition_identity() -> Result<(), Box<dyn Error>> {
+    let (database, files) = fixture()?;
+    import(&database, &files)?;
+    let connection = database.connection();
+    assert_eq!(
+        grammar::count(connection, "SELECT count(*) FROM learning_targets")?,
+        5
+    );
+    assert_eq!(
+        grammar::count(connection, "SELECT count(*) FROM material_membership WHERE kind = 'character' AND target_type = 'graphic_unit' AND domain = 'hanzi' AND material_id = 'a'")?,
+        1
+    );
+    assert_eq!(
+        grammar::count(connection, "SELECT count(*) FROM material_progress_manifest WHERE set_id = 'character' AND total_items = 1 AND membership_fingerprint = sha256(sha256('hanzi:a'))")?,
+        1
+    );
+    connection.execute(
+        "INSERT INTO material_sets VALUES ('extra-grammar', 'grammar', 'Extra grammar', '', 6)",
+        Parameters::None,
+    )?;
+    connection.execute(
+        "INSERT INTO material_members VALUES ('extra-grammar', 'grammar', 1, 'grammar_construction', '0')",
+        Parameters::None,
+    )?;
+    assert_eq!(
+        grammar::count(connection, "SELECT count(*) FROM material_membership WHERE target_type = 'grammar_construction' AND material_id = '0'")?,
+        2
+    );
+    assert_eq!(grammar::count(connection, "SELECT count(*) FROM unresolved_learning_targets")?, 0);
+    connection.execute("INSERT INTO learning_targets VALUES ('lexical_entry', 'wrong'), ('lexical_entry', '999')", Parameters::None)?;
+    assert_eq!(grammar::count(connection, "SELECT count(*) FROM unresolved_learning_targets")?, 2);
+    for statement in [
+        "INSERT INTO material_members VALUES ('extra-grammar', 'grammar', 2, 'lexical_entry', '1')",
+        "INSERT INTO material_members VALUES ('extra-grammar', 'vocabulary', 2, 'lexical_entry', '1')",
+        "INSERT INTO material_members VALUES ('extra-grammar', 'grammar', 2, 'grammar_construction', '999')",
+        "INSERT INTO material_members VALUES ('extra-grammar', 'grammar', 2, 'grammar_construction', '0')",
+        "INSERT INTO lexical_entry_targets VALUES ('lexical_entry', 'wrong', 1)",
+        "INSERT INTO lexical_entry_targets VALUES ('graphic_unit', 'a', 1)",
+        "INSERT INTO lexical_entry_targets VALUES ('lexical_entry', '999', 999)",
+    ] {
+        assert!(connection.execute(statement, Parameters::None).is_err(), "accepted {statement}");
+    }
     Ok(())
 }

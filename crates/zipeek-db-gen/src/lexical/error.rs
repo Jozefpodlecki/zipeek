@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use thiserror::Error;
 use zipeek_data_protocol::CodecError;
 use zipeek_data_protocol::difficulty::DifficultyError;
-use zipeek_db::native::Error as DbError;
+use zipeek_db::native::{Error as DbError, StatementError};
 
 #[derive(Debug, Error)]
 pub enum LexicalImportError {
@@ -31,6 +31,8 @@ pub enum LexicalImportError {
     },
     #[error(transparent)]
     Database(#[from] DbError),
+    #[error(transparent)]
+    Statement(#[from] StatementError),
     #[error("integer exceeds supported database parameter range")]
     IntegerRange,
     #[error("lexical enum has no textual label")]

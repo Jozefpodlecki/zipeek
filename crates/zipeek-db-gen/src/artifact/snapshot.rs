@@ -7,12 +7,14 @@ use super::{ArtifactError, queries};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LogicalSnapshot {
     pub lexical: BTreeMap<String, Vec<String>>,
+    pub graphic: BTreeMap<String, Vec<String>>,
     pub exercises: BTreeMap<String, Vec<String>>,
     pub world: BTreeMap<String, Vec<String>>,
     pub grammar_categories: Vec<String>,
     pub grammar_patterns: Vec<String>,
     pub grammar_pattern_categories: Vec<String>,
     pub grammar_pattern_relations: Vec<String>,
+    pub graphic_indexing_schemes: Vec<String>,
     pub radicals: Vec<String>,
     pub radical_forms: Vec<String>,
     pub character_radicals: Vec<String>,
@@ -47,6 +49,10 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         .iter()
         .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
         .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
+    let graphic = queries::GRAPHIC_TABLES
+        .iter()
+        .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
+        .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
     let exercises = queries::EXERCISE_TABLES
         .iter()
         .map(|(name, query)| Ok(((*name).to_owned(), query_strings(connection, query, true)?)))
@@ -57,6 +63,7 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         .collect::<Result<BTreeMap<_, _>, ArtifactError>>()?;
     Ok(LogicalSnapshot {
         lexical,
+        graphic,
         exercises,
         world,
         grammar_categories: query_strings(connection, queries::GRAMMAR_CATEGORIES, true)?,
@@ -72,6 +79,7 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
             true,
         )?,
 
+        graphic_indexing_schemes: query_strings(connection, queries::GRAPHIC_INDEXING_SCHEMES, true)?,
         radicals: query_strings(connection, queries::RADICALS, true)?,
         radical_forms: query_strings(connection, queries::RADICAL_FORMS, true)?,
         character_radicals: query_strings(connection, queries::CHARACTER_RADICALS, true)?,
@@ -114,7 +122,7 @@ pub fn read_snapshot(connection: &Connection) -> Result<LogicalSnapshot, Artifac
         parts_of_speech: query_strings(connection, queries::PARTS_OF_SPEECH, true)?,
         columns: query_strings(connection, queries::COLUMNS, false)?,
         constraints: query_strings(connection, queries::CONSTRAINTS, false)?,
-        indexes: query_strings(connection, queries::INDEXES, false)?,
+        indexes: query_strings(connection, queries::INDEXES, true)?,
     })
 }
 

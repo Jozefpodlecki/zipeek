@@ -7,7 +7,7 @@ use super::*;
 
 const SEED: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../zipeek-db-gen/src/reference_data/exercise_catalogue.sql"
+    "/../zipeek-db-gen/src/reference_data/reference_data.sql"
 ));
 
 fn quoted(value: &str) -> String {
@@ -25,21 +25,41 @@ fn code(value: impl Debug) -> String {
     result
 }
 
-fn registry_id(table: &str, key: &str) -> String {
-    let prefix = format!("INSERT INTO {table} VALUES (");
-    let key = quoted(key);
+fn seed_rows(table: &str) -> impl Iterator<Item = &str> {
+    let prefix = format!("INSERT INTO {table} (");
     SEED.lines()
-        .find_map(|line| {
-            let (id, rest) = line.strip_prefix(prefix.as_str())?.split_once(", ")?;
+        .skip_while(move |line| !line.starts_with(&prefix))
+        .skip(1)
+        .take_while(|line| line.starts_with("    ("))
+        .map(|line| {
+            line.trim()
+                .trim_end_matches([',', ';'])
+                .strip_prefix('(')
+                .and_then(|row| row.strip_suffix(')'))
+                .expect("formatted seed tuple")
+        })
+}
+
+fn registry_id(table: &str, key: &str) -> String {
+    let key = quoted(key);
+    seed_rows(table)
+        .find_map(|row| {
+            let (id, rest) = row.split_once(", ")?;
             let tail = rest.strip_prefix(key.as_str())?;
-            (tail == ");" || tail.starts_with(", ")).then_some(id)
+            (tail.is_empty() || tail.starts_with(", ")).then_some(id)
         })
         .unwrap_or_else(|| panic!("missing {table} code {key}"))
         .to_owned()
 }
 
 fn row(table: &str, values: &[String]) -> String {
-    format!("INSERT INTO {table} VALUES ({});", values.join(", "))
+    format!("{table}: {}", values.join(", "))
+}
+
+fn actual_rows(tables: &[&str]) -> BTreeSet<String> {
+    tables.iter().flat_map(|table| {
+        seed_rows(table).map(move |row| format!("{table}: {row}"))
+    }).collect()
 }
 
 #[test]
@@ -65,9 +85,9 @@ fn database_projection_matches_every_production_definition_and_preparation_route
         let version = definition.version.to_string();
         let playlist_order = PRACTICE_PLAYLIST_ORDER.iter()
             .position(|id| *id == definition.id()).unwrap().to_string();
-        let suffix = format!(", {key}, {version});");
-        let implementation_id = SEED.lines()
-            .find_map(|line| line.strip_prefix("INSERT INTO exercise_implementations VALUES (")?.strip_suffix(suffix.as_str()))
+        let suffix = format!(", {key}, {version}");
+        let implementation_id = seed_rows("exercise_implementations")
+            .find_map(|row| row.strip_suffix(suffix.as_str()))
             .expect("registered implementation").to_owned();
         expected.insert(row("exercise_implementations", &[
             implementation_id.clone(), key.clone(), version.clone(),
@@ -83,8 +103,8 @@ fn database_projection_matches_every_production_definition_and_preparation_route
             quoted(definition.learner_output_contract), "true".into(),
         ]));
         assert!(!definition.interactions.is_empty());
-        let prefix = format!("INSERT INTO exercise_interactions VALUES ({key}, ");
-        let actual_mechanics: BTreeSet<_> = SEED.lines()
+        let prefix = format!("{key}, ");
+        let actual_mechanics: BTreeSet<_> = seed_rows("exercise_interactions")
             .filter_map(|line| line.strip_prefix(prefix.as_str()))
             .map(|line| line.split(", ").nth(1).unwrap().to_owned())
             .collect();
@@ -116,9 +136,7 @@ fn database_projection_matches_every_production_definition_and_preparation_route
             }
         }
     }
-    let actual: BTreeSet<_> = SEED.lines()
-        .filter(|line| tables.iter().any(|table| line.starts_with(&format!("INSERT INTO {table} VALUES ("))))
-        .map(str::to_owned).collect();
+    let actual = actual_rows(&tables);
     assert_eq!(actual, expected);
 }
 
@@ -150,9 +168,6 @@ fn database_modality_variants_match_the_existing_canonical_taxonomy() {
             ]));
         }
     }
-    let actual: BTreeSet<_> = SEED.lines()
-        .filter(|line| line.starts_with("INSERT INTO exercise_variants VALUES (") ||
-            line.starts_with("INSERT INTO exercise_variant_stimuli VALUES ("))
-        .map(str::to_owned).collect();
+    let actual = actual_rows(&["exercise_variants", "exercise_variant_stimuli"]);
     assert_eq!(actual, expected);
 }

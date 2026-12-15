@@ -12,7 +12,11 @@ Preserve CC-CEDICT attribution and CC BY-SA 4.0 terms, the HSK notice and applic
 
 During development the physical dictionary schema version is always `1`. Structural changes require regeneration and installation, not version increments, migration or legacy readers. Validate the actual required tables and columns even for version-1 artifacts. Personal storage and interchange protocol versions are independent.
 
-The canonical schema uses `lexical_entries`, stable numeric senses, structured glosses, forms, POS, categories, classifiers, grammar links, examples and provenance. Derived search and character tables are generated, not edited. No flattened compatibility dictionary, legacy fallback or new practice-specific views. See [schema](../../dictionary-data/schema/schema.md).
+The canonical schema uses `lexical_entries`, stable numeric senses, structured glosses, forms, POS, categories, classifiers, grammar links, examples and provenance. Derived search and character tables are generated, not edited. No flattened compatibility dictionary, legacy fallback or new practice-specific views. Curated collection membership is a single typed relation; the recognition-domain membership view derives directly from the relation and does not duplicate persisted records. Language-specific collection names remain product labels; the shared target registry must retain canonical foreign-key integrity. See [schema](../../dictionary-data/schema/schema.md).
+
+## Monolingual product dictionaries
+
+A dictionary contains one target language, not a multilingual corpus. The same schema can serve independent products. Do not duplicate target-language foreign keys on every entry. Scripts, orthographies, transcription systems, varieties and explanation languages remain independent registries. Optional linguistic domains may be empty; linguistic applicability, dataset coverage and executable capability are separate. Graphic indexing is not morphology. Define replacement contracts and representative cross-language fixtures before replacing current Mandarin consumers. See [linguistic blueprint](../../dictionary-data/schema/linguistic-blueprint.md).
 
 ## D08 DuckDB WASM version
 

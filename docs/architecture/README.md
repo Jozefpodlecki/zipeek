@@ -7,6 +7,7 @@ Understand ownership before implementing a feature. The crate register is the pl
 - [System overview](architecture.md)
 - [Crate responsibility register](crate-responsibilities.md)
 - [Shared UI architecture](ui-architecture.md)
+- [Feature plugin architecture](plugins/README.md)
 - [UI state ownership](ui-state-ownership.md)
 - [Browser database](modules/browser-db.md)
 - [Browser speech](modules/browser-speech.md)

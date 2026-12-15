@@ -1,6 +1,5 @@
 mod character_review;
 mod recognition;
-mod replay;
 mod stroke_preview;
 mod stroke_reference;
 mod studio;

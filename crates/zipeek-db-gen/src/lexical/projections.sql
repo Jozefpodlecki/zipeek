@@ -1,7 +1,5 @@
-INSERT INTO characters (character, unicode_scalar)
-SELECT DISTINCT
-    c,
-    UNICODE(c)
+CREATE TEMP TABLE lexical_graphic_stage AS
+SELECT DISTINCT c AS unit_id
 FROM (
     SELECT simplified AS written FROM lexical_entries
     UNION SELECT traditional FROM lexical_entries
@@ -10,6 +8,12 @@ FROM (
 ) AS forms,
     UNNEST(STRING_SPLIT(written, '')) AS t(c)
 WHERE REGEXP_FULL_MATCH(c, '[〇㐀-䶿一-鿿豈-﫿𠀀-𪛟𪜀-𫜿𫝀-𫠟𫠠-𬺯𬺰-𮯯𮯰-𮹟丽-𯨟𰀀-𱍏𱍐-𲎯𲎰-𳑿]');
+
+INSERT INTO graphic_units (id) SELECT unit_id FROM lexical_graphic_stage WHERE true ON CONFLICT DO NOTHING;
+INSERT INTO graphic_unit_representations (unit_id, ordinal, text, unicode_scalar)
+SELECT unit_id, 1, unit_id, UNICODE(unit_id) FROM lexical_graphic_stage WHERE true ON CONFLICT DO NOTHING;
+INSERT INTO lexical_graphic_units (unit_id) SELECT unit_id FROM lexical_graphic_stage;
+DROP TABLE lexical_graphic_stage;
 
 INSERT INTO word_characters (word_id, character_position, character)
 SELECT

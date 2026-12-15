@@ -115,7 +115,7 @@ fn execute_json_timed(
         "native.dictionary.fts"
     } else if sql.contains("word_search_keys") {
         "native.dictionary.search"
-    } else if sql.contains("material_member_lookup") {
+    } else if sql.contains("material_membership") {
         "native.material.lookup"
     } else {
         "native.query"

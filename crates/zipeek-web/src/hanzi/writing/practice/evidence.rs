@@ -1,4 +1,4 @@
-use zipeek_hanzi_writing::WritingSession;
+use zipeek_handwriting::WritingSession;
 use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
 use zipeek_pedagogy::writing::assessment::WritingObservation;
 

@@ -10,7 +10,7 @@ Dictionary generation materialises all-sense meanings, first non-null meanings, 
 
 The FTS index and stopword policy remain unchanged. The two-query execution boundary prevents word hydration from being folded into the candidate plan but does not guarantee an efficient BM25 plan; the candidate query still combines independently produced FTS, gloss, and written-form matches. Compare estimated plans in Explain only mode before executing expensive searches. Scoped native query interruption, deadlines and obsolete-request rejection are implemented in source; native runtime acceptance and standalone FTS benchmarking remain outstanding. See [interactive native dictionary requests](db.md#interactive-native-dictionary-requests). Regenerate and install the current schema; the physical dictionary schema version is always 1 during development.
 
-HSK filters use the selected curriculum column. POS and category filters use normalized sense relationships. Category ancestry includes descendants. Filters are OR within each code list and AND across dimensions. Current queries may match different senses across dimensions; sense-specific practice selection remains unfinished.
+HSK filters use the selected framework level through the derived lexical proficiency projection; entry hydration derives the existing typed HSK values from canonical assignments. POS and category filters use normalized sense relationships. Category ancestry includes descendants. Filters are OR within each code list and AND across dimensions. Current queries may match different senses across dimensions; sense-specific practice selection remains unfinished.
 
 ## Practice
 

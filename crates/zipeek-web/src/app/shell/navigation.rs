@@ -1,16 +1,18 @@
 use crate::settings::use_preferences_service;
 use crate::shared::notifications::use_notification_bus;
+use std::iter::once;
 
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 
+use crate::app::product::{DEFAULT_DRAWER_ORDER, with_web_plugins};
 use crate::app::routing::Route;
+use zipeek_application::preferences::{DrawerDestination, Preferences};
 
 fn active(current: Option<&Route>, destination: &Route) -> bool {
     match destination {
         Route::Browse => matches!(current, Some(Route::Browse | Route::BrowseEntry { .. })),
-        Route::HanziStudio => current.is_some_and(Route::is_hanzi_studio),
         Route::Games => matches!(current, Some(Route::Games | Route::Game { .. })),
         Route::Docs => matches!(current, Some(Route::Docs | Route::DocsArticle { .. })),
         Route::PracticeSetup => matches!(
@@ -21,104 +23,93 @@ fn active(current: Option<&Route>, destination: &Route) -> bool {
     }
 }
 
-use zipeek_application::preferences::DrawerDestination;
+#[derive(Clone, PartialEq)]
+pub enum NavigationTarget {
+    Core(Route),
+    Plugin { path: &'static str, active_paths: Vec<&'static str> },
+}
+
+impl NavigationTarget {
+    fn path(&self) -> String {
+        match self {
+            Self::Core(route) => route.to_path(),
+            Self::Plugin { path, .. } => (*path).to_owned(),
+        }
+    }
+
+    fn is_active(&self, current: Option<&Route>, path: Option<&str>) -> bool {
+        match self {
+            Self::Core(route) => active(current, route),
+            Self::Plugin { active_paths, .. } => path.is_some_and(|path| active_paths.iter().any(|active| *active == path)),
+        }
+    }
+}
 
 pub struct NavigationItemConfig {
     pub destination: DrawerDestination,
-    pub route: Route,
+    pub target: NavigationTarget,
     pub label: &'static str,
     pub icon: IconData,
+    pub default_visible: bool,
 }
 
-const NAVIGATION_ITEMS: [NavigationItemConfig; 13] = [
-    NavigationItemConfig {
-        destination: DrawerDestination::Home,
-        route: Route::Home,
-        label: "Home",
-        icon: IconData::LUCIDE_HOME,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Profile,
-        route: Route::Profile,
-        label: "Profile",
-        icon: IconData::LUCIDE_USER,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Stats,
-        route: Route::Stats,
-        label: "Stats",
-        icon: IconData::LUCIDE_LAYOUT_GRID,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::PracticeSetup,
-        route: Route::PracticeSetup,
-        label: "Practice",
-        icon: IconData::LUCIDE_REFRESH_CW,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Courses,
-        route: Route::Courses,
-        label: "Courses",
-        icon: IconData::LUCIDE_GRADUATION_CAP,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Browse,
-        route: Route::Browse,
-        label: "Browse",
-        icon: IconData::LUCIDE_BOOK_OPEN,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::HanziStudio,
-        route: Route::HanziStudio,
-        label: "Hanzi Studio",
-        icon: IconData::LUCIDE_PEN_TOOL,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Sentences,
-        route: Route::Sentences,
-        label: "Sentences",
-        icon: IconData::LUCIDE_FILE_TEXT,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Games,
-        route: Route::Games,
-        label: "Games",
-        icon: IconData::LUCIDE_GAMEPAD,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Record,
-        route: Route::Record,
-        label: "Record",
-        icon: IconData::LUCIDE_MIC,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Discover,
-        route: Route::Discover,
-        label: "Discover",
-        icon: IconData::LUCIDE_SHUFFLE,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Settings,
-        route: Route::Settings,
-        label: "Settings",
-        icon: IconData::LUCIDE_SETTINGS,
-    },
-    NavigationItemConfig {
-        destination: DrawerDestination::Docs,
-        route: Route::Docs,
-        label: "Docs",
-        icon: IconData::LUCIDE_INFO,
-    },
+impl NavigationItemConfig {
+    pub fn required(&self) -> bool {
+        matches!(self.destination.as_str(), "core.profile" | "core.settings")
+    }
+
+    pub fn visible(&self, preferences: &Preferences) -> bool {
+        self.required() || preferences.drawer_visible(&self.destination, self.default_visible)
+    }
+}
+
+const CORE_NAVIGATION_ITEMS: &[(&str, Route, &str, IconData)] = &[
+    ("core.home", Route::Home, "Home", IconData::LUCIDE_HOME),
+    ("core.profile", Route::Profile, "Profile", IconData::LUCIDE_USER),
+    ("core.stats", Route::Stats, "Stats", IconData::LUCIDE_LAYOUT_GRID),
+    ("core.practice", Route::PracticeSetup, "Practice", IconData::LUCIDE_REFRESH_CW),
+    ("core.courses", Route::Courses, "Courses", IconData::LUCIDE_GRADUATION_CAP),
+    ("core.browse", Route::Browse, "Browse", IconData::LUCIDE_BOOK_OPEN),
+    ("core.sentences", Route::Sentences, "Sentences", IconData::LUCIDE_FILE_TEXT),
+    ("core.games", Route::Games, "Games", IconData::LUCIDE_GAMEPAD),
+    ("core.record", Route::Record, "Record", IconData::LUCIDE_MIC),
+    ("core.discover", Route::Discover, "Discover", IconData::LUCIDE_SHUFFLE),
+    ("core.settings", Route::Settings, "Settings", IconData::LUCIDE_SETTINGS),
+    ("core.docs", Route::Docs, "Docs", IconData::LUCIDE_INFO),
 ];
 
 pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemConfig> {
-    let mut remaining: Vec<_> = NAVIGATION_ITEMS.into_iter().collect();
+    let mut remaining: Vec<_> = CORE_NAVIGATION_ITEMS.iter().map(|(id, route, label, icon)| {
+        NavigationItemConfig {
+            destination: DrawerDestination::new(*id),
+            target: NavigationTarget::Core(route.clone()),
+            label: *label,
+            icon: *icon,
+            default_visible: true,
+        }
+    }).collect();
+    with_web_plugins(|registry| {
+        for nav in registry.navigation() {
+            let contribution = nav.contribution;
+            let route = registry.route(nav.plugin_code, contribution.route_id).expect("validated navigation route");
+            let active_paths = once(contribution.route_id)
+                .chain(contribution.additional_active_routes.iter().copied())
+                .flat_map(|id| {
+                    let route = registry.route(nav.plugin_code, id).expect("validated active route");
+                    once(route.path).chain(route.aliases.iter().copied())
+                }).collect();
+            remaining.push(NavigationItemConfig {
+                destination: DrawerDestination::new(nav.destination_id()),
+                target: NavigationTarget::Plugin { path: route.path, active_paths },
+                label: contribution.label,
+                icon: contribution.icon,
+                default_visible: contribution.default_visible,
+            });
+        }
+    });
     let mut items = Vec::with_capacity(remaining.len());
-    for destination in order {
-        if let Some(index) = remaining
-            .iter()
-            .position(|item| item.destination == *destination)
-        {
+    for id in order.iter().map(DrawerDestination::as_str).chain(DEFAULT_DRAWER_ORDER.iter().copied()) {
+        if let Some(index) = remaining.iter().position(|item| item.destination.as_str() == id) {
             items.push(remaining.remove(index));
         }
     }
@@ -128,7 +119,7 @@ pub fn ordered_drawer_items(order: &[DrawerDestination]) -> Vec<NavigationItemCo
 
 #[derive(Properties, PartialEq)]
 pub struct NavigationItemProps {
-    pub route: Route,
+    pub target: NavigationTarget,
     pub label: &'static str,
     pub icon: IconData,
     pub collapsed: bool,
@@ -137,7 +128,8 @@ pub struct NavigationItemProps {
 #[function_component(NavigationItem)]
 fn navigation_item(props: &NavigationItemProps) -> Html {
     let current = use_route::<Route>();
-    let selected = active(current.as_ref(), &props.route);
+    let location = use_location();
+    let selected = props.target.is_active(current.as_ref(), location.as_ref().map(|location| location.path()));
     let label = if props.collapsed {
         Html::default()
     } else {
@@ -180,7 +172,7 @@ fn navigation_item(props: &NavigationItemProps) -> Html {
     );
     html! {
         <a
-            href={format!("#{}", props.route.to_path())}
+            href={format!("#{}", props.target.path())}
             data-navigation-link=""
             class={element_classes_1}
             aria-current={if selected { "page" } else { "false" }}
@@ -205,14 +197,6 @@ fn navigation_item(props: &NavigationItemProps) -> Html {
 pub struct NavigationProps {
     #[prop_or_default]
     pub collapsed: bool,
-}
-
-pub fn drawer_item_is_required(route: &Route) -> bool {
-    matches!(route, Route::Profile | Route::Settings)
-}
-
-pub fn drawer_item_visible(route: &Route, hidden: &[String]) -> bool {
-    drawer_item_is_required(route) || !hidden.iter().any(|key| key == &route.to_path())
 }
 
 #[function_component(Navigation)]
@@ -269,10 +253,10 @@ pub fn navigation(props: &NavigationProps) -> Html {
             class="flex flex-col gap-1"
             aria-label="Main navigation"
         >
-            {for ordered_drawer_items(&settings.drawer_order).into_iter().filter(|item| drawer_item_visible(&item.route, &settings.hidden_drawer_items)).map(|item| html! {
+            {for ordered_drawer_items(&settings.drawer_order).into_iter().filter(|item| item.visible(&settings)).map(|item| html! {
                 <NavigationItem
-                    key={item.label}
-                    route={item.route.clone()}
+                    key={item.destination.as_str().to_owned()}
+                    target={item.target}
                     label={item.label}
                     icon={item.icon}
                     collapsed={props.collapsed}

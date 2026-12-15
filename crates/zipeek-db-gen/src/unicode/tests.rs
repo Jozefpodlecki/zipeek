@@ -74,10 +74,12 @@ fn repository_imports_unicode_records_atomically() {
     create_schema(connection).unwrap();
     connection
         .execute(
-            "INSERT INTO characters (character, unicode_scalar) VALUES ('一', 19968)",
+            "INSERT INTO graphic_units VALUES ('一')",
             Parameters::None,
         )
         .unwrap();
+    connection.execute("INSERT INTO graphic_unit_representations VALUES ('一', 1, '一', 19968)", Parameters::None).unwrap();
+    connection.execute("INSERT INTO lexical_graphic_units VALUES ('一')", Parameters::None).unwrap();
 
     let forms = [RadicalForm {
         number: 1,
@@ -111,6 +113,7 @@ fn repository_imports_unicode_records_atomically() {
 
     let snapshot = read_snapshot(connection).unwrap();
     assert_eq!(snapshot.data_sources.len(), 2);
+    assert_eq!(snapshot.graphic_indexing_schemes.len(), 1);
     assert_eq!(snapshot.radicals.len(), 1);
     assert_eq!(snapshot.radical_forms.len(), 1);
     assert_eq!(snapshot.character_radicals.len(), 1);
@@ -124,10 +127,12 @@ fn repository_rolls_back_sources_and_stages_after_invalid_stroke_count() {
     create_schema(connection).unwrap();
     connection
         .execute(
-            "INSERT INTO characters (character, unicode_scalar) VALUES ('一', 19968)",
+            "INSERT INTO graphic_units VALUES ('一')",
             Parameters::None,
         )
         .unwrap();
+    connection.execute("INSERT INTO graphic_unit_representations VALUES ('一', 1, '一', 19968)", Parameters::None).unwrap();
+    connection.execute("INSERT INTO lexical_graphic_units VALUES ('一')", Parameters::None).unwrap();
 
     let forms = [RadicalForm {
         number: 1,
@@ -160,6 +165,7 @@ fn repository_rolls_back_sources_and_stages_after_invalid_stroke_count() {
 
     let snapshot = read_snapshot(connection).unwrap();
     assert!(snapshot.data_sources.is_empty());
+    assert!(snapshot.graphic_indexing_schemes.is_empty());
     assert!(snapshot.radicals.is_empty());
     assert!(snapshot.radical_forms.is_empty());
     assert!(snapshot.character_radicals.is_empty());

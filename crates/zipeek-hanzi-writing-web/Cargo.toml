@@ -1,0 +1,22 @@
+[package]
+name = "zipeek-hanzi-writing-web"
+description.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[dependencies]
+yew = { workspace = true }
+yew_icons = { version = "0.11.0", features = ["lucide", "simple_icons"] }
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+zipeek-application = { path = "../zipeek-application", default-features = false, features = ["practice"] }
+zipeek-handwriting = { path = "../zipeek-handwriting" }
+zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing" }
+zipeek-ui = { path = "../zipeek-ui" }
+
+[dependencies.web-sys]
+workspace = true
+features = ["Window", "Element", "DomRect", "HtmlCanvasElement", "CanvasRenderingContext2d", "PointerEvent", "MouseEvent", "CssStyleDeclaration"]

@@ -1,6 +1,6 @@
 use yew::prelude::*;
 use zipeek_application::preferences::HanziAnimationSpeed;
-use zipeek_hanzi_writing::Stroke;
+use zipeek_handwriting::Stroke;
 
 pub fn replay_median_path(stroke: &Stroke) -> Option<String> {
     let mut points = stroke.points.iter();

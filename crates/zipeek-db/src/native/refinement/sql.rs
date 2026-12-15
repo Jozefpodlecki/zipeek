@@ -80,10 +80,10 @@ pub const SENSE_QUALIFIERS: &str =
 pub const SENSE_REGIONS: &str =
     "SELECT region FROM lexical_sense_regions WHERE sense_id = $1 ORDER BY region";
 
-pub const ENTRY_DETAILS: &str = "SELECT e.*, coalesce(r.revision,0) AS revision FROM lexical_entries AS e LEFT JOIN lexical_revisions AS r ON r.entry_id = e.id WHERE e.id = $1";
+pub const ENTRY_DETAILS: &str = "SELECT e.*, coalesce(r.revision,0) AS revision FROM lexical_entry_proficiency_projection AS e LEFT JOIN lexical_revisions AS r ON r.entry_id = e.id WHERE e.id = $1";
 
 pub const ENTRY_FORMS: &str =
-    "SELECT * FROM lexical_forms WHERE entry_id = $1 ORDER BY form_order LIMIT 32";
+    "SELECT * FROM lexical_form_proficiency_projection WHERE entry_id = $1 ORDER BY form_order LIMIT 32";
 
 pub const ENTRY_RELATIONS: &str =
     "SELECT * FROM lexical_relations WHERE entry_id = $1 ORDER BY relation_order LIMIT 32";
@@ -217,7 +217,7 @@ pub const SEED_REVISIONS: &str = "INSERT INTO lexical_revisions (entry_id, revis
 pub const SEED_ENTRY_JOBS: &str = r#"
 INSERT INTO refinement_jobs (target,capability_id,target_type_id,entry_id,state,priority)
 SELECT 'entry:' || id::VARCHAR, (SELECT id FROM refinement_capabilities WHERE code = 'lexical'), (SELECT id FROM refinement_target_types WHERE code = 'entry'), id, 'pending', CASE WHEN hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL THEN 10 ELSE 0 END
-FROM lexical_entries
+FROM lexical_entry_proficiency_projection
 WHERE review_status = 'pending'
     AND id NOT IN (SELECT entry_id FROM lexical_authored_entries)
 ON CONFLICT DO NOTHING

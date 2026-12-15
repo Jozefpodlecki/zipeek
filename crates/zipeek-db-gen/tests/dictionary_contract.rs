@@ -37,7 +37,18 @@ fn generated_schema_matches_the_shared_contract() -> Result<(), Box<dyn Error>> 
     )?)?;
     DictionarySchema::validate(mismatches(connection, &DictionarySchema::version_query())?)?;
 
+    assert_eq!(mismatches(connection, &DictionarySchema::language_query())?, 1);
+    assert!(inspect_dictionary_schema(connection)?.validate().is_err());
+    session.execute("INSERT INTO dictionary_language VALUES (1, 'cmn', 'cmn', 'Mandarin Chinese', '普通话')")?;
+    assert_eq!(mismatches(connection, &DictionarySchema::language_query())?, 0);
+    assert!(session.execute("INSERT INTO dictionary_language VALUES (2, 'pol', 'pl', 'Polish', 'Polski')").is_err());
     assert!(inspect_dictionary_schema(connection)?.validate().is_ok());
+    session.execute("INSERT INTO learning_target_types VALUES ('lexical_entry', 'vocabulary')")?;
+    session.execute("INSERT INTO learning_targets VALUES ('lexical_entry', 'unresolved')")?;
+    assert_eq!(mismatches(connection, &DictionarySchema::learning_target_query())?, 1);
+    assert!(inspect_dictionary_schema(connection)?.validate().is_err());
+    session.execute("DELETE FROM learning_targets WHERE item_id = 'unresolved'")?;
+    assert_eq!(mismatches(connection, &DictionarySchema::learning_target_query())?, 0);
     session.execute("UPDATE dictionary_schema SET version = 8")?;
     let report = inspect_dictionary_schema(connection)?;
     assert!(report.structure.is_empty());
@@ -85,9 +96,12 @@ fn web_projection_decodes_the_generated_unsigned_and_nullable_fields() -> Result
     session.execute(
         r#"INSERT INTO lexical_entries (
     id, simplified, traditional, pinyin, pinyin_numeric,
-    hsk3_level, frequency_rank, kind, review_status, hanzi_count, character_count
-) VALUES (1, '学', '學', 'xué', 'xue2', 2, 9, 'word', 'reviewed', 1, 1)"#,
+    frequency_rank, kind, review_status, hanzi_count, character_count
+) VALUES (1, '学', '學', 'xué', 'xue2', 9, 'word', 'reviewed', 1, 1)"#,
     )?;
+    session.execute("INSERT INTO proficiency_frameworks VALUES ('hsk3', 'HSK 3.0', '3.0')")?;
+    session.execute("INSERT INTO proficiency_levels VALUES ('hsk3', '2', '2', 2)")?;
+    session.execute("INSERT INTO lexical_proficiency_assignments VALUES (1, 'hsk3', '2')")?;
     session.execute(
         "INSERT INTO lexical_senses (id, entry_id, sense_order, definition) VALUES (1, 1, 1, 'study')",
     )?;
@@ -240,5 +254,27 @@ fn detail_metadata_preserves_grammar_roles_and_both_relation_directions_and_sens
         )?
         .is_empty()
     );
+    Ok(())
+}
+
+#[test]
+fn graphic_structure_admission_checks_ordered_geometry() -> Result<(), Box<dyn Error>> {
+    let database = GeneratorDatabase::open()?;
+    let connection = database.connection();
+    let session = DatabaseSession::new(connection);
+    create_schema(connection)?;
+    session.execute("INSERT INTO data_sources VALUES ('test-graphic', 'Test', '1', repeat('0', 64), 'test', 'test')")?;
+    session.execute("INSERT INTO graphic_units VALUES ('letter'), ('other')")?;
+    session.execute("INSERT INTO graphic_unit_representations VALUES ('letter', 1, 'ب', 1576), ('other', 1, 'ā', NULL)")?;
+    session.execute("INSERT INTO graphic_glyphs VALUES ('glyph', 'letter', 'test-graphic', 'glyph', NULL, 'initial', 2)")?;
+    session.execute("INSERT INTO graphic_handwriting_selections VALUES ('letter', 'glyph')")?;
+    assert!(mismatches(connection, &DictionarySchema::graphic_structure_query())? > 0);
+    session.execute("INSERT INTO graphic_strokes VALUES ('glyph', 1, 'path', 'median'), ('glyph', 2, 'path', 'median')")?;
+    assert_eq!(mismatches(connection, &DictionarySchema::graphic_structure_query())?, 0);
+    assert!(session.execute("INSERT INTO graphic_handwriting_selections VALUES ('other', 'glyph')").is_err());
+    session.execute("INSERT INTO graphic_indexing_schemes VALUES ('test', 'Test', 'test-graphic')")?;
+    session.execute("INSERT INTO graphic_index_categories VALUES (1, 'test', 'a', 'A', 'test-graphic')")?;
+    session.execute("INSERT INTO graphic_index_category_forms VALUES (1, 'a', NULL, 'letter', 'canonical', 'test-graphic')")?;
+    session.execute("INSERT INTO graphic_index_assignments VALUES ('other', 1, 'a', 'test-graphic', -1, 'test', 'test-graphic')")?;
     Ok(())
 }

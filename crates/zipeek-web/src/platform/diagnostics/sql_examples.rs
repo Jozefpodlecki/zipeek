@@ -26,23 +26,23 @@ pub const EXAMPLES: [SqlExample; 21] = [
     },
     SqlExample {
         label: "HSK 2.0 level 1",
-        sql: "SELECT w.simplified, w.pinyin, d.english_text FROM lexical_entries w JOIN word_search_documents d ON d.word_id=w.id WHERE hsk2_level = 1 LIMIT 20",
+        sql: "SELECT w.simplified, w.pinyin, d.english_text FROM lexical_entry_proficiency_projection w JOIN word_search_documents d ON d.word_id=w.id WHERE hsk2_level = 1 LIMIT 20",
     },
     SqlExample {
         label: "HSK 3.0 level 1",
-        sql: "SELECT w.simplified, w.pinyin, d.english_text FROM lexical_entries w JOIN word_search_documents d ON d.word_id=w.id WHERE hsk3_level = 1 LIMIT 20",
+        sql: "SELECT w.simplified, w.pinyin, d.english_text FROM lexical_entry_proficiency_projection w JOIN word_search_documents d ON d.word_id=w.id WHERE hsk3_level = 1 LIMIT 20",
     },
     SqlExample {
         label: "HSK 2.0 counts",
-        sql: "SELECT hsk2_level, count(*) AS words FROM lexical_entries WHERE hsk2_level IS NOT NULL GROUP BY hsk2_level ORDER BY hsk2_level",
+        sql: "SELECT hsk2_level, count(*) AS words FROM lexical_entry_proficiency_projection WHERE hsk2_level IS NOT NULL GROUP BY hsk2_level ORDER BY hsk2_level",
     },
     SqlExample {
         label: "HSK 3.0 counts",
-        sql: "SELECT hsk3_level, count(*) AS words FROM lexical_entries WHERE hsk3_level IS NOT NULL GROUP BY hsk3_level ORDER BY hsk3_level",
+        sql: "SELECT hsk3_level, count(*) AS words FROM lexical_entry_proficiency_projection WHERE hsk3_level IS NOT NULL GROUP BY hsk3_level ORDER BY hsk3_level",
     },
     SqlExample {
         label: "Words without HSK",
-        sql: "SELECT w.simplified, w.pinyin, d.english_text FROM lexical_entries w JOIN word_search_documents d ON d.word_id=w.id WHERE hsk2_level IS NULL AND hsk3_level IS NULL LIMIT 20",
+        sql: "SELECT w.simplified, w.pinyin, d.english_text FROM lexical_entry_proficiency_projection w JOIN word_search_documents d ON d.word_id=w.id WHERE hsk2_level IS NULL AND hsk3_level IS NULL LIMIT 20",
     },
     SqlExample {
         label: "Shortest words",

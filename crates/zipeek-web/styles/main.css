@@ -24,6 +24,7 @@
 
 @source "../src";
 @source "../../zipeek-ui/src";
+@source "../../zipeek-hanzi-writing-web/src";
 @source "../../zipeek-games/src";
 @custom-variant dark (&:where(.dark, .dark *));
 

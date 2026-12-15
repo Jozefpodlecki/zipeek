@@ -1,6 +1,6 @@
 # Canonical Practice exercise catalogue
 
-The generated dictionary contains a normalized descriptive catalogue for the production Mandarin Practice activities. The target is a single authoritative, admitted database catalogue rather than a second metadata registry in Rust. This checkpoint defines the physical contracts and shared reads; the existing compiled catalogue remains authoritative until the coordinated runtime cutover. No exercise implementation, grading authority, session behaviour or personal storage is changed. See [shared Practice foundation](../../learning-practice/practice/shared-exercise-foundation.md).
+The generated dictionary contains a normalized descriptive catalogue for the production Mandarin Practice activities. The target is a single authoritative, admitted database catalogue rather than a second metadata registry in Rust. This checkpoint defines the physical contracts, shared reads and typed configuration resolution; the existing compiled catalogue remains authoritative until the coordinated runtime cutover. No exercise implementation, grading authority, session behaviour or personal storage is changed. See [shared Practice foundation](../../learning-practice/practice/shared-exercise-foundation.md).
 
 ## Definition and execution identity
 
@@ -8,6 +8,8 @@ The generated dictionary contains a normalized descriptive catalogue for the pro
 | --- | --- |
 | `exercise_categories` | Numeric private key, stable code, title, display order |
 | `exercise_implementations` | Numeric private key, unique compiled implementation code and existing execution contract version |
+| `product_plugins` | Stable plugin code and display name; identity only, not installed state |
+| `exercise_implementation_plugins` | Optional single owning plugin per compiled implementation |
 | `exercise_definitions` | Stable exercise code, implementation, category, title, description, icon, configuration tab, quick availability, enabled state, display orders, material planner and assessment authority, simulator contracts |
 | `exercise_material_capabilities` | Existing typed material planner classification |
 | `exercise_verdict_authorities` | Existing deterministic, translation-evaluator and practice-only assessment authority |
@@ -15,6 +17,10 @@ The generated dictionary contains a normalized descriptive catalogue for the pro
 | `exercise_hosts` | Exercise-to-host compatibility |
 
 One definition owns its current metadata. There is no definition history, active-version indirection, historical lookup, migration or compatibility fallback. Several definitions may reference a single compiled implementation. Preserve stable existing exercise codes in saved sessions and do not reassign them to different activities. The physical dictionary schema is always 1 during development. The independent compiled execution contract version is retained because it belongs to existing simulator and session contracts; it is not a catalogue revision. The generator seeds the existing 22 production definitions; debug-only Test and separate game catalogues are excluded.
+
+## Product plugin availability
+
+The Hanzi plugin owns the `write-hanzi` and `build-hanzi` implementations. An implementation without an ownership association is shared. Plugins must never depend on other plugins; exercises require functional capabilities, not additional plugins. The dictionary may describe plugins not compiled into the current product; structural admission must not reject it on that basis. The shared catalogue projection exposes `implementation_plugin`. `zipeek-plugin-core` resolves the owner gate against actual registered codes, independently of drawer visibility. Missing owner means hidden; catalogue-disabled means hidden; dataset/service/material availability is a separate gate which may disable an otherwise admitted exercise. Actual implementation/version admission and application filtering are pending the runtime cutover. Registering an identity alone does not supply an executable implementation. The current compiled Practice catalogue remains authoritative. See [plugin architecture](../../architecture/plugins/README.md).
 
 ## Stimulus, presentation, interaction and response
 
@@ -54,15 +60,37 @@ The five Matching and twenty Multiple Choice variants preserve the existing Core
 
 A prepared exercise consumes content, not necessarily its original source. A translation requires sentence content, but vocabulary-generated and saved-sentence routes have different preparation requirements. Saved translation has no AI preparation requirement; the existing translation-evaluator authority requires AI text for assessment. The material planner remains the existing typed implementation. Variant-dependent media requirements must not become unconditional exercise-level service gates. Feedback types describe supported feedback and do not confer scoring authority. No new evaluator, evidence policy or progression model is introduced.
 
+## Typed configuration and reusable presets
+
+| Table | Identity and responsibility |
+| --- | --- |
+| `exercise_parameter_types` | Boolean, integer and choice primitive kinds |
+| `exercise_parameters` | Reusable stable parameter identity, type, label and description |
+| `exercise_parameter_groups` | Exercise-scoped presentation groups and ordering |
+| `exercise_parameter_bindings` | Exercise-to-parameter association, execution field, cardinality, scalar/collection shape and optional presentation overrides |
+| `exercise_parameter_options` | Exercise-scoped admissible values, option ordering, labels, optional descriptions, default selection and optional exact modality variant |
+| `exercise_parameter_exclusions` | Forbidden pairs of selected options across different bindings within an exercise |
+| `exercise_parameter_visibility` | Conditional presentation based on another binding's selected options |
+| `exercise_presets` | Optional named exercise-scoped configurations |
+| `exercise_preset_values` | Ordered preset selections referencing admitted binding options |
+
+The current 22 production definitions have 58 reusable parameters, 76 bindings, 24 groups and 241 finite options. Each option contains exactly one typed primitive column; the shared decoder checks it matches the parameter kind. Numeric ranges and non-contiguous domains use explicit finite admitted options for the existing Mandarin controls, rather than arbitrary expressions or unchecked integer bounds. A scalar selects exactly one option. A collection selects a nonempty ordered set within its binding cardinality. Multiple Choice answer-count sets expose integers 2–6 rather than the internal Rust bitmask. The formats bindings reference the actual 25 scoped modality variants; learner-selected format order is preserved because it affects seeded round scheduling.
+
+Defaults are marked on admissible option rows. Resolution applies defaults, then an optional preset's selected parameters, then learner overrides; an override replaces a whole parameter selection. Presets can override only selected bindings and leave other defaults intact. Stable ordered preset value rows preserve explicit collection ordering. Three opt-in seed presets use already supported modes: match characters and readings, listening recognition, and type Hanzi from Pinyin. They are not automatically selected. No personal presets are stored in the dictionary.
+
+Cross-binding exclusions encode the existing Type prompt/answer compatibility, image grid/correct-count and story-length/gap-count rules. Visibility encodes writing prefill when Remaining or Mixed mode is selected, and Matching column reversal when any non-audio format is selected. Values allowed for the same controller are alternatives; different controllers must all match. Hidden fields retain their values; visibility is not an assessment rule. Existing setup reducers may still adjust related values when a learner edits a field; the resolver rejects an invalid final selection rather than silently changing it. The current UI remains authoritative until cutover.
+
+`zipeek-db::practice` owns the storage projection, typed value decoding and relational default/preset/override resolution. `ExerciseConfiguration::from_catalogue` in Application checks the compiled implementation identity and execution contract, requires all relevant execution fields, applies resolved primitives to the existing typed configuration contract, converts choice-count sets through the Exercise-owned bitmask constructor, and shares the current session validation rules. The typed configuration template retains defaults only for inactive fields of the existing shared narrative/authored structs. This adapter is available but not wired into Practice launch or configuration UI. Catalogue-wide compiled admission and consumer cutover remain separate work. No arbitrary SQL, scripts, JSON configuration storage, new runtime registry, scoring changes or personal storage changes are introduced.
+
 ## Import, read and authority boundaries
 
-`zipeek-db-gen/src/reference_data/exercise_catalogue.sql` is the source-owned seed. It is imported in the existing reference-data transaction, not during empty-schema creation. The generator checks the expected production catalogue and variant counts, complete role collections, response bindings, fixed-host compatibility, one default preparation, complete current variant stimulus bindings and coherent alternative interaction groups. The source parity regressions compare the seed with the existing compiled metadata, interactions, preparation routes, categories and variant taxonomy. Until cutover the seed is a checked projection; edit both representations together and retain the regression. No runtime dependency from DB to Exercises is introduced.
+`zipeek-db-gen/src/reference_data/exercise_catalogue.sql` and `exercise_configuration.sql` are the source-owned seeds. They are imported in the existing reference-data transaction, not during empty-schema creation. The generator checks the expected production catalogue and variant counts, complete role collections, response bindings, fixed-host compatibility, one default preparation, complete current variant stimulus bindings and coherent alternative interaction groups, production parameter coverage and exact format links. It decodes and validates the complete enabled catalogue, including defaults and presets, before committing. The source parity regressions compare the seed with the existing compiled metadata, interactions, preparation routes, categories and variant taxonomy. Until cutover the seed is a checked projection; edit both representations together and retain the regression. No runtime dependency from DB to Exercises is introduced.
 
 All catalogue tables participate in structural verification and dependency-ordered deterministic dictionary snapshots. `zipeek-db::practice` owns the typed database projection records. Native `DatabaseSession` and WASM `DuckDb` expose `exercise_catalogue()` for enabled definitions in playlist order and `exercise_definition(code)` for one stable identity, using the same SQL contract. The latter may retrieve a disabled definition explicitly. No historical-version reader remains.
 
 ## Remaining implementation
 
-- Derive typed configuration parameters, permitted values, defaults, constraints and presets from the concrete Mandarin configuration types. Preserve personal settings ownership; do not store arbitrary executable configuration or create a competing settings model.
+- Admit the parameter bindings and all supported settings against compiled implementations; integrate the typed resolver into Practice draft, UI, launch and profile handling. Remove duplicate metadata/default ownership only at coordinated cutover. Session-wide material/length/recognition policies and personal profile storage remain separate.
 - Implement admission of the immutable catalogue against the compiled implementation, existing protocol identity, supported stimuli, presentations, interactions, response shapes, capabilities and assessment contracts. Use one validated shared catalogue at runtime rather than repeated SQL lookups, independent frontend stores or a fallback static metadata catalogue.
 - Replace static metadata consumers in Practice, material planning, simulation, diagnostics and statistics; remove the duplicated metadata catalogue only after coordinated cutover. Keep executable dispatch, typed preparation, reducers, evaluators and Yew presentation in their existing owners.
 - Map existing learning objectives, evidence and authored material through typed relations where applicable. Do not introduce a parallel mastery model. Preserve the actual prepared content and configuration identity in existing session snapshots.

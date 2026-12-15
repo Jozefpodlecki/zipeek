@@ -1,0 +1,23 @@
+INSERT INTO data_sources VALUES ('fixture', 'Synthetic schema acceptance fixture', '1', '0000000000000000000000000000000000000000000000000000000000000000', 'test-only', 'fixture:linguistic-blueprint');
+INSERT INTO writing_system_types VALUES ('alphabet', 'Alphabet'), ('abjad', 'Abjad'), ('abugida', 'Abugida'), ('morphosyllabic', 'Morphosyllabic'), ('syllabary', 'Syllabary'), ('mixed', 'Mixed');
+INSERT INTO definition_languages VALUES ('en', 'English');
+INSERT INTO graphic_unit_types VALUES ('ideograph', 'Ideograph'), ('letter', 'Letter'), ('component', 'Graphic component'), ('vowel_sign', 'Vowel sign'), ('diacritic', 'Diacritic'), ('tone_mark', 'Tone mark');
+INSERT INTO graphic_relation_types VALUES ('component_variant'), ('orthographic_variant');
+INSERT INTO graphic_layout_operators VALUES ('left_right', 2, 2), ('above_below', 2, 2), ('enclosure', 2, 2), ('sequence', 1, NULL);
+INSERT INTO graphic_component_roles VALUES ('semantic'), ('phonetic'), ('structural');
+INSERT INTO lexical_entry_types VALUES ('lexeme', 'Lexeme'), ('expression', 'Expression'), ('symbol', 'Symbol');
+INSERT INTO grammatical_categories VALUES ('noun', 'Noun'), ('verb', 'Verb'), ('adjective', 'Adjective'), ('particle', 'Particle');
+INSERT INTO lexical_form_types VALUES ('inflected'), ('variant'), ('abbreviation');
+INSERT INTO lexical_relation_types VALUES ('synonym'), ('antonym'), ('variant'), ('derived_from'), ('aspectual_partner');
+INSERT INTO grammatical_feature_scopes VALUES ('entry'), ('sense'), ('inflection'), ('token'), ('construction');
+INSERT INTO grammatical_feature_roles VALUES ('self'), ('subject'), ('object'), ('possessor');
+INSERT INTO morpheme_types VALUES ('root'), ('prefix'), ('suffix'), ('infix'), ('circumfix'), ('grammatical_marker');
+INSERT INTO morphological_member_roles VALUES ('root'), ('prefix'), ('suffix'), ('subject_marker'), ('object_marker'), ('tense_marker'), ('final_vowel');
+INSERT INTO phonological_unit_types VALUES ('phoneme'), ('phone'), ('syllable'), ('mora'), ('tone'), ('stress'), ('pitch_accent');
+INSERT INTO learning_target_types VALUES ('lexical_entry', 'vocabulary'), ('lexical_sense', 'sense'), ('lexical_form', 'form'), ('graphic_unit', 'graphic'), ('graphic_index_category', 'graphic_index'), ('graphic_decomposition', 'graphic_decomposition'), ('morpheme', 'morpheme'), ('morphological_paradigm', 'paradigm'), ('morphological_slot', 'inflection'), ('pronunciation', 'pronunciation'), ('phonological_unit', 'phonology'), ('orthographic_rule', 'orthography'), ('phonological_rule', 'phonology_rule'), ('grammar_construction', 'grammar'), ('sentence', 'sentence'), ('pronunciation_lesson', 'pronunciation_lesson');
+INSERT INTO linguistic_property_types VALUES ('noun_gender', 'morphology', 'Grammatical noun gender'), ('lexical_tone', 'phonology', 'Lexical tone'), ('productive_inflection', 'morphology', 'Productive inflection'), ('root_pattern', 'morphology', 'Root-and-pattern morphology');
+INSERT INTO dictionary_capability_types VALUES ('lexical_content', 'Lexical content'), ('graphic_indexing', 'Graphic indexing'), ('morphological_paradigms', 'Morphological paradigms'), ('orthographic_rules', 'Orthographic rules');
+
+INSERT INTO lexical_entry_types VALUES ('idiom', 'Idiom'), ('proverb', 'Proverb'), ('fixed_expression', 'Fixed expression'), ('bound_morpheme', 'Bound morpheme'), ('proper_name', 'Proper name'), ('abbreviation', 'Abbreviation'), ('collocation', 'Collocation'), ('compound', 'Compound'), ('multiword', 'Multiword');
+INSERT INTO lexical_relation_types VALUES ('honorific_alternative'), ('humble_alternative');
+INSERT INTO expression_slot_types VALUES ('lexical_form'), ('stem'), ('phrase'), ('clause');

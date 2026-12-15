@@ -1,11 +1,90 @@
+CREATE TABLE dictionary_language (
+    id UTINYINT PRIMARY KEY CHECK (id = 1),
+    language_code VARCHAR NOT NULL CHECK (length(language_code) = 3),
+    language_tag VARCHAR NOT NULL CHECK (length(trim(language_tag)) > 0),
+    name VARCHAR NOT NULL CHECK (length(trim(name)) > 0),
+    native_name VARCHAR NOT NULL CHECK (length(trim(native_name)) > 0)
+);
+
+CREATE TABLE language_varieties (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
+);
+
+CREATE TABLE language_variety_parents (
+    variety_code VARCHAR NOT NULL REFERENCES language_varieties(code),
+    parent_code VARCHAR NOT NULL REFERENCES language_varieties(code),
+    PRIMARY KEY (variety_code, parent_code),
+    CHECK (variety_code <> parent_code)
+);
+
+CREATE TABLE scripts (
+    code VARCHAR PRIMARY KEY CHECK (length(code) = 4),
+    label VARCHAR NOT NULL,
+    direction VARCHAR NOT NULL CHECK (direction IN ('ltr', 'rtl', 'ttb', 'contextual'))
+);
+
+CREATE TABLE writing_system_types (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
+);
+
+CREATE TABLE writing_systems (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
+);
+
+CREATE TABLE writing_system_type_assignments (
+    writing_system_code VARCHAR NOT NULL REFERENCES writing_systems(code),
+    type_code VARCHAR NOT NULL REFERENCES writing_system_types(code),
+    PRIMARY KEY (writing_system_code, type_code)
+);
+
+CREATE TABLE writing_system_scripts (
+    writing_system_code VARCHAR NOT NULL REFERENCES writing_systems(code),
+    script_code VARCHAR NOT NULL REFERENCES scripts(code),
+    PRIMARY KEY (writing_system_code, script_code)
+);
+
+CREATE TABLE orthographies (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL,
+    writing_system_code VARCHAR NOT NULL REFERENCES writing_systems(code),
+    variety_code VARCHAR REFERENCES language_varieties(code),
+    UNIQUE (code, writing_system_code)
+);
+
+CREATE TABLE orthography_scripts (
+    orthography_code VARCHAR NOT NULL,
+    writing_system_code VARCHAR NOT NULL,
+    script_code VARCHAR NOT NULL,
+    PRIMARY KEY (orthography_code, script_code),
+    FOREIGN KEY (orthography_code, writing_system_code) REFERENCES orthographies(code, writing_system_code),
+    FOREIGN KEY (writing_system_code, script_code) REFERENCES writing_system_scripts(writing_system_code, script_code)
+);
+
+CREATE TABLE transcription_systems (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
+);
+
+CREATE TABLE transcription_system_scripts (
+    system_code VARCHAR NOT NULL REFERENCES transcription_systems(code),
+    script_code VARCHAR NOT NULL REFERENCES scripts(code),
+    PRIMARY KEY (system_code, script_code)
+);
+
+CREATE TABLE definition_languages (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
+);
+
 CREATE TABLE lexical_entries (
     id UINTEGER PRIMARY KEY,
     simplified VARCHAR NOT NULL,
     traditional VARCHAR NOT NULL,
     pinyin VARCHAR NOT NULL,
     pinyin_numeric VARCHAR NOT NULL,
-    hsk2_level UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6),
-    hsk3_level UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7),
     frequency_rank UINTEGER,
     kind VARCHAR NOT NULL,
     expression_subtype VARCHAR,
@@ -20,8 +99,6 @@ CREATE TABLE lexical_entries (
     CHECK (hanzi_count <= character_count)
 );
 
-CREATE INDEX idx_words_hsk3 ON lexical_entries (hsk3_level);
-CREATE INDEX idx_words_hsk2 ON lexical_entries (hsk2_level);
 
 CREATE TABLE word_summaries (
     word_id UINTEGER PRIMARY KEY REFERENCES lexical_entries(id),
@@ -64,9 +141,44 @@ CREATE INDEX idx_word_search_keys_traditional ON word_search_keys (traditional);
 CREATE INDEX idx_word_search_keys_pinyin_plain ON word_search_keys (pinyin_plain);
 CREATE INDEX idx_word_search_keys_pinyin_numeric ON word_search_keys (pinyin_numeric);
 
-CREATE TABLE characters (
-    character VARCHAR PRIMARY KEY,
-    unicode_scalar INTEGER NOT NULL UNIQUE CHECK (unicode_scalar > 0)
+CREATE TABLE graphic_units (
+    id VARCHAR PRIMARY KEY CHECK (length(trim(id)) > 0)
+);
+
+CREATE TABLE graphic_unit_types (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
+);
+
+CREATE TABLE graphic_unit_classifications (
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    type_code VARCHAR NOT NULL REFERENCES graphic_unit_types(code),
+    PRIMARY KEY (unit_id, type_code)
+);
+
+CREATE TABLE graphic_unit_scripts (
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    script_code VARCHAR NOT NULL REFERENCES scripts(code),
+    PRIMARY KEY (unit_id, script_code)
+);
+
+CREATE TABLE graphic_unit_representations (
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    ordinal UINTEGER NOT NULL CHECK (ordinal > 0),
+    text VARCHAR NOT NULL CHECK (length(text) > 0),
+    unicode_scalar INTEGER CHECK (unicode_scalar BETWEEN 1 AND 1114111 AND unicode_scalar NOT BETWEEN 55296 AND 57343),
+    PRIMARY KEY (unit_id, ordinal),
+    UNIQUE (unit_id, text),
+    CHECK (unicode_scalar IS NULL OR (length(text) = 1 AND unicode(text) = unicode_scalar))
+);
+
+CREATE TABLE lexical_graphic_units (
+    unit_id VARCHAR PRIMARY KEY REFERENCES graphic_units(id)
+);
+
+CREATE TABLE graphic_relation_types (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
 );
 
 CREATE TABLE data_sources (
@@ -78,69 +190,160 @@ CREATE TABLE data_sources (
     provenance_uri VARCHAR NOT NULL
 );
 
-CREATE TABLE radicals (
-    radical_number INTEGER PRIMARY KEY CHECK (radical_number BETWEEN 1 AND 214),
-    radical_glyph VARCHAR NOT NULL,
+CREATE TABLE graphic_unit_relations (
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    related_unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    relation_code VARCHAR NOT NULL REFERENCES graphic_relation_types(code),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    PRIMARY KEY (unit_id, related_unit_id, relation_code, source_id),
+    CHECK (unit_id <> related_unit_id)
+);
+
+CREATE TABLE graphic_indexing_schemes (
+    code VARCHAR PRIMARY KEY CHECK (length(trim(code)) > 0),
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
     source_id VARCHAR NOT NULL REFERENCES data_sources(source_id)
 );
 
-CREATE TABLE radical_forms (
-    radical_number INTEGER NOT NULL REFERENCES radicals(radical_number),
-    source_radical_key VARCHAR NOT NULL CHECK (length(trim(source_radical_key)) > 0),
-    radical_symbol VARCHAR,
-    unified_ideograph VARCHAR NOT NULL CHECK (length(trim(unified_ideograph)) > 0),
-    form_kind VARCHAR NOT NULL CHECK (form_kind IN ('canonical', 'variant')),
+CREATE TABLE graphic_index_categories (
+    id INTEGER PRIMARY KEY CHECK (id > 0),
+    scheme_code VARCHAR NOT NULL REFERENCES graphic_indexing_schemes(code),
+    category_key VARCHAR NOT NULL CHECK (length(trim(category_key)) > 0),
+    label VARCHAR NOT NULL CHECK (length(trim(label)) > 0),
     source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    PRIMARY KEY (radical_number, source_radical_key, source_id)
+    UNIQUE (scheme_code, category_key)
 );
 
-CREATE TABLE character_radicals (
-    character VARCHAR NOT NULL REFERENCES characters(character),
-    radical_number INTEGER NOT NULL REFERENCES radicals(radical_number),
-    source_radical_key VARCHAR NOT NULL,
+CREATE TABLE graphic_index_category_forms (
+    category_id INTEGER NOT NULL REFERENCES graphic_index_categories(id),
+    source_form_key VARCHAR NOT NULL CHECK (length(trim(source_form_key)) > 0),
+    symbol_unit_id VARCHAR REFERENCES graphic_units(id),
+    representation_unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    role_code VARCHAR NOT NULL CHECK (role_code IN ('canonical', 'variant')),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    PRIMARY KEY (category_id, source_form_key, source_id)
+);
+
+CREATE TABLE graphic_index_assignments (
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    category_id INTEGER NOT NULL REFERENCES graphic_index_categories(id),
+    source_form_key VARCHAR NOT NULL,
+    form_source_id VARCHAR NOT NULL,
     residual_strokes INTEGER,
-    relation_kind VARCHAR NOT NULL CHECK (relation_kind IN ('dictionary_radical', 'other_radical')),
+    relation_code VARCHAR NOT NULL CHECK (length(trim(relation_code)) > 0),
     source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    PRIMARY KEY (character, radical_number, source_radical_key, relation_kind, source_id)
+    PRIMARY KEY (unit_id, category_id, source_form_key, relation_code, source_id, form_source_id),
+    FOREIGN KEY (category_id, source_form_key, form_source_id) REFERENCES graphic_index_category_forms(category_id, source_form_key, source_id)
 );
 
-CREATE INDEX idx_character_radicals_number ON character_radicals (radical_number, residual_strokes);
+CREATE INDEX idx_graphic_index_assignments_category ON graphic_index_assignments (category_id, residual_strokes);
 
-CREATE TABLE character_stroke_counts (
-    character VARCHAR NOT NULL REFERENCES characters(character),
+CREATE TABLE graphic_stroke_counts (
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
     stroke_count INTEGER NOT NULL CHECK (stroke_count > 0),
     source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
-    PRIMARY KEY (character, source_id)
+    PRIMARY KEY (unit_id, source_id)
 );
 
-CREATE TABLE character_decompositions (
-    token VARCHAR PRIMARY KEY CHECK (length(token) = 1 OR length(token) = 5),
-    composition_kind VARCHAR NOT NULL CHECK (length(composition_kind) > 0),
-    component_count INTEGER NOT NULL CHECK (component_count BETWEEN 0 AND 32),
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id)
+CREATE TABLE graphic_layout_operators (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL,
+    minimum_children UINTEGER NOT NULL CHECK (minimum_children > 0),
+    maximum_children UINTEGER CHECK (maximum_children >= minimum_children)
 );
 
-CREATE TABLE character_components (
-    token VARCHAR NOT NULL REFERENCES character_decompositions(token),
-    component_order INTEGER NOT NULL CHECK (component_order BETWEEN 1 AND 32),
-    component_token VARCHAR NOT NULL CHECK (length(component_token) = 1 OR length(component_token) = 5),
-    PRIMARY KEY (token, component_order)
+CREATE TABLE graphic_component_roles (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL
 );
 
-CREATE INDEX idx_character_components_token ON character_components (component_token);
+CREATE TABLE graphic_decompositions (
+    id VARCHAR PRIMARY KEY,
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    source_key VARCHAR NOT NULL,
+    source_operator_code VARCHAR NOT NULL CHECK (length(trim(source_operator_code)) > 0),
+    operator_code VARCHAR REFERENCES graphic_layout_operators(code),
+    component_count INTEGER NOT NULL CHECK (component_count >= 0),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    UNIQUE (unit_id, source_id, source_key),
+    UNIQUE (id, unit_id)
+);
+
+CREATE TABLE graphic_decomposition_members (
+    decomposition_id VARCHAR NOT NULL REFERENCES graphic_decompositions(id),
+    ordinal INTEGER NOT NULL CHECK (ordinal > 0),
+    component_unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    component_source_key VARCHAR NOT NULL,
+    role_code VARCHAR REFERENCES graphic_component_roles(code),
+    PRIMARY KEY (decomposition_id, ordinal)
+);
+
+CREATE INDEX idx_graphic_decomposition_members_unit ON graphic_decomposition_members (component_unit_id);
 
 CREATE TABLE hanzi_build_layouts (
-    character VARCHAR PRIMARY KEY REFERENCES character_decompositions(token) CHECK (length(character) = 1),
-    slots_json VARCHAR NOT NULL CHECK (length(slots_json) > 0)
+    character VARCHAR PRIMARY KEY REFERENCES graphic_units(id) CHECK (length(character) = 1),
+    decomposition_id VARCHAR NOT NULL,
+    slots_json VARCHAR NOT NULL CHECK (length(slots_json) > 0),
+    FOREIGN KEY (decomposition_id, character) REFERENCES graphic_decompositions(id, unit_id)
 );
 
-CREATE TABLE character_stroke_references (
-    character VARCHAR PRIMARY KEY CHECK (length(character) = 1),
-    stroke_count INTEGER NOT NULL CHECK (stroke_count > 0),
-    strokes_json VARCHAR NOT NULL,
-    medians_json VARCHAR NOT NULL,
-    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id)
+CREATE TABLE graphic_glyphs (
+    id VARCHAR PRIMARY KEY,
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    source_id VARCHAR NOT NULL REFERENCES data_sources(source_id),
+    source_key VARCHAR NOT NULL,
+    style_code VARCHAR,
+    context_code VARCHAR,
+    stroke_count INTEGER CHECK (stroke_count > 0),
+    UNIQUE (id, unit_id),
+    UNIQUE (unit_id, source_id, source_key)
 );
+
+CREATE TABLE graphic_handwriting_selections (
+    unit_id VARCHAR PRIMARY KEY REFERENCES graphic_units(id),
+    glyph_id VARCHAR NOT NULL,
+    FOREIGN KEY (glyph_id, unit_id) REFERENCES graphic_glyphs(id, unit_id)
+);
+
+CREATE TABLE graphic_strokes (
+    glyph_id VARCHAR NOT NULL REFERENCES graphic_glyphs(id),
+    ordinal INTEGER NOT NULL CHECK (ordinal > 0),
+    path_json VARCHAR NOT NULL CHECK (length(trim(path_json)) > 0),
+    median_json VARCHAR NOT NULL CHECK (length(trim(median_json)) > 0),
+    PRIMARY KEY (glyph_id, ordinal)
+);
+
+CREATE VIEW graphic_handwriting_references AS
+SELECT selected.unit_id AS character,
+       glyph.stroke_count,
+       '[' || string_agg(stroke.path_json, ',' ORDER BY stroke.ordinal) || ']' AS strokes_json,
+       '[' || string_agg(stroke.median_json, ',' ORDER BY stroke.ordinal) || ']' AS medians_json,
+       glyph.source_id
+FROM graphic_handwriting_selections selected
+JOIN graphic_glyphs glyph ON glyph.id = selected.glyph_id
+JOIN graphic_strokes stroke ON stroke.glyph_id = glyph.id
+GROUP BY selected.unit_id, glyph.source_id, glyph.stroke_count;
+
+CREATE VIEW incomplete_graphic_structures AS
+SELECT 'decomposition' AS kind, d.id AS item_id
+FROM graphic_decompositions d LEFT JOIN graphic_decomposition_members m ON m.decomposition_id = d.id
+GROUP BY d.id, d.component_count
+HAVING count(m.ordinal) <> d.component_count
+    OR (d.component_count > 0 AND (min(m.ordinal) <> 1 OR max(m.ordinal) <> d.component_count))
+UNION ALL
+SELECT 'glyph_strokes', glyph.id
+FROM graphic_glyphs glyph LEFT JOIN graphic_strokes stroke ON stroke.glyph_id = glyph.id
+WHERE glyph.stroke_count IS NOT NULL
+GROUP BY glyph.id, glyph.stroke_count
+HAVING count(stroke.ordinal) <> glyph.stroke_count OR min(stroke.ordinal) <> 1 OR max(stroke.ordinal) <> glyph.stroke_count
+UNION ALL
+SELECT 'handwriting', selected.unit_id
+FROM graphic_handwriting_selections selected JOIN graphic_glyphs glyph ON glyph.id = selected.glyph_id
+WHERE glyph.stroke_count IS NULL
+UNION ALL
+SELECT 'lexical_representation', lexical.unit_id
+FROM lexical_graphic_units lexical
+WHERE NOT EXISTS (SELECT 1 FROM graphic_unit_representations r WHERE r.unit_id = lexical.unit_id AND r.ordinal = 1);
 
 CREATE TABLE character_readings (
     character VARCHAR NOT NULL,
@@ -158,7 +361,7 @@ CREATE TABLE pinyin_syllable_candidates (
 CREATE TABLE word_characters (
     word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
     character_position INTEGER NOT NULL CHECK (character_position > 0),
-    character VARCHAR NOT NULL REFERENCES characters(character),
+    character VARCHAR NOT NULL REFERENCES graphic_units(id),
     PRIMARY KEY (word_id, character_position)
 );
 
@@ -326,8 +529,6 @@ CREATE TABLE lexical_forms (
     simplified VARCHAR NOT NULL,
     traditional VARCHAR NOT NULL,
     pinyin VARCHAR NOT NULL,
-    hsk2_level UTINYINT CHECK (hsk2_level BETWEEN 1 AND 6),
-    hsk3_level UTINYINT CHECK (hsk3_level BETWEEN 1 AND 7),
     PRIMARY KEY (entry_id, form_order)
 );
 
@@ -503,7 +704,7 @@ CREATE TABLE difficulty_assessments (
     version UINTEGER NOT NULL,
     entity_type VARCHAR NOT NULL CHECK (entity_type IN ('hanzi', 'vocabulary', 'grammar')),
     target_key VARCHAR NOT NULL,
-    character VARCHAR REFERENCES characters(character),
+    character VARCHAR REFERENCES graphic_units(id),
     entry_id UINTEGER REFERENCES lexical_entries(id),
     sense_id UINTEGER,
     pattern_id INTEGER REFERENCES grammar_patterns(id),
@@ -553,7 +754,7 @@ CREATE INDEX idx_difficulty_target_grammar ON difficulty_assessments(pattern_id)
 CREATE INDEX idx_difficulty_metric_score ON difficulty_assessment_values(entity_type, metric_id, score);
 
 CREATE TABLE character_gloss_candidates (
-    character VARCHAR NOT NULL REFERENCES characters(character),
+    character VARCHAR NOT NULL REFERENCES graphic_units(id),
     source_word_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
     sense_order INTEGER NOT NULL,
     gloss VARCHAR NOT NULL,
@@ -581,9 +782,26 @@ CREATE TABLE world_features (
     UNIQUE (region_id, display_order)
 );
 
+CREATE TABLE learning_target_types (
+    code VARCHAR PRIMARY KEY,
+    recognition_domain VARCHAR NOT NULL UNIQUE
+);
+
+CREATE TABLE collection_types (
+    code VARCHAR PRIMARY KEY,
+    label VARCHAR NOT NULL,
+    display_order UINTEGER NOT NULL UNIQUE CHECK (display_order > 0)
+);
+
+CREATE TABLE collection_type_targets (
+    collection_kind VARCHAR NOT NULL REFERENCES collection_types(code),
+    target_type VARCHAR NOT NULL REFERENCES learning_target_types(code),
+    PRIMARY KEY (collection_kind, target_type)
+);
+
 CREATE TABLE material_sets (
     id VARCHAR PRIMARY KEY CHECK (regexp_full_match(id, '[a-z][a-z0-9]*(-[a-z0-9]+)*') AND length(id) <= 96),
-    kind VARCHAR NOT NULL CHECK (kind IN ('vocabulary', 'grammar', 'character', 'radical', 'pinyin')),
+    kind VARCHAR NOT NULL REFERENCES collection_types(code),
     title VARCHAR NOT NULL CHECK (length(trim(title)) > 0),
     description VARCHAR NOT NULL,
     display_order UINTEGER NOT NULL UNIQUE CHECK (display_order > 0),
@@ -622,62 +840,99 @@ CREATE TABLE grammar_teaching (
     translation VARCHAR NOT NULL
 );
 
-CREATE TABLE material_vocabulary_members (
-    set_id VARCHAR NOT NULL,
-    kind VARCHAR NOT NULL DEFAULT 'vocabulary' CHECK (kind = 'vocabulary'),
-    position UINTEGER NOT NULL CHECK (position > 0),
+CREATE TABLE learning_targets (
+    target_type VARCHAR NOT NULL REFERENCES learning_target_types(code),
+    item_id VARCHAR NOT NULL CHECK (length(item_id) > 0),
+    PRIMARY KEY (target_type, item_id)
+);
+
+CREATE TABLE lexical_entry_targets (
+    target_type VARCHAR NOT NULL CHECK (target_type = 'lexical_entry'),
+    item_id VARCHAR NOT NULL CHECK (length(item_id) > 0),
     entry_id UINTEGER NOT NULL REFERENCES lexical_entries(id),
-    PRIMARY KEY (set_id, position),
-    UNIQUE (set_id, entry_id),
-    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
+    PRIMARY KEY (target_type, item_id),
+    UNIQUE (entry_id),
+    FOREIGN KEY (target_type, item_id) REFERENCES learning_targets(target_type, item_id),
+    CHECK (item_id = CAST(entry_id AS VARCHAR))
 );
 
-CREATE TABLE material_grammar_members (
-    set_id VARCHAR NOT NULL,
-    kind VARCHAR NOT NULL DEFAULT 'grammar' CHECK (kind = 'grammar'),
-    position UINTEGER NOT NULL CHECK (position > 0),
+CREATE TABLE grammar_construction_targets (
+    target_type VARCHAR NOT NULL CHECK (target_type = 'grammar_construction'),
+    item_id VARCHAR NOT NULL CHECK (length(item_id) > 0),
     pattern_id INTEGER NOT NULL REFERENCES grammar_patterns(id),
-    PRIMARY KEY (set_id, position),
-    UNIQUE (set_id, pattern_id),
-    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
+    PRIMARY KEY (target_type, item_id),
+    UNIQUE (pattern_id),
+    FOREIGN KEY (target_type, item_id) REFERENCES learning_targets(target_type, item_id),
+    CHECK (item_id = CAST(pattern_id AS VARCHAR))
 );
 
-CREATE TABLE material_character_members (
+CREATE TABLE graphic_unit_targets (
+    target_type VARCHAR NOT NULL CHECK (target_type = 'graphic_unit'),
+    item_id VARCHAR NOT NULL CHECK (length(item_id) > 0),
+    unit_id VARCHAR NOT NULL REFERENCES graphic_units(id),
+    PRIMARY KEY (target_type, item_id),
+    UNIQUE (unit_id),
+    FOREIGN KEY (target_type, item_id) REFERENCES learning_targets(target_type, item_id),
+    CHECK (item_id = unit_id)
+);
+
+CREATE TABLE graphic_index_category_targets (
+    target_type VARCHAR NOT NULL CHECK (target_type = 'graphic_index_category'),
+    item_id VARCHAR NOT NULL CHECK (length(item_id) > 0),
+    category_id INTEGER NOT NULL REFERENCES graphic_index_categories(id),
+    PRIMARY KEY (target_type, item_id),
+    UNIQUE (category_id),
+    FOREIGN KEY (target_type, item_id) REFERENCES learning_targets(target_type, item_id),
+    CHECK (item_id = CAST(category_id AS VARCHAR))
+);
+
+CREATE TABLE pronunciation_lesson_targets (
+    target_type VARCHAR NOT NULL CHECK (target_type = 'pronunciation_lesson'),
+    item_id VARCHAR NOT NULL CHECK (length(item_id) > 0),
+    pronunciation_item_id VARCHAR NOT NULL REFERENCES pinyin_items(id),
+    PRIMARY KEY (target_type, item_id),
+    UNIQUE (pronunciation_item_id),
+    FOREIGN KEY (target_type, item_id) REFERENCES learning_targets(target_type, item_id),
+    CHECK (item_id = pronunciation_item_id)
+);
+
+CREATE VIEW resolved_learning_targets AS
+SELECT target_type, item_id FROM lexical_entry_targets
+UNION ALL
+SELECT target_type, item_id FROM grammar_construction_targets
+UNION ALL
+SELECT target_type, item_id FROM graphic_unit_targets
+UNION ALL
+SELECT target_type, item_id FROM graphic_index_category_targets
+UNION ALL
+SELECT target_type, item_id FROM pronunciation_lesson_targets;
+
+CREATE VIEW unresolved_learning_targets AS
+SELECT t.target_type, t.item_id
+FROM learning_targets t
+LEFT JOIN resolved_learning_targets r
+    ON t.target_type = r.target_type AND t.item_id = r.item_id
+GROUP BY t.target_type, t.item_id
+HAVING count(r.item_id) <> 1;
+
+CREATE TABLE material_members (
     set_id VARCHAR NOT NULL,
-    kind VARCHAR NOT NULL DEFAULT 'character' CHECK (kind = 'character'),
+    kind VARCHAR NOT NULL,
     position UINTEGER NOT NULL CHECK (position > 0),
-    character VARCHAR NOT NULL REFERENCES characters(character),
-    PRIMARY KEY (set_id, position),
-    UNIQUE (set_id, character),
-    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
-);
-
-CREATE TABLE material_radical_members (
-    set_id VARCHAR NOT NULL,
-    kind VARCHAR NOT NULL DEFAULT 'radical' CHECK (kind = 'radical'),
-    position UINTEGER NOT NULL CHECK (position > 0),
-    radical_number INTEGER NOT NULL REFERENCES radicals(radical_number),
-    PRIMARY KEY (set_id, position),
-    UNIQUE (set_id, radical_number),
-    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
-);
-
-CREATE TABLE material_pinyin_members (
-    set_id VARCHAR NOT NULL,
-    kind VARCHAR NOT NULL DEFAULT 'pinyin' CHECK (kind = 'pinyin'),
-    position UINTEGER NOT NULL CHECK (position > 0),
-    item_id VARCHAR NOT NULL REFERENCES pinyin_items(id),
-    PRIMARY KEY (set_id, position),
-    UNIQUE (set_id, item_id),
-    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind)
-);
-
-CREATE TABLE material_member_lookup (
-    domain VARCHAR NOT NULL CHECK (domain IN ('vocabulary', 'hanzi', 'grammar', 'radical', 'pinyin')),
+    target_type VARCHAR NOT NULL,
     item_id VARCHAR NOT NULL,
-    set_id VARCHAR NOT NULL REFERENCES material_sets(id),
-    PRIMARY KEY (domain, item_id, set_id)
+    PRIMARY KEY (set_id, position),
+    UNIQUE (set_id, target_type, item_id),
+    FOREIGN KEY (set_id, kind) REFERENCES material_sets(id, kind),
+    FOREIGN KEY (kind, target_type) REFERENCES collection_type_targets(collection_kind, target_type),
+    FOREIGN KEY (target_type, item_id) REFERENCES learning_targets(target_type, item_id)
 );
+
+CREATE VIEW material_membership AS
+SELECT m.set_id, m.kind, m.position, m.target_type, m.item_id AS material_id,
+    t.recognition_domain AS domain
+FROM material_members m
+JOIN learning_target_types t ON t.code = m.target_type;
 
 CREATE TABLE material_progress_manifest (
     set_id VARCHAR PRIMARY KEY REFERENCES material_sets(id),
@@ -685,12 +940,11 @@ CREATE TABLE material_progress_manifest (
     membership_fingerprint VARCHAR NOT NULL CHECK (length(membership_fingerprint) = 64)
 );
 
-CREATE INDEX idx_material_member_item ON material_member_lookup(item_id);
-CREATE INDEX idx_material_vocabulary_set ON material_vocabulary_members(set_id);
+CREATE INDEX idx_material_member_target ON material_members(target_type, item_id);
 
 CREATE TABLE ambient_characters (
     position UINTEGER PRIMARY KEY CHECK (position BETWEEN 1 AND 256),
-    character VARCHAR NOT NULL UNIQUE REFERENCES characters(character)
+    character VARCHAR NOT NULL UNIQUE REFERENCES graphic_units(id)
 );
 
 CREATE TABLE dictionary_schema (
@@ -757,6 +1011,17 @@ CREATE TABLE exercise_definitions (
     visible_input_contract VARCHAR NOT NULL,
     learner_output_contract VARCHAR NOT NULL,
     enabled BOOLEAN NOT NULL
+);
+
+CREATE TABLE product_plugins (
+    id USMALLINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE CHECK (length(code) > 0),
+    name VARCHAR NOT NULL CHECK (length(name) > 0)
+);
+
+CREATE TABLE exercise_implementation_plugins (
+    implementation_id USMALLINT PRIMARY KEY REFERENCES exercise_implementations(id),
+    plugin_id USMALLINT NOT NULL REFERENCES product_plugins(id)
 );
 
 CREATE TABLE exercise_stimulus_types (
@@ -1006,3 +1271,214 @@ CREATE INDEX idx_visual_assessments_entry ON visual_assessments(entry_id);
 CREATE INDEX idx_visual_family_members_family ON visual_family_members(family_id);
 CREATE INDEX idx_visual_assessment_representations_subject ON visual_assessment_representations(representation_id);
 CREATE INDEX idx_visual_family_aliases_family ON visual_family_aliases(family_id);
+
+CREATE TABLE exercise_parameter_types (
+    id UTINYINT PRIMARY KEY,
+    code VARCHAR NOT NULL UNIQUE
+);
+CREATE TABLE exercise_parameters (
+    code VARCHAR PRIMARY KEY,
+    type_id UTINYINT NOT NULL REFERENCES exercise_parameter_types(id),
+    title VARCHAR NOT NULL,
+    description VARCHAR
+);
+CREATE TABLE exercise_parameter_groups (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    code VARCHAR NOT NULL,
+    title VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    PRIMARY KEY (exercise_code, code),
+    UNIQUE (exercise_code, ordinal)
+);
+CREATE TABLE exercise_parameter_bindings (
+    exercise_code VARCHAR NOT NULL,
+    parameter_code VARCHAR NOT NULL REFERENCES exercise_parameters(code),
+    group_code VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    min_count UTINYINT NOT NULL,
+    max_count UTINYINT NOT NULL,
+    execution_path VARCHAR NOT NULL,
+    is_collection BOOLEAN NOT NULL,
+    title_override VARCHAR,
+    description_override VARCHAR,
+    PRIMARY KEY (exercise_code, parameter_code),
+    FOREIGN KEY (exercise_code, group_code) REFERENCES exercise_parameter_groups(exercise_code, code),
+    UNIQUE (exercise_code, group_code, ordinal),
+    CHECK (min_count > 0 AND max_count >= min_count),
+    CHECK (is_collection OR (min_count = 1 AND max_count = 1))
+);
+CREATE TABLE exercise_parameter_options (
+    exercise_code VARCHAR NOT NULL,
+    parameter_code VARCHAR NOT NULL,
+    option_code VARCHAR NOT NULL,
+    title VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    boolean_value BOOLEAN,
+    integer_value INTEGER,
+    text_value VARCHAR,
+    variant_code VARCHAR,
+    is_default BOOLEAN NOT NULL,
+    description VARCHAR,
+    PRIMARY KEY (exercise_code, parameter_code, option_code),
+    FOREIGN KEY (exercise_code, parameter_code) REFERENCES exercise_parameter_bindings(exercise_code, parameter_code),
+    FOREIGN KEY (exercise_code, variant_code) REFERENCES exercise_variants(exercise_code, code),
+    UNIQUE (exercise_code, parameter_code, ordinal),
+    CHECK ((CASE WHEN boolean_value IS NULL THEN 0 ELSE 1 END + CASE WHEN integer_value IS NULL THEN 0 ELSE 1 END + CASE WHEN text_value IS NULL THEN 0 ELSE 1 END) = 1),
+    CHECK (variant_code IS NULL OR (text_value IS NOT NULL AND variant_code = text_value))
+);
+CREATE TABLE exercise_parameter_exclusions (
+    exercise_code VARCHAR NOT NULL,
+    parameter_code VARCHAR NOT NULL,
+    option_code VARCHAR NOT NULL,
+    other_parameter_code VARCHAR NOT NULL,
+    other_option_code VARCHAR NOT NULL,
+    PRIMARY KEY (exercise_code, parameter_code, option_code, other_parameter_code, other_option_code),
+    FOREIGN KEY (exercise_code, parameter_code, option_code) REFERENCES exercise_parameter_options(exercise_code, parameter_code, option_code),
+    FOREIGN KEY (exercise_code, other_parameter_code, other_option_code) REFERENCES exercise_parameter_options(exercise_code, parameter_code, option_code),
+    CHECK (parameter_code <> other_parameter_code)
+);
+CREATE TABLE exercise_parameter_visibility (
+    exercise_code VARCHAR NOT NULL,
+    parameter_code VARCHAR NOT NULL,
+    controller_code VARCHAR NOT NULL,
+    controller_option_code VARCHAR NOT NULL,
+    PRIMARY KEY (exercise_code, parameter_code, controller_code, controller_option_code),
+    FOREIGN KEY (exercise_code, parameter_code) REFERENCES exercise_parameter_bindings(exercise_code, parameter_code),
+    FOREIGN KEY (exercise_code, controller_code, controller_option_code) REFERENCES exercise_parameter_options(exercise_code, parameter_code, option_code),
+    CHECK (parameter_code <> controller_code)
+);
+CREATE TABLE exercise_presets (
+    exercise_code VARCHAR NOT NULL REFERENCES exercise_definitions(exercise_code),
+    code VARCHAR NOT NULL,
+    title VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    PRIMARY KEY (exercise_code, code),
+    UNIQUE (exercise_code, ordinal)
+);
+CREATE TABLE exercise_preset_values (
+    exercise_code VARCHAR NOT NULL,
+    preset_code VARCHAR NOT NULL,
+    parameter_code VARCHAR NOT NULL,
+    option_code VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    PRIMARY KEY (exercise_code, preset_code, parameter_code, option_code),
+    UNIQUE (exercise_code, preset_code, parameter_code, ordinal),
+    FOREIGN KEY (exercise_code, preset_code) REFERENCES exercise_presets(exercise_code, code),
+    FOREIGN KEY (exercise_code, parameter_code, option_code) REFERENCES exercise_parameter_options(exercise_code, parameter_code, option_code)
+);
+
+CREATE TABLE proficiency_frameworks (
+    code VARCHAR NOT NULL,
+    label VARCHAR NOT NULL,
+    edition VARCHAR NOT NULL,
+    PRIMARY KEY (code)
+);
+
+CREATE TABLE proficiency_levels (
+    framework_code VARCHAR NOT NULL,
+    level_code VARCHAR NOT NULL,
+    label VARCHAR NOT NULL,
+    ordinal UINTEGER NOT NULL,
+    PRIMARY KEY (framework_code, level_code),
+    UNIQUE (framework_code, ordinal),
+    CHECK (ordinal > 0),
+    FOREIGN KEY (framework_code) REFERENCES proficiency_frameworks(code)
+);
+
+CREATE TABLE lexical_proficiency_assignments (
+    entry_id UINTEGER NOT NULL,
+    framework_code VARCHAR NOT NULL,
+    level_code VARCHAR NOT NULL,
+    PRIMARY KEY (entry_id, framework_code),
+    FOREIGN KEY (entry_id) REFERENCES lexical_entries(id),
+    FOREIGN KEY (framework_code, level_code) REFERENCES proficiency_levels(framework_code, level_code)
+);
+
+CREATE TABLE lexical_form_proficiency_assignments (
+    entry_id UINTEGER NOT NULL,
+    form_order INTEGER NOT NULL,
+    framework_code VARCHAR NOT NULL,
+    level_code VARCHAR NOT NULL,
+    PRIMARY KEY (entry_id, form_order, framework_code),
+    FOREIGN KEY (entry_id, form_order) REFERENCES lexical_forms(entry_id, form_order),
+    FOREIGN KEY (framework_code, level_code) REFERENCES proficiency_levels(framework_code, level_code)
+);
+
+CREATE TABLE graphic_proficiency_assignments (
+    unit_id VARCHAR NOT NULL,
+    framework_code VARCHAR NOT NULL,
+    level_code VARCHAR NOT NULL,
+    PRIMARY KEY (unit_id, framework_code),
+    FOREIGN KEY (unit_id) REFERENCES graphic_units(id),
+    FOREIGN KEY (framework_code, level_code) REFERENCES proficiency_levels(framework_code, level_code)
+);
+
+CREATE TABLE grammar_proficiency_assignments (
+    pattern_id INTEGER NOT NULL,
+    framework_code VARCHAR NOT NULL,
+    level_code VARCHAR NOT NULL,
+    PRIMARY KEY (pattern_id, framework_code),
+    FOREIGN KEY (pattern_id) REFERENCES grammar_patterns(id),
+    FOREIGN KEY (framework_code, level_code) REFERENCES proficiency_levels(framework_code, level_code)
+);
+
+CREATE TABLE linguistic_property_types (
+    code VARCHAR NOT NULL,
+    domain_code VARCHAR NOT NULL,
+    label VARCHAR NOT NULL,
+    PRIMARY KEY (code)
+);
+
+CREATE TABLE language_property_assertions (
+    property_code VARCHAR NOT NULL,
+    source_id VARCHAR NOT NULL,
+    state VARCHAR NOT NULL,
+    PRIMARY KEY (property_code, source_id),
+    CHECK (state IN ('present', 'absent', 'unknown')),
+    FOREIGN KEY (property_code) REFERENCES linguistic_property_types(code),
+    FOREIGN KEY (source_id) REFERENCES data_sources(source_id)
+);
+
+CREATE TABLE dictionary_capability_types (
+    code VARCHAR NOT NULL,
+    label VARCHAR NOT NULL,
+    PRIMARY KEY (code)
+);
+
+CREATE TABLE dictionary_capabilities (
+    capability_code VARCHAR NOT NULL,
+    coverage VARCHAR NOT NULL,
+    PRIMARY KEY (capability_code),
+    CHECK (coverage IN ('available', 'partial', 'absent', 'unknown')),
+    FOREIGN KEY (capability_code) REFERENCES dictionary_capability_types(code)
+);
+
+CREATE TABLE lexical_entry_types (
+    code VARCHAR NOT NULL,
+    label VARCHAR NOT NULL,
+    PRIMARY KEY (code)
+);
+
+CREATE TABLE lexical_entry_type_assignments (
+    entry_id UINTEGER NOT NULL,
+    type_code VARCHAR NOT NULL,
+    PRIMARY KEY (entry_id, type_code),
+    FOREIGN KEY (entry_id) REFERENCES lexical_entries(id),
+    FOREIGN KEY (type_code) REFERENCES lexical_entry_types(code)
+);
+
+CREATE INDEX idx_lexical_proficiency_level ON lexical_proficiency_assignments(framework_code, level_code, entry_id);
+
+CREATE VIEW lexical_entry_proficiency_projection AS
+SELECT e.*, CAST(h2.level_code AS UTINYINT) AS hsk2_level,
+       CAST(CASE WHEN h3.level_code = '7-9' THEN '7' ELSE h3.level_code END AS UTINYINT) AS hsk3_level
+FROM lexical_entries e
+LEFT JOIN lexical_proficiency_assignments h2 ON h2.entry_id = e.id AND h2.framework_code = 'hsk2'
+LEFT JOIN lexical_proficiency_assignments h3 ON h3.entry_id = e.id AND h3.framework_code = 'hsk3';
+
+CREATE VIEW lexical_form_proficiency_projection AS
+SELECT f.*, CAST(h2.level_code AS UTINYINT) AS hsk2_level,
+       CAST(CASE WHEN h3.level_code = '7-9' THEN '7' ELSE h3.level_code END AS UTINYINT) AS hsk3_level
+FROM lexical_forms f
+LEFT JOIN lexical_form_proficiency_assignments h2 ON h2.entry_id = f.entry_id AND h2.form_order = f.form_order AND h2.framework_code = 'hsk2'
+LEFT JOIN lexical_form_proficiency_assignments h3 ON h3.entry_id = f.entry_id AND h3.form_order = f.form_order AND h3.framework_code = 'hsk3';

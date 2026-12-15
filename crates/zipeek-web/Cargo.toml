@@ -40,7 +40,11 @@ zipeek-exercises = { path = "../zipeek-exercises" }
 zipeek-games = { path = "../zipeek-games" }
 zipeek-docs = { path = "../zipeek-docs" }
 zipeek-pedagogy = { path = "../zipeek-pedagogy" }
+zipeek-plugin-core = { path = "../zipeek-plugin-core" }
+zipeek-plugin-web = { path = "../zipeek-plugin-web" }
+zipeek-handwriting = { path = "../zipeek-handwriting" }
 zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing" }
+zipeek-hanzi-writing-web = { path = "../zipeek-hanzi-writing-web" }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
 zipeek-ai-client = { path = "../zipeek-ai-client" }
 zipeek-themes = { path = "../zipeek-themes" }

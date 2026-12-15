@@ -1,8 +1,9 @@
 use super::super::{batch::insert_stream, value::Row};
 use super::rows::{
-    classifiers_rows, entries_rows, form_senses_rows, forms_rows, glosses_rows, grammar_links_rows,
-    relations_rows, sense_categories_rows, sense_pos_rows, sense_qualifiers_rows,
-    sense_regions_rows, senses_rows, source_references_rows,
+    classifiers_rows, entries_rows, entry_proficiency_rows, form_proficiency_rows,
+    form_senses_rows, forms_rows, glosses_rows, grammar_links_rows, relations_rows,
+    sense_categories_rows, sense_pos_rows, sense_qualifiers_rows, sense_regions_rows,
+    senses_rows, source_references_rows,
 };
 use crate::lexical::LexicalImportError;
 use zipeek_data_protocol::{Dictionary, LexicalEntry};
@@ -17,6 +18,8 @@ const ENTRY_TABLES: &[(&str, RowMapper)] = &[
     ("lexical_sense_qualifiers", sense_qualifiers_rows),
     ("lexical_sense_regions", sense_regions_rows),
     ("lexical_forms", forms_rows),
+    ("lexical_proficiency_assignments", entry_proficiency_rows),
+    ("lexical_form_proficiency_assignments", form_proficiency_rows),
     ("lexical_form_senses", form_senses_rows),
     ("lexical_classifiers", classifiers_rows),
     ("lexical_grammar_links", grammar_links_rows),

@@ -3,7 +3,7 @@ use web_sys::window as browser_window;
 
 use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, PointerEvent};
-use zipeek_hanzi_writing::{CanvasTransform, InkCapture, Point, Stroke};
+use zipeek_handwriting::{CanvasTransform, InkCapture, Point, Stroke};
 
 pub fn normalized_pointer(event: &PointerEvent, canvas: &HtmlCanvasElement) -> Option<Point> {
     let bounds = canvas.get_bounding_client_rect();

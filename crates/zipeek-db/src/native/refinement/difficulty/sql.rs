@@ -19,7 +19,7 @@ pub const SEED_JOBS: &str = r#"
 INSERT INTO refinement_jobs (target,capability_id,target_type_id,entry_id,sense_id,state,priority,error)
 SELECT CASE WHEN t.sense_id IS NULL THEN 'difficulty:entry:' || t.entry_id::VARCHAR ELSE 'difficulty:sense:' || t.entry_id::VARCHAR || ':' || t.sense_id::VARCHAR END, (SELECT id FROM refinement_capabilities WHERE code = 'difficulty'), CASE WHEN t.sense_id IS NULL THEN (SELECT id FROM refinement_target_types WHERE code = 'entry') ELSE (SELECT id FROM refinement_target_types WHERE code = 'sense') END, t.entry_id, t.sense_id, CASE WHEN a.review_status = 'reviewed' THEN 'deferred' ELSE 'pending' END, CASE WHEN e.hsk2_level IS NOT NULL OR e.hsk3_level IS NOT NULL THEN 10 ELSE 0 END, CASE WHEN a.review_status = 'reviewed' THEN 'Stale reviewed assessment requires editorial replacement' ELSE NULL END
 FROM (SELECT id AS entry_id,NULL::UINTEGER AS sense_id FROM lexical_entries WHERE ($1 IS NULL OR id = $1) UNION ALL SELECT entry_id,id FROM lexical_senses WHERE ($1 IS NULL OR entry_id = $1)) t
-JOIN lexical_entries e
+JOIN lexical_entry_proficiency_projection e
     ON e.id = t.entry_id
 LEFT JOIN difficulty_assessments a
     ON a.framework_id = 'zipeek-difficulty'

@@ -1,6 +1,5 @@
 use super::repository::StrokeRepository;
 use crate::artifact;
-use crate::bulk;
 use crate::{
     artifact::read_snapshot, bulk::BULK_ROWS, database::GeneratorDatabase, schema::create_schema,
 };
@@ -23,6 +22,9 @@ fn all_pinned_originals_import_without_expanding_the_dictionary_inventory() {
     let snapshot = artifact::read_snapshot(prepared.database().connection()).unwrap();
     assert_eq!(snapshot.stroke_references.len(), 9574);
     assert!(snapshot.characters.is_empty());
+    assert_eq!(snapshot.graphic["graphic_units"].len(), 9574);
+    assert_eq!(snapshot.graphic["graphic_handwriting_selections"].len(), 9574);
+    assert!(snapshot.graphic["graphic_strokes"].len() > 9574);
     let human: serde_json::Value = snapshot
         .stroke_references
         .iter()
@@ -58,11 +60,13 @@ fn repository_rolls_back_provenance_if_stroke_insertion_fails() {
 
     assert!(matches!(
         repository.insert(source_id, revision, &digest, provenance, &references),
-        Err(StrokeImportError::Database(_))
+        Err(StrokeImportError::Statement(_))
     ));
     let snapshot = read_snapshot(connection).unwrap();
     assert!(snapshot.data_sources.is_empty());
     assert!(snapshot.stroke_references.is_empty());
+    assert!(snapshot.graphic["graphic_units"].is_empty());
+    assert!(snapshot.graphic["graphic_strokes"].is_empty());
 
     references[0].reference.strokes = vec![StrokePath::try_from("M 0 0".to_owned()).unwrap()];
     references[0].reference.medians =
@@ -80,7 +84,7 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
     let database = GeneratorDatabase::open().unwrap();
     let connection = database.connection();
     create_schema(connection).unwrap();
-    let records = (0x4e00..0x4e00 + bulk::BULK_ROWS as u32)
+    let records = (0x4e00..0x4e00 + BULK_ROWS as u32)
         .map(|scalar| {
             let name = format!("{}.json", char::from_u32(scalar).unwrap());
             StrokeRecord::parse(
@@ -106,6 +110,8 @@ fn streaming_failure_rolls_back_previously_inserted_batches() {
     ));
     let snapshot = read_snapshot(connection).unwrap();
     assert!(snapshot.stroke_references.is_empty());
+    assert!(snapshot.graphic["graphic_units"].is_empty());
+    assert!(snapshot.graphic["graphic_strokes"].is_empty());
     assert!(snapshot.data_sources.is_empty());
 }
 

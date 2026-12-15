@@ -27,6 +27,7 @@ wasm = [
 ]
 
 [dependencies]
+zipeek-plugin-core = { path = "../zipeek-plugin-core" }
 zipeek-data-protocol = { path = "../zipeek-data-protocol" }
 arrow-array = { version = "=56.2.0", default-features = false, optional = true }
 arrow-schema = { version = "=56.2.0", default-features = false, optional = true }

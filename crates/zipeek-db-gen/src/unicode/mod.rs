@@ -2,7 +2,7 @@ use async_zip::error::ZipError;
 use std::io::Error as IoError;
 use std::str::Utf8Error;
 use thiserror::Error;
-use zipeek_db::native::Error as NativeError;
+use zipeek_db::native::{Error as NativeError, StatementError};
 
 mod archive;
 mod parse;
@@ -60,6 +60,8 @@ pub enum UnicodeImportError {
     ArchiveMemberChecksum { name: &'static str, actual: String },
     #[error("Unicode database insertion failed: {0}")]
     Database(#[from] NativeError),
+    #[error(transparent)]
+    Statement(#[from] StatementError),
     #[error("Unicode insertion failed ({original}); rollback also failed: {rollback}")]
     Rollback {
         original: Box<UnicodeImportError>,

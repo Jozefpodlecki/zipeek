@@ -1,6 +1,9 @@
-use crate::{InkCapture, MatchConfig, Point, StrokeOutcome, StrokeRejection};
+use zipeek_handwriting::{
+    AnimationCompletion, InkCapture, MatchConfig, Point, StrokeOutcome, StrokeRejection,
+    WritingAnimation,
+};
 
-use super::{AnimationCompletion, StrokeStudy, WritingAnimation};
+use super::StrokeStudy;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AttemptFeedback {

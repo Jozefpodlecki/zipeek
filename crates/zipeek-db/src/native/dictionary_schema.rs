@@ -86,6 +86,19 @@ pub fn inspect_dictionary_schema(connection: &Connection) -> Result<DictionarySc
     let session = DatabaseSession::new(connection);
     let mut structure: Vec<SchemaMismatch> = session.read_rows(
         &DictionarySchema::structure_details_query(), QueryParameters::EMPTY, Some(512))?;
+    if !structure.iter().any(|mismatch| mismatch.table_name == "dictionary_language") {
+        let language: Vec<SchemaMismatch> = session.read_rows(
+            DictionarySchema::language_details_query(), QueryParameters::EMPTY, Some(1))?;
+        structure.extend(language);
+    }
+    if !structure.iter().any(|mismatch| mismatch.kind != "data") {
+        let targets: Vec<SchemaMismatch> = session.read_rows(
+            DictionarySchema::learning_target_details_query(), QueryParameters::EMPTY, Some(1))?;
+        structure.extend(targets);
+        let graphics: Vec<SchemaMismatch> = session.read_rows(
+            DictionarySchema::graphic_structure_details_query(), QueryParameters::EMPTY, Some(1))?;
+        structure.extend(graphics);
+    }
     structure.sort_by(|left, right| (&left.kind, &left.table_name, &left.column_name)
         .cmp(&(&right.kind, &right.table_name, &right.column_name)));
     let version = if structure.iter().any(|mismatch| mismatch.table_name == "dictionary_schema") {

@@ -22,15 +22,7 @@ GROUP BY f.id, f.region_id, f.title, f.display_order
 "#;
 
 pub const MEMBERSHIP: &str = r#"
-SELECT set_id, kind, position, CAST(entry_id AS VARCHAR) AS material_id FROM material_vocabulary_members
-UNION ALL
-SELECT set_id, kind, position, CAST(pattern_id AS VARCHAR) FROM material_grammar_members
-UNION ALL
-SELECT set_id, kind, position, character FROM material_character_members
-UNION ALL
-SELECT set_id, kind, position, CAST(radical_number AS VARCHAR) FROM material_radical_members
-UNION ALL
-SELECT set_id, kind, position, item_id FROM material_pinyin_members
+SELECT set_id, kind, position, material_id FROM material_membership
 "#;
 
 pub const PROGRESS_MANIFEST: &str = r#"
@@ -42,13 +34,13 @@ WITH dirty AS (
     SELECT split_part(value, '|', 1) AS domain, split_part(value, '|', 2) AS item_id
     FROM unnest(string_split(?, ',')) AS packed(value)
 )
-SELECT DISTINCT m.set_id FROM material_member_lookup m
-JOIN dirty d ON d.domain = m.domain AND d.item_id = m.item_id
+SELECT DISTINCT m.set_id FROM material_membership m
+JOIN dirty d ON d.domain = m.domain AND d.item_id = m.material_id
 ORDER BY m.set_id
 "#;
 
 pub const PROGRESS_MEMBERS: &str = r#"
-SELECT set_id, domain, item_id FROM material_member_lookup
+SELECT set_id, domain, material_id AS item_id FROM material_membership
 WHERE set_id IN (SELECT unnest(string_split(?, ',')))
 ORDER BY set_id, domain, item_id LIMIT ? OFFSET ?
 "#;
@@ -58,19 +50,15 @@ WITH learned AS (
     SELECT split_part(value, '|', 1) AS domain, split_part(value, '|', 2) AS item_id
     FROM unnest(string_split(?, ',')) AS packed(value)
 )
-SELECT m.set_id, count(*)::UINTEGER AS learned_items FROM material_member_lookup m
-JOIN learned l ON l.domain = m.domain AND l.item_id = m.item_id
+SELECT m.set_id, count(*)::UINTEGER AS learned_items FROM material_membership m
+JOIN learned l ON l.domain = m.domain AND l.item_id = m.material_id
 WHERE m.set_id IN (SELECT unnest(string_split(?, ',')))
 GROUP BY m.set_id ORDER BY m.set_id
 "#;
 
 pub const EMPTY_SETS: &str = r#"
 SELECT count(*) FROM material_sets s
-WHERE NOT EXISTS (SELECT 1 FROM material_vocabulary_members m WHERE m.set_id = s.id)
-  AND NOT EXISTS (SELECT 1 FROM material_grammar_members m WHERE m.set_id = s.id)
-  AND NOT EXISTS (SELECT 1 FROM material_character_members m WHERE m.set_id = s.id)
-  AND NOT EXISTS (SELECT 1 FROM material_radical_members m WHERE m.set_id = s.id)
-  AND NOT EXISTS (SELECT 1 FROM material_pinyin_members m WHERE m.set_id = s.id)
+WHERE NOT EXISTS (SELECT 1 FROM material_members m WHERE m.set_id = s.id)
 "#;
 
 pub const FEATURE_SET_PAGE: &str = r#"
@@ -128,46 +116,58 @@ pub fn members_query() -> String {
 
 const PREVIEW_ROWS: &str = r#"
 WITH selected_set AS (SELECT ? AS id), previews AS (
-    SELECT m.set_id, m.kind, m.position, CAST(m.entry_id AS VARCHAR) AS material_id,
+    SELECT m.set_id, m.kind, m.position, CAST(lt.entry_id AS VARCHAR) AS material_id,
         e.simplified AS label, e.pinyin AS pronunciation,
         coalesce((SELECT string_agg(g.gloss, '; ' ORDER BY s.sense_order, g.gloss_order)
             FROM lexical_senses s JOIN lexical_glosses g ON g.sense_id = s.id
             WHERE s.entry_id = e.id), '') AS explanation,
         '' AS example, '' AS translation
-    FROM material_vocabulary_members m
+    FROM material_members m
+    JOIN lexical_entry_targets lt
+        ON lt.target_type = m.target_type AND lt.item_id = m.item_id
     JOIN selected_set selected ON selected.id = m.set_id
     JOIN lexical_entries e
-        ON e.id = m.entry_id
+        ON e.id = lt.entry_id
     UNION ALL
-    SELECT m.set_id, m.kind, m.position, CAST(m.pattern_id AS VARCHAR), p.label,
+    SELECT m.set_id, m.kind, m.position, CAST(lt.pattern_id AS VARCHAR), p.label,
         coalesce(p.pinyin, ''), p.explanation, coalesce(t.hanzi, ''), coalesce(t.translation, '')
-    FROM material_grammar_members m
+    FROM material_members m
+    JOIN grammar_construction_targets lt
+        ON lt.target_type = m.target_type AND lt.item_id = m.item_id
     JOIN selected_set selected ON selected.id = m.set_id
     JOIN grammar_patterns p
-        ON p.id = m.pattern_id
+        ON p.id = lt.pattern_id
     LEFT JOIN grammar_teaching t
         ON t.id = (SELECT min(g.id) FROM grammar_teaching g WHERE g.pattern_id = p.id)
     UNION ALL
-    SELECT m.set_id, m.kind, m.position, m.character, m.character,
-        coalesce((SELECT string_agg(r.pinyin_numeric, ' · ' ORDER BY r.pinyin_numeric) FROM character_readings r WHERE r.character = m.character), ''),
-        coalesce((SELECT CAST(min(c.stroke_count) AS VARCHAR) || ' strokes' FROM character_stroke_counts c WHERE c.character = m.character), ''), '', ''
-    FROM material_character_members m
+    SELECT m.set_id, m.kind, m.position, lt.unit_id, coalesce(written.text, lt.unit_id),
+        coalesce((SELECT string_agg(r.pinyin_numeric, ' · ' ORDER BY r.pinyin_numeric) FROM character_readings r WHERE r.character = lt.unit_id), ''),
+        coalesce((SELECT CAST(min(c.stroke_count) AS VARCHAR) || ' strokes' FROM graphic_stroke_counts c WHERE c.unit_id = lt.unit_id), ''), '', ''
+    FROM material_members m
+    JOIN graphic_unit_targets lt
+        ON lt.target_type = m.target_type AND lt.item_id = m.item_id
     JOIN selected_set selected ON selected.id = m.set_id
+    LEFT JOIN graphic_unit_representations written ON written.unit_id = lt.unit_id AND written.ordinal = 1
     UNION ALL
-    SELECT m.set_id, m.kind, m.position, CAST(m.radical_number AS VARCHAR), r.radical_glyph, '', 'Kangxi radical ' || CAST(r.radical_number AS VARCHAR),
-        coalesce((SELECT string_agg(DISTINCT f.unified_ideograph, ' · ' ORDER BY f.unified_ideograph) FROM radical_forms f WHERE f.radical_number = r.radical_number), ''), ''
-    FROM material_radical_members m
+    SELECT m.set_id, m.kind, m.position, CAST(lt.category_id AS VARCHAR), r.label, '', (CASE WHEN scheme.code = 'kangxi' THEN 'Kangxi radical' ELSE scheme.label END) || ' ' || r.category_key,
+        coalesce((SELECT string_agg(DISTINCT u.text, ' · ' ORDER BY u.text) FROM graphic_index_category_forms f JOIN graphic_unit_representations u ON u.unit_id = f.representation_unit_id AND u.ordinal = 1 WHERE f.category_id = r.id), ''), ''
+    FROM material_members m
+    JOIN graphic_index_category_targets lt
+        ON lt.target_type = m.target_type AND lt.item_id = m.item_id
     JOIN selected_set selected ON selected.id = m.set_id
-    JOIN radicals r
-        ON r.radical_number = m.radical_number
+    JOIN graphic_index_categories r
+        ON r.id = lt.category_id
+    JOIN graphic_indexing_schemes scheme ON scheme.code = r.scheme_code
     UNION ALL
     SELECT m.set_id, m.kind, m.position, m.item_id, p.title, '', p.explanation,
         coalesce((SELECT string_agg(x.example_text || ' — ' || x.explanation, chr(10) ORDER BY x.position)
             FROM pinyin_examples x WHERE x.item_id = p.id), ''), ''
-    FROM material_pinyin_members m
+    FROM material_members m
+    JOIN pronunciation_lesson_targets lt
+        ON lt.target_type = m.target_type AND lt.item_id = m.item_id
     JOIN selected_set selected ON selected.id = m.set_id
     JOIN pinyin_items p
-        ON p.id = m.item_id
+        ON p.id = lt.pronunciation_item_id
 )
 SELECT kind, position, material_id, label, pronunciation, explanation, example, translation
 FROM previews

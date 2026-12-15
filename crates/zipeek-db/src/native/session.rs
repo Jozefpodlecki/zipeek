@@ -46,6 +46,66 @@ impl<'a> DatabaseSession<'a> {
         Ok(())
     }
 
+    pub fn execute_batch(&self, resource: &str, sql: &str) -> Result<(), StatementError> {
+        let statements = self.0.parse(sql).map_err(|source| StatementError {
+            query: resource.to_owned(),
+            source,
+        })?;
+        for (index, statement) in statements.enumerate() {
+            let statement_error = |source| StatementError {
+                query: format!("{resource}, statement {}", index + 1),
+                source,
+            };
+            let statement = statement.map_err(&statement_error)?;
+            self.0
+                .execute(statement, Parameters::None)
+                .map_err(statement_error)?;
+        }
+        Ok(())
+    }
+
+    pub fn bulk_sql(prefix: &str, columns: usize, rows: usize) -> String {
+        let mut sql = String::from(prefix);
+        sql.push_str(" VALUES ");
+        for row in 0..rows {
+            if row != 0 {
+                sql.push(',');
+            }
+            sql.push('(');
+            for column in 0..columns {
+                if column != 0 {
+                    sql.push(',');
+                }
+                sql.push('$');
+                sql.push_str(&(row * columns + column + 1).to_string());
+            }
+            sql.push(')');
+        }
+        sql
+    }
+
+    pub fn execute_insert(
+        &self,
+        prefix: &str,
+        columns: usize,
+        rows: usize,
+        suffix: &str,
+        parameters: QueryParameters<'_>,
+    ) -> Result<(), StatementError> {
+        let mut sql = Self::bulk_sql(prefix, columns, rows);
+        sql.push_str(suffix);
+        self.0
+            .execute(&sql, parameters.into_driver())
+            .map_err(|source| {
+                tracing::error!(operation = prefix.trim(), rows, columns, %source, "Bulk insert failed");
+                StatementError {
+                    query: format!("{} ({rows} rows, {columns} columns)", prefix.trim()),
+                    source,
+                }
+            })?;
+        Ok(())
+    }
+
     pub fn execute_with(
         &self,
         query: &str,
@@ -133,6 +193,7 @@ mod tests {
     use super::{DatabaseSession, QueryParameters, RowError};
     use crate::native::GeneratorDatabase;
     use serde::Deserialize;
+    use serde_json::{Value, json};
     use std::error::Error as StdError;
 
     #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -172,6 +233,99 @@ mod tests {
         let missing = session.read_rows::<TestRow>("SELECT * FROM missing_session_table", QueryParameters::EMPTY, None);
         assert!(matches!(missing, Err(RowError::Statement(_))));
         Ok(())
+    }
+
+    #[test]
+    fn batches_accept_multiline_values_comments_and_quoted_semicolons()
+    -> Result<(), Box<dyn StdError>> {
+        let database = GeneratorDatabase::open()?;
+        let session = database.session();
+        session.execute_batch(
+            "test_seed.sql",
+            "-- Seed with a blank line.
+
+CREATE TABLE batch_test (id INTEGER, name VARCHAR);
+
+INSERT INTO batch_test (id, name) VALUES
+    (1, 'a;b'),
+    (2, 'it''s fine');
+/* trailing comment */",
+        )?;
+        let rows: Vec<TestRow> = session.read_rows(
+            "SELECT id, name FROM batch_test ORDER BY id",
+            QueryParameters::EMPTY,
+            None,
+        )?;
+        assert_eq!(rows, vec![
+            TestRow { id: 1, name: "a;b".into() },
+            TestRow { id: 2, name: "it's fine".into() },
+        ]);
+        Ok(())
+    }
+
+    #[test]
+    fn batches_report_failure_and_do_not_manage_transactions() -> Result<(), Box<dyn StdError>> {
+        let database = GeneratorDatabase::open()?;
+        let session = database.session();
+        let error = session.execute_batch(
+            "broken_seed.sql",
+            "CREATE TABLE batch_test (id INTEGER, name VARCHAR);
+INSERT INTO batch_test VALUES (1, 'kept');
+INSERT INTO missing_batch_table VALUES (2);
+INSERT INTO batch_test VALUES (3, 'not reached');",
+        ).unwrap_err();
+        assert!(error.to_string().contains("broken_seed.sql, statement 3"));
+        let rows: Vec<TestRow> = session.read_rows(
+            "SELECT id, name FROM batch_test",
+            QueryParameters::EMPTY,
+            None,
+        )?;
+        assert_eq!(rows, vec![TestRow { id: 1, name: "kept".into() }]);
+        assert!(session.execute_batch("invalid.sql", "SELECT FROM;").is_err());
+        assert!(session.execute("").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn one_shot_conflict_insert_preserves_existing_rows_and_nullable_values()
+    -> Result<(), Box<dyn StdError>> {
+        let database = GeneratorDatabase::open()?;
+        let session = database.session();
+        session.execute("CREATE TABLE bulk_fixture (id INTEGER PRIMARY KEY, label VARCHAR)")?;
+        session.execute("INSERT INTO bulk_fixture VALUES (1, 'original')")?;
+        let missing: Option<String> = None;
+        session.execute_insert(
+            "INSERT INTO bulk_fixture (id, label)",
+            2,
+            2,
+            " ON CONFLICT DO NOTHING",
+            QueryParameters::new(&[&1_i32, &"replacement", &2_i32, &missing]),
+        )?;
+        let rows = session.read_rows::<Value>(
+            "SELECT id, label FROM bulk_fixture ORDER BY id",
+            QueryParameters::EMPTY,
+            None,
+        )?;
+        assert_eq!(
+            rows,
+            vec![
+                json!({"id": 1, "label": "original"}),
+                json!({"id": 2, "label": null}),
+            ]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn full_batch_has_unique_sequential_parameters() {
+        let rows = 2_048;
+        let sql = DatabaseSession::bulk_sql("INSERT INTO t", 10, rows);
+        let parameters: Vec<usize> = sql
+            .split(|c: char| !c.is_ascii_digit())
+            .filter(|value| !value.is_empty())
+            .map(|value| value.parse().unwrap())
+            .collect();
+        assert_eq!(parameters, (1..=10 * rows).collect::<Vec<_>>());
     }
 
     #[test]

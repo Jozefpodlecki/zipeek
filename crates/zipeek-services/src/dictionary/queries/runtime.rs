@@ -78,6 +78,9 @@ impl Database {
         for query in [
             DictionarySchema::structure_query(),
             DictionarySchema::version_query(),
+            DictionarySchema::language_query(),
+            DictionarySchema::learning_target_query(),
+            DictionarySchema::graphic_structure_query(),
         ] {
             let rows: Vec<SchemaCheck> = self.query(&query, vec![]).await?;
             let [check] = rows.as_slice() else {

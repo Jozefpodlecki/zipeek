@@ -1,8 +1,8 @@
-use crate::practice::WritingGuidance;
-use zipeek_hanzi_writing::Point;
+use zipeek_application::practice::WritingGuidance;
+use zipeek_handwriting::Point;
 
 use yew::prelude::*;
-use zipeek_hanzi_writing::Stroke;
+use zipeek_handwriting::Stroke;
 
 const VIEWBOX_SIDE: f64 = 1024.0;
 
@@ -53,7 +53,7 @@ fn preview_endpoint(stroke: &Stroke, fraction: f64) -> Option<Point> {
     Some(*stroke.points.last().unwrap_or(first))
 }
 
-pub fn partial_stroke_path(stroke: &Stroke, fraction: f64) -> Option<String> {
+fn partial_stroke_path(stroke: &Stroke, fraction: f64) -> Option<String> {
     let first = stroke.points.first()?;
     let total = stroke
         .points

@@ -4,15 +4,32 @@ use std::{error::Error, fs};
 use sha2::{Digest, Sha256};
 use zipeek_db::native::Parameters;
 use zipeek_db_gen::{
-    artifact::{ArtifactError, ArtifactReport, generate, verify_database},
+    artifact::{ArtifactError, ArtifactReport, generate, read_snapshot, verify_database},
     database,
-    schema::SCHEMA_SQL,
+    schema::{SCHEMA_SQL, create_schema},
 };
 
 #[path = "support/artifact_fixture.rs"]
 mod artifact_fixture;
 
 use artifact_fixture::Fixture;
+
+#[test]
+fn snapshot_preserves_empty_and_populated_lexical_index_inventories() -> Result<(), Box<dyn Error>> {
+    let database = database::GeneratorDatabase::open()?;
+    create_schema(database.connection())?;
+    let session = database.session();
+    let empty = read_snapshot(database.connection())?;
+    assert!(empty.indexes.is_empty());
+    session.execute("CREATE INDEX snapshot_lexical_index ON lexical_entries (simplified)")?;
+    let indexed = read_snapshot(database.connection())?;
+    assert_eq!(indexed.indexes.len(), 1);
+    assert!(indexed.indexes[0].contains("snapshot_lexical_index"));
+    assert_ne!(indexed, empty);
+    session.execute("DROP INDEX snapshot_lexical_index")?;
+    assert_eq!(read_snapshot(database.connection())?, empty);
+    Ok(())
+}
 
 #[tokio::test]
 async fn independent_exports_have_identical_logical_content_schema_ids_and_diagnostics()
@@ -83,9 +100,13 @@ async fn independent_exports_have_identical_logical_content_schema_ids_and_diagn
     assert_eq!(snapshot.world["pinyin_items"].len(), 12);
     assert_eq!(snapshot.world["pinyin_examples"].len(), 48);
     assert_eq!(snapshot.world["grammar_teaching"].len(), 550);
-    assert_eq!(first.columns.len(), 16);
-    assert_eq!(first.indexes.len(), 2);
-    assert_eq!(first.constraints.len(), 15);
+    let canonical = database::GeneratorDatabase::open()?;
+    create_schema(canonical.connection())?;
+    let canonical = read_snapshot(canonical.connection())?;
+    assert_eq!(first.columns.len(), 14);
+    assert_eq!(first.columns, canonical.columns);
+    assert_eq!(first.constraints, canonical.constraints);
+    assert!(first.indexes.is_empty());
     assert_eq!(first.engine, "v2.0.0");
     assert_eq!(first.storage_compatibility, "v2.0.0");
     for file in &first.files {
@@ -213,9 +234,13 @@ async fn empty_dictionary_keeps_complete_schema_and_produces_valid_checksums()
     assert!(snapshot.word_english_glosses.is_empty());
     assert!(snapshot.search_documents.is_empty());
     assert!(snapshot.search_keys.is_empty());
-    assert_eq!(snapshot.columns.len(), 16);
-    assert_eq!(snapshot.constraints.len(), 15);
-    assert_eq!(snapshot.indexes.len(), 2);
+    let canonical = database::GeneratorDatabase::open()?;
+    create_schema(canonical.connection())?;
+    let canonical = read_snapshot(canonical.connection())?;
+    assert_eq!(snapshot.columns.len(), 14);
+    assert_eq!(snapshot.columns, canonical.columns);
+    assert_eq!(snapshot.constraints, canonical.constraints);
+    assert!(snapshot.indexes.is_empty());
     Ok(())
 }
 

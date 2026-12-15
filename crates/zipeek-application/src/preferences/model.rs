@@ -34,7 +34,8 @@ pub struct Preferences {
     pub hanzi_animation_speed: HanziAnimationSpeed,
     pub learning_history_enabled: bool,
     pub review_focus: ReviewFocus,
-    pub hidden_drawer_items: Vec<String>,
+    pub hidden_drawer_items: Vec<DrawerDestination>,
+    pub shown_drawer_items: Vec<DrawerDestination>,
     pub drawer_order: Vec<DrawerDestination>,
     pub hsk_defaults: HskPreferences,
     pub learning_target: Option<(u8, u8)>,
@@ -69,6 +70,7 @@ impl Default for Preferences {
             learning_history_enabled: false,
             review_focus: ReviewFocus::default(),
             hidden_drawer_items: Vec::new(),
+            shown_drawer_items: Vec::new(),
             drawer_order: Vec::new(),
             hsk_defaults: HskPreferences::default(),
             learning_target: None,
@@ -83,6 +85,45 @@ impl Default for Preferences {
 }
 
 impl Preferences {
+    pub fn drawer_visible(&self, id: &DrawerDestination, default_visible: bool) -> bool {
+        !self.hidden_drawer_items.contains(id)
+            && (default_visible || self.shown_drawer_items.contains(id))
+    }
+
+    pub fn set_drawer_visibility(&mut self, id: &DrawerDestination, visible: bool) {
+        self.hidden_drawer_items.retain(|entry| entry != id);
+        self.shown_drawer_items.retain(|entry| entry != id);
+        if visible {
+            self.shown_drawer_items.push(id.clone());
+        } else {
+            self.hidden_drawer_items.push(id.clone());
+        }
+    }
+
+    pub fn swap_drawer_destinations(
+        &mut self,
+        available_order: &[DrawerDestination],
+        first: &DrawerDestination,
+        second: &DrawerDestination,
+    ) {
+        if !available_order.contains(first) || !available_order.contains(second) {
+            return;
+        }
+        let mut order = Vec::new();
+        for id in self.drawer_order.iter().chain(available_order) {
+            if !order.contains(id) {
+                order.push(id.clone());
+            }
+        }
+        if let (Some(a), Some(b)) = (
+            order.iter().position(|id| id == first),
+            order.iter().position(|id| id == second),
+        ) {
+            order.swap(a, b);
+            self.drawer_order = order;
+        }
+    }
+
     pub fn generation_retries(&self) -> u8 {
         self.ai_generation_retries.min(MAX_GENERATION_RETRIES)
     }
@@ -96,6 +137,31 @@ impl Preferences {
 mod tests {
     use super::*;
     use crate::service_providers::RemoteHost;
+
+    #[test]
+    fn drawer_preferences_preserve_existing_choices_and_unknown_ids() {
+        let preferences = Preferences::parse(r#"{"drawer_order":["WriteHanzi","Home","future.feature"],"hidden_drawer_items":["/hanzi-studio","/record"],"shown_drawer_items":["future.feature"]}"#).unwrap();
+        assert_eq!(preferences.drawer_order.iter().map(DrawerDestination::as_str).collect::<Vec<_>>(), vec!["hanzi.studio", "core.home", "future.feature"]);
+        assert_eq!(preferences.hidden_drawer_items.iter().map(DrawerDestination::as_str).collect::<Vec<_>>(), vec!["hanzi.studio", "core.record"]);
+        let encoded = serde_json::to_string(&preferences).unwrap();
+        assert_eq!(Preferences::parse(&encoded).unwrap(), preferences);
+    }
+
+    #[test]
+    fn explicit_visibility_overrides_default_and_absent_destinations_keep_order() {
+        let mut preferences = Preferences::default();
+        let home = DrawerDestination::new("core.home");
+        let hanzi = DrawerDestination::new("hanzi.studio");
+        let absent = DrawerDestination::new("future.feature");
+        assert!(!preferences.drawer_visible(&hanzi, false));
+        preferences.set_drawer_visibility(&hanzi, true);
+        assert!(preferences.drawer_visible(&hanzi, false));
+        preferences.set_drawer_visibility(&hanzi, false);
+        assert!(!preferences.drawer_visible(&hanzi, true));
+        preferences.drawer_order = vec![home.clone(), absent.clone(), hanzi.clone()];
+        preferences.swap_drawer_destinations(&[home.clone(), hanzi.clone()], &home, &hanzi);
+        assert_eq!(preferences.drawer_order, vec![hanzi, absent, home]);
+    }
 
     #[test]
     fn provider_preference_round_trips_without_altering_legacy_endpoints() {

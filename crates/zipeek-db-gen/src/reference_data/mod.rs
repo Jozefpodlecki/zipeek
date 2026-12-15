@@ -1,7 +1,7 @@
 use std::io::Error as IoError;
 use thiserror::Error;
 use zipeek_db::native::{
-    Connection, DatabaseSession, Error as NativeDbError, Parameters, StatementError,
+    Connection, DatabaseSession, Error as NativeDbError, Parameters, RowError, StatementError,
 };
 
 use crate::staged_csv::StagedCsv;
@@ -14,7 +14,7 @@ pub use catalogue::{TAXONOMY_VERSION, category_levels};
 const SOURCE_NAME: &str = "vocabulary-categories";
 const CATEGORY_SOURCE: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/data/categories.csv"));
-const POS_SQL: &str = include_str!("parts_of_speech.sql");
+const REFERENCE_SQL: &str = include_str!("reference_data.sql");
 const CSV_COLUMNS: &str = "{'id':'UINTEGER','slug':'VARCHAR','label':'VARCHAR','parent_id':'UINTEGER','taxonomy_version':'INTEGER','status':'VARCHAR','description':'VARCHAR'}";
 
 #[derive(Debug, Error)]
@@ -33,6 +33,8 @@ pub enum ReferenceDataError {
     Database(#[from] NativeDbError),
     #[error("reference data SQL statement failed: {0}")]
     Statement(#[from] StatementError),
+    #[error("exercise catalogue projection failed: {0}")]
+    ExerciseCatalogue(#[from] RowError),
     #[error("reference data count was missing for {0}")]
     MissingCount(&'static str),
     #[error("reference data count mismatch for {table}: expected {expected}, found {actual}")]
@@ -44,13 +46,13 @@ pub enum ReferenceDataError {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct ReferenceDataSummary {
+pub struct ReferenceDataSummary {
     pub categories: usize,
     pub root_categories: usize,
     pub parts_of_speech: usize,
 }
 
-pub(crate) fn import_reference_data(
+pub fn import_reference_data(
     connection: &Connection,
     inputs: &VerifiedInputs,
 ) -> Result<ReferenceDataSummary, ReferenceDataError> {
@@ -60,7 +62,7 @@ pub(crate) fn import_reference_data(
     import_catalogue(connection, source.file().bytes())
 }
 
-pub(crate) fn import_catalogue(
+pub fn import_catalogue(
     connection: &Connection,
     bytes: &[u8],
 ) -> Result<ReferenceDataSummary, ReferenceDataError> {
@@ -70,11 +72,8 @@ pub(crate) fn import_catalogue(
     catalogue::validate().map_err(|error| ReferenceDataError::InvalidCatalogue(error))?;
     let staged = StagedCsv::new(bytes)?;
     let path = staged.escaped_path()?;
-    let mut transaction = DatabaseSession::new(connection).transaction()?;
-    transaction.execute(POS_SQL)?;
-    for statement in include_str!("exercise_catalogue.sql").lines() {
-        transaction.execute(statement)?;
-    }
+    let session = DatabaseSession::new(connection);
+    session.execute_batch("reference_data.sql", REFERENCE_SQL)?;
     for ids in category_levels() {
         let query = format!(
             r#"
@@ -86,7 +85,7 @@ pub(crate) fn import_catalogue(
             WHERE id IN ({ids})
             "#
         );
-        transaction.execute(&query)?;
+        session.execute(&query)?;
     }
     let summary = ReferenceDataSummary {
         categories: category_levels().map(|ids| ids.split(',').count()).sum(),
@@ -113,6 +112,21 @@ pub(crate) fn import_catalogue(
         "SELECT count(*) FROM parts_of_speech",
         summary.parts_of_speech,
     )?;
+    verify_count(connection, "dictionary language", "SELECT count(*) FROM dictionary_language", 1)?;
+    verify_count(connection, "proficiency frameworks", "SELECT count(*) FROM proficiency_frameworks", 2)?;
+    verify_count(connection, "proficiency levels", "SELECT count(*) FROM proficiency_levels", 13)?;
+    verify_count(connection, "unclassified lexical entry types", "SELECT count(*) FROM lexical_entry_type_assignments", 0)?;
+
+    verify_count(connection, "Hanzi implementation ownership", r#"
+        SELECT count(*) FROM exercise_implementation_plugins x
+        JOIN exercise_implementations i ON i.id = x.implementation_id
+        JOIN product_plugins p ON p.id = x.plugin_id
+        WHERE p.code = 'hanzi' AND i.code IN ('write-hanzi', 'build-hanzi')
+    "#, 2)?;
+    verify_count(connection, "exercise implementation plugin associations", "SELECT count(*) FROM exercise_implementation_plugins", 2)?;
+    verify_count(connection, "learning target types", "SELECT count(*) FROM learning_target_types", 5)?;
+    verify_count(connection, "collection types", "SELECT count(*) FROM collection_types", 5)?;
+    verify_count(connection, "collection target associations", "SELECT count(*) FROM collection_type_targets", 5)?;
     verify_count(connection, "exercise definitions", "SELECT count(*) FROM exercise_definitions", 22)?;
     verify_count(connection, "exercise definitions with incomplete contracts", r#"
         SELECT count(*) FROM exercise_definitions v
@@ -145,8 +159,41 @@ pub(crate) fn import_catalogue(
             HAVING count(*) < 2 OR count(DISTINCT response_role) <> 1
         ) alternative_groups
     "#, 0)?;
-    transaction.commit()?;
+    verify_count(connection, "exercise parameter definitions", "SELECT count(*) FROM exercise_parameters", 58)?;
+    verify_count(connection, "exercise parameter bindings", "SELECT count(*) FROM exercise_parameter_bindings", 76)?;
+    verify_count(connection, "exercise parameter options", "SELECT count(*) FROM exercise_parameter_options", 241)?;
+    verify_count(connection, "production exercise configurations", r#"
+        SELECT count(DISTINCT exercise_code) FROM exercise_parameter_bindings
+    "#, 22)?;
+    verify_count(connection, "missing format option bindings", r#"
+        SELECT count(*) FROM exercise_variants v
+        WHERE NOT EXISTS (SELECT 1 FROM exercise_parameter_options o
+            WHERE o.exercise_code = v.exercise_code AND o.parameter_code = 'formats'
+            AND o.variant_code = v.code)
+    "#, 0)?;
+    verify_count(connection, "unbound format options", r#"
+        SELECT count(*) FROM exercise_parameter_options
+        WHERE parameter_code = 'formats' AND variant_code IS NULL
+    "#, 0)?;
+    let catalogue = DatabaseSession::new(connection).exercise_catalogue()?;
+    if catalogue.len() != 22 {
+        return Err(ReferenceDataError::CountMismatch {
+            table: "enabled exercise configurations",
+            expected: 22,
+            actual: catalogue.len() as i64,
+        });
+    }
     Ok(summary)
+}
+
+pub fn refresh_linguistic_coverage(
+    connection: &Connection,
+) -> Result<(), ReferenceDataError> {
+    DatabaseSession::new(connection).execute_batch(
+        "linguistic_coverage.sql",
+        include_str!("linguistic_coverage.sql"),
+    )?;
+    Ok(())
 }
 
 fn verify_count(
@@ -183,7 +230,8 @@ mod tests {
     use super::catalogue::{categories, category_definitions};
     use super::*;
     use crate::{database::GeneratorDatabase, schema::create_schema};
-    use std::{collections::BTreeSet, path::Path};
+    use std::{collections::{BTreeMap, BTreeSet}, path::Path};
+    use zipeek_db::practice::{ExerciseParameterError, ExerciseParameterValue, ResolvedExerciseValue};
     use zipeek_ai_protocol::prompts::classification;
 
     #[test]
@@ -256,6 +304,15 @@ mod tests {
         let session = DatabaseSession::new(connection);
         let entries = session.exercise_catalogue().unwrap();
         assert_eq!(entries.len(), 22);
+        assert_eq!(snapshot.exercises["product_plugins"].len(), 1);
+        assert_eq!(snapshot.exercises["exercise_implementation_plugins"].len(), 2);
+        for entry in &entries {
+            let expected = match entry.exercise_code.as_str() {
+                "write-hanzi" | "build-hanzi" => Some("hanzi"),
+                _ => None,
+            };
+            assert_eq!(entry.implementation_plugin.as_deref(), expected);
+        }
         assert_eq!(entries[0].exercise_code, "matching");
         assert_eq!(entries[0].category_title, "Vocabulary");
         assert_eq!(entries[0].category_order, 0);
@@ -290,6 +347,42 @@ mod tests {
         assert_eq!(media_variant.stimuli[0].modality, "audio");
         assert_eq!(media_variant.stimuli[1].role, "options");
         assert_eq!(media_variant.stimuli[1].modality, "image");
+        assert!(entries.iter().all(|entry| !entry.configuration.bindings.is_empty()));
+        assert_eq!(entries.iter().map(|entry| entry.configuration.bindings.len()).sum::<usize>(), 76);
+        let defaults = entries[0].configuration.resolve(None, &BTreeMap::new()).unwrap();
+        assert_eq!(defaults["pair_count"].value, ResolvedExerciseValue::Scalar(ExerciseParameterValue::Integer(4)));
+        assert_eq!(defaults["formats"].selected_options, ["hanzi-eng"]);
+        assert_eq!(defaults["show_pinyin"].value, ResolvedExerciseValue::Scalar(ExerciseParameterValue::Boolean(true)));
+        let preset = entries[0].configuration.resolve(Some("character-reading"), &BTreeMap::new()).unwrap();
+        assert_eq!(preset["formats"].selected_options, ["pinyin-hanzi"]);
+        let override_formats = BTreeMap::from([("formats".to_owned(), vec!["audio-hanzi".to_owned(), "hanzi-eng".to_owned()])]);
+        let ordered = entries[0].configuration.resolve(Some("character-reading"), &override_formats).unwrap();
+        assert_eq!(ordered["formats"].selected_options, ["audio-hanzi", "hanzi-eng"]);
+        let audio_only = BTreeMap::from([("formats".to_owned(), vec!["audio-hanzi".to_owned()])]);
+        let audio = entries[0].configuration.resolve(None, &audio_only).unwrap();
+        assert!(!entries[0].configuration.is_visible("reverse_matching", &audio));
+        let duplicate_formats = BTreeMap::from([("formats".to_owned(), vec!["hanzi-eng".to_owned(), "hanzi-eng".to_owned()])]);
+        assert!(matches!(entries[0].configuration.resolve(None, &duplicate_formats), Err(ExerciseParameterError::InvalidSelection(_))));
+        let counts = multiple_choice.configuration.resolve(None, &BTreeMap::new()).unwrap();
+        assert_eq!(counts["counts.text"].value, ResolvedExerciseValue::Collection(vec![ExerciseParameterValue::Integer(4)]));
+        assert_eq!(counts["counts.image"].selected_options, ["2", "3"]);
+        assert_eq!(counts["counts.audio"].selected_options, ["2", "3"]);
+        let empty_counts = BTreeMap::from([("counts.audio".to_owned(), Vec::new())]);
+        assert!(multiple_choice.configuration.resolve(None, &empty_counts).is_err());
+        let typed = session.exercise_definition("type").unwrap().unwrap();
+        let invalid_typing = BTreeMap::from([("answer_kind".to_owned(), vec!["hanzi".to_owned()])]);
+        assert!(matches!(typed.configuration.resolve(None, &invalid_typing), Err(ExerciseParameterError::ExcludedCombination(_, _))));
+        let typed_preset = typed.configuration.resolve(Some("hanzi-from-pinyin"), &BTreeMap::new()).unwrap();
+        assert_eq!(typed_preset["prompt_kind"].selected_options, ["pinyin"]);
+        assert_eq!(typed_preset["answer_kind"].selected_options, ["hanzi"]);
+        let invalid_grid = BTreeMap::from([("grid_size".to_owned(), vec!["2".to_owned()])]);
+        assert!(matches!(picture.configuration.resolve(None, &invalid_grid), Err(ExerciseParameterError::ExcludedCombination(_, _))));
+        let writing = session.exercise_definition("write-hanzi").unwrap().unwrap();
+        let default_writing = writing.configuration.resolve(None, &BTreeMap::new()).unwrap();
+        assert!(!writing.configuration.is_visible("prefill", &default_writing));
+        let remaining = BTreeMap::from([("writing_mode".to_owned(), vec!["remaining".to_owned()])]);
+        let resolved_writing = writing.configuration.resolve(None, &remaining).unwrap();
+        assert!(writing.configuration.is_visible("prefill", &resolved_writing));
         assert!(session.exercise_definition("test-exercise").unwrap().is_none());
     }
 

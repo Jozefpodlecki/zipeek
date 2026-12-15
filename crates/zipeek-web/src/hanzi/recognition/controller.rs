@@ -15,7 +15,8 @@ use crate::platform::browser::{use_browser_window, use_document_root};
 use crate::shared::ui::use_scroller;
 
 use super::controls::RecognitionControlsProps;
-use zipeek_hanzi_writing::{rank_recognition, recognition_strokes};
+use zipeek_handwriting::recognition_strokes;
+use zipeek_hanzi_writing::{rank_recognition, recognition_error_message};
 use super::response::parse_candidates;
 use super::results::{RECOGNITION_RESULTS_ID, RecognitionResultsProps};
 use super::state::{input_kind, InputKind, RecognitionAction, RecognitionEngine, RecognitionState};
@@ -241,7 +242,7 @@ pub fn use_recognition_controller() -> RecognitionController {
                         .await
                         .map_err(|error| error.to_string())?;
                     let strokes = recognition_strokes(&input).map_err(|error| format!("Invalid drawing: {error:?}"))?;
-                    let candidates = rank_recognition(&strokes, &references).map_err(|error| error.to_string())?;
+                    let candidates = rank_recognition(&strokes, &references).map_err(|error| recognition_error_message(error).to_owned())?;
                     word_queries
                         .resolve_recognition_hits(candidates)
                         .await

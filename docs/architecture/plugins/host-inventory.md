@@ -1,0 +1,21 @@
+# Hanzi plugin extraction: host dependency inventory
+
+The existing `zipeek-web` application owns the following integration points. This inventory identifies the concrete boundaries for P5–P10; the feature is not extracted by the registration checkpoint.
+
+| Source path (under `crates/`) | Existing dependency and replacement |
+| --- | --- |
+| `zipeek-web/src/app/routing/mod.rs` | Four explicit routes: `/hanzi-studio`, `/hanzi-studio/recognize`, `/write-hanzi`, `/recognize-hanzi`. Both old paths resolve directly to the corresponding Studio mode. Switch wraps the component in `WordSetsProvider`; `Route::title` and `is_hanzi_studio` duplicate feature knowledge. Replace with registered route renderer/title/layout and alias resolution, retaining query and history behavior. |
+| `zipeek-web/src/app/shell/navigation.rs` | P5/P6 source WIP: shared core and registered navigation list, canonical and alias active paths, default order supplied by the product adapter; existing responsive drawer retained. |
+| `zipeek-application/src/preferences/navigation.rs` | P5 source WIP: extensible namespaced string identity, existing enum/path values normalized on read; saved visibility and ordering retained. |
+| `zipeek-web/src/app/shell/app_shell/workspace.rs` | `is_hanzi_studio` selects compact padding (`min-w-0 px-2 py-2 sm:px-3`). Replace with generic layout metadata, retaining the standard workspace, animation and mobile behavior. |
+| `zipeek-web/src/hanzi/studio/{page,mode}.rs` | Studio page switches writing and recognition; mode links use the shell Route enum and hash navigation; scroll reset uses `use_scroller`. Move feature composition and paths to plugin, expose shared navigation/scroll behavior without shell imports. |
+| `zipeek-web/src/hanzi/write_page/` | Dictionary query service and search scope, personal word sets and `WordSetsProvider`, route query `word_id`, shared search/inline error controls, audio `ListenButton`, hosted writing workspace. Reuse typed services/components; do not duplicate collection state. |
+| `zipeek-web/src/hanzi/recognition/` | Dictionary query service and match types, Han repository, AI runtime/failure messages, browser window/document hooks, scroll service, speech button and word sets. Extract only concrete required boundaries; retain recognition workflow in plugin. |
+| `zipeek-web/src/hanzi/repository.rs`, `stroke_reference.rs` | `use_dictionary` obtains the ready database from its provider; `zipeek-services::hanzi` already owns repository execution. Share the provider boundary and reference requests instead of importing shell modules. |
+| `zipeek-web/src/hanzi/writing/practice/` | Hosted writing workspace supplies appearance/theme, preferences, repository, browser resources, application practice options and pedagogy evidence. Standalone controls also reference shell routing. W7 presentation lives in `zipeek-hanzi-writing-web`; remaining lifecycle and feature composition must be separated without duplicating writing controllers. |
+| `zipeek-web/src/hanzi/stroke_preview/` | Dictionary preview consumes shared stroke replay and still owns browser resources, preference and playback state. Do not make previews depend on a concrete plugin; register the appropriate feature contribution when that extension point is implemented. |
+| `zipeek-web/src/hanzi/character_review.rs` | Uses character study-set data; retain approved personal storage and learning target contracts. |
+
+The transitional product adapter reserves its remaining exact routes and parameterized subtrees (`/practice`, `/games`, `/browse`, `/docs`) when integrating the registry. Root and not-found behavior, application base path, hash routing and query parsing remain host responsibilities. No route is removed; actual renderer and layout resolution remain P7/P8. Exercise and game contributions are separate integration tasks; the Write Hanzi and Build Hanzi ownership records already exist, but no executable registration is wired yet.
+
+See [frontend ownership](frontend-ownership.md), [registration](registration.md) and [shared handwriting frontend](handwriting-frontend.md). Final direct and transitive dependency audit and native/WASM omission acceptance remain P9/P13/P14 gates.

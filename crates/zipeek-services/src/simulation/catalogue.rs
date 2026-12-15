@@ -51,8 +51,9 @@ impl SimulatorRepository {
         self.0
             .query(
                 r#"
-SELECT radical_number,radical_glyph
-FROM radicals
+SELECT CAST(category_key AS INTEGER) AS radical_number, label AS radical_glyph
+FROM graphic_index_categories
+WHERE scheme_code = 'kangxi'
 ORDER BY radical_number
 LIMIT ?
 "#,
@@ -92,11 +93,12 @@ LIMIT ?
         self.0
             .query(
                 r#"
-                SELECT character
-                FROM characters
-                WHERE unicode_scalar BETWEEN 13312 AND 40959
-                   OR unicode_scalar BETWEEN 131072 AND 195103
-                ORDER BY unicode_scalar, character
+                SELECT r.text AS character
+                FROM lexical_graphic_units u
+                JOIN graphic_unit_representations r ON r.unit_id = u.unit_id AND r.ordinal = 1
+                WHERE r.unicode_scalar BETWEEN 13312 AND 40959
+                   OR r.unicode_scalar BETWEEN 131072 AND 195103
+                ORDER BY r.unicode_scalar, r.text
                 LIMIT ?
             "#,
                 vec![json!(limit)],

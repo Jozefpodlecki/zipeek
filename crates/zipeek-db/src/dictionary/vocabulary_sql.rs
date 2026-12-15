@@ -62,13 +62,13 @@ ORDER BY id ASC
 
 const HSK_COUNT: &str = r#"
 SELECT CAST(count(*) AS UINTEGER) AS count
-FROM lexical_entries
+FROM lexical_entry_proficiency_projection
 WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)
 "#;
 
 const HSK_WORDS: &str = r#"
 SELECT *
-FROM lexical_entries
+FROM lexical_entry_proficiency_projection
 WHERE (hsk2_level IS NOT NULL OR hsk3_level IS NOT NULL)
 "#;
 
@@ -115,7 +115,7 @@ pub fn translation_words(system: HskSystem) -> String {
     format!(
         r#"
 SELECT *
-FROM lexical_entries
+FROM lexical_entry_proficiency_projection
 WHERE {column} = ?
     AND length(simplified) BETWEEN 1 AND 8
 ORDER BY id ASC
@@ -151,7 +151,7 @@ pub fn game_words(system: HskSystem) -> String {
     format!(
         r#"
 SELECT w.*
-FROM lexical_entries AS w
+FROM lexical_entry_proficiency_projection AS w
 WHERE w.{column} = ?
 ORDER BY hash(w.id)
 LIMIT 400

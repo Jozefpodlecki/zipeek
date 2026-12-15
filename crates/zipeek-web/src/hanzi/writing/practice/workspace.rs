@@ -20,12 +20,9 @@ use yew::prelude::*;
 use yew_icons::IconData;
 use zipeek_pedagogy::learning::assessment::AssessmentEvidence;
 
-use super::board::WritingBoard;
 use super::controller::WritingState;
-use super::controls::WritingControls;
-use super::stroke_progress::StrokeProgress;
+use zipeek_hanzi_writing_web::{HanziTrainingStatus, StrokeProgress, WritingBoard, WritingControls};
 use super::targets::TARGETS;
-use super::training_status::HanziTrainingStatus;
 use super::view_state::WritingViewState;
 
 #[derive(Properties, PartialEq)]

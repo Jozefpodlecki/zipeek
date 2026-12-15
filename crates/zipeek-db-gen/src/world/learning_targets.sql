@@ -1,0 +1,10 @@
+INSERT INTO learning_targets (target_type,item_id) SELECT 'lexical_entry',CAST(id AS VARCHAR) FROM lexical_entries ORDER BY id;
+INSERT INTO lexical_entry_targets (target_type,item_id,entry_id) SELECT 'lexical_entry',CAST(id AS VARCHAR),id FROM lexical_entries ORDER BY id;
+INSERT INTO learning_targets (target_type,item_id) SELECT 'grammar_construction',CAST(id AS VARCHAR) FROM grammar_patterns ORDER BY id;
+INSERT INTO grammar_construction_targets (target_type,item_id,pattern_id) SELECT 'grammar_construction',CAST(id AS VARCHAR),id FROM grammar_patterns ORDER BY id;
+INSERT INTO learning_targets (target_type,item_id) SELECT 'graphic_unit',unit_id FROM lexical_graphic_units ORDER BY unit_id;
+INSERT INTO graphic_unit_targets (target_type,item_id,unit_id) SELECT 'graphic_unit',unit_id,unit_id FROM lexical_graphic_units ORDER BY unit_id;
+INSERT INTO learning_targets (target_type,item_id) SELECT 'graphic_index_category',CAST(id AS VARCHAR) FROM graphic_index_categories ORDER BY id;
+INSERT INTO graphic_index_category_targets (target_type,item_id,category_id) SELECT 'graphic_index_category',CAST(id AS VARCHAR),id FROM graphic_index_categories ORDER BY id;
+INSERT INTO learning_targets (target_type,item_id) SELECT 'pronunciation_lesson',id FROM pinyin_items ORDER BY id;
+INSERT INTO pronunciation_lesson_targets (target_type,item_id,pronunciation_item_id) SELECT 'pronunciation_lesson',id,id FROM pinyin_items ORDER BY id;

@@ -88,9 +88,10 @@ impl HanziRepository {
             .0
             .query(
                 r#"
-SELECT DISTINCT component_token AS glyph
-FROM character_components
-WHERE length(component_token) = 1
+SELECT DISTINCT r.text AS glyph
+FROM graphic_decomposition_members m
+JOIN graphic_unit_representations r ON r.unit_id = m.component_unit_id AND r.ordinal = 1
+WHERE length(r.text) = 1
 ORDER BY glyph
 "#,
                 vec![],

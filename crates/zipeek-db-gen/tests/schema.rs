@@ -20,14 +20,15 @@ fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn StdErr
 fn fixture() -> Result<GeneratorDatabase, Box<dyn StdError>> {
     let database = GeneratorDatabase::open()?;
     create_schema(database.connection())?;
-    database
-        .connection()
-        .execute(include_str!("fixtures/words.sql"), Parameters::None)?;
+    database.session().execute_batch(
+        "fixtures/words.sql",
+        include_str!("fixtures/words.sql"),
+    )?;
     Ok(database)
 }
 
 #[test]
-fn schema_has_exact_columns_types_nullability_and_only_two_explicit_indexes()
+fn schema_has_exact_columns_types_nullability_and_no_legacy_indexes()
 -> Result<(), Box<dyn StdError>> {
     let database = fixture()?;
     let connection = database.connection();
@@ -36,21 +37,21 @@ fn schema_has_exact_columns_types_nullability_and_only_two_explicit_indexes()
             connection,
             "SELECT string_agg(column_name || ':' || data_type || ':' || is_nullable, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'lexical_entries'"
         )?,
-        "id:UINTEGER:NO,simplified:VARCHAR:NO,traditional:VARCHAR:NO,pinyin:VARCHAR:NO,pinyin_numeric:VARCHAR:NO,hsk2_level:UTINYINT:YES,hsk3_level:UTINYINT:YES,frequency_rank:UINTEGER:YES,kind:VARCHAR:NO,expression_subtype:VARCHAR:YES,literal_gloss:VARCHAR:YES,origin:VARCHAR:YES,story:VARCHAR:YES,review_status:VARCHAR:NO,hanzi_count:USMALLINT:NO,character_count:USMALLINT:NO"
+        "id:UINTEGER:NO,simplified:VARCHAR:NO,traditional:VARCHAR:NO,pinyin:VARCHAR:NO,pinyin_numeric:VARCHAR:NO,frequency_rank:UINTEGER:YES,kind:VARCHAR:NO,expression_subtype:VARCHAR:YES,literal_gloss:VARCHAR:YES,origin:VARCHAR:YES,story:VARCHAR:YES,review_status:VARCHAR:NO,hanzi_count:USMALLINT:NO,character_count:USMALLINT:NO"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT string_agg(index_name || ':' || expressions, ',' ORDER BY index_name) FROM duckdb_indexes() WHERE table_name = 'lexical_entries'"
+            "SELECT count(*)::VARCHAR FROM duckdb_indexes() WHERE table_name = 'lexical_entries'"
         )?,
-        "idx_words_hsk2:[hsk2_level],idx_words_hsk3:[hsk3_level]"
+        "0"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT string_agg(constraint_type, ',' ORDER BY constraint_type) FROM duckdb_constraints() WHERE table_name = 'lexical_entries'"
+            "SELECT string_agg(constraint_type, ',' ORDER BY constraint_type) FROM duckdb_constraints() WHERE table_name = 'lexical_entries' AND constraint_type <> 'NOT NULL'"
         )?,
-        "CHECK,CHECK,CHECK,NOT NULL,NOT NULL,NOT NULL,NOT NULL,NOT NULL,NOT NULL,NOT NULL,PRIMARY KEY"
+        "CHECK,CHECK,CHECK,PRIMARY KEY"
     );
     Ok(())
 }
@@ -104,14 +105,14 @@ fn source_text_independent_memberships_and_missing_metadata_survive_sql_storage(
     assert_eq!(
         scalar(
             connection,
-            "SELECT count(*)::VARCHAR FROM lexical_entries WHERE id = 2 AND traditional = '行' AND hsk2_level IS NULL AND hsk3_level = 7 AND frequency_rank IS NULL"
+            "SELECT count(*)::VARCHAR FROM lexical_entry_proficiency_projection WHERE id = 2 AND traditional = '行' AND hsk2_level IS NULL AND hsk3_level = 7 AND frequency_rank IS NULL"
         )?,
         "1"
     );
     assert_eq!(
         scalar(
             connection,
-            "SELECT count(*)::VARCHAR FROM lexical_entries WHERE id = 3 AND hsk2_level = 3 AND hsk3_level IS NULL"
+            "SELECT count(*)::VARCHAR FROM lexical_entry_proficiency_projection WHERE id = 3 AND hsk2_level = 3 AND hsk3_level IS NULL"
         )?,
         "1"
     );
@@ -198,6 +199,35 @@ fn sense_qualifiers_reject_orphans_and_duplicates() -> Result<(), Box<dyn StdErr
             connection.execute(statement, Parameters::None).is_err(),
             "accepted: {statement}"
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn proficiency_assignments_are_framework_scoped_and_preserve_form_membership()
+-> Result<(), Box<dyn StdError>> {
+    let database = fixture()?;
+    let connection = database.connection();
+    for sql in [
+        "INSERT INTO proficiency_frameworks VALUES ('cefr','CEFR','companion-volume')",
+        "INSERT INTO proficiency_levels VALUES ('cefr','A1','A1',1)",
+        "INSERT INTO lexical_proficiency_assignments VALUES (1,'cefr','A1')",
+        "INSERT INTO lexical_forms VALUES (1,1,'variant','學習','學習','xue2 xi2')",
+        "INSERT INTO lexical_form_proficiency_assignments VALUES (1,1,'hsk2','3')",
+    ] {
+        connection.execute(sql, Parameters::None)?;
+    }
+    assert_eq!(scalar(connection, "SELECT CAST(hsk2_level AS VARCHAR) FROM lexical_entry_proficiency_projection WHERE id = 1")?, "1");
+    assert_eq!(scalar(connection, "SELECT CAST(hsk2_level AS VARCHAR) FROM lexical_form_proficiency_projection WHERE entry_id = 1 AND form_order = 1")?, "3");
+    assert_eq!(scalar(connection, "SELECT CAST(count(*) AS VARCHAR) FROM lexical_entry_proficiency_projection")?, "4");
+    assert_eq!(scalar(connection, "SELECT CAST(hsk3_level AS VARCHAR) FROM lexical_entry_proficiency_projection WHERE id = 2")?, "7");
+    for sql in [
+        "INSERT INTO lexical_proficiency_assignments VALUES (99,'hsk2','1')",
+        "INSERT INTO lexical_proficiency_assignments VALUES (2,'hsk2','7-9')",
+        "INSERT INTO lexical_proficiency_assignments VALUES (1,'hsk2','2')",
+        "INSERT INTO lexical_form_proficiency_assignments VALUES (2,1,'hsk2','1')",
+    ] {
+        assert!(connection.execute(sql, Parameters::None).is_err(), "Accepted {sql}");
     }
     Ok(())
 }

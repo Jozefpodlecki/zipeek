@@ -1,27 +1,45 @@
+use std::iter;
 use serde_json::json;
+use zipeek_assets::decompositions::Token;
 use zipeek_db::native::{Connection, DatabaseSession, QueryParameter, QueryParameters};
 
-use crate::bulk::{BULK_ROWS, bulk_sql};
+use crate::bulk::BULK_ROWS;
+use crate::graphic::GraphicRepository;
 
 use super::{DecompositionImportError, DecompositionSourceIndex, Projection};
 
 pub struct DecompositionRepository<'a>(&'a Connection);
 
 struct RecordRow {
+    id: String,
+    unit_id: String,
     token: String,
     composition: String,
     count: i32,
 }
 
 struct ComponentRow {
-    token: String,
+    decomposition_id: String,
     ordinal: i32,
+    unit_id: String,
     component: String,
 }
 
 struct LayoutRow {
     character: String,
+    decomposition_id: String,
     slots_json: String,
+}
+
+fn source_record_id(source_id: &str, token: &str) -> String {
+    format!("{source_id}:{token}")
+}
+
+fn unit_identity(source_id: &str, token: &Token) -> (String, Option<String>) {
+    match token {
+        Token::Glyph(glyph) => (glyph.to_string(), Some(glyph.to_string())),
+        Token::Intermediate(_) => (source_record_id(source_id, &token.text()), None),
+    }
 }
 
 impl<'a> DecompositionRepository<'a> {
@@ -61,52 +79,62 @@ impl<'a> DecompositionRepository<'a> {
             "INSERT INTO data_sources (source_id, source_name, source_version, source_sha256, license_id, provenance_uri) VALUES ($1, 'CJK Decomposition', $2, $3, 'Apache-2.0', $4)",
             QueryParameters::new(&[&source_id, &index.revision, &index.files[0].sha256, &provenance]).into_driver(),
         )?;
+        GraphicRepository::new(self.0).register_units(
+            projection
+                .corpus
+                .records
+                .iter()
+                .flat_map(|(token, record)| iter::once(token).chain(record.components.iter()))
+                .map(|token| unit_identity(&source_id, token)),
+        )?;
         let records: Vec<_> = projection
             .corpus
             .records
             .iter()
             .map(|(token, record)| RecordRow {
+                id: source_record_id(&source_id, &token.text()),
+                unit_id: unit_identity(&source_id, token).0,
                 token: token.text(),
                 composition: record.composition.clone(),
                 count: record.components.len() as i32,
             })
             .collect();
         for chunk in records.chunks(BULK_ROWS) {
-            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 4);
+            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 6);
             for row in chunk {
                 parameters.extend_from_slice(&[
+                    &row.id,
+                    &row.unit_id,
                     &row.token,
                     &row.composition,
                     &row.count,
                     &source_id,
                 ]);
             }
-            self.insert_batch("INSERT INTO character_decompositions (token, composition_kind, component_count, source_id)", 4, chunk.len(), QueryParameters::new(&parameters))?;
+            self.insert_batch("INSERT INTO graphic_decompositions (id, unit_id, source_key, source_operator_code, component_count, source_id)", 6, chunk.len(), QueryParameters::new(&parameters))?;
         }
         let components: Vec<_> = projection
             .corpus
             .records
             .iter()
             .flat_map(|(token, record)| {
-                record
-                    .components
-                    .iter()
-                    .enumerate()
-                    .map(move |(ordinal, component)| ComponentRow {
-                        token: token.text(),
-                        ordinal: (ordinal + 1) as i32,
-                        component: component.text(),
-                    })
+                let source_id = &source_id;
+                record.components.iter().enumerate().map(move |(ordinal, component)| ComponentRow {
+                    decomposition_id: source_record_id(source_id, &token.text()),
+                    ordinal: (ordinal + 1) as i32,
+                    unit_id: unit_identity(source_id, component).0,
+                    component: component.text(),
+                })
             })
             .collect();
         for chunk in components.chunks(BULK_ROWS) {
-            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 3);
+            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 4);
             for row in chunk {
-                parameters.extend_from_slice(&[&row.token, &row.ordinal, &row.component]);
+                parameters.extend_from_slice(&[&row.decomposition_id, &row.ordinal, &row.unit_id, &row.component]);
             }
             self.insert_batch(
-                "INSERT INTO character_components (token, component_order, component_token)",
-                3,
+                "INSERT INTO graphic_decomposition_members (decomposition_id, ordinal, component_unit_id, component_source_key)",
+                4,
                 chunk.len(),
                 QueryParameters::new(&parameters),
             )?;
@@ -120,18 +148,19 @@ impl<'a> DecompositionRepository<'a> {
             }).collect();
                 Ok(LayoutRow {
                     character: layout.character().to_string(),
+                    decomposition_id: source_record_id(&source_id, &layout.character().to_string()),
                     slots_json: serde_json::to_string(&slots)?,
                 })
             })
             .collect::<Result<_, serde_json::Error>>()?;
         for chunk in layouts.chunks(BULK_ROWS) {
-            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 2);
+            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 3);
             for row in chunk {
-                parameters.extend_from_slice(&[&row.character, &row.slots_json]);
+                parameters.extend_from_slice(&[&row.character, &row.decomposition_id, &row.slots_json]);
             }
             self.insert_batch(
-                "INSERT INTO hanzi_build_layouts (character, slots_json)",
-                2,
+                "INSERT INTO hanzi_build_layouts (character, decomposition_id, slots_json)",
+                3,
                 chunk.len(),
                 QueryParameters::new(&parameters),
             )?;
@@ -146,11 +175,7 @@ impl<'a> DecompositionRepository<'a> {
         count: usize,
         parameters: QueryParameters<'_>,
     ) -> Result<(), DecompositionImportError> {
-        let statement = self.0
-            .prepare(&bulk_sql(prefix, columns, count), true)?;
-        statement
-            .execute(parameters.into_driver())?
-            .drain()?;
+        DatabaseSession::new(self.0).execute_insert(prefix, columns, count, "", parameters)?;
         Ok(())
     }
 }
@@ -183,6 +208,8 @@ mod tests {
         let snapshot = artifact::read_snapshot(connection)?;
         assert_eq!(snapshot.character_decompositions.len(), 6);
         assert_eq!(snapshot.character_components.len(), 11);
+        assert!(snapshot.graphic["graphic_units"].iter().any(|row| row.contains(":12345")));
+        assert!(!snapshot.graphic["graphic_unit_representations"].iter().any(|row| row.contains("12345")));
         assert_eq!(snapshot.hanzi_build_layouts.len(), 4);
         assert!(
             snapshot

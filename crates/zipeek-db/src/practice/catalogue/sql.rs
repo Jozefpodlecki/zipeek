@@ -3,6 +3,11 @@ SELECT to_json(struct_pack(
     exercise_code := v.exercise_code,
     implementation_code := i.code,
     implementation_version := i.contract_version,
+    implementation_plugin := (
+        SELECT p.code FROM exercise_implementation_plugins x
+        JOIN product_plugins p ON p.id = x.plugin_id
+        WHERE x.implementation_id = i.id
+    ),
     category := c.code,
     category_title := c.title,
     category_order := c.ordinal,
@@ -75,6 +80,51 @@ SELECT to_json(struct_pack(
         ) a
         WHERE a.exercise_code = v.exercise_code
     ), []),
+    configuration := struct_pack(
+        "groups" := coalesce((
+            SELECT list(struct_pack(code := x.code, title := x.title, ordinal := x.ordinal) ORDER BY x.ordinal)
+            FROM exercise_parameter_groups x WHERE x.exercise_code = v.exercise_code
+        ), []),
+        bindings := coalesce((
+            SELECT list(struct_pack(code := x.parameter_code, title := coalesce(x.title_override, p.title), description := coalesce(x.description_override, p.description), kind := t.code,
+                group_code := x.group_code, ordinal := x.ordinal, min_count := x.min_count,
+                max_count := x.max_count, execution_path := x.execution_path,
+                is_collection := x.is_collection) ORDER BY g.ordinal, x.ordinal)
+            FROM exercise_parameter_bindings x
+            JOIN exercise_parameters p ON p.code = x.parameter_code
+            JOIN exercise_parameter_types t ON t.id = p.type_id
+            JOIN exercise_parameter_groups g ON g.exercise_code = x.exercise_code AND g.code = x.group_code
+            WHERE x.exercise_code = v.exercise_code
+        ), []),
+        "options" := coalesce((
+            SELECT list(struct_pack(parameter_code := x.parameter_code, option_code := x.option_code,
+                title := x.title, description := x.description, ordinal := x.ordinal, boolean_value := x.boolean_value,
+                integer_value := x.integer_value, text_value := x.text_value,
+                variant_code := x.variant_code, is_default := x.is_default) ORDER BY x.parameter_code, x.ordinal)
+            FROM exercise_parameter_options x WHERE x.exercise_code = v.exercise_code
+        ), []),
+        exclusions := coalesce((
+            SELECT list(struct_pack(parameter_code := x.parameter_code, option_code := x.option_code,
+                other_parameter_code := x.other_parameter_code, other_option_code := x.other_option_code)
+                ORDER BY x.parameter_code, x.option_code, x.other_parameter_code, x.other_option_code)
+            FROM exercise_parameter_exclusions x WHERE x.exercise_code = v.exercise_code
+        ), []),
+        visibility := coalesce((
+            SELECT list(struct_pack(parameter_code := x.parameter_code, controller_code := x.controller_code,
+                controller_option_code := x.controller_option_code)
+                ORDER BY x.parameter_code, x.controller_code, x.controller_option_code)
+            FROM exercise_parameter_visibility x WHERE x.exercise_code = v.exercise_code
+        ), []),
+        presets := coalesce((
+            SELECT list(struct_pack(code := x.code, title := x.title, ordinal := x.ordinal) ORDER BY x.ordinal)
+            FROM exercise_presets x WHERE x.exercise_code = v.exercise_code
+        ), []),
+        preset_values := coalesce((
+            SELECT list(struct_pack(preset_code := x.preset_code, parameter_code := x.parameter_code,
+                option_code := x.option_code, ordinal := x.ordinal) ORDER BY x.preset_code, x.parameter_code, x.ordinal)
+            FROM exercise_preset_values x WHERE x.exercise_code = v.exercise_code
+        ), [])
+    ),
     mechanics := coalesce((
         SELECT list(DISTINCT k.code ORDER BY k.code)
         FROM exercise_interactions x

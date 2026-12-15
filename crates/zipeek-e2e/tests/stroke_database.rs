@@ -38,7 +38,7 @@ async fn original_strokes_load_from_dictionary(ctx: ScenarioContext) -> HarnessR
     zipeek_e2e::e2e_ensure_eq!(writing::assessment_phase(driver).await?, "ready", "Legacy writing links must preserve word selection");
     ctx.open_route("/debug").await?;
     sql_terminal::open(driver).await?;
-    let result = sql_terminal::select_one(driver, "SELECT count(*) AS total, count(DISTINCT character) AS unique_glyphs, (SELECT stroke_count FROM character_stroke_references WHERE character = '人') AS human_strokes FROM character_stroke_references").await?;
+    let result = sql_terminal::select_one(driver, "SELECT count(*) AS total, count(DISTINCT character) AS unique_glyphs, (SELECT stroke_count FROM graphic_handwriting_references WHERE character = '人') AS human_strokes FROM graphic_handwriting_references").await?;
     zipeek_e2e::e2e_ensure_eq!(result.get("total").map(String::as_str), Some("9574"));
     zipeek_e2e::e2e_ensure_eq!(
         result.get("unique_glyphs").map(String::as_str),

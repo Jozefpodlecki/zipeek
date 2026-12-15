@@ -106,6 +106,9 @@ pub fn verify_database(path: &Path) -> Result<LogicalSnapshot, ArtifactError> {
     for validation in [
         DictionarySchema::structure_query(),
         DictionarySchema::version_query(),
+        DictionarySchema::language_query(),
+        DictionarySchema::learning_target_query(),
+        DictionarySchema::graphic_structure_query(),
     ] {
         let query = format!("SELECT CAST(mismatches AS BIGINT) FROM ({validation}) AS contract");
         let mismatches = search::count(connection, &query)?;
@@ -128,15 +131,25 @@ const BULK_COPY_TABLES: &[&str] = &[
     "grammar_pattern_categories",
     "grammar_pattern_relations",
     "data_sources",
-    "character_decompositions",
-    "character_components",
+    "graphic_units",
+    "graphic_unit_types",
+    "graphic_unit_representations",
+    "lexical_graphic_units",
+    "graphic_relation_types",
+    "graphic_unit_relations",
+    "graphic_layout_operators",
+    "graphic_component_roles",
+    "graphic_decompositions",
+    "graphic_decomposition_members",
     "hanzi_build_layouts",
-    "character_stroke_references",
-    "characters",
-    "radicals",
-    "radical_forms",
-    "character_radicals",
-    "character_stroke_counts",
+    "graphic_glyphs",
+    "graphic_strokes",
+    "graphic_handwriting_selections",
+    "graphic_indexing_schemes",
+    "graphic_index_categories",
+    "graphic_index_category_forms",
+    "graphic_index_assignments",
+    "graphic_stroke_counts",
     "character_readings",
     "pinyin_syllable_candidates",
     "word_summaries",
@@ -272,7 +285,11 @@ mod tests {
             session.execute("INSERT INTO visual_family_members VALUES (repeat('2',64),repeat('1',64))")?;
             session.execute("INSERT INTO visual_assessments VALUES ('fixture',3,1,1,1,'Synthetic fixture',repeat('3',64),true,'editorial',NULL,NULL,NULL,'reviewed')")?;
             session.execute("INSERT INTO visual_assessment_representations VALUES ('fixture',3,1,repeat('2',64),2,'Synthetic fixture',1,'reviewed')")?;
-            session.execute("INSERT INTO character_stroke_references VALUES ('⺀', 1, '[\"M 0 0\"]', '[[[0,0],[1,1]]]', 'test')")?;
+            session.execute("INSERT INTO graphic_units VALUES ('⺀')")?;
+            session.execute("INSERT INTO graphic_unit_representations VALUES ('⺀', 1, '⺀', 11904)")?;
+            session.execute("INSERT INTO graphic_glyphs (id,unit_id,source_id,source_key,stroke_count) VALUES ('test:⺀','⺀','test','⺀',1)")?;
+            session.execute("INSERT INTO graphic_strokes VALUES ('test:⺀', 1, '\"M 0 0\"', '[[0,0],[1,1]]')")?;
+            session.execute("INSERT INTO graphic_handwriting_selections VALUES ('⺀','test:⺀')")?;
             search::populate(connection)?;
             let expected = read_snapshot(connection)?;
             assert_eq!(expected.word_summaries.len(), 1);
@@ -282,6 +299,15 @@ mod tests {
             assert_eq!(expected.exercises["exercise_responses"].len(), 23);
             assert_eq!(expected.exercises["exercise_variants"].len(), 25);
             assert_eq!(expected.exercises["exercise_variant_stimuli"].len(), 50);
+            assert_eq!(expected.exercises["exercise_parameter_types"].len(), 3);
+            assert_eq!(expected.exercises["exercise_parameters"].len(), 58);
+            assert_eq!(expected.exercises["exercise_parameter_groups"].len(), 24);
+            assert_eq!(expected.exercises["exercise_parameter_bindings"].len(), 76);
+            assert_eq!(expected.exercises["exercise_parameter_options"].len(), 241);
+            assert_eq!(expected.exercises["exercise_parameter_exclusions"].len(), 6);
+            assert_eq!(expected.exercises["exercise_parameter_visibility"].len(), 5);
+            assert_eq!(expected.exercises["exercise_presets"].len(), 3);
+            assert_eq!(expected.exercises["exercise_preset_values"].len(), 4);
             assert_eq!(expected.lexical["example_sentences"].len(), 1);
             assert_eq!(expected.lexical["example_sentence_sources"].len(), 1);
             assert_eq!(expected.lexical["entry_example_sentences"].len(), 1);
@@ -323,7 +349,7 @@ mod tests {
         assert!(
             BULK_COPY_TABLES
                 .iter()
-                .position(|name| *name == "characters")
+                .position(|name| *name == "graphic_units")
                 < BULK_COPY_TABLES
                     .iter()
                     .position(|name| *name == "word_characters")

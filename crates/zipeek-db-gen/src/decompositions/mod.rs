@@ -9,7 +9,7 @@ use zipeek_assets::{
 use zipeek_core::hanzi_composition::{Decomposition, is_component_glyph};
 use zipeek_data_protocol::LexicalEntry;
 use zipeek_db::native::Connection;
-use zipeek_db::native::Error as NativeError;
+use zipeek_db::native::{Error as NativeError, StatementError};
 
 mod repository;
 use repository::DecompositionRepository;
@@ -22,6 +22,8 @@ pub enum DecompositionImportError {
     Json(#[from] serde_json::Error),
     #[error(transparent)]
     Database(#[from] NativeError),
+    #[error(transparent)]
+    Statement(#[from] StatementError),
     #[error("Decomposition insertion failed ({original}); rollback also failed: {rollback}")]
     Rollback {
         original: Box<DecompositionImportError>,

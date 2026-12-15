@@ -190,7 +190,7 @@ impl<'a> DictionaryRepository<'a> {
         let rows: Vec<Member> = self
             .0
             .query(
-                &format!("SELECT DISTINCT id FROM lexical_entries WHERE {column} = ? ORDER BY id"),
+                &format!("SELECT DISTINCT id FROM lexical_entry_proficiency_projection WHERE {column} = ? ORDER BY id"),
                 vec![json!(level.as_i32())],
             )
             .await?;

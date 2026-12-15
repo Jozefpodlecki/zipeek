@@ -32,7 +32,11 @@ The root Cargo workspace contains:
 | `zipeek-application` | Portable preferences and backup contracts, Practice sessions and observations, evidence encoding and submission sequencing, notification state and subscriptions, speech policy and catalogue, cooperative simulation generation and Statistics projections |
 | `zipeek-native` | Native downloads, sidecar registry, process ownership, health, provider clients, multiplayer, database worker/FTS and debug refinement; no Tauri handles |
 | `zipeek-app` | Tauri host, commands, composition, database/refinement adapters and updater |
-| `zipeek-hanzi-writing` | Pure Hanzi stroke/ink geometry |
+| `zipeek-plugin-core` | Portable plugin descriptors, registration and exercise plugin availability |
+| `zipeek-plugin-web` | Yew route, drawer and workspace contribution contracts and validated registry |
+| `zipeek-handwriting` | Portable ink geometry, matching, ordered-stroke recognition, animation state and sequential writing sessions |
+| `zipeek-hanzi-writing` | Han character policy, references, recognition configuration and guided writing activity |
+| `zipeek-hanzi-writing-web` | Reusable Han writing board, replay, canvas rendering and feedback views |
 | `zipeek-themes` | Theme providers and resolution |
 | `zipeek-e2e` | Managed Chrome E2E harness, scenarios and in-process Rust AI fixture |
 | `zipeek-image-server` | Optional local image service |

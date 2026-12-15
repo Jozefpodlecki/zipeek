@@ -1,10 +1,11 @@
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, iter};
 
 use zipeek_db::native::{Connection, DatabaseSession, Parameters, QueryParameter, QueryParameters, Transaction};
 
 use crate::{
-    bulk::{BULK_ROWS, bulk_sql},
+    bulk::BULK_ROWS,
     sha256_hex,
+    graphic::GraphicRepository,
 };
 
 use super::{
@@ -35,6 +36,7 @@ impl<'a> UnicodeRepository<'a> {
         let mut transaction = DatabaseSession::new(self.0).transaction()?;
         let result = self
             .insert_sources(radical_bytes, unihan_archive)
+            .and_then(|()| self.insert_index_scheme())
             .and_then(|()| self.insert_radical_forms(forms))
             .and_then(|()| self.insert_character_radicals(radicals))
             .and_then(|()| self.insert_character_strokes(strokes))
@@ -83,7 +85,21 @@ impl<'a> UnicodeRepository<'a> {
         Ok(())
     }
 
+    fn insert_index_scheme(&self) -> Result<(), UnicodeImportError> {
+        self.0.execute(
+            queries::INSERT_INDEX_SCHEME,
+            QueryParameters::new(&[&RADICAL_ID]).into_driver(),
+        )?;
+        Ok(())
+    }
+
     fn insert_radical_forms(&self, forms: &[RadicalForm]) -> Result<(), UnicodeImportError> {
+        GraphicRepository::new(self.0).register_units(
+            forms
+                .iter()
+                .flat_map(|form| iter::once(&form.ideograph).chain(form.symbol.iter()))
+                .map(|text| (text.clone(), Some(text.clone()))),
+        )?;
         let canonical: BTreeMap<i32, &str> = forms
             .iter()
             .filter(|form| form.key == form.number.to_string())
@@ -92,11 +108,12 @@ impl<'a> UnicodeRepository<'a> {
 
         let canonical: Vec<_> = canonical.into_iter().collect();
         for chunk in canonical.chunks(BULK_ROWS) {
-            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 3);
-            for (number, glyph) in chunk {
-                parameters.extend_from_slice(&[number, glyph, &RADICAL_ID]);
+            let keys: Vec<String> = chunk.iter().map(|(number, _)| number.to_string()).collect();
+            let mut parameters: Vec<&dyn QueryParameter> = Vec::with_capacity(chunk.len() * 5);
+            for ((number, glyph), key) in chunk.iter().zip(&keys) {
+                parameters.extend_from_slice(&[number, &"kangxi", key, glyph, &RADICAL_ID]);
             }
-            self.insert_batch(queries::INSERT_RADICAL, 3, chunk.len(), QueryParameters::new(&parameters))?;
+            self.insert_batch(queries::INSERT_RADICAL, 5, chunk.len(), QueryParameters::new(&parameters))?;
         }
 
         for chunk in forms.chunks(BULK_ROWS) {
@@ -147,7 +164,7 @@ impl<'a> UnicodeRepository<'a> {
         }
         self.0.execute(
             queries::INSERT_CHARACTER_RADICALS,
-            QueryParameters::new(&[&UNIHAN_ID]).into_driver(),
+            QueryParameters::new(&[&UNIHAN_ID, &RADICAL_ID]).into_driver(),
         )?;
         self.0
             .execute(queries::DROP_RADICAL_STAGE, Parameters::None)?;
@@ -183,11 +200,7 @@ impl<'a> UnicodeRepository<'a> {
         rows: usize,
         parameters: QueryParameters<'_>,
     ) -> Result<(), UnicodeImportError> {
-        let statement = self.0
-            .prepare(&bulk_sql(prefix, columns, rows), true)?;
-        statement
-            .execute(parameters.into_driver())?
-            .drain()?;
+        DatabaseSession::new(self.0).execute_insert(prefix, columns, rows, "", parameters)?;
         Ok(())
     }
 }

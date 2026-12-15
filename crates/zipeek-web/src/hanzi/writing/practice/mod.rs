@@ -1,19 +1,13 @@
-mod animation;
-mod board;
 mod canvas_input;
 mod canvas_resize;
 mod commands;
 mod controller;
-mod controls;
-mod direction_guide;
 mod evidence;
 mod lifecycle;
 mod reference_request;
 mod standalone;
 mod stroke_loading;
-mod stroke_progress;
 mod targets;
-mod training_status;
 mod view_state;
 mod workspace;
 

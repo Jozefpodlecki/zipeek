@@ -39,19 +39,20 @@ The development dictionary schema version is always 1. The DDL in `zipeek-db/src
 | `world_regions` | Stable region identity, title and authored display order |
 | `world_features` | Stable feature identity, owning region, title and order within its region |
 | `world_feature_sets` | Many-to-many association and set order within a feature |
-| `material_sets` | Stable set identity, kind, title, description and catalogue order |
-| `material_vocabulary_members` | Ordered unique lexical-entry references |
-| `material_grammar_members` | Ordered unique grammar-pattern references |
-| `material_character_members` | Ordered unique character references |
-| `material_radical_members` | Ordered unique canonical radical references |
-| `material_pinyin_members` | Ordered unique Pinyin-item references |
+| `learning_target_types` | Stable linguistic target kinds and recognition-domain mapping |
+| `collection_types` | Product-facing category codes, labels and ordering |
+| `collection_type_targets` | Allowed collection/target-type pairs |
+| `material_sets` | Stable collection identity, type, title, description and catalogue order |
+| `learning_targets` | Shared canonical target identity; typed subtypes carry linguistic foreign keys |
+| `material_members` | Ordered many-to-many collection membership |
 | `pinyin_items`, `pinyin_examples` | Pinyin teaching content and ordered examples |
-| `material_member_lookup` | Derived typed reverse membership, using recognition-domain identities |
+| `material_membership` (view) | Canonical collection/member and recognition-domain projection |
 | `material_progress_manifest` | Derived canonical member counts and SHA-256 membership fingerprints |
 | `grammar_teaching` | Individually identified teaching examples linked to canonical patterns |
 
-Every membership table has a real material foreign key and a composite foreign key to `(material_sets.id, material_sets.kind)`. Its fixed kind check prevents cross-kind membership. Primary keys, uniqueness constraints and positive positions reject duplicate identities, associations, members and ordering positions. The importer resolves vocabulary source record IDs to canonical lexical entries, excludes unresolved records and deduplicates aliases within each set; empty sets are rejected. Positions define ordering and may contain gaps; they are not identities.
+The single `material_members` table replaces the five kind-specific membership tables. A target is identified by `(target_type, item_id)`, with exactly one matching typed subtype: lexical entry, grammar pattern, character, radical or pronunciation teaching item. Each subtype checks its target type and canonical ID and has a real foreign key. The generator and artifact admission reject unresolved targets; SQL alone permits a base identity to exist temporarily without a subtype. A composite set/type foreign key and the allowed-pair registry prevent cross-type membership; the same target can be shared by multiple compatible collections. Memberships remain unique within a collection and positions remain unique and positive. The five current collection types remain homogeneous. `character` collections refer to `graphic_unit` targets with recognition domain `hanzi`; `radical` collections refer to `graphic_index_category` targets; the existing recognition-domain codes are preserved. Pinyin teaching items are pronunciation lessons, not individual phonemes. The importer registers canonical targets, resolves vocabulary source record IDs to canonical lexical entries, excludes unresolved records and deduplicates resolved vocabulary assignments using the existing corpus-wide rule. Empty sets are rejected. Positions define ordering and may contain gaps; they are not identities.
 
+The registry and allowed-pair relationship establish the physical collection foundation. Mixed collections, new target kinds, data-driven Profile navigation, personal collection consolidation and lexical form/reading normalization are not activated. `AcquisitionKind`, personal Word Sets, Sentence Sets, existing progress identities and display terminology remain unchanged. There is no new personal storage format or migration.
 The superseded `courses`, `course_modules`, `course_lessons`, `course_lesson_examples` and `course_lesson_grammar` tables are removed. Rebuild the dictionary; no migration or old-schema reader exists.
 
 ## Authored sources
@@ -100,7 +101,7 @@ R818 uses a 1536 × 1024 artwork viewBox. The camera starts in aspect-preserving
 
 ## Learned-material progress projection
 
-Dictionary generation derives `material_member_lookup` and `material_progress_manifest` from typed memberships; canonical `character` membership maps to the `hanzi` recognition domain. The manifest fingerprints ordered member identities and records actual canonical counts. Publication and runtime schema checks include both tables.
+Dictionary generation derives `material_progress_manifest` from `material_membership`, the non-materialized projection of canonical target membership and recognition-domain mapping. The manifest retains the existing sorted `(domain, item_id)` fingerprint algorithm and actual canonical counts. Publication copies the physical registries, targets, memberships and manifest; runtime structure validation requires those tables and the view. The old persisted reverse membership table is removed, not retained as a second authority.
 
 Personal storage contains `learning_material_progress`, `learning_material_progress_dirty` and `learning_material_progress_state`. Progress rows store integer learned and total counts, membership fingerprint, projection version and projection timestamp. Recognition transactions mark affected typed identities dirty and advance a revision. The app-level material-progress provider under the pedagogical coordinator is the sole refresh scheduler. It initializes with the ready database, subscribes to learning notifications, coalesces invalidations while a refresh runs and retains previous committed rows on failure. Courses consumes the projection context and sends explicit retry commands to that owner; it does not refresh independently. Worker database isolation is unchanged. Missing or changed fingerprints rebuild affected rows; removed sets are discarded. A revision-guarded transaction publishes the projection and clears the processed dirty queue atomically. Learning resets clear the projection and its dirty state. Acquisition remains independent.
 

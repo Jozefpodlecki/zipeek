@@ -1,4 +1,6 @@
-use crate::{WritingSession, reference_medians};
+use zipeek_handwriting::WritingSession;
+
+use crate::reference_medians;
 
 #[derive(Clone, PartialEq)]
 pub struct StrokeStudy {

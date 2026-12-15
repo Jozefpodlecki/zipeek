@@ -116,6 +116,7 @@ pub async fn import_primary(
     tracing::info!("World and material inventory import started");
     let started = Instant::now();
     world::import_world(connection, inputs)?;
+    reference_data::refresh_linguistic_coverage(connection)?;
     tracing::info!(
         elapsed_ms = started.elapsed().as_millis() as u64,
         "World and material inventory import completed"

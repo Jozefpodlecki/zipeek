@@ -4,6 +4,7 @@ mod decompositions;
 pub use zipeek_db::native as database;
 mod generator;
 mod grammar;
+mod graphic;
 pub mod lexical;
 mod reference_data;
 pub mod schema;

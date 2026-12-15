@@ -5,7 +5,7 @@ use zipeek_data_protocol::difficulty::{
     AssessmentMethod, DifficultyAssessmentOrigin, DifficultyEntity,
 };
 use zipeek_data_protocol::{
-    EntryKind, ExpressionSubtype, FormKind, GrammarRole, GrammaticalClass, Hsk2Band, Hsk3Band,
+    EntryKind, ExpressionSubtype, FormKind, GrammarRole, GrammaticalClass,
     RelationKind, ReviewStatus, SentenceSourceKind, SourceKind, SourceLicenseStatus,
     UsageQualifier,
 };
@@ -111,16 +111,6 @@ enum_cells!(
     SentenceSourceKind
 );
 
-impl SqlCell for Hsk2Band {
-    fn into_cell(self) -> Result<Cell, LexicalImportError> {
-        Ok(Cell::Integer(self as i64))
-    }
-}
-impl SqlCell for Hsk3Band {
-    fn into_cell(self) -> Result<Cell, LexicalImportError> {
-        Ok(Cell::Integer(self as i64))
-    }
-}
 pub fn cell(value: impl SqlCell) -> Result<Cell, LexicalImportError> {
     value.into_cell()
 }

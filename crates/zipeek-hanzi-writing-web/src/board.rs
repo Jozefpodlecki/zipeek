@@ -1,8 +1,9 @@
 use super::animation::{ACCEPT_MS, DEMO_FADE_MS};
-use crate::hanzi::replay::{StrokeReplay, replay_median_path};
-use crate::practice::WritingGuidance;
+use super::replay::{StrokeReplay, replay_median_path};
+use zipeek_application::practice::WritingGuidance;
 use zipeek_application::preferences::HanziAnimationSpeed;
-use zipeek_hanzi_writing::practice::{StrokeStudy, WritingAnimation};
+use zipeek_handwriting::WritingAnimation;
+use zipeek_hanzi_writing::practice::StrokeStudy;
 
 use super::direction_guide::{DirectionGuide, median_path};
 use web_sys::PointerEvent;

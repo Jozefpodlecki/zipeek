@@ -9,7 +9,7 @@ EXISTS (
     SELECT 1
     FROM lexical_senses AS s
     JOIN lexical_sense_pos AS p ON p.sense_id = s.id
-    WHERE s.entry_id = lexical_entries.id
+    WHERE s.entry_id = lexical_entry_proficiency_projection.id
       AND p.code = ?
 )
 "#;

@@ -98,7 +98,7 @@ impl DictionaryRepository<'_> {
     hsk2_level,
     hsk3_level,
     frequency_rank AS frequency
-FROM lexical_entries AS w
+FROM lexical_entry_proficiency_projection AS w
 WHERE simplified IN ({placeholders})
     OR traditional IN ({placeholders})
 ORDER BY id ASC"#

@@ -1,6 +1,6 @@
 # Crate responsibility register
 
-Canonical placement and dependency contract for all 35 workspace members. Read with [architecture overview](architecture.md), [UI architecture](ui-architecture.md) and [coding standards](../engineering/coding-standards.md). The root manifest determines membership; the dependency and feature sections below are a manifest snapshot of this WIP, not a Cargo-resolved feature closure or proof that every combination builds.
+Canonical placement and dependency contract for all 36 workspace members. Read with [architecture overview](architecture.md), [UI architecture](ui-architecture.md) and [coding standards](../engineering/coding-standards.md). The root manifest determines membership; the dependency and feature sections below are a manifest snapshot of this WIP, not a Cargo-resolved feature closure or proof that every combination builds.
 
 ## Cross-crate rules
 
@@ -139,7 +139,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** Portable; owns application values, session revision and transition semantics, not durable writes.
 
-**Public consumer contract and placement:** Use the domain modules and explicit capability features. `operations` owns request tickets without Yew or I/O; web closes component scopes and invalidates them on identity changes. Practice owns standalone sentence-generation target/complexity configuration and bounded target selection as well as saved-session configuration. Preserve serialized data contracts. Compose exercise-owned Type configuration and answer policy directly; do not implement exercise grading in Application. Practice evidence submission uses an explicit `EvidenceSubmissionPort`: the caller owns the session lock, current consent lookup, generation fence, concrete commits, snapshot writes and notifications; application owns their ordering and conflict decisions. Simulator recording uses a `RecordingPort` for concrete commits, generation guards, progress and cooperative yield; the simulation engine owns generation and catalogue identities. Notification queues and local subscriptions are portable; web owns presentation timers. `SessionFinalizationPort` extends submission with observation and removal operations; application validates expected progress and completes evidence before removal. `ObservationReconciliationPort` separates consent and durable recording from completed/latest-step selection. Callers retain the repository lock across these workflows. `SessionMutationPort` owns save/progress and restoration sequencing, including conditional consent/time capture and post-save or replay observation reconciliation. `ObservationJournalPort` separates immutable-key identity, size/encoding validation, idempotence/conflict decisions, exact read-back and stable-inbox verification from concrete storage. `sentence_vocabulary` and `prepare_saved_translation` own deterministic selection and validated local translation preparation over the existing protocol and database record types. Browser storage and AI execution stay outside these portable workflows. `SessionLaunchRequest`, `SessionReplayRequest` and `SessionRequirements` own launch admission/configuration construction, completed replay preparation and capability aggregation; construction-only associated methods on `PracticeExerciseOptions`, `ExerciseConfiguration` and `PracticeSession` own their validation and configuration responsibilities. `LearningPreferences` owns captured recognition/evidence policy application before storage. Saved-sentence launch eligibility and acquired-word filtering are also portable; browser service checks and resource acquisition remain adapters. `SessionInventoryPort` and `SessionStoragePort` provide portable inventory and create/save/remove/discard/invalid-record cleanup sequencing. The web adapter retains complete browser key capture, storage generation checks, repository locking, concrete reads/writes/removal and notifications. Setup, progress reset and update installation consume the inventory’s shared policy predicates; installation permits valid unfinished Practice sessions, but rejects invalid records or completed records awaiting cleanup. `PronunciationRequest`, `PronunciationPlan` and `PronunciationRetry` own validated request data, ordered eligible providers and cooldown state; the host supplies availability and monotonic time and executes media preparation/playback. Explicit discard reconciles the completed observation prefix before evidence submission even for unfinished sessions, retaining the snapshot if repair fails. Rolling journal compaction and cross-store atomicity remain unresolved.
+**Public consumer contract and placement:** Use the domain modules and explicit capability features. `operations` owns request tickets without Yew or I/O; web closes component scopes and invalidates them on identity changes. Practice owns standalone sentence-generation target/complexity configuration and bounded target selection as well as saved-session configuration. Preserve serialized data contracts. Compose exercise-owned Type configuration and answer policy directly; do not implement exercise grading in Application. Practice evidence submission uses an explicit `EvidenceSubmissionPort`: the caller owns the session lock, current consent lookup, generation fence, concrete commits, snapshot writes and notifications; application owns their ordering and conflict decisions. Simulator recording uses a `RecordingPort` for concrete commits, generation guards, progress and cooperative yield; the simulation engine owns generation and catalogue identities. Notification queues and local subscriptions are portable; web owns presentation timers. `SessionFinalizationPort` extends submission with observation and removal operations; application validates expected progress and completes evidence before removal. `ObservationReconciliationPort` separates consent and durable recording from completed/latest-step selection. Callers retain the repository lock across these workflows. `SessionMutationPort` owns save/progress and restoration sequencing, including conditional consent/time capture and post-save or replay observation reconciliation. `ObservationJournalPort` separates immutable-key identity, size/encoding validation, idempotence/conflict decisions, exact read-back and stable-inbox verification from concrete storage. `sentence_vocabulary` and `prepare_saved_translation` own deterministic selection and validated local translation preparation over the existing protocol and database record types. Browser storage and AI execution stay outside these portable workflows. `SessionLaunchRequest`, `SessionReplayRequest` and `SessionRequirements` own launch admission/configuration construction, completed replay preparation and capability aggregation; construction-only associated methods on `PracticeExerciseOptions`, `ExerciseConfiguration` and `PracticeSession` own their validation and configuration responsibilities. `ExerciseConfiguration` resolves admitted dictionary parameter records to existing compiled settings and shares the stored-session validation contract; runtime catalogue cutover remains pending. `LearningPreferences` owns captured recognition/evidence policy application before storage. Saved-sentence launch eligibility and acquired-word filtering are also portable; browser service checks and resource acquisition remain adapters. `SessionInventoryPort` and `SessionStoragePort` provide portable inventory and create/save/remove/discard/invalid-record cleanup sequencing. The web adapter retains complete browser key capture, storage generation checks, repository locking, concrete reads/writes/removal and notifications. Setup, progress reset and update installation consume the inventory’s shared policy predicates; installation permits valid unfinished Practice sessions, but rejects invalid records or completed records awaiting cleanup. `PronunciationRequest`, `PronunciationPlan` and `PronunciationRetry` own validated request data, ordered eligible providers and cooldown state; the host supplies availability and monotonic time and executes media preparation/playback. Explicit discard reconciles the completed observation prefix before evidence submission even for unfinished sessions, retaining the snapshot if repair fails. Rolling journal compaction and cross-store atomicity remain unresolved.
 
 **Manifest-declared workspace dependencies:** `zipeek-db` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-core` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-simulator` (dependencies; optional; no defaults).
 
@@ -285,15 +285,15 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-db` — Database and persistence contracts
 
-**Owns:** SQL, schema-facing row contracts, evidence queries, personal database, native/WASM backend execution, database transaction and connection invariants, normalized visual storage, shared visual reads and native transactional proposal admission; physical Practice catalogue schema, named role and variant relationships, and shared typed native/WASM reads.
+**Owns:** SQL, schema-facing row contracts, evidence queries, personal database, native/WASM backend execution, database transaction and connection invariants, normalized visual storage, shared visual reads and native transactional proposal admission; physical Practice catalogue schema, named role and variant relationships, typed configuration projections and relational parameter/default/preset resolution, and shared typed native/WASM reads; canonical learning-target and collection type registries, shared collection membership and recognition-domain projections.
 
 **Does not own:** Generic browser OPFS, Web Locks and JS interop, Yew, service transport, UI models or learning workflow policy.
 
 **Platform and state:** Native and WASM backend features; database connections and transactions consume platform capabilities without taking their ownership.
 
-**Public consumer contract and placement:** Use the target-specific browser storage capability for WASM OPFS and Web Locks; keep DuckDB-specific memory-trap classification, SQL, statement/transaction lifecycle and durable validation here.
+**Public consumer contract and placement:** Use the target-specific browser storage capability for WASM OPFS and Web Locks; keep DuckDB-specific memory-trap classification, SQL, statement/transaction lifecycle and durable validation here. Native `DatabaseSession` owns parser-backed SQL resource execution and shared parameterized bulk statement execution; callers supply domain SQL and parameters.
 
-**Manifest-declared workspace dependencies:** `zipeek-data-protocol` (dependencies); `zipeek-core` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-browser` (cfg(target_arch = "wasm32") / dependencies; optional; no defaults; features: storage).
+**Manifest-declared workspace dependencies:** `zipeek-plugin-core` (dependencies); `zipeek-data-protocol` (dependencies); `zipeek-core` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-browser` (cfg(target_arch = "wasm32") / dependencies; optional; no defaults; features: storage).
 
 **Declared Cargo features:**
 
@@ -303,13 +303,13 @@ No explicit feature table (dependency defaults and target declarations still app
 
 ## `zipeek-db-gen` — Read-only dictionary artifact generation
 
-**Owns:** Schema creation, lexical/reference and visual dataset import, stroke/decomposition projections, checksums, artifact manifests and dependency-ordered visual and Practice catalogue snapshot preservation, including the seed and its structural completeness checks.
+**Owns:** Schema creation, lexical/reference and visual dataset import, stroke/decomposition projections, checksums, artifact manifests and dependency-ordered visual and Practice catalogue snapshot preservation, including the seed and its structural completeness checks; canonical learning-target registration and deterministic collection membership imports and snapshots.
 
 **Does not own:** Personal learning data, app runtime, curation decisions.
 
 **Platform and state:** Native generator; owns generation transactions and artifact output.
 
-**Public consumer contract and placement:** Keep generator deterministic; source and lexical policy belongs to assets/compiler/protocol.
+**Public consumer contract and placement:** Keep generator deterministic; source and lexical policy belongs to assets/compiler/protocol. Generator repositories own insertion intent, data ordering and batch sizing, including graphic-unit registration in `GraphicRepository`; use the native database session for shared execution. Artifact snapshots preserve exact successful metadata inventories, including a legitimate empty lexical index inventory.
 
 **Manifest-declared workspace dependencies:** `zipeek-core` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-db` (dependencies; features: native); `zipeek-data-protocol` (dependencies); `zipeek-assets` (dependencies).
 
@@ -398,21 +398,55 @@ No explicit feature table (dependency defaults and target declarations still app
 
 No explicit feature table (dependency defaults and target declarations still apply).
 
-## `zipeek-hanzi-writing` — Handwriting geometry and evaluation
+## `zipeek-plugin-core` — Portable plugin registration and exercise gate
 
-**Owns:** Stroke reference, geometry, comparison, elastic matching, offline recognition descriptors and ranking, handwriting session algorithms and portable `practice` state transitions, validated study construction, assistance and logical animation phases.
+Owns portable plugin descriptors, validated stable plugin codes, duplicate-registration rejection and typed exercise plugin availability. Dependency-free. Does not own component renderers, dataset coverage, service availability, navigation preferences or executable exercise admission. `zipeek-db` projects persisted plugin codes and delegates the plugin-only availability gate to this crate. Product composition remains pending; the frontend registry consumes these portable contracts. Plugins never depend on other plugins, and shared crates never import plugins; see [plugin architecture](plugins/README.md).
 
-**Does not own:** Canvas lifecycle, DOM pointer events, database and route policy.
+## `zipeek-plugin-web` — Typed frontend plugin contributions
 
-**Platform and state:** Portable; stroke/session values and deterministic calculations.
+Owns Yew render functions, exact route and alias declarations, drawer contributions, workspace layout metadata and atomic registration validation. Does not own the router, drawer preferences, service providers, exercise dispatcher or concrete plugins. Depends on `zipeek-plugin-core` (dependencies), Yew and existing icon library; no shell, database or concrete plugin dependency. No declared Cargo features. See [registration](plugins/registration.md) and [host inventory](plugins/host-inventory.md). Transitional host registration now supplies drawer navigation; route and concrete plugin extraction remain pending.
 
-**Public consumer contract and placement:** The handwriting `practice` domain accepts host-selected character indices, validated reference data, assistance thresholds, pointer samples and epoch-tagged animation completions. Browser/web retain input/graphics resources, reference fetching, animation scheduling, target presentation and evidence dispatch. Application owns the existing serialized assistance preference; Pedagogy remains authoritative for handwriting evidence. No new crate dependency or grading rule is introduced.
+## `zipeek-handwriting` — Portable handwriting engine
+
+**Owns:** Geometry, ink capture, comparison, elastic matching, sequential writing sessions, policy-configured ordered-stroke recognition and logical animation phases.
+
+**Does not own:** Script policy, reference dataset conversion, DOM, rendering, database or routes.
+
+**Platform and state:** Portable; dependency-free deterministic calculations and session state. Existing sequential matching rules are unchanged and do not establish suitability for other scripts.
+
+**Public consumer contract and placement:** Consumers use exported geometry, capture, matcher and session types directly. Han-specific workflows depend on this engine, not vice versa.
 
 **Manifest-declared workspace dependencies:** None.
 
-**Declared Cargo features:**
+**Declared Cargo features:** None.
 
-No explicit feature table (dependency defaults and target declarations still apply).
+## `zipeek-hanzi-writing` — Han-specific handwriting and activity
+
+**Owns:** Han character detection, Hanzi Writer reference conversion, Han recognition policy and messages, guided practice state, validated study construction and assistance.
+
+**Does not own:** Generic geometry and matching, canvas lifecycle, DOM pointer events, database or route policy.
+
+**Platform and state:** Portable; depends on `zipeek-handwriting` for stroke/session values and calculations.
+
+**Public consumer contract and placement:** The handwriting `practice` domain accepts host-selected character indices, reference data, assistance thresholds, pointer samples and epoch-tagged animation completions. Browser/web retain input/graphics resources, reference fetching, animation scheduling, target presentation and evidence dispatch. Application owns the existing serialized assistance preference; Pedagogy remains authoritative for handwriting evidence.
+
+**Manifest-declared workspace dependencies:** `zipeek-handwriting` (dependencies).
+
+**Declared Cargo features:** None.
+
+## `zipeek-hanzi-writing-web` — Reusable Han writing frontend
+
+**Owns:** Canvas coordinate and painting helpers, writing board and direction overlay, stroke replay, animation durations, writing controls, progress and feedback views.
+
+**Does not own:** Shell, navigation, repository access, feature workflow state, request lifecycle or assessment evidence dispatch.
+
+**Platform and state:** Yew/browser presentation driven by explicit properties and callbacks. The host includes the existing Hanzi stylesheet and Tailwind source scan. Existing application preference and practice configuration types are reused; the practice feature currently includes broader application contracts.
+
+**Public consumer contract and placement:** The host workspace and dictionary preview import components directly. No dependency on `zipeek-web` or any plugin. See [shared handwriting frontend](plugins/handwriting-frontend.md).
+
+**Manifest-declared workspace dependencies:** `zipeek-application` (no defaults; practice); `zipeek-handwriting`; `zipeek-hanzi-writing`; `zipeek-ui`.
+
+**Declared Cargo features:** None.
 
 ## `zipeek-image-server` — Local image inference service
 
@@ -531,7 +565,7 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Public consumer contract and placement:** Consume browser storage capability directly; base database and desktop bridge remain mandatory. Image generation exposes `ImageGenerationError` for endpoint, availability, native bridge, transport, payload, response, HTTP rejection, failed job and timeout outcomes; transport sources are retained until presentation. The asynchronous service factory awaits native host readiness before creating adapters; browser detection performs no load IPC. Native database selection and desktop-only adapters use separate runtime capability predicates. The application provider model is portable configuration policy, not proof of connection readiness. Independent bridge and database feature profiles are outstanding.
 
-**Manifest-declared workspace dependencies:** `zipeek-ai-client` (dependencies; optional); `zipeek-local-tls` (dependencies); `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
+**Manifest-declared workspace dependencies:** `zipeek-ai-client` (dependencies; optional); `zipeek-local-tls` (dependencies); `zipeek-simulator` (dependencies; optional; no defaults); `zipeek-ai-protocol` (dependencies); `zipeek-handwriting` (dependencies; optional); `zipeek-hanzi-writing` (dependencies; optional); `zipeek-pedagogy` (dependencies; optional); `zipeek-exercises` (dependencies; optional); `zipeek-application` (dependencies; no defaults); `zipeek-core` (dependencies; optional); `zipeek-browser` (dependencies; no defaults; features: storage); `zipeek-docs` (dependencies; optional); `zipeek-db` (dependencies; features: wasm).
 
 **Declared Cargo features:**
 
@@ -540,7 +574,7 @@ No explicit feature table (dependency defaults and target declarations still app
 - `dictionary`: `zipeek-application/dictionary`, `dep:futures`, `dep:zipeek-core`, `dep:log`, `dep:zipeek-hanzi-writing`
 - `documents`: `zipeek-browser/static-assets`, `dep:zipeek-docs`
 - `monitoring`: `dep:futures`, `dep:gloo`
-- `hanzi`: `dictionary`
+- `hanzi`: `dictionary`, `dep:zipeek-handwriting`
 - `materials`: `dictionary`, `dep:zipeek-pedagogy`, `dep:chrono`
 - `practice`: `dictionary`, `dep:zipeek-exercises`, `zipeek-application/practice`
 - `simulation`: `dictionary`, `materials`, `dep:zipeek-simulator`, `zipeek-simulator/resolved-catalogue`
@@ -654,9 +688,9 @@ No explicit feature table (dependency defaults and target declarations still app
 
 **Platform and state:** WASM app; UI state and remaining browser storage/workflow integration.
 
-**Public consumer contract and placement:** Use portable application models and browser capability APIs directly; retain Yew composition and presentation. Own Practice lock and durable snapshot/observation adapters, generation fences around local mutations and asynchronous history boundaries, shared consent/time adapter reads and focused outbox setup, Simulator replacement admission, concrete recording imports and responsiveness reporting, and notification timers and icons. Continue extracting remaining durable Practice orchestration and provider coordination where cohesive.
+**Public consumer contract and placement:** Use portable application models and browser capability APIs directly; retain Yew composition and presentation. Consume the registered plugin navigation list in drawer and Profile; the transitional Mandarin adapter remains host-owned until product extraction. Own Practice lock and durable snapshot/observation adapters, generation fences around local mutations and asynchronous history boundaries, shared consent/time adapter reads and focused outbox setup, Simulator replacement admission, concrete recording imports and responsiveness reporting, and notification timers and icons. Continue extracting remaining durable Practice orchestration and provider coordination where cohesive.
 
-**Manifest-declared workspace dependencies:** `zipeek-application` (dependencies); `zipeek-core` (dependencies); `zipeek-simulator` (dependencies); `zipeek-exercises` (dependencies); `zipeek-games` (dependencies); `zipeek-docs` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-hanzi-writing` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-ai-client` (dependencies); `zipeek-themes` (dependencies); `zipeek-db` (dependencies; features: wasm); `zipeek-ui` (dependencies); `zipeek-browser` (dependencies); `zipeek-services` (dependencies).
+**Manifest-declared workspace dependencies:** `zipeek-application` (dependencies); `zipeek-core` (dependencies); `zipeek-simulator` (dependencies); `zipeek-exercises` (dependencies); `zipeek-games` (dependencies); `zipeek-docs` (dependencies); `zipeek-pedagogy` (dependencies); `zipeek-plugin-core` (dependencies); `zipeek-plugin-web` (dependencies); `zipeek-handwriting` (dependencies); `zipeek-hanzi-writing` (dependencies); `zipeek-hanzi-writing-web` (dependencies); `zipeek-ai-protocol` (dependencies); `zipeek-ai-client` (dependencies); `zipeek-themes` (dependencies); `zipeek-db` (dependencies; features: wasm); `zipeek-ui` (dependencies); `zipeek-browser` (dependencies); `zipeek-services` (dependencies).
 
 **Declared Cargo features:**
 

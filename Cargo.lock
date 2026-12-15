@@ -13548,6 +13548,7 @@ dependencies = [
  "zipeek-core",
  "zipeek-data-protocol",
  "zipeek-pedagogy",
+ "zipeek-plugin-core",
 ]
 
 [[package]]
@@ -13631,14 +13632,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "zipeek-handwriting"
+version = "0.1.0"
+
+[[package]]
 name = "zipeek-hanzi-writing"
 version = "0.1.0"
 dependencies = [
+ "zipeek-handwriting",
+]
+
+[[package]]
+name = "zipeek-hanzi-writing-web"
+version = "0.1.0"
+dependencies = [
  "js-sys",
- "serde-wasm-bindgen",
  "wasm-bindgen",
- "wasm-bindgen-futures",
  "web-sys",
+ "yew",
+ "yew_icons",
+ "zipeek-application",
+ "zipeek-handwriting",
+ "zipeek-hanzi-writing",
+ "zipeek-ui",
 ]
 
 [[package]]
@@ -13756,6 +13772,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "zipeek-plugin-core"
+version = "0.1.0"
+
+[[package]]
+name = "zipeek-plugin-web"
+version = "0.1.0"
+dependencies = [
+ "yew",
+ "yew_icons",
+ "zipeek-plugin-core",
+]
+
+[[package]]
 name = "zipeek-services"
 version = "0.1.0"
 dependencies = [
@@ -13780,6 +13809,7 @@ dependencies = [
  "zipeek-db",
  "zipeek-docs",
  "zipeek-exercises",
+ "zipeek-handwriting",
  "zipeek-hanzi-writing",
  "zipeek-local-tls",
  "zipeek-pedagogy",
@@ -13886,9 +13916,13 @@ dependencies = [
  "zipeek-docs",
  "zipeek-exercises",
  "zipeek-games",
+ "zipeek-handwriting",
  "zipeek-hanzi-writing",
+ "zipeek-hanzi-writing-web",
  "zipeek-local-tls",
  "zipeek-pedagogy",
+ "zipeek-plugin-core",
+ "zipeek-plugin-web",
  "zipeek-services",
  "zipeek-simulator",
  "zipeek-themes",

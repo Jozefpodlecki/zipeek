@@ -15,6 +15,10 @@ All raw lexical inputs remain under `crates/zipeek-db-gen/data/` for editorial r
 
 CC-CEDICT data retains CC BY-SA 4.0 attribution. Preserve the HSK source licence and README, CC-CEDICT notice, proverb notice, and the source provenance recorded in the compiled dictionary. The retired deterministic classification export is excluded from generation and refinement evidence. Unverified redistribution rights must be resolved before final publication. See [Credits](../../CREDITS.md) and the original notices in the data directory.
 
+## Canonical identity boundary
+
+Every new in-scope CC-CEDICT record requires an explicit classification disposition, with AI-assisted analysis as the default unless complete validated evidence or identical accepted inputs justify reuse. The compiler owns classification and reconciliation; generator execution stays inference-free. The planned replacement [linguistic blueprint](linguistic-blueprint.md) treats CC-CEDICT and the other input snapshots as source evidence, not a canonical list of lexemes. Source-to-entry/form/sense relationships and lexical classifications are independent. Keep raw payloads in the authorized editorial boundary and preserve pinned source ordinals; the production compiler and generator retain their existing contracts until coordinated cutover.
+
 ## Proverb pronunciation enrichment
 
 The active proverb snapshot retains all 3,036 source ordinals and original fields,

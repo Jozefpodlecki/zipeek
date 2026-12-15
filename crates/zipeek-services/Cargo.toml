@@ -12,7 +12,7 @@ default = ["ai-execution", "dictionary", "documents", "monitoring", "hanzi", "ma
 dictionary = ["zipeek-application/dictionary", "dep:futures", "dep:zipeek-core", "dep:log", "dep:zipeek-hanzi-writing"]
 documents = ["zipeek-browser/static-assets", "dep:zipeek-docs"]
 monitoring = ["dep:futures", "dep:gloo"]
-hanzi = ["dictionary"]
+hanzi = ["dictionary", "dep:zipeek-handwriting"]
 materials = ["dictionary", "dep:zipeek-pedagogy", "dep:chrono"]
 practice = ["dictionary", "dep:zipeek-exercises", "zipeek-application/practice"]
 simulation = ["dictionary", "materials", "dep:zipeek-simulator", "zipeek-simulator/resolved-catalogue"]
@@ -30,6 +30,7 @@ uuid = { workspace = true, features = ["v7", "js"], optional = true }
 zipeek-local-tls = { path = "../zipeek-local-tls" }
 zipeek-simulator = { path = "../zipeek-simulator", default-features = false, optional = true }
 zipeek-ai-protocol = { path = "../zipeek-ai-protocol" }
+zipeek-handwriting = { path = "../zipeek-handwriting", optional = true }
 zipeek-hanzi-writing = { path = "../zipeek-hanzi-writing", optional = true }
 zipeek-pedagogy = { path = "../zipeek-pedagogy", optional = true }
 zipeek-exercises = { path = "../zipeek-exercises", optional = true }

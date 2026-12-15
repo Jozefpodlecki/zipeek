@@ -123,12 +123,13 @@ SELECT
     w.pinyin,
     w.pinyin_numeric,
     w.kind,
-    w.hsk2_level,
-    w.hsk3_level,
+    p.hsk2_level,
+    p.hsk3_level,
     w.frequency_rank AS frequency,
     {meaning} AS english,
     s.part_of_speech
 FROM {source}
+JOIN lexical_entry_proficiency_projection AS p ON p.id = w.id
 JOIN word_summaries AS s ON s.word_id = w.id
 ORDER BY {order}
 "#

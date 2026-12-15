@@ -48,6 +48,33 @@ fn curated_dictionary_preserves_identity_forms_classifiers_and_grammar()
     }
     repository::LexicalRepository::new(connection).insert(&dictionary, &"a".repeat(64))?;
     search::populate(connection)?;
+    let expected_entries = dictionary
+        .entries
+        .iter()
+        .map(|entry| {
+            entry.hsk.as_ref().map_or(0, |hsk| {
+                hsk.hsk2.is_some() as usize + hsk.hsk3.is_some() as usize
+            })
+        })
+        .sum::<usize>();
+    let expected_forms = dictionary
+        .entries
+        .iter()
+        .flat_map(|entry| &entry.forms)
+        .map(|form| {
+            form.hsk.as_ref().map_or(0, |hsk| {
+                hsk.hsk2.is_some() as usize + hsk.hsk3.is_some() as usize
+            })
+        })
+        .sum::<usize>();
+    assert_eq!(
+        count(connection, "SELECT count(*) FROM lexical_proficiency_assignments")?,
+        expected_entries as i64
+    );
+    assert_eq!(
+        count(connection, "SELECT count(*) FROM lexical_form_proficiency_assignments")?,
+        expected_forms as i64
+    );
     assert_eq!(
         count(connection, "SELECT count(*) FROM lexical_entries")?,
         dictionary.entries.len() as i64

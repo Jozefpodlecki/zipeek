@@ -81,7 +81,7 @@ fn typed_columns_bind_values_and_keep_empty_exclusion_neutral() {
     let statement = query.select("*");
     assert_eq!(
         statement.sql,
-        "SELECT *\nFROM lexical_entries\nWHERE hsk3_level BETWEEN ? AND ?\n  AND id NOT IN (?, ?)\nORDER BY id ASC\nLIMIT ? OFFSET ?"
+        "SELECT *\nFROM lexical_entry_proficiency_projection\nWHERE hsk3_level BETWEEN ? AND ?\n  AND id NOT IN (?, ?)\nORDER BY id ASC\nLIMIT ? OFFSET ?"
     );
     assert_eq!(
         statement.parameters,

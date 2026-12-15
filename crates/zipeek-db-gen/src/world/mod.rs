@@ -27,6 +27,8 @@ pub enum WorldImportError {
     Validation(#[from] GrammarImportError),
     #[error("World material inventory contains empty sets")]
     InvalidInventory,
+    #[error("Learning target registry has {0} unresolved canonical identities")]
+    UnresolvedTargets(i64),
     #[error(
         "CC-CEDICT vocabulary assignments are incomplete, duplicated or invalid ({0} violations)"
     )]
@@ -89,32 +91,32 @@ const SOURCES: &[Source] = &[
         name: "materials-grammar",
         header: "set_id,position,pattern_id",
         types: "{'set_id':'VARCHAR','position':'UINTEGER','pattern_id':'INTEGER'}",
-        insert: "INSERT INTO material_grammar_members (set_id,position,pattern_id) SELECT set_id,position,pattern_id FROM source ORDER BY ALL",
+        insert: "INSERT INTO material_members (set_id,kind,position,target_type,item_id) SELECT set_id,'grammar',position,'grammar_construction',CAST(pattern_id AS VARCHAR) FROM source ORDER BY ALL",
     },
     Source {
         name: "materials-characters",
         header: "set_id,position,character",
         types: "{'set_id':'VARCHAR','position':'UINTEGER','character':'VARCHAR'}",
-        insert: "INSERT INTO material_character_members (set_id,position,character) SELECT set_id,position,character FROM source ORDER BY ALL",
+        insert: "INSERT INTO material_members (set_id,kind,position,target_type,item_id) SELECT set_id,'character',position,'graphic_unit',CAST(character AS VARCHAR) FROM source ORDER BY ALL",
     },
     Source {
         name: "materials-radicals",
         header: "set_id,position,radical_number",
         types: "{'set_id':'VARCHAR','position':'UINTEGER','radical_number':'INTEGER'}",
-        insert: "INSERT INTO material_radical_members (set_id,position,radical_number) SELECT set_id,position,radical_number FROM source ORDER BY ALL",
+        insert: "INSERT INTO material_members (set_id,kind,position,target_type,item_id) SELECT set_id,'radical',position,'graphic_index_category',CAST(radical_number AS VARCHAR) FROM source ORDER BY ALL",
     },
     Source {
         name: "materials-pinyin",
         header: "set_id,position,item_id",
         types: "{'set_id':'VARCHAR','position':'UINTEGER','item_id':'VARCHAR'}",
-        insert: "INSERT INTO material_pinyin_members (set_id,position,item_id) SELECT set_id,position,item_id FROM source ORDER BY ALL",
+        insert: "INSERT INTO material_members (set_id,kind,position,target_type,item_id) SELECT set_id,'pinyin',position,'pronunciation_lesson',CAST(item_id AS VARCHAR) FROM source ORDER BY ALL",
     },
     Source {
         name: "materials-vocabulary",
         header: "set_id,position,record_id",
         types: "{'set_id':'VARCHAR','position':'UINTEGER','record_id':'UINTEGER'}",
         insert: r#"
-INSERT INTO material_vocabulary_members (set_id, position, entry_id)
+INSERT INTO material_members (set_id, kind, position, target_type, item_id)
 WITH candidates AS (
     SELECT s.set_id, s.position, r.entry_id,
         row_number() OVER (
@@ -127,7 +129,7 @@ WITH candidates AS (
     JOIN lexical_source_snapshots snap ON snap.id = r.snapshot_id AND snap.kind = 'cc_cedict'
     WHERE r.entry_id IS NOT NULL
 )
-SELECT set_id, position, entry_id FROM candidates WHERE occurrence = 1
+SELECT set_id, 'vocabulary', position, 'lexical_entry', CAST(entry_id AS VARCHAR) FROM candidates WHERE occurrence = 1
 ORDER BY set_id, position
 "#,
     },
@@ -190,7 +192,7 @@ SELECT count(DISTINCT r.entry_id)
 FROM lexical_source_resolutions r
 JOIN lexical_source_snapshots snap ON snap.id = r.snapshot_id
 WHERE snap.kind = 'cc_cedict' AND r.entry_id IS NOT NULL
-    AND NOT EXISTS (SELECT 1 FROM material_vocabulary_members m WHERE m.entry_id = r.entry_id)
+    AND NOT EXISTS (SELECT 1 FROM material_members m WHERE m.target_type = 'lexical_entry' AND m.item_id = CAST(r.entry_id AS VARCHAR))
 "#,
     )?;
     if missing != 0 {
@@ -215,6 +217,16 @@ fn import_files(connection: &Connection, files: &[&[u8]]) -> Result<(), WorldImp
             .join(",");
         if header != source.header && header != quoted {
             return Err(WorldImportError::Header(source.name));
+        }
+        if source.name == "materials-grammar" {
+            DatabaseSession::new(connection).execute_batch(
+                "learning_targets.sql",
+                include_str!("learning_targets.sql"),
+            )?;
+            let unresolved = grammar::count(connection, "SELECT count(*) FROM unresolved_learning_targets")?;
+            if unresolved != 0 {
+                return Err(WorldImportError::UnresolvedTargets(unresolved));
+            }
         }
         if !text.lines().skip(1).any(|line| !line.trim().is_empty()) {
             continue;
@@ -257,25 +269,13 @@ fn import_files(connection: &Connection, files: &[&[u8]]) -> Result<(), WorldImp
         return Err(WorldImportError::InvalidInventory);
     }
     let started = Instant::now();
-    tracing::info!("Building material member lookup");
-    transaction.execute(&format!(
-        "INSERT INTO material_member_lookup (domain, item_id, set_id) \
-         SELECT CASE WHEN kind = 'character' THEN 'hanzi' ELSE kind END, material_id, set_id \
-         FROM ({}) membership",
-        world::MEMBERSHIP
-    ))?;
-    tracing::info!(
-        elapsed_ms = started.elapsed().as_millis() as u64,
-        "Material member lookup completed"
-    );
-    let started = Instant::now();
     tracing::info!("Building material progress manifest");
     transaction.execute(
         r#"
 INSERT INTO material_progress_manifest (set_id, total_items, membership_fingerprint)
 SELECT set_id, count(*)::UINTEGER,
-    sha256(string_agg(sha256(domain || ':' || item_id), '' ORDER BY domain, item_id))
-FROM material_member_lookup
+    sha256(string_agg(sha256(domain || ':' || material_id), '' ORDER BY domain, material_id))
+FROM material_membership
 GROUP BY set_id
 "#,
     )?;

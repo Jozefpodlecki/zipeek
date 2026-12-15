@@ -3,7 +3,7 @@ use zipeek_ui::layout::FlowStyle;
 use zipeek_ui::typography::Typography;
 mod state;
 
-use super::replay::StrokeReplay;
+use zipeek_hanzi_writing_web::StrokeReplay;
 use super::{GlyphReference, use_hanzi_repository};
 use crate::platform::browser::use_browser_window;
 use crate::settings::use_preferences_service;

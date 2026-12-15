@@ -23,15 +23,15 @@ ORDER BY source_id
 "#;
 
 pub const CHARACTER_DECOMPOSITIONS: &str = r#"
-SELECT to_json(character_decompositions)::VARCHAR
-FROM character_decompositions
-ORDER BY token
+SELECT to_json(graphic_decompositions)::VARCHAR
+FROM graphic_decompositions
+ORDER BY id
 "#;
 
 pub const CHARACTER_COMPONENTS: &str = r#"
-SELECT to_json(character_components)::VARCHAR
-FROM character_components
-ORDER BY token, component_order
+SELECT to_json(graphic_decomposition_members)::VARCHAR
+FROM graphic_decomposition_members
+ORDER BY decomposition_id, ordinal
 "#;
 
 pub const HANZI_BUILD_LAYOUTS: &str = r#"
@@ -42,34 +42,36 @@ ORDER BY character
 
 pub const STROKE_REFERENCES: &str = r#"
 SELECT
-    to_json(character_stroke_references)::VARCHAR
-FROM character_stroke_references
+    to_json(graphic_handwriting_references)::VARCHAR
+FROM graphic_handwriting_references
 ORDER BY character
 "#;
 
+pub const GRAPHIC_INDEXING_SCHEMES: &str = "SELECT to_json(t)::VARCHAR FROM graphic_indexing_schemes AS t ORDER BY code";
+
 pub const RADICALS: &str = r#"
 SELECT
-    to_json(radicals)::VARCHAR
-FROM radicals
-ORDER BY radical_number
+    to_json(graphic_index_categories)::VARCHAR
+FROM graphic_index_categories
+ORDER BY id
 "#;
 pub const RADICAL_FORMS: &str = r#"
 SELECT
-    to_json(radical_forms)::VARCHAR
-FROM radical_forms
-ORDER BY radical_number, source_radical_key, source_id
+    to_json(graphic_index_category_forms)::VARCHAR
+FROM graphic_index_category_forms
+ORDER BY category_id, source_form_key, source_id
 "#;
 pub const CHARACTER_RADICALS: &str = r#"
 SELECT
-    to_json(character_radicals)::VARCHAR
-FROM character_radicals
-ORDER BY character, radical_number, source_radical_key, relation_kind, source_id
+    to_json(graphic_index_assignments)::VARCHAR
+FROM graphic_index_assignments
+ORDER BY unit_id, category_id, source_form_key, relation_code, source_id, form_source_id
 "#;
 pub const STROKE_COUNTS: &str = r#"
 SELECT
-    to_json(character_stroke_counts)::VARCHAR
-FROM character_stroke_counts
-ORDER BY character, source_id
+    to_json(graphic_stroke_counts)::VARCHAR
+FROM graphic_stroke_counts
+ORDER BY unit_id, source_id
 "#;
 
 pub const PROVERBS: &str = r#"
@@ -105,9 +107,10 @@ ORDER BY word_id, form_order
 
 pub const CHARACTERS: &str = r#"
 SELECT
-    to_json(characters)::VARCHAR
-FROM characters
-ORDER BY unicode_scalar
+    to_json(t)::VARCHAR
+FROM (SELECT r.text AS character, r.unicode_scalar FROM lexical_graphic_units u
+      JOIN graphic_unit_representations r ON r.unit_id = u.unit_id AND r.ordinal = 1) t
+ORDER BY unicode_scalar, character
 "#;
 
 pub const PINYIN_SYLLABLE_CANDIDATES: &str = r#"
@@ -151,6 +154,7 @@ SELECT
         struct_pack(name := column_name, type := data_type, nullable := is_nullable, position := ordinal_position))::VARCHAR
 FROM information_schema.columns
 WHERE table_catalog = current_database()
+  AND table_schema = 'main'
   AND table_name = 'lexical_entries'
 ORDER BY ordinal_position
 "#;
@@ -161,6 +165,7 @@ SELECT
         struct_pack(kind := constraint_type, definition := constraint_text, columns := constraint_column_names))::VARCHAR
 FROM duckdb_constraints()
 WHERE database_name = current_database()
+  AND schema_name = 'main'
   AND table_name = 'lexical_entries'
 ORDER BY constraint_type, constraint_text
 "#;
@@ -171,6 +176,7 @@ SELECT
         struct_pack(name := index_name, unique_index := is_unique, primary_index := is_primary, expressions := expressions))::VARCHAR
 FROM duckdb_indexes()
 WHERE database_name = current_database()
+  AND schema_name = 'main'
   AND table_name = 'lexical_entries'
 ORDER BY index_name
 "#;
@@ -191,7 +197,35 @@ pub const PARTS_OF_SPEECH: &str =
 macro_rules! snapshot_queries {
     ($($table:literal),+ $(,)?) => { &[$(($table, concat!("SELECT to_json(t)::VARCHAR FROM ", $table, " AS t ORDER BY 1"))),+] };
 }
+pub const GRAPHIC_TABLES: &[(&str, &str)] = snapshot_queries!(
+    "graphic_units",
+    "graphic_unit_types",
+    "graphic_unit_representations",
+    "lexical_graphic_units",
+    "graphic_relation_types",
+    "graphic_unit_relations",
+    "graphic_layout_operators",
+    "graphic_component_roles",
+    "graphic_glyphs",
+    "graphic_strokes",
+    "graphic_handwriting_selections",
+);
 pub const LEXICAL_TABLES: &[(&str, &str)] = snapshot_queries!(
+    "dictionary_language",
+    "language_varieties",
+    "language_variety_parents",
+    "scripts",
+    "graphic_unit_scripts",
+    "graphic_unit_classifications",
+    "writing_system_types",
+    "writing_systems",
+    "writing_system_type_assignments",
+    "writing_system_scripts",
+    "orthographies",
+    "orthography_scripts",
+    "transcription_systems",
+    "transcription_system_scripts",
+    "definition_languages",
     "lexical_metadata",
     "lexical_source_snapshots",
     "lexical_search_updates",
@@ -208,6 +242,19 @@ pub const LEXICAL_TABLES: &[(&str, &str)] = snapshot_queries!(
     "lexical_sense_regions",
     "lexical_forms",
     "lexical_form_senses",
+    "proficiency_frameworks",
+    "proficiency_levels",
+    "lexical_proficiency_assignments",
+    "lexical_form_proficiency_assignments",
+    "graphic_proficiency_assignments",
+    "grammar_proficiency_assignments",
+    "linguistic_property_types",
+    "language_property_assertions",
+    "dictionary_capability_types",
+    "dictionary_capabilities",
+    "lexical_entry_types",
+    "lexical_entry_type_assignments",
+
     "lexical_classifiers",
     "lexical_grammar_links",
     "lexical_relations",
@@ -246,6 +293,8 @@ pub const EXERCISE_TABLES: &[(&str, &str)] = snapshot_queries!(
     "exercise_session_hosts",
     "exercise_implementations",
     "exercise_definitions",
+    "product_plugins",
+    "exercise_implementation_plugins",
     "exercise_stimulus_types",
     "exercise_presentation_types",
     "exercise_response_types",
@@ -258,6 +307,15 @@ pub const EXERCISE_TABLES: &[(&str, &str)] = snapshot_queries!(
     "exercise_modalities",
     "exercise_variants",
     "exercise_variant_stimuli",
+    "exercise_parameter_types",
+    "exercise_parameters",
+    "exercise_parameter_groups",
+    "exercise_parameter_bindings",
+    "exercise_parameter_options",
+    "exercise_parameter_exclusions",
+    "exercise_parameter_visibility",
+    "exercise_presets",
+    "exercise_preset_values",
     "exercise_preparations",
     "exercise_preparation_services",
     "exercise_hosts",
@@ -274,6 +332,18 @@ pub const WORLD_TABLES: &[(&str, &str)] = &[
     (
         "world_features",
         "SELECT to_json(world_features)::VARCHAR FROM world_features ORDER BY region_id, display_order",
+    ),
+    (
+        "learning_target_types",
+        "SELECT to_json(learning_target_types)::VARCHAR FROM learning_target_types ORDER BY code",
+    ),
+    (
+        "collection_types",
+        "SELECT to_json(collection_types)::VARCHAR FROM collection_types ORDER BY display_order",
+    ),
+    (
+        "collection_type_targets",
+        "SELECT to_json(collection_type_targets)::VARCHAR FROM collection_type_targets ORDER BY collection_kind, target_type",
     ),
     (
         "material_sets",
@@ -296,28 +366,32 @@ pub const WORLD_TABLES: &[(&str, &str)] = &[
         "SELECT to_json(grammar_teaching)::VARCHAR FROM grammar_teaching ORDER BY id",
     ),
     (
-        "material_vocabulary_members",
-        "SELECT to_json(material_vocabulary_members)::VARCHAR FROM material_vocabulary_members ORDER BY set_id, position",
+        "learning_targets",
+        "SELECT to_json(learning_targets)::VARCHAR FROM learning_targets ORDER BY target_type, item_id",
     ),
     (
-        "material_grammar_members",
-        "SELECT to_json(material_grammar_members)::VARCHAR FROM material_grammar_members ORDER BY set_id, position",
+        "lexical_entry_targets",
+        "SELECT to_json(lexical_entry_targets)::VARCHAR FROM lexical_entry_targets ORDER BY target_type, item_id",
     ),
     (
-        "material_character_members",
-        "SELECT to_json(material_character_members)::VARCHAR FROM material_character_members ORDER BY set_id, position",
+        "grammar_construction_targets",
+        "SELECT to_json(grammar_construction_targets)::VARCHAR FROM grammar_construction_targets ORDER BY target_type, item_id",
     ),
     (
-        "material_radical_members",
-        "SELECT to_json(material_radical_members)::VARCHAR FROM material_radical_members ORDER BY set_id, position",
+        "graphic_unit_targets",
+        "SELECT to_json(graphic_unit_targets)::VARCHAR FROM graphic_unit_targets ORDER BY target_type, item_id",
     ),
     (
-        "material_pinyin_members",
-        "SELECT to_json(material_pinyin_members)::VARCHAR FROM material_pinyin_members ORDER BY set_id, position",
+        "graphic_index_category_targets",
+        "SELECT to_json(graphic_index_category_targets)::VARCHAR FROM graphic_index_category_targets ORDER BY target_type, item_id",
     ),
     (
-        "material_member_lookup",
-        "SELECT to_json(material_member_lookup)::VARCHAR FROM material_member_lookup ORDER BY domain, item_id, set_id",
+        "pronunciation_lesson_targets",
+        "SELECT to_json(pronunciation_lesson_targets)::VARCHAR FROM pronunciation_lesson_targets ORDER BY target_type, item_id",
+    ),
+    (
+        "material_members",
+        "SELECT to_json(material_members)::VARCHAR FROM material_members ORDER BY set_id, position",
     ),
     (
         "material_progress_manifest",

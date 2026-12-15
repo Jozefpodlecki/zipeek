@@ -9,6 +9,18 @@ impl ChoiceCounts {
     pub const MAX: u8 = 6;
     const MASK: u8 = 0b0111_1100;
 
+    pub fn from_values(values: impl IntoIterator<Item = u8>) -> Option<Self> {
+        let mut mask = 0;
+        for count in values {
+            if !(Self::MIN..=Self::MAX).contains(&count) || mask & (1 << count) != 0 {
+                return None;
+            }
+            mask |= 1 << count;
+        }
+        let counts = Self(mask);
+        counts.valid().then_some(counts)
+    }
+
     pub const fn contains(self, count: u8) -> bool {
         count >= Self::MIN && count <= Self::MAX && self.0 & (1 << count) != 0
     }

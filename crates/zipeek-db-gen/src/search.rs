@@ -40,7 +40,7 @@ WITH ranked AS (
                MIN(e.frequency_rank) NULLS LAST,
                COUNT(DISTINCT e.id) DESC, wc.character) AS position
     FROM word_characters wc
-    JOIN lexical_entries e ON e.id = wc.word_id
+    JOIN lexical_entry_proficiency_projection e ON e.id = wc.word_id
     GROUP BY wc.character
 )
 SELECT CAST(position AS UINTEGER), character
