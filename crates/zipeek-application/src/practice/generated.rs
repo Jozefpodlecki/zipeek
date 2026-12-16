@@ -2,16 +2,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Error as SerdeJsonError, from_str, json};
 use std::collections::BTreeSet;
 use thiserror::Error;
-use zipeek_ai_protocol::{Sentence, SentenceVocabulary, parse_sentence_for_vocabulary};
-use zipeek_exercises::ai_narrative::{
-    ConversationPractice, DialogueResponse, ReadingComprehension, StoryBuilder,
-};
+use zipeek_ai_protocol::*;
+use zipeek_exercises::ai_narrative::*;
 use zipeek_exercises::phrase_builder::PhraseChallenge;
 use zipeek_exercises::sentence_transformation::GeneratedTransformation;
 use zipeek_exercises::translation::TranslationDirection;
 
 use super::image_source::deserialize_image_source;
-use super::{ContextualScene, ImageSource};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

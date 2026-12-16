@@ -1,8 +1,8 @@
 use serde_json::to_string;
 
-use crate::practice::{ExerciseConfiguration, GeneratedInstance, GenerationFailure, ImageSource};
+use crate::practice::*;
 
-use super::{ExerciseReadiness, PracticeSession, PracticeStep, SessionStateError};
+use super::*;
 
 impl PracticeSession {
     pub fn recover_interrupted_generation(&mut self) -> bool {

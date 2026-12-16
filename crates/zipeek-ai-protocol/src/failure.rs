@@ -97,7 +97,7 @@ impl Error for AiFailure {}
 
 #[cfg(test)]
 mod tests {
-    use super::{AiFailure, AiFailureClass};
+    use super::*;
 
     #[test]
     fn wire_round_trip_preserves_failure_identity_and_policy() {

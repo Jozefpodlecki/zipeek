@@ -1,3 +1,4 @@
+use crate::sentence_analysis::json_schema as sentence_analysis_schema;
 use serde_json::{Value, json};
 
 pub fn json_schema() -> Value {
@@ -12,7 +13,7 @@ pub fn json_schema() -> Value {
             "explanation": {"type": "string"},
             "suggested_revision": {"type": ["string", "null"]},
             "pinyin": {"type": ["string", "null"]},
-            "analysis": {"anyOf": [crate::sentence_analysis::json_schema(), {"type": "null"}]}
+            "analysis": {"anyOf": [sentence_analysis_schema(), {"type": "null"}]}
         }
     })
 }

@@ -1,5 +1,5 @@
 use zipeek_ai_protocol::Sentence;
-use zipeek_exercises::session::{ExerciseInstance, SessionError};
+use zipeek_exercises::session::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TranslationInstanceError {

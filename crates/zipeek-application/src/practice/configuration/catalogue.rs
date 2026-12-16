@@ -320,7 +320,7 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use zipeek_exercises::definition::{DEFINITIONS, ExerciseId};
+    use zipeek_exercises::definition::*;
 
     fn parameter(path: &str, value: ResolvedExerciseValue) -> ResolvedExerciseParameter {
         ResolvedExerciseParameter {

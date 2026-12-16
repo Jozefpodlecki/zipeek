@@ -1,4 +1,4 @@
-use super::super::model::{TargetWord, display_meaning};
+use super::super::model::*;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_core::Word;

@@ -4,17 +4,14 @@ use std::sync::atomic::Ordering;
 use tokio::net::TcpStream;
 use zipeek_ai_core::ToolCall;
 use zipeek_ai_core::ToolSupport;
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 use zipeek_ai_protocol::realtime::ServerFrame;
-use zipeek_ai_protocol::realtime::{ClientFrame, RealtimeGenerationRequest};
+use zipeek_ai_protocol::realtime::*;
 
 use super::RunningAiServer;
 use std::time::Duration;
 mod fixture {
-    use zipeek_ai_core::{
-        GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent,
-        GenerationFuture, GenerationRequest,
-    };
+    use zipeek_ai_core::*;
 
     pub struct FixtureBackend;
 
@@ -42,10 +39,7 @@ use fixture::FixtureBackend;
 use std::sync::Arc;
 
 use super::AiServer;
-use zipeek_ai_core::{
-    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent, GenerationFuture,
-    GenerationRequest,
-};
+use zipeek_ai_core::*;
 
 struct SceneBackend {
     chunks: Vec<String>,

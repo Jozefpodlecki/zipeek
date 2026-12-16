@@ -2,17 +2,10 @@ use super::EventPersistence;
 use chrono::{DateTime, Utc};
 use thiserror::Error;
 use zipeek_db::contracts::HistoryRow;
-use zipeek_pedagogy::learning::assessment::{
-    AssessmentCapability, AssessmentEvidence, ExerciseAssessment, ExerciseOutcome, ExerciseVerdict,
-};
-use zipeek_pedagogy::learning::{
-    EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind, LearningTime,
-    RecordingSource,
-};
+use zipeek_pedagogy::learning::assessment::*;
+use zipeek_pedagogy::learning::*;
 use zipeek_simulator::SimulatorCatalogue;
-use zipeek_simulator::{
-    Exercise, LearningSubject, SimulatedAttempt, SimulationEvent, SimulationEventKind,
-};
+use zipeek_simulator::*;
 
 fn session_id(seed: u64, ordinal: usize) -> String {
     format!("sim-{seed:016x}-{ordinal:016x}")

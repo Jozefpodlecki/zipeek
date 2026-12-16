@@ -2,13 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::mem::take;
 use thiserror::Error;
 use zipeek_core::WordId;
-use zipeek_db::learning::analysis::{
-    AnalysisCheckpoint, EvidenceRevision, EvidenceRow, ManifestEntry, ManifestRow,
-};
-use zipeek_pedagogy::learning::{
-    LearningItem,
-    analysis::{ANALYSIS_BATCH_ITEMS, ANALYSIS_BATCH_ROWS, ItemAnalysis, ItemEvidence},
-};
+use zipeek_db::learning::analysis::*;
+use zipeek_pedagogy::learning::{LearningItem, analysis::*};
 
 #[derive(Debug, Error)]
 pub enum AnalysisEvidenceError {
@@ -172,8 +167,8 @@ pub fn checkpoints(
 #[cfg(test)]
 mod tests {
     use super::{AnalysisEvidenceError, analysis_from_manifest, checkpoints, pending_batches};
-    use zipeek_db::learning::analysis::{AnalysisCheckpoint, EvidenceRevision, ManifestEntry};
-    use zipeek_pedagogy::learning::{LearningItem, analysis::{ANALYSIS_BATCH_ITEMS, ANALYSIS_BATCH_ROWS, ItemAnalysis}};
+    use zipeek_db::learning::analysis::*;
+    use zipeek_pedagogy::learning::{LearningItem, analysis::*};
 
     fn revision(id: i32, count: usize) -> EvidenceRevision {
         EvidenceRevision { item: LearningItem::Vocabulary(id), fingerprint: "a".repeat(64), observation_count: count }

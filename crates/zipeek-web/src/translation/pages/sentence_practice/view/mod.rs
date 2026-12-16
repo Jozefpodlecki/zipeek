@@ -10,10 +10,7 @@ use crate::platform::ai_stream_progress::AiStreamProgress;
 use crate::translation::components::sentence_word_bank::SentenceWordBank;
 use crate::translation::components::translation_feedback::TranslationFeedback;
 
-use super::{
-    actions::Callbacks,
-    state::{Stage, TranslationController},
-};
+use super::{actions::Callbacks, state::*};
 
 pub fn render(state: &TranslationController, actions: Callbacks) -> Html {
     let session_stage_content = {

@@ -1,6 +1,6 @@
 use super::card::GrammarCard;
-use super::state::{CatalogueAction, CatalogueState};
-use crate::courses::{GrammarPatternRow, grammar_function_icon};
+use super::state::*;
+use crate::courses::*;
 use crate::practice::GrammarSelection;
 use std::rc::Rc;
 use web_sys::HtmlInputElement;

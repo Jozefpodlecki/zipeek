@@ -245,7 +245,7 @@ where
 mod tests {
     use serde_json::{Value, from_value, json, to_value};
 
-    use super::{ImageSource, ImageSourceError};
+    use super::*;
     use crate::practice::GeneratedInstance;
 
     const ID: &str = "01234567-89ab-cdef-0123-456789abcdef";

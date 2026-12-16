@@ -1,7 +1,4 @@
-use super::{
-    CompletionDisposition, EvidenceSubmissionPort, PracticeSession, SessionStateError,
-    completed_removal_allowed, submit_completed, submit_incremental,
-};
+use super::*;
 
 pub trait SessionFinalizationPort: EvidenceSubmissionPort {
     fn reconcile_observations(&self, session: &PracticeSession) -> Result<(), Self::Error>;

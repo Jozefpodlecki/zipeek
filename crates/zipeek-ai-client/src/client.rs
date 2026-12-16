@@ -6,7 +6,7 @@ use reqwest::{Certificate, ClientBuilder, Url, redirect::Policy};
 #[cfg(not(target_arch = "wasm32"))]
 use std::net::SocketAddr;
 #[cfg(not(target_arch = "wasm32"))]
-use zipeek_local_tls::{AI_PORT, CertificateDirectory};
+use zipeek_local_tls::*;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::config::managed_endpoint;
 use serde_json::Value;
@@ -22,17 +22,12 @@ use serde_json::json;
 
 use crate::StreamUpdate;
 use crate::config::chat_url;
-use crate::diagnostics::{finish_reason, log_usage};
-use crate::error::{http_failure, request_error};
-use crate::prompts::{
-    TranslationDirection, connectivity_messages, translation_messages, validate_source,
-};
-use crate::protocol::{ChatCompletionRequest, ChatCompletionResponse};
+use crate::diagnostics::*;
+use crate::error::*;
+use crate::prompts::*;
+use crate::protocol::*;
 use crate::stream::SseDecoder;
-use crate::{
-    AiClientError, RealtimeReasoningMode, ResponseFormat, TextCompletionOutcome, ToolTurn,
-    ToolTurnOutcome, ToolTurnRequest,
-};
+use crate::*;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn managed_tls(builder: ClientBuilder, url: &Url) -> Result<ClientBuilder, AiClientError> {

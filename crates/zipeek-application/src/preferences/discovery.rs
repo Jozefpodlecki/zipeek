@@ -54,7 +54,7 @@ impl DiscoveryPreferences {
 
 #[cfg(test)]
 mod tests {
-    use super::{DiscoveryMode, DiscoveryPreferences};
+    use super::*;
 
     #[test]
     fn disabled_media_never_appear_and_text_is_always_a_fallback() {

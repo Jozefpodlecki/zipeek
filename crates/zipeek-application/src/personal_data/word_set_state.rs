@@ -1,6 +1,6 @@
 use super::word_sets::find;
 use zipeek_core::WordId;
-use zipeek_db::word_sets::{UserWordSet, WordSetId};
+use zipeek_db::word_sets::*;
 
 #[derive(Clone)]
 pub enum WordSetsCommand {

@@ -68,5 +68,5 @@ reproducibility checks in any future regeneration.
 ## Related
 
 - Artifact export and evidence: [artifacts.md](artifacts.md).
-- Coding standards reference: [../../process/CODING_STANDARDS.md](../../engineering/coding-standards.md).
+- Coding standards reference: [../../process/CODING_STANDARDS.md](../../engineering/coding-standards/README.md).
 - Testing plan: [../../testing/provenance.md](../../testing-quality/e2e/provenance.md).

@@ -8,10 +8,7 @@ use zipeek_local_tls::{ServerTls, service::ServiceKind};
 
 use std::{io, net::SocketAddr, sync::Arc};
 
-use zipeek_ai_server::{
-    AiServer,
-    local_model::{LocalModel, LocalModelConfig},
-};
+use zipeek_ai_server::{AiServer, local_model::*};
 
 fn bind_address(args: impl IntoIterator<Item = String>) -> IoResult<SocketAddr> {
     let mut args = args.into_iter();

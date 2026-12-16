@@ -1,4 +1,4 @@
-use crate::{AiClientError, ChatMessage};
+use crate::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TranslationDirection {
@@ -63,7 +63,7 @@ pub fn connectivity_messages() -> Vec<ChatMessage> {
 
 #[cfg(test)]
 mod tests {
-    use super::{TranslationDirection, translation_messages, validate_source};
+    use super::*;
 
     #[test]
     fn validates_source_and_preserves_prompt_injection_as_user_data() {

@@ -1,3 +1,4 @@
+use std::time::Duration;
 use std::{
     error::Error as StdError,
     fs::{self, File, OpenOptions},
@@ -10,9 +11,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use tauri::{App, AppHandle, Manager, RunEvent, path::BaseDirectory};
 use tauri_plugin_fs::FsExt;
-use zipeek_native::database::{
-    DatabaseError, DatabasePaths, ResourceSettingsStore, DictionaryAccess, DictionarySource, FtsProvider, NativeDatabase,
-};
+use zipeek_native::database::*;
 
 struct DictionaryAssets {
     path: PathBuf,
@@ -161,7 +160,7 @@ pub(super) fn handle_event(app: &AppHandle, event: RunEvent) {
     if matches!(event, RunEvent::Exit) {
         let database = app.state::<NativeDatabase>().inner().clone();
         match tauri::async_runtime::block_on(async {
-            tokio::time::timeout(std::time::Duration::from_secs(2), database.close()).await
+            tokio::time::timeout(Duration::from_secs(2), database.close()).await
         }) {
             Ok(Ok(())) => {}
             Ok(Err(error)) => tracing::warn!(%error, "Android database close failed"),

@@ -14,10 +14,8 @@ use zipeek_db::word_sets::UserWordSet;
 use zipeek_native::downloads::NativeDownloads;
 
 use super::error::CommandError;
-use zipeek_db::contracts::{
-    DatabaseInfo, DatabaseStorageInfo, DictionaryRequestIdentity, HistoryRow,
-};
-use zipeek_native::database::{DatabaseError, NativeDatabase, ResourceSettingsStore};
+use zipeek_db::contracts::*;
+use zipeek_native::database::*;
 
 #[command]
 pub async fn database_open(

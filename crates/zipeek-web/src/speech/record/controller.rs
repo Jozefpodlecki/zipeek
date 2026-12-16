@@ -15,11 +15,9 @@ use yew::prelude::*;
 use zipeek_browser::local_speech::{self, AutoStopMode};
 
 use super::audio::AudioResources;
-use super::state::{
-    Playback, RecordAction, RecordState, RecordingId, RecordingStage, TargetMode, VocabularyTarget,
-};
+use super::state::*;
 use crate::dictionary::ReadingGlyph;
-use crate::dictionary::{LexicalCriteria, PronunciationEligibility, use_word_query_service};
+use crate::dictionary::*;
 
 fn public_error(error: JsValue) -> String {
     error_1(&error);

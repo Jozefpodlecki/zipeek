@@ -12,7 +12,7 @@ Portable activity grouping, checked aggregation, recognition distribution, histo
 - Personal learning storage services, when authorized and browser verified, own transactional reads/writes and exports. Their future projection interface must distinguish stored Practice outcomes from qualifying proficiency evidence.
 - Fixtures belong to a read-only deterministic `Demo` data source. They never touch storage, pedagogy worker, AI providers or network, and are not silently promoted to production data.
 
-Follow [UI state ownership](../ui-state-ownership.md), [Rust/WASM interop](rust-wasm-interop.md) and [coding standards](../../engineering/coding-standards.md). No dependency additions are approved in this design.
+Follow [UI state ownership](../ui-state-ownership.md), [Rust/WASM interop](rust-wasm-interop.md) and [coding standards](../../engineering/coding-standards/README.md). No dependency additions are approved in this design.
 
 ## typed paginated query contract
 

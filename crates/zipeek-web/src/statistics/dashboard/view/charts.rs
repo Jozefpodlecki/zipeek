@@ -1,8 +1,8 @@
-use super::{CARD, CONTROL};
+use super::*;
 use yew::prelude::*;
 use zipeek_application::statistics::RecognitionDistribution;
-use zipeek_application::statistics::{ActivityGrouping, ActivityTimeline};
-use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_application::statistics::*;
+use zipeek_ui::display::*;
 use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::layout::SectionHeader;
 use zipeek_ui::navigation::Segment;

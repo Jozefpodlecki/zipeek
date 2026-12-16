@@ -1,6 +1,6 @@
 use zipeek_services::practice::PracticeRepository;
-use zipeek_ai_protocol::{SentenceVocabulary, starter_set};
-use zipeek_core::{HskLevel, HskSystem};
+use zipeek_ai_protocol::*;
+use zipeek_core::*;
 
 use crate::dictionary::WordQueryService;
 use crate::practice::decode_vocabulary_filter;

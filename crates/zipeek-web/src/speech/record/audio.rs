@@ -1,5 +1,5 @@
 use std::rc::Rc;
-use zipeek_browser::local_speech::{PreparedSpeechAudio, recorded_wav_waveform};
+use zipeek_browser::local_speech::*;
 
 use super::state::RecordingId;
 

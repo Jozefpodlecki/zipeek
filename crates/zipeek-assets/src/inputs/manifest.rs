@@ -5,7 +5,7 @@ use std::{collections::BTreeSet, fs, path::Path};
 use serde::Deserialize;
 
 use super::InputError;
-use crate::policy::{ENGINE_VERSION, REPRODUCIBILITY, STORAGE_VERSION, WASM_PACKAGE};
+use crate::policy::*;
 
 #[derive(Debug, Deserialize)]
 pub(super) struct InputManifest {

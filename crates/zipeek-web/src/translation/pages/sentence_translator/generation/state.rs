@@ -1,4 +1,4 @@
-use super::model::{TargetVocabulary, TargetWord};
+use super::model::*;
 use crate::practice::GrammarSelection;
 use std::rc::Rc;
 use yew::prelude::*;

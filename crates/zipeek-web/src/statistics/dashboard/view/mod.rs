@@ -11,7 +11,7 @@ mod toolbar;
 use crate::shared::notifications::Revision;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use crate::simulator::SimulatorTaskContext;
-use crate::simulator::{RunMode, TaskPhase};
+use crate::simulator::*;
 use history::HistoryView;
 use loader::{LoadState, use_history_calendar, use_statistics};
 use sections::StatisticsSection;

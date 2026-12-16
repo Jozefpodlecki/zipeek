@@ -1,17 +1,12 @@
-use super::{
-    CONTROL,
-    state::{
-        CharacterKind, DashboardAction, DashboardState, DashboardTab, EvidenceView, ReviewSubject,
-    },
-};
+use super::{CONTROL, state::*};
 use std::rc::Rc;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_application::statistics::SectionPayload;
-use zipeek_db::learning::queries::{HistoryCategory, HistoryOrigin, HistoryPageSize};
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::input::{SelectField, SelectOption};
+use zipeek_db::learning::queries::*;
+use zipeek_ui::button::*;
+use zipeek_ui::input::*;
 use zipeek_ui::layout::ActionToolbar;
 use zipeek_ui::navigation::Segment;
 

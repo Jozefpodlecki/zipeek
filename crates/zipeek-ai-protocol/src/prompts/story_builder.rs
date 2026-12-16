@@ -2,10 +2,7 @@ use crate::structured_schema::story_sentences;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeSet;
-use zipeek_exercises::ai_narrative::{
-    MAX_GENERATED_PASSAGE_SENTENCES, MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES, StoryBuilder,
-    StoryGap, is_story_hanzi,
-};
+use zipeek_exercises::ai_narrative::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

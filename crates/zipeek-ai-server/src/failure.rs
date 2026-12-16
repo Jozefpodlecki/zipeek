@@ -1,5 +1,5 @@
 use zipeek_ai_core::GenerationError;
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 
 pub fn generation_failure(error: &GenerationError) -> AiFailure {
     let class = match error {

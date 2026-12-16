@@ -3,7 +3,7 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use zipeek_core::Word;
 
-use crate::dictionary::{WordLookupError, WordQueryService};
+use crate::dictionary::*;
 
 struct LoadedMembers {
     source: WordQueryService,

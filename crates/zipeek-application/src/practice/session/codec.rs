@@ -6,7 +6,7 @@ use crate::practice::GeneratedInstance;
 use crate::practice::material_storage::restore_session_material;
 use serde_json::{Value, from_value};
 
-use super::{MAX_STORED_SESSION_BYTES, PracticeSession, SessionStateError};
+use super::*;
 
 pub fn decode_stored_session(id: &str, raw: &str) -> Result<PracticeSession, SessionStateError> {
     if raw.len() > MAX_STORED_SESSION_BYTES {
@@ -62,11 +62,8 @@ mod tests {
     use serde_json::{Value, from_str, json, to_string};
     use zipeek_core::WordId;
 
-    use super::{decode_stored_session, encode_stored_session};
-    use crate::practice::{
-        SessionVocabulary,
-        session::{PracticeSession, PracticeSessionId},
-    };
+    use super::*;
+    use crate::practice::{SessionVocabulary, session::*};
 
     const ID: &str = "01234567-89ab-cdef-0123-456789abcdef";
 

@@ -1,8 +1,8 @@
 use super::super::PracticeExerciseOptions;
-use super::super::{BuilderSentenceSnapshot, SentenceSnapshot, SessionVocabulary};
-use super::{PracticeSession, PracticeSessionId, SessionRequirements};
+use super::super::*;
+use super::*;
 use zipeek_exercises::material::MaterialPlan;
-use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength, VocabularySource};
+use zipeek_exercises::practice_draft::*;
 
 use super::SessionPreparationError;
 

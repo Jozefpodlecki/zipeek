@@ -13,13 +13,10 @@ use zipeek_ai_core::{
     ReasoningMode, ToolCall as CoreToolCall, ToolChoice as CoreToolChoice,
     ToolDefinition as CoreToolDefinition,
 };
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 use zipeek_ai_protocol::json_schema::validate_schema;
 use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
-use zipeek_ai_protocol::tool_calling::{
-    ToolCall, ToolChoice, ToolDefinition, ToolMessage, ToolMode, ToolRole, validate_conversation,
-    validate_tools,
-};
+use zipeek_ai_protocol::tool_calling::*;
 
 #[derive(Deserialize)]
 pub(super) struct CompletionRequest {

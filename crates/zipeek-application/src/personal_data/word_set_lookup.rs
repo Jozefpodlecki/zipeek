@@ -114,8 +114,8 @@ pub struct WordSetLookupSuggestions<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{WordSetLookupAction, WordSetLookupRequest, WORD_SET_LOOKUP_PAGE_SIZE};
-    use zipeek_core::{Word, WordId};
+    use super::*;
+    use zipeek_core::*;
 
     fn word(id: i64, hanzi: &str) -> Word {
         Word {

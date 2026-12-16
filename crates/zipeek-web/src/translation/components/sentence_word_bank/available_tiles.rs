@@ -1,7 +1,7 @@
 use crate::settings::use_preferences_service;
 use zipeek_ui::typography::Typography;
 
-use super::{BoundaryWordHints, WordBankPresentation};
+use super::*;
 use yew::prelude::*;
 
 #[derive(Properties, PartialEq)]

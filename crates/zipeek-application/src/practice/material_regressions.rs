@@ -1,30 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 use zipeek_core::material::TextSpan;
-use zipeek_core::material::{MandarinSentenceAssessment, SentenceDraft};
+use zipeek_core::material::*;
 
 use serde_json::{Value, from_value, json, to_value};
-use zipeek_core::material::{
-    Acceptability, SentenceAnalysis, SentenceOrigin, VocabularyObservation,
-};
-use zipeek_core::{Word, WordId};
+use zipeek_core::material::*;
+use zipeek_core::*;
 use zipeek_db::sentence_bank::SentenceRecord;
-use zipeek_exercises::material::{
-    BuilderSentenceSource, MaterialPlan, PreparationKind, SentenceSource,
-};
-use zipeek_exercises::practice_draft::{
-    DictionaryFilters, PracticeDraft, VocabularyCollectionRef, VocabularyCombination,
-    VocabularyMaterial, VocabularySource,
-};
+use zipeek_exercises::material::*;
+use zipeek_exercises::practice_draft::*;
 
-use super::session::{
-    PracticeSession, PracticeSessionId, SessionLaunchRequest, SessionPreparationError,
-    decode_stored_session, encode_stored_session,
-};
-use super::{
-    BuilderSentenceSnapshot, GrammarMaterialEdit, GrammarSelection, MaterialResolution,
-    MaterialValidationFailure, PracticeExerciseOptions, PracticeMaterial, SentenceSnapshot,
-    SessionVocabulary, VocabularyPopulation, restore_profile_material,
-};
+use super::session::*;
+use super::*;
 
 fn ids(first: i64, last: i64) -> BTreeSet<WordId> {
     (first..=last)

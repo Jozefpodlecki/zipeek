@@ -8,8 +8,8 @@ use crate::shared::randomness::random_bool;
 use std::{cell::RefCell, rc::Rc};
 
 use yew::prelude::*;
-use zipeek_ai_protocol::{Evaluation, Sentence};
-use zipeek_core::sentence_tiles::{TileMove, apply_tile_move};
+use zipeek_ai_protocol::*;
+use zipeek_core::sentence_tiles::*;
 use zipeek_exercises::{session::ExerciseInstance, translation::DirectionSelection};
 
 use crate::dictionary::WordQueryService;

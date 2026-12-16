@@ -12,17 +12,14 @@ use std::rc::Rc;
 use thiserror::Error;
 use yew::prelude::*;
 use zipeek_browser::pedagogy_worker::WorkerClientError;
-use zipeek_application::statistics::{AnalysisEvidenceError, AnalysisMode, AnalysisResult};
+use zipeek_application::statistics::*;
 
-use crate::platform::{
-    browser::{use_browser_document, use_browser_window},
-    service_hooks::use_database_service,
-};
+use crate::platform::{browser::*, service_hooks::use_database_service};
 use crate::settings::use_preferences_service;
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
-use crate::simulator::{SimulatorTaskContext, TaskPhase};
+use crate::simulator::*;
 use coordinator::AnalysisCoordinator;
-use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
+use zipeek_services::learning::*;
 
 #[derive(Debug, Error)]
 pub enum AnalysisError {

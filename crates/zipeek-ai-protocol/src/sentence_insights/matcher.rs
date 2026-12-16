@@ -1,5 +1,5 @@
 use super::evidence::GrammarEvidenceMatch;
-use super::{EvidenceSource, GrammarEvidence, GrammarEvidenceSet, GrammarFamily};
+use super::*;
 use crate::sentence_analysis::GrammarObservation;
 
 fn detected_families(fragment: &str, pattern: &str) -> Vec<GrammarFamily> {

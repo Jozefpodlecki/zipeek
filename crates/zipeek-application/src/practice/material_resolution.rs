@@ -2,18 +2,16 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use thiserror::Error;
 use zipeek_core::practice::ExerciseVariant;
-use zipeek_core::{Word, WordId};
-use zipeek_db::word_sets::{MAX_WORDS, MIN_PRACTICE_WORDS};
+use zipeek_core::*;
+use zipeek_db::word_sets::*;
 use zipeek_exercises::listening_choice::ListeningWord;
-use zipeek_exercises::local_quiz::{QuizWord, compatible_candidates};
-use zipeek_exercises::material::{MaterialPlan, PreparationKind};
-use zipeek_exercises::practice_draft::{
-    VocabularyCollectionRef, VocabularyCombination, VocabularyMaterial, VocabularySource,
-};
+use zipeek_exercises::local_quiz::*;
+use zipeek_exercises::material::*;
+use zipeek_exercises::practice_draft::*;
 use zipeek_exercises::vocabulary_round::distinct_eligible_words;
 use zipeek_exercises::{image_questions, listening_choice};
 
-use super::{BuilderSentenceSnapshot, PracticeExerciseOptions, SentenceSnapshot, SessionVocabulary, SessionVocabularyError};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExerciseCandidateAvailability {

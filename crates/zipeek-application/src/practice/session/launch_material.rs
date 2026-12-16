@@ -1,6 +1,6 @@
 use zipeek_ai_protocol::saved_sentence_exercises::prepare_translation;
 use zipeek_db::sentence_bank::SentenceRecord;
-use zipeek_exercises::practice_draft::{PracticeDraft, TranslationDirection};
+use zipeek_exercises::practice_draft::*;
 use zipeek_exercises::translation::TranslationDirection as ExerciseTranslationDirection;
 
 use super::super::SentenceSnapshot;

@@ -2,7 +2,7 @@ use crate::sentence_bank::SaveSentenceButton;
 use crate::settings::use_preferences_service;
 use std::iter::once;
 use zipeek_plugin_web::speech::ListenButton;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
 use yew::prelude::*;

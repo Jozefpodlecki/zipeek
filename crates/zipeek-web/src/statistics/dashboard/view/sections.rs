@@ -1,16 +1,9 @@
 use super::super::grammar_catalogue::GrammarCatalogueExplorer;
 use super::CONTROL;
-use super::{
-    CARD,
-    charts::{ActivityChart, RecognitionSummary},
-    explorers::{EvidenceTable, RecognitionTable},
-    history::{HistoryExplorer, HistoryView},
-    loader::CalendarLoadState,
-    state::{DashboardState, DashboardTab, EvidenceView},
-};
-use crate::app::{Route, use_required_navigator};
+use super::{CARD, charts::*, explorers::*, history::*, loader::CalendarLoadState, state::*};
+use crate::app::*;
 use crate::settings::use_preferences_service;
-use crate::statistics::{AnalysisState, TargetSelector, use_pedagogy_analysis};
+use crate::statistics::*;
 use crate::word_sets::MIN_PRACTICE_WORDS;
 use chrono::NaiveDate;
 use std::collections::HashMap;
@@ -19,7 +12,7 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_application::statistics::SectionPayload;
 use zipeek_exercises::definition::exercise_title;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::layout::DisclosurePanel;
 use zipeek_ui::typography::Typography;
 

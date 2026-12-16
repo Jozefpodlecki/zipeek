@@ -4,14 +4,11 @@ use futures::future::{AbortHandle, Abortable};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_application::{
-    operations::RequestScope,
-    speech::{PronunciationRequest, SpeechOperation},
-};
+use zipeek_application::{operations::RequestScope, speech::*};
 use zipeek_browser::local_speech;
 
 use crate::shared::request_lifecycle::use_request_scope;
-use zipeek_services::speech::{AcousticComparison, PreparedPronunciation, SpeechService};
+use zipeek_services::speech::*;
 
 #[derive(Clone, PartialEq)]
 pub(super) enum CheckState<T> {

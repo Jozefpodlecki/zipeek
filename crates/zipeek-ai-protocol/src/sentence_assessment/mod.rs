@@ -2,9 +2,7 @@ mod prompt;
 mod schema;
 
 use serde::{Deserialize, Deserializer};
-use zipeek_core::material::{
-    Acceptability, SentenceDraft, SentenceValidationError, ValidatedSentence, WrittenForm,
-};
+use zipeek_core::material::*;
 
 use crate::sentence_analysis::SentenceAnalysis;
 

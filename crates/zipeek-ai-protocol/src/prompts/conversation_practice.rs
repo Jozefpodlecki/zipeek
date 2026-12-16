@@ -1,9 +1,7 @@
 use crate::structured_schema::conversation_draft;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use zipeek_exercises::ai_narrative::{
-    ConversationPractice, DialogueTurn, MAX_DIALOGUE_TURNS, MIN_DIALOGUE_TURNS,
-};
+use zipeek_exercises::ai_narrative::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

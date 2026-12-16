@@ -2,11 +2,9 @@ use std::collections::BTreeSet;
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use zipeek_core::material::{MaterialSetId, SentenceSetId};
-use zipeek_exercises::material::{GrammarSelection, PracticeMaterial, SentenceSource};
-use zipeek_exercises::practice_draft::{
-    DictionaryFilters, HskBand, VocabularyMaterial, VocabularySource,
-};
+use zipeek_core::material::*;
+use zipeek_exercises::material::*;
+use zipeek_exercises::practice_draft::*;
 
 use super::SessionVocabulary;
 

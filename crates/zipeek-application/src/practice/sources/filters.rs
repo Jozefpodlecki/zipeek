@@ -1,4 +1,4 @@
-use zipeek_exercises::practice_draft::{DictionaryFilters, HskBand};
+use zipeek_exercises::practice_draft::*;
 
 pub fn encode(filters: &DictionaryFilters) -> String {
     let hsk = filters

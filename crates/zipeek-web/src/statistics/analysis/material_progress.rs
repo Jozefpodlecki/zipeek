@@ -4,7 +4,7 @@ use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
-use zipeek_application::statistics::{MaterialProgressAction, MaterialProgressLifecycle, MaterialProgressStatus};
+use zipeek_application::statistics::*;
 use zipeek_db::learning::material_progress::MaterialProgress;
 use zipeek_services::dictionary::DbError;
 

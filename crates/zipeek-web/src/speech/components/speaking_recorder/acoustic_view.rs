@@ -1,15 +1,11 @@
 use std::iter::once;
 use yew::prelude::*;
-use zipeek_application::speech::{AcousticDescription, RecordingNotice, RelativePitch};
+use zipeek_application::speech::*;
 use zipeek_browser::local_speech::AcousticMeasurements;
-use zipeek_ui::{
-    display::{PitchContour, PitchScale},
-    input::{CheckState, Checkbox},
-    typography::Typography,
-};
+use zipeek_ui::{display::*, input::*, typography::Typography};
 
-use zipeek_services::speech::{AcousticComparison, ReferenceMeasurement};
-use zipeek_plugin_web::speech::{PreparedAudioLayout, PreparedAudioPlayer};
+use zipeek_services::speech::*;
+use zipeek_plugin_web::speech::*;
 
 #[derive(Properties, PartialEq)]
 pub(super) struct AcousticViewProps {

@@ -4,13 +4,11 @@ use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 
 use crate::dictionary::BrowseController;
-use zipeek_plugin_web::contexts::notifications::{NotificationService, use_notification_service};
+use zipeek_plugin_web::contexts::notifications::*;
 
 use zipeek_db::word_sets;
 use zipeek_application::personal_data::word_sets as mutations;
-use zipeek_application::personal_data::{
-    WordSetMutation, WordSetsAction, WordSetsCommand, WordSetsFeedback,
-};
+use zipeek_application::personal_data::*;
 use zipeek_services::word_sets::WordSetRepository;
 use zipeek_plugin_web::contexts::word_sets::WordSetsState;
 

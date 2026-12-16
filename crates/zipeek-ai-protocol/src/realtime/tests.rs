@@ -1,5 +1,5 @@
 use super::*;
-use crate::failure::{AiFailure, AiFailureClass};
+use crate::failure::*;
 
 fn request() -> RealtimeGenerationRequest {
     RealtimeGenerationRequest {

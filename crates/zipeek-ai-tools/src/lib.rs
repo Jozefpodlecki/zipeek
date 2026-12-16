@@ -12,7 +12,7 @@ pub use session::{
     ToolSessionTermination,
 };
 use std::future::Future;
-use zipeek_ai_client::{AiClient, AiClientError};
+use zipeek_ai_client::*;
 
 #[derive(Clone)]
 pub struct ToolExecutor(AiClient);

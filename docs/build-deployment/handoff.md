@@ -1,6 +1,6 @@
 # Engineering handoff
 
-Read root `AGENTS.md`, [current state](../project-management/current.md) and the relevant current source and tests before editing. Follow [architecture](../architecture/architecture.md), [coding standards](../engineering/coding-standards.md) and [verification](../testing-quality/acceptance/testing.md). The root `RELEASE_NOTES.md` is the current archive handoff, not a published history.
+Read root `AGENTS.md`, [current state](../project-management/current.md) and the relevant current source and tests before editing. Follow [architecture](../architecture/architecture.md), [coding standards](../engineering/coding-standards/README.md) and [verification](../testing-quality/acceptance/testing.md). The root `RELEASE_NOTES.md` is the current archive handoff, not a published history.
 
 ## Native CLI and platform resources
 

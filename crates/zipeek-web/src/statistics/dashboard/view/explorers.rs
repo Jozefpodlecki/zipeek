@@ -1,7 +1,7 @@
-use super::{CARD, CONTROL};
+use super::*;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
-use zipeek_application::statistics::{ItemRow, RecognitionRow};
+use zipeek_application::statistics::*;
 use zipeek_ui::display::DataTable;
 use zipeek_ui::input::SearchField;
 use zipeek_ui::layout::SectionHeader;

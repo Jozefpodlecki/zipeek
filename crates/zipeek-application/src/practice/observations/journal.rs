@@ -3,9 +3,7 @@ use fmt::Formatter;
 use fmt::Result as FmtResult;
 use std::{error::Error, fmt};
 
-use super::{
-    MAX_OBSERVATION_BYTES, OBSERVATION_PREFIX, PracticeObservation, PracticeObservationError,
-};
+use super::*;
 
 #[derive(Debug)]
 pub enum ObservationJournalError {

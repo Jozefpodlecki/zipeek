@@ -1,16 +1,16 @@
-use super::{PracticeExerciseOptions, StrokeAssistance, WritingGuidance};
+use super::*;
 use zipeek_core::practice::QuizModality;
 use zipeek_exercises::ai_narrative::StoryPinyinVisibility;
 use zipeek_exercises::answer_policy::AnswerPolicy;
 use zipeek_exercises::authored::AuthoredOptions;
-use zipeek_exercises::build_hanzi::{AssemblyMode, BuildHanziOptions};
+use zipeek_exercises::build_hanzi::*;
 use zipeek_exercises::character_builder::AudioPreference;
 use zipeek_exercises::listening_choice::ListeningHintVisibility;
-use zipeek_exercises::phrase_builder::{PhraseGranularity, PhraseLayout, PhraseOptions};
+use zipeek_exercises::phrase_builder::*;
 use zipeek_exercises::sentence_transformation::AnswerMode;
-use zipeek_exercises::typed_vocabulary::{TypePromptKind, TypedAnswerKind};
+use zipeek_exercises::typed_vocabulary::*;
 use zipeek_exercises::word_mosaics::MosaicOptions;
-use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
+use zipeek_pedagogy::writing::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExerciseOptionEdit {
@@ -328,7 +328,7 @@ impl PracticeExerciseOptions {
 
 #[cfg(test)]
 mod tests {
-    use super::{AuthoredEdit, BuildHanziEdit, ExerciseOptionEdit, MosaicEdit, PhraseEdit};
+    use super::*;
     use crate::practice::PracticeExerciseOptions;
 
     #[test]

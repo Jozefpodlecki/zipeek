@@ -9,9 +9,9 @@ use zipeek_browser::local_speech;
 
 use super::audio::AudioResources;
 use super::controller::ReferenceStatus;
-use super::state::{RecordState, TargetMode};
+use super::state::*;
 use crate::dictionary::use_word_query_service;
-use crate::dictionary::{ReadingGlyph, aligned_syllables, resolve_text_readings};
+use crate::dictionary::*;
 
 pub struct RecordReference {
     pub waveform: Vec<f32>,

@@ -1,5 +1,5 @@
-use crate::failure::{AiFailure, AiFailureClass};
-use crate::realtime::{MAX_REALTIME_FRAME_BYTES, ServerFrame};
+use crate::failure::*;
+use crate::realtime::*;
 use postcard::Error as PostcardError;
 use std::mem;
 use std::{
@@ -157,8 +157,8 @@ impl RealtimeResponse {
 
 #[cfg(test)]
 mod tests {
-    use super::{RealtimeResponse, RealtimeResponseError};
-    use crate::failure::{AiFailure, AiFailureClass};
+    use super::*;
+    use crate::failure::*;
     use crate::realtime::ServerFrame;
 
     fn send(

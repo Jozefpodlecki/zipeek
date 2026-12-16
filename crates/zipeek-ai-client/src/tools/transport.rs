@@ -1,20 +1,12 @@
 use crate::diagnostics;
 use crate::diagnostics::StreamActivity;
-use crate::diagnostics::{Usage, log_usage};
-use crate::{
-    AiClientError, ResponseFormat, StreamUpdate,
-    config::chat_url,
-    error::{http_failure, request_error},
-    stream::SseDecoder,
-};
+use crate::diagnostics::*;
+use crate::{AiClientError, ResponseFormat, StreamUpdate, config::chat_url, error::*, stream::SseDecoder};
 use futures_util::StreamExt;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use zipeek_ai_protocol::realtime::RealtimeReasoningMode;
-use zipeek_ai_protocol::tool_calling::{
-    ToolCall, ToolChoice, ToolDefinition, ToolFinishReason, ToolMessage, ToolMode, ToolRole,
-    ToolTurn, validate_conversation, validate_tools,
-};
+use zipeek_ai_protocol::tool_calling::*;
 
 #[derive(Serialize)]
 struct ToolRequest<'a> {

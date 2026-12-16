@@ -3,12 +3,12 @@ use yew::prelude::*;
 
 use crate::courses::use_material_repository;
 use crate::dictionary::use_word_query_service;
-use crate::platform::ai::{AiRuntime, TranslationOutcome, ai_failure_message};
+use crate::platform::ai::*;
 
 use super::SentenceMode;
 use super::generation::GenerationConfiguration;
 use super::requests::TranslatorRequests;
-use super::state::{TranslatorAction, TranslatorState};
+use super::state::*;
 
 #[hook]
 pub fn use_translation_submission(

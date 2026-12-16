@@ -19,13 +19,8 @@ use zipeek_browser::local_speech;
 use yew::prelude::*;
 use yew_icons::IconData;
 
-use self::{
-    bindings::RecorderBindings,
-    checks::use_recording_checks,
-    results::RecordingResults,
-    state::{RecorderAction, RecorderState, RecordingPhase},
-};
-use zipeek_plugin_web::speech::{AudioWaveform, WaveformActivity};
+use self::{bindings::RecorderBindings, checks::use_recording_checks, results::RecordingResults, state::*};
+use zipeek_plugin_web::speech::*;
 use zipeek_browser::audio::WaveformPeaks;
 
 #[derive(Properties, PartialEq)]

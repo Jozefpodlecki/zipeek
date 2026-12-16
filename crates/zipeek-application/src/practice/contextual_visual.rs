@@ -5,10 +5,7 @@ use zipeek_core::seeded_random::SeededRandom;
 
 use crate::preferences::IllustrationPreferences;
 
-use super::{
-    GeneratedInstance,
-    session::{ExerciseReadiness, PracticeSession, PracticeStep},
-};
+use super::{GeneratedInstance, session::*};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

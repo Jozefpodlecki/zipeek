@@ -19,7 +19,7 @@ This record consolidates final user decisions from the current product review. I
 | Database startup | Blocking retry screen for essential database failure | [Interface policy](../../product-ux/foundation/interface-and-platform-policy.md) |
 | Theme | System by default with persistent Light/Dark override | [Interface policy](../../product-ux/foundation/interface-and-platform-policy.md) |
 | SEO | Public indexing and appropriate metadata without learner private state | [Interface policy](../../product-ux/foundation/interface-and-platform-policy.md) |
-| Code comments | None, including lint rationales | [Coding standards](../../engineering/coding-standards.md) |
-| Dependencies | Prefer latest stable but require explicit approval for all updates | [Coding standards](../../engineering/coding-standards.md) |
+| Code comments | None, including lint rationales | [Coding standards](../../engineering/coding-standards/README.md) |
+| Dependencies | Prefer latest stable but require explicit approval for all updates | [Coding standards](../../engineering/coding-standards/README.md) |
 
 Older technical proposals about E2E layout, state boundaries, motion and crate extraction require source-based reconciliation before authorization. They remain open in the decision inbox.

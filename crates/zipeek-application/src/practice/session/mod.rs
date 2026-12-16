@@ -18,7 +18,7 @@ mod model;
 mod persistence;
 mod transitions;
 mod validation;
-use super::{SentenceSnapshot, SessionVocabulary};
+use super::*;
 
 pub const SESSION_KEY_PREFIX: &str = "zipeek.practice.session.v1.";
 pub const MAX_STORED_SESSION_BYTES: usize = 4 * 1024 * 1024;
@@ -31,7 +31,7 @@ pub fn session_storage_key(id: &str) -> Result<String, SessionStateError> {
 }
 
 use super::resumable_scores_supported;
-use super::{ExerciseConfiguration, SessionMode};
+use super::*;
 pub use error::SessionStateError;
 pub use model::{ExerciseReadiness, PracticeSession, PracticeStep};
 use zipeek_pedagogy::learning::assessment::ExerciseOutcome;

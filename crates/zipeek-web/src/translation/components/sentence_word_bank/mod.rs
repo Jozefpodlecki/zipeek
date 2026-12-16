@@ -2,7 +2,7 @@ mod answer_tiles;
 mod available_tiles;
 use self::{answer_tiles::AnswerTiles, available_tiles::AvailableTiles};
 use yew::prelude::*;
-use zipeek_ui::interaction::{SortDrop, SortZone, use_pointer_sort};
+use zipeek_ui::interaction::*;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum WordBankPresentation {

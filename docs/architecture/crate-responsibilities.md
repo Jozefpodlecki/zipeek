@@ -1,6 +1,6 @@
 # Crate responsibility register
 
-Canonical placement and dependency contract for the workspace members. Read with [architecture overview](architecture.md), [UI architecture](ui-architecture.md) and [coding standards](../engineering/coding-standards.md). The root manifest determines membership; the dependency and feature sections below are a manifest snapshot of this WIP, not a Cargo-resolved feature closure or proof that every combination builds.
+Canonical placement and dependency contract for the workspace members. Read with [architecture overview](architecture.md), [UI architecture](ui-architecture.md) and [coding standards](../engineering/coding-standards/README.md). The root manifest determines membership; the dependency and feature sections below are a manifest snapshot of this WIP, not a Cargo-resolved feature closure or proof that every combination builds.
 
 ## Cross-crate rules
 

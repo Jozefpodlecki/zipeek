@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use zipeek_core::{WordId, WordIdError};
+use zipeek_core::*;
 use zipeek_db::word_sets::MAX_WORDS;
 use zipeek_exercises::material::PracticeMaterial;
 use zipeek_exercises::practice_draft::{
@@ -10,7 +10,7 @@ use zipeek_exercises::practice_draft::{
     VocabularySource as DraftVocabularySource,
 };
 
-use super::filters::{decode, encode};
+use super::filters::*;
 
 #[derive(Debug, Error)]
 pub enum SessionVocabularyError {
@@ -262,10 +262,10 @@ impl From<SessionVocabulary> for BTreeMap<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{SessionVocabulary, SessionVocabularyError};
+    use super::*;
     use std::collections::BTreeMap;
     use zipeek_core::WordId;
-    use zipeek_exercises::practice_draft::{DictionaryFilters, VocabularyCombination};
+    use zipeek_exercises::practice_draft::*;
 
     #[test]
     fn composed_vocabulary_retains_filters_and_deduplicates_members() {

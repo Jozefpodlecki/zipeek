@@ -1,7 +1,7 @@
 use zipeek_core::material::ValidatedSentence;
 use zipeek_exercises::translation::TranslationDirection;
 
-use crate::{Sentence, SentencePair, SentenceVocabulary, parse_sentence_for_vocabulary};
+use crate::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SavedTranslationError {

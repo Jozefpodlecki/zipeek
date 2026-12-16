@@ -1,4 +1,4 @@
-use super::super::state::{GenerationConfiguration, GenerationTab};
+use super::super::state::*;
 use super::summary::GenerationSummary;
 use crate::courses::GrammarPatternRow;
 use std::rc::Rc;

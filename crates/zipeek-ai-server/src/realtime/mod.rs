@@ -24,10 +24,7 @@ pub(super) async fn upgrade(
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        generation::{MAX_DELTA_BYTES, MAX_OUTPUT_BYTES},
-        session::MAX_PENDING_EVENTS,
-    };
+    use super::{generation::*, session::MAX_PENDING_EVENTS};
     use zipeek_ai_protocol::realtime::MAX_REALTIME_FRAME_BYTES;
 
     #[test]

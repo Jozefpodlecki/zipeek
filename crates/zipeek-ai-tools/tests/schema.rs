@@ -1,8 +1,6 @@
 use serde_json::json;
-use zipeek_ai_protocol::tool_calling::{
-    FunctionDefinition, ToolChoice, ToolDefinition, ToolType, validate_tools,
-};
-use zipeek_ai_tools::{validate_schema, validate_value};
+use zipeek_ai_protocol::tool_calling::*;
+use zipeek_ai_tools::*;
 
 fn tool() -> ToolDefinition {
     ToolDefinition {

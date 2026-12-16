@@ -1,6 +1,6 @@
 use thiserror::Error;
 use zipeek_core::WordId;
-use zipeek_db::word_sets::{MAX_SETS, MAX_WORDS, UserWordSet, WordSetId, decode, valid_set_name, validate};
+use zipeek_db::word_sets::*;
 
 #[derive(Debug, Error)]
 pub enum WordSetMutationError {

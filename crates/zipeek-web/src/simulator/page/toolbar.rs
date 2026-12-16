@@ -2,9 +2,9 @@ use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::progress::*;
 
-use crate::simulator::task::{SimulatorStage, TaskPhase};
+use crate::simulator::task::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SimulatorTab {

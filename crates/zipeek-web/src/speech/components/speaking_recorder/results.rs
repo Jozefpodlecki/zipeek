@@ -1,11 +1,7 @@
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_application::speech::{PronunciationRequest, TargetVerification};
-use zipeek_ui::{
-    attributes::DataAttributes,
-    button::{ButtonVariant, IconButton},
-    typography::Typography,
-};
+use zipeek_application::speech::*;
+use zipeek_ui::{attributes::DataAttributes, button::*, typography::Typography};
 
 use super::{acoustic_view::AcousticView, checks::CheckState};
 use zipeek_services::speech::AcousticComparison;

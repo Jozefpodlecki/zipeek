@@ -6,7 +6,7 @@ Start with the agent workflow for approvals, then consult coding standards and t
 
 - [Agent execution profiles: ChatGPT, Codex and read-only audit](agent-execution-profiles.md)
 - [Agent workflow and protected contracts](agent-workflow.md)
-- [Coding standards](coding-standards.md)
+- [Coding standards](coding-standards/README.md)
 - [Course authoring](courses-authoring.md)
 - [Docs renderer and publication](docs-markdown-renderer.md)
 - [Crate placement rules](../architecture/crate-responsibilities.md)

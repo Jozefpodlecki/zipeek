@@ -1,4 +1,4 @@
-use super::{PracticeSession, SessionStateError};
+use super::*;
 
 impl PracticeSession {
     pub fn merge_successor(&self, successor: &Self) -> Result<Self, SessionStateError> {

@@ -1,4 +1,4 @@
-use super::{ExerciseStage, PracticeStep};
+use super::*;
 
 #[derive(Clone, PartialEq)]
 pub struct SetupNavigation {

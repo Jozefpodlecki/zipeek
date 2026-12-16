@@ -1,14 +1,8 @@
 use std::iter;
 use std::{collections::BTreeMap, fs, path::Path};
 
-use super::{
-    StrokeSourceError,
-    domain::{HanziCharacter, SourceIndex, StrokeRecord},
-};
-use crate::{
-    git_objects::{GitBlobReader, GitObjectCache, GitObjectId},
-    inputs::SourceFile,
-};
+use super::{StrokeSourceError, domain::*};
+use crate::{git_objects::*, inputs::SourceFile};
 
 struct StrokeInventory<'a> {
     characters: BTreeMap<HanziCharacter, (&'a SourceFile, GitObjectId)>,

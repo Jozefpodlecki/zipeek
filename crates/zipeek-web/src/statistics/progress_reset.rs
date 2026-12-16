@@ -1,14 +1,14 @@
 use web_sys::Storage;
 
 use crate::platform::storage::AppStorageSession;
-use crate::practice::{PracticeSessionStore, erase_observations};
+use crate::practice::*;
 use zipeek_application::notifications::Notifications;
 
 use crate::platform::storage::AppStorageError;
 use crate::practice::PracticeSessionError;
 use thiserror::Error;
 use zipeek_browser::storage::BrowserLockError;
-use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
+use zipeek_services::learning::*;
 
 #[derive(Debug, Error)]
 pub enum ProgressResetError {

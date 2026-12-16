@@ -3,10 +3,7 @@ use thiserror::Error;
 use zipeek_db::learning::queries::PRACTICE_ROUND_BATCH_SIZE;
 use zipeek_pedagogy::learning::LearningTime;
 
-use super::{
-    CompletionDisposition, PracticeSession, SessionStateError, encode_evidence,
-    recording::{EvidenceMatch, compare_evidence, compare_fixed_evidence},
-};
+use super::{CompletionDisposition, PracticeSession, SessionStateError, encode_evidence, recording::*};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum EvidenceSubmissionError {

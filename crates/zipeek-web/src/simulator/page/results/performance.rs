@@ -1,5 +1,5 @@
 use crate::platform::performance_clock::use_performance_clock;
-use crate::simulator::task::{SimulatorStage, SimulatorTaskState, TaskPhase};
+use crate::simulator::task::*;
 use gloo::timers::callback::Interval;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};

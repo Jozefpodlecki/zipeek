@@ -3,9 +3,7 @@ use crate::app::Route;
 use crate::platform::browser::use_browser_navigator;
 use crate::platform::performance_clock::use_performance_clock;
 use zipeek_plugin_web::contexts::notifications::use_notification_service;
-use crate::simulator::task::{
-    RunMode, SimulatorStage, SimulatorTaskState, StoragePhase, TaskPhase,
-};
+use crate::simulator::task::*;
 use gloo::timers::callback::Interval;
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
@@ -13,9 +11,9 @@ use yew_icons::{Icon, IconData};
 use yew_router::prelude::*;
 use zipeek_browser::clipboard::copy_hanzi;
 use zipeek_simulator::ScenarioConfiguration;
-use zipeek_ui::button::{Button, IconButton};
-use zipeek_ui::display::{DataTable, TableStyle};
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::button::*;
+use zipeek_ui::display::*;
+use zipeek_ui::progress::*;
 use zipeek_ui::typography::Typography;
 
 use super::super::run_log::RunLog;

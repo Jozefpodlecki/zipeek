@@ -6,7 +6,7 @@ use zipeek_ui::attributes::DataAttributes;
 use zipeek_ui::button::Button;
 use zipeek_ui::typography::Typography;
 
-use super::{BoundaryWordHints, WordBankPresentation};
+use super::*;
 
 #[derive(Properties, PartialEq)]
 pub struct AnswerTilesProps {

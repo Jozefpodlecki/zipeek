@@ -1,7 +1,7 @@
-use super::super::model::{TargetVocabulary, TargetWord, display_meaning};
+use super::super::model::*;
 use super::card::VocabularyCard;
-use super::state::{SearchAction, SearchResult, VocabularySearch};
-use crate::dictionary::{use_dictionary_search_scope, use_word_query_service};
+use super::state::*;
+use crate::dictionary::*;
 use gloo::timers::callback::Timeout;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

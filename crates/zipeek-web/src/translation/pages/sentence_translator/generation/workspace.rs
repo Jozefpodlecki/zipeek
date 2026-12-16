@@ -1,6 +1,6 @@
 use super::grammar::GrammarCatalogue;
 use super::review::GenerationReview;
-use super::state::{GenerationAction, GenerationConfiguration, GenerationTab};
+use super::state::*;
 use super::tabs::GenerationTabs;
 use super::vocabulary::VocabularyCatalogue;
 use crate::courses::use_grammar_catalogue;

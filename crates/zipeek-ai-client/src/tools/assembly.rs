@@ -1,9 +1,7 @@
 use crate::AiClientError;
 use serde::Deserialize;
 use std::collections::BTreeMap;
-use zipeek_ai_protocol::tool_calling::{
-    CalledFunction, MAX_TOOL_ARGUMENT_BYTES, MAX_TOOL_CALLS, ToolCall, ToolType,
-};
+use zipeek_ai_protocol::tool_calling::*;
 
 #[derive(Deserialize, Default)]
 pub struct FunctionDelta {

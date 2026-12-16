@@ -1,10 +1,8 @@
 use zipeek_plugin_web::contexts::notifications::use_notification_bus;
 use yew::prelude::*;
-use zipeek_plugin_web::contexts::word_sets::{
-    WordSetsContext, WordSetsState, use_word_set_repository,
-};
+use zipeek_plugin_web::contexts::word_sets::*;
 
-use super::controller::{WordSetsBindings, use_word_sets_controller};
+use super::controller::*;
 
 #[derive(Properties, PartialEq)]
 pub struct WordSetsProviderProps {

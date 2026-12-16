@@ -1,7 +1,7 @@
 use std::env::{VarError, var};
 use std::num::NonZeroU32;
 
-use super::{ModelConfigError, ModelPath, ModelResolver};
+use super::*;
 
 const GPU_LAYERS: &str = "ZIPEEK_AI_GPU_LAYERS";
 const CONTEXT: &str = "ZIPEEK_AI_CONTEXT";

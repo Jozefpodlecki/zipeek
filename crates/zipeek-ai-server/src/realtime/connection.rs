@@ -9,7 +9,7 @@ use zipeek_ai_protocol::realtime::RealtimeProtocolError;
 
 use axum::extract::ws::{CloseFrame, Message, WebSocket, close_code};
 use futures_util::{SinkExt, StreamExt};
-use zipeek_ai_protocol::realtime::{ClientFrame, ServerFrame};
+use zipeek_ai_protocol::realtime::*;
 
 const SEND_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -94,7 +94,7 @@ impl RealtimeConnection {
 
 #[cfg(test)]
 mod tests {
-    use super::{ConnectionError, parse_binary};
+    use super::*;
     use zipeek_ai_protocol::realtime::ClientFrame;
 
     #[test]

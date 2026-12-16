@@ -11,14 +11,12 @@ use zipeek_ui::typography::Typography;
 
 use super::SentenceMode;
 use super::controls::TranslatorControls;
-use super::generation::{
-    GenerationAction, GenerationConfiguration, GenerationControls, GenerationTab, TargetWord,
-};
+use super::generation::*;
 use super::insights::TranslatorInsights;
 use super::navigation::SentenceToolNavigation;
 use super::requests::use_translator_requests;
 use super::results::TranslationResults;
-use super::state::{TranslationDirection, TranslatorAction, TranslatorState};
+use super::state::*;
 use super::submission::use_translation_submission;
 
 #[derive(Properties, PartialEq)]

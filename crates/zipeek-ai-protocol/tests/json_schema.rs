@@ -1,5 +1,5 @@
 use serde_json::json;
-use zipeek_ai_protocol::json_schema::{validate_schema, validate_value};
+use zipeek_ai_protocol::json_schema::*;
 
 #[test]
 fn alternatives_enforce_discriminators_required_fields_and_unknown_fields() {

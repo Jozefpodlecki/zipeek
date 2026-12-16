@@ -4,7 +4,7 @@ use thiserror::Error;
 use zipeek_browser::storage::StorageGenerationError;
 use zipeek_simulator::ScenarioBuildError;
 
-use zipeek_application::simulation::{EventEncodingError, RecordingInvariantError};
+use zipeek_application::simulation::*;
 use zipeek_services::learning::LearningHistoryError;
 use zipeek_services::simulation::CatalogueLoadError;
 

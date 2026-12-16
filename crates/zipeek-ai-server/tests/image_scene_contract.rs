@@ -25,21 +25,15 @@ use std::{
 };
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use zipeek_ai_core::{
-    GenerationBackend, GenerationCancellation, GenerationError, GenerationEvent, GenerationFuture,
-    GenerationRequest,
-};
+use zipeek_ai_core::*;
 use zipeek_ai_protocol::image_scene::{image_prompt, json_schema, messages};
-use zipeek_ai_protocol::prompts::conversation_practice::{ConversationDraft, ConversationPlan};
-use zipeek_ai_protocol::prompts::reading_comprehension::{ReadingDraft, ReadingPlan};
-use zipeek_ai_protocol::prompts::story_builder::{StoryPlan, StorySentences};
-use zipeek_ai_protocol::{
-    evaluation_messages_for_direction, generation_messages_for_direction, parse_evaluation,
-    parse_sentence_for_direction, starter_set,
-};
+use zipeek_ai_protocol::prompts::conversation_practice::*;
+use zipeek_ai_protocol::prompts::reading_comprehension::*;
+use zipeek_ai_protocol::prompts::story_builder::*;
+use zipeek_ai_protocol::*;
 use zipeek_ai_server::AiServer;
-use zipeek_exercises::ai_narrative::{ConversationPractice, ReadingComprehension, StoryBuilder};
-use zipeek_exercises::image_questions::{ImageQuestion, ImageQuestionMode, VisualWord};
+use zipeek_exercises::ai_narrative::*;
+use zipeek_exercises::image_questions::*;
 use zipeek_exercises::translation::TranslationDirection;
 
 struct ScriptedBackend {

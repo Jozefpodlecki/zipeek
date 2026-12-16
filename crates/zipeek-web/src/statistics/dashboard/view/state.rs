@@ -3,9 +3,7 @@ use std::rc::Rc;
 use yew::Reducible;
 use yew_icons::IconData;
 use zipeek_browser::time::LearningClock;
-use zipeek_db::learning::queries::{
-    HistoryCategory, HistoryFilter, HistoryOrigin, HistoryPageSize, HistoryWeek, PAGE_SIZE,
-};
+use zipeek_db::learning::queries::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DashboardTab {

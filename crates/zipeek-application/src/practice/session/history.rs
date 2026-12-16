@@ -1,7 +1,5 @@
-use super::{PracticeRoundId, PracticeSession, SessionStateError};
-use zipeek_pedagogy::learning::{
-    EVIDENCE_VERSION, EventId, LearningAttempt, LearningEvent, LearningEventKind, RecordingSource,
-};
+use super::*;
+use zipeek_pedagogy::learning::*;
 
 pub fn encode_evidence(session: &PracticeSession) -> Result<String, SessionStateError> {
     session.validate()?;

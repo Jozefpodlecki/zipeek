@@ -1,5 +1,5 @@
 use super::{SentenceMode, generation::TargetWord, workspace::SentenceWorkspace};
-use crate::dictionary::{SenseItemKind, use_word_query_service};
+use crate::dictionary::*;
 use crate::practice::GrammarSelection;
 use std::{cell::Cell, rc::Rc};
 use wasm_bindgen_futures::spawn_local;

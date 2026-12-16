@@ -3,12 +3,12 @@ use std::rc::Rc;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_simulator::LearningSubject;
-use zipeek_simulator::{Scenario, SimulatedActivity};
+use zipeek_simulator::*;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::display::{DataTable, TableStyle};
+use zipeek_ui::display::*;
 use zipeek_ui::typography::Typography;
 
-use super::charts::{ActivityTimeline, DailyActivityChart, StageChart};
+use super::charts::*;
 
 fn relative_time(then: DateTime<Utc>, now: DateTime<Utc>) -> String {
     let elapsed = now.signed_duration_since(then);

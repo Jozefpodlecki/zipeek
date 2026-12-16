@@ -18,7 +18,7 @@ pub fn user(set_name: &str, vocabulary: &[&str], direction: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{SYSTEM, VERSION, user};
+    use super::*;
 
     #[test]
     fn generation_prompt_requires_bilingual_json_without_reasoning() {

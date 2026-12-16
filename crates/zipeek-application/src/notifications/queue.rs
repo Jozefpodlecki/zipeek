@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::{Notification, NotificationId, NotificationKind, NotificationLifetime};
+use super::*;
 
 const QUEUE_LIMIT: usize = 24;
 pub const VISIBLE_LIMIT: usize = 4;

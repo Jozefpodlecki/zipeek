@@ -3,13 +3,8 @@ use std::sync::Arc;
 use zipeek_ai_core::ToolChoice;
 
 use tokio::sync::{OwnedSemaphorePermit, mpsc};
-use zipeek_ai_core::{
-    ChatMessage, ChatRole, GenerationBackend, GenerationCancellation, GenerationError,
-    GenerationEvent, GenerationFormat, GenerationOptions, GenerationRequest, ReasoningMode,
-};
-use zipeek_ai_protocol::realtime::{
-    RealtimeFormat, RealtimeGenerationRequest, RealtimeReasoningMode, RealtimeRole,
-};
+use zipeek_ai_core::*;
+use zipeek_ai_protocol::realtime::*;
 
 pub(super) const MAX_DELTA_BYTES: usize = 2 * 1024;
 pub(super) const MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
@@ -177,11 +172,8 @@ pub(super) fn spawn_generation(
 mod tests {
     use super::generation_request;
     use crate::contract_schema::schema_for;
-    use zipeek_ai_core::{GenerationFormat, ReasoningMode};
-    use zipeek_ai_protocol::realtime::{
-        RealtimeFormat, RealtimeGenerationRequest, RealtimeMessage, RealtimeReasoningMode,
-        RealtimeRole,
-    };
+    use zipeek_ai_core::*;
+    use zipeek_ai_protocol::realtime::*;
 
     #[test]
     fn reasoning_modes_map_into_core_options() {

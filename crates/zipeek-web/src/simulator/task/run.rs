@@ -2,13 +2,10 @@ use std::rc::Rc;
 use crate::app::exercise_is_registered;
 use zipeek_services::dictionary::Database;
 use zipeek_simulator::EXERCISES;
-use zipeek_application::simulation::{RecordingSummary, encode_study_sets, record_scenario};
+use zipeek_application::simulation::*;
 use zipeek_browser::storage::StorageGeneration;
 use zipeek_games::icon_pairs::all_words;
-use zipeek_simulator::{
-    CancellationToken, GenerationObserver, GenerationOperation, IconPairIdentity, Scenario,
-    ScenarioConfiguration, SimulatedActivity, generate_scenario,
-};
+use zipeek_simulator::*;
 
 use chrono::{DateTime, Utc};
 use zipeek_browser::time::yield_to_browser;
@@ -23,7 +20,7 @@ use super::{
     error::SimulatorTaskError,
 };
 
-use super::recording::{GENERATION_PROGRESS, RecordingAdapter, ensure_generation};
+use super::recording::*;
 
 pub async fn execute(
     configuration: ScenarioConfiguration,

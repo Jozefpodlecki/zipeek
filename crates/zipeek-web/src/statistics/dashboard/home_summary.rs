@@ -1,11 +1,9 @@
 use chrono::{Duration, Utc};
 use thiserror::Error;
-use zipeek_application::statistics::{
-    ActivityBucket, LearningSummary, Overview, RecognitionDistribution,
-};
-use zipeek_browser::time::{LearningClock, LearningTimeError};
-use zipeek_db::learning::queries::{LearningQuery, ReportingPeriod};
-use zipeek_services::learning::{LearningHistoryError, LearningHistoryRepository};
+use zipeek_application::statistics::*;
+use zipeek_browser::time::*;
+use zipeek_db::learning::queries::*;
+use zipeek_services::learning::*;
 
 #[derive(Debug, Error)]
 pub enum LearningSummaryError {

@@ -5,8 +5,8 @@ use crate::speech::SpeechRequirements;
 use zipeek_core::practice::ExerciseVariant;
 use zipeek_db::practice::ExerciseDefinitionRecord;
 use zipeek_exercises::definition::definition;
-use zipeek_exercises::material::{ExerciseMaterialPlan, MaterialPlan, MaterialPlanError, PreparationKind};
-use zipeek_exercises::practice_draft::{PracticeDraft, SessionLength};
+use zipeek_exercises::material::*;
+use zipeek_exercises::practice_draft::*;
 
 use super::super::ExerciseConfiguration;
 use super::PracticeSession;
@@ -157,7 +157,7 @@ impl SessionRequirements {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zipeek_db::practice::{ExerciseConfigurationRecord, ExercisePreparationRecord, ExerciseVariantRecord, ExerciseVariantStimulusRecord};
+    use zipeek_db::practice::*;
 
     fn record(code: &str) -> ExerciseDefinitionRecord {
         let compiled = definition(code).unwrap();

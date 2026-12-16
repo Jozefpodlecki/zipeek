@@ -59,7 +59,7 @@ pub fn estimate_tokens(bytes: &[u8]) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{ContextBudget, estimate_tokens};
+    use super::*;
 
     #[test]
     fn budgets_reserve_output_and_template_overhead() {

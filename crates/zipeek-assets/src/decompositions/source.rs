@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::str;
 
-use crate::inputs::{SourceFile, VerifiedInputs};
+use crate::inputs::*;
 
 use super::DecompositionSourceError;
 

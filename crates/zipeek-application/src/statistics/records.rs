@@ -3,7 +3,7 @@ use super::recognition::RecognitionDistribution;
 use serde::Deserialize;
 use std::rc::Rc;
 use zipeek_db::{contracts::HistoryRow, learning::history_summary::HistorySummary};
-use zipeek_pedagogy::learning::{EventId, LearningEvent, MAX_TIMESTAMP_MS, RecordingSource};
+use zipeek_pedagogy::learning::*;
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct Overview {

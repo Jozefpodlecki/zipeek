@@ -91,7 +91,7 @@ impl TargetVocabulary {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_SENTENCE_TARGETS, SentenceTarget, TargetVocabulary};
+    use super::*;
 
     fn target(hanzi: &str, meaning: &str) -> SentenceTarget {
         SentenceTarget {

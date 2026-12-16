@@ -10,7 +10,7 @@ use zipeek_ai_client::ResponseFormat;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use zipeek_ai_client::{AiClient, StreamUpdate, TranslationDirection};
+use zipeek_ai_client::*;
 use zipeek_ai_protocol::sentence_analysis;
 
 #[derive(Deserialize)]

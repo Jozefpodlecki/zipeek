@@ -1,9 +1,9 @@
 use std::slice::from_ref;
 use yew::prelude::*;
 use zipeek_ai_protocol::sentence_analysis::SentenceAnalysis;
-use zipeek_ai_protocol::sentence_insights::{LexicalCoverage, grammar_evidence_set};
-use zipeek_pedagogy::grammar::matching::{GrammarMatchKind, match_catalogue_grammar};
-use zipeek_ui::layout::{FlowStyle, GridStyle};
+use zipeek_ai_protocol::sentence_insights::*;
+use zipeek_pedagogy::grammar::matching::*;
+use zipeek_ui::layout::*;
 use zipeek_ui::typography::Typography;
 
 use super::state::TranslationDirection;

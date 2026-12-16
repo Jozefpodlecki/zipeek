@@ -11,7 +11,7 @@ use zipeek_exercises::word_mosaics::MosaicOptions;
 use zipeek_exercises::{
     listening_choice::ListeningChoiceOptions, sentence_builder::SentenceBuilderOptions,
 };
-use zipeek_pedagogy::writing::{PrefillAmount, WritingCharacterPolicy, WritingMode};
+use zipeek_pedagogy::writing::*;
 
 use serde::{Deserialize, Serialize};
 use zipeek_exercises::sentence_transformation::AnswerMode;

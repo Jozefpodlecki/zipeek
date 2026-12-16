@@ -1,5 +1,5 @@
 use crate::practice::GeneratedInstance;
-use zipeek_exercises::material::{ExerciseMaterialPlan, PreparationKind};
+use zipeek_exercises::material::*;
 use zipeek_exercises::practice_queue::requires_generation;
 use zipeek_exercises::translation::valid_translation_direction;
 
@@ -9,10 +9,7 @@ use zipeek_exercises::definition::{
 
 use std::collections::BTreeSet;
 
-use super::{
-    ExerciseConfiguration, ExerciseOutcome, ExerciseReadiness, PracticeSession, SessionStateError,
-    resumable_scores_supported,
-};
+use super::*;
 use zipeek_core::practice::ExerciseVariant;
 
 impl PracticeSession {

@@ -140,7 +140,7 @@ before enabling Animato features; A31 changes no dependencies or features.
 ## D31 Tailwind-first component styling
 
 **Status:** Required 2026-10-27; implemented by A35 on 2026-10-28.
-**Owner:** [CODING_STANDARDS](../../engineering/coding-standards.md),
+**Owner:** [CODING_STANDARDS](../../engineering/coding-standards/README.md),
 [UI_ARCHITECTURE](../../architecture/ui-architecture.md).
 **Index row:** [D31](index.md#approved-decisions).
 

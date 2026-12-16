@@ -44,6 +44,6 @@ Stop the running application before regenerating or restaging its dictionary or 
 ## Next steps
 
 - [Architecture overview](../architecture/architecture.md) and [crate responsibility register](../architecture/crate-responsibilities.md): where code belongs.
-- [Engineering standards](../engineering/coding-standards.md): implementation rules.
+- [Engineering standards](../engineering/coding-standards/README.md): implementation rules.
 - [Testing guide](../testing-quality/acceptance/testing.md): acceptance and verification.
 - [Documentation index](../README.md): learner, developer, operator and curator guides, also available in the app.

@@ -90,7 +90,7 @@ pub async fn diagnostic_logs(app: AppHandle) -> Result<LogSnapshot, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_application_log, parse_record};
+    use super::*;
 
     #[test]
     fn restricts_log_names_and_extracts_structured_fields() {

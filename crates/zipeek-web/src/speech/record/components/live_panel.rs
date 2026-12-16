@@ -1,16 +1,16 @@
-use zipeek_plugin_web::speech::{AudioWaveform, WaveformActivity};
+use zipeek_plugin_web::speech::*;
 use zipeek_plugin_web::contexts::speech::use_speech_service;
 use std::{cell::Cell, rc::Rc};
 use web_sys::console::error_1;
 use zipeek_application::speech::SpeechOperation;
 use zipeek_browser::audio::WaveformPeaks;
-use zipeek_ui::button::{Button, ButtonVariant, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
 use wasm_bindgen_futures::spawn_local;
 use yew::prelude::*;
 use yew_icons::IconData;
-use zipeek_browser::local_speech::live::{LiveConnection, LiveEvent};
+use zipeek_browser::local_speech::live::*;
 
 #[derive(Clone, PartialEq, Eq)]
 enum LivePhase {

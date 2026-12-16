@@ -1,10 +1,10 @@
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_ui::attributes::DataAttributes;
-use zipeek_ui::button::{Button, IconButton};
+use zipeek_ui::button::*;
 use zipeek_ui::typography::Typography;
 
-use super::waveform::{Waveform, use_playback_progress};
+use super::waveform::*;
 use crate::speech::record::state::Playback;
 use crate::speech::record::state::RecordState;
 use crate::speech::record::state::RecordingStage;

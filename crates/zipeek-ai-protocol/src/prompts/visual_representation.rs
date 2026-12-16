@@ -64,7 +64,7 @@ pub fn schema(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::json_schema::{validate_schema, validate_value};
+    use crate::json_schema::*;
 
     #[test]
     fn visual_schema_distinguishes_unresolved_and_nonrepresentability() {

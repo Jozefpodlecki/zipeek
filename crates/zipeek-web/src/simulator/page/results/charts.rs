@@ -1,4 +1,4 @@
-use crate::appearance::{use_appearance, use_theme};
+use crate::appearance::*;
 use crate::platform::browser::use_browser_window;
 use serde::Serialize;
 use serde_wasm_bindgen::Serializer;
@@ -10,7 +10,7 @@ use web_sys::HtmlCanvasElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_browser::charts::ChartInstance;
-use zipeek_simulator::{Scenario, SimulatedActivity};
+use zipeek_simulator::*;
 use zipeek_ui::typography::Typography;
 
 #[derive(Properties, PartialEq)]

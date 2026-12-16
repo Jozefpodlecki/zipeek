@@ -1,6 +1,6 @@
 # Agent workflow and source handoffs
 
-Detailed governance for agents working on Zipeek. Repository contributors start with root `AGENTS.md`; this published article owns the detailed policy. Implementation conventions are in [coding standards](coding-standards.md).
+Detailed governance for agents working on Zipeek. Repository contributors start with root `AGENTS.md`; this published article owns the detailed policy. Implementation conventions are in [coding standards](coding-standards/README.md).
 
 ## Project and precedence
 

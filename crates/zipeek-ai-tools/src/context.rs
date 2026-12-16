@@ -1,4 +1,4 @@
-use zipeek_ai_client::{AiClientError, ContextBudget, ToolDefinition, ToolMessage, ToolRole};
+use zipeek_ai_client::*;
 
 pub(super) struct WorkingContext {
     pub messages: Vec<ToolMessage>,
@@ -105,8 +105,7 @@ pub(super) fn prepare(
 #[cfg(test)]
 mod tests {
     use super::prepare;
-    use zipeek_ai_client::{CalledFunction, ToolCall, ToolType};
-    use zipeek_ai_client::{ToolMessage, ToolRole};
+    use zipeek_ai_client::*;
 
     #[test]
     fn compaction_preserves_original_history_and_complete_recent_rounds() {

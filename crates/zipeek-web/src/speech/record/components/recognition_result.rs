@@ -6,7 +6,7 @@ use yew_icons::{Icon, IconData};
 use zipeek_ui::typography::Typography;
 
 use crate::dictionary::use_word_query_service;
-use crate::dictionary::{ReadingGlyph, resolve_text_readings};
+use crate::dictionary::*;
 use crate::speech::record::state::RecordState;
 use crate::speech::record::state::TargetMode;
 use zipeek_application::speech::TargetVerification;

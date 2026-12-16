@@ -151,7 +151,7 @@ pub(super) fn request_error(error: ReqwestError) -> AiClientError {
 mod tests {
     use reqwest::StatusCode;
 
-    use super::{AiClientError, AiFailure, AiFailureClass, http_failure};
+    use super::*;
     use std::error::Error;
 
     #[test]

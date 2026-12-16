@@ -6,10 +6,10 @@ use std::str::from_utf8;
 
 use serde::Deserialize;
 
-use crate::diagnostics::{Usage, finish_reason, log_usage};
-use crate::tools::{ToolCallAccumulator, ToolCallDelta};
-use crate::{AiClientError, AiFailure};
-use zipeek_ai_protocol::tool_calling::{ToolFinishReason, ToolMessage, ToolRole, ToolTurn};
+use crate::diagnostics::*;
+use crate::tools::*;
+use crate::*;
+use zipeek_ai_protocol::tool_calling::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StreamUpdate {
@@ -306,7 +306,7 @@ impl SseDecoder {
 
 #[cfg(test)]
 mod tests {
-    use super::{SseDecoder, StreamUpdate};
+    use super::*;
     use serde_json::json;
 
     #[test]

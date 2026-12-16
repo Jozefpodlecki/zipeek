@@ -1,7 +1,7 @@
 use std::iter;
-use zipeek_core::hanzi_composition::{ComponentSlot, Decomposition, SlotBounds};
+use zipeek_core::hanzi_composition::*;
 
-use super::corpus::{Corpus, Record, Token};
+use super::corpus::*;
 
 const MAX_DEPTH: usize = 8;
 const MAX_SLOTS: usize = 3;

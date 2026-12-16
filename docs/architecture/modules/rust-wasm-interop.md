@@ -1,6 +1,6 @@
 # Rust/WASM browser interoperability
 
-This is the maintained contract for Zipeek-owned web implementation. It complements [coding standards](../../engineering/coding-standards.md), [architecture](../architecture.md), and the existing [browser dictionary adapter](browser-db.md). It describes design intent and code ownership, not proof that every historical JavaScript source has already been migrated.
+This is the maintained contract for Zipeek-owned web implementation. It complements [coding standards](../../engineering/coding-standards/README.md), [architecture](../architecture.md), and the existing [browser dictionary adapter](browser-db.md). It describes design intent and code ownership, not proof that every historical JavaScript source has already been migrated.
 
 ## Default: application logic belongs in Rust
 

@@ -125,7 +125,7 @@ impl<E> MaterialProgressLifecycle<E> {
 
 #[cfg(test)]
 mod tests {
-    use super::{MaterialProgressAction, MaterialProgressFailure, MaterialProgressLifecycle, MaterialProgressStatus};
+    use super::*;
 
     #[test]
     fn refresh_coalesces_and_preserves_last_successful_rows() {

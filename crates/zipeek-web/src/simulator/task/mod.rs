@@ -1,10 +1,10 @@
-use crate::shared::ui::{DrawerScroll, DrawerWidth};
-use super::page::{ExecutionReport, report_state_icon, report_stop_action};
+use crate::shared::ui::*;
+use super::page::*;
 use crate::shared::ui::Drawer;
 use web_sys::Document;
 use zipeek_application::simulation::RecordingSummary;
 use zipeek_ui::button::IconButton;
-use zipeek_ui::progress::{LinearProgress, ScaledProgressFill};
+use zipeek_ui::progress::*;
 mod error;
 mod recording;
 mod run;
@@ -28,7 +28,7 @@ use yew_icons::{Icon, IconData};
 
 use crate::courses::use_material_repository;
 use crate::simulator::use_simulator_repository;
-use zipeek_simulator::{CancellationToken, Scenario, ScenarioConfiguration};
+use zipeek_simulator::*;
 
 use zipeek_exercises::definition::exercise_title;
 use zipeek_simulator::ScenarioReport;

@@ -1,9 +1,9 @@
 use std::rc::Rc;
 use yew::Reducible;
 use zipeek_browser::local_speech::SpeechPlayback;
-use zipeek_core::{Hsk3Level, HskLevel, Word, WordId};
+use zipeek_core::*;
 
-use crate::dictionary::{LexicalCriteria, PronunciationEligibility};
+use crate::dictionary::*;
 use zipeek_services::dictionary::DbError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

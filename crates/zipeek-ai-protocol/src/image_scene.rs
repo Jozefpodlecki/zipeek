@@ -226,9 +226,7 @@ pub fn image_prompt(question: &ImageQuestion, raw: &str) -> Result<(String, Stri
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
-    use zipeek_exercises::image_questions::{
-        ImageQuestionMode, ImageVocabularyOptions, VisualWord,
-    };
+    use zipeek_exercises::image_questions::*;
 
     fn question() -> ImageQuestion {
         ImageQuestion {

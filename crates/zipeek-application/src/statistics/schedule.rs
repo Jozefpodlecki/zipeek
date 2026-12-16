@@ -140,7 +140,7 @@ impl AnalysisSchedule {
 
 #[cfg(test)]
 mod tests {
-    use super::{AnalysisAdmission, AnalysisDisposition, AnalysisMode, AnalysisRequest, AnalysisSchedule};
+    use super::*;
 
     #[test]
     fn disabled_mode_allows_only_manual_health_checks() {

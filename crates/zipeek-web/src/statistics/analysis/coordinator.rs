@@ -5,8 +5,8 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::{Document, Window};
 use yew::Callback;
 use zipeek_browser::pedagogy_worker::PedagogyWorker;
-use zipeek_browser::storage::{BrowserLockService, LockManager};
-use zipeek_pedagogy::worker_wire::{WorkerCommand, WorkerOutput};
+use zipeek_browser::storage::*;
+use zipeek_pedagogy::worker_wire::*;
 
 use super::{
     AnalysisError, AnalysisResult, AnalysisState,

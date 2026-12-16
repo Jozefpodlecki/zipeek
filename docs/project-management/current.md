@@ -1,6 +1,6 @@
 # Current state
 
-R849 implementation WIP; framework prelude wildcard imports restored across the workspace (uncompiled); 30 additional diagnostics, simulator, Sentence Bank and translation modules received markup cleanup (uncompiled); 30 additional application UI modules received markup cleanup (uncompiled); prior native workspace and WASM compilation passed. MSI verifier migration and 30 shared UI source formatting edits are uncompiled. Windows MSI verification, frontend compilation and full runtime acceptance remain open.
+R852 implementation WIP; bounded crate and std qualified path cleanup (uncompiled); coding standards split into technology-specific documents; R850 import audit removed adjacent duplicate globs; compiler resolution remains pending; 1252 Rust files received internal wildcard import cleanup (uncompiled); framework prelude wildcard imports restored across the workspace (uncompiled); 30 additional diagnostics, simulator, Sentence Bank and translation modules received markup cleanup (uncompiled); 30 additional application UI modules received markup cleanup (uncompiled); prior native workspace and WASM compilation passed. MSI verifier migration and 30 shared UI source formatting edits are uncompiled. Windows MSI verification, frontend compilation and full runtime acceptance remain open.
 
 Compiler editorial metadata synchronized with the 700-category catalogue; static comparison passed, db-compile acceptance pending.
 

@@ -1,4 +1,4 @@
-use crate::courses::{GrammarPatternRow, grammar_function_icon};
+use crate::courses::*;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
 use zipeek_pedagogy::grammar::catalogue::pattern_by_id;

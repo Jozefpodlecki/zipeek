@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::mem::take;
 
 use serde::Deserialize;
-use zipeek_core::{Word, display_pinyin, normalize_for_comparison};
+use zipeek_core::*;
 
 pub const MAX_ARCHIVE_BYTES: usize = 256 * 1024 * 1024;
 pub type Clip = [usize; 2];

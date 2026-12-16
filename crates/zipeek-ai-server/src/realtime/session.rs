@@ -1,18 +1,15 @@
 use std::time::Duration;
-use zipeek_ai_protocol::failure::{AiFailure, AiFailureClass};
+use zipeek_ai_protocol::failure::*;
 
 use axum::extract::ws::WebSocket;
 use tokio::sync::mpsc;
 use zipeek_ai_core::GenerationCancellation;
-use zipeek_ai_protocol::realtime::{ClientFrame, ServerFrame};
+use zipeek_ai_protocol::realtime::*;
 
 use crate::AiServer;
 use crate::failure::generation_failure;
 
-use super::{
-    connection::{ConnectionError, RealtimeConnection},
-    generation::{WorkerEvent, spawn_generation},
-};
+use super::{connection::*, generation::*};
 
 pub(super) const MAX_PENDING_EVENTS: usize = 32;
 const MAX_IDLE: Duration = Duration::from_secs(120);

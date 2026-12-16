@@ -3,11 +3,7 @@ use std::process::Command;
 use tauri::{AppHandle, State};
 #[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
-use zipeek_native::downloads::{
-    ModelOverview, NativeDownloads,
-    catalog::ModelSlot,
-    error::{DownloadError, Result},
-};
+use zipeek_native::downloads::{ModelOverview, NativeDownloads, catalog::ModelSlot, error::*};
 
 #[tauri::command]
 pub async fn model_overview(downloads: State<'_, NativeDownloads>) -> Result<ModelOverview> {

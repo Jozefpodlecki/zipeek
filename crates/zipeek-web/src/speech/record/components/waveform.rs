@@ -3,7 +3,7 @@ use wasm_bindgen::JsCast;
 use web_sys::HtmlInputElement;
 use yew::prelude::*;
 use yew_icons::{Icon, IconData};
-use zipeek_browser::local_speech::{SpeechPlayback, SpeechPlaybackStatus};
+use zipeek_browser::local_speech::*;
 use zipeek_ui::button::Button;
 
 #[derive(Properties, PartialEq)]

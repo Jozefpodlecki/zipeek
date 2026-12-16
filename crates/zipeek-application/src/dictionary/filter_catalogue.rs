@@ -1,7 +1,7 @@
-use super::{BrowseEntryType, BrowseField, BrowseFilterKind, BrowseFilterMetadata};
+use super::*;
 use std::iter::once;
 use zipeek_core::HskSystem;
-use super::{BrowseFilter, LexicalFilter};
+use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FilterChoice {

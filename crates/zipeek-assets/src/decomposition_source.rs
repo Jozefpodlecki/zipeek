@@ -1,11 +1,9 @@
-use crate::git_provider::{GitProvider, PinnedGitSource};
-use crate::{
-    decompositions::{
+use std::process::id as process_id;
+use crate::git_provider::*;
+use crate::{decompositions::{
         self, CorpusSummary, DATA_FILE, DecompositionSourceIndex, LICENSE_FILE, README_FILE,
         REPOSITORY, SOURCE_NAME,
-    },
-    inputs::{SourceFile, verify_source_index},
-};
+    }, inputs::*};
 use io::Error as IoError;
 use io::ErrorKind;
 use std::result::Result as StdResult;
@@ -125,7 +123,7 @@ sha256 = "{readme_hash}"
         license_hash = index.license.sha256,
         readme_hash = index.readme.sha256
     );
-    let stage = data.join(format!(".cjk-decomposition-{}", std::process::id()));
+    let stage = data.join(format!(".cjk-decomposition-{}", process_id()));
     fs::create_dir(&stage)?;
     let result = (|| -> Result<()> {
         fs::write(stage.join(DATA_FILE), corpus)?;

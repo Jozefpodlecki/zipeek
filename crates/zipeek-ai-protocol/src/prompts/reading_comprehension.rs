@@ -1,9 +1,7 @@
 use crate::structured_schema::reading_draft;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use zipeek_exercises::ai_narrative::{
-    MAX_PASSAGE_SENTENCES, MIN_PASSAGE_SENTENCES, ReadingComprehension, ReadingQuestionType,
-};
+use zipeek_exercises::ai_narrative::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

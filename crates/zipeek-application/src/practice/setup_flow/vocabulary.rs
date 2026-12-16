@@ -1,5 +1,5 @@
 use zipeek_core::material::MaterialSetId;
-use zipeek_exercises::practice_draft::{HskBand, PracticeDraft, VocabularySource};
+use zipeek_exercises::practice_draft::*;
 
 pub fn toggle_hsk_band(draft: &mut PracticeDraft, band: HskBand) {
     if let Some(filters) = draft.material.vocabulary.dictionary_filters_mut() {
