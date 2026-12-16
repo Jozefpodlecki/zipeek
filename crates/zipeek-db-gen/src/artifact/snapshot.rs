@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::native::*;
 
 use super::{ArtifactError, queries};
 

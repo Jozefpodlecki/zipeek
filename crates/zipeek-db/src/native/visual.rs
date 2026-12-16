@@ -1,8 +1,8 @@
 use serde::de::DeserializeOwned;
-use zipeek_data_protocol::{LexicalEntryId, SenseId};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::visual::*;
 
-use super::{DatabaseSession, QueryParameters, RowError};
+use super::*;
 use crate::dictionary::*;
 
 impl DatabaseSession<'_> {

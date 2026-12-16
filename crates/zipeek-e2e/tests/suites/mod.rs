@@ -1,4 +1,4 @@
-use zipeek_e2e::{Harness, HarnessResult};
+use zipeek_e2e::*;
 
 #[path = "platform/bootstrap.rs"]
 mod bootstrap;

@@ -1,7 +1,4 @@
-use crate::{
-    HarnessResult,
-    page_objects::{WebDriverActions, WebElementQueryActions},
-};
+use crate::{HarnessResult, page_objects::*};
 use thirtyfour::prelude::*;
 
 pub async fn save(driver: &WebDriver, name: &str) -> HarnessResult<()> {

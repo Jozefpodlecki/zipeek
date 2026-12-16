@@ -1,7 +1,4 @@
-use zipeek_e2e::{
-    AppRoute, HarnessResult, ScenarioContext,
-    page_objects::{WebDriverActions, WebElementQueryActions},
-};
+use zipeek_e2e::{AppRoute, HarnessResult, ScenarioContext, page_objects::*};
 
 pub async fn catalogue_survives_navigation_and_coalesces_pending_initialization(
     ctx: ScenarioContext,

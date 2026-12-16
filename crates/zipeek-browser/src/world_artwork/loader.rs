@@ -1,7 +1,7 @@
 use super::{ArtworkError, WorldArtwork, validation::parse};
 use crate::document::AssetPath;
-use crate::http::{CachePolicy, RequestCancellation, ResponseLimit};
-use crate::static_assets::{AssetError, StaticAssetClient};
+use crate::http::*;
+use crate::static_assets::*;
 use std::{collections::BTreeSet, str::FromStr};
 
 const WORLD_ASSET: &str = "courses/world.svg";

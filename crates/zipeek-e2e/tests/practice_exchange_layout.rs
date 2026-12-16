@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 use std::fs;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::type_exercise as typing;
-use zipeek_e2e::{ChromeDevTools, Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 const INSTALL_TRACE: &str = include_str!("../fixtures/browser_probes/practice/exchange_trace.js");
 const AWAIT_TRACE: &str =

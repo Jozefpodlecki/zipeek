@@ -6,12 +6,9 @@ use std::{
 };
 
 use serde_json::{Value, json};
-use zipeek_data_protocol::{CategoryDefinition, EntryKind};
+use zipeek_data_protocol::*;
 
-use crate::{
-    error::{LexicalDraftError, Result},
-    lookup::SourceIndex,
-};
+use crate::{error::*, lookup::SourceIndex};
 
 use super::{
     evidence::Evidence,
@@ -696,7 +693,7 @@ fn check_optional(value: &Option<String>, field: &'static str) -> Result<()> {
 mod tests {
     use super::*;
     use crate::error::CompilerError;
-    use zipeek_ai_tools::{validate_schema, validate_value};
+    use zipeek_ai_tools::*;
 
     fn category(id: u32, label: &str, description: &str, retired: bool) -> CategoryDefinition {
         serde_json::from_value(json!({"id": id, "label": label, "slug": label, "description": description, "retired": retired})).unwrap()

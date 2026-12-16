@@ -1,9 +1,6 @@
 use super::repository::UnicodeRepository;
 use super::*;
-use super::{
-    archive::read_unihan_member,
-    parse::{parse_radicals, parse_unihan, radical_number},
-};
+use super::{archive::read_unihan_member, parse::*};
 use crate::{artifact::read_snapshot, database::GeneratorDatabase, schema::create_schema};
 use zipeek_db::native::Parameters;
 

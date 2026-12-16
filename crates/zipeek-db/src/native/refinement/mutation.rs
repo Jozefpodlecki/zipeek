@@ -1,6 +1,6 @@
 use crate::native::QueryParameters;
-use crate::dictionary::{word_english_gloss_rows, word_summary_rows};
-use crate::refinement::{Attribution, ChangeSummary, Claim, LexicalChangeSet, RefinementOutcome, SenseRevision};
+use crate::dictionary::*;
+use crate::refinement::*;
 use serde::Serialize;
 use zipeek_data_protocol::EntryKind;
 use serde_json::{Value, json};

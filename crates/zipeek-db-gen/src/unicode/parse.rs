@@ -1,10 +1,7 @@
 use std::collections::BTreeSet;
 use std::str;
 
-use super::{
-    CharacterRadical, CharacterStrokes, RADICAL_SOURCE, RadicalForm, UNIHAN_MEMBER_NAME,
-    UnicodeImportError,
-};
+use super::*;
 
 fn invalid(
     source_name: &'static str,

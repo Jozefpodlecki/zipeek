@@ -1,11 +1,4 @@
-use super::{
-    candidate::CandidateDirectory,
-    manifest::{
-        MANIFEST, ValidatedBundle, checked_file, dictionary_bundle_name, installed_database_name,
-        validate,
-    },
-    preload::update_html,
-};
+use super::{candidate::CandidateDirectory, manifest::*, preload::update_html};
 use crate::cli;
 use crate::error::Result;
 use chrono::Utc;

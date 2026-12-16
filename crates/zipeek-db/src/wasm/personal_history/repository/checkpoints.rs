@@ -1,7 +1,7 @@
 use super::super::PersonalHistoryError;
 use super::PersonalLearningHistory;
 use super::connection::{checkpoint, initialize, parameters};
-use crate::learning::analysis::{AnalysisCheckpoint, checkpoint_plan, source_revision_plan};
+use crate::learning::analysis::*;
 use crate::wasm::DbError;
 
 impl PersonalLearningHistory {

@@ -1,4 +1,4 @@
-use super::{ArtworkError, WorldArtwork};
+use super::*;
 use std::{collections::BTreeSet, str::FromStr};
 use wasm_bindgen::{JsCast, JsValue, prelude::wasm_bindgen};
 use web_sys::{Document, Element};

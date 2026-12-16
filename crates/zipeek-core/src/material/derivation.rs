@@ -1,6 +1,6 @@
 use std::num::NonZeroU32;
 
-use super::{Revision, SentenceId, SentenceMaterial};
+use super::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum SentenceDerivation {

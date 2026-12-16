@@ -1,19 +1,14 @@
 use std::{collections::BTreeSet, path::Path};
 
 use serde_json::json;
-use zipeek_data_protocol::{Dictionary, LexicalEntryId, SenseId};
+use zipeek_data_protocol::*;
 
 use crate::{
     error::CompilerError,
     lookup::{SourceIndex, cedict},
 };
 
-use super::{
-    ClassifierError, check_sources, csv_io,
-    links::{Lexicon, Selection, apply, index_rows},
-    review::{Decision, Origin, REVIEW_HEADERS, ReviewIssue, ReviewRow, validate},
-    source::Catalogue,
-};
+use super::{ClassifierError, check_sources, csv_io, links::*, review::*, source::Catalogue};
 
 fn fixture() -> Dictionary {
     let mut dictionary: Dictionary =

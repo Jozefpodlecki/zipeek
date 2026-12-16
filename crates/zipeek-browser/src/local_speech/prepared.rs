@@ -6,7 +6,7 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::Blob;
 
 use super::{operation::rejected, synthesis::synthesize};
-use crate::audio::{AudioDecoder, WaveformPeaks};
+use crate::audio::*;
 
 struct PreparedClip {
     blob: Blob,

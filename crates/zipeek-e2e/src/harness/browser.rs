@@ -1,7 +1,7 @@
 use std::env::var_os;
 use std::ffi::OsStr;
 
-use crate::harness::{BrowserKind, ChromeDevTools};
+use crate::harness::*;
 use std::time::Duration;
 
 use thirtyfour::prelude::*;

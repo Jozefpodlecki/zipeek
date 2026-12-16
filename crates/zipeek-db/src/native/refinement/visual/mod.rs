@@ -8,8 +8,8 @@ pub use context::VisualResearch;
 mod tests;
 
 use serde::Deserialize;
-use zipeek_data_protocol::{LexicalEntryId, SenseId};
-use zipeek_data_protocol::visual::{VISUAL_METHODOLOGY_ID, VISUAL_METHODOLOGY_VERSION};
+use zipeek_data_protocol::*;
+use zipeek_data_protocol::visual::*;
 
 use crate::native::QueryParameters;
 use super::{NativeRefinementError, RefinementRepository, error::invalid};

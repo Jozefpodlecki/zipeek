@@ -1,6 +1,6 @@
 mod suites;
 
-use zipeek_e2e::{Harness, HarnessResult, SuiteKind};
+use zipeek_e2e::*;
 
 #[tokio::test]
 async fn root_scenarios() -> HarnessResult<()> {

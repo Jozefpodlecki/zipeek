@@ -1,4 +1,4 @@
-use crate::{HarnessResult, harness::dom::DomSession, js_scripts::settings::{NAVIGATION_STATE, REMOTE_PROVIDER_STATE}};
+use crate::{HarnessResult, harness::dom::DomSession, js_scripts::settings::*};
 use crate::page_objects::WebDriverActions;
 use serde::Deserialize;
 use serde_json::Value;

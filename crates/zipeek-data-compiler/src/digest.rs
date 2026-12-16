@@ -16,7 +16,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{encode_hex, sha256_hex};
+    use super::*;
 
     #[test]
     fn lowercase_hex_preserves_leading_zeroes() {

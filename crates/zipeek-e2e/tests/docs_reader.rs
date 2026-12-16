@@ -130,7 +130,7 @@ async fn docs_all_sections_and_issue_images(ctx: ScenarioContext) -> HarnessResu
         ("games/sentence-relay.md", "Games"),
         ("dictionary-data/schema/db.md", "Dictionary & Data"),
         ("architecture/architecture.md", "Architecture"),
-        ("engineering/coding-standards.md", "Engineering"),
+        ("engineering/coding-standards/README.md", "Engineering"),
         (
             "testing-quality/e2e/e2e-architecture.md",
             "Testing & Quality",

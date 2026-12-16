@@ -2,16 +2,7 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use zipeek_pedagogy::{
-    RecognitionIdentity,
-    learning::{
-        LearningItem,
-        analysis::{
-            ANALYSIS_BATCH_ITEMS, ANALYSIS_BATCH_ROWS, ItemAnalysis, MAX_ITEM_EVIDENCE_ROWS,
-        },
-        projection::PROJECTION_VERSION,
-    },
-};
+use zipeek_pedagogy::{RecognitionIdentity, learning::{LearningItem, analysis::*, projection::PROJECTION_VERSION}};
 
 use super::{projection::RecognitionRow, queries::QueryPlan};
 

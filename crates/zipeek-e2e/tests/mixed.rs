@@ -1,6 +1,6 @@
 #[path = "suites/practice/mixed.rs"]
 mod mixed_suite;
-use zipeek_e2e::{Harness, HarnessResult, SuiteKind};
+use zipeek_e2e::*;
 
 #[tokio::test]
 async fn mixed_scenarios() -> HarnessResult<()> {

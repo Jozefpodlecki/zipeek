@@ -2,7 +2,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
 };
-use zipeek_docs::{DocumentEntry, SearchIndex};
+use zipeek_docs::*;
 
 pub fn build(root: &Path) -> io::Result<usize> {
     let target = root.join("crates/zipeek-web/static/docs");

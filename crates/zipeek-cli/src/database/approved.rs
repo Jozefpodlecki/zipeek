@@ -5,10 +5,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use super::{
-    install::install_candidate,
-    manifest::{MANIFEST, checked_file},
-};
+use super::{install::install_candidate, manifest::*};
 use crate::{cli::DATABASE_WORKFLOW_ROOT, error::Result, integrity::hash_file};
 
 pub fn install_approved(root: &Path, run_id: &str, manifest_sha256: &str) -> Result<()> {

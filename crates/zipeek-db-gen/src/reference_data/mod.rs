@@ -231,7 +231,7 @@ mod tests {
     use super::*;
     use crate::{database::GeneratorDatabase, schema::create_schema};
     use std::{collections::{BTreeMap, BTreeSet}, path::Path};
-    use zipeek_db::practice::{ExerciseParameterError, ExerciseParameterValue, ResolvedExerciseValue};
+    use zipeek_db::practice::*;
     use zipeek_ai_protocol::prompts::classification;
 
     #[test]

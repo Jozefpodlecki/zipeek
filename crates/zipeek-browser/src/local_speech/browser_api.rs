@@ -1,7 +1,7 @@
 use crate::speech_wav::encode_mono_pcm16;
 use zipeek_local_tls::SPEECH_URL;
 use zipeek_tts_stt_client::acoustic_protocol::ANALYSIS_PATH;
-use zipeek_tts_stt_client::cache_protocol::{CACHE_AUDIO_PATH, CACHE_PATH};
+use zipeek_tts_stt_client::cache_protocol::*;
 
 use js_sys::global;
 

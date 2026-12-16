@@ -10,21 +10,13 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
-use zipeek_ai_client::{ToolMessage, ToolRole};
-use zipeek_data_protocol::{
-    GrammaticalClass, LexicalEntry, LexicalEntryId, ModelProvenance, SenseId,
-};
+use zipeek_ai_client::*;
+use zipeek_data_protocol::*;
 
-use crate::{
-    digest::sha256_hex,
-    error::{CompilerError, Result},
-    jsonl::{io_error, publish_new, read_json},
-    lookup::{Baseline, SourceIndex},
-    refinement::{ModelConfig, classifier_inference},
-};
+use crate::{digest::sha256_hex, error::*, jsonl::*, lookup::*, refinement::*};
 
-use super::links::{Lexicon, Selection};
-use super::review::{Decision, Origin, REVIEW_HEADERS, ReviewRow, Usage};
+use super::links::*;
+use super::review::*;
 use super::{ClassifierError, VERSION, catalogue, csv_io, protect_output};
 
 const MAX_CLASSIFIER_SENSES: usize = 48;
@@ -464,11 +456,11 @@ pub fn suggest(
 mod tests {
     use std::collections::BTreeSet;
 
-    use zipeek_data_protocol::{LexicalEntryId, SenseId};
+    use zipeek_data_protocol::*;
 
     use crate::error::CompilerError;
 
-    use super::{Association, Candidate, ClassifierDraftError, Draft, Usage, validate_draft};
+    use super::*;
 
     #[test]
     fn model_cannot_cross_pair_classifier_ids_or_duplicate_associations() {

@@ -2,12 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 
 use serde::Serialize;
-use zipeek_data_protocol::{Dictionary, LexicalEntryId, SenseId};
+use zipeek_data_protocol::*;
 
-use crate::{
-    error::Result,
-    lookup::{SourceIndex, entry_sources, numeric},
-};
+use crate::{error::Result, lookup::*};
 
 use super::reconciliation::Reconciliation;
 

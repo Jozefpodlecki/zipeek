@@ -6,29 +6,17 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use zipeek_data_protocol::{Dictionary, ModelProvenance, ReviewStatus};
+use zipeek_data_protocol::*;
 use zipeek_core::cedict::normalize_pronunciation;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use zipeek_data_protocol::difficulty::{
-    DifficultyAssessment, DifficultyAssessmentOrigin, DifficultyTarget, VocabularyDifficultyContext, VocabularyDifficultyInput,
-};
-use zipeek_data_protocol::{
-    EntryExampleSentence, ExampleSentence, ExampleSentenceId, LexicalEntry, validate_dictionary,
-};
+use zipeek_data_protocol::difficulty::*;
+use zipeek_data_protocol::*;
 
-use crate::{
-    digest::sha256_hex,
-    error::{CompilerError, Result},
-    jsonl::io_error,
-    lookup::{Baseline, SourceIndex, entry_sources, numeric},
-};
+use crate::{digest::sha256_hex, error::*, jsonl::io_error, lookup::*};
 
-use super::generation::{
-    PreviousExamples,
-    examples::{permitted_pairs, target_matches, validate_checkpoint},
-};
+use super::generation::{PreviousExamples, examples::*};
 use super::revisions::EnrichmentRevision;
 use super::workflow::Enrichment;
 
@@ -509,7 +497,7 @@ pub fn validate(path: &Path, index: &SourceIndex) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use super::{materialize_entry, prepare_bytes};
+    use super::*;
     use crate::lookup::SourceIndex;
     use crate::refinement::upgrade::upgrade_batch;
     use serde_json::{Value, json};

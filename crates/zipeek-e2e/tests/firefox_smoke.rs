@@ -1,7 +1,7 @@
 use zipeek_e2e::harness::FixtureClient;
 use zipeek_e2e::js_scripts::harness;
 use zipeek_e2e::page_objects::WebDriverActions;
-use zipeek_e2e::{BrowserKind, Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 async fn browser_identity(ctx: ScenarioContext) -> HarnessResult<()> {
     let user_agent = ctx

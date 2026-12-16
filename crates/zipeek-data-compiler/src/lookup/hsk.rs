@@ -1,11 +1,8 @@
 use std::result;
 use thiserror::Error;
-use zipeek_data_protocol::{
-    Hsk2Band, Hsk3Band, HskMembership, IdentityError, SourceRecordId, SourceReference,
-    SourceSnapshotId,
-};
+use zipeek_data_protocol::*;
 
-use super::{SourceIndex, numeric};
+use super::*;
 
 #[derive(Debug, Error)]
 pub enum HskError {
@@ -142,7 +139,7 @@ impl SourceIndex {
 
 #[cfg(test)]
 mod tests {
-    use super::{Hsk2Band, Hsk3Band, parse_levels};
+    use super::*;
     use serde_json::json;
 
     #[test]

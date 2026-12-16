@@ -12,8 +12,8 @@ pub mod simulation;
 
 use history_summary::HistorySummary;
 use serde_json::{Value, json};
-use zipeek_pedagogy::learning::assessment::{ExerciseOutcome, ExerciseVerdict};
-use zipeek_pedagogy::learning::{LearningEvent, LearningEventKind, RecordingError, capability_key};
+use zipeek_pedagogy::learning::assessment::*;
+use zipeek_pedagogy::learning::*;
 
 pub fn decode_event(json: &str) -> Result<LearningEvent, String> {
     LearningEvent::decode(json).map_err(|error| error.to_string())

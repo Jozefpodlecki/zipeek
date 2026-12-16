@@ -2,8 +2,8 @@ use std::time::Duration;
 use tokio::time::Instant;
 use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::{WebDriverActions, selectors};
-use zipeek_e2e::page_objects::practice_setup::{ExerciseId, PracticeSetup};
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::page_objects::practice_setup::*;
+use zipeek_e2e::*;
 
 pub async fn personal_sets_persist_across_navigation_and_backup_rejects_invalid_data(
     ctx: ScenarioContext,

@@ -1,10 +1,10 @@
-use zipeek_db::native::{Connection, DatabaseSession, QueryParameter, QueryParameters, Transaction};
+use zipeek_db::native::*;
 
 use crate::bulk::BULK_ROWS;
 use crate::graphic::GraphicRepository;
 
 use super::{StrokeImportError, queries};
-use zipeek_assets::strokes::{StrokeRecord, StrokeSourceError};
+use zipeek_assets::strokes::*;
 
 pub struct StrokeRepository<'a>(&'a Connection);
 

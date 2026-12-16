@@ -2,7 +2,7 @@ use chrono::{DateTime, FixedOffset, Utc};
 use js_sys::{Array, Date, Intl, Object, Reflect};
 use thiserror::Error;
 use wasm_bindgen::JsValue;
-use zipeek_pedagogy::learning::{LearningTime, RecordingError};
+use zipeek_pedagogy::learning::*;
 
 #[derive(Debug, Error)]
 pub enum LearningTimeError {

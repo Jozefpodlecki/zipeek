@@ -1,8 +1,4 @@
-use super::super::{
-    DbError,
-    duckdb_api::{DbConnection, DbTransaction},
-    session::DbSession,
-};
+use super::super::{DbError, duckdb_api::*, session::DbSession};
 use super::PersonalDatabaseError;
 
 pub(crate) struct PersonalDatabaseSession(DbSession);

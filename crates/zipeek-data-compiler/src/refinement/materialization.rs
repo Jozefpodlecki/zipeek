@@ -11,15 +11,9 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use zipeek_data_protocol::LexicalEntry;
 
-use crate::{
-    digest::sha256_hex,
-    editorial::BATCH_SIZE,
-    error::{CompilerError, Result},
-    jsonl::{io_error, json_error, publish_new, read_json},
-    lookup::{Baseline, SourceIndex, entry_sources, numeric},
-};
+use crate::{digest::sha256_hex, editorial::BATCH_SIZE, error::*, jsonl::*, lookup::*};
 
-use super::proposal::{Proposal, materialize_entry};
+use super::proposal::*;
 
 #[derive(Debug, Error)]
 pub enum MaterializationError {
@@ -558,11 +552,8 @@ mod tests {
 
     use std::path::PathBuf;
 
-    use super::{CandidateStore, MaterializationError, Seal, partition};
-    use crate::refinement::{
-        proposal::Proposal,
-        workflow::{Enrichment, PendingReason},
-    };
+    use super::*;
+    use crate::refinement::{proposal::Proposal, workflow::*};
     use crate::{digest::sha256_hex, error::CompilerError};
     use serde_json::json;
     use std::{

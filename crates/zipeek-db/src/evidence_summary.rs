@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
-use zipeek_pedagogy::learning::assessment::{ExerciseOutcome, ExerciseVerdict};
-use zipeek_pedagogy::learning::{LearningEvent, LearningEventKind};
+use zipeek_pedagogy::learning::assessment::*;
+use zipeek_pedagogy::learning::*;
 
 #[derive(Debug, thiserror::Error)]
 pub enum EvidenceError {

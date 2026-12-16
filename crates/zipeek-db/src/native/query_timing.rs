@@ -141,7 +141,7 @@ impl Drop for QueryTimer {
 
 #[cfg(test)]
 mod tests {
-    use super::{Duration, QueryPhases, QueryTimer};
+    use super::*;
 
     #[test]
     fn query_identity_distinguishes_invocations_of_the_same_sql() {

@@ -5,9 +5,9 @@ mod metadata;
 
 use thirtyfour::{Key, WebElement};
 use zipeek_e2e::page_objects;
-use zipeek_e2e::page_objects::{WebDriverActions, WebElementQueryActions};
+use zipeek_e2e::page_objects::*;
 
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 const FIXTURE_WORD: &str = "\u{5531}K";
 const FIXTURE_ROUTE: &str = "/#/browse?query=%E5%94%B1K";

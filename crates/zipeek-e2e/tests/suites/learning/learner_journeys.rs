@@ -7,7 +7,7 @@ use zipeek_e2e::page_objects::WebElementQueryActions;
 use zipeek_e2e::page_objects::{WebDriverActions, selectors};
 
 use thirtyfour::prelude::*;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 async fn active_step(driver: &WebDriver, step: &str) -> WebDriverResult<WebElement> {
     driver

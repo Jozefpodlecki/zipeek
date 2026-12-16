@@ -9,19 +9,12 @@ use std::{
 use serde::{Deserialize, Serialize};
 use tokio::runtime::Builder;
 use zipeek_ai_protocol::prompts::visual_representation as prompt;
-use zipeek_data_protocol::{Dictionary, LexicalEntry, ModelProvenance, SenseId};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::visual::*;
 
 use super::{MAX_BATCH_RECORDS, ModelConfig, checkpoint::{Checkpoints, RecordStages, fingerprint}, inference::Inference};
-use super::super::workflow::{Enrichment, PendingReason, Stage};
-use crate::{
-    digest::sha256_hex,
-    editorial,
-    error::{CompilerError, Result},
-    jsonl::{io_error, read_json},
-    lookup::{Baseline, SourceIndex},
-    visual,
-};
+use super::super::workflow::*;
+use crate::{digest::sha256_hex, editorial, error::*, jsonl::*, lookup::*, visual};
 
 const CONTRACT: &str = "visual-enrichment-v3";
 

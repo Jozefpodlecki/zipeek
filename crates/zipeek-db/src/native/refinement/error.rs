@@ -1,4 +1,4 @@
-use crate::native::{RowError, StatementError, TransactionFailure};
+use crate::native::*;
 use crate::refinement::RefinementError;
 use thiserror::Error;
 use zipeek_data_protocol::visual::VisualError;

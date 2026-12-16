@@ -4,6 +4,7 @@ mod libraries;
 mod toolchain;
 mod workflow;
 
+use std::env::var;
 use std::{
     fs::{self, File, OpenOptions},
     io::ErrorKind,
@@ -113,7 +114,7 @@ pub fn run(root: &Path, command: AndroidCommand) -> Result<()> {
 }
 
 fn select_device(serial: Option<String>) -> Result<device::Device> {
-    let serial = serial.or_else(|| std::env::var("ANDROID_SERIAL").ok());
+    let serial = serial.or_else(|| var("ANDROID_SERIAL").ok());
     Adb::discover()?.select(serial.as_deref())
 }
 

@@ -23,10 +23,7 @@ use web_sys::{
     Blob, BlobPropertyBag, Document, Event, MessageEvent, Url, Window, Worker, WorkerOptions,
     WorkerType,
 };
-use zipeek_pedagogy::worker_wire::{
-    RequestId, WorkerCommand, WorkerFailure, WorkerMessage, WorkerOutput, WorkerRequest,
-    WorkerResponse,
-};
+use zipeek_pedagogy::worker_wire::*;
 
 const REQUEST_TIMEOUT_MS: i32 = 60_000;
 

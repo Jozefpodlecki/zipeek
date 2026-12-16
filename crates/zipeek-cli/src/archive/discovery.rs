@@ -112,7 +112,7 @@ fn latest_release_in(downloads: &Path) -> ErrorResult<PathBuf> {
 mod tests {
     use std::error::Error as StdError;
 
-    use super::{latest_release_in, release_key};
+    use super::*;
     use crate::{
         archive::{paths::SourceFiles, unpack},
         error::Result,

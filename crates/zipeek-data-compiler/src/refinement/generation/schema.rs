@@ -2,9 +2,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use zipeek_ai_protocol::structured_schema::difficulty_metrics;
 use zipeek_data_protocol::difficulty::DifficultyMetric;
-use zipeek_data_protocol::{
-    CategoryId, EntryKind, ExpressionSubtype, GrammarLink, GrammaticalClass, UsageQualifier,
-};
+use zipeek_data_protocol::*;
 
 #[derive(Debug, serde::Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -255,7 +253,7 @@ pub fn metrics(metrics: &[&DifficultyMetric]) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zipeek_ai_tools::{validate_schema, validate_value};
+    use zipeek_ai_tools::*;
 
     #[test]
     fn classification_enum_only_encodes_valid_kind_subtype_pairs() {

@@ -11,11 +11,7 @@ use tokio::fs as async_fs;
 
 use crate::archive::{pack as pack_archive, paths::protected_generated_asset};
 
-use super::{
-    extract::{ArchiveLimits, extract_with_limits},
-    install::rollback,
-    *,
-};
+use super::{extract::*, install::rollback, *};
 
 #[tokio::test]
 async fn archive_limits_reject_excessive_entry_size_count_and_total() -> Result<()> {

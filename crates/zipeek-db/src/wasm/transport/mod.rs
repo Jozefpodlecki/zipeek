@@ -7,7 +7,7 @@ use js_sys::Uint8Array;
 use web_sys::{RequestCache, Url};
 
 use super::SubtleCryptoService;
-use super::http::{HttpRequest, HttpService};
+use super::http::*;
 use super::manifest::DictionaryManifest;
 use asset::DownloadedAsset;
 use zipeek_browser::js_interop::JsInteropError;

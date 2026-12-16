@@ -1,7 +1,7 @@
 use std::{cell::RefCell, rc::Weak};
 use wasm_bindgen::{JsCast, closure::Closure};
 
-use super::{BAR_COUNT, RecordingPhase, SAMPLE_INTERVAL_MS, State};
+use super::*;
 
 pub(super) fn schedule_frame(weak: &Weak<RefCell<State>>, generation: u64) {
     let Some(inner) = weak.upgrade() else {

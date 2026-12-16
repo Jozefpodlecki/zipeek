@@ -19,7 +19,7 @@ use std::{
 use std::io::{Read, Write};
 
 use super::ai_fixture::AiFixtureServer;
-use super::{Harness, HarnessResult};
+use super::*;
 
 #[derive(Clone, Copy)]
 pub enum SuiteKind {

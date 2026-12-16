@@ -1,12 +1,7 @@
 use std::collections::BTreeSet;
 use thiserror::Error;
-use zipeek_assets::{
-    decompositions::{
-        CorpusSummary, DecompositionSourceError, DecompositionSourceIndex, Projection, SOURCE_NAME,
-    },
-    inputs::VerifiedInputs,
-};
-use zipeek_core::hanzi_composition::{Decomposition, is_component_glyph};
+use zipeek_assets::{decompositions::*, inputs::VerifiedInputs};
+use zipeek_core::hanzi_composition::*;
 use zipeek_data_protocol::LexicalEntry;
 use zipeek_db::native::Connection;
 use zipeek_db::native::{Error as NativeError, StatementError};

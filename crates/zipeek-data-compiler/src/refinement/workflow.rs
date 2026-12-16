@@ -159,10 +159,10 @@ pub fn lexical_rejection_reason(error: &CompilerError) -> Option<PendingReason> 
 
 #[cfg(test)]
 mod tests {
-    use super::{Enrichment, PendingReason, Stage, lexical_rejection_reason, pending_reason};
+    use super::*;
     use crate::error::CompilerError;
     use std::path::PathBuf;
-    use zipeek_ai_client::{AiClientError, AiFailure};
+    use zipeek_ai_client::*;
 
     #[test]
     fn enrichment_failure_policy_does_not_downgrade_integrity_or_cancellation() {

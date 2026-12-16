@@ -4,7 +4,7 @@ use std::{collections::BTreeSet, io::Write, net::TcpStream};
 use serde_json::{Value, json};
 use zipeek_image_server::protocol::GenerateRequest;
 
-use super::ai_fixture::{headers, respond};
+use super::ai_fixture::*;
 
 const PREFIX: &str = "/image-fixture";
 const FIXTURE_SVG: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" fill=\"#e0f2fe\"/><circle cx=\"160\" cy=\"256\" r=\"80\" fill=\"#7c3aed\"/><rect x=\"280\" y=\"176\" width=\"120\" height=\"160\" fill=\"#16a34a\"/></svg>";

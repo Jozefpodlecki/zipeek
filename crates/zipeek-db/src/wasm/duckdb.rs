@@ -8,7 +8,7 @@ use wasm_bindgen::JsValue;
 use web_sys::Document;
 
 use super::deadline::with_deadline;
-use super::duckdb_api::{AccessMode, DuckDbModule};
+use super::duckdb_api::*;
 use super::rows::table_rows;
 use super::session::DbSession;
 use super::transport::download_dictionary;

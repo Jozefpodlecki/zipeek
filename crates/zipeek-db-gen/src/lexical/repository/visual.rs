@@ -2,7 +2,7 @@ use super::{batch::insert_rows, value::{cell, row, Row}};
 use crate::bulk::BULK_ROWS;
 use crate::lexical::LexicalImportError;
 use zipeek_core::cedict::normalize_pronunciation;
-use zipeek_data_protocol::{Dictionary, ReviewStatus};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::visual::*;
 use zipeek_db::native::Connection;
 use zipeek_assets::sha256_hex;

@@ -2,7 +2,7 @@ use zipeek_e2e::js_scripts::learning;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::browser;
 
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 async fn prepare(ctx: &ScenarioContext, scenario: &str) -> HarnessResult<()> {
     ctx.configure_ai_fixture(scenario).await?;

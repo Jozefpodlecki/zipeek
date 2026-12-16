@@ -1,3 +1,4 @@
+use crate::archive::paths::SourceFiles;
 use crate::archive;
 use crate::archive::test_support;
 use async_zip::Compression;
@@ -12,10 +13,7 @@ use std::{
 
 static NEXT_FIXTURE: AtomicU64 = AtomicU64::new(0);
 
-use super::{
-    writer::{compression_method, write_zip},
-    *,
-};
+use super::{writer::*, *};
 
 fn fixture_root() -> Result<PathBuf> {
     let root = temp_dir().join(format!(
@@ -134,7 +132,7 @@ async fn failed_archive_write_keeps_existing_output_and_cleans_staging() -> Resu
         write_zip(
             &missing,
             &archive,
-            crate::archive::paths::SourceFiles::new(&missing)
+            SourceFiles::new(&missing)
         )
         .await
         .is_err()

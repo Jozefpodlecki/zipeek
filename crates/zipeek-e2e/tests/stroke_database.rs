@@ -1,5 +1,5 @@
 use zipeek_e2e::page_objects::{WebDriverActions, shell, sql_terminal, writing};
-use zipeek_e2e::{ChromeDevTools, Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 async fn original_strokes_load_from_dictionary(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

@@ -1,7 +1,7 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::sentence_builder;
 use zipeek_e2e::page_objects::{WebDriverActions, practice_config, practice_setup::ExerciseId};
-use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 async fn choose_only(driver: &WebDriver, id: &str) -> HarnessResult<()> {
     for tile in driver.find_all_css("[data-practice-exercise]").await? {

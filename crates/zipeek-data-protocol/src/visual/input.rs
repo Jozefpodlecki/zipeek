@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use crate::{LexicalEntry, ReviewStatus, SenseId, wire};
 
-use super::{VISUAL_INPUT_CONTRACT, VisualError, VisualMethodology};
+use super::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct VisualInput {

@@ -5,10 +5,7 @@ use std::{
 };
 use tokio::fs;
 
-use super::super::{
-    Result,
-    paths::{STATIC_ROOT, SourceFiles, protected_generated_asset},
-};
+use super::super::{Result, paths::*};
 
 pub(super) async fn restore(root: &Path, stage: &Path, archive: &Path) -> Result<()> {
     let rollback_area = root.join("target/zipeek-unpack/rollback");

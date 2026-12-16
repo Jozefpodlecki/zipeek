@@ -1,5 +1,5 @@
 use super::*;
-use crate::{EntryKind, ExpressionSubtype, FormKind, GrammaticalClass, LexicalEntry, UsageQualifier};
+use crate::*;
 
 pub const VOCABULARY_DIFFICULTY_CONTRACT: &str = "zdf-vocabulary-assessment-v1";
 

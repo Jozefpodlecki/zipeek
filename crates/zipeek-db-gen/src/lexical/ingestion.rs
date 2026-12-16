@@ -1,6 +1,6 @@
 use super::supplementary;
 use super::supplementary::Allocation;
-use super::{CompiledDictionary, LexicalImportError};
+use super::*;
 use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
 use std::io::Write;
@@ -12,7 +12,7 @@ use std::{
 };
 use zipeek_assets::{inputs::VerifiedInputs, sha256_hex};
 use zipeek_core::cedict::{Record, normalize_pronunciation, parse};
-use zipeek_data_protocol::{Dictionary, LexicalEntry, SourceKind, SourceReference};
+use zipeek_data_protocol::*;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IngestionSummary {

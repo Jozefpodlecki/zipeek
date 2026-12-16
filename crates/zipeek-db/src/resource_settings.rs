@@ -164,7 +164,7 @@ pub struct DatabaseResourceStatus {
 
 #[cfg(test)]
 mod tests {
-    use super::{DatabaseResourceSettings, ResourcePreferenceLimits};
+    use super::*;
 
     #[test]
     fn platform_defaults_fit_their_preference_limits() {

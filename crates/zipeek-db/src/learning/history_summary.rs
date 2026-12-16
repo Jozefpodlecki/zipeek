@@ -1,9 +1,7 @@
 use serde::{Deserialize, Serialize};
-use zipeek_pedagogy::learning::games::{Game, GameResult};
-use zipeek_pedagogy::learning::recorded_games::{IconPairOutcome, RecordedGameDetails};
-use zipeek_pedagogy::learning::{
-    LearningEvent, LearningEventKind, LearningTime, MAX_ATTEMPTS, MAX_TIMESTAMP_MS, RecordingError,
-};
+use zipeek_pedagogy::learning::games::*;
+use zipeek_pedagogy::learning::recorded_games::*;
+use zipeek_pedagogy::learning::*;
 
 pub const MAX_HISTORY_SUMMARY_BYTES: usize = 4096;
 

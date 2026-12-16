@@ -6,14 +6,9 @@ use serde::{
     Deserialize, Deserializer,
     de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor},
 };
-use zipeek_data_protocol::{
-    CategoryDefinition, CategoryId, Dictionary, GrammarPatternId, SourceKind,
-};
+use zipeek_data_protocol::*;
 
-use crate::{
-    error::{CompilerError, Result},
-    jsonl::{io_error, json_error},
-};
+use crate::{error::*, jsonl::*};
 
 const EXPECTED_SOURCES: [(u32, SourceKind, &str); 4] = [
     (1, SourceKind::CcCedict, "cedict_ts.u8"),

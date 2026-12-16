@@ -1,5 +1,5 @@
 use zipeek_e2e::page_objects::shell;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 pub async fn pages_dictionary_and_workers_use_the_zipeek_base_path(
     ctx: ScenarioContext,

@@ -8,7 +8,7 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
 };
-use zipeek_local_tls::{ClientTls, TlsFixture, service::{ServiceHealth, ServiceKind}};
+use zipeek_local_tls::{ClientTls, TlsFixture, service::*};
 use zipeek_tts_stt::{server::SpeechServer, speech::Speech};
 
 async fn request(tls: &ClientTls, address: SocketAddr, path: &str) -> io::Result<String> {

@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use thiserror::Error;
-use zipeek_core::material::{AcquirableMaterial, AcquisitionKind};
+use zipeek_core::material::*;
 
 pub const REGIONS: &str =
     "SELECT id, title, display_order FROM world_regions ORDER BY display_order, id";

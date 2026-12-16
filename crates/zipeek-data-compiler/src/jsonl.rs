@@ -1,3 +1,4 @@
+use std::process::id as process_id;
 use std::io::Error as IoError;
 use std::io::ErrorKind;
 use std::{
@@ -9,7 +10,7 @@ use std::{
 
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::error::{CompilerError, Result};
+use crate::error::*;
 
 const MAX_RECORD_BYTES: u64 = 16 * 1024 * 1024;
 
@@ -147,7 +148,7 @@ pub(crate) fn replace_binary(path: &Path, bytes: &[u8]) -> Result<()> {
         let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
         let temporary = parent.join(format!(
             ".zipeek-compile-{}-{sequence}.tmp",
-            std::process::id()
+            process_id()
         ));
         match OpenOptions::new()
             .write(true)
@@ -203,7 +204,7 @@ pub fn publish_new(path: &Path, bytes: &[u8]) -> Result<()> {
         let sequence = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
         let temporary = parent.join(format!(
             ".zipeek-refine-{}-{sequence}.tmp",
-            std::process::id()
+            process_id()
         ));
         match write_new(&temporary, |writer| {
             writer

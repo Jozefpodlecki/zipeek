@@ -1,4 +1,4 @@
-use crate::{Hsk3Level, HskLevel, PartOfSpeech};
+use crate::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ExerciseMechanic {

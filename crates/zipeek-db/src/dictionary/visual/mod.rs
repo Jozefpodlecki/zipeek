@@ -3,7 +3,7 @@ mod sql;
 pub use sql::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use thiserror::Error;
-use zipeek_data_protocol::{LexicalEntryId, ReviewStatus, SenseId};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::visual::*;
 
 pub const VISUAL_FAMILY_SEARCH_LIMIT: usize = 24;

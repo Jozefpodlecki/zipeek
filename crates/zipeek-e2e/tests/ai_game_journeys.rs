@@ -1,6 +1,6 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::WebDriverActions;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 async fn configure_game(ctx: &ScenarioContext, route: &str) -> HarnessResult<()> {
     ctx.configure_ai_fixture("success").await?;

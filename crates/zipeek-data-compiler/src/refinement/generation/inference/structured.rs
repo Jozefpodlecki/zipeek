@@ -6,14 +6,12 @@ use std::time::{Duration, Instant};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tracing::Instrument;
-use zipeek_ai_client::{
-    AiClientError, AiFailureClass, ResponseFormat, TextCompletionOutcome, ToolMessage, ToolRole,
-};
-use zipeek_ai_tools::{validate_schema, validate_value};
+use zipeek_ai_client::*;
+use zipeek_ai_tools::*;
 
 use super::super::super::{proposal::invalid, workflow::Stage};
-use super::{Inference, STAGE_TIMEOUT};
-use crate::error::{CompilerError, ModelDraftError, Result};
+use super::*;
+use crate::error::*;
 
 impl Inference {
     pub async fn structured_validated<T: DeserializeOwned>(
@@ -246,12 +244,12 @@ fn evaluate_draft<T: DeserializeOwned>(
 mod tests {
     use std::future;
 
-    use super::{evaluate_draft, retry_completion, retry_delay};
-    use crate::error::{CompilerError, ExampleValidationError};
+    use super::*;
+    use crate::error::*;
     use crate::refinement::workflow::Stage;
     use serde_json::{Value, json};
     use std::cell::Cell;
-    use zipeek_ai_client::{AiClientError, AiFailure};
+    use zipeek_ai_client::*;
 
     #[test]
     fn transport_backoff_is_bounded_and_staggered() {

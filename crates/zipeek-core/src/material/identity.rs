@@ -115,7 +115,7 @@ impl MaterialId {
 
 #[cfg(test)]
 mod tests {
-    use super::{MaterialId, MaterialKind, Revision, SentenceId, SentenceSetId};
+    use super::*;
 
     #[test]
     fn personal_ids_are_exact_positive_decimal_integers() {

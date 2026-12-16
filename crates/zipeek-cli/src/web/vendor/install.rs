@@ -1,8 +1,9 @@
+use crate::cli::WEB_ROOT;
 use crate::error::Result;
 use std::{path::Path, process::Command};
 
 pub fn install(root: &Path) -> Result<()> {
-    let web = root.join(crate::cli::WEB_ROOT);
+    let web = root.join(WEB_ROOT);
     let status = if cfg!(windows) {
         Command::new("cmd")
             .args(["/d", "/s", "/c", "npm ci --no-audit --no-fund"])

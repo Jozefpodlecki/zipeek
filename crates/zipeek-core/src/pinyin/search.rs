@@ -1,3 +1,4 @@
+use std::mem::take;
 use super::normalize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -60,7 +61,7 @@ impl PinyinSearch {
                             previous.tone = Some(tone);
                         } else {
                             syllables.push(SearchSyllable {
-                                spelling: std::mem::take(&mut spelling),
+                                spelling: take(&mut spelling),
                                 tone: Some(tone),
                             });
                         }

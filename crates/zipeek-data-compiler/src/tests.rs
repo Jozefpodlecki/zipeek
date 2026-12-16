@@ -1,3 +1,4 @@
+use std::process::id as process_id;
 use zipeek_core::cedict::normalize_pronunciation;
 use std::env;
 use std::{
@@ -9,11 +10,7 @@ use std::{
 };
 
 use sha2::{Digest, Sha256};
-use zipeek_data_protocol::{
-    CategoryId, Dictionary, EntryExampleSentence, ExampleSentence, ExampleSentenceId, LexicalEntry,
-    LexicalEntryId, ReviewStatus, SenseId, SentenceSourceKind, SourceKind, UsageExample,
-    ValidationError, validate_dictionary,
-};
+use zipeek_data_protocol::*;
 
 use crate::{digest::sha256_hex, editorial, error::CompilerError, jsonl, sources, visual};
 use zipeek_data_protocol::visual::*;
@@ -91,7 +88,7 @@ impl TestDirectory {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = env::temp_dir().join(format!("zipeek-compiler-{}-{unique}", std::process::id()));
+        let path = env::temp_dir().join(format!("zipeek-compiler-{}-{unique}", process_id()));
         fs::create_dir(&path).unwrap();
         Self(path)
     }

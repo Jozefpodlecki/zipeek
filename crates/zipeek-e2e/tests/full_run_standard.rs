@@ -1,5 +1,5 @@
-use zipeek_e2e::journeys::{FullRunConfig, FullRunKind, run_journey};
-use zipeek_e2e::{Harness, HarnessResult, SuiteKind};
+use zipeek_e2e::journeys::*;
+use zipeek_e2e::*;
 
 #[tokio::test]
 #[ignore = "Requires a fresh Chrome profile, running deterministic AI/image fixtures, and independent OPFS inspection; run explicitly for full acceptance"]

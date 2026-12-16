@@ -1,7 +1,4 @@
-use super::{
-    candidate::CandidateDirectory,
-    manifest::{MANIFEST, ValidatedBundle, checked_file, validate},
-};
+use super::{candidate::CandidateDirectory, manifest::*};
 use crate::{error::Result, integrity::hash_file};
 use flate2::write::GzEncoder;
 use std::{fs, io::copy as io_copy, path::Path};

@@ -1,7 +1,7 @@
 use super::parameters::exclude;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
-use zipeek_core::{HskSystem, WordId};
+use zipeek_core::*;
 
 pub const CHARACTER_PINYIN: &str = r#"
 SELECT

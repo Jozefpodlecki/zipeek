@@ -5,13 +5,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use zipeek_data_protocol::LexicalEntry;
 
-use crate::{
-    error::Result,
-    jsonl::{
-        io_error, json_error, numbered_batches, read_records, write_json, write_new, write_records,
-    },
-    lookup::SourceIndex,
-};
+use crate::{error::Result, jsonl::*, lookup::SourceIndex};
 
 use super::proposal::{Prepared, invalid, prepare};
 

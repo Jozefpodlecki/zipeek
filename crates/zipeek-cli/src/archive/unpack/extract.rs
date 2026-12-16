@@ -11,10 +11,7 @@ use tokio::{
 };
 use tokio_util::compat::FuturesAsyncReadCompatExt;
 
-use super::super::{
-    error::{ArchiveError, ArchiveResult},
-    paths::{ignored, protected_generated_asset, safe_relative},
-};
+use super::super::{error::*, paths::*};
 
 struct SourceArchive(ZipFileReader<BufReader<File>>);
 
@@ -243,7 +240,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{ArchiveLimits, ExtractionState};
+    use super::*;
     use crate::archive::error::ArchiveError;
 
     const LIMITS: ArchiveLimits = ArchiveLimits {

@@ -1,10 +1,7 @@
 use rand::{rngs::ChaCha12Rng, seq::IndexedRandom};
 
 use super::{BuildError, labels::eligible};
-use crate::{
-    HskLevel, Word, WordId,
-    practice::{ExerciseVariant, PracticeFilter},
-};
+use crate::{HskLevel, Word, WordId, practice::*};
 
 pub(crate) fn recover<'a>(
     words: &'a [Word],

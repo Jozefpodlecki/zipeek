@@ -3,11 +3,7 @@ use std::{collections::BTreeMap, fs, path::Path};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::{
-    digest::encode_hex,
-    error::{CompilerError, Result},
-    jsonl::{io_error, numbered_batches},
-};
+use crate::{digest::encode_hex, error::*, jsonl::*};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]

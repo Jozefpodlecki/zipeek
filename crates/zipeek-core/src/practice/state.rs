@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use super::{ExerciseVariant, FixedRounds};
+use super::*;
 use crate::WordId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

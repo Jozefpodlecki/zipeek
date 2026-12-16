@@ -1,6 +1,6 @@
 use crate::lexical::LexicalImportError;
 use std::time::Instant;
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::native::*;
 
 pub fn publish(connection: &Connection) -> Result<(), LexicalImportError> {
     for sql in include_str!("../projections.sql")

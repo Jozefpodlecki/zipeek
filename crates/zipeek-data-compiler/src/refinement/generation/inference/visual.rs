@@ -1,18 +1,14 @@
 use zipeek_core::cedict::normalize_pronunciation;
 use serde::Deserialize;
-use zipeek_ai_client::{ToolMessage, ToolRole};
+use zipeek_ai_client::*;
 use zipeek_ai_protocol::prompts::visual_representation as prompt;
-use zipeek_data_protocol::{LexicalEntry, SenseId};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::visual::*;
 
 use super::Inference;
 use super::super::checkpoint::fingerprint;
-use super::super::super::workflow::{Enrichment, PendingReason, Stage};
-use crate::{
-    digest::sha256_hex,
-    error::{CompilerError, Result},
-    visual,
-};
+use super::super::super::workflow::*;
+use crate::{digest::sha256_hex, error::*, visual};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

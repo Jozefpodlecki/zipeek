@@ -5,7 +5,7 @@ use serde_json::json;
 use zipeek_core::WordId;
 
 use super::LexicalEntries;
-use crate::{SelectQuery, SqlStatement};
+use crate::*;
 
 #[derive(Deserialize)]
 pub struct VocabularyCount {

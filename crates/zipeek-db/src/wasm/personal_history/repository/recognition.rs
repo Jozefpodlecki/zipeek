@@ -1,11 +1,7 @@
 use super::super::PersonalHistoryError;
 use super::connection::{decode_rows, parameters};
 use super::material_progress::mark_material_dirty;
-use crate::learning::{
-    analysis::source_revision_plan,
-    projection::{affected_items, project_rows},
-    schema,
-};
+use crate::learning::{analysis::source_revision_plan, projection::*, schema};
 use crate::wasm::{DbError, duckdb_api::DbConnection};
 use serde_json::Value;
 use zipeek_pedagogy::learning::{LearningEvent, analysis::ANALYSIS_BATCH_ITEMS};

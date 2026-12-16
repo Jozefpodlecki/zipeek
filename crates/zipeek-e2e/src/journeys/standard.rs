@@ -4,12 +4,8 @@ use crate::learner::TranslationPage;
 use page_objects::matching::Side;
 
 use super::capture_journey_step;
-use crate::page_objects::{
-    self, WebDriverActions,
-    practice_setup::{ExerciseId, PracticeSetup},
-    settings::{self, Section},
-};
-use crate::{HarnessResult, ScenarioContext};
+use crate::page_objects::{self, WebDriverActions, practice_setup::*, settings::{self, Section}};
+use crate::*;
 
 pub async fn exercise_five_scored_rounds(ctx: &ScenarioContext, seed: u64) -> HarnessResult<()> {
     let driver = &ctx.driver;

@@ -1,6 +1,6 @@
 use serde::{Deserialize, de::DeserializeOwned};
 use zipeek_core::cedict::normalize_pronunciation;
-use zipeek_data_protocol::{LexicalEntry, LexicalEntryId, SenseId};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::visual::*;
 
 use crate::dictionary::*;

@@ -14,16 +14,9 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
-use zipeek_data_protocol::{Dictionary, LexicalEntryId, SenseId, validate_dictionary};
+use zipeek_data_protocol::*;
 
-use crate::{
-    digest::sha256_hex,
-    editorial::{load, write_export},
-    error::{CompilerError, Result},
-    jsonl::{io_error, publish_new, read_json, write_json},
-    lookup::{Baseline, SourceIndex},
-    visual,
-};
+use crate::{digest::sha256_hex, editorial::*, error::*, jsonl::*, lookup::*, visual};
 
 use links::{INDEX_HEADERS, Lexicon, apply, index_rows};
 use review::{REVIEW_HEADERS, ReviewIssue, ReviewRow, Reviewed, validate};

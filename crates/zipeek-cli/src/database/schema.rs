@@ -1,10 +1,7 @@
 use std::{env, path::{self, Path, PathBuf}};
 
 use crate::error::Result;
-use zipeek_db::{
-    dictionary::DICTIONARY_SCHEMA_VERSION,
-    native::{DatabaseSession, GeneratorDatabase, inspect_dictionary_schema},
-};
+use zipeek_db::{dictionary::DICTIONARY_SCHEMA_VERSION, native::*};
 
 pub fn check(root: &Path, dictionary: Option<PathBuf>, json: bool) -> Result<()> {
     let dictionary = match dictionary.or_else(|| env::var_os("ZIPEEK_NATIVE_DICTIONARY").map(PathBuf::from)) {

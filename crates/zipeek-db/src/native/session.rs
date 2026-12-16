@@ -192,7 +192,7 @@ impl<'a> DatabaseSession<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{DatabaseSession, QueryParameters, RowError};
+    use super::*;
     use crate::native::GeneratorDatabase;
     use serde::Deserialize;
     use serde_json::{Value, json};

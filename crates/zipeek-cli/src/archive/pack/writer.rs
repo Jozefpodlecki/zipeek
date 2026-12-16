@@ -1,7 +1,4 @@
-use super::super::{
-    error::{ArchiveError, ArchiveResult},
-    paths::SourceFiles,
-};
+use super::super::{error::*, paths::SourceFiles};
 use async_zip::{Compression, DeflateOption, ZipEntryBuilder, tokio::write::ZipFileWriter};
 use std::{
     path::Path,

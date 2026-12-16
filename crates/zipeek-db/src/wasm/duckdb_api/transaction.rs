@@ -1,4 +1,4 @@
-use super::{ConnectionState, DbConnection};
+use super::*;
 use crate::wasm::DbError;
 use crate::wasm::is_memory_trap;
 use thiserror::Error;

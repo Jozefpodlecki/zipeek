@@ -1,7 +1,4 @@
-use zipeek_e2e::{
-    HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{WebDriverActions, WebElementQueryActions},
-};
+use zipeek_e2e::{HarnessResult, ScenarioContext, SuiteKind, page_objects::*};
 
 async fn browser_speech_configuration(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

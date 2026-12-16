@@ -1,4 +1,4 @@
-use super::{Parameters, QueryParameter};
+use super::*;
 use serde_json::Value;
 
 #[derive(Clone, Copy)]
@@ -50,7 +50,7 @@ pub fn owned_parameters(values: &[Value]) -> Result<Vec<Box<dyn QueryParameter>>
 
 #[cfg(test)]
 mod tests {
-    use super::{Parameters, QueryParameter, QueryParameters, owned_parameters};
+    use super::*;
     use serde_json::{Value, json};
 
     #[test]

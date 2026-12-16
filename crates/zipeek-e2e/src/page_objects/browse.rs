@@ -1,5 +1,5 @@
 use crate::js_scripts::page_objects::BROWSE_SEARCH_SNAPSHOT_01;
-use crate::page_objects::{WebDriverActions, WebElementQueryActions};
+use crate::page_objects::*;
 use std::time::{Duration, Instant};
 
 use crate::HarnessResult;

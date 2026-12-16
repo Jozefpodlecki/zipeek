@@ -4,7 +4,7 @@ use crate::reference_data;
 use crate::sha256_hex;
 use std::{fs, path::Path};
 use zipeek_assets::inputs::VerifiedInputs;
-use zipeek_data_protocol::{Dictionary, decode_dictionary};
+use zipeek_data_protocol::*;
 
 #[derive(Debug)]
 pub struct CompiledDictionary {

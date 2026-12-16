@@ -6,11 +6,7 @@ use std::{
 
 use serde_json::Value;
 
-use super::{
-    fingerprint::digest,
-    inputs::{check_version, license, web_root},
-    prepare::publish,
-};
+use super::{fingerprint::digest, inputs::*, prepare::publish};
 use crate::error::Result;
 
 struct FontPackage {

@@ -10,15 +10,9 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
-use zipeek_data_protocol::{Dictionary, validate_dictionary};
+use zipeek_data_protocol::*;
 
-use crate::{
-    digest::sha256_hex,
-    editorial,
-    error::{CompilerError, Result},
-    jsonl::{io_error, json_error, publish_new, read_json},
-    lookup::{Baseline, SourceIndex, canonical_digest},
-};
+use crate::{digest::sha256_hex, editorial, error::*, jsonl::*, lookup::*};
 
 use super::super::{generation::MAX_BATCH_RECORDS, reconciliation::Reconciliation};
 use super::{CorpusError, windows::Range};
@@ -538,10 +532,7 @@ impl Workspace {
 mod tests {
     use std::env;
 
-    use super::{
-        Manifest, VERSION, Workspace, fresh_seed, lock_root, replace_reset_contents,
-        reset_inventory,
-    };
+    use super::*;
     use crate::{editorial, error::CompilerError, lookup::Baseline};
     use std::{
         collections::BTreeMap,

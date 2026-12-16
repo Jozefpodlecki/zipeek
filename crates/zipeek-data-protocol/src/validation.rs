@@ -6,11 +6,7 @@ use std::{
     hash::Hash,
 };
 
-use crate::{
-    CategoryId, Dictionary, EntryKind, ExampleSentenceId, GrammarPatternId, LexicalEntryId,
-    LexicalReference, ReviewStatus, SCHEMA_VERSION, SenseId, SentenceSourceKind, SourceRecordId,
-    SourceReference, SourceSnapshotId, audit_coverage,
-};
+use crate::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValidationError {

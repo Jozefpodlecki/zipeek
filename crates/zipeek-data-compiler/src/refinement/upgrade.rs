@@ -3,17 +3,9 @@ use std::{fs, path::Path};
 
 use serde_json::{Value, json};
 
-use crate::{
-    digest::sha256_hex,
-    error::{CompilerError, Result},
-    jsonl::{io_error, json_error, publish_new},
-};
+use crate::{digest::sha256_hex, error::*, jsonl::*};
 
-use super::{
-    CorpusError,
-    corpus::workspace::Workspace,
-    proposal::{Batch, invalid},
-};
+use super::{CorpusError, corpus::workspace::Workspace, proposal::*};
 
 pub fn upgrade(root: &Path, output: &Path, data: &Path, sources: &Path) -> Result<Value> {
     let workspace = Workspace::open(root, data, sources)?;
@@ -223,7 +215,7 @@ fn copy_tree(source: &Path, destination: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{upgrade_batch, upgrade_reason};
+    use super::*;
     use serde_json::json;
 
     #[test]

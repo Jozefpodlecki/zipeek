@@ -2,13 +2,7 @@
 mod word_mosaics_suite;
 
 use thirtyfour::prelude::*;
-use zipeek_e2e::{
-    Harness, HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{
-        WebDriverActions, exercises,
-        practice_setup::{ExerciseId, PracticeSetup},
-    },
-};
+use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::{WebDriverActions, exercises, practice_setup::*}};
 
 async fn character_hunt_hint_progress(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

@@ -1,11 +1,4 @@
-use zipeek_e2e::{
-    AppRoute, Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure, e2e_ensure_eq,
-    page_objects::{
-        WebDriverActions, audio_probes, image_vocabulary,
-        practice_setup::{ExerciseId, PracticeSetup},
-        selectors::speaking,
-    },
-};
+use zipeek_e2e::{AppRoute, Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure, e2e_ensure_eq, page_objects::{WebDriverActions, audio_probes, image_vocabulary, practice_setup::*, selectors::speaking}};
 
 async fn picture_answer_locks_restores_and_regenerates(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

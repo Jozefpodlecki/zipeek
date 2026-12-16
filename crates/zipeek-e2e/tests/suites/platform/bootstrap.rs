@@ -4,7 +4,7 @@ use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::browser;
 use zipeek_e2e::page_objects::shell;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 pub async fn mounted_app_waits_for_dictionary_download(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = ctx.driver.clone();

@@ -2,10 +2,7 @@ use std::collections::BTreeSet;
 
 use rand::{rngs::ChaCha12Rng, seq::IndexedRandom};
 
-use super::{
-    CandidateView,
-    labels::{answer_key, eligible},
-};
+use super::{CandidateView, labels::*};
 use crate::{Word, WordId, practice::ExerciseVariant};
 
 const MAX_SLIDE: usize = 16;

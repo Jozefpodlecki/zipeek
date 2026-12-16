@@ -4,13 +4,7 @@ mod support;
 
 use std::collections::BTreeSet;
 use zipeek_core::PartOfSpeech;
-use zipeek_core::{
-    Word, WordId,
-    practice::{ExerciseVariant, ParsedPracticeQuery, fnv1a64},
-    round::{
-        BuildError, CandidatePool, CandidateView, Round, RoundCandidates, RoundContent, build_round,
-    },
-};
+use zipeek_core::{Word, WordId, practice::*, round::*};
 
 fn build(
     pool: &CandidatePool,

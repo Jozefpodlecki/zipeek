@@ -1,3 +1,5 @@
+use crate::display_pinyin;
+use crate::normalize_for_comparison;
 use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
 
@@ -37,7 +39,7 @@ pub fn normalize_pronunciation(value: &str) -> String {
             if token.chars().any(|character| {
                 "āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜńňǹḿĀÁǍÀĒÉĚÈĪÍǏÌŌÓǑÒŪÚǓÙǕǗǙǛ".contains(character)
             }) {
-                crate::normalize_for_comparison(token)
+                normalize_for_comparison(token)
             } else {
                 token.to_owned()
             }
@@ -79,7 +81,7 @@ pub fn display_pronunciation(value: &str) -> String {
     let mut syllable = String::new();
     for character in value.chars() {
         if character.is_whitespace() || matches!(character, '-' | '\'' | '’') {
-            result.push_str(&crate::display_pinyin(&syllable));
+            result.push_str(&display_pinyin(&syllable));
             syllable.clear();
             result.push(character);
         } else {
@@ -93,12 +95,12 @@ pub fn display_pronunciation(value: &str) -> String {
                 character
             });
             if tone {
-                result.push_str(&crate::display_pinyin(&syllable));
+                result.push_str(&display_pinyin(&syllable));
                 syllable.clear();
             }
         }
     }
-    result.push_str(&crate::display_pinyin(&syllable));
+    result.push_str(&display_pinyin(&syllable));
     result
 }
 

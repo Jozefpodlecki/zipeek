@@ -1,6 +1,6 @@
 use zipeek_e2e::journeys::search_dictionary;
 use zipeek_e2e::page_objects::home;
-use zipeek_e2e::{Harness, HarnessResult, SuiteKind};
+use zipeek_e2e::*;
 
 #[tokio::main]
 async fn main() -> HarnessResult<()> {

@@ -1,9 +1,6 @@
 use thirtyfour::prelude::Key;
 use zipeek_e2e::page_objects::browser;
-use zipeek_e2e::{
-    Harness, HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{WebDriverActions, WebElementQueryActions},
-};
+use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::*};
 
 async fn seed_personal_data(ctx: &ScenarioContext) -> HarnessResult<()> {
     ctx.open_route("/settings?section=reset").await?;

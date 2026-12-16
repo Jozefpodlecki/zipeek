@@ -1,9 +1,9 @@
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use zipeek_data_protocol::{LexicalEntryId, SenseId};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::visual::*;
 
-use super::{DbError, DuckDb};
+use super::*;
 use crate::dictionary::*;
 
 impl DuckDb {

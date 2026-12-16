@@ -1,14 +1,8 @@
 use crate::lexical::LexicalImportError;
 use serde::Serialize;
 use serde_json::Value;
-use zipeek_data_protocol::difficulty::{
-    AssessmentMethod, DifficultyAssessmentOrigin, DifficultyEntity,
-};
-use zipeek_data_protocol::{
-    EntryKind, ExpressionSubtype, FormKind, GrammarRole, GrammaticalClass,
-    RelationKind, ReviewStatus, SentenceSourceKind, SourceKind, SourceLicenseStatus,
-    UsageQualifier,
-};
+use zipeek_data_protocol::difficulty::*;
+use zipeek_data_protocol::*;
 use zipeek_db::native::QueryParameter;
 
 #[derive(Clone)]

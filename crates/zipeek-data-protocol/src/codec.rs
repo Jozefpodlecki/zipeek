@@ -1,3 +1,6 @@
+use crate::SCHEMA_VERSION;
+use crate::ValidationError;
+use crate::validate_dictionary;
 use prost::Message;
 use thiserror::Error;
 
@@ -23,25 +26,25 @@ pub enum CodecError {
     #[error("Protobuf contains unknown fields or noncanonical wire encoding")]
     Noncanonical,
     #[error(transparent)]
-    Validation(#[from] crate::ValidationError),
+    Validation(#[from] ValidationError),
 }
 
 pub fn encode_dictionary(mut dictionary: model::Dictionary) -> Result<Vec<u8>, CodecError> {
-    crate::validate_dictionary(&dictionary)?;
+    validate_dictionary(&dictionary)?;
     dictionary.canonicalize();
     Ok(wire::Dictionary::from(dictionary).encode_to_vec())
 }
 
 pub fn decode_dictionary(bytes: &[u8]) -> Result<model::Dictionary, CodecError> {
     let wire = wire::Dictionary::decode(bytes)?;
-    if wire.schema_version != crate::SCHEMA_VERSION {
+    if wire.schema_version != SCHEMA_VERSION {
         return Err(CodecError::SchemaVersion(wire.schema_version));
     }
     if wire.encode_to_vec() != bytes {
         return Err(CodecError::Noncanonical);
     }
     let dictionary: model::Dictionary = wire.try_into()?;
-    crate::validate_dictionary(&dictionary)?;
+    validate_dictionary(&dictionary)?;
     if !dictionary.is_canonical_order() {
         return Err(CodecError::Noncanonical);
     }

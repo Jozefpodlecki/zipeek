@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{LexicalEntry, LexicalEntryId, ModelProvenance, ReviewStatus, SenseId};
+use crate::*;
 
 use super::*;
 

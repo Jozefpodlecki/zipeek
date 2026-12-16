@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::{DbError, DuckDb};
+use super::*;
 use crate::practice::*;
 
 impl DuckDb {

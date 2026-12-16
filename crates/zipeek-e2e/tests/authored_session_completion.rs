@@ -1,7 +1,7 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::sentence_builder;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 #[derive(Clone, Copy)]
 enum Exercise {

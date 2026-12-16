@@ -2,7 +2,7 @@ use super::browser_scripts::READ_VIEWPORT_SIZE;
 
 use thirtyfour::WebDriver;
 
-use super::{BrowserKind, ChromeDevTools, HarnessResult};
+use super::*;
 
 const MAX_WINDOW_DIMENSION: u32 = 8192;
 

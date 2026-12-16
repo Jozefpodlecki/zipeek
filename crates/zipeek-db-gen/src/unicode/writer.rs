@@ -2,12 +2,7 @@ use zipeek_db::native::Connection;
 
 use zipeek_assets::inputs::VerifiedInputs;
 
-use super::{
-    RADICAL_SOURCE, UNIHAN_ARCHIVE_SOURCE, UnicodeImportError,
-    archive::read_unihan_member,
-    parse::{parse_radicals, parse_unihan},
-    repository::UnicodeRepository,
-};
+use super::{RADICAL_SOURCE, UNIHAN_ARCHIVE_SOURCE, UnicodeImportError, archive::read_unihan_member, parse::*, repository::UnicodeRepository};
 
 fn source<'a>(
     inputs: &'a VerifiedInputs,

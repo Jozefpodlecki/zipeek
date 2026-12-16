@@ -1,11 +1,11 @@
-use super::{NativeRefinementError, RefinementRepository};
+use super::*;
 use crate::dictionary;
 use crate::native::QueryParameters;
-use crate::native::{Connection, GeneratorDatabase, Parameters};
+use crate::native::*;
 use crate::refinement::*;
 use zipeek_core::cedict::normalize_pronunciation;
-use zipeek_data_protocol::{LexicalEntry, ReviewStatus};
-use zipeek_data_protocol::difficulty::{DifficultyCalibration, DifficultyFramework, DifficultyLevel, DifficultyMetricDraft, DifficultyMetrics, VocabularyDifficultyInput};
+use zipeek_data_protocol::*;
+use zipeek_data_protocol::difficulty::*;
 
 pub(super) fn fixture() -> GeneratorDatabase {
     let database = GeneratorDatabase::open().unwrap();

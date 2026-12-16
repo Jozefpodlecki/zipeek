@@ -132,7 +132,7 @@ pub fn decode_backup(text: &str) -> Result<Vec<MaterialSetId>, AcquisitionBackup
 mod tests {
     use std::error::Error as StdError;
 
-    use super::{AcquisitionOperation, MaterialAcquisition, decode_backup, encode_backup};
+    use super::*;
 
     #[test]
     fn backup_round_trip_and_duplicate_rejection() -> Result<(), Box<dyn StdError>> {

@@ -1,5 +1,5 @@
 use crate::database::DbError;
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::native::*;
 
 use zipeek_db::dictionary::DICTIONARY_SCHEMA_VERSION;
 pub use zipeek_db::dictionary::SCHEMA_SQL;

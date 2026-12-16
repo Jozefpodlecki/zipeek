@@ -1,6 +1,6 @@
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::session;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 async fn mcq_session_feedback(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

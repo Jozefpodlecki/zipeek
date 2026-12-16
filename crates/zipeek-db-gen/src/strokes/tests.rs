@@ -7,9 +7,7 @@ use std::iter;
 use std::path::Path;
 
 use super::*;
-use zipeek_assets::strokes::{
-    HanziCharacter, StrokeMedian, StrokePath, StrokeRecord, StrokeReference, StrokeSourceError,
-};
+use zipeek_assets::strokes::*;
 
 #[test]
 fn all_pinned_originals_import_without_expanding_the_dictionary_inventory() {

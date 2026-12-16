@@ -1,7 +1,4 @@
-use super::{
-    batch::{insert_rows, insert_stream},
-    value::{cell, row},
-};
+use super::{batch::*, value::{cell, row}};
 use crate::lexical::LexicalImportError;
 use zipeek_data_protocol::Dictionary;
 use zipeek_db::native::Connection;

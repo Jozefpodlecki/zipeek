@@ -2,7 +2,7 @@ use super::*;
 use crate::schema;
 use std::str;
 use std::{error::Error, fs, path::Path};
-use zipeek_db::native::{GeneratorDatabase, Parameters};
+use zipeek_db::native::*;
 
 fn fixture() -> Result<(GeneratorDatabase, Vec<Vec<u8>>), Box<dyn Error>> {
     let database = GeneratorDatabase::open()?;

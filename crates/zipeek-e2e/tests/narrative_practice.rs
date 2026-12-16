@@ -1,13 +1,5 @@
 use thirtyfour::prelude::*;
-use zipeek_e2e::{
-    HarnessResult, ScenarioCase, ScenarioContext, SuiteKind,
-    harness::FixtureScenario,
-    page_objects::{
-        WebDriverActions,
-        practice_setup::{ExerciseId, PracticeSetup},
-    },
-    run_cases,
-};
+use zipeek_e2e::{HarnessResult, ScenarioCase, ScenarioContext, SuiteKind, harness::FixtureScenario, page_objects::{WebDriverActions, practice_setup::*}, run_cases};
 
 async fn reading_answers_and_restores(context: ScenarioContext) -> HarnessResult<()> {
     context.use_ai_fixture(FixtureScenario::Success).await?;

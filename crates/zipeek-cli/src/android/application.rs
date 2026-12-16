@@ -1,3 +1,6 @@
+use crate::docs::build as build_docs;
+use crate::pedagogy::build::pedagogy_worker;
+use std::env::var_os;
 use std::{
     fs::{self, File, OpenOptions},
     io::{ErrorKind, Write},
@@ -8,7 +11,7 @@ use std::{
 
 use serde::Deserialize;
 
-use super::{libraries, toolchain::{Toolchain, execute, require_file}, workflow};
+use super::{libraries, toolchain::*, workflow};
 use crate::{database::installed_native_dictionary, desktop::frontend::{self, BuildProfile, FrontendMode}, error::Result, integrity::hash_file};
 
 pub const APP_ID: &str = "com.jozef.zipeek";
@@ -135,8 +138,8 @@ pub fn prepare(root: &Path, tools: &Toolchain) -> Result<()> {
 pub fn build(root: &Path, tools: &Toolchain, debug: bool, bundle: bool) -> Result<()> {
     tools.check_application(root)?;
     prepare(root, tools)?;
-    crate::pedagogy::build::pedagogy_worker(root)?;
-    crate::docs::build(root)?;
+    pedagogy_worker(root)?;
+    build_docs(root)?;
     frontend::run(root, FrontendMode::Build(if debug { BuildProfile::Debug } else { BuildProfile::Release }))?;
     let mut command = tools.application_cargo(root, &libraries::directory(root))?;
     command.current_dir(root.join(APP)).args(["tauri", "android", "build", "--target", "aarch64"]);
@@ -185,7 +188,7 @@ pub fn built_apk(root: &Path, debug: bool) -> Result<PathBuf> {
 }
 
 pub fn selected_apk(root: &Path, explicit: Option<PathBuf>) -> Result<PathBuf> {
-    if let Some(path) = explicit.or_else(|| std::env::var_os("ZIPEEK_ANDROID_APK").map(PathBuf::from)) {
+    if let Some(path) = explicit.or_else(|| var_os("ZIPEEK_ANDROID_APK").map(PathBuf::from)) {
         require_file(&path)?;
         return Ok(path.canonicalize()?);
     }

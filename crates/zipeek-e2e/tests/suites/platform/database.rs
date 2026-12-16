@@ -5,8 +5,8 @@ use zipeek_e2e::page_objects::shell;
 use std::time::Duration;
 use zipeek_e2e::ChromeDevTools;
 use zipeek_e2e::page_objects::sql_terminal;
-use zipeek_e2e::page_objects::{WebDriverActions, WebElementQueryActions};
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::page_objects::*;
+use zipeek_e2e::*;
 
 pub async fn dictionary_failure_retry_and_real_read_only_queries(
     ctx: ScenarioContext,

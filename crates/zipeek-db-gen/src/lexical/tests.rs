@@ -7,13 +7,9 @@ use std::path::Path;
 use zipeek_assets::{inputs::verify, sha256_hex};
 use zipeek_core::cedict::normalize_pronunciation;
 use zipeek_data_protocol::visual::*;
-use zipeek_data_protocol::{
-    Dictionary, EntryExampleSentence, ExampleSentence, ExampleSentenceId, ModelProvenance,
-    ReviewStatus, SentenceSourceKind, UsageExample, decode_dictionary, encode_dictionary,
-    validate_dictionary,
-};
-use zipeek_db::dictionary::{ENTRY_EXAMPLES, VisualFamilySearch};
-use zipeek_db::native::{Connection, DatabaseSession, Parameters};
+use zipeek_data_protocol::*;
+use zipeek_db::dictionary::*;
+use zipeek_db::native::*;
 
 fn fixture() -> Result<Dictionary, Box<dyn StdError>> {
     let mut dictionary: Dictionary = serde_json::from_str(include_str!(

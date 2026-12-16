@@ -12,11 +12,8 @@ use std::slice;
 use std::str;
 use std::{collections::BTreeMap, fs, path::Path};
 use zipeek_assets::sha256_hex;
-use zipeek_core::{
-    cedict::{Record, normalize_pronunciation},
-    normalize_for_comparison,
-};
-use zipeek_data_protocol::{Dictionary, HskMembership, LexicalEntry, SourceKind, SourceSnapshot};
+use zipeek_core::{cedict::*, normalize_for_comparison};
+use zipeek_data_protocol::*;
 use zipeek_db::native::Parameters;
 
 pub struct Allocation<'a> {

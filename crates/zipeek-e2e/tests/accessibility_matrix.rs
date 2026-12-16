@@ -1,11 +1,5 @@
 use zipeek_e2e::js_scripts::accessibility;
-use zipeek_e2e::{
-    Harness, HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{
-        WebDriverActions,
-        routes::{ROUTES, RouteCase},
-    },
-};
+use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::{WebDriverActions, routes::*}};
 
 #[derive(Clone, Copy)]
 enum Area {

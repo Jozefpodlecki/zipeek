@@ -5,7 +5,7 @@ use wasm_bindgen_futures::spawn_local;
 use web_sys::RecordingState;
 use web_sys::{MediaDevices, Window};
 
-use super::{BAR_COUNT, RecordingPhase, State, describe_capture_error, start_capture};
+use super::*;
 
 #[derive(Clone)]
 pub struct MicrophoneRecorder(Rc<RefCell<State>>);

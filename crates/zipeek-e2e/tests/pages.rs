@@ -15,7 +15,7 @@ mod setup_suite;
 #[path = "suites/platform/styling.rs"]
 mod styling_suite;
 
-use zipeek_e2e::{Harness, HarnessResult, SuiteKind};
+use zipeek_e2e::*;
 
 #[tokio::test]
 async fn pages_scenarios() -> HarnessResult<()> {

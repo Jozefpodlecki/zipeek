@@ -1,14 +1,8 @@
 use std::{fs, path::Path};
 
-use zipeek_data_protocol::difficulty::{
-    DifficultyCalibration, DifficultyDataset, DifficultyEntity, DifficultyFramework,
-    DifficultyLevel, DifficultyMetrics,
-};
+use zipeek_data_protocol::difficulty::*;
 
-use crate::{
-    error::{CompilerError, Result},
-    jsonl::{io_error, read_json, read_records, write_json, write_records},
-};
+use crate::{error::*, jsonl::*};
 
 pub(crate) fn read_dataset(directory: &Path) -> Result<DifficultyDataset> {
     let framework: DifficultyFramework = read_json(&directory.join("framework.json"))?;

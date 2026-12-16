@@ -4,10 +4,7 @@ use std::collections::BTreeMap;
 
 use thirtyfour::WebDriver;
 
-use crate::{
-    HarnessResult,
-    page_objects::{WebDriverActions, WebElementQueryActions},
-};
+use crate::{HarnessResult, page_objects::*};
 
 const INPUT: &str = "[data-debug-sql-input]";
 const RUN: &str = "[data-debug-sql-run]";

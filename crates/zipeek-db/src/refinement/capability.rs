@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use zipeek_data_protocol::{LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId};
+use zipeek_data_protocol::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -10,7 +10,7 @@ pub use proposal::*;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{LexicalEntryId, ModelProvenance, ReviewStatus, SenseId};
+use crate::*;
 
 pub const VISUAL_METHODOLOGY_ID: &str = "zipeek-visual-representation";
 pub const VISUAL_METHODOLOGY_VERSION: u32 = 3;

@@ -1,7 +1,4 @@
-use crate::{
-    Word, normalize_for_comparison,
-    practice::{ExerciseVariant, QuizModality},
-};
+use crate::{Word, normalize_for_comparison, practice::*};
 use std::collections::BTreeSet;
 
 pub(crate) fn labels(word: &Word, variant: ExerciseVariant) -> (&str, &str) {
@@ -55,7 +52,7 @@ pub fn distinct_playable_answers(words: &[Word], variant: ExerciseVariant) -> us
 #[cfg(test)]
 mod playable_tests {
     use super::*;
-    use crate::{Hsk3Level, WordId};
+    use crate::*;
 
     fn word(id: i64, english: &str, pinyin: &str) -> Word {
         Word {

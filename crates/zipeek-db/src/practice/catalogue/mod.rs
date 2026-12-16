@@ -5,7 +5,7 @@ pub use sql::*;
 
 use serde::{Deserialize, Serialize};
 use serde::de::Error as _;
-use zipeek_plugin_core::{ExercisePluginAvailability, PluginRegistry};
+use zipeek_plugin_core::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExercisePreparationRecord {

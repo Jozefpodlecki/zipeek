@@ -4,15 +4,9 @@ use std::iter;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::{
-    error::{CompilerError, ExampleValidationError, Result},
-    lookup::{SourceIndex, numeric},
-};
+use crate::{error::*, lookup::*};
 
-use super::{
-    super::proposal::{Example, Proposal, invalid},
-    schema::{ExampleDraft, ExamplesDraft},
-};
+use super::{super::proposal::*, schema::*};
 
 pub const SYSTEM_PROMPT: &str = "Write natural original Mandarin dictionary examples for the intended sense. Choose ONE permitted_target_pairs item and use its simplified and traditional forms in the respective sentences. Do not mix forms from different pairs or include every variant. Provide canonical numeric Pinyin and an accurate English translation. Separate syllables, each ending in ASCII tone digit 1 through 5 (5 neutral); use v for ü. Preserve literal numeric, abbreviation or punctuation tokens only when supplied in the target reading. Do not invent pronunciations or use tone-marked vowels. For example: 我喜欢香蕉。 has pinyin wo3 xi3 huan5 xiang1 jiao1. Sense indices are zero-based. Do not quote source sentences. Return zero to three examples; omit examples when natural usage or readings are uncertain.";
 
@@ -397,10 +391,7 @@ mod tests {
     use std::slice;
 
     use super::super::super::proposal::Example;
-    use super::{
-        ExampleReservations, ExampleScope, PreviousExamples, TargetPair, normalise_token,
-        numbered_pinyin, permitted_pairs, target_matches, valid_reading,
-    };
+    use super::*;
     use serde_json::json;
     use std::collections::BTreeSet;
 

@@ -1,7 +1,7 @@
 use wasm_bindgen::{JsCast, closure::Closure};
 use web_sys::{BlobEvent, MediaRecorder, RecordingState};
 
-use super::operation::{SpeechGeneration, active, cancel};
+use super::operation::*;
 
 pub(super) struct OperationGuard(Option<SpeechGeneration>);
 

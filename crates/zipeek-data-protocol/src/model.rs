@@ -1,9 +1,6 @@
 use crate::difficulty::DifficultyDataset;
 use crate::visual::VisualDataset;
-use crate::{
-    CategoryId, EntryExampleSentence, ExampleSentence, ExampleSentenceId, GrammarPatternId,
-    LexicalEntryId, SenseId, SourceRecordId, SourceSnapshotId,
-};
+use crate::*;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 

@@ -1,14 +1,6 @@
 use std::time::Duration;
 use zipeek_e2e::js_scripts::practice;
-use zipeek_e2e::{
-    Harness, HarnessResult, ScenarioContext, SuiteKind,
-    page_objects::{
-        WebDriverActions, audio_probes,
-        practice_setup::{ExerciseId, PracticeSetup},
-        selectors::speaking as recording,
-        speaking,
-    },
-};
+use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, page_objects::{WebDriverActions, audio_probes, practice_setup::*, selectors::speaking as recording, speaking}};
 
 async fn speaking_targets_change_the_exercise(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

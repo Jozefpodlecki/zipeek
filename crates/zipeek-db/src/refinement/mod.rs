@@ -4,7 +4,7 @@ pub use difficulty::*;
 pub use capability::{RefinementCapability, RefinementTarget};
 
 use serde::{Deserialize, Serialize};
-use zipeek_data_protocol::{EntryKind, ExpressionSubtype, GrammaticalClass, UsageQualifier};
+use zipeek_data_protocol::*;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

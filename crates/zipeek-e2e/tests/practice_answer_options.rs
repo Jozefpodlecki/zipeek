@@ -3,12 +3,12 @@ use zipeek_e2e::js_scripts::practice as zipeek_e2e_js_scripts_practice;
 use zipeek_e2e::page_objects::{self, WebDriverActions, selectors::practice};
 
 use thirtyfour::prelude::*;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 mod selectors {
     use super::practice;
 
-    use super::practice::{CONTINUE, QUICK_PATH};
+    use super::practice::*;
     pub const QUICK: &str = QUICK_PATH;
     pub const EXERCISE: &str = practice::EXERCISE;
     pub const CHARACTER_BUILDER: &str = practice::CHARACTER_BUILDER;

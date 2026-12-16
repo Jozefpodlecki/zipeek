@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
-use zipeek_ai_client::{CalledFunction, ToolCall, ToolMessage, ToolRole, ToolType};
+use zipeek_ai_client::*;
 use zipeek_ai_tools::ToolRejection;
 
 use super::super::proposal::invalid;
@@ -227,7 +227,7 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::json;
-    use zipeek_ai_client::{CalledFunction, ToolCall, ToolType};
+    use zipeek_ai_client::*;
 
     #[test]
     fn curated_lookup_alone_is_valid_supplementary_evidence() {

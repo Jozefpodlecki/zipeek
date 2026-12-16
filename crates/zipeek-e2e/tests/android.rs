@@ -1,12 +1,4 @@
-use zipeek_e2e::{
-    HarnessResult,
-    harness::{
-        android::{AndroidConfig, AndroidHarness},
-        dom::DomSession,
-    },
-    journeys::search_dictionary,
-    page_objects::{browser, database, settings::{self, Section}},
-};
+use zipeek_e2e::{HarnessResult, harness::{android::*, dom::DomSession}, journeys::search_dictionary, page_objects::{browser, database, settings::{self, Section}}};
 
 #[tokio::test]
 #[ignore = "Runs against a selected Android device and its existing Zipeek development installation"]

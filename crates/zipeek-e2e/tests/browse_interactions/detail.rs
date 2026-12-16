@@ -1,9 +1,6 @@
 use zipeek_e2e::harness::FixtureClient;
 use zipeek_e2e::page_objects::browse;
-use zipeek_e2e::{
-    AppRoute, ChromeDevTools, HarnessResult, ScenarioContext,
-    page_objects::{WebDriverActions, WebElementQueryActions},
-};
+use zipeek_e2e::{AppRoute, ChromeDevTools, HarnessResult, ScenarioContext, page_objects::*};
 
 pub async fn previews_and_sentence_navigation(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

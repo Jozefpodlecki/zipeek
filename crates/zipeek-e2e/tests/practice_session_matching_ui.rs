@@ -1,7 +1,7 @@
 use thirtyfour::prelude::*;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::session;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind};
+use zipeek_e2e::*;
 
 async fn matching_session_is_focused_and_interactive(ctx: ScenarioContext) -> HarnessResult<()> {
     let driver = &ctx.driver;

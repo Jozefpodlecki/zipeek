@@ -9,7 +9,7 @@ use crate::page_objects::WebElementQueryActions;
 use crate::page_objects::{WebDriverActions, selectors::practice};
 use std::time::Duration;
 
-use crate::{HarnessResult, ScenarioContext};
+use crate::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VisibleTile {
@@ -388,7 +388,7 @@ impl<'a> TranslationPage<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{TranslationObservation, VisibleTile};
+    use super::*;
 
     fn observation(language: &str, words: &[&str]) -> TranslationObservation {
         TranslationObservation {

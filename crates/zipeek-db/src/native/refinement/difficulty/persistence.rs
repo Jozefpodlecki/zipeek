@@ -1,10 +1,10 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
-use zipeek_data_protocol::{ModelProvenance, LexicalEntryId, SenseId, ReviewStatus};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::difficulty::*;
 
 use crate::native::QueryParameters;
-use crate::refinement::{Attribution, Claim, DifficultyAssessmentDetails, RefinementCapability, RefinementOutcome, RefinementTarget, VocabularyDifficultyCoverage};
+use crate::refinement::*;
 use super::super::{NativeRefinementError, RefinementRepository, error::invalid, sql as refinement_sql};
 use super::{context::target_key, sql};
 

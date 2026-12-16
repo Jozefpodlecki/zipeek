@@ -1,16 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
-use zipeek_data_protocol::{
-    Dictionary, GrammaticalClass, LexicalEntry, LexicalEntryId, LexicalReference, SenseId,
-};
+use zipeek_data_protocol::*;
 
 use crate::{error::Result, lookup::entry_sources};
 
-use super::{
-    ClassifierError,
-    source::{SNAPSHOT_ID, Spelling},
-};
+use super::{ClassifierError, source::*};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Selection {

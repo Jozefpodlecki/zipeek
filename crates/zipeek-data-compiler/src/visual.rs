@@ -1,15 +1,11 @@
 use zipeek_core::cedict::normalize_pronunciation;
 use std::{fs, path::Path};
 
-use zipeek_data_protocol::{Dictionary, ReviewStatus, SenseId};
+use zipeek_data_protocol::*;
 use zipeek_ai_protocol::prompts::visual_representation as prompt;
 use zipeek_data_protocol::visual::*;
 
-use crate::{
-    digest::sha256_hex,
-    error::Result,
-    jsonl::{io_error, read_json, read_records, write_json, write_records},
-};
+use crate::{digest::sha256_hex, error::Result, jsonl::*};
 
 pub fn read_dataset(directory: &Path) -> Result<VisualDataset> {
     Ok(VisualDataset {

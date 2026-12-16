@@ -19,7 +19,7 @@ use tokio::{
     time::{Duration, timeout},
 };
 
-use super::{BrowserKind, HarnessResult};
+use super::*;
 
 const MAX_FRAMES: usize = 1_200;
 const MAX_FRAME_BYTES: usize = 2_000_000;

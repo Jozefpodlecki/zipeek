@@ -6,7 +6,7 @@ use crate::bulk::BULK_ROWS;
 use crate::lexical::LexicalImportError;
 use std::collections::BTreeMap;
 use zipeek_core::cedict::normalize_pronunciation;
-use zipeek_data_protocol::{LexicalEntry, LexicalEntryId};
+use zipeek_data_protocol::*;
 use zipeek_data_protocol::difficulty::*;
 use zipeek_assets::sha256_hex;
 use zipeek_db::native::Connection;

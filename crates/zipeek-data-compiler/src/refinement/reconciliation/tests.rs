@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::lookup::{SourceRecord, cedict};
 
-use super::{Reconciliation, ReconciliationIssue};
+use super::*;
 
 fn record(id: u32, text: &str) -> SourceRecord {
     cedict(text, id).unwrap()

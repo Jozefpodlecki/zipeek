@@ -1,10 +1,8 @@
 use super::super::PersonalHistoryError;
 use super::connection::parameters;
-use crate::learning::arrow::{EncodeError, Layout, encode, group_end};
-use crate::learning::payload::{MAX_PARAMETER_JSON_BYTES, bounded_insert};
-use crate::learning::simulation::{
-    ArrowFallbackReason, BatchInsert, SimulationHostOperation, SimulationWorkerEvent,
-};
+use crate::learning::arrow::*;
+use crate::learning::payload::*;
+use crate::learning::simulation::*;
 use crate::wasm::{DbError, duckdb_api::DbConnection, error::js_error};
 use js_sys::{JSON, Uint8Array};
 

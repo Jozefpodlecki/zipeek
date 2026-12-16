@@ -1,6 +1,6 @@
 #[path = "suites/practice/matching.rs"]
 mod matching_suite;
-use zipeek_e2e::{Harness, HarnessResult, SuiteKind};
+use zipeek_e2e::*;
 
 #[tokio::test]
 async fn matching_scenarios() -> HarnessResult<()> {

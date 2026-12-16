@@ -1,12 +1,6 @@
 use std::error::Error;
 
-use zipeek_db::{
-    dictionary::{
-        DICTIONARY_SCHEMA_VERSION, DictionarySchema, DictionarySchemaError, MeaningSelection,
-        WordProjection, WordProjectionRow, word_summary_rows,
-    },
-    native::{Connection, DatabaseSession, GeneratorDatabase, Parameters, inspect_dictionary_schema},
-};
+use zipeek_db::{dictionary::*, native::*};
 use zipeek_db_gen::schema::create_schema;
 
 fn mismatches(connection: &Connection, sql: &str) -> Result<u32, Box<dyn Error>> {

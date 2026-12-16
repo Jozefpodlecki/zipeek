@@ -1,3 +1,4 @@
+use crate::WordId;
 use std::error::Error as StdError;
 use std::{fmt, str::FromStr};
 
@@ -109,7 +110,7 @@ pub struct MaterialSet {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AcquirableMaterial {
-    Vocabulary(crate::WordId),
+    Vocabulary(WordId),
     Grammar(u32),
     Character(char),
     Radical(u16),

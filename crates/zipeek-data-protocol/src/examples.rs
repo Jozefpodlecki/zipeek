@@ -1,4 +1,4 @@
-use crate::{ExampleSentenceId, LexicalEntryId, ReviewStatus, SenseId, UsageExample};
+use crate::*;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,9 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::{
-    Dictionary, LexicalEntry, ReviewStatus, SourceLicenseStatus, SourceRecordId, SourceReference,
-    SourceSnapshotId, ValidationError,
-};
+use crate::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceCoverage {

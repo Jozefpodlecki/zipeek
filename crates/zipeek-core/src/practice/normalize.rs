@@ -1,10 +1,7 @@
 use std::collections::BTreeSet;
 
-use super::{
-    ExerciseVariant, ParsedPracticeQuery, PracticeFilter, PracticeMode, QueryWarning,
-    canonical_seed_input,
-};
-use crate::{HskSystem, Word, WordId};
+use super::*;
+use crate::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SeedDisposition {

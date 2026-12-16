@@ -2,15 +2,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use zipeek_data_protocol::{LexicalEntryId, SenseId};
+use zipeek_data_protocol::*;
 
 use crate::error::Result as CompilerResult;
 
-use super::{
-    ClassifierError,
-    links::{Lexicon, Selection},
-    source::{AnnotationKey, SNAPSHOT_ID, SourceAssociation, Spelling},
-};
+use super::{ClassifierError, links::*, source::*};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

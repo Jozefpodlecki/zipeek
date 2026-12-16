@@ -245,7 +245,7 @@ pub(super) fn begin(
 
 #[cfg(test)]
 mod tests {
-    use super::{OperationKind, SpeechGeneration, valid_origin};
+    use super::*;
 
     #[test]
     fn generation_is_an_opaque_monotonic_token() {

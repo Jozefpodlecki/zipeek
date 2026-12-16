@@ -1,7 +1,7 @@
 use serde_json::json;
 use zipeek_db::dictionary::LexicalEntries;
-use zipeek_db::learning::queries::{AuditEntity, LearningQuery, PAGE_SIZE};
-use zipeek_db::{SelectQuery, SqlFragment};
+use zipeek_db::learning::queries::*;
+use zipeek_db::*;
 
 #[test]
 fn count_and_page_share_filters_but_not_ranking_parameters() {

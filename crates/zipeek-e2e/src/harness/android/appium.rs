@@ -1,3 +1,4 @@
+use std::io::Error as IoError;
 use super::AndroidConfig;
 use crate::harness::{HarnessResult, server::OwnedProcess};
 use serde_json::Value;
@@ -80,7 +81,7 @@ async fn ready(address: SocketAddr) -> bool {
             .await?;
         let mut response = Vec::new();
         stream.take(65_536).read_to_end(&mut response).await?;
-        Ok::<_, std::io::Error>(status_ready(&response))
+        Ok::<_, IoError>(status_ready(&response))
     })
     .await
     .is_ok_and(|result| result.unwrap_or(false))

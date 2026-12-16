@@ -1,4 +1,9 @@
-use super::{Asset, CHART_VERSION, DUCKDB_VERSION, ESBUILD_VERSION};
+use crate::cli::WEB_ROOT;
+use std::collections::BTreeSet;
+use std::env::consts::ARCH;
+use std::ffi::OsStr;
+use std::path::Component;
+use super::*;
 use crate::error::Result;
 use serde_json::Value;
 use std::{
@@ -7,7 +12,7 @@ use std::{
 };
 
 pub(super) fn web_root(root: &Path) -> PathBuf {
-    root.join(crate::cli::WEB_ROOT)
+    root.join(WEB_ROOT)
 }
 
 pub(super) fn package_version(root: &Path) -> Result<String> {
@@ -44,7 +49,7 @@ pub(super) fn module_roots(web: &Path) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
 pub(super) fn esbuild_executable(web: &Path) -> Result<PathBuf> {
     let modules = web.join("node_modules");
     let executable = if cfg!(windows) {
-        let arch = match std::env::consts::ARCH {
+        let arch = match ARCH {
             "x86" => "ia32",
             "x86_64" => "x64",
             "aarch64" => "arm64",
@@ -129,7 +134,7 @@ fn bundle_inputs(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
         if !(path.starts_with("node_modules") || path == Path::new("vendor-src/duckdb.mjs"))
             || path
                 .components()
-                .any(|part| !matches!(part, std::path::Component::Normal(_)))
+                .any(|part| !matches!(part, Component::Normal(_)))
         {
             return Err(format!("Unexpected esbuild input: {name}").into());
         }
@@ -139,7 +144,7 @@ fn bundle_inputs(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
 }
 
 fn dependency_notice_paths(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
-    let mut packages = std::collections::BTreeSet::new();
+    let mut packages = BTreeSet::new();
     for input in bundle_inputs(web, output)? {
         if input == web.join("vendor-src/duckdb.mjs") {
             continue;
@@ -148,7 +153,7 @@ fn dependency_notice_paths(web: &Path, output: &Path) -> Result<Vec<PathBuf>> {
             .ancestors()
             .find(|path| {
                 path.parent().is_some_and(|parent| {
-                    let scoped = |name: &std::ffi::OsStr| name.to_string_lossy().starts_with('@');
+                    let scoped = |name: &OsStr| name.to_string_lossy().starts_with('@');
                     let unscoped_package = parent
                         .file_name()
                         .is_some_and(|name| name == "node_modules")

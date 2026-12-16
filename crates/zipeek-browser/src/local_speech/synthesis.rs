@@ -2,7 +2,7 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortController, Blob};
 
-use super::operation::{rejected, require_available, speech_environment};
+use super::operation::*;
 
 struct SynthesisRequest(AbortController);
 

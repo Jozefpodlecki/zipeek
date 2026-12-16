@@ -194,7 +194,7 @@ pub const NOT_CLASSIFIER_ONLY: &str = r#"
 #[cfg(all(test, feature = "native", not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
-    use crate::native::{GeneratorDatabase, QueryParameters};
+    use crate::native::*;
     use serde::Deserialize;
     use std::error::Error;
     use zipeek_core::PinyinSearch;

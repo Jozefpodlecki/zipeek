@@ -4,7 +4,7 @@ use zipeek_core::material::*;
 
 use super::Statement;
 use super::model::*;
-use super::sql::{SENTENCES, SETS};
+use super::sql::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]

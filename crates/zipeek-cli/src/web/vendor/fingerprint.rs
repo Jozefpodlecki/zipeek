@@ -1,5 +1,6 @@
-use super::inputs::{prepared_inputs, web_root};
-use super::{Asset, PREPARE_VERSION};
+use crate::integrity::hash_file;
+use super::inputs::*;
+use super::*;
 use crate::error::Result;
 use serde_json::{Value, json};
 use std::{
@@ -8,7 +9,7 @@ use std::{
 };
 
 pub(super) fn digest(path: &Path) -> Result<String> {
-    Ok(crate::integrity::hash_file(path)?.1)
+    Ok(hash_file(path)?.1)
 }
 
 pub(super) fn fingerprint(web: &Path, asset: Asset) -> Result<Value> {

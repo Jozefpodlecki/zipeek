@@ -8,18 +8,12 @@ use std::{
 
 use serde_json::Value;
 use zipeek_data_protocol::difficulty::DifficultyEntity;
-use zipeek_data_protocol::{Dictionary, LexicalEntry, SourceReference};
+use zipeek_data_protocol::*;
 
-use crate::{
-    digest::sha256_hex,
-    editorial,
-    error::{CompilerError, Result},
-    jsonl::{io_error, json_error},
-    sources,
-};
+use crate::{digest::sha256_hex, editorial, error::*, jsonl::*, sources};
 
-use super::records::{SourceRecord, numeric, parse_source};
-use super::{Baseline, canonical_digest};
+use super::records::*;
+use super::*;
 
 type SourceKey = (u32, u32);
 

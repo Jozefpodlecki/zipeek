@@ -1,8 +1,4 @@
-use zipeek_core::{
-    Hsk3Level, Word, WordId,
-    practice::{ExerciseVariant, ParsedPracticeQuery, PracticeFilter, fnv1a64},
-    round::{CandidatePool, ContextPool, Round, RoundCandidates, build_round},
-};
+use zipeek_core::{Hsk3Level, Word, WordId, practice::*, round::*};
 
 pub fn words() -> Vec<Word> {
     include_str!("../fixtures/round-words.tsv")

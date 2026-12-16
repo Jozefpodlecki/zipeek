@@ -3,7 +3,7 @@ use thirtyfour::By;
 use zipeek_e2e::js_scripts::translation;
 use zipeek_e2e::learner::TranslationPage;
 use zipeek_e2e::page_objects::WebDriverActions;
-use zipeek_e2e::{Harness, HarnessResult, ScenarioContext, SuiteKind, e2e_ensure, e2e_ensure_eq};
+use zipeek_e2e::*;
 
 async fn translation_from_visible_tiles(context: ScenarioContext) -> HarnessResult<()> {
     let page = TranslationPage::new(&context);

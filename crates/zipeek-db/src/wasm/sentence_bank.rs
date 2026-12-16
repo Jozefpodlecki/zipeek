@@ -5,10 +5,7 @@ use wasm_bindgen::JsValue;
 use super::personal_history::HistoryLock;
 use super::personal_storage::PersonalDatabase;
 use super::{DbError, duckdb_api::DbConnection, error::js_error};
-use crate::sentence_bank::{
-    INITIALIZE, MutationPlan, SentenceBankMutation, SentenceBankQuery, SentenceBankResponse,
-    Statement, allocated_id,
-};
+use crate::sentence_bank::*;
 
 #[derive(Clone)]
 pub struct PersonalSentenceBank {

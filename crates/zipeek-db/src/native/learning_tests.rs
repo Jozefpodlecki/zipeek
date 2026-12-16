@@ -1,10 +1,9 @@
 use super::learning::NativeLearningRepository;
-use super::{Environment, Parameters, StorageLocation};
+use super::*;
 use crate::learning::history_summary::HistorySummary;
 use crate::learning::queries::HistoryPageSize;
-use crate::learning::queries::{HistoryCategory, HistoryFilter, HistoryOrigin, HistoryWeek};
-use crate::learning::queries::{LearningQuery, ReportingPeriod};
-use crate::word_sets::{ReplaceWordSets, UserWordSet};
+use crate::learning::queries::*;
+use crate::word_sets::*;
 use serde_json::json;
 use zipeek_pedagogy::learning::assessment::*;
 use zipeek_pedagogy::learning::*;

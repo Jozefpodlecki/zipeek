@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::lookup::{SourceRecord, numeric};
+use crate::lookup::*;
 
 pub const SNAPSHOT_ID: u32 = 1;
 
@@ -270,7 +270,7 @@ impl Catalogue {
 mod tests {
     use crate::lookup::cedict;
 
-    use super::{Catalogue, Scope};
+    use super::*;
 
     #[test]
     fn preserves_standalone_and_multiple_inline_annotations() {

@@ -1,7 +1,7 @@
 use crate::HskSystem;
 
 use super::*;
-use crate::{Hsk3Level, Word, WordId};
+use crate::*;
 
 fn id(value: i64) -> WordId {
     WordId::try_from(value).unwrap()

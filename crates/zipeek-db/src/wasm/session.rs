@@ -6,7 +6,7 @@ use web_sys::{Window, Worker};
 
 use super::DbError;
 use super::deadline::with_deadline;
-use super::duckdb_api::{AccessMode, DbConnection, DuckDb, DuckDbModule};
+use super::duckdb_api::*;
 use super::error::js_error;
 
 const CLEANUP_STEP_TIMEOUT_MS: i32 = 10_000;
@@ -193,7 +193,7 @@ impl Drop for DbSession {
 
 #[cfg(test)]
 mod tests {
-    use super::{AccessMode, BackingFile};
+    use super::*;
 
     #[test]
     fn flush_only_persistent_writable_backing_files() {

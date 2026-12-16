@@ -3,11 +3,7 @@ use std::{error::Error, fs};
 
 use sha2::{Digest, Sha256};
 use zipeek_db::native::Parameters;
-use zipeek_db_gen::{
-    artifact::{ArtifactError, ArtifactReport, generate, read_snapshot, verify_database},
-    database,
-    schema::{SCHEMA_SQL, create_schema},
-};
+use zipeek_db_gen::{artifact::{ArtifactError, ArtifactReport, generate, read_snapshot, verify_database}, database, schema::*};
 
 #[path = "support/artifact_fixture.rs"]
 mod artifact_fixture;

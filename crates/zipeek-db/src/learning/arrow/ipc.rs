@@ -8,7 +8,7 @@ use arrow_ipc::writer::StreamWriter;
 use arrow_schema::{ArrowError, DataType, Field, Schema};
 use thiserror::Error;
 
-use super::{Layout, MAX_IPC_BYTES};
+use super::*;
 use crate::learning::simulation::BatchInsert;
 
 #[derive(Debug, Error)]

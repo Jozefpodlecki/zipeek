@@ -1,14 +1,11 @@
 use std::env;
 
-use zipeek_ai_client::{CompletionOptions, ContextBudget, RealtimeReasoningMode};
-use zipeek_ai_tools::{ToolExecutionLimits, ToolSessionOptions};
+use zipeek_ai_client::*;
+use zipeek_ai_tools::*;
 use zipeek_data_protocol::ModelProvenance;
 
 use super::super::{proposal::invalid, workflow::Stage};
-use crate::{
-    digest::sha256_hex,
-    error::{CompilerError, Result},
-};
+use crate::{digest::sha256_hex, error::*};
 
 const PROVIDER: &str = "openai_compatible";
 

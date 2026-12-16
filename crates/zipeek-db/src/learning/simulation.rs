@@ -1,16 +1,12 @@
 use super::payload;
-use super::{
-    projection::{RecognitionRow, affected_items, project_rows},
-    queries::QueryPlan,
-    recording_plan_decoded, schema,
-};
+use super::{projection::*, queries::QueryPlan, recording_plan_decoded, schema};
 use crate::contracts::HistoryRow;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::iter;
 use std::mem;
-use zipeek_pedagogy::learning::{LearningEvent, LearningItem, RecordingSource};
+use zipeek_pedagogy::learning::*;
 
 pub const IMPORT_BATCH_EVENTS: usize = 128;
 const INSERT_BATCH_ROWS: usize = 64;

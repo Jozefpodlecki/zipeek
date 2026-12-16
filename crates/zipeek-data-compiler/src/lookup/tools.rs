@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use serde_json::{Value, json};
 use zipeek_ai_client::AiClientError;
-use zipeek_ai_protocol::tool_calling::{FunctionDefinition, ToolDefinition, ToolType};
-use zipeek_ai_tools::{ToolOutcome, ToolRegistry, ToolRejection, validate_value};
+use zipeek_ai_protocol::tool_calling::*;
+use zipeek_ai_tools::*;
 
 use super::SourceIndex;
 

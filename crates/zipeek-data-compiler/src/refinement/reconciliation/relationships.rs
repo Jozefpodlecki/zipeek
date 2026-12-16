@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::lookup::{CrossReference, ReferenceKind, SourceRecord, numeric};
+use crate::lookup::*;
 
 use super::ReconciliationIssue;
 

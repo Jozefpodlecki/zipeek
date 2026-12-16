@@ -1,10 +1,7 @@
 use std::{error::Error, fmt};
 
-use super::{CandidateView, ViewAttempt};
-use crate::{
-    WordId,
-    practice::{ExerciseVariant, PracticeFilter},
-};
+use super::*;
+use crate::{WordId, practice::*};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuildError {

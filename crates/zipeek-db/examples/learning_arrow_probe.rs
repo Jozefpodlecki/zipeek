@@ -2,11 +2,7 @@ use serde_json::{Value, json};
 use std::error::Error as StdError;
 use std::time::Instant;
 use std::{fs, path::PathBuf};
-use zipeek_db::learning::{
-    arrow::{Layout, encode},
-    schema,
-    simulation::BatchInsert,
-};
+use zipeek_db::learning::{arrow::*, schema, simulation::BatchInsert};
 
 fn main() -> Result<(), Box<dyn StdError>> {
     let evidence = "猫\"\\\n".repeat(349_525) + "xx";

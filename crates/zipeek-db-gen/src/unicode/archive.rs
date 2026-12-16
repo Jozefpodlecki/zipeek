@@ -1,7 +1,8 @@
+use crate::sha256_hex;
 use async_zip::base::read1::seek::ZipArchiveReader;
 use futures_util::io::{AsyncReadExt, Cursor};
 
-use super::{UNIHAN_MEMBER_NAME, UNIHAN_MEMBER_SHA256, UNIHAN_MEMBER_SIZE, UnicodeImportError};
+use super::*;
 
 pub async fn read_unihan_member(
     archive_bytes: &[u8],
@@ -23,7 +24,7 @@ pub async fn read_unihan_member(
         .await?;
     verify_size(bytes.len() as u64)?;
 
-    let actual = crate::sha256_hex(&bytes);
+    let actual = sha256_hex(&bytes);
     if actual != UNIHAN_MEMBER_SHA256 {
         return Err(UnicodeImportError::ArchiveMemberChecksum {
             name: UNIHAN_MEMBER_NAME,

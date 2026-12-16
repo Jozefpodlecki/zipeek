@@ -1,4 +1,4 @@
-use super::super::{HistoryRows, PersonalHistoryError};
+use super::super::*;
 use super::PersonalLearningHistory;
 use super::connection::{decode_rows, initialize, parameters};
 use crate::wasm::{DbError, duckdb_api::DbConnection};

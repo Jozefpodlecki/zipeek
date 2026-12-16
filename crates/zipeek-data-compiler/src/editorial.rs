@@ -2,20 +2,9 @@ use crate::{difficulty, visual};
 use std::mem;
 use std::{collections::BTreeMap, fs, io::ErrorKind, path::Path};
 
-use zipeek_data_protocol::{
-    CategoryId, Dictionary, EntryExampleSentence, ExampleSentence, LexicalEntry, ReviewStatus,
-    SourceOmission, ValidationError, audit_coverage, decode_dictionary, encode_dictionary,
-    validate_dictionary,
-};
+use zipeek_data_protocol::*;
 
-use crate::{
-    error::{CompilerError, Result},
-    jsonl::{
-        io_error, numbered_batches, read_json, read_records, replace_binary, write_json,
-        write_records,
-    },
-    sources::{check_inventory, verify_sources},
-};
+use crate::{error::*, jsonl::*, sources::*};
 
 pub const BATCH_SIZE: usize = 10_000;
 

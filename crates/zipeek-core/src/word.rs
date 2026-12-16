@@ -1,4 +1,4 @@
-use crate::{Hsk2Level, Hsk3Level, PartOfSpeech};
+use crate::*;
 use std::{error::Error, fmt};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

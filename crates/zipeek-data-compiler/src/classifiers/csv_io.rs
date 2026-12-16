@@ -2,10 +2,7 @@ use std::{fs, path::Path};
 
 use serde::{Serialize, de::DeserializeOwned};
 
-use crate::{
-    error::{CompilerError, Result},
-    jsonl::{io_error, publish_new},
-};
+use crate::{error::*, jsonl::*};
 
 use super::ClassifierError;
 

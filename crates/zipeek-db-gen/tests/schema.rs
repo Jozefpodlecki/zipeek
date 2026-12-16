@@ -2,7 +2,7 @@ use zipeek_db_gen::prepare;
 
 use std::error::Error as StdError;
 use std::path::Path;
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::native::*;
 use zipeek_db_gen::{database::GeneratorDatabase, schema::create_schema};
 
 fn scalar(connection: &Connection, query: &str) -> Result<String, Box<dyn StdError>> {

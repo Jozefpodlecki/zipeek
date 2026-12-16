@@ -13,7 +13,7 @@ use std::{env, ffi::OsString, path::PathBuf, process::ExitCode, rc::Rc, time::In
 
 use zipeek_data_protocol::LexicalEntryId;
 
-use crate::error::{CompilerError, Result};
+use crate::error::*;
 
 const USAGE: &str = "zipeek-data-compiler validate|audit [--data DIR] [--source-root DIR | --offline]\n\
 zipeek-data-compiler compile OUTPUT.pb [--data DIR] [--source-root DIR | --offline] [--wip]\n\

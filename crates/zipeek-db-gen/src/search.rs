@@ -1,5 +1,5 @@
-use zipeek_db::dictionary::{word_english_gloss_rows, word_summary_rows};
-use zipeek_db::native::{Connection, Parameters};
+use zipeek_db::dictionary::*;
+use zipeek_db::native::*;
 
 use crate::artifact::ArtifactError;
 

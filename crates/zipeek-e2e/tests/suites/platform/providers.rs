@@ -1,7 +1,7 @@
 use zipeek_e2e::js_scripts::platform;
 use zipeek_e2e::page_objects::WebDriverActions;
 use zipeek_e2e::page_objects::shell;
-use zipeek_e2e::{HarnessResult, ScenarioContext};
+use zipeek_e2e::*;
 
 pub async fn navigation_and_rapid_theme_commands_preserve_dictionary(
     ctx: ScenarioContext,

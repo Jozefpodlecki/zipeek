@@ -5,11 +5,11 @@ use std::iter;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::lookup::{ReferenceKind, SourceIndex, SourceRecord, numeric};
+use crate::lookup::*;
 
 use super::relationships::{self, Relationship, Resolution};
 
-use super::{ReconciliationError, ReconciliationIssue};
+use super::*;
 
 type RecordId = u32;
 type Spelling = (String, String);
